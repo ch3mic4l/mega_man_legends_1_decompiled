@@ -391,3 +391,70 @@ def test_a_group_that_never_left_the_menus_fails():
     assert "does not say where" in se.judge_arrival("boss", boss, "")[0]
     assert "does not say where" in se.judge_arrival("boss", boss, line.format(11).replace("5490 (", "6995 ("))[0]
     assert [n for n, g in se.PLAY.items() if "cd" not in g] == ["intro"]
+
+
+def test_cost_env_keeps_display_driver_and_uses_gpu_run():
+    card_env = se.cost_env({"MML_CARD": "RTX 5080", "MML_CARD_SCREEN": ":77", "MML_VK_PRESENT": "1",
+                            "WAYLAND_DISPLAY": "w0", "SDL_VIDEODRIVER": "dummy", "SDL_VIDEO_DRIVER": "offscreen"})
+    assert card_env["SDL_VIDEO_DRIVER"] == "x11" and card_env["DISPLAY"] == ":77" and card_env["SDL_AUDIO_DRIVER"] == "dummy"
+    assert not ({"MML_VK_PRESENT", "WAYLAND_DISPLAY", "SDL_VIDEODRIVER"} & set(card_env))
+    with pytest.raises(se.Problem, match="gpu_run.py"):
+        se.cost_env({"MJS_GPU": "1"})
+    kept = se.cost_env({"DISPLAY": ":0"})
+    assert kept == {"DISPLAY": ":0", "SDL_AUDIO_DRIVER": "dummy"}
+    kept_drv = se.cost_env({"SDL_VIDEO_DRIVER": "wayland"})
+    assert kept_drv == {"SDL_VIDEO_DRIVER": "wayland", "SDL_AUDIO_DRIVER": "dummy"}
+    headless = se.cost_env({})
+    assert headless == {"SDL_VIDEO_DRIVER": "offscreen", "SDL_AUDIO_DRIVER": "dummy"}
+
+
+def test_cost_timeout_exit_and_card_checks(monkeypatch, tmp_path):
+    for name in se.CAPTURES:
+        (tmp_path / f"{name}.scn").write_bytes(b"x")
+    ledger = tmp_path / "ledger"
+    card = "NVIDIA GeForce RTX 5080"
+    monkeypatch.setenv("MML_CARD", card)
+    monkeypatch.setenv("MML_CARD_SCREEN", ":9")
+    monkeypatch.setenv("MML_CARD_LEDGER", str(ledger))
+    monkeypatch.setattr(se, "compile_harness", lambda dest: tmp_path / "tip")
+    monkeypatch.setattr(se, "SCALES", (1,))
+
+    class A:
+        captures = str(tmp_path)
+        passes = 5
+
+    good_out = "".join(f"cost: scale 1 smooth edges on {tmp_path / (n + '.scn')}: 1.000 ms a frame\n" for n in se.CAPTURES)
+    good_out += f"cost: scale 1 smooth edges on on {card}: 1.000 ms a frame over all captures\n"
+    good_err = f"pc_game: video=x11 renderer=vulkan ({card})\n"
+    seen = []
+
+    def fake_run(cmd, env, capture_output, text, timeout):
+        seen.append((cmd, env["SDL_VIDEO_DRIVER"], env["DISPLAY"], timeout))
+        return se.subprocess.CompletedProcess(cmd, 0, good_out, good_err)
+    monkeypatch.setattr(se.subprocess, "run", fake_run)
+    problems, _ = se.cost(A)
+    assert problems == [] and len(seen) == 2 and all(t == 150 and drv == "x11" and dsp == ":9" for _, drv, dsp, t in seen)
+
+    # timeout fails closed
+    def fake_timeout(cmd, **_):
+        raise se.subprocess.TimeoutExpired(cmd, 150)
+    monkeypatch.setattr(se.subprocess, "run", fake_timeout)
+    problems, _ = se.cost(A)
+    assert len(problems) == 2 and all("timed out after 150 s" in p for p in problems)
+
+    # CPU presenter on stderr fails closed
+    bad_err = "pc_game: video=x11 renderer=vulkan (llvmpipe)\n"
+    monkeypatch.setattr(se.subprocess, "run", lambda cmd, **_: se.subprocess.CompletedProcess(cmd, 0, good_out, bad_err))
+    problems, _ = se.cost(A)
+    assert len(problems) == 2 and all("llvmpipe" in p for p in problems)
+
+    # CPU drawer on stdout fails closed
+    bad_out = good_out.replace(card, "llvmpipe")
+    monkeypatch.setattr(se.subprocess, "run", lambda cmd, **_: se.subprocess.CompletedProcess(cmd, 0, bad_out, good_err))
+    problems, _ = se.cost(A)
+    assert len(problems) == 2 and all("llvmpipe" in p for p in problems)
+
+    # non-zero exit fails closed
+    monkeypatch.setattr(se.subprocess, "run", lambda cmd, **_: se.subprocess.CompletedProcess(cmd, 1, good_out, good_err))
+    problems, _ = se.cost(A)
+    assert len(problems) == 2 and all("exit status 1" in p for p in problems)

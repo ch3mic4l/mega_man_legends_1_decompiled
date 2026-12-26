@@ -383,7 +383,7 @@ The same policy applies to a merge commit and a range. Standalone lint exits are
 | kind | checks | size |
 |---|---|---|
 | `commit` | `make check` (configure, ninja, byte-compare) and the tab-split guard, and `mergeloss --commit REV` when REV is a merge (m7-mergeguard20a): the code-only commit gate unless the commit touches a packer input ("Gate routing"). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 15m` |
-| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `mergeloss --range BASE..REV` (lines a merge dropped; `docs/commands/lints.md`), `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py`, `functest objects` (the function tests compiled, not linked or run, when the range touches `src/pc/runtime/hooks.*`, `include/pc_hooks.h`, `pc_main.c` or `configure_pc.py`), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 90m` (farm hosts are slower than home; code half `-t 45m`) |
+| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `mergeloss --range BASE..REV` (lines a merge dropped; `docs/commands/lints.md`), `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py`, `functest objects` (the function tests compiled, not linked or run, when the range touches `src/pc/runtime/hooks.*`, `include/pc_hooks.h`, `pc_main.c` or `configure_pc.py`), `vk compile` (`make pc-vk-compile`, when the range touches what only the Vulkan build compiles: "The step `vk compile`" below; `final` too), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 90m` (farm hosts are slower than home; code half `-t 45m`); `-c 8 -m 16G -t 150m` when `make mergetests-range` selects 100 test files or more, or they cannot be counted (`tip_size`: decided from BASE and REV before the submit and printed as `gate: size: ...`; not part of the key, so `--rerun-failed` keeps the size its plan was saved with; m7-gatecarry20a) |
 | `final` | `tip`, then `make pc-test` and `make pc-san-test` (on the split route as their parts, "Gate routing"; m7-homeshrink1) | `-c 8 -m 16G -t 4h` as one home job; split: home `-c 4 -m 12G -t 2h`, suite `-c 8 -m 16G -t 3h` |
 
 `make expected` runs once per job, as its own check right before the first check that reads `expected/` (pytest, `make mergetests-range`,
@@ -431,6 +431,74 @@ gate whose revision has a code-only snapshot runs as two jobs ("Gate routing").
 plan stays byte-identical. A code half passes it to its preparation job too (a failed preparation reruns; a done one is reused
 by its key). Without the flag a keyed resubmit returns the old failed job. `tools/mjs/run.py` takes it on every route, only with
 `--key`. Never re-key a gate by hand.
+
+### The step `vk compile` and the kept Vulkan kit (m7-gatevk20a, m7-gatevk20afix1)
+
+Without `MML_VK=1` the files of `src/pc/gpu/vk/` are empty translation units and every test that needs a Vulkan driver is
+skipped, so no other check compiles the 2.0 renderer or its tests' C programs (mml1-2.0 at `e1ccf0837a` held a test program
+that did not compile, and every gate was green). The step is `make pc-vk-compile` (`tools/pc/vk_compile.py`;
+`docs/commands/pc.md`): the two kits, the `MML_VK=1` build with its shaders, the test programs through each test's own build
+function, then the `MML_VK=1 MML_FSR=1` build (`ffx_loader.c` against AMD's kit, `tools/pc/fsr_link_test.cpp`); nothing is run, and `build/pc` is the ordinary build again afterwards.
+
+**When.** A `tip` or `final` gate has the step when a changed path of `BASE..REV` is one of: `src/pc/**`,
+`tools/pc/configure_pc.py`, `tools/pc/vk_*`, `tools/pc/fsr_*`, `tools/pc/fsr/**`, `tests/vk_*`, `pytest.ini`, `Makefile`,
+`tools/tools.lock`, `.gitmodules`, the submodules `tools/imgui` and `tools/libchdr`, `docs/images/banner.jpg`, the files the
+job image is made from (`tools/mjs/Containerfile`, `tools/mjs/entry.sh`, `requirements.txt`: its compilers and Python packages), the six tables of
+`config/` that the configure step and the link read, or an input of the step's census at BASE or at REV (so a deleted or renamed one counts; the census of a
+revision is read from `git archive`): its programs and test files, every header those or the renderer's sources include and every
+module the tests import, however deep, and every file a test, such a module, the configure step or the step names in a string (a
+table, a script). Before a build there is no compiler list, so the headers are read from the text
+(`tools/pc/vk_inputs.py`: every `#include` line, whatever `#if` surrounds it; every file the name could mean; text that cannot be
+followed selects every source). The step then compares that with what gcc, ninja and Python say they really read, and FAILS on a
+file the selection would have missed (the game's own C under `src/` counts as the ordinary build's: the switches change no flag of it).
+One thing in game C can break this link alone: a function or variable that takes an external name of the renderer
+(`defined by both libgame.a and libpcrt.a`). So a file of `src/`, `include/` or `config/symbols.*` that holds such a name brings the step too
+(`renderer_names`, `NAME_FAMILY`), and the step FAILS when `nm` finds a name in the renderer's objects or AMD's archive that this rule would miss.
+Any other range of documents and game C has no such step. A revision that cannot be read: the step runs, and the gate says
+so. The merge check (`tools/orch/mjs_checks.sh merge`: `tools/orch/mergetip.sh` and the automerge) asks
+`vk_compile.py --needed BASE TIP...` in the job: per merged tip, what either side changed since the merge base; exit 0 runs
+the step, 10 leaves it out, anything else fails the check. A commit gate never has it. It is a step of the gate's one job
+(home half on the split route: unclassified checks stay home), never a job of its own.
+
+**The kept kit.** Downloading the pinned kit and building its shader compiler took 35 s on the farm (fetch 3 s, build 32 s,
+8 CPUs; MJS 261224-063409-5af0dc) and needs a network, which a job is not promised; so a finished kit is kept
+where jobs already read their inputs: `/mjs/runs/mml-gamedata/tools-vkkit-<key>` (`<key>`: the 16 hex digits
+`tools/pc/vk_sdk.py` makes of the two `vk` pins of `tools/tools.lock`; a `tools-*` name, which MJS keeps in the farm's
+cache: "Data paths"). It holds the headers, the licences, the built compiler, `sdk.json`, the headers' pinned archive and
+`SHA256SUMS`; no game data. `gate.py` reads REV's own `tools/tools.lock`, and when the store holds that kit it writes
+`MML_VK_KIT_NAME=<name>` before the step and gives `run.py` `--vk-kit <name>` (image route only: one more `--input`, staged
+into the job's folder `$GAME_WORK`); `tools/orch/mjs_job.py` does the same for a merge job, read once per key. The job
+checks the kit before it takes it (its key against the lock, every file against `SHA256SUMS`, the archive against the
+lock's sha256, every header against the archive, the compiler starts) and copies it into the job's own kit folder. A
+refused kit is said and the kit is downloaded and built; without a kept kit and without a network the step is RED with one
+sentence (`vk-compile: FAIL: kit: no Vulkan kit: ...`), never skipped.
+
+**The kept FSR kit** (m7-gatevk20afix1): the same for AMD's kit, `tools/pc/fsr_kept.py`, `tools-fsrkit-<key>`, `MML_FSR_KIT_NAME`,
+`--fsr-kit`. `<key>` is `fsr_sdk.py`'s identity: both pin groups, the bytes of `fsr_sdk.py` and of `tools/pc/fsr/*`, and the settings;
+so REV's own script is run to name it. It holds the Linux build's records and files, the kit's unpacked MIT-listed source and the
+licences. A job checks it against `SHA256SUMS`, every record's identity and checksums, and the licence rule.
+
+After a change of a `vk` pin in `tools/tools.lock`, publish the new kit once, from a checkout at that revision (the name
+exists only as a whole checked kit: written beside it, then renamed; a second publisher takes the first's):
+
+    make pc-vk-sdk && .venv/bin/python tools/pc/vk_sdk.py keep /mjs/runs/mml-gamedata
+
+After a change of any part of the FSR kit's key, the same with `make pc-vk-sdk pc-fsr-sdk` and `tools/pc/fsr_kept.py keep`, built in
+the job image (its g++ makes the library): a job on the image route that keeps it in its own output folder, then a copy to the store.
+
+Until then the jobs of that pin download and build it (`vk-compile: kit: downloaded and built in N s`; `fsr kit: ...`).
+
+**Cost** (8 CPUs, kept kit; the ordinary build is moved aside and back, so the step costs the same whatever was built
+before it, and nothing is built twice). Farm, MJS 261224-072010-696537 at `f3a1ce0292`: 241 s in a job that had built
+nothing (kit 1 s, build 224 s, programs 15 s, restore 0 s), 291 s and 307 s after `make pc` on the same shared node
+(build 271 s and 289 s; the same build, slower beside other jobs). Home, MJS 261224-052541-84d466 at `f726aabe61` (before
+the build was moved aside): build 133 s, programs 11 s. A red step ends sooner (a broken program: 96 s to 133 s on the farm).
+The FSR build adds most of a second build: 145 s before it, 273 s with it, in one job (MJS 261224-114346-47eb99: kits 4 s, build 133 s,
+programs 11 s, fsr 120 s); 248 s in MJS 261224-124553-d71057; 509 s on a slower shared farm node (MJS 261224-133408-eac7cb: build 255 s, fsr 217 s).
+
+**Not compiled by the step** (it can break and every gate stays green): `src/pc/win/vk_loader_win.c`, which only the Windows build
+compiles (the job image has no Windows compiler). The step prints it on every run and names it in its result line
+(`NOT_COMPILED`); any other `*.c` of `src/` that names Vulkan or `MML_FSR` and that neither build compiles is a FAIL.
 
 ### Gate routing
 
@@ -1097,7 +1165,8 @@ entry and its disc extraction, while the GTE test itself still reads no disc.
 `tools/orch/mergetip.sh` resolves the lane tip in a detached worktree of the integration branch.
 It commits the merge there and submits that exact SHA with `tools/mjs/run.py`. The key is
 `mml-merge-<lane>-<sha12>`. Configure, Ninja, expected objects, `make check`, `make pc-check`,
-`make pc` and the selected pytest files run in the worker. Selection compares the committed
+`make pc`, `make pc-vk-compile` when either side of a merged tip touched what it compiles ("The step `vk compile`
+and the kept Vulkan kit" above) and the selected pytest files run in the worker. Selection compares the committed
 index to the merge's first parent. A release-list merge also runs the release smoke tests.
 The controller holds both locks across `mjswake.py` and reads the scheduler record and log
 before fast-forwarding integration. A hand merge during the wait causes a new candidate

@@ -21,6 +21,31 @@ def build(out, sources=(), extra=()):
                            *flags, "-lm", "-o", str(out)], cwd=ROOT, env=env, capture_output=True, text=True)
 
 
+def switch_run(exe, what):
+    p = scale.run(exe, check=False)
+    if "renderer=" not in p.stderr:
+        scale.gpu_run.check_program(p.stderr, f"renderall {what}")
+    return p
+
+
+def test_a_switch_run_that_names_no_device_is_refused(tmp_path, monkeypatch):
+    """The planted fault of switch_run(): the clean program with the renderer's line suppressed."""
+    exe, ledger = tmp_path / "switch", tmp_path / "ledger"
+    result = build(exe)
+    assert result.returncode == 0, result.stderr
+    quiet = steady.silenced(tmp_path / "quiet", exe)
+    screen = scale.gpu_run.program_screen()             # in a card run its hidden screen, asked before CARD changes
+    monkeypatch.setattr(scale.gpu_run, "program_screen", lambda: screen)
+    monkeypatch.delenv(scale.gpu_run.CARD, raising=False)
+    p = switch_run(quiet, "quiet")
+    assert p.returncode == 0 and "renderall: PASS" in p.stdout and "renderer=" not in p.stderr     # the run itself is good
+    monkeypatch.setenv(scale.gpu_run.CARD, "any card")
+    monkeypatch.setenv(scale.gpu_run.LEDGER, str(ledger))
+    with pytest.raises(scale.gpu_run.CardError, match="renderall quiet: no device that can be read"):
+        switch_run(quiet, "quiet")
+    assert "1 runs judged, 1 not on the card" in scale.gpu_run.verdict(ledger, 0)[1]
+
+
 @pytest.mark.parametrize("source,old,new,message", [
     (None, "", "", "renderall: PASS"),
     ("gpu/vk/gpu_vk.c", "exec_polygon(words + i);\n            g.exact_n = 0;",
@@ -45,7 +70,7 @@ def test_switch(tmp_path, source, old, new, message):
     exe = tmp_path / "switch"
     result = build(exe, sources)
     assert result.returncode == 0, result.stderr
-    p = scale.run(exe, check=False)
+    p = switch_run(exe, source or "clean")
     print(p.stdout)
     assert p.returncode == int(bool(source)) and message in p.stdout, p.stdout + p.stderr
 

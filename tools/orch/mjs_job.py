@@ -27,7 +27,7 @@ def call(argv, **kwargs):
     return subprocess.run(argv, stdin=subprocess.DEVNULL, text=True, errors='replace', **kwargs)
 
 
-def submission_inputs(root, key, mode, worker_args):
+def submission_inputs(root, key, mode, worker_args, publisher=None):
     # Both controllers hold their locks here. MJS compares the full environment and command on
     # a keyed submit, even when it is only reattaching to a job whose waiter was interrupted.
     directory = root / '.team/orch/mjs-inputs'
@@ -38,13 +38,37 @@ def submission_inputs(root, key, mode, worker_args):
     else:
         times = root / '.team/orch/pytest-times.tsv'
         data = {'times': base64.b64encode(times.read_bytes()).decode('ascii') if times.is_file() else '',
-                'forced_gate': mode == 'gate' and worker_args == ['1']}
+                'forced_gate': mode == 'gate' and worker_args == ['1'],
+                'vk_kit': vk_kit(Path(publisher)) if mode == 'merge' and publisher else '',
+                'fsr_kit': fsr_kit(Path(publisher)) if mode == 'merge' and publisher else ''}
         temp = snapshot.with_suffix('.tmp')
         temp.write_text(json.dumps(data))
         temp.replace(snapshot)
     # A successful forced gate updates splat-inputs.sha. Repeating that gate still asks for
     # its original (stronger) check. A newly required force stays in the submitted command.
-    return data['times'], ['1'] if data['forced_gate'] else worker_args
+    return data['times'], ['1'] if data['forced_gate'] else worker_args, data.get('vk_kit') or '', data.get('fsr_kit') or ''
+
+
+def vk_kit(root):
+    """m7-gatevk20a: the kept Vulkan kit's name for the lock of the tree ROOT when the store holds it, else ''. Read once per
+    key (the snapshot above): a kit published later does not change a job that is only reattached."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'pc'))
+    import vk_sdk
+    try:
+        return vk_sdk.kept_in_store((root / 'tools/tools.lock').read_text()) or ''
+    except (OSError, vk_sdk.Problem):
+        return ''
+
+
+def fsr_kit(root):
+    """m7-gatevk20afix1: the same for the kept FSR kit (tools/pc/fsr_kept.py), which the tree ROOT's own script names."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'pc'))
+    import fsr_kept
+    import vk_sdk
+    try:
+        return fsr_kept.kept_in_store(root) or ''
+    except (OSError, vk_sdk.Problem):
+        return ''
 
 
 def run(mode, name, rev, publisher, result, log, worker_args):
@@ -91,9 +115,13 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                 print(f'orch-mjs: reused validated PASS for {rev} job {job}', file=log, flush=True)
                 result.write_text(job + '\n')
                 return 0
-        times, worker_args = submission_inputs(root, original_key, mode, worker_args)
+        times, worker_args, kit, fsr = submission_inputs(root, original_key, mode, worker_args, publisher)
         if times:
             options += ['-e', 'MML_PYTEST_TIMES=' + times]
+        if kit:     # m7-gatevk20a: the merge check's `make pc-vk-compile` takes the kept kit instead of a download and a build
+            options += ['--vk-kit', kit, '-e', 'MML_VK_KIT_NAME=' + kit]
+        if fsr:
+            options += ['--fsr-kit', fsr, '-e', 'MML_FSR_KIT_NAME=' + fsr]
         for suffix in ('', '-retry1'):
             terminal = False
             key = original_key + suffix
@@ -118,6 +146,8 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             state = record.get('state')
             markers = []
             patch_failed = False
+            # The test files the worker selected and how many it says it runs (0: it said there is none), before any test's own output.
+            chosen, announced = [], None
             verdict_line = re.compile(r'orch-mjs ' + rev + r' (PASS|FAILED|ERROR|CONFLICT|PARTS)(?: (.*))?')
             with tempfile.TemporaryFile(mode='w+', encoding='utf-8', errors='replace') as output:
                 logs = call(['mjs', 'logs', job], stdout=output, stderr=subprocess.STDOUT, timeout=120)
@@ -127,6 +157,12 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     match = verdict_line.fullmatch(line.rstrip('\n'))
                     if match:
                         markers.append((match[1], match[2] or ''))
+                    pick = announced is None and re.match(
+                        r'mergetests: (?:selected (tests/\S+\.py) |build job: (\d+) files|no test to run )', line)
+                    if pick and pick[1]:
+                        chosen.append(pick[1])
+                    elif pick:
+                        announced = int(pick[2] or 0)
                     if line.startswith('maspsx-patch:') and ('neither applies' in line or ' failed' in line):
                         patch_failed = True
                 log.flush()
@@ -135,6 +171,9 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             if record.get('active') or state in ('queued', 'starting', 'running'):
                 raise ValueError('wait ended while job was active; reattach using the same key')
             if state == 'done' and record.get('exit') == 0:
+                work = Path('/mjs/jobs') / job / 'work'
+                if 'MML_ORCH_MJS_RUN' in os.environ and 'FAKE_ORCH_MJS' in os.environ:
+                    work = Path(os.environ['FAKE_ORCH_MJS']) / job
                 if mode == 'merge' and len(markers) == 1 and markers[0][0] == 'PARTS':
                     # Do not write a build-only receipt. Reattachment revalidates
                     # every keyed part, including its independent collection.
@@ -147,9 +186,6 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                         products, plan = markers[0][1].split(' ', 1)
                         if not re.fullmatch('[0-9a-f]{64}', products):
                             raise ValueError('invalid merge build products')
-                        work = Path('/mjs/jobs') / job / 'work'
-                        if 'MML_ORCH_MJS_RUN' in os.environ and 'FAKE_ORCH_MJS' in os.environ:
-                            work = Path(os.environ['FAKE_ORCH_MJS']) / job
                         paths = checkpoint(work / 'merge-products.json', products)
                         try:
                             jobs = dispatch(json.loads(plan), (rev, worker_args[1], rev, name, rerun),
@@ -161,6 +197,15 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     return 0
                 if markers != [('PASS', '')]:
                     raise ValueError('missing or conflicting worker verdict')
+                if mode == 'merge' and announced != len(chosen):
+                    raise ValueError(f'worker log names {len(chosen)} selected files, the worker ran {announced}')
+                if mode == 'merge' and chosen:
+                    from merge_dispatch import confirm_inline
+                    from mergetests import load_times
+                    with tempfile.TemporaryDirectory() as folder:
+                        tsv = Path(folder) / 'times'
+                        tsv.write_bytes(base64.b64decode(times, validate=True))
+                        confirm_inline(chosen, work / 'merge.jsonl', log, load_times(tsv) or {})
                 receipt.parent.mkdir(parents=True, exist_ok=True)
                 temp = receipt.with_suffix('.tmp')
                 temp.write_text(json.dumps({'job': job, 'key': key, 'rev': rev,

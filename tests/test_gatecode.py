@@ -4,6 +4,7 @@ Covers the route chosen per check (a disc-reading or unclassified check never le
 home fallback when no snapshot matches, the combined verdict (FAIL when either half fails) and the split snapshot's contents,
 digest and install checks."""
 import json
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -296,7 +297,9 @@ def test_missing_half_after_partial_submission_is_no_verdict(tmp_path, monkeypat
             ok = len(calls) == 1
             return subprocess.CompletedProcess(args, 0 if ok else 1, stdout="261209-000000-aaaaaa\n" if ok else "")
         kw = dict(k)
-        if kw.get("cwd") == tmp_path:
+        # a Path or its text: tools/rangebase.py hands the root on as os.path.abspath(root) once the integration ref
+        # resolves (at home, or in a gate's --also step, which exports MML_RANGE_INTEGRATION: MJS 261224-084903-2a325f)
+        if kw.get("cwd") is not None and os.fspath(kw["cwd"]) == os.fspath(tmp_path):
             kw["cwd"] = ROOT
         return real_run(args, *a, **kw)
     monkeypatch.setattr(gate.subprocess, "run", fake)

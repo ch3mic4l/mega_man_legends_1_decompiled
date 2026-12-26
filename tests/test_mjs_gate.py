@@ -1,7 +1,9 @@
 """tools/mjs/gate.py (m7-slmjs1 r1; session-log review 2026-12-07 item 1b and 1d): the gate job command it builds (checks per
 kind, sizes, key, the branchclash fetch of the other tips, the pytest and mergetests selection) and the job script's verdict
 lines, without submitting anything."""
+import json
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -149,8 +151,10 @@ def test_tip_gate_checks_in_order_quick_first():
     files = ["tools/x.py", "tests/test_x.py", "docs/a.md"]
     tips = [("mml1-1.0", "1" * 40), ("lane3", "3" * 40)]
     got = names(gate.steps("tip", "mml-m7-x-r1", B, R, files, tips, ["tools/routelint.py"]))
+    # `vk compile` (m7-gatevk20a): B and R are no revisions of this repository, so the census of tests/ cannot be read for
+    # tests/test_x.py and the step runs (tests/test_vk_compile.py has the cases with revisions that can be read)
     assert got == ["make check", "make pc-check", "make hygiene", "git diff --check", "claimslint", "branchclash", "pytest",
-                   "make mergetests-range", "tools/routelint.py"]
+                   "vk compile", "make mergetests-range", "tools/routelint.py"]
 
 
 def test_mergeloss_reads_the_range_and_a_merge_commit(monkeypatch):
@@ -241,9 +245,155 @@ def test_sizes_and_key(kind, size):
     assert argv[-3:] == ["bash", "-c", "true"]
 
 
-def test_checks_never_ask_for_eight_cores_below_final():
+def test_only_a_large_tip_asks_for_eight_cores_below_final():
     for kind in ("commit", "tip"):
         assert int(gate.SIZES[kind][0]) <= 4
+    for kind, half, want in (("tip", None, gate.TIP_LARGE), ("tip", "home", gate.TIP_LARGE), ("tip", "code", gate.CODE_SIZES["tip"])):
+        argv, plain = gate.run_argv(kind, "t", R, "true", half, size=gate.TIP_LARGE), gate.run_argv(kind, "t", R, "true", half)
+        assert gate.argv_size(argv) == want
+        assert argv[argv.index("--key"):] == plain[plain.index("--key"):]
+
+
+# --- m7-gatecarry20a: the size of a tip gate -----------------------------------------------------------------------------------
+sys.path.insert(0, str(ROOT / "tools" / "orch"))
+import mergetests  # noqa: E402
+
+MT_STEP = [("make mergetests-range", f"make mergetests-range BASE={B}")]
+
+
+def test_the_count_is_the_selection_itself():
+    """Twin: random ranges over this tree's own files and tests, against the function the job runs."""
+    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT, text=True).split("\0")[:-1]
+    texts = {p: (ROOT / p).read_text(errors="replace") for p in tracked if mergetests.TEST.fullmatch(p)}
+    rng, sizes = random.Random(20251225), set()
+    areas = [tracked, [p for p in tracked if p.startswith("tools/")], [p for p in tracked if p.startswith("config/")],
+             [p for p in tracked if p.startswith("tests/")]]
+    for n in (0, 1, 1, 2, 3, 5, 8):
+        for area in areas:
+            paths = rng.sample(area, n) + ["tests/test_deleted.py", "gone/README.md"][:n]
+            tests = dict(rng.sample(sorted(texts.items()), 120))
+            want = set(mergetests.select(paths, tests))
+            assert gate.picked(paths, tests) == want, paths
+            sizes.add(len(want))
+    assert len(sizes) > 3 and max(sizes) > 3     # not all empty or alike; far below what any tree gives, so another file cannot turn it red
+    every = {t: texts[t] for t in sorted({*mergetests.SCANS, *mergetests.EXCLUDED} & set(texts))}      # the rules by list
+    for paths in (["src/main/none.c"], ["tools/none.py"], ["docs/none.md"], ["include/none.h"], sorted(mergetests.EXCLUDED)):
+        assert gate.picked(paths, every) == set(mergetests.select(paths, every)), paths
+    for suite in sorted(mergetests.EXCLUDED):               # a path only an excluded suite names selects nothing; the suite itself, changed, does
+        alone = {suite: "tools/orch/named_here.sh"}
+        assert gate.picked(["tools/orch/named_here.sh"], alone) == set(mergetests.select(["tools/orch/named_here.sh"], alone)) == set()
+        assert gate.picked([suite], alone) == set(mergetests.select([suite], alone)) == {suite}
+
+
+@pytest.mark.parametrize("n, large", [(0, False), (gate.LARGE_FROM - 1, False), (gate.LARGE_FROM, True), (400, True)])
+def test_the_border_of_a_large_tip(n, large):
+    size, line = gate.tip_size(MT_STEP, B, R, lambda base, rev: range(n) if (base, rev) == (B, R) else 1 / 0)
+    assert size == (gate.TIP_LARGE if large else None)
+    assert line.startswith("gate: size: large (-c 8 -m 16G -t 150m): " if large else "gate: size: ordinary (-c 4 -m 12G -t 90m): ")
+    assert f"selects {n} test files" in line
+
+
+def test_a_tip_without_merge_tests_is_ordinary_and_one_that_cannot_be_counted_is_large(monkeypatch):
+    assert gate.tip_size([("make check", "make check")], B, R, lambda *_: 1 / 0)[0] is None
+    size, line = gate.tip_size(MT_STEP, B, R)                                  # B and R name no commit: git's own failure
+    assert size == gate.TIP_LARGE and "cannot count" in line
+    real = subprocess.run
+    for child, out in (("diff", None), ("ls-tree", None), ("cat-file", None), ("ls-tree", b"not a record\0"),
+                       ("cat-file", b""), ("cat-file", b"0" * 40 + b" missing\n")):
+        def run(args, **kw):
+            if args[1] != child:
+                return real(args, **kw)
+            if out is None:
+                raise subprocess.CalledProcessError(128, args)
+            return subprocess.CompletedProcess(args, 0, out, b"")
+        with monkeypatch.context() as mp:
+            mp.setattr(gate.subprocess, "run", run)
+            size, line = gate.tip_size(MT_STEP, "HEAD", "HEAD")
+        assert size == gate.TIP_LARGE and "cannot count" in line, (child, out)
+    assert gate.tip_size(MT_STEP, "HEAD", "HEAD")[0] is None                   # the same range, nothing failing
+
+
+@pytest.fixture
+def lane(tmp_path, monkeypatch):
+    """A repository whose lane changes `tools/x.py`, named by COUNT tests; gate.main() on it with a fake MJS that, as the real one,
+    refuses a key it knows with another size."""
+    import test_mjs_rerunfail as rf
+    root = tmp_path / "lane"
+
+    def git(*args):
+        return subprocess.check_output(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=root, text=True).strip()
+
+    def make(count):
+        (root / "tests").mkdir(parents=True)
+        (root / "tools").mkdir()
+        (root / "tools/x.py").write_text("a = 1\n")
+        for i in range(count):
+            (root / f"tests/test_n{i}.py").write_text("import x\n")
+        (root / "tests/test_other.py").write_text("import y\n")
+        git("init", "-q", "-b", "lane")
+        git("add", "-A")
+        git("commit", "-q", "-m", "base")
+        base = git("rev-parse", "HEAD")
+        (root / "tools/x.py").write_text("a = 2\n")
+        (root / "tests/helper.txt").write_text("a tests/ path brings the merge tests\n")
+        git("add", "-A")
+        git("commit", "-q", "-m", "tip")
+        monkeypatch.setattr(gate, "ROOT", root)
+        monkeypatch.setattr(gate, "vk_needed", lambda *_a: False)
+        monkeypatch.setattr(gate, "publish_tips", lambda tips: tips)
+        monkeypatch.setattr(gate, "other_tips", lambda _current: [])
+        mjs, plans = rf.gate_host(tmp_path, monkeypatch)
+        plain, sizes = mjs.submit, {}
+
+        def submit(argv):
+            key = argv[argv.index("--key") + 1]
+            assert sizes.setdefault(key, gate.argv_size(argv)) == gate.argv_size(argv), "KeyConflict"
+            return plain(argv)
+        mjs.submit = submit
+        return base, mjs, plans, lambda *extra: gate.main(["--task", "mml-m7-x-r1", "--kind", "tip", "--base", base, *extra])
+    return make
+
+
+@pytest.mark.parametrize("count, word", [(gate.LARGE_FROM - 1, "ordinary"), (gate.LARGE_FROM, "large")])
+def test_a_tip_gate_is_submitted_at_the_size_of_its_range_once(lane, capsys, count, word):
+    base, mjs, plans, main = lane(count)
+    want = gate.TIP_LARGE if word == "large" else gate.SIZES["tip"]
+    dry = subprocess.run([sys.executable, str(ROOT / "tools/orch/mergetests.py"), "--base", base, "--dry-run"], cwd=gate.ROOT,
+                         capture_output=True, text=True)                       # what the job's step says it selects
+    assert dry.returncode == 0 and dry.stdout.count("mergetests: selected ") == count
+    assert main() == 0
+    assert f"gate: size: {word} (" in capsys.readouterr().out and gate.argv_size(mjs.seen[0]) == want
+    assert main() == 0 and main("--rerun-failed") == 0
+    [path] = plans.glob("*.json")
+    [(key, jobs)] = mjs.jobs.items()
+    assert len(jobs) == 1                                                      # live: the same job each time
+    jobs[-1] = (jobs[-1][0], "failed")
+    assert main("--rerun-failed") == 0
+    assert len(jobs) == 2 and gate.argv_size(mjs.seen[-1]) == want and [path] == list(plans.glob("*.json"))
+    half = json.loads(path.read_text())["halves"][0]
+    assert half["key"] == key and half["job"] == jobs[-1][0]
+
+
+def test_a_plan_saved_at_another_size_is_rerun_at_that_size_under_its_key(lane, monkeypatch, capsys):
+    """A plan from before this change (or before the selection's rule changed): the small job timed out, the range counts as large."""
+    _base, mjs, plans, main = lane(gate.LARGE_FROM)
+    with monkeypatch.context() as mp:
+        mp.setattr(gate, "TIP_LARGE", gate.SIZES["tip"])
+        assert main() == 0
+    [(_key, jobs)] = mjs.jobs.items()
+    jobs[-1] = (jobs[-1][0], "failed")
+    capsys.readouterr()
+    assert main("--rerun-failed") == 0
+    out = capsys.readouterr().out
+    assert "gate: size: the saved plan's single half keeps -c 4 -m 12G -t 90m" in out
+    assert len(jobs) == 2 and gate.argv_size(mjs.seen[-1]) == gate.SIZES["tip"] and len(list(plans.glob("*.json"))) == 1
+
+
+def test_the_size_changes_no_check_and_no_key():
+    halves = [(None, [("make check", "make check"), *MT_STEP])]
+    (rec, small), (rec2, large) = (gate.build_plan("t", "tip", R, halves, "why", size=s) for s in (None, gate.TIP_LARGE))
+    assert rec == rec2 and gate.argv_size(small[0][2]) != gate.argv_size(large[0][2])
+    assert small[0][1] == large[0][1] and small[0][2][-1] == large[0][2][-1]
 
 
 @pytest.mark.parametrize("task,want", [("mml-m7-x-r1", "m7-x-r1"), ("m7-x r1", "m7-x-r1"), ("m7-x-r2", "m7-x-r2")])
@@ -797,6 +947,7 @@ def test_mergetests_gets_the_gate_cap():
     cmd = dict(gate.steps("tip", "t", B, R, ["tests/test_x.py"], [], []))["make mergetests-range"]
     assert cmd.startswith(f"MERGETESTS_CAP={gate.MERGETESTS_CAP} make mergetests-range BASE={B} ")
     assert gate.MERGETESTS_CAP + 30 * 60 <= 90 * 60 and gate.SIZES["tip"][2] == "90m"
+    assert 2 * gate.MERGETESTS_CAP + 60 * 60 <= 150 * 60 and gate.TIP_LARGE[2] == "150m"      # with BASE's run of the selection
 
 
 @pytest.mark.parametrize("rc", [0, 1, 2])

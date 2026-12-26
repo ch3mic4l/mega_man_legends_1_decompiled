@@ -252,6 +252,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
             *(s32 *)((u8 *)camera + 0x40) = (u32)(((PL_WORK *)Player_work)->rot.y + 0x800) << 16; /* PS1-layout */
             camera_yaw = (((PL_WORK *)Player_work)->rot.y + 0x800) & 0xFFF;
             camera->eye[0] = ((PL_WORK *)Player_work)->savedFix.x - rsin(camera_yaw) * 0x3840;
+            PC_HOOK(interp_event, 29);
             cos_yaw = rcos(camera_yaw);
             *(s32 *)((u8 *)camera + 0x44) = 0x800000; /* PS1-layout */
             *(s32 *)((u8 *)camera + 0x48) = 0x2000000; /* PS1-layout */
@@ -286,6 +287,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
         /* The heading is read as halfword 0x2B of the record (rot.y, PS1-layout), twice: through ->rot.y cse merges the two reads into one lh (3 differing lines);
          * the yaw is stored before the angle is taken, as in state 1 (the other way round: 6 differing lines) */
         *(s32 *)((u8 *)camera + 0x40) = (u32)(((s16 *)(PL_WORK *)Player_work)[0x2B] + 0x800) << 16; /* PS1-layout */
+        PC_HOOK(interp_event, 43);
         camera_yaw = (((s16 *)(PL_WORK *)Player_work)[0x2B] + 0x800) & 0xFFF; /* PS1-layout */
         camera->eye[0] = ((PL_WORK *)Player_work)->fix.x - rsin(camera_yaw) * 0x3840;
         camera->eye[2] = ((PL_WORK *)Player_work)->fix.z - rcos(camera_yaw) * 0x3840;

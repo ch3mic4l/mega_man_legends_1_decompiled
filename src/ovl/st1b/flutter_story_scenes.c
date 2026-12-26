@@ -107,6 +107,7 @@ void Flutter_begin_scene_dialogue(StgRec *scene) {
         player->savedFix.z = (u32)pz << 0x10;
         Camera_init_scene_motion(0, 0, 0);
         Camera_motion_pos_x = 0xFFEE0000;
+        PC_HOOK(interp_event, 35);
         Camera_motion_pos_y = 0xFF690000;
         Camera_motion_pos_z = 0xFFCC0000;
         Camera_motion_angle_x = 0x10000000;
