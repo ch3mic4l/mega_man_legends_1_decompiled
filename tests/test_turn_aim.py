@@ -196,7 +196,7 @@ def test_a_turn_cut_off_and_a_heading_below_0_are_counted():
 def test_the_two_schemes_press_the_same_but_for_the_lock_button_and_the_keys():
     text = "+Left .3 +Left+X .2 +LOCK .4 +LOCK+1 .2 - *scheme"
     assert turn.script(text, False, True) == "+Left .3 +Left+X .2 +2 .4 +2+1 .2 - *scheme:0"
-    assert turn.script(text, True, True) == "+Left .3 +Left+X .2 +2+1 .4 +2+1 .2 - *scheme:1"
+    assert turn.script(text, True, True) == "+Left .3 +Left+X .2 +2 .4 +2+1 .2 - *scheme:1"
     assert turn.script(text, True, False) == "+A .3 +A+Left_Shift .2 +2+Q .4 +2+Q .2 - *scheme:1"
     assert [turn.script("menu~Return play~Z,Up", *how) for how in ((True, False), (True, True), (False, False))] == [
         "menu~Return play~Space,W", "menu~Return play~Z,Up", "menu~Return play~Z,Up"]
@@ -300,3 +300,36 @@ def test_buster_transition():
                 with pytest.raises(ValueError, match="wrong buster transition"):
                     turn.buster_transition("keys", *logs)
                 p[key] ^= 1
+
+
+def test_boss_shoulder_and_look_scripts():
+    for direction in (-1, 1):
+        for pad, both, button in [(True, False, "+2"), (True, True, "+2+1"), (False, False, "*right:1")]:
+            words = turn.encounter(9950, pad, True, direction, both=both).split()
+            assert button in words
+            if pad:
+                assert button + "+A" in words
+            moves = [i for i, word in enumerate(words) if word.endswith(f",{direction * (16000 if pad else 30)}")]
+            first, middle, last = moves
+            assert first < words.index(button) < middle < words.index("-" if pad else "*right:0") < last
+            assert turn.encounter(9950, pad, False, direction, both=both).split().count("+2") == 2
+
+
+def test_level_only_after_loss():
+    held = dict(held=512, act=14, own=0, read=True, target=0)
+    old = [dict(held, n=i, locked=i in (0, 3), g108=-239) for i in range(5)]
+    new = [dict(p, g108=p["g108"] if p["locked"] else 0) for p in old]
+    for log in (old, new):
+        log[2]["target"] = log[3]["target"] = 42
+    assert turn.level_after_loss(new, old) == [1, 2]
+    for side in (new, old):
+        for i, change in [(0, dict(target=42)), (0, dict(locked=False)), (1, dict(locked=True)),
+                          (1, dict(held=0)), (1, dict(read=False)), (1, dict(act=0)), (1, dict(g108=-1))]:
+            with pytest.MonkeyPatch.context() as patch:
+                for key, value in change.items():
+                    patch.setitem(side[i], key, value)
+                assert 1 not in turn.level_after_loss(new, old)
+    with pytest.raises(ValueError):
+        turn.level_after_loss(new, old[:-1])
+    with pytest.raises(ValueError, match="misaligned"):
+        turn.level_after_loss(new, old[::-1])
