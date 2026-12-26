@@ -67,7 +67,7 @@ def test_one_shot_into_the_ceiling_among_hits_is_refused():
     later = [(k, {**v, "n": v["n"] + 6} if k == "P" else v) for k, v in bad]
     passes, locked, count = hits.table("t", good + later)
     assert dict(count) == {"HIT": 1, "range WRONG pitch": 1}
-    with pytest.raises(ValueError, match="1 of 2 locked shots left with a pitch"):
+    with pytest.raises(ValueError, match="1 of 2 shots with the lock button held left with a pitch"):
         hits.judge("t", passes, locked, count)
 
 
@@ -110,3 +110,32 @@ def test_the_target_is_the_one_the_stance_followed_not_the_next_one():
             p[p.index(TARGET)] = TARGET.replace(" 9 ", " 8 ")
     assert result(log(change)) == {"HIT": 1}
     assert result(log(change, mark=("B 2 8 514 1",))) == {"other aimed": 1}
+
+
+def own(pitch, way, held=512, lock=False):
+    """The same shot out of a stance that stood at the player's own pitch: the lock comes in the pass the shot leaves in, or not at all."""
+    def change(passes):
+        passes[1][0] = f"A 0 {pitch}"
+        passes[2][0] = f"A {int(lock)} {pitch}"
+        passes[2][-1] = row(2, held=held)
+        for p in passes[3:5]:
+            p[0] = "A 0 0"
+    return log(change, way=way, mark=(), end=())
+
+
+UP, NEAR = (0, -60, -80), (0, -2, -99)
+
+
+@pytest.mark.parametrize("text, count", [
+    (own(-419, UP), "nolock range WRONG pitch"), (own(-419, UP, 768), "nolock range WRONG pitch"),     # R2 alone and with L2, a target there, no lock
+    (own(-13, NEAR), "nolock range aimed"), (own(0, (30, 0, -95)), "nolock range level"),
+    (own(-419, UP, lock=True), "range WRONG pitch"),                                                    # the lock sets out from his own pitch
+    (own(0, UP, lock=True), "range turning")])                                                          # it set out level
+def test_the_players_own_pitch_with_the_lock_button_held(text, count):
+    assert result(text) == {count: 1}
+    with pytest.raises(ValueError, match="1 of 1 shots with the lock button held left with a pitch" if "WRONG" in count else "no shot left with the lock on|none of 1|never followed"):
+        judged(text)
+
+
+def test_a_shot_without_the_button_is_nobodys():
+    assert result(own(-419, UP, held=0)) == {}

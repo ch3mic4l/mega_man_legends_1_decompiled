@@ -12,8 +12,11 @@ aim stance's step followed a target in the pass it was fired in. What became of 
 A shot that did not hit is looked at once more, from its first place along its first direction:
     aimed   that line goes through the target as it stood: something was in the way, the target moved on, or it was too far
     turning it does not, and the lock was still bringing him round: his heading or pitch changed in the last pass
-    WRONG   it does not, and he had come to rest: with the pitch (off up or down) or the heading at fault
-A run fails without a lock, without a shot in the lock, with a shot the game's tests cannot explain, or with a WRONG pitch."""
+    WRONG   it does not, and he had come to rest: with the pitch (off up or down) or the heading at fault. A pitch is WRONG in the turn too when the lock
+            set out from the player's own pitch and the shot goes further past the target than a level one would: the original's lock sets out level
+A shot fired with the lock button held (R2, with or without L2) and a target there, but no lock, is a `nolock` shot: `level` when the player's own pitch
+is 0, WRONG when that pitch is another one and does not go through the target. With no target there it is nothing the lock could aim (`alone`, only counted).
+A run fails without a lock, without a shot in the lock, with a shot the game's tests cannot explain, or with a WRONG pitch, locked or not."""
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import math
@@ -62,12 +65,16 @@ def off(place, way, balls, radius):
 def shots(log):
     """Every buster shot from its launch to its end, with the target the aim stance followed when it left."""
     live, out, seen, balls, fired = {}, [], {}, {}, []
-    target = follow = None
-    step, lock, before, ends, marks = 0, False, None, {}, {}
-    now_marks = {}
+    target = follow = was_target = None       # was_target: the one the game had picked before this pass
+    lock, before, ends, now_marks = False, None, {}, {}
+    stance = brought = 0        # the pitch the stance's last step left (0: no step in the last pass, its entry clears it); what a lock set out from
+    stepped = was = False       # the stance took a step in this pass; the last pass's step was a lock's
     for kind, v in log:
         if kind == "A":
             lock, follow = v[0] == 1, target if v[0] == 1 else None
+            if lock and not was:
+                brought = stance
+            stance, stepped = v[1], True
         elif kind == "N":
             target = dict(zip(("at", "id", "kind", "area", "x", "y", "z", "balls", "sx", "sy", "sz", "r"), v)) if v[0] else None
         elif kind == "E":
@@ -93,22 +100,24 @@ def shots(log):
                 if slot not in live:
                     if count != 0:
                         raise ValueError(f"pass {v['n']}: a shot in slot {slot} without its launch")
-                    f = live[slot] = {"n": v["n"], "slot": slot, "lock": lock, "target": follow, "radius": radius, "place": at[:3], "way": at[3:], "path": [], "mark": [],
+                    f = live[slot] = {"n": v["n"], "slot": slot, "lock": lock, "target": follow or (was_target if v["held"] & lock_aim.R2 else None), "brought": brought if lock else 0, "radius": radius, "place": at[:3], "way": at[3:], "path": [], "mark": [],
                                       "stage": v["stage"], "act": v["act"], "run": v["held"], "me": (v["x"], v["y"], v["z"]), "g108": v["g108"],
                                       "rest": before is not None and lock and before[2] and abs((v["yaw"] - before[0] + 0x800) % 0x1000 - 0x800) <= REST and abs(v["g108"] - before[1]) <= REST,
-                                      "balls": balls.get(follow["id"], []) if follow else []}
+                                      "balls": []}
+                    f["balls"] = balls.get(f["target"]["id"], []) if f["target"] else []
                     out.append(f)
                 live[slot]["path"].append(at[:3])
                 live[slot]["mark"] = [m for m in now_marks.get(slot, []) if m[0] != "O"]
-            before = v["yaw"], v["g108"], lock
-            lock, follow, seen, balls, ends, now_marks = False, None, {}, {}, {}, {}
+            before, was, was_target = (v["yaw"], v["g108"], lock), lock, target
+            stance = stance if stepped else 0
+            lock, stepped, follow, seen, balls, ends, now_marks = False, False, None, {}, {}, {}, {}
     for f in live.values():
         f["cut"] = True         # still in the air when the run ended
     return [f for f in out if not f.get("cut")]
 
 
 def verdict(f):
-    """(what became of it, how it was aimed) of one shot that left with the lock on."""
+    """(what became of it, how it was aimed) of one shot that left with the lock on, or with its button held and a target there."""
     ident = f["target"]["id"]
     if any(m[0] == "U" for m in f["met"]):
         raise ValueError(f"pass {f['n']}: the shot in slot {f['slot']} met something no object explains")
@@ -127,6 +136,11 @@ def verdict(f):
     gap, down, side, room, _ = off(f["place"], f["way"], f["balls"], f["radius"])
     if gap == 0:
         return what, "aimed"
+    pitch = round(math.atan2(f["way"][1], math.hypot(f["way"][0], f["way"][2])) * UNIT)
+    if not f["lock"]:
+        return what, "level" if pitch == 0 else "WRONG pitch" if abs(down) > room else "turning"
+    if f["brought"] and abs(down) > max(room, abs(down - pitch)):
+        return what, "WRONG pitch"
     if not f["rest"]:
         return what, "turning"
     return what, "WRONG pitch" if abs(down) > room else "WRONG heading"
@@ -136,12 +150,14 @@ def table(name, log, every=True):
     """Prints each locked shot; returns the count of each verdict."""
     fired = shots(log)
     locked = [f for f in fired if f["lock"]]
+    held = [f for f in fired if f["lock"] or f["target"]]
     passes = sum(kind == "A" and v[0] == 1 for kind, v in log)
     count, rows = Counter(), []
-    for f in locked:
+    for f in held:
         what, how = verdict(f)
         t = f["target"]
-        count[what.split()[0] + (" " + how if how else "")] += 1
+        what = what if f["lock"] else "nolock " + what
+        count[" ".join(what.split()[:1 if f["lock"] else 2]) + (" " + how if how else "")] += 1
         flat = math.hypot(f["way"][0], f["way"][2])
         pitch = round(math.atan2(f["way"][1], flat) * UNIT)
         yaw = round(math.atan2(-f["way"][0], -f["way"][2]) * UNIT) % 4096
@@ -155,18 +171,19 @@ def table(name, log, every=True):
             print(row)
     kinds = Counter((f["stage"], f["target"]["area"], f["target"]["kind"]) for f in locked)
     print(f"{name}: {passes} passes locked, {len(fired)} shots, {len(locked)} in the lock: " + (", ".join(f"{k} {n}" for k, n in sorted(count.items())) or "none")
+          + f" | alone {sum(not f['target'] and bool(f['run'] & lock_aim.R2) for f in fired)}"
           + " | targets " + ", ".join(f"st{s:02x}/{a} {k:#x}: {n}" for (s, a, k), n in sorted(kinds.items())))
     return passes, locked, count
 
 
 def judge(name, passes, locked, count):
+    wrong = sum(n for k, n in count.items() if "WRONG pitch" in k)
+    if wrong:
+        raise ValueError(f"{name}: {wrong} of {count.total()} shots with the lock button held left with a pitch that does not go through the target")
     if not passes:
         raise ValueError(f"{name}: the lock never followed a target")
     if not locked:
         raise ValueError(f"{name}: no shot left with the lock on")
-    wrong = count.total() and sum(n for k, n in count.items() if "WRONG pitch" in k)
-    if wrong:
-        raise ValueError(f"{name}: {wrong} of {len(locked)} locked shots left with a pitch that does not go through the target")
     if not count["HIT"]:
         raise ValueError(f"{name}: none of {len(locked)} locked shots hit the target")
 
@@ -176,9 +193,9 @@ NEW = "*pad title~Return .30 Return ?game free~Z .10 text~Up .10 play~Right,Z .1
 LOCK, OLD_LOCK = "+2+1", "+2"
 
 
-def meet(lock):
-    """The first enemy of a New Game: a hold standing, one after a run, one pressed while he runs and shoots, and short ones."""
-    s = NEW + "?lock "
+def meet(lock, look=""):
+    """The first enemy of a New Game: a hold standing, one after a run, one pressed while he runs and shoots, and short ones; before all of them the look."""
+    s = NEW + look + "?lock "
     for _ in range(3):
         s += f"*life:0 {lock} .30 {lock}+A .60 - .10 +Up .12 {lock} .20 {lock}+A .40 - .6 +Up+A .10 {lock}+A .40 - .10 {lock}+A .16 - .20 "
     return s
@@ -188,6 +205,8 @@ PLAYER, ORIGINAL = [], original.options()
 CASES = {
     "first": (meet(LOCK), PLAYER), "first_original": (meet(OLD_LOCK), ORIGINAL),
     "first_r2": (meet(OLD_LOCK), PLAYER),
+    # he looked about with the right stick first; the pitch he left it with stays, and with a controller nothing on the screen shows it
+    **{f"first_{way}{name}": (meet(lock, f"*stick:0,{y} .12 *stick:0,0 "), PLAYER) for way, y in (("down", 32767), ("up", -32768)) for name, lock in (("", LOCK), ("_r2", OLD_LOCK))},
     "ruin": (lock_aim.natural(True), lock_aim.DEATH + original.options() + ["--option", "controls.scheme=2.0", *lock_aim.KEEN]),
     "ruin_original": (lock_aim.natural(False), lock_aim.DEATH + original.options())}
 
