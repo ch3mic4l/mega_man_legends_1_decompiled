@@ -174,16 +174,18 @@ def part_skip(work):
 
 def part_quit(work):
     import frame_rate_play as frp
-    # one UP from the top of the START page is its last line, Quit game
-    ask = lambda at: [f"pass:{at} START,6", f"pass:{at + 40} UP,6", f"pass:{at + 60} CROSS,6"]     # noqa: E731
-    presses = [*way(WALK), *ask(760), "pass:860 START,6", *(f"pass:{at} {where},12" for at, where in ((900, "DOWN"), (915, "UP"), (930, "LEFT"), (945, "RIGHT"))), *ask(980)]
+    # the START page takes a press about 120 passes after START; Quit game is two up from its top line, below Options
+    ask = lambda at: [f"pass:{at} START,6", f"pass:{at + 122} UP,4", f"pass:{at + 142} UP,4", f"pass:{at + 162} CROSS,4"]     # noqa: E731
+    no_at, yes_at = 800, 1220
+    steps = [f"pass:{at} {('UP', 'DOWN', 'LEFT', 'RIGHT')[n % 4]},12" for n, at in enumerate(range(no_at + 280, yes_at - 20, 15))]
+    presses = [*way(WALK), *ask(no_at), f"pass:{no_at + 200} START,6", *steps, *ask(yes_at)]
     no, yes = [("Space", 1), ("Space", 0)], [("Right", 1), ("Right", 0), ("Space", 1)]
     plan = [(2, "focus", "gained"), (2, "answer", [*no, *yes])]
-    low, high = (game(work, f"{rate} quit", rate, presses, plan, 1300, ["--option", "controls.scheme=2.0"], closed=1040) for rate in (30, 60))
+    low, high = (game(work, f"{rate} quit", rate, presses, plan, yes_at + 400, ["--option", "controls.scheme=2.0"], closed=yes_at + 163) for rate in (30, 60))
     faults = same_game(low, high, ("passes", "sound"))
     wrong = frp.judge(low["rows"], high["rows"], "60 quit")
     faults += wrong[:12]
-    after = [r for r in high["rows"] if r.kind == "blend" and r.b > 860]
+    after = [r for r in high["rows"] if r.kind == "blend" and r.b > no_at + 200]
     print(f"quit: {len(high['rows'])} pictures, {len(wrong)} wrong; {len(after)} in between after the question was answered No")
     if len(after) < 60:
         faults.append(f"60 quit: only {len(after)} pictures in between after No")
