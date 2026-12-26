@@ -853,10 +853,14 @@ after a copy did not fit (`Too little graphics memory. Lower the resolution.`).
 The renderer itself goes on then.
 
 **Displays of another rate.** The window is given 60 pictures a second whatever
-the display does, and the display shows the newest at each refresh of its own.
-`tests/test_interp_show.py`, `test_display_rates`:
+the display does. What the display makes of them depends on the presentation
+mode, and the program takes the first of these the driver offers
+(`present_mode`, `src/pc/gpu/vk/present.c`): MAILBOX, IMMEDIATE, FIFO. The table
+is the MAILBOX one, a model and no measurement: at each refresh of its own the
+display shows the newest picture (`tests/test_interp_show.py`,
+`test_display_rates`).
 
-| Display | Of the 60 pictures a second | Each stays for |
+| Display, MAILBOX | Of the 60 pictures a second | Each stays for |
 |---|---|---|
 | 50 Hz | 50 are seen, every sixth is left out | 1 refresh |
 | 60 Hz | all | 1 |
@@ -864,7 +868,19 @@ the display does, and the display shows the newest at each refresh of its own.
 | 120 Hz | all | 2 |
 | 144 Hz | all | 2 or 3, uneven |
 
-No rate shows a picture out of order. More than 60 pictures a second are not made.
+No mode and no rate shows a picture out of order. More than 60 pictures a second are not made.
+
+- **IMMEDIATE** does not wait for a refresh: each picture is on the display from the
+  moment it is handed over, so all 60 are seen in part at any rate, with a tear where
+  the display was reading. The times are the pacer's, not the display's.
+- **FIFO** shows every picture, in order, each for at least one refresh, and none is
+  replaced by a newer one. At 60 Hz and above that gives the table's stays, up to a
+  few refreshes later. A display slower than 60 Hz cannot take 60 a second: the queue
+  fills, and `acquire` waits for a free image, 20 ms at most (`IMAGE_TIMEOUT_NS`). Up
+  to that the game is held back to the display's rate (at 50 Hz to about 50 vertical
+  blanks a second); if no image came in 20 ms the picture is left out and the next
+  ones do not wait. The 30 row is under the same rule: it hands over 60 pictures a
+  second too, each twice.
 
 **Owners of records.** `Pool_take_*` and `Pool_free` tell the key tables who has
 which record from the start of the program on, also at 30, or a switch during
