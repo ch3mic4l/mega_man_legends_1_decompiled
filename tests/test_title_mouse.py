@@ -247,6 +247,16 @@ def test_the_scheme_chosen_in_options(runs):
         t10=0, title10=0, title20=0, play20=1, start10=0, play10=0, start20=0, back20=1)
 
 
+def card_taken(lines):
+    """The first line of Continue's card screen and of the load after it with the mouse taken, or None. The title's record outlives its task
+    (Continue leaves the card screen at step 4 and stays there through play), so the screen and its load are the lines in state 5 before he was
+    in hand. A run without a line of the screen itself is no answer."""
+    card = [m for m in lines if m["tstate"] == 5 and not m["had"]]
+    if not any(m["tsub"] != 4 for m in card):
+        return "no pass of Continue's card screen"
+    return next((m for m in card if m["rel"] != 0), None)
+
+
 def test_a_loaded_game_the_way_back_to_the_title_and_quit_game(runs):
     """Continue: free through the card screen and the load, taken in the city. Start and Select together lead back to the title: free from its first
     pass. The Quit question frees it, No gives it back."""
@@ -258,8 +268,12 @@ def test_a_loaded_game_the_way_back_to_the_title_and_quit_game(runs):
     assert "question" in run.marks and run.marks["question"]["captured"] == "0" and "Quit the game?" in run.marks["question"]["overlay"]
     assert {n: at(run, n) for n in ("city", "asked", "again", "reset", "press", "menu")} == dict(city=1, asked=0, again=1, reset=0, press=0, menu=0)
     lines = mouse(run)
-    card = [m for m in lines if m["tstate"] == 5]
-    assert card and all(m["rel"] == 0 for m in card), "Continue's card screen"
+    assert card_taken(lines) is None, card_taken(lines)
+    # planted: one line of this run's own card screen with the mouse taken, and a run that never came to the card screen
+    at_card = next(i for i, m in enumerate(lines) if m["tstate"] == 5 and m["tsub"] != 4)
+    assert card_taken(lines[:at_card] + [{**lines[at_card], "rel": 1}] + lines[at_card + 1:])["pass"] == lines[at_card]["pass"]
+    assert card_taken([m for m in lines if m["tstate"] != 5]) == "no pass of Continue's card screen"
+    print("CARD SCREEN", [(m["pass"], m["tsub"], m["had"], m["rel"]) for m in lines if m["tstate"] == 5][:12])
 
 
 def test_full_screen(runs):
