@@ -2,6 +2,7 @@
 import io
 import json
 from pathlib import Path
+import random
 import subprocess
 import sys
 
@@ -70,25 +71,31 @@ def test_only_interrupted_parts_continue(monkeypatch, fault, tmp_path):
     def checked(_, what, *args):
         if what == fault:
             raise subprocess.CalledProcessError(1, what)
-        interrupted = fault in ("lost", "cancelled", "timeout")
+        interrupted = fault in ("lost", "timeout")
         if what == "status":
             data = dict(RECORD, key=keys[-1])
-            if interrupted and len(keys) == 1:
+            if fault == "cancelled":
+                data.update(state="cancelled", active=False, exit=None, reason="cancelled")
+            elif interrupted and len(keys) == 1:
                 data.update(state="failed" if fault == "timeout" else fault, exit=None, reason=fault)
             return json.dumps(data)
         if len(keys) == 2:
             return stream(["selected", [B]], SECOND)
-        return stream(MANIFEST, FIRST) if interrupted or fault == "missing" else stream(MANIFEST, FIRST, SECOND)
+        return stream(MANIFEST, FIRST) if interrupted or fault in ("missing", "cancelled") else stream(MANIFEST, FIRST, SECOND)
 
     monkeypatch.setattr(host, "submit", submit)
     monkeypatch.setattr(host, "checked", checked)
     monkeypatch.setattr(host, "call", lambda *a, **k: subprocess.CompletedProcess(a, int(fault == "wait")))
     args = (0, [FILE], ("a"*40, "b"*40, "a"*40, "task", 1), "runner", io.StringIO(), False)
-    if fault in ("lost", "cancelled", "timeout"):
+    if fault in ("lost", "timeout"):
         _, rows, _ = host.run_part(*args)
         assert len(set(keys)) == 2 and parts.read_rows(rows)[1] == {A: FIRST, B: SECOND}
         assert "mt-row " not in args[-2].getvalue()
         assert "mt-complete 2" in args[-2].getvalue()
+    elif fault == "cancelled":
+        with pytest.raises(ValueError, match=f"{JOB} cancelled"):
+            host.run_part(*args)
+        assert len(keys) == 1
     else:
         with pytest.raises((ValueError, subprocess.CalledProcessError)):
             host.run_part(*args)
@@ -248,8 +255,12 @@ def test_extra_files_and_missing_list(tmp_path, monkeypatch):
     for root in ("asm", "expected", "build"):
         Path(root).mkdir()
     Path("build/us").mkdir()
+    Path("build/pc/obj").mkdir(parents=True)
     Path("build/us/MML.cue").touch()
-    expected = ["build/us/MML.cue"]
+    # Nearest cases to METADATA (`pytest-times.tsv`, `build/pc_check_cache.json`): real products must stay required.
+    Path("build/pc/obj/cpu_time.o").touch()
+    Path("build/pc/SDL_time.h").touch()
+    expected = sorted(["build/us/MML.cue", "build/pc/obj/cpu_time.o", "build/pc/SDL_time.h"])
     for path in ("build/pc_check_cache.json", "expected/.splat-stamp", "build/.ninja_log",
                  "build/pytest-times.tsv", "build/configure.log"):
         Path(path).touch()
@@ -260,9 +271,56 @@ def test_extra_files_and_missing_list(tmp_path, monkeypatch):
     with pytest.raises(ValueError) as exc:
         parts.verify_products(missing + expected)
     assert str(exc.value) == "missing 23 merge products: " + ", ".join(missing[:20])
+    Path("build/pc/obj/cpu_time.o").unlink()
+    with pytest.raises(ValueError, match="missing 1 merge products: build/pc/obj/cpu_time.o"):
+        parts.verify_products(expected)
+    Path("build/pc/obj/cpu_time.o").touch()
     Path("build/us/MML.cue").unlink()
     with pytest.raises(ValueError, match="missing 1 merge products: build/us/MML.cue"):
         parts.verify_products(expected)
+
+
+def test_dispatch_two_bad_parts_names_both(tmp_path, monkeypatch):
+    """Repair 3: when two parts of a merge are bad (exceptions or overlapping parts), the message names both parts and jobs."""
+    monkeypatch.chdir(tmp_path)
+    f0, f1, f2 = "tests/test_p0.py", "tests/test_p1.py", "tests/test_p2.py"
+    j0, j1, j2 = "261224-100001-aaaaaa", "261224-100002-bbbbbb", "261224-100003-cccccc"
+    times = {f0: 5000.0, f1: 5000.0, f2: 5000.0}
+    ident = ("a" * 40, "b" * 40, "a" * 40, "task", 1)
+    # Case 1: two parts raise exceptions (one succeeds)
+    def run_two_fail(index, group, identity, runner, log, replay, products="", submitted=None, **kw):
+        jid = [j0, j1, j2][index]
+        if submitted is not None:
+            submitted.append(jid)
+        if index in (0, 2):
+            raise ValueError(f"missing after retry: {' '.join(group)}")
+        node = f"{group[0]}::test_ok"
+        return jid, [["selected", [node]], ["done", node, "passed", "", 1.0]], ""
+    monkeypatch.setattr(host, "run_part", run_two_fail)
+    log = io.StringIO()
+    with pytest.raises(host.PartFailure) as exc:
+        host.dispatch([f0, f1, f2], ident, "runner", log, dict(times), products=["build/us/MML.cue"])
+    msg = str(exc.value)
+    assert exc.value.job == j0 and exc.value.jobs == (j0, j2)
+    assert f"part 0 ({j0})" in msg and f"part 2 ({j2})" in msg
+    assert f0 in msg and f2 in msg and f1 not in msg
+    assert "mergetests: FAILED " + msg in log.getvalue()
+    # Case 2: one part raises an exception and another returns overlapping nodes
+    def run_fail_and_overlap(index, group, identity, runner, log, replay, products="", submitted=None, **kw):
+        jid = [j0, j1, j2][index]
+        if submitted is not None:
+            submitted.append(jid)
+        if index == 0:
+            raise ValueError(f"failed part 0: {' '.join(group)}")
+        node = f"{f1}::test_dup"
+        return jid, [["selected", [node]], ["done", node, "passed", "", 1.0]], ""
+    monkeypatch.setattr(host, "run_part", run_fail_and_overlap)
+    log2 = io.StringIO()
+    with pytest.raises(host.PartFailure) as exc2:
+        host.dispatch([f0, f1, f2], ident, "runner", log2, dict(times), products=["build/us/MML.cue"])
+    msg2 = str(exc2.value)
+    assert exc2.value.job == j0 and exc2.value.jobs == (j0, j2)
+    assert f"part 0 ({j0})" in msg2 and f"part 2 ({j2})" in msg2 and "overlapping parts" in msg2
 
 
 @pytest.mark.parametrize("bad", [None, [], ["build/a", "build/a"], ["asm/b", "asm/a"],
@@ -272,18 +330,92 @@ def test_invalid_inventory(bad):
         parts.verify_products(bad)
 
 
-@pytest.mark.parametrize("failed", range(7))
-def test_shared_build_order_and_failure(failed):
+@pytest.mark.parametrize("part,failed", [(p, n) for p in (0, 1) for n in range(7 - p)])
+def test_shared_build_order_and_failure(part, failed):
+    checks = ["ninja disc gprobe ninja -j8 disc gprobe"] if part else ["make check make check", "make pc-check make pc-check"]
     steps = ["configure .venv/bin/python configure.py --version us --force-splat",
-             "ninja ninja -j8", "ninja expected ninja -j8 expected",
-             "make check make check", "make pc-check make pc-check", "make pc make pc"]
+             "ninja ninja -j8", "ninja expected ninja -j8 expected", *checks, "make pc make pc"]
     result = subprocess.run(["bash", "-ec", """
         force=1 MJS_CPUS=8 n=0 fail=$1
+        [[ $2 == 0 ]] || products_only=1
         step() { echo "$*"; n=$((n+1)); [[ $n != "$fail" ]]; }
         source tools/orch/merge_build.sh
-    """, "build", str(failed)], cwd=ROOT, text=True, capture_output=True)
+    """, "build", str(failed), str(part)], cwd=ROOT, text=True, capture_output=True)
     assert result.stdout.splitlines() == steps[:failed or None]
     assert result.returncode == int(bool(failed))
+
+
+def real_selection(name):
+    rows = [line.split(maxsplit=2) for line in (ROOT / "tests/data/merge_times.tsv").read_text().splitlines() if line[0] != "#"]
+    return [f for n, _, f in rows if n == name], {f: float(s) for n, s, f in rows if n == name and s != "-"}
+
+
+def test_part_count_of_the_two_real_selections():
+    files, times = real_selection("lane4")
+    assert len(files) == 52 and parts.count(files, times) == 0
+    files, times = real_selection("all")
+    n = parts.count(files, times)
+    assert len(files) == 164 and 2 <= n <= 4
+    groups = parts.split(files, times, n)
+    assert len(groups) == n and sorted(sum(groups, [])) == files
+
+
+def test_part_count_boundary():
+    speed = parts.mt.speedup(parts.mt.DEFAULT_WORKERS)
+    files = [f"tests/test_{i}.py" for i in range(6)]
+    def n(secs, files=files):
+        return parts.count(files, {f: secs * speed / len(files) for f in files})
+    assert n(parts.INLINE_SECS - 1) == 0 and n(parts.INLINE_SECS + 1) >= 2
+    assert n(100 * parts.INLINE_SECS) == parts.MAX_PARTS and n(100 * parts.INLINE_SECS, files[:1]) == 1
+    # Whatever the times are, no file is lost or doubled on the way into the parts.
+    rng = random.Random(1225)
+    for _ in range(300):
+        some = [f"tests/test_{i}.py" for i in range(rng.randint(1, 60))]
+        times = {f: rng.choice([0, .01, 5, 90, 4000]) * rng.random() for f in some if rng.random() < .7}
+        groups = parts.split(some, times, max(1, parts.count(some, times)))
+        assert all(groups) and sorted(sum(groups, [])) == sorted(some)
+    # A file nobody has timed costs the default, never nothing.
+    many = [f"tests/test_{i}.py" for i in range(1000)]
+    assert parts.count(many, None) == parts.count(many, {}) == parts.MAX_PARTS
+
+
+@pytest.mark.parametrize("line,cut", [
+    ("cut off running tests/test_a.py::test_b", True), ("pytest exit 137 without comparable results", True),
+    ("pytest exit -9", True), ("pytest exit 3 without comparable results", False), ("tests/test_a.py::test_b", False),
+    ("setup: no memory cap could be set", False), ("", False)])
+@pytest.mark.parametrize("also", [None, "tests/test_a.py::test_c"])
+@pytest.mark.parametrize("finished", [False, True])
+def test_only_a_clean_cut_off_goes_on_to_parts(tmp_path, monkeypatch, line, cut, also, finished):
+    """A failed test beside the cut-off is a red merge at once. FINISHED: the running test ended after the cap, so no result is missing."""
+    failed = tmp_path / "failed"
+    def worker(*args):
+        failed.write_text("\n".join(x for x in (line, also) if x is not None) + "\n")
+        if finished:
+            return 1
+        raise ValueError("not run=1")
+    monkeypatch.setattr(parts, "worker", worker)
+    monkeypatch.setattr(parts.mt, "STREAM", True)
+    want = parts.NEEDS_PARTS if cut and not also else 1
+    assert parts.inline("base", [FILE], {}, tmp_path / "journal", failed) == want
+
+
+@pytest.mark.parametrize("rows,files,why", [
+    ([MANIFEST, FIRST, SECOND], [FILE], None), ([MANIFEST, FIRST], [FILE], "not run=1"), ([], [FILE], "missing collection"),
+    ([MANIFEST, FIRST, SECOND], [FILE, "tests/test_lost.py"], "not run: tests/test_lost.py"), (None, [FILE], "journal")])
+def test_host_confirms_tests_of_the_build_job(tmp_path, monkeypatch, rows, files, why):
+    monkeypatch.chdir(tmp_path)
+    journal = tmp_path / "journal"
+    if rows is not None:
+        journal.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    log = io.StringIO()
+    if why:
+        with pytest.raises((ValueError, OSError), match=why):
+            host.confirm_inline(files, journal, log, {})
+        assert not Path(".team").exists()
+    else:
+        host.confirm_inline(files, journal, log, {"tests/test_kept.py": 7.})
+        assert "selected=2 passed=1 skipped=1" in log.getvalue()
+        assert parts.mt.load_times(".team/orch/pytest-times.tsv") == {FILE: 3., "tests/test_kept.py": 7.}
 
 
 def test_manifest_transport_and_key(tmp_path, monkeypatch):
@@ -315,3 +447,61 @@ def test_manifest_transport_and_key(tmp_path, monkeypatch):
             host.run_part(0, [FILE], ("a"*40, "b"*40, "a"*40, "task", 1),
                           "runner", io.StringIO(), False, products=[path], force=force)
     assert len(set(keys)) == 3
+
+
+def test_cancelled_part_fails_without_retry_through_dispatch(tmp_path, monkeypatch):
+    """Real mjs status shape for 261225-152752-dcb489: cancelled ends dispatch red with `cancelled` and the job id, no retry."""
+    monkeypatch.chdir(tmp_path)
+    real_job = "261225-152752-dcb489"
+    keys = []
+
+    def submit(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, 0, real_job + "\n")
+
+    def checked(_, what, *args):
+        if what == "status":
+            return json.dumps({
+                "id": real_job, "group": None, "name": "mml-batch-part2", "cancel_requested": False,
+                "state": "cancelled", "active": False, "node": None, "ran_on": None,
+                "key": keys[-1], "exit": None, "reason": "cancelled",
+            })
+        return stream(MANIFEST, FIRST)
+
+    monkeypatch.setattr(host, "submit", submit)
+    monkeypatch.setattr(host, "checked", checked)
+    monkeypatch.setattr(host, "call", lambda *a, **k: subprocess.CompletedProcess(a, 1))
+    log = io.StringIO()
+    with pytest.raises(host.PartFailure) as exc:
+        host.dispatch([FILE], ("a"*40, "b"*40, "a"*40, "batch", ""), "runner", log, {}, products=["build/us/MML.cue"])
+    assert len(keys) == 1
+    assert exc.value.job == real_job and real_job in str(exc.value) and "cancelled" in str(exc.value)
+    assert f"mergetests: FAILED part 0 ({real_job}): {real_job} cancelled" in log.getvalue()
+
+
+@pytest.mark.parametrize("record_patch", [
+    {"state": "lost", "exit": None, "reason": "node lost"},
+    {"state": "failed", "exit": 137, "reason": "exit code 137"},
+    {"state": "failed", "exit": 143, "reason": "killed on host"},
+])
+def test_lost_or_killed_part_still_retries_once(tmp_path, monkeypatch, record_patch):
+    monkeypatch.chdir(tmp_path)
+    keys = []
+
+    def submit(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, 0, JOB + "\n")
+
+    def checked(_, what, *args):
+        if what == "status":
+            data = dict(RECORD, key=keys[-1])
+            if len(keys) == 1:
+                data.update(record_patch)
+            return json.dumps(data)
+        return stream(["selected", [B]], SECOND) if len(keys) == 2 else stream(MANIFEST, FIRST)
+
+    monkeypatch.setattr(host, "submit", submit)
+    monkeypatch.setattr(host, "checked", checked)
+    monkeypatch.setattr(host, "call", lambda *a, **k: subprocess.CompletedProcess(a, 0))
+    _, rows, _ = host.run_part(0, [FILE], ("a"*40, "b"*40, "a"*40, "batch", ""), "runner", io.StringIO(), False)
+    assert len(set(keys)) == 2 and parts.read_rows(rows)[1] == {A: FIRST, B: SECOND}

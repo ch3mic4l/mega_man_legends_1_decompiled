@@ -354,6 +354,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             actor_slots = (u8 *)scene;
             spawn_x = 0x1DDF;
             camera->eye[0] = 0x09300000;
+            PC_HOOK(interp_event, 19);
             camera->eye[1] = 0xF8EB0000;
             camera->eye[2] = 0x06DB0000;
             camera->at[0] = 0x06100000;
@@ -388,6 +389,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         second_actor = PS1_P(StgRec, scene->f28);
         if (second_actor->pos.x < 0xBB8) {
             camera->eye[0] = 0x02FA0000;
+            PC_HOOK(interp_event, 20);
             camera->eye[1] = 0xFC720000;
             camera->eye[2] = 0x08C60000;
             camera->at[0] = 0x08D00000;

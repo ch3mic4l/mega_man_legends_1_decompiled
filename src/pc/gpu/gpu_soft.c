@@ -440,6 +440,25 @@ static void add_offset(Vtx *v) {
 
 /* ---- triangles ---------------------------------------------------------------------------------------------- */
 
+/* For the comparison tools only (gpu_select.c's judge, gpuvk/vkcmp.c's far_pixels): while (du, dv) is not (0, 0), every pixel of
+ * a textured polygon takes the texel du columns and dv rows from the one R9 gives it, each coordinate kept inside 0..255 (a texel
+ * past the end of the range is no neighbour: no wrap to the other side). Nothing else changes: coverage, colours, R10's pairs.
+ * The game never sets it. A quad's second triangle (1,2,3) may be given a move of its own (gpu_soft_set_texel_move_second): where
+ * the two triangles of a quad lie over each other (a folded quad: R16) a pixel holds a texel of each, and each renderer may have
+ * taken either one a texel apart. */
+static s32 texel_moves[2][2];               /* [0]: a triangle, a quad's first triangle; [1]: a quad's second triangle */
+static const s32 *texel_move = texel_moves[0];
+
+void gpu_soft_set_texel_move(s32 du, s32 dv) {
+    texel_moves[0][0] = texel_moves[1][0] = du;
+    texel_moves[0][1] = texel_moves[1][1] = dv;
+}
+
+void gpu_soft_set_texel_move_second(s32 du, s32 dv) {
+    texel_moves[1][0] = du;
+    texel_moves[1][1] = dv;
+}
+
 /* One triangle. CHOICE (psx-spx says only "up to excluding the lower-right coordinates", the vertex order does not
  * matter): a pixel (x, y) is sampled at its integer position, the vertices are integer positions; it is drawn when
  * it is inside, or on an edge that is a top edge (horizontal, interior below) or a left edge (interior to its
@@ -602,6 +621,11 @@ static void raster_tri(const Vtx *in0, const Vtx *in1, const Vtx *in2, const Sha
                     attr[i] = v[0].a[i];
                 }
             }
+            if (sh->nattr == NATTR && (texel_move[0] | texel_move[1]) != 0) {
+                for (i = NATTR_RGB; i < NATTR; i++) {
+                    attr[i] = imax(0, imin(255, attr[i] + texel_move[i - NATTR_RGB]));
+                }
+            }
             /* R15: the last pixel of a span of odd length is a lone pixel (the span counted from its first pixel) */
             next_inside = x < x1;
             for (k = 0; k < 3; k++) {
@@ -752,7 +776,9 @@ static void exec_polygon(const u32 *w) {
     } else if (!draw_off) {
         raster_tri(&v[0], &v[1], &v[2], &sh);
         if (quad) {
+            texel_move = texel_moves[1];
             raster_tri(&v[1], &v[2], &v[3], &sh);
+            texel_move = texel_moves[0];
         }
     }
 }

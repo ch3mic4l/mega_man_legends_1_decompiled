@@ -344,14 +344,20 @@ pc:
 # pc-vk-scaleplay-test (m7-scaleplay20a): the renderer's scale in play on synthetic input (tests/pc_scaleplay.c: the window's pixels at
 # each scale, a change of scale, a failed allocation planted at each allocation; VK_SWDRIVER=1 as above). pc-vk-scaleplay: the game's
 # replays at each scale (tools/pc/scale_play.py; pc-vk-scaleplay-layer: the first one's changes of scale under the validation layer; needs the disc; SCALE_PLAY_ARGS: its arguments).
+# pc-vk-compile (m7-gatevk20a; the gate's step `vk compile`): everything only the Vulkan build compiles, nothing run: the kit (as it is, a
+# kept one, or downloaded and built), MML_VK=1 pc_game, pc_gpuvkcmp and the shaders, and every C program of the Vulkan tests with its
+# test's own build function; then build/pc is the ordinary build again (tools/pc/vk_compile.py; VK_COMPILE_ARGS: --keep, --list).
+.PHONY: pc-vk-compile
+pc-vk-compile:
+	$(PYTHON) tools/pc/vk_compile.py -j$(PC_JOBS) $(VK_COMPILE_ARGS)
 # pc-vk-gfxrows-test (m7-gfxrows20a): the rows Renderer and Resolution in the running game (tests/test_gfx_rows_live.py; needs the disc; VK_SWDRIVER=1 as
 # above; GFXROWS_ARGS: more arguments for pytest).
 .PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
 pc-vk-steady-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
-	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_steady.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a build/pc/libgame.a build/pc/syms.ld build/pc/chdr/libchdr-static.a
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_steady.py tests/test_pc_between.py tests/test_pc_backdrop.py
 pc-vk-scaleplay-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
@@ -417,6 +423,12 @@ ifndef VK_REPORT
 		-Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk tests/vk_prim.c build/pc/libpcrt.a \
 		-T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkprim
 	$(PC_VK_ENV) build/pc/pc_vkprim build/pc/vkcmp/scenes.bin
+	# Polygons with a vertex outside VRAM (the wrapped sum of the Cardon scene), then the planted faults: each must be found.
+	$(PC_VK_ENV) build/pc/pc_vkprim --wrapped
+	for f in pixel display oracle vacant texture texel2 move pairs steep steepv pair1 pair2; do \
+		$(PC_VK_ENV) build/pc/pc_vkprim --wrapped $$f >build/pc/vkcmp/wrapped-$$f.txt; rc=$$?; tail -n 1 build/pc/vkcmp/wrapped-$$f.txt; \
+		[ $$rc -eq 1 ] && [ "$$(tail -n 1 build/pc/vkcmp/wrapped-$$f.txt)" = "wrapped: FAULT $$f: found" ] || { echo "pc-vk-test: the planted fault $$f was not found (exit status $$rc)"; exit 1; }; \
+	done
 	$(PC_VK_ENV) build/pc/pc_gpuvkcmp --strict --wrong-pixel 20 build/pc/vkcmp/scenes.bin >build/pc/vkcmp/control.txt; rc=$$?; \
 		grep -E 'negative control|^  20h|exact classes|the tolerance' build/pc/vkcmp/control.txt; \
 		if [ $$rc -eq 1 ] && grep -Eq '^  exact classes: [0-9]+ commands, 1 differing pixels ' build/pc/vkcmp/control.txt; then \

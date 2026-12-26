@@ -3,7 +3,34 @@
 #include <assert.h>
 #include <string.h>
 
+static void follow(void) {
+    PcFollowHistory track = {0};
+    PcInterpPoint p = {32760, 0, 0};
+
+    assert(!pc_interp_follow_cut(&track, p, true));
+    p.x = -32648; /* +128 across the signed boundary */
+    assert(!pc_interp_follow_cut(&track, p, true));
+    p.x += 132;
+    assert(pc_interp_follow_cut(&track, p, true));
+    p.x += 129;
+    assert(pc_interp_follow_cut(&track, p, true));
+    for (int speed = 3; speed <= 180; speed += 3) {
+        p.y += speed;
+        assert(!pc_interp_follow_cut(&track, p, true));
+    }
+    p.y -= 180;
+    assert(pc_interp_follow_cut(&track, p, true));
+    p.z += 500;
+    assert(!pc_interp_follow_cut(&track, p, false));
+    track = (PcFollowHistory){0};
+    assert(!pc_interp_follow_cut(&track, p, true));
+    p.x += 128;
+    p.y++;
+    assert(pc_interp_follow_cut(&track, p, true));
+}
+
 int main(void) {
+    follow();
     PcInterpPass a = {.stage = 1, .area = 2, .vblanks = 2, .full_clear = true, .has_camera = true};
     PcInterpPass b = a;
     assert(pc_interp_eligible(NULL, &b) == PC_INTERP_FIRST);

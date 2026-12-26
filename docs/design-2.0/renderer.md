@@ -9,12 +9,12 @@ this one: an overlay layer over the finished picture ([cutscene-skip.md](cutscen
 
 1. Today the game is drawn by our own **software rasterizer** into a 1024x512 16-bit VRAM; the 320x240 picture is scaled
    up by SDL. A higher resolution needs a **new GPU renderer behind the same primitive sink**, chosen per run; the
-   software one stays and stays the default, so 1.0 mode cannot change.
+   software one stays and stays the default, so with the option off nothing changes.
 2. **Vulkan, written directly** (SDL3 keeps the window): AMD's kit has DirectX 12 and Vulkan backends only, and SDL_GPU
    does not hand out the Vulkan objects it needs.
 3. **FSR 3.1 builds from AMD's published source on Linux: proven here** (shaders to SPIR-V, the C++ runtime and the
-   Vulkan backend with g++, linked into one library with no missing symbols). The one GPU run was not done (not
-   permitted in this session); the commands are under Evidence for the user.
+   Vulkan backend with g++, linked into one library with no missing symbols). Later proven on lavapipe (`m7-fsrkit20a`)
+   and on the RTX 5080 (2026-12-23, [upscalers-plan.md](upscalers-plan.md)).
 4. **Licences fit `docs/legal.md`:** FSR 1, 2.3 and 3.1 and AMD's Vulkan backend are MIT. **DLSS was dropped** by the user on
    2026-12-06 (U3 below).
 5. **Flicker:** two causes are proven in the code (polygons dropped whole near the camera; one depth step shared by many
@@ -54,7 +54,7 @@ this one: an overlay layer over the finished picture ([cutscene-skip.md](cutscen
 ## Options
 
 Every option below is PC-only (`src/pc/` plus `PC_HOOK()` sites on `mml1-2.0`), so the PS1 build's bytes cannot change
-(`make check`). The **1.0-mode guarantee** shared by all of them: the software rasterizer stays and stays the default;
+(`make check`). The **guarantee with the option off** shared by all of them: the software rasterizer stays and stays the default;
 the game cannot observe which renderer drew (it never reads VRAM back), so game state is the same whichever renderer
 draws; and the release-chain replay keeps running headless on the software renderer.
 
@@ -105,7 +105,7 @@ The option lists: Off, FSR 1, FSR 2.3, FSR 3.1. **Quality** is a second setting
   picture, header-only HLSL/GLSL (`ffx_fsr1.h`, MIT). On today's 320x240 picture it can run in the presenter (a small
   Vulkan or SDL GPU render-state pass); with R1 it runs on the scaled image. **Honest expectation:** FSR 1 is made for
   1.5x to 2x on an anti-aliased picture; from 320x240 to 1440p the gain over `linear` is small. Its real use is R1 at a
-  lower internal scale. **Size:** 3 to 5 coder-days. **1.0 mode:** the option off draws exactly today's path.
+  lower internal scale. **Size:** 3 to 5 coder-days. **With the option off:** draws exactly today's path.
 - **U2. FSR 2.3 and FSR 3.1 (after R1 and R2).** Both need, per game pass: the colour at render resolution, a depth
   buffer, per-pixel motion vectors, a sub-pixel **jittered** projection, and a reset flag on cuts.
   - Depth: from R2 (per-vertex depth written into a depth buffer as the primitives draw; the game's painter's order is
@@ -128,9 +128,9 @@ The option lists: Off, FSR 1, FSR 2.3, FSR 3.1. **Quality** is a second setting
 
 | Question | Answer | Source read |
 |---|---|---|
-| (a) Built from AMD's published source on Linux, or only through AMD's Windows DLLs? | **From source, proven for the build** (Evidence 2): the 19 compute shaders of FSR 3.1.5 and FSR 2.3.4 compile to valid SPIR-V on Linux; the runtime, both upscaler providers and the Vulkan backend compile with g++ 15 and link into one shared library with no undefined symbol. AMD does not support it: it took a shim header for MSVC-only calls, a stand-in for AMD's shader compiler (not in the public kit), the per-library provider list (not in the kit either), and a larger context size because `wchar_t` is 4 bytes on Linux. The 16-bit shader variants need DXC (Microsoft's compiler); glslang cannot build them, so the proof used 32-bit maths only. **Not yet proven:** a dispatch on the GPU (see Evidence 3). | `FidelityFX-SDK` tag `v2.4.0`, commit `7539ae8b`; its `readme.md` (FSR 2.3.4, FSR 3.1.5) |
+| (a) Built from AMD's published source on Linux, or only through AMD's Windows DLLs? | **From source, proven for the build** (Evidence 2): the 19 compute shaders of FSR 3.1.5 and FSR 2.3.4 compile to valid SPIR-V on Linux; the runtime, both upscaler providers and the Vulkan backend compile with g++ 15 and link into one shared library with no undefined symbol. AMD does not support it: it took a shim header for MSVC-only calls, a stand-in for AMD's shader compiler (not in the public kit), the per-library provider list (not in the kit either), and a larger context size because `wchar_t` is 4 bytes on Linux. The 16-bit shader variants need DXC (Microsoft's compiler); glslang cannot build them, so the proof used 32-bit maths only. **Later proven on GPU:** lavapipe (`m7-fsrkit20a`) and RTX 5080 (2026-12-23, [upscalers-plan.md](upscalers-plan.md)). | `FidelityFX-SDK` tag `v2.4.0`, commit `7539ae8b`; its `readme.md` (FSR 2.3.4, FSR 3.1.5; runtime reports 3.1.6) |
 | (b) Licence against `docs/legal.md` | The kit's `docs/license.md` has two licences: a default **binary-only** licence ("no reverse engineering", redistribution "in binary form only") for files not listed, and **MIT** for the 943 listed files. Every file under `Kits/FidelityFX/upscalers`, `backend`, `api` and `signedbin` is on the MIT list (checked by script, 0 unlisted). MIT fits our MIT project; the notice goes into the release's third-party list (`docs/legal.md:64`, the release audit). Nothing of AMD's is committed: the kit is fetched at build time (pinned tag, checksum) into a cache outside the checkout, as the DLSS SDK is (Licences, below). | `docs/license.md` lines 1 to 15 and 961 to 969 of the kit |
-| (c) Can the MinGW Windows build call AMD's API? | Very likely, **not tested**: the kit compiled with GCC on Linux once the MSVC calls were shimmed, and MinGW is GCC with `windows.h`. Building from source avoids AMD's DLLs, which were built with MSVC and export a C API (`ffxCreateContext`...), callable from MinGW too if ever wanted. The loader `.lib` files are MSVC import libraries; not needed when built from source. A MinGW compile is a short follow-up job. | the proof build; `Kits/FidelityFX/signedbin` file list |
+| (c) Can the MinGW Windows build call AMD's API? | **Proven for compile and link** (`make pc-fsr-sdk FSR_TARGET=windows` builds static `fsrtest.exe`, [upscalers-plan.md](upscalers-plan.md); runtime on Windows still open): the kit compiled with GCC on Linux once the MSVC calls were shimmed, and MinGW is GCC with `windows.h`. Building from source avoids AMD's DLLs, which were built with MSVC and export a C API (`ffxCreateContext`...), callable from MinGW too if ever wanted. The loader `.lib` files are MSVC import libraries; not needed when built from source. | the proof build; `Kits/FidelityFX/signedbin` file list; [upscalers-plan.md](upscalers-plan.md) |
 | (d) Which graphics API? | **Vulkan** on both systems: the one API that serves FSR 2.3/3.1 (DirectX 12 or Vulkan in AMD's kit). DirectX 12 would need a second renderer for Linux. GL: no backend in AMD's kit. SDL_GPU: no native handles (R4). | kit `readme.md` |
 
 ### Licences (`docs/legal.md`: "Vendor kits ... stay out of the repository; their licences are checked")
@@ -146,7 +146,7 @@ The option lists: Off, FSR 1, FSR 2.3, FSR 3.1. **Quality** is a second setting
 - Drawn by the PC presentation layer **after** any upscaler, at the output resolution, as the last pass before present:
   the hold-to-skip prompt above the play timer, both bottom right (skip answer Q6). Text is rendered at the output's own
   pixel size, so it is sharp at any game scale.
-- It never adds primitives to the game's ordering tables or writes game memory, so 1.0 mode (overlay off) draws the same
+- It never adds primitives to the game's ordering tables or writes game memory, so with the option off (overlay off) it draws the same
   pixels as today, and the release replay (headless) is unaffected.
 - With today's renderer it is a second SDL texture drawn after the game texture (`src/pc/sdl/video.c:267` onward); with
   R1 a last Vulkan pass. Both need the same small text drawing module. **Size:** 2 to 3 coder-days.
@@ -156,11 +156,10 @@ The option lists: Off, FSR 1, FSR 2.3, FSR 3.1. **Quality** is a second setting
 **Settled by capture 2026-12-21: [flicker.md](flicker.md).** In both named scenes the cause is a fourth one, not listed here (polygons torn by
 the drawing offset; fix F4). The hypotheses below are kept as they were written.
 
-**F4 in the Vulkan renderer (to do there):** two functions of `src/pc/gpu/vk/gpu_vk.c` wrap a corner plus `g.off_x` / `g.off_y` with `sext11`:
-`exec_polygon` (`v[i]`) and `exec_line` (both ends, `a` and `b`). Both must leave the sum as it is while `gpu_soft_offset_wrap()` is 0, as
-`add_offset` in `gpu_soft.c` does; the size checks stay before it. It needs no option of its own: `src/pc/features/fix_flicker/` sets that
-switch, and its default is already on with that renderer (`pc_option_default`). `exec_rect` wraps the corner before the offset, never the sum:
-nothing to change.
+**F4 in the Vulkan renderer (done):** `add_offset` in `src/pc/gpu/vk/gpu_vk.c` (used by `exec_polygon` and `exec_line`)
+leaves the sum unwrapped while `gpu_soft_offset_wrap()` is 0, as `gpu_soft.c` does; the size checks stay before it. It needs
+no option of its own: `src/pc/features/fix_flicker/` sets that switch, and its default is on with the High resolution renderer
+and off with the original one (`pc_option_default`). `exec_rect` wraps the corner before the offset, never the sum.
 
 **Proven in the code:**
 
@@ -215,7 +214,7 @@ needed for this study.
   2D primitives. Ends sort-order swaps. **Size:** 5 to 8 coder-days. **Risk:** effects that rely on the order (decals,
   shadows drawn on the floor at the same depth) need a small depth bias; look at every stage.
 - **F3. Hysteresis on the detail-level choice:** changes game code and game state (which model is drawn decides the
-  primitive buffer's contents); possible only behind a hook that leaves the original choice in 1.0 mode. Lowest value;
+  primitive buffer's contents); possible only behind a hook that leaves the original choice with the option off. Lowest value;
   not recommended unless captures show cause 3.
 - **Tests:** a capture at each known flicker spot (the user names a few), the same replay with the option on and off:
   the frames with the option off must equal today's frames byte for byte, the state with it on must equal the release
@@ -231,21 +230,14 @@ visible gain before any upscaler. What would change it: if the user only wants s
 motion vectors and U2 drop out (about 35 coder-days less); if the GPU run of FSR 3.1 on Linux fails in a way the kit cannot
 fix, U2 would fall back to FSR 2.3 only.
 
-## Open questions for the user
+## Decisions (user, 2026-12-06, updated 2026-12-21)
 
-1. **FSR 3.1 GPU run:** still open. It needs a session allowed to build and run code made from AMD's downloaded
-   source (or you): rebuild the Linux library by the steps of Evidence 2 and upscale four frames on your RTX 5080
-   (Evidence 3). The proof's throwaway files were deleted (Evidence); the steps to redo them are recorded there.
-   *Recommendation:* do it as the first job of U2, before U2 is planned in detail.
-2. **2D at native resolution:** text, menus and sprites are pixel art; keep them pixel-sharp scaled (recommended), or
-   smooth them with the 3D? *Recommendation:* keep them as pixel art; it is the original look.
-3. **Flicker fixes as options:** F1 and F2 change what the player sees compared with the original (F1 can show surfaces
-   the original never drew). One option "Fix flicker" (both), or two? *Recommendation:* one option, off in 1.0 mode,
-   on by default with the GPU renderer.
-4. **DLSS attribution and NVIDIA's approval:** answered 2026-12-06: DLSS is dropped (U3).
-5. **Smoother motion (controls study, item 3):** drawing between game passes (interpolating positions to 60 a second)
-   is a renderer feature but not on the user's list, and it is close to frame generation, which is out. *Recommendation:*
-   leave it out of 2.0; reconsider after R2 exists.
+1. **GPU-Q1.** The first upscaler job builds FSR 3.1 from AMD's source and upscales four frames on the RTX 5080 (allowed; built in `m7-fsrkit20a` and run on the RTX 5080 on 2026-12-23, [upscalers-plan.md](upscalers-plan.md)).
+2. **GPU-Q2.** Text, menus and sprites stay pixel-sharp.
+3. **GPU-Q3.** One option, "Fix flicker", on by default with the new renderer and off with the original one (built: `src/pc/features/fix_flicker/`, `src/pc/features/options/option_table.c:107-109`).
+4. **GPU-Q4.** DLSS is dropped (U3).
+5. **GPU-Q5, Q5b.** 60 FPS by drawing in between two game passes; the game still runs at 30, and the option says so. "30 FPS (original)" stays. A 60-pass game is out ([interpolation.md](interpolation.md)).
+6. **Options screen (2026-12-21):** the graphics settings live on the Graphics page of the game's own Options screen (`Display`, `Scaling` and `Filter` in both Options and the launcher; [options-menu.md](options-menu.md)).
 
 ## Evidence
 

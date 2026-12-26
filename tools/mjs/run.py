@@ -521,6 +521,22 @@ def main(argv):
         home_reason = ' '.join(options[index + 1].split())
         options = options[:index] + options[index + 2:]
     dry_run = '--dry-run' in options
+    # m7-gatevk20a: `--vk-kit NAME` stages the kept Vulkan kit NAME (tools/pc/vk_sdk.py keep; in game_data.STORE) into the
+    # job's folder, for `make pc-vk-compile` there (MML_VK_KIT_NAME, set by whoever names it: the name is part of the job's
+    # command, so a keyed submit is the same before and after a kit is published). `--fsr-kit NAME`: the same for the FSR kit
+    # (tools/pc/fsr_kept.py keep, MML_FSR_KIT_NAME). The image route only.
+    kits = {}
+    for option, prefix, what in (('--vk-kit', 'tools-vkkit-', 'Vulkan'), ('--fsr-kit', 'tools-fsrkit-', 'FSR')):
+        if option not in options:
+            continue
+        index = options.index(option)
+        if options.count(option) != 1 or index + 1 == len(options) or options[index + 1].startswith('-'):
+            raise ValueError(f'{option} requires exactly one NAME')
+        name = options[index + 1]
+        options = options[:index] + options[index + 2:]
+        if not re.fullmatch(prefix + r'[0-9a-f]{16}', name) or not (game_data.STORE / name).is_dir():
+            raise ValueError(f'{option} {name}: no kept {what} kit of that name in {game_data.STORE}')
+        kits[option] = name
     options = [v for v in options if v != '--dry-run']
     code_only = '--code-only' in options
     options = [v for v in options if v != '--code-only']
@@ -545,6 +561,8 @@ def main(argv):
     options = mjs_priority.with_default(options)
     gpu = [v for v in options if mjs_option(v.partition('=')[0]) == '--gpu']
     if gpu:
+        if kits:
+            raise ValueError(f'--gpu refuses {next(iter(kits))}: a job with the graphics card stages no kept kit')
         if gpu != ['--gpu'] or mode != 'run':
             raise ValueError('--gpu is given once, without a value, and not with --map: one job runs all cases of a revision')
         if code_only or code_portable or kind is not None or snapshot or home_reason is not None or tip_submit:
@@ -564,6 +582,8 @@ def main(argv):
         raise ValueError('--code-portable requires run, without --code-only, --kind, --home-only or --servbot-snapshot')
     if home_reason is not None and (code_portable or code_only or kind is not None):
         raise ValueError('--home-reason is for the home route only (not --code-portable, --code-only or --kind)')
+    if kits and (code_portable or code_only or kind is not None or mode != 'run'):
+        raise ValueError(f'{next(iter(kits))} is for the image route only (run; not --code-portable, --code-only or --kind)')
     home_only = bool(home_options)
     if not home_only:
         rows, _ = farmfirst.classify(command, ROOT, include_fallbacks=False)
@@ -635,6 +655,7 @@ def main(argv):
               + ' home-only=' + ('yes' if home_only else 'no')
               + (' game-data=yes' if private or code_only else '') + (' servbot-snapshot=yes' if snapshot else '')
               + (' rerun-failed=yes' if '--rerun-failed' in options else '')
+              + ''.join(f' {option[2:]}={name}' for option, name in kits.items())
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
                  else f' code-only verified {found[2]} snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' private image; verified disc and extract inputs' if private
@@ -662,7 +683,7 @@ def main(argv):
         print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
     found = codesnap.resolve(sha, ROOT) if code_only else None
     return submit_image(sha, options + checkpoint, command, mode=mode, home_only=home_only, snap_env=snap_env,
-                        tip_submit=tip_submit, found=found, fallback=code_only and found is None)
+                        tip_submit=tip_submit, found=found, fallback=code_only and found is None, kits=kits.values())
 
 
 def dry_snapshot(sha):
@@ -727,8 +748,10 @@ def wait_script_input(sha, command):
 
 
 def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env=(), tip_submit=False,
-                 found=None, fallback=False, refs=(), gpu=False):
+                 found=None, fallback=False, refs=(), gpu=False, kits=()):
     options = list(options)
+    for name in kits:       # m7-gatevk20a: the kept Vulkan and FSR kits, staged by name like the game inputs (main() checked them)
+        options += ['--input', str(game_data.STORE / name)]
     private = not home_only and found is None and not gpu
     if fallback:
         # The game entry supplies extract but no graph. Keep caller argv separate from shell text.

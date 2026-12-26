@@ -28,7 +28,7 @@ typedef struct {
  * a sure owner gets no key and one of these reasons, never a stranger's key:
  * NO_STEP_OWNER  queued while no pool walk was stepping an actor;
  * NO_RECORD      no allocation record of this pass fits the queue entry (an
- *                overlay's inline append, or an entry left from an earlier pass);
+ *                entry left from an earlier pass or a rewritten shadow);
  * UNKNOWN_OWNER  the owner has no allocation generation;
  * FULL           the pass store is full;
  * NO_IDENTITY    the place that queued it does not say which of its owner's
@@ -84,6 +84,8 @@ PcInterpKeyCounts pc_interp_key_counts(void);
 /* Copy the key at transform load. NULL outside the mesh or on a miss.
  * Previous values live until the next frame boundary or cut. */
 const PcInterpKey *pc_interp_key_current(void);
+/* At pass end an earlier key may have been invalidated by a second draw. */
+bool pc_interp_key_kept(const PcInterpKey *key);
 const PcInterpTransform *pc_interp_key_previous(const PcInterpKey *key, PcInterpPoint *origin);
 const PcInterpPoint *pc_interp_key_origin(void);
 

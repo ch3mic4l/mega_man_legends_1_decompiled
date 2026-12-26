@@ -18,8 +18,8 @@ tree's). Feature definitions and the user's fixed answers: [README](README.md). 
    mechanism is the bounded "finish the current box" mode under Text T1.
 4. **The hold-to-skip prompt** is drawn by the PC layer over the finished picture, never through the game's own drawing
    lists; the PC pad layer decides which presses the game sees while the prompt is up.
-5. Everything sits in `src/pc/` plus two or three `PC_HOOK()` sites; with the options off no hook does anything, so 1.0
-   mode replays the release chain unchanged and the PS1 bytes cannot change.
+5. Everything sits in `src/pc/` plus two or three `PC_HOOK()` sites; with the options off no hook does anything, and
+   the PS1 bytes cannot change (1.0 mode was dropped on 2026-12-20, FOUND-Q4).
 
 ## How it works today
 
@@ -97,8 +97,8 @@ For all of them: 2.0 code in `src/pc/`, reached through `PC_HOOK()` sites; a hoo
   cannot be skipped at all. The state after a skip is **not** the state after watching: frame counters, random calls,
   positions and the play time differ by design.
 - **Breaks:** nothing in sound (the skip block stops voice and stream itself). Random calls and timers differ from a watch.
-- **Touches:** `src/pc/` (request state), one hook in `src/main/game_8001DDE4.c` or none. **1.0 mode:** hook never fires;
-  Start keeps its 1.0 meaning.
+- **Touches:** `src/pc/` (request state), one hook in `src/main/game_8001DDE4.c` or none. **With the option off:** hook never fires;
+  Start keeps its original meaning.
 - **Size:** 3 to 4 coder-days, most of it the census and the test below. **Risk:** medium until each scene is tested.
 
 ### Skip B: run the scene fast, unseen and muted
@@ -121,7 +121,7 @@ For all of them: 2.0 code in `src/pc/`, reached through `PC_HOOK()` sites; a hoo
   the skip: it needs a time-out that returns control. Skipping the rasteriser is a further speed-up only if the game
   never reads the picture back (not checked).
 - **Touches:** `src/pc/sdl/video.c` and `audio.c` (pace, present, mute), the pad layer, the frame hooks that exist.
-  **1.0 mode:** nothing runs. **Size:** 6 to 9 coder-days. **Risk:** low for state, medium for feel (the wait).
+  **With the option off:** nothing runs. **Size:** 6 to 9 coder-days. **Risk:** low for state, medium for feel (the wait).
 
 ### Skip C: A where it is proven, B for the rest (recommended)
 
@@ -147,7 +147,7 @@ For all of them: 2.0 code in `src/pc/`, reached through `PC_HOOK()` sites; a hoo
   request, and actor / voice / CD teardown per scene, would each have to be derived by hand and are not derived here.
 - **Touches:** `src/pc/` (75 tables and the applier), one hook in `Scene_step_transition`; subsystems: scenario flags,
   inventory, zenny, chapter, stage request, text windows, CD stream, sound, scene actors. PS1-side effect: none.
-- **1.0 mode:** the hook does nothing with the option off, as for A.
+- **With the option off:** the hook does nothing, as for A.
 - **Acceptance rule it would need:** the watched-against-skipped comparison below, per scene **and per step it can be
   skipped from**, with no finding in flags, items, zenny, chapter or stage request. That is several runs per scene
   where A needs one.
@@ -261,7 +261,7 @@ release chain.
   own conditions). Found by comparison 2 with mashing input.
 - **Touches:** `src/main/game_800485E4.c` (hooks in `Moji_run_windows` only: after the pad copy, at the glyph delay, at
   the loop's exit test, the last one placed so that it also sees a command that returned nonzero; no command function is
-  edited), `src/pc/`. **1.0 mode:** hooks inert; today's "hold a face
+  edited), `src/pc/`. **With the option off:** hooks inert; today's "hold a face
   button" stays as it is. **Size:** 4 to 5 coder-days. **Risk:** low to medium.
 
 ### Text T0: pad-only ("any press counts as a held face button")
@@ -285,7 +285,7 @@ Built in m7-skipprompt20a: `docs/pc-skip.md`, "The prompt on screen", has what i
   2. Prompt up: the OK button is kept from the game (so holding it does not also run through text); every other button
      passes. The ring fills while OK is held and empties on release; the prompt hides after about 5 seconds idle.
   3. Ring full: the skip request goes to the chosen skip option; all buttons are kept from the game until it ends.
-- **1.0 mode:** the layer is not installed; Start reaches the game as always (so the game's own skip of a seen scene
+- **With the option off:** the layer is not active; Start reaches the game as always (so the game's own skip of a seen scene
   still works there).
 - **Size:** 3 to 4 coder-days with its tests (a scripted-pad test of the three states, a picture test of the overlay).
 
@@ -340,7 +340,7 @@ option that can silently lose an effect.
 
 What would have changed it: a requirement that the state after a skip be **identical** to plain watching. No option
 with injected buttons meets that; only B run with *no* injected input does (comparison 1), and then a skip lasts as
-long as the scene's text waits allow. The user decided otherwise (Q1 below).
+long as the scene's text waits allow. The user decided otherwise, for the game's own skip path and for B (Q1 and Q1b below).
 
 ## Decided
 
@@ -351,15 +351,21 @@ The user answered all eight questions on 2026-12-01 23:37 ("go with your recomme
   Text: a press finishes the box, the next press closes it (T1).
 - **Q1:** yes: a skipped scene may differ from a watched one in counters and random numbers, for scenes that pass the
   test.
+- **Q1b (2026-12-02):** yes: the Q1 allowance also covers running a scene fast (B), not only the game's own skip path (A).
+  B may hold the mash buttons, so text waits are shorter and voices are cut. Flags, items, zenny, chapter and stage request
+  must still be identical.
 - **Q2:** the game's own play-time counter is left alone. The 2.0 timer counts real elapsed time, so a skipped scene
   costs the seconds it really took, whichever way it was skipped (the save-and-timer study builds on this).
 - **Q3:** with the option on, Start always shows the prompt; it never skips at once, even where the game itself would.
-- **Q4:** a press cuts a voiced line. There is no "let voices finish" sub-option; 1.0 mode serves that.
+- **Q4:** a press cuts a voiced line. There is no "let voices finish" sub-option; turning the option off serves that.
 - **Q5:** the four face buttons and whatever is bound to OK mash; not Start, the d-pad or the shoulder buttons.
-- **Q6:** the prompt sits above the timer, bottom right.
+- **Q6:** the prompt sits above the timer, bottom right (since 2026-12-24 the play timer is hidden during play, while
+  the prompt keeps the same bottom-right place above that strip: `src/pc/features/skip/skip_prompt.c:23`).
 - **Q7:** a scene with a choice: the skip stops at the choice and resumes after the player chooses.
 - **Q8:** mashing applies to every text box (shops and talk too); the prompt only to scenes, and not to the two that are shops. Choices, name entry and
   number entry are untouched.
+- **Defaults (user, 2026-12-24):** `Skip cutscenes` (`game.skip_cutscenes`) and `Mash through text` (`game.mash_text`)
+  are **on by default for players** (developer runs keep them off; `src/pc/features/options/option_table.c:127-132`).
 - **Where the new `PC_HOOK()` lines live:** only on `mml1-2.0`, so `mml1-1.0` stays exactly as tagged. The cost is a
   small merge conflict when 1.0 work edits the same functions, looked at again only if that cost grows. This holds for
   every 2.0 feature's hook lines, not only the skip's.
@@ -384,8 +390,8 @@ by the merge `mml1-1.0` -> `mml1-2.0`; it does not apply to a 2.0 hook, even tho
   took 18 s when they were). That is safe: the game never reads the picture back into memory, and its only VRAM copies
   (`SetDrawMove`, 25 calls in five overlays) scroll texture strips in place. The scenes compared and their times come
   from `tools/pc/skip_compare.py`.
-- **The census:** which of the 73 overlay scene modes have a native skip path (27 found, 34 behind step dispatchers,
-  12 none found) is completed by the first implementation task.
+- **The census (done):** [scene-census.md](scene-census.md) records every scene mode's skip path and replay verdict
+  (`m7-skipcensus1`, `m7-skipcensus1fix1`).
 
 ## Evidence
 

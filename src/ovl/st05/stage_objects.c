@@ -7292,6 +7292,7 @@ void St05_step_actor_camera_cut(StgRec *actor) {
     if (actor->f0B >= 4U) {
         Camera_init_scene_motion(0, 0, 0);
         Camera_motion_pos_x[0] = (u32)(s32)actor->pos.x << 0x10;
+        PC_HOOK(interp_event, 27);
         Camera_motion_pos_y[0] = (u32)(s32)(actor->pos.y - 0x12C) << 0x10;
         Camera_motion_pos_z[0] = (u32)(s32)actor->pos.z << 0x10;
         yaw = actor->f56 + 0x600; /* read before the two constant stores, as in the original */

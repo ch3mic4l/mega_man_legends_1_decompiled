@@ -30,6 +30,7 @@ typedef struct {
     PcInterpPass pass;
     PcInterpCamera camera;
     unsigned views, count, matrices, lost, store_misses;
+    bool mixed_lenses;
     PcProjection matrix[PC_HISTORY_MATRICES];
     PcSample sample[PC_HISTORY_POINTS];
 } PcHistory;
@@ -37,6 +38,9 @@ typedef struct {
 /* At frame top finish the pass, inspect both, then begin the next one.
  * Old pointers expire on begin. No active history until explicitly enabled. */
 bool pc_history_enable(bool on);
+/* Observe a new projection while its draw key is still in scope. */
+typedef void (*PcProjectionObserver)(size_t index);
+void pc_history_observe(PcProjectionObserver observer);
 void pc_history_begin(void);
 const PcHistory *pc_history_finish(PcInterpPass pass);
 const PcHistory *pc_history_old(void);

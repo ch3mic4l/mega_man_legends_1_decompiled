@@ -202,6 +202,7 @@ void Stg_step_painter_scene(StgRec *scene) {
             player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&lead_actor->pos);
             Camera_init_scene_motion(0, 0, 0);
             *(s32 *)(scene_object + 0x10) = 0xFC9B0000; /* PS1-layout */
+            PC_HOOK(interp_event, 30);
             *(s32 *)(scene_object + 0x14) = 0xFD2F0000; /* PS1-layout */
             *(s32 *)(scene_object + 0x18) = 0x073C0000; /* PS1-layout */
             *(s32 *)(scene_object + 0x40) = 0x0BA90000; /* PS1-layout */
@@ -258,6 +259,7 @@ void Stg_step_painter_scene(StgRec *scene) {
         if (!(D_80098A58 & 0x08000000)) {
             Pool_defer_class20_free((u8 *)other_actor);
             *(s32 *)(scene_object + 0x10) = 0xFAD20000; /* PS1-layout */
+            PC_HOOK(interp_event, 31);
             *(s32 *)(scene_object + 0x14) = 0xFD8F0000; /* PS1-layout */
             *(s32 *)(scene_object + 0x18) = 0x06A10000; /* PS1-layout */
             *(s32 *)(scene_object + 0x40) = 0x09F90000; /* PS1-layout */

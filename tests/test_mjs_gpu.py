@@ -69,6 +69,15 @@ def test_what_else_is_refused(gpu, options):
     assert mjs_calls(gpu) == []
 
 
+@pytest.mark.parametrize('option, name', [('--vk-kit', 'tools-vkkit-'), ('--fsr-kit', 'tools-fsrkit-')])
+def test_a_kept_kit_is_refused_and_not_dropped(gpu, option, name, tmp_path, monkeypatch):
+    (tmp_path / (name + '0' * 16)).mkdir()
+    monkeypatch.setattr(runner.game_data, 'STORE', tmp_path)
+    with pytest.raises(ValueError, match=f'--gpu refuses {option}'):
+        runner.main(['HEAD', *GOOD, option, name + '0' * 16, '--', 'true'])
+    assert mjs_calls(gpu) == []
+
+
 def test_an_own_variable_passes(gpu):
     assert runner.main(['HEAD', *GOOD, '-e', 'V14_GPU=1', '--', 'true']) == 0
     assert 'V14_GPU=1' in mjs_calls(gpu)[0]

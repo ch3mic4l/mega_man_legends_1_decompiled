@@ -26,7 +26,7 @@ static void restarted(unsigned clears, const char *why) {
 }
 
 static void skip_then_see(void) {
-    const GpuVkCorner at[] = {{10.25f, 10, 1}, {40.25f, 10, 1}, {10.25f, 40, 1}};
+    const GpuVkCorner at[] = {{10.25f, 10, 1, 0}, {40.25f, 10, 1, 0}, {10.25f, 40, 1, 0}};
     GpuVkStats before, hidden, visible;
     u16 pixel;
 

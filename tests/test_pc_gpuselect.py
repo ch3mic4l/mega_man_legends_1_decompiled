@@ -8,10 +8,13 @@ import os
 import re
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import vk_shadow  # noqa: E402
 LIB = ROOT / "build/pc/libpcrt.a"
 WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
 
@@ -143,6 +146,44 @@ SWITCH_MUTANTS = {
         "            s.comparing = s.stats.frames % s.every == 0;\n            if (s.comparing) {\n"
         "                s.stats.frames_compared++;\n                (void)compare_carried(was);\n"),
     # ... the report does not ask for the last compared frame; a change of mode does not ask
+    # ---- m7-shadowscope20a: the lines for the semi-transparency modes, the mask bit, dithered lines and reads (case `feats`) ----
+    "feat-mode-of-the-draw-mode-for-a-textured-polygon": ("            mode = at < n ? (w[at] >> 21) & 3u : mode;", "            (void)at;\n            (void)n;"),
+    "feat-mode-bits-one-off": ("        u32 mode = (env[0] >> 5) & 3u;", "        u32 mode = (env[0] >> 6) & 3u;"),
+    "feat-mask-bits-exchanged": ("    feats |= (env[5] & 1u) != 0 ? 1u << FEAT_MASK_SET : 0u;\n    feats |= (env[5] & 2u) != 0 ? 1u << FEAT_MASK_CHECK : 0u;",
+                                 "    feats |= (env[5] & 2u) != 0 ? 1u << FEAT_MASK_SET : 0u;\n    feats |= (env[5] & 1u) != 0 ? 1u << FEAT_MASK_CHECK : 0u;"),
+    "feat-seen-called-judged": ("            s.feat_seen[feat] += (feats >> feat) & 1u;",
+                                "            s.feat_seen[feat] += (feats >> feat) & 1u;\n            s.feat_judged[feat] += (feats >> feat) & 1u;"),
+    "feat-of-an-upload-not-judged": ("                    s.up_cmp_feats |= ", "                    s.up_cmp_feats |= 0u * "),
+    # m7-shadowscope20a: the commands a compared call holds (Row.held), and the ones that cannot draw (Row.nodraw)
+    "held-first-command-only": ("                s.rows[cmd][scope_of(cmd, env)].held += draws_here;",
+                                "                s.rows[cmd][scope_of(cmd, env)].held += !found && draws_here;"),
+    "held-without-a-pixel": ("                s.rows[cmd][scope_of(cmd, env)].held += draws_here;",
+                             "                s.rows[cmd][scope_of(cmd, env)].held += 1u + 0u * (u32)draws_here;"),
+    # m7-shadowscope20afix1 (the review's finding 2): the form before, a feature booked for a command with no pixel of its own
+    "feat-of-a-command-without-a-pixel-judged": ("            if (draws_here) {\n                info->feats |= feats_of(words + i, n, env);",
+                                                 "            if (1) {\n                info->feats |= feats_of(words + i, n, env);"),
+    # m7-shadowscope20afix1 (the merge of mml1-2.0 at 711034946e, where vk_feed steps the caller's state): the commands of a
+    # compared call booked by the state behind the call
+    "held-by-the-state-after-the-call": ("        (void)call_span(words, count, env0, &up0, &span2, &cmd2, &scope2, &again, 1);",
+                                         # the two copies stay read: the mutant must compile under -Werror
+                                         "        (void)env0;\n        (void)up0;\n"
+                                         "        (void)call_span(words, count, env, &up, &span2, &cmd2, &scope2, &again, 1);"),
+    # m7-shadowscope20afix1: the judge before the pairs (a quad's two triangles each with a texel move of its own)
+    "pairs-not-tried": ("        if (nv == 4 && step[0] <= TOL_PAIR_STEP && step[1] <= TOL_PAIR_STEP) {\n            s32 nu",
+                        "        if (0 && nv == 4 && step[0] <= TOL_PAIR_STEP && step[1] <= TOL_PAIR_STEP) {\n            s32 nu"),
+    # m7-shadowscope20afix1: the pairs as they first were, only for a quad whose steps are both 1
+    "pairs-only-at-step-1": ("        if (nv == 4 && step[0] <= TOL_PAIR_STEP && step[1] <= TOL_PAIR_STEP) {\n            s32 nu",
+                             "        if (nv == 4 && step[0] == 1 && step[1] == 1) {\n            s32 nu"),
+    "held-in-a-frame-not-compared": ("                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;",
+                                     "                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;\n"
+                                     "                s.rows[cmd][scope].held += !s.comparing;"),
+    "no-pixels-not-counted": ("                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;",
+                              "                s.rows[cmd][scope].nodraw += 0u * (u32)span_box(&a, &own);"),
+    "feat-of-a-later-command-left-out": ("                info->feats |= feats_of(words + i, n, env);",
+                                         "                info->feats |= found ? 0u : feats_of(words + i, n, env);"),
+    "feat-dithered-line-without-the-bit": ("    if (group == 2 && (env[0] & 0x200u) != 0) {", "    if (group == 2) {"),
+    "reads-not-counted": ("        s.reads_seen += group == 6;", "        s.reads_seen += 0u * group;"),
+    "feat-not-seen-called-judged": ("        if (s.feat_seen[kind] == 0) {", "        if (0) {"),
     "report-does-not-end-the-frame": ("        if (frame_end()) {      /* the frame goes on being compared;", "        if (1) {      /*"),
     "mode-change-does-not-end-the-frame": ("    (void)frame_end();  /* leaving shadow mode in a compared frame:", "    /*"),
     # ... a change of mode asks only while the Vulkan picture can be read: the end that cannot be read goes uncounted
@@ -329,19 +370,128 @@ def test_the_state_crosses_a_change_of_mode(program):
     assert vulkan_lines(p) == ["pc_game: Vulkan stopped: the device was lost (test); using the original renderer"] * 2, p.stderr
 
 
+# EXPECTED FAILURES, by stream: drawing differences of the Vulkan renderer that the strict comparison shows (the test before it wrote
+# the original run's pixels over them). No limit is widened for them: each stream still fails in the program, in the run and for
+# the reason named here (the command, the first pixel, both values, the counts), and this test fails when one of them stops failing,
+# fails for another reason, or another stream fails. They are findings for the renderer's owner (m7-vksink20afix3 r1's report has
+# each one's small picture); a row leaves this table when the renderer draws its stream as the original does.
+EXPECTED_FAILURES = {
+    # A textured polygon that draws over its own texture or its own palette: the software GPU reads a texel when it draws the
+    # pixel, the Vulkan GPU reads a copy made before the primitive (renderer-plan.md, "VRAM"); the design's table of known gaps
+    # does not hold this case. Every row's line must also say that the command itself changes its texture or palette.
+    99: ("by choice", "after op 48 (26h, a textured polygon) the Vulkan GPU's pixel (152, 101) is 0x32A4, the original's is 0x2BE2: no move of the texture coordinates within the polygon's steps gives that pixel (384 such pixels of 580 differing)"),
+    334: ("by a forced failure", "after op 15 (26h, a textured polygon) the Vulkan GPU's pixel (145, 1) is 0x1081, the original's is 0x00A0: no move of the texture coordinates within the polygon's steps gives that pixel (33064 such pixels of 33064 differing)"),
+    435: ("by choice", "after op 71 (3Ch, a textured polygon) the Vulkan GPU's pixel (218, 47) is 0x8ABF, the original's is 0xB79F: no move of the texture coordinates within the polygon's steps gives that pixel (4 such pixels of 4 differing)"),
+    438: ("by a forced failure", "after op 22 (36h, a textured polygon) the Vulkan GPU's pixel (174, 124) is 0x4063, the original's is 0x4C40: no move of the texture coordinates within the polygon's steps gives that pixel (2853 such pixels of 3935 differing)"),
+    551: ("by a forced failure", "after op 20 (3Ch, a textured polygon) the Vulkan GPU's pixel (169, 48) is 0x205F, the original's is 0x301F: no move of the texture coordinates within the polygon's steps gives that pixel (1114 such pixels of 1348 differing)"),
+    582: ("by choice", "after op 38 (2Ch, a textured polygon) the Vulkan GPU's pixel (167, 0) is 0x44E7, the original's is 0x7C03: no move of the texture coordinates within the polygon's steps gives that pixel (9354 such pixels of 16345 differing)"),
+    627: ("by choice", "after op 23 (25h, a textured polygon) the Vulkan GPU's pixel (146, 202) is 0x0495, the original's is 0x14CA: no move of the texture coordinates within the polygon's steps gives that pixel (1847 such pixels of 2590 differing)"),
+    628: ("by choice", "after op 57 (27h, a textured polygon) the Vulkan GPU's pixel (151, 95) is 0x6C59, the original's is 0x263C: no move of the texture coordinates within the polygon's steps gives that pixel (6022 such pixels of 9313 differing)"),
+    639: ("by a forced failure", "after op 5 (2Dh, a textured polygon) the Vulkan GPU's pixel (306, 114) is 0x0000, the original's is 0x780D: no move of the texture coordinates within the polygon's steps gives that pixel (2110 such pixels of 2895 differing)"),
+    654: ("by a forced failure", "after op 5 (36h, a textured polygon) the Vulkan GPU's pixel (142, 157) is 0x2A4C, the original's is 0x268A: no move of the texture coordinates within the polygon's steps gives that pixel (327 such pixels of 395 differing)"),
+    694: ("by a forced failure", "after op 81 (2Ch, a textured polygon) the Vulkan GPU's pixel (118, 43) is 0x0000, the original's is 0xFCA0: no move of the texture coordinates within the polygon's steps gives that pixel (34027 such pixels of 34359 differing)"),
+    712: ("by choice", "after op 95 (3Eh, a textured polygon) the Vulkan GPU's pixel (193, 171) is 0x0000, the original's is 0x0060: no move of the texture coordinates within the polygon's steps gives that pixel (2 such pixels of 52 differing)"),
+    734: ("by choice", "after op 69 (2Fh, a textured polygon) the Vulkan GPU's pixel (225, 134) is 0xFBEA, the original's is 0xFFEF: no move of the texture coordinates within the polygon's steps gives that pixel (1759 such pixels of 1759 differing)"),
+    747: ("by a forced failure", "after op 67 (3Ch, a textured polygon) the Vulkan GPU's pixel (196, 0) is 0x4E21, the original's is 0x68E1: no move of the texture coordinates within the polygon's steps gives that pixel (28755 such pixels of 28755 differing)"),
+    855: ("by choice", "after op 24 (35h, a textured polygon) the class's share is outside the design's limit: 48 differing of 605 touched pixels in 12 commands so far (48 of 541 in this one), the limit is 30 permille plus 8 pixels"),
+    867: ("by choice", "after op 59 (34h, a textured polygon) the Vulkan GPU's pixel (215, 65) is 0x2566, the original's is 0x10E5: no move of the texture coordinates within the polygon's steps gives that pixel (1342 such pixels of 1629 differing)"),
+    1033: ("by choice", "after op 31 (2Dh, a textured polygon) the Vulkan GPU's pixel (251, 256) is 0x0000, the original's is 0xEDEA: no move of the texture coordinates within the polygon's steps gives that pixel (307 such pixels of 1217 differing)"),
+    1095: ("by choice", "after op 60 (2Eh, a textured polygon) the Vulkan GPU's pixel (175, 82) is 0x0000, the original's is 0x0BF2: no move of the texture coordinates within the polygon's steps gives that pixel (1046 such pixels of 1195 differing)"),
+    # Streams 20 and 986 (the edge of a polygon with a vertex far outside the drawing area, one pixel) left this table with
+    # m7-shadowscope20afix1: the Vulkan GPU's viewport holds every vertex position, so the driver clips no polygon.
+}
+SELF_READING = "and itself changes "
+
+
+def failed_streams(out):
+    """The streams a survey lists as failed: number -> its FAIL line."""
+    found = {}
+    for ln in out.splitlines():
+        m = re.match(r"gpuselect: FAIL stream (\d+), ", ln)
+        if m:
+            assert int(m.group(1)) not in found, ln
+            found[int(m.group(1))] = ln
+    return found
+
+
 @vulkan
 @pytest.mark.parametrize("shard", range(SHARDS))
 def test_random_streams_cut_at_any_word_equal_the_original_run(program, shard):
-    p = run(program, "streams", str(shard * STREAMS), str(STREAMS))
-    assert f"{STREAMS} streams, each changed by choice and by a forced failure: 0 differences" in p.stdout, p.stdout
+    # a survey: a stream that fails is listed with its small picture and the shard runs on; the status is then 1
+    p = run(program, "streams", str(shard * STREAMS), str(STREAMS), "survey", check=False)
+    expected = {s: why for s, why in EXPECTED_FAILURES.items() if shard * STREAMS <= s < (shard + 1) * STREAMS}
+    failed = failed_streams(p.stdout)
+    assert sorted(failed) == sorted(expected), "\n".join(failed.values()) or p.stdout[-3000:] + p.stderr[-3000:]
+    for s, (how, why) in expected.items():
+        assert failed[s].startswith(f"gpuselect: FAIL stream {s}, changed {how} (") and f"): {why}" in failed[s], failed[s]
+        assert (SELF_READING in failed[s]) == ("a textured polygon" in why) and "changes no pixel of either" not in failed[s], failed[s]
+    if expected:
+        assert p.returncode == 1 and "PASS" not in p.stdout, p.stdout[-3000:]
+        assert f"gpuselect: FAIL streams: {len(expected)} streams failed (listed above)" in p.stdout, p.stdout[-3000:]
+    else:
+        assert p.returncode == 0 and "gpuselect: PASS streams" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
+    assert f"{STREAMS} streams, each changed by choice and by a forced failure: {len(expected)} differences" in p.stdout, p.stdout[-3000:]
     cut = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: second cut:")][0]
     n = [int(v) for v in re.findall(r" (\d+)", cut)]
     assert sum(n[:4]) == STREAMS and min(n) > 0, cut      # every kind of cut, an upload half sent and a read half done occurred
-    # every comparison came before any pixel was taken from the original run, and none was taken outside a drawn box
-    first = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: compared first:")][0]
-    assert int(re.search(r"(\d+) comparisons", first).group(1)) >= STREAMS and first.endswith("anywhere else: 0"), first
+    strict_lines(p.stdout)
     cancelled = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: uploads cancelled in the middle")][0]
     assert int(cancelled.rsplit(" ", 1)[1]) >= 20, cancelled
+
+
+def strict_lines(out):
+    """The strict comparison's three lines: every class of command that is not drawn to the bit was judged, a pixel was taken from
+    the original run only after its proof, and every other comparison tolerated nothing."""
+    lines = [ln for ln in out.splitlines() if ln.startswith("gpuselect: strict: ")]
+    judged = [int(v) for v in re.findall(r"(\d+) (?:Gouraud|textured|in a known gap)", lines[0])]
+    differed = [int(v) for v in re.search(r"with a difference: (\d+), (\d+), (\d+)$", lines[0]).groups()]
+    assert len(judged) == 3 and min(judged) > 0 and all(d <= j for d, j in zip(differed, judged)), lines[0]
+    assert "each after its proof" in lines[1] and lines[1].endswith("anywhere else: 0"), lines[1]
+    taken = [int(v) for v in re.findall(r"(\d+) in ", lines[1])]
+    assert len(taken) == 3 and all((t > 0) == (d > 0) for t, d in zip(taken, differed)), lines[:2]
+    exact = [int(v) for v in re.findall(r"(\d+) before", lines[2])]
+    assert len(exact) == 2 and min(exact) > 0, lines[2]
+    assert "textured rectangles" in lines[3] and int(lines[3].rsplit(" ", 1)[1]) > 0, lines[3]
+    return judged, differed, taken
+
+
+# The negative controls of the strict comparison (tests/pc_gpuselect.c, case_control): what is wrong in the Vulkan VRAM and the
+# reason the test must give. Each fails before one pixel is written over.
+CONTROLS = {
+    "missing": ": a channel is more than 1 step away",
+    "share": "(30h, a Gouraud polygon) the class's share is outside the design's limit: ",
+    "far": ": a channel is more than 1 step away",
+    "mask": ": the mask bit differs",
+    "beside": "(30h, a Gouraud polygon) the Vulkan GPU's pixel (119, 109) is 0x4211, the original's is 0x4210, and the command does not cover that pixel",
+    "wrap": "the Vulkan GPU's pixel (500, 400) is 0x7C1F, the original's is 0x0000, and no command the design tolerates a difference for has drawn since the last proof",
+}
+
+
+@vulkan
+def test_the_controls_stream_passes_when_nothing_is_wrong(program):
+    p = run(program, "control", "none")
+    assert "gpuselect: control:" not in p.stdout and "gpuselect: PASS control none" in p.stdout, p.stdout
+    lines = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: strict: ")]
+    assert ": 2 Gouraud polygons, 0 textured polygons, 0 in a known gap" in lines[0], lines[0]
+    assert lines[2].endswith("2 before a change or a read, 2 before a command that is not drawn to the bit"), lines[2]
+
+
+@vulkan
+@pytest.mark.parametrize("name", sorted(CONTROLS))
+def test_a_difference_the_design_does_not_allow_stops_the_test_before_a_pixel_is_written(program, name):
+    p = run(program, "control", name, check=False)
+    out = p.stdout.splitlines()
+    fail = [ln for ln in out if ln.startswith("gpuselect: FAIL")]
+    assert p.returncode == 1 and "PASS" not in p.stdout and len(fail) == 1, p.stdout + p.stderr
+    assert out.count("gpuselect: control: the Vulkan VRAM made wrong after op %d" % (2 if name == "wrap" else 1)) == 1, p.stdout
+    assert fail[0].startswith("gpuselect: FAIL stream 0, changed by choice ") and CONTROLS[name] in fail[0], fail[0]
+    if name == "share":     # every pixel of the triangle is near and covered: only the share says no
+        n = [int(v) for v in re.search(r": (\d+) differing of (\d+) touched pixels in 1 commands", fail[0]).groups()]
+        assert n[0] == n[1] > 1000 and "the limit is 15 permille plus 8 pixels" in fail[0], fail[0]
+    if name != "wrap":      # (in `wrap` the triangle before the copy may have had its proven pixels taken)
+        assert fail[0].endswith("pixels written over before this, in the whole run: 0"), fail[0]
+    if name == "wrap":      # the copy's own two pixels, (1023, 20) and (0, 20), are not what fails
+        assert "(1023, 20)" not in fail[0] and "(0, 20)" not in fail[0], fail[0]
 
 
 @vulkan
@@ -374,17 +524,18 @@ def test_the_mutant_that_drops_a_cancelled_upload_fails_all_three(cancel_mutant)
     assert p.returncode == 1 and "gpuselect: FAIL GP1(01h) in an upload" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
     p = run(cancel_mutant, "cuts", "0", str(CUT_STREAMS), check=False)
     assert p.returncode == 1 and "gpuselect: FAIL stream" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
-    p = run(cancel_mutant, "streams", "0", str(STREAMS), check=False)
-    assert p.returncode == 1 and "gpuselect: FAIL stream" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
+    p = run(cancel_mutant, "streams", "0", str(STREAMS), "survey", check=False)     # a stream that is not an expected failure fails
+    assert p.returncode == 1 and set(failed_streams(p.stdout)) - set(EXPECTED_FAILURES) and "PASS" not in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
 
 
 @vulkan
 def test_the_mutant_that_does_not_carry_the_texture_page_fails_both(mutant):
     p = run(mutant, "carry", check=False)
     assert p.returncode == 1 and "gpuselect: FAIL line" in p.stdout and "PASS" not in p.stdout, p.stdout + p.stderr
-    p = run(mutant, "streams", "0", str(STREAMS), check=False)
-    assert p.returncode == 1 and "gpuselect: FAIL stream" in p.stdout and "first difference after op" in p.stdout, p.stdout + p.stderr
-    assert "PASS" not in p.stdout, p.stdout
+    p = run(mutant, "streams", "0", str(STREAMS), "survey", check=False)
+    new = {s: ln for s, ln in failed_streams(p.stdout).items() if s not in EXPECTED_FAILURES}
+    assert p.returncode == 1 and any("first difference after op" in ln for ln in new.values()), p.stdout[-3000:] + p.stderr[-3000:]
+    assert "PASS" not in p.stdout, p.stdout[-3000:]
 
 
 @vulkan
@@ -461,6 +612,281 @@ def test_shadow_mode_judges_lines_texture_windows_and_dithered_polygons(program)
     late = reports(p.stdout, "gpuselect: scope not-compared")
     assert "gpu_select: shadow: lines: seen in 1 commands, none in a compared call (no verdict)" in late, late
     assert [ln for ln in late if ln.startswith("gpu_select: class 40h line, flat: ")][0].endswith(" (not compared: no verdict)"), late
+
+
+# ---- m7-shadowscope20a: the case `feats` ---------------------------------------------------------------------------------------
+
+FEATS = ("semi-transparency mode 0", "semi-transparency mode 1", "semi-transparency mode 2", "semi-transparency mode 3",
+         "mask bit set while drawing", "mask bit checked while drawing", "dithered lines", "reads")
+JUDGED_1 = "seen in 1 commands, judged in 1 compared calls"
+READ_1 = "seen in 1 commands, answered by the original renderer, not compared (no verdict)"
+NOT_JUDGED_1 = "seen in 1 commands, none in a compared call (no verdict)"
+# run -> the features its report must name as seen, each with the rest of its line; every other feature must be `not seen`.
+# Written from the lists of case_feats (tests/pc_gpuselect.c), not from a run.
+FEATS_RUNS = {
+    "semi-0": {FEATS[0]: JUDGED_1}, "semi-1": {FEATS[1]: JUDGED_1}, "semi-2": {FEATS[2]: JUDGED_1}, "semi-3": {FEATS[3]: JUDGED_1},
+    "semi-page": {FEATS[2]: "seen in 2 commands, judged in 2 compared calls"},
+    "mask-set": {FEATS[4]: JUDGED_1}, "mask-check": {FEATS[5]: JUDGED_1},
+    "mask-upload": {FEATS[4]: JUDGED_1, FEATS[5]: JUDGED_1},
+    "dither-line": {FEATS[6]: JUDGED_1},
+    "line": {},
+    "read": {FEATS[7]: READ_1},
+    "two": {FEATS[1]: JUDGED_1},
+    "line-behind": {}, "line-outside": {}, "line-outside-then-offset": {},
+    # m7-shadowscope20afix1: a feature of a command with no pixel inside the drawing area, behind a rectangle whose call is compared
+    "dither-outside": {FEATS[6]: NOT_JUDGED_1}, "dither-inside": {FEATS[6]: JUDGED_1},
+    "semi-outside": {FEATS[1]: NOT_JUDGED_1}, "semi-inside": {FEATS[1]: JUDGED_1},
+    # the other order (the command without a pixel first, the rectangle behind it), and another mode
+    "dither-outside-first": {FEATS[6]: NOT_JUDGED_1}, "semi-outside-first": {FEATS[1]: NOT_JUDGED_1},
+    "semi-3-outside": {FEATS[3]: NOT_JUDGED_1},
+    "not-compared": {FEATS[3]: "seen in 1 commands, none in a compared call (no verdict)",
+                     FEATS[4]: "seen in 1 commands, none in a compared call (no verdict)"},
+}
+# the verdict of each run: every one draws what both renderers draw to the bit (the textured triangle's texels have no mask bit)
+FEATS_VERDICT = "gpu_select: shadow: inside the tolerance"
+
+
+def feats_problems(out):
+    """What the reports of the case `feats` say otherwise than FEATS_RUNS; [] when every line is as listed."""
+    problems = []
+    for name, seen in FEATS_RUNS.items():
+        try:
+            lines = reports(out, f"gpuselect: feats {name}")
+        except (ValueError, StopIteration):
+            problems.append(f"{name}: no report")
+            continue
+        for feat in FEATS:
+            got = [ln.removeprefix(f"gpu_select: shadow: {feat}: ") for ln in lines if ln.startswith(f"gpu_select: shadow: {feat}: ")]
+            want = seen.get(feat, "not seen (no verdict)")
+            if got != [want]:
+                problems.append(f"{name}: {feat}: {got}, expected {want!r}")
+        if lines[-1] != FEATS_VERDICT:
+            problems.append(f"{name}: verdict: {lines[-1]}")
+    return problems
+
+
+@vulkan
+def test_shadow_mode_names_the_semi_transparency_modes_the_mask_bit_dithered_lines_and_reads(program):
+    p = run(program, "feats")
+    assert vulkan_lines(p) == [], p.stderr
+    assert feats_problems(p.stdout) == [], p.stdout
+    assert len([ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: feats ")]) == len(FEATS_RUNS) == 23
+
+
+@vulkan
+def test_a_feature_of_a_command_outside_the_drawing_area_is_not_judged_by_the_rest_of_its_call(program):
+    """The review's path (m7-shadowscope20a r1, finding 2): a visible rectangle and, behind it in the same call, a dithered line
+    with no pixel inside the drawing area. The call is compared (the rectangle's row is held), the line is not, and a scene listed
+    for dithered lines fails by the tool's own rule (vk_shadow.kind_judged); with the line moved inside it is judged. The same
+    for a semi-transparent triangle."""
+    p = run(program, "feats")
+    for kind, name in (("dither-line", "dither"), ("semi-1", "semi")):
+        outside = reports(p.stdout, f"gpuselect: feats {name}-outside")
+        inside = reports(p.stdout, f"gpuselect: feats {name}-inside")
+        # the call was compared in both runs: the rectangle's row holds one command
+        for lines in (outside, inside):
+            rect = [ln for ln in lines if ln.startswith("gpu_select: class 60h ")]
+            assert len(rect) == 1 and " held=1 no_pixels=0" in rect[0], lines
+        assert vk_shadow.kind_judged(kind, outside) == f"{vk_shadow.FEATURE_LINES[kind]}: {NOT_JUDGED_1}", outside
+        assert vk_shadow.kind_judged(kind, inside) is None, inside
+
+
+# the line `lines` and the row of the line's class in the two runs whose line is not its call's first command (case_feats)
+LINE_RUNS = {
+    "line-behind": ("judged in 1 of 1 commands, in compared calls (0 of the calls charged to the kind)", " compared=0 ", " held=1 no_pixels=0"),
+    "line-outside": ("seen in 1 commands (1 with no pixel in the drawing area), none in a compared call (no verdict)", " compared=0 ",
+                     " held=0 no_pixels=1 (not compared: no verdict)"),
+    # the same call with a drawing offset as its last word that would bring the line inside: booked by the state the call met
+    "line-outside-then-offset": ("seen in 1 commands (1 with no pixel in the drawing area), none in a compared call (no verdict)", " compared=0 ",
+                                 " held=0 no_pixels=1 (not compared: no verdict)"),
+}
+
+
+def line_problems(out):
+    problems = []
+    for name, (want, charged, end) in LINE_RUNS.items():
+        lines = reports(out, f"gpuselect: feats {name}")
+        got = [ln.removeprefix("gpu_select: shadow: lines: ") for ln in lines if ln.startswith("gpu_select: shadow: lines: ")]
+        if got != [want]:
+            problems.append(f"{name}: lines: {got}, expected {want!r}")
+        row = [ln for ln in lines if ln.startswith("gpu_select: class 40h line, flat: commands=1 ")]
+        if len(row) != 1 or charged not in row[0] or not row[0].endswith(end):
+            problems.append(f"{name}: row: {row}, expected one with {charged!r} ending {end!r}")
+    return problems
+
+
+@vulkan
+def test_a_line_behind_another_command_of_its_call_is_judged_and_one_without_a_pixel_is_not(program):
+    p = run(program, "feats")
+    assert line_problems(p.stdout) == [], p.stdout
+    # the first command's row holds its own command too: one call charged, one command held
+    behind = reports(p.stdout, "gpuselect: feats line-behind")
+    tri = [ln for ln in behind if ln.startswith("gpu_select: class 20h ")]
+    assert len(tri) == 1 and " compared=1 " in tri[0] and tri[0].endswith(" held=1 no_pixels=0"), behind
+    # an upload's row: held as often as compared
+    up = [ln for ln in reports(p.stdout, "gpuselect: feats mask-upload") if ln.startswith("gpu_select: class A0h upload: ")]
+    assert len(up) == 1 and re.search(r" compared=(\d+) .* held=\1 no_pixels=0$", up[0]), up
+    # a command met only in a frame that is not compared is held by no compared call
+    late = reports(p.stdout, "gpuselect: feats not-compared")
+    assert [ln for ln in late if ln.startswith("gpu_select: class 22h ") and ln.endswith(" held=0 no_pixels=0 (not compared: no verdict)")], late
+
+
+@vulkan
+def test_the_commands_of_a_compared_call_are_booked_by_the_state_the_call_met(switch_mutant):
+    """A call that ends with a drawing offset: the offset is the next call's. The walk that books the call's commands runs behind
+    the comparison, when the switch already holds the state behind the call; taken from there (the planted fault), the line with
+    no pixel inside the drawing area is moved inside and booked as held. Only the run that holds such a call may say so.
+    The row then reads `held=1 no_pixels=1`: the count of commands without a pixel is taken when the command is met, by the
+    state the call met, so the mutant books the one line both ways."""
+    p = run(switch_mutant("held-by-the-state-after-the-call"), "feats")
+    problems = line_problems(p.stdout)
+    assert problems and all(pr.startswith("line-outside-then-offset: ") for pr in problems), problems
+    assert any(pr.startswith("line-outside-then-offset: lines: ") and "judged in 1 of 1 commands" in pr for pr in problems), problems
+    assert any(pr.startswith("line-outside-then-offset: row: ") and "held=1 no_pixels=1'" in pr for pr in problems), problems
+
+
+@vulkan
+@pytest.mark.parametrize("name,run_name", [
+    ("held-first-command-only", "line-behind"),         # the form before: a kind counted only at the head of a call
+    ("held-without-a-pixel", "line-outside"),
+    ("held-in-a-frame-not-compared", "line-behind"),    # held without the comparison: every run's lines would be judged
+    ("no-pixels-not-counted", "line-outside"),
+])
+def test_a_changed_rule_of_the_held_commands_is_found_in_its_own_run(switch_mutant, name, run_name):
+    p = run(switch_mutant(name), "feats", check=False)
+    problems = line_problems(p.stdout)
+    if name == "held-in-a-frame-not-compared":      # this one is found by the run whose line no compared frame held
+        late = reports(p.stdout, "gpuselect: feats not-compared")
+        assert not any(ln.startswith("gpu_select: class 22h ") and ln.endswith(" (not compared: no verdict)") for ln in late), late
+        return
+    assert any(pr.startswith(f"{run_name}: ") for pr in problems), problems
+
+
+# ---- m7-shadowscope20a: the case `hunt` (the twin test of the verdict) ---------------------------------------------------------
+# The nine kinds of command the case draws from, written from case_hunt's list (tests/pc_gpuselect.c), not from a run.
+HUNT_KINDS = ["20h", "60h", "40h", "30h", "64h", "24h", "22h", "48h", "50h"]
+HUNT_SEEDS = 240
+
+
+def hunt_result(out):
+    """(seeds, clean_inside, called_inside, {kind: (first, behind)}) of the case's lines; an AssertionError when a line is missing
+    or there twice."""
+    last = re.findall(r"^gpuselect: hunt: seeds=(\d+) clean_inside=(\d+) wrong_pixel_called_inside=(\d+)$", out, re.M)
+    kinds = re.findall(r"^gpuselect: hunt: kind (\w+): wrong pixel in its box (\d+) times as the call's first command, (\d+) times "
+                       r"behind another$", out, re.M)
+    assert len(last) == 1 and [k for k, _, _ in kinds] == HUNT_KINDS, out[-3000:]
+    return (*map(int, last[0]), {k: (int(a), int(b)) for k, a, b in kinds})
+
+
+@vulkan
+def test_one_wrong_pixel_in_a_random_call_is_never_called_inside_the_tolerance(program):
+    p = run(program, "hunt")
+    seeds, clean, called, kinds = hunt_result(p.stdout)
+    assert seeds == HUNT_SEEDS and called == 0 and "hunt: seed " not in p.stdout, p.stdout
+    # the test looked: every seed put its pixel in some command's box, each kind both at the head of a call and behind another
+    # command, and at least half the calls were inside the tolerance before the pixel (a call that is outside anyway proves nothing)
+    assert sum(a + b for a, b in kinds.values()) == HUNT_SEEDS, kinds
+    assert all(a >= 5 and b >= 5 for a, b in kinds.values()), kinds
+    assert clean >= HUNT_SEEDS // 2, clean
+
+
+@vulkan
+@pytest.mark.parametrize("name", [
+    "far-not-counted",              # a far pixel of an interpolated polygon passes inside the class's share
+    "not-judged-called-fine",       # a call that cannot be drawn again one command at a time
+    "kind-not-judged",              # the form before m7-sinkmerge20afix1: three kinds booked as a known gap
+])
+def test_a_switch_that_lets_a_wrong_pixel_pass_is_found_by_the_hunt(switch_mutant, name):
+    p = run(switch_mutant(name), "hunt", check=False)
+    seeds, _, called, _ = hunt_result(p.stdout)
+    first = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: hunt: seed ")]
+    assert p.returncode == 1 and seeds == HUNT_SEEDS and called >= 1 and len(first) == 1 and "PASS" not in p.stdout, p.stdout[-3000:]
+
+
+@vulkan
+def test_the_first_command_without_a_pixel_of_a_class_is_printed_once_with_its_words(program):
+    p = run(program, "feats")
+    lines = [ln for ln in p.stderr.splitlines() if ln.startswith("gpu_select: shadow: first command with no pixel of 40h (line, flat)")]
+    # four sessions of the case hold a line outside the drawing area (line-outside and, since m7-shadowscope20afix1, dither-outside:
+    # the two feats_run calls of case_feats with the list `outside`; line-outside-then-offset, the list `outside_then_offset`; and
+    # dither-outside-first, the list `line_out_rect`: the line before the rectangle); each prints its own line once, the sessions
+    # whose lines draw none
+    assert len(lines) == 4 and all(re.search(r": frame \d+; drawing area [0-9A-F]{8} [0-9A-F]{8} offset [0-9A-F]{8}; "
+                                             r"command: 40[0-9A-F]{6}( [0-9A-F]{8}){2}$", ln) for ln in lines), p.stderr
+    for name in ("line-outside", "line-outside-then-offset", "dither-outside", "dither-outside-first"):
+        rows = [ln for ln in reports(p.stdout, f"gpuselect: feats {name}") if ln.startswith("gpu_select: class 40h line, flat")
+                and " no_pixels=1" in ln]
+        assert len(rows) == 1, (name, rows)      # that session's row counts its one command without a pixel
+    rows = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 40h line, flat") and " no_pixels=" in ln
+            and " no_pixels=0" not in ln]
+    assert len(rows) == 4, rows                  # and no other session's row counts one
+
+
+@vulkan
+def test_the_first_far_pixels_of_a_class_are_printed_with_their_command(program):
+    p = run(program, "scope")
+    far = [ln for ln in p.stderr.splitlines() if ln.startswith("gpu_select: shadow: first far pixels of 2Ch (quad, flat, texture) under a texture window: ")]
+    assert far and all(re.search(r": frame \d+, [1-9]\d* far of \d+ differing in the box x=\d+ y=\d+ w=\d+ h=\d+, first at \(\d+, \d+\) "
+                                 r"original=0x[0-9A-F]{4} vulkan=0x[0-9A-F]{4}; .*; command: 2C[0-9A-F]{6}( [0-9A-F]{8}){8}$", ln) for ln in far), p.stderr
+
+
+@vulkan
+@pytest.mark.parametrize("name,run_name,feat", [
+    ("feat-mode-of-the-draw-mode-for-a-textured-polygon", "semi-page", FEATS[2]),
+    ("feat-mode-bits-one-off", "semi-1", FEATS[1]),
+    ("feat-mask-bits-exchanged", "mask-set", FEATS[4]),
+    ("feat-seen-called-judged", "not-compared", FEATS[3]),
+    ("feat-of-an-upload-not-judged", "mask-upload", FEATS[4]),
+    ("feat-of-a-later-command-left-out", "two", FEATS[1]),
+    ("feat-of-a-command-without-a-pixel-judged", "dither-outside", FEATS[6]),
+    ("feat-of-a-command-without-a-pixel-judged", "semi-outside", FEATS[1]),
+    ("feat-dithered-line-without-the-bit", "line", FEATS[6]),
+    ("reads-not-counted", "read", FEATS[7]),
+    ("feat-not-seen-called-judged", "semi-0", FEATS[1]),
+])
+def test_a_changed_rule_of_the_feature_lines_is_found_in_its_own_run(switch_mutant, name, run_name, feat):
+    """The planted faults of the feature lines: each changes one rule of gpu_select.c and must be named by the run that holds it."""
+    p = run(switch_mutant(name), "feats")
+    assert any(pr.startswith(f"{run_name}: {feat}: ") for pr in feats_problems(p.stdout)), feats_problems(p.stdout)
+
+
+@vulkan
+def test_a_folded_quad_is_judged_triangle_by_triangle(program, switch_mutant):
+    """The arena's wrapped semi-transparent quad (case `folded`): its differing pixels are near, none far, the run inside the
+    tolerance; the judge without the pairs calls the same run outside by far pixels of the 2Eh row."""
+    p = run(program, "folded")
+    assert vulkan_lines(p) == [], p.stderr
+    differing = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: folded: ")]
+    assert len(differing) == 1 and int(differing[0].split()[2]) > 0, p.stdout
+    row = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 2Eh ")]
+    assert len(row) == 1 and " far=0 " in row[0] and " not_judged=0 " in row[0] and " differing=0 " not in row[0], p.stdout
+    assert "gpu_select: shadow: inside the tolerance" in p.stdout, p.stdout
+    m = run(switch_mutant("pairs-not-tried"), "folded", check=False)
+    assert failed(m), m.stdout + m.stderr
+    row = [ln for ln in m.stdout.splitlines() if ln.startswith("gpu_select: class 2Eh ")]
+    assert len(row) == 1 and " far=0 " not in row[0] and row[0].endswith(" OUTSIDE"), m.stdout
+    assert "gpu_select: shadow: outside the tolerance: 2Eh" in m.stdout, m.stdout
+
+
+@vulkan
+def test_a_folded_quad_whose_step_is_2_is_judged_triangle_by_triangle(program, switch_mutant):
+    """Sub-city 1's semi-transparent sliver (case `folded2`, u step 2): its differing pixels are near, none far, the run inside the
+    tolerance; the judge that gives pairs only to a quad whose steps are 1 calls the same run outside by far pixels of the 2Eh
+    row, and still passes the arena's quad (it is the rule before, not a judge without pairs)."""
+    p = run(program, "folded2")
+    assert vulkan_lines(p) == [], p.stderr
+    differing = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: folded2: ")]
+    assert len(differing) == 1 and int(differing[0].split()[2]) > 0, p.stdout
+    row = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 2Eh ")]
+    assert len(row) == 1 and " far=0 " in row[0] and " not_judged=0 " in row[0] and " differing=0 " not in row[0], p.stdout
+    assert "gpu_select: shadow: inside the tolerance" in p.stdout, p.stdout
+    for name in ("pairs-only-at-step-1", "pairs-not-tried"):
+        m = run(switch_mutant(name), "folded2", check=False)
+        assert failed(m), name + m.stdout + m.stderr
+        row = [ln for ln in m.stdout.splitlines() if ln.startswith("gpu_select: class 2Eh ")]
+        assert len(row) == 1 and " far=0 " not in row[0] and row[0].endswith(" OUTSIDE"), name + m.stdout
+        assert "gpu_select: shadow: outside the tolerance: 2Eh" in m.stdout, name + m.stdout
+    run(switch_mutant("pairs-only-at-step-1"), "folded")
 
 
 @vulkan
