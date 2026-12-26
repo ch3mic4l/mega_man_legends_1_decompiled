@@ -88,6 +88,9 @@ The private picture of `--between-draw` and a list drawn again for checking neve
 - Semi-transparent polygons leave no vector; what is under them keeps its own. FSR's reactive mask is U2-6's.
 - Texture animation and palette changes do not move a surface: the vector is that of the polygon.
 - A sprite-shaped quad without a key is class 2 or 6.
+- The sky and the other backdrop layers are sprites without a projection record: class 2, vector (0, 0), also where the
+  in-between picture moves them (`interp/backdrop.c` shifts the kept list of that picture only; the velocity picture is not
+  told). In a turn the sky moves and the picture says "not known" there. Lever: `backdrop.c` knows each layer's way.
 
 ## Measured
 
@@ -130,6 +133,53 @@ The two runs of one configuration differ by up to 0.7 ms on the RTX 2080 (BASE a
 0.15 ms on the RTX 5080, so the 2080's "added" figures are good to about half a millisecond. Off allocates what the
 revision before this work allocates, to the byte, and makes no velocity draw.
 
+The situations (revision af0d58be9e, on mml1-2.0 c620b64c47; software driver, 2x; MJS 261226-053017-c1220b, 261226-053019-9a1106,
+261226-053022-654bff, 261226-053024-54f7b4, 261226-053026-b9873a; the card run 261226-053027-350b4c). In every one the game
+with the switch off and with it on equals the build of c620b64c47 on every pass: display area, RAM, colour, sound.
+Shares are of the picture over the situation's passes.
+
+| Situation (group) | Passes | None | Known | No-record | Cut | New object | Object jump | Unresolved |
+|---|---|---|---|---|---|---|---|---|
+| title, intro and New Game (`played` boot) | 1..1400 | 35.5% | 23.2% | 14.8% | 0.4% | 0.0% | 0.0% | 26.1% |
+| pause (`played`) | 1880..1989 | 8.5% | 13.3% | 64.0% | 0.8% | 0.0% | 0.0% | 13.5% |
+| buster, nothing else equipped (`played`) | 2000..2099 | 23.4% | 43.2% | 3.9% | 1.7% | 0.0% | 0.0% | 27.9% |
+| lock-on and a turn, scheme 1.0 (`played`) | 2100..2299 | 39.2% | 32.1% | 3.8% | 2.5% | 0.0% | 0.0% | 22.3% |
+| lock-on and a turn, scheme 2.0 (`played2`) | 2100..2299 | 20.7% | 35.6% | 3.8% | 3.9% | 0.2% | 0.0% | 35.9% |
+| quick turn sideways, 1.0 / 2.0 | 2300..2339 | 5.1% / 0.1% | 26.5% / 23.2% | 3.9% / 3.7% | 0.0% | 0.0% | 0.0% | 64.4% / 72.9% |
+| quick turn by button, 1.0 / 2.0 | 2345..2394 | 4.5% / 0.2% | 28.3% / 25.3% | 3.8% / 3.7% | 1.6% / 0.0% | 0.0% | 0.0% | 61.7% / 70.7% |
+| Continue: the card list (`save` a) | 3300..3499 | 46.3% | 0.0% | 53.0% | 0.6% | 0.0% | 0.0% | 0.0% |
+| the stage after its load (`save` b) | 4900..5199 | 28.0% | 14.5% | 39.2% | 1.0% | 0.0% | 14.7% | 2.5% |
+| the SUPPORT screen opening (`save` c) | 6950..7249 | 5.3% | 6.8% | 5.2% | 74.6% | 0.0% | 6.9% | 1.2% |
+| the save screen (`save` d, e) | 8780..9079, 10500..10799 | 0.3%, 0.0% | 0.0% | 3.1%, 6.8% | 96.6%, 93.2% | 0.0% | 0.0% | 0.0% |
+| START: the map (`screens`) | 3500..3660 | 0.0% | 0.0% | 100.0% | 0.0% | 0.0% | 0.0% | 0.0% |
+| START: the options page, and a changed option | 4100..4300 | 0.0% | 0.0% | 100.0% | 0.0% | 0.0% | 0.0% | 0.0% |
+| Splash Mine in the woods (`mines`) | 7200..7599 | 0.0% | 37.4% | 5.2% | 1.0% | 0.0% | 24.2% | 32.2% |
+| a talk with a choice at a machine, START over it (`machine`) | 5500..5799 | 2.2% | 13.6% | 47.4% | 1.0% | 0.0% | 16.0% | 19.7% |
+| Active Buster in a fight (`special`) | 5936..6420 | 0.0% | 53.9% | 11.0% | 25.3% | 0.0% | 6.4% | 3.4% |
+| the focus lost (`window`, 4x) | 756..766 | 14.1% | 45.7% | 3.8% | 0.0% | 0.0% | 0.0% | 36.4% |
+| paused in the window (`window`, 4x) | 820..899 | 0.0% | 0.0% | 100.0% | 0.0% | 0.0% | 0.0% | 0.0% |
+
+`weapons`: with the empty hand and each of the 12 weapons of the equip menu in his hand (740 passes each, the Shield Arm
+632) known is 43% to 53% for the first five (the empty hand to the Grenade Arm), 31% to 33% for the Spread Buster and the
+Vacuum Arm, and 3.5% to 14% from the Active Buster on: the view is not the same from stretch to stretch (the presses of each turn him), and from pass 11,360
+he stands at a wall that is unresolved on one side and class 5 on the other (48% of the picture at pass 15,450). He and the
+weapon on his arm are known in the pictures looked at (passes 7,450 and 15,450).
+A movie: the PC game shows none (LOGO, the only MDEC caller, is not built); 0 passes of any run had a 24-bit display.
+Stages seen besides the table above: 10 (woods) 26.6% known over 2,807 passes, 26 (the machine's room) 6.7% over 1,007,
+29 (Sub-City street) 27.7% over 11,308 and 46.2% over 1,628 (the fight).
+
+The comparison with the game's colour in these runs: 121 passes judged of 166 tried, the vector best in every one (0.015 to
+12.4 against 0.57 to 26.5 for the same place, half, twice and reversed), with three exceptions to know. Machine pass 5725 is
+a flash (all five figures 91.2 to 91.8 of 93 possible): it was accepted by 0.13 and says nothing. Boss pass 5215 (the boss
+changes its pose) was accepted by 1.13 at 2x and 1.23 at 4x: 8.00 against 9.13. `save` has no pass to judge (its one moving
+pass lies under a semi-transparent box) and claims no comparison. Not tried at all, and counted in each line: a pixel with a
+tried place outside the picture, under a semi-transparent primitive's box, or where both passes show something without a
+record (the status display, text): a wrong vector there is not found by this comparison.
+
+Cost at af0d58be9e on the RTX 5080 (MJS 261226-053027-350b4c): 2x 2.220 ms a pass off, 2.754 on (+0.535 ms; BASE 2.146); 4x
+2.281 off, 2.818 on (+0.538 ms; BASE 2.215); the added device memory as in the table above; off allocates what BASE
+allocates, to the byte.
+
 What the pictures show, and what is left for the upscaler work to decide:
 
 - **Unresolved is large** where the camera is near big surfaces: the cockpit of the flight scene (59% of the picture),
@@ -148,3 +198,6 @@ What the pictures show, and what is left for the upscaler work to decide:
 | `bash tools/pc/vk_velocity.sh` | the renderer alone (`tests/vk_velocity.c`): every pixel of hand-computed scenes at 1x, 2x and 4x, clears, classes, order, random vectors; eleven wrong builds must fail |
 | `make pc-vk-steady-test PYTEST_ARGS='-k pc_motion'` | the whole chain on synthetic scenes (`tests/pc_motion.c`, `tests/test_pc_motion.py`): camera pan and turn, an object against a still wall, a cut, a new object, a jump, wrapped and split polygons; wrong sign, wrong unit and mixed-up keys must fail |
 | `bash tools/pc/velocity_play.sh BASE death shop boss matrix time` | the game (needs the disc; a disposable checkout): the twin against the build of BASE, the picture, the share of pixels with a vector per stage, the cost |
+| `bash tools/pc/velocity_play.sh BASE played played2 screens save mines machine special weapons window` | the situations: both control schemes, lock-on, quick turns, pause, the save screen, START's map and options, every weapon and the empty hand, the focus lost; the twin and the classes per situation |
+| `bash tools/pc/velocity_play.sh BASE unjudged scene flight` | must end FAIL: a group whose vectors were tried on no pass is inconclusive |
+| `.venv/bin/python -m pytest -q tests/test_velocity_play.py` | the comparison's rules on dumps of the capture's form (what is left out and what is still refused), the weapons plan, the window's keys |
