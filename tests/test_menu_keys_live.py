@@ -101,7 +101,7 @@ class Runs:
             args += ["--card1", str(self.card), "--card1-scratch"]
         if route:                                       # beside a window only the recorder takes a press file
             args += ["--press-file", str(self.route), "--jev-record", "--jev-log", f"build/{name}.log"]
-        return play(self.game, self.folder / name, text, *args, shots=shots, more={"LIVE_TWIN": "1", **({"LIVE_CONFIRM": "1"} if name.startswith("exit-") else {}), **({"LIVE_DROP": lost} if lost else {})})
+        return play(self.game, self.folder / name, text, *args, shots=shots, more={"LIVE_TWIN": "1", **({"LIVE_CONFIRM": "1"} if name.startswith(("exit-key-", "exit-continue-")) else {}), **({"LIVE_DROP": lost} if lost else {})})
 
 
 def passes(run):
@@ -420,10 +420,10 @@ EXITS = {
 def confirmation(run):
     rows = passes(run)
     fields = [line.split() for line in run.text.splitlines() if line.startswith("confirm ")]
-    assert len(fields) == len(rows)
+    assert len(fields) == len(rows), ("confirm count", len(fields), len(rows))
     out = []
     for (tag, n, memory, bits), row in zip(fields, rows):
-        assert n == row[0] and re.fullmatch("[0-9a-f]{16}", memory) and 0 <= int(bits) < 1024
+        assert n == row[0] and re.fullmatch("[0-9a-f]{16}", memory) and 0 <= int(bits) < 1024, ("confirm row", n, row[0])
         out.append((n, memory, row[2], int(bits)))
     return out
 
@@ -473,6 +473,24 @@ def test_key_held_on_entry(runs, out, scheme):
         assert ok(run).marks["in"]["owner"] != "0" and run.marks["out"]["owner"] == "0"
         print(out, scheme, run.marks["out"])
     compare_confirm(out, held, tap)
+    if out == "continue" and scheme == "2.0":
+        # Damage one record of the actual load, keeping the independent tap.
+        from test_options_live import Live
+        for prefix, field, wrong in (("confirm", 1, "4997"), ("confirm", 2, None),
+                                     ("confirm", 3, "1024"), ("confirm", 3, None),
+                                     ("twin", 3, None), ("confirm", 0, "missing")):
+            row, = [s for s in held.text.splitlines() if s.startswith(prefix + " 4998 ")]
+            parts = row.split()
+            if wrong is None:
+                if prefix == "confirm" and field == 3:
+                    wrong = str(int(parts[field]) ^ 64)
+                else:
+                    wrong = f"{int(parts[field], 16) ^ 1:016x}"
+            parts[field] = wrong
+            damaged = Live(held.text.replace(row, " ".join(parts)), held.errors, held.code)
+            with pytest.raises(AssertionError) as failure:
+                compare_confirm(out, damaged, tap)
+            print("refused", prefix, field, str(failure.value)[:140])
 
 
 if __name__ == "__main__":      # FOLDER [MENU...]: plays the menus and prints what each answers, with pictures; for a new row of the table
