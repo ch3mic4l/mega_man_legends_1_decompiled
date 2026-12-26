@@ -592,6 +592,54 @@ def fights(game, here, seeds):
 
 
 # BOSS_BEGIN
+def charged():
+    import release_check as rc
+    doc, warnings = rc.load(charged=True)
+    if warnings:
+        print("release warnings", warnings)
+    entries = {e["id"]: e for e in doc["milestones"]}
+    key = "seg_lake_earned_mb_maingate_through"
+    route = []
+    while key != "new_game":
+        e = entries[key]
+        if e in route:
+            raise ValueError(key)
+        route.append(e)
+        key = e.get("start", "new_game")
+    if len(route) != 38:
+        raise ValueError("changed release chain")
+    return route[::-1]
+
+
+def earn(first, stop):
+    """Keep each verified intermediate card in this private game-data job's output."""
+    import release_check as rc
+    from types import SimpleNamespace
+    import shutil
+    route = charged()
+    work = ROOT / "build/pc/earn"
+    work.mkdir(parents=True, exist_ok=True)
+    folder = ROOT / "build/pc/cards"
+    folder.mkdir(exist_ok=True)
+    cards = {e["id"]: folder / (e["id"] + ".mcd") for e in route if e.get("card")}
+    inputs = Path(os.environ["MJS_INPUTS"])
+    if first:
+        key = route[first-1]["id"]
+        shutil.copyfile(inputs / f"earned{first-1}" / cards[key].name, cards[key])
+    out = inputs / f"earned{stop-1}"
+    out.mkdir(exist_ok=True)
+    a = SimpleNamespace(program=ROOT / "build/pc/pc_game", cue=None, chd=None, cd_timing="cpu", timeout=1500)
+    with rc.gr.smoke.terminate_guard() as guard:
+        for i in range(first, stop):
+            e = route[i]
+            result = rc.run_one(e, a, work, cards, guard)
+            print("LINK", i, e["id"], result["seconds"], result["detail"], flush=True)
+            if not result["pass"]:
+                raise ValueError((work / (e["id"]+".log")).read_text(errors="replace")[-800:])
+            shutil.copyfile(cards[e["id"]], out / (e["id"] + ".mcd"))
+    return 0
+
+
 def encounter(cut, pad, new):
     text = f".{cut} " + ("*pad .4 " if pad else "") + f"*fight:{int(new)} .4 "
     mouse = new and not pad
@@ -635,6 +683,9 @@ def main(args):
     mode = args.pop(0) if args and args[0].startswith("--") else ""
     here = ROOT / "build/pc/turn"
     if mode == "--fight" and args:
+        if args[0] == "earn":
+            return earn(*map(int, args[1:]))
+        os.environ["BOSS_PROBE"] = "1"
         if args == ["ruin"]:
             return bosses(join.build(here, "pc_lock_live.c", lock.WRAPS), here)
         return fights(join.build(here, "pc_lock_live.c", lock.WRAPS), here, list(map(int, args)))
