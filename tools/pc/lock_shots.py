@@ -340,11 +340,12 @@ def program(folder):
     return join.build(folder, probe, WRAPS)
 
 
-# name -> (edits (file, old, new), the script of `first` or None, what the judge must say); each breaks one thing the judge or the probe answers for
+# name -> (edits (file, old, new), a case, a script for a player with its defaults or None (`first`), what the judge must say); each breaks one thing the judge or the probe answers for
 FAULTS = {
     "none": ([], None, None),
     "the locked shots rise": ([(AIM, "        locked = 1;\n", "        REC16(rec, REC_AIM_PITCH) = -300;\n        locked = 1;\n")], None, "left with a pitch that does not go through"),
     "the button locks nothing": ([(AIM, "    *manual = (", "    if (used) return *manual = 1;\n    *manual = (")], None, "never followed a target"),
+    "R2 after L2 leaves the look's pitch": ([(AIM, "(press & pl->btn_aim) || (press && pad_lock == 0)", "press && pad_lock == 0")], "first_l2_alone", "without a target left with a pitch that is not level"),
     "every shot is said to have met the target": ([(PROBE, " || word(q, 0xC4) >> 24 == 0) continue;", ") continue;"),
                                                    (PROBE, "    hit = word(mine, 0) >> 24 != 0;", "    hit = Nearobj_table[row].link >> 24 == Nearobj_selected_id;")], None, "no sphere of that is near it"),
     "a sphere met is not named": ([(PROBE, "    hit = word(mine, 0) >> 24 != 0;", "    hit = 0;")], None, "no object explains"),
@@ -353,37 +354,52 @@ FAULTS = {
     "the player does not fire": ([], meet(LOCK).replace("+A", ""), "no shot left with the lock on")}
 
 
+def look(name, log, every=True):
+    """The table of a run and its verdict."""
+    if name.endswith("_alone"):
+        judge_alone(name, log)
+    else:
+        judge(name, *table(name, log, every))
+
+
 def faults(folder):
-    plain = play(join.build(folder / "plain", "pc_lock_live.c", lock_aim.WRAPS), folder / "plain", "first", CASES["first"])
+    """Each program is built from the one checkout, so one after the other; the games play side by side."""
     kept = {name: (ROOT / name).read_text() for name in (AIM, PROBE)}
     bad = 0
-    for name, (edits, script, says) in FAULTS.items():
-        here = folder / name.replace(" ", "-")
-        try:
-            for file, old, new in edits:
-                text = (ROOT / file).read_text()
-                if text.count(old) != 1:
-                    raise RuntimeError(f"fault {name}: {text.count(old)} sites in {file}")
-                (ROOT / file).write_text(text.replace(old, new))
-            join.make(name)
-            log = play(program(here), here, "first", (script or CASES["first"][0], PLAYER))
-        finally:
-            for file, text in kept.items():
-                (ROOT / file).write_text(text)
-        said = "green"
-        try:
-            judge(name, *table(name, log, False))
-            if script is None and AIM not in [e[0] for e in edits]:
-                ours = [e for e in log if e[0] not in SIZES]
-                first = next((k for k, (a, b) in enumerate(zip(ours, plain)) if a != b), min(len(ours), len(plain)))
-                if ours != plain:
-                    raise ValueError(f"the probe changes the game: line {first} of {len(plain)} differs")
-                print(f"{len(plain)} lines of the log without the probe: the same with it")
-        except ValueError as exc:
-            said = str(exc)
-        good = said == "green" if says is None else says in said
-        bad |= not good
-        print(f"fault {name}: {'as it must be' if good else 'NOT CAUGHT'}: {said}", flush=True)
+    with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
+        bare = pool.submit(play, join.build(folder / "plain", "pc_lock_live.c", lock_aim.WRAPS), folder / "plain", "first", CASES["first"])
+        runs = {}
+        for name, (edits, script, _) in FAULTS.items():
+            here, case = folder / name.replace(" ", "-").replace("'", ""), script if script in CASES else "first"
+            try:
+                for file, old, new in edits:
+                    text = (ROOT / file).read_text()
+                    if text.count(old) != 1:
+                        raise RuntimeError(f"fault {name}: {text.count(old)} sites in {file}")
+                    (ROOT / file).write_text(text.replace(old, new))
+                join.make(name)
+                game = program(here)
+            finally:
+                for file, text in kept.items():
+                    (ROOT / file).write_text(text)
+            runs[name] = case, pool.submit(play, game, here, case, CASES[case] if script in CASES or script is None else (script, PLAYER))
+        plain = bare.result()
+        for name, (edits, script, says) in FAULTS.items():
+            case, run = runs[name]
+            log, said = run.result(), "green"
+            try:
+                look(case, log, False)
+                if script is None and AIM not in [e[0] for e in edits]:
+                    ours = [e for e in log if e[0] not in SIZES]
+                    first = next((k for k, (a, b) in enumerate(zip(ours, plain)) if a != b), min(len(ours), len(plain)))
+                    if ours != plain:
+                        raise ValueError(f"the probe changes the game: line {first} of {len(plain)} differs")
+                    print(f"{len(plain)} lines of the log without the probe: the same with it")
+            except ValueError as exc:
+                said = str(exc)
+            good = said == "green" if says is None else says in said
+            bad |= not good
+            print(f"fault {name}: {'as it must be' if good else 'NOT CAUGHT'}: {said}", flush=True)
     return bad
 
 
@@ -413,15 +429,12 @@ if __name__ == "__main__":
     for n in names:
         try:
             log = runs[n].result()
-            if n.endswith("_alone"):
-                judge_alone(n, log)
+            if not survey:
+                look(n, log)
                 print(f"{n} PASS")
                 continue
             found = table(n, log)
-            if not survey:
-                judge(n, *found)
-                print(f"{n} PASS")
-            elif not found[1]:
+            if not found[1]:
                 print(f"{n} PROVES NOTHING: {'no shot left with the lock on' if found[0] else 'the lock never followed a target'}")
         except (ValueError, subprocess.TimeoutExpired) as exc:
             print(f"{n} FAIL {exc}")
