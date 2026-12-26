@@ -45,6 +45,7 @@ CACHE = "build/pc/frame/cards"           # relative to ROOT
 KEY_VERSION = 1                          # bumped when the generator's arguments change shape
 FRAMES_AFTER_SAVE = 60                   # passes run past the save moment (the save is written at the moment; the run then ends)
 TIMEOUT = 300.0                          # wall-clock seconds per card (a 15,600-pass route takes about 15 s)
+RELEASE_TIMEOUT = 1800.0    # one replay of a release card, as release_check's --timeout: up to 87,281 frames, over 300 s on a slow host
 SAVED_RE = re.compile(r"^pc_game: saved \S+ on card 1 at pass=(\d+) .*: result (-?\d+)$", re.M)
 
 
@@ -217,7 +218,7 @@ def ensure(name, spec, program, cue=None, root=None, timeout=TIMEOUT):
     root = ROOT if root is None else root
     program = Path(program)
     if spec.get("release_card"):
-        return ensure_release(spec["release_card"], program, cue, Path(root), timeout, spec.get("save_at"))
+        return ensure_release(spec["release_card"], program, cue, Path(root), max(timeout, RELEASE_TIMEOUT), spec.get("save_at"))
     hit = cached(name, spec, program, root)
     if hit:
         return hit[0], hit[1], False

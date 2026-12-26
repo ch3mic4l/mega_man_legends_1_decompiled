@@ -18,7 +18,7 @@
  *     *unplug     the gamepad is gone; the keys are pressed on the keyboard again
  *     *pad        plugs a gamepad in, *pad:VVVV:PPPP one of that vendor and product; from here on the keys' buttons are pressed on it
  *     *down *up   the left mouse button, whatever the keys do meanwhile
- *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
+ *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there; *left:X,Y the left one
  *     *key:KEY:D  the key down (D 1) or up (0), with a gamepad plugged in too; D 2: the event a keyboard repeats while the key stays down
  *     *mb:N:D     the mouse's button N (SDL's numbers: 1 left, 2 middle, 3 right)     *wheel:N    turns the wheel N notches up
  *     *pb:N:D     the gamepad's button N (SDL_GamepadButton)    *unplug     takes the gamepad away
@@ -27,11 +27,18 @@
  *                 the game, so no word is read while it is up: one that comes without this word ends the run (exit 7, `stuck question`)
  *     *questions  every question from here on is answered so (a random player may open Quit game at any time)
  *     *ini:NAME   prints the settings file LIVE_INI as an `ini NAME` line, `|` for a line's end
+ *     *names      with a page of the Options layer up: a `name` line for every input of the three columns that has a name it can be saved by
+ *                 (fields parted by \037: column, input, the settings file's name, the refusal or nothing, then the text the Key bindings
+ *                 page has for it, its brief name and its tight one, each after its width in the game's pixels in the font on show; a
+ *                 controller's input has the first only), then a `names` line with their count
+ *     *measure    a `measure` line (width, text) for each text of LIVE_MEASURE, which parts them by `|`, in the font on show
  *     *rand:S:N   while the Key bindings page is up, N passes at most: each pass one key or mouse button of RANDOM goes down or up, by seed S;
  *                 then everything is let go and a `rand` line says how many passes it was
  * A mark's `seen` is the buttons the game's own pad record has now; `leak` those it had in any pass with the Key bindings page up (`subn` passes);
  * `late` those it had after the page closed from a button held without a break since then.
- * A mark's `drawn` is everything the Options layer draws, `x;y;width;text|` in the game's pixels, a picture as `#`.
+ * A mark's `drawn` is everything the Options layer draws, `x;y;width;text|` in the game's pixels, a picture as `#`; `high` has the height
+ * of each of them in the same order (a line's letters are 12 high). `keys` is last: while the text boxes and START show key names, the three
+ * forms of each of the eight buttons' (parted by \037, a button's ended by \002), in the font's order: Circle, Triangle, Cross, Square, L1, L2, R1, R2.
  *     *size:W,H   gives the window that size                    *room:N     the graphics device has memory for scale N at most from now on
  *     *lose       the graphics device fails                    *lost       the window's part of it fails, and cannot be started again
  *     *blur *focus  the window loses the keyboard, and has it again
@@ -47,6 +54,9 @@
 #include "../gpu/vk/present.h"
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
+#include "../features/input/bind.h"
+#include "../features/key_names.h"
+#include "../features/options/bindings.h"
 #include "clock.h"
 #include "gpu_select.h"
 #include "gpu_soft.h"
@@ -72,6 +82,7 @@ extern u8 ps1ram[], Game_work[], D_800C4C48[], Pad_state_port1[];
 extern s8 Game_stage;
 extern MojiSlot Moji_work[];
 extern u32 Pad_layout_message[], Start_menu_step[];
+extern s32 Card_screen_state[];
 extern s32 D_80098AB4[]; /* the title task's record at +0xC: the menu's cursor */
 
 #define LEFT_BUTTON SDL_SCANCODE_COUNT    /* the key name Mouse: its left button */
@@ -80,7 +91,8 @@ static char *words[8000];
 static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
-static char shot[64], overlay[2048], drawn[8192];
+static char shot[64], overlay[2048], drawn[8192], high[1024], key_forms[1024];
+static const PcOverlayFont *font_shown; /* of the Options layer's text in the list shown last */
 static int answer_question, question_pictures;
 static PcInputScreen owner;
 static u16 leak, late, dead;
@@ -105,6 +117,22 @@ static int window_up(void) {
 
 static int options_up(void) {
     return (Moji_work[0].flags >> 31) != 0 && Moji_work[0].w48 == (s32)Pad_layout_message[0];
+}
+
+/* The command each text window stands at (0: no window), the first five windows' in one number, the first at the top. */
+static unsigned long long text_ops(void) {
+    unsigned long long ops = 0;
+
+    for (int i = 0; i < 5; i++) ops = ops << 8 | (Moji_work[i].flags >> 31 && Moji_work[i].w6C != 0 ? *PS1_P(u8, Moji_work[i].w6C) : 0);
+    return ops;
+}
+
+/* The windows whose list the game itself lets Triangle leave (flag 0x8000), the first window the lowest bit. */
+static unsigned text_leaves(void) {
+    unsigned bits = 0;
+
+    for (int i = 0; i < 5; i++) bits |= (Moji_work[i].flags >> 31 && Moji_work[i].flags & 0x8000) << i;
+    return bits;
 }
 
 static int there(const char *state) {
@@ -261,14 +289,24 @@ static void say(const char *kind, const char *name) {
     options[i] = '\0';
     for (i = 0; i < PC_OPT_COUNT; i++) snprintf(stored + strlen(stored), 8, "%d,", pc_option_stored((PcOptionId)i));
 
+    key_forms[0] = 0;
+    if (pc_key_names() != NULL) { /* the names the text boxes and START show for the eight buttons, in the font's order (glyphs.h) */
+        size_t used = 0;
+
+        for (int i = 0; i < 8 && used < sizeof(key_forms) - 1; i++) {
+            const Glyph *g = &pc_key_names()[i];
+
+            used += (size_t)snprintf(key_forms + used, sizeof(key_forms) - used, "%s\037%s\037%s\002", g->name, g->compact, g->tight);
+        }
+    }
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d title_sub=%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s stored=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d ops=%010llx leaves=%02x card=%08x overlay=[%s] drawn=[%s] high=[%s] keys=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state, Title_task_rec.b.sub, (s8)D_80098AB4[0],
            Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, stored, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), pad_seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2],
            pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
            pc_render_scale_now(), pc_option(PC_OPT_SMOOTH_EDGES), (unsigned)gpu_select_shrink(),
-           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, overlay, drawn);
+           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, text_ops(), text_leaves(), (unsigned)Card_screen_state[0], overlay, drawn, high, key_forms);
     fflush(stdout);
 }
 
@@ -344,6 +382,78 @@ static void ini(const char *name) {
         printf("\n");
     }
     fflush(stdout);
+}
+
+/* A text's width on the Key bindings page, in the game's pixels: its letters in the font on show, a face button's shape a letter cell. */
+static float shown_width(const char *text) {
+    static const char *const shapes[4] = {"\xe2\x96\xb3", "\xe2\x97\x8b", "\xc3\x97", "\xe2\x96\xa1"};
+    char letters[PC_OVERLAY_MAX_TEXT];
+    size_t n = 0;
+    float cells = 0.0f;
+
+    if (font_shown == NULL) {
+        printf("names: no text of the Options layer has been shown\n");
+        exit(8);
+    }
+    while (*text != 0 && n < sizeof(letters) - 1) {
+        int i;
+
+        for (i = 0; i < 4 && strncmp(text, shapes[i], strlen(shapes[i])) != 0; i++) {}
+        if (i < 4) {
+            cells += PC_OVERLAY_CELL;
+            text += strlen(shapes[i]);
+        } else {
+            letters[n++] = *text++;
+        }
+    }
+    if (*text != 0) {
+        printf("names: a text is longer than the overlay takes\n");
+        exit(8);
+    }
+    letters[n] = 0;
+    return cells + pc_overlay_text_width(font_shown, PC_OVERLAY_GAME_TEXT, letters) * PC_OVERLAY_GAME_LINES;
+}
+
+static void names(void) {
+    /* the last input a column can have: SDL's scancodes; the mouse's 32 buttons, then the wheel up and down; the gate's 64 gamepad inputs */
+    static const int last[PC_BIND_COLUMNS] = {SDL_SCANCODE_COUNT - 1, 34, 64};
+    int count = 0;
+
+    for (int column = 0; column < PC_BIND_COLUMNS; column++) {
+        for (int input = 1; input <= last[column]; input++) {
+            const char *saved = pc_bind_name((PcBindColumn)column, input), *refused = pc_bind_refused((PcBindColumn)column, input);
+            char text[PC_OVERLAY_MAX_TEXT];
+
+            if (saved[0] == 0) continue;
+            PcBindNames forms;
+
+            pc_bindings_input_text((PcBindColumn)column, input, text, sizeof(text));
+            pc_bind_names((PcBindColumn)column, input, &forms);
+            printf("name\037%d\037%d\037%s\037%s\037%.0f\037%s\037%.0f\037%s\037%.0f\037%s\n", column, input, saved, refused != NULL ? refused : "",
+                   shown_width(text), text, shown_width(forms.brief), forms.brief, shown_width(forms.tight), forms.tight);
+            count++;
+        }
+    }
+    printf("names %d\n", count);
+}
+
+static void measure(void) {
+    const char *list = getenv("LIVE_MEASURE");
+    char text[PC_OVERLAY_MAX_TEXT];
+
+    if (list == NULL) {
+        printf("measure: LIVE_MEASURE is not set\n");
+        exit(8);
+    }
+    while (*list != 0) {
+        size_t n = strcspn(list, "|");
+
+        if (n >= sizeof(text)) exit(8);
+        memcpy(text, list, n);
+        text[n] = 0;
+        printf("measure\037%.0f\037%s\n", shown_width(text), text);
+        list += n + (list[n] != 0);
+    }
 }
 
 /* One random event of the keyboard or the mouse a pass. Triangle's key and Escape are not among them: they end the page or the program. */
@@ -486,6 +596,14 @@ static int step(char *word) {
         ini(word + 5);
         return 1;
     }
+    if (strcmp(word, "*names") == 0) {
+        names();
+        return 1;
+    }
+    if (strcmp(word, "*measure") == 0) {
+        measure();
+        return 1;
+    }
     if (strncmp(word, "*rand:", 6) == 0) return random_input(word, began);
     if (strcmp(word, "*question") == 0 || strcmp(word, "*questions") == 0) {
         answer_question = word[9] == 's' ? 2 : 1;
@@ -506,6 +624,14 @@ static int step(char *word) {
         if (pad == NULL || sscanf(word, "*stick:%d,%d", &x, &y) != 2) exit(8);
         SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, (Sint16)x);
         SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, (Sint16)y);
+        return 1;
+    }
+    if (strncmp(word, "*left:", 6) == 0) {
+        int x, y;
+
+        if (pad == NULL || sscanf(word, "*left:%d,%d", &x, &y) != 2) exit(8);
+        SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_LEFTX, (Sint16)x);
+        SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_LEFTY, (Sint16)y);
         return 1;
     }
     if (word[0] == '-') {
@@ -734,10 +860,10 @@ PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *co
 
 void __real_pc_video_set_overlay(PcVideo *v, const PcOverlay *o);
 void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
-    size_t n = 0;
+    size_t n = 0, m = 0;
     int i;
 
-    overlay[0] = '\0';
+    overlay[0] = high[0] = '\0';
     for (i = 0; o != NULL && i < o->count && n < sizeof(overlay) - 1; i++) {
         if (o->item[i].look.text[0] != '\0') n += (size_t)snprintf(overlay + n, sizeof(overlay) - n, "%s|", o->item[i].look.text);
     }
@@ -746,9 +872,11 @@ void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
         int is_text = look->kind == PC_OVERLAY_TEXT;
         float w = is_text ? pc_overlay_text_width(look->font, look->h, look->text) : look->w;
 
+        if (is_text) font_shown = look->font;
         if (o->item[i].place.anchor != PC_OVERLAY_CENTRE || (!is_text && look->kind != PC_OVERLAY_PICTURE)) continue;
         n += (size_t)snprintf(drawn + n, sizeof(drawn) - n, "%.0f;%.0f;%.0f;%s|", (o->item[i].place.x - w / 2) * 240 + 160,
                               (o->item[i].place.y - look->h / 2) * 240 + 120, w * 240, is_text ? look->text : "#");
+        if (m < sizeof(high) - 1) m += (size_t)snprintf(high + m, sizeof(high) - m, "%.1f|", look->h * 240);
     }
     __real_pc_video_set_overlay(v, o);
 }

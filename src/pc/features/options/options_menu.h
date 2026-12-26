@@ -66,6 +66,10 @@ int pc_options_menu_sub(void);
 float pc_options_draw_width(const PcOverlay *o, const char *text);
 void pc_options_draw_text(PcOverlay *o, float x, float y, PcOverlayColor color, const char *text);
 void pc_options_draw_picture(PcOverlay *o, float x, float y, PcOverlayColor color, const PcOverlayPicture *picture);
+/* The same in letters `size` of the game's pixels high (a line's are 12), a text `size` / 12 as wide as pc_options_draw_width has it; a square
+ * picture `size` wide and high. */
+void pc_options_draw_text_sized(PcOverlay *o, float x, float y, float size, PcOverlayColor color, const char *text);
+void pc_options_draw_picture_sized(PcOverlay *o, float x, float y, float size, PcOverlayColor color, const PcOverlayPicture *picture);
 void pc_options_draw_window(PcOverlay *o, const PcOptionsWindow *window);
 /* The text over the window's lines, broken at blanks. */
 void pc_options_draw_help(PcOverlay *o, const PcOptionsWindow *window, const char *help);
