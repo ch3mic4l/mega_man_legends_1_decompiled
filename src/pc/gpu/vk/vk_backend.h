@@ -11,6 +11,13 @@
 
 /* 1 when this build holds the Vulkan renderer */
 int vkback_built(void);
+void vkback_between_discard(void);
+int vkback_between_seed(void);
+int vkback_between_begin(void);
+void vkback_between_extra(int on);
+int vkback_between_end(void);
+int vkback_between_pixels(u32 *out);
+int vkback_depth_aside(int on);     /* gpu_vk_depth_aside */
 
 /* Starts the renderer at `scale` (gpu_vk_init, the device from MML_VK_DEVICE or the best kind). 0, or -1 with the reason in
  * `err`; after a failure nothing is left open. */
@@ -25,10 +32,14 @@ u32 vkback_gp0(const u32 *words, u32 count);
 
 /* One corner's exact place (docs/design-2.0/steady-models.md; renderer-plan.md, row P3): x and y in the units and the space of a
  * polygon's position word (screen pixels before the drawing offset), with their fraction; `depth` the view depth, carried for
- * the depth picture (row P4), read by nothing yet. */
+ * the depth picture (row P4), in SZ units. */
 typedef struct {
     float x, y, depth;
+    int whole;      /* depth only: retain packet geometry and sprite classification */
 } GpuVkCorner;
+
+/* Transfer the whole drawing attachment, in unconverted RGBA bytes. */
+int vkback_picture_pixels(u32 *pixels, int write);
 
 /* gpu_vk_exact: the exact corners of the polygon the next vkback_gp0 call begins with (`corners` 3 or 4, in the polygon's vertex
  * order). They hold for that one command: any other command, and the polygon itself, forget them. */

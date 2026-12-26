@@ -17,10 +17,13 @@
  *                 arithmetic, the software GPU with the fixed-point rules measured on PCSX-Redux. Each such row (one command
  *                 code) is judged by itself, in two ways. Every differing pixel must be NEAR: for an
  *                 untextured polygon, the mask bit equal and each 5-bit channel at most TOL_STEP away; for a textured one, equal (a Gouraud
- *                 modulated one: within TOL_STEP) to the pixel, including its mask bit, the software GPU draws when every texture coordinate of
- *                 the command is moved by a whole number of texels, u by at most S_u and v by at most S_v (the
- *                 texel-distance test: the command is drawn again once per such move; a coordinate that would leave
- *                 0..255 stops there). S_u and S_v are the polygon's own: 1 while that coordinate runs at most
+ *                 modulated one: within TOL_STEP) to the pixel, including its mask bit, the software GPU draws when the texel of
+ *                 every pixel is moved by a whole number of texels, u by at most S_u and v by at most S_v (the
+ *                 texel-distance test: the command is drawn again once per such move, gpu_soft_set_texel_move; a pixel's
+ *                 coordinate that would leave 0..255 stops there; a quad whose steps are at most TOL_PAIR_STEP is also
+ *                 drawn with a move within the steps for each of its two triangles, every pair of them: where the
+ *                 triangles of a folded quad lie over each other a pixel holds a texel of each, the second blended over the first or seen through its transparent texels, and each
+ *                 may be a texel apart by itself). S_u and S_v are the polygon's own: 1 while that coordinate runs at most
  *                 TOL_STEEP texels per pixel (in x and in y, from its vertices), then one more texel per further
  *                 TOL_STEEP texels per pixel, and never more than TOL_STEEP_MAX. That is one rule for every
  *                 polygon: the two renderers may take their sample 1/TOL_STEEP of a pixel apart, and never less
@@ -82,6 +85,7 @@
 #define TOL_STEP 1u                     /* 5-bit steps of a channel an interpolated colour may be away */
 #define TOL_STEEP 64                    /* texels per pixel a texture coordinate may run per texel of step */
 #define TOL_STEEP_MAX 64                /* the largest step, in texels, a steep polygon is given: a quarter of a coordinate's range */
+#define TOL_PAIR_STEP 2                 /* the largest step of a quad whose triangles get a move each: at most 25 moves, 600 pairs */
 #define TOL_PROBE 64                    /* --show-far: how far a move is looked for, to say what a far pixel would need */
 
 #define MAX_POLY_WORDS 12u              /* the longest polygon command (3Ch..3Fh) */
@@ -119,6 +123,9 @@ static int wrong_steep = STEEP_NONE;
 
 /* --show-far: how many far pixels are still to be named, and the scene being played (from 1) */
 static u32 show_far;
+static int no_pairs;        /* the direct test's planted fault `pairs` (tests/vk_prim.c): a quad's triangles get no moves of their own */
+static s32 step_floor[2];   /* its faults `steep` and `steepv`: a polygon's step in u, in v is at least this (0: as its rate gives it) */
+static s32 pair_step;       /* its fault `pair1`: the largest step of a quad that gets pairs (0: TOL_PAIR_STEP) */
 static u32 scene_no;
 
 /* the four bytes of a little-endian word of the scene file */
@@ -365,10 +372,13 @@ static void soft_restore(const u16 *img, const GpuSoftEnv *env) {
     (void)gpu_soft_gp0(&env->e[5], 1);
 }
 
+/* the move that made the differing pixel i near lies beyond the step: far all the same */
+#define FAR_MOVE(i, step) (diff_du[i] > (step)[0] || -diff_du[i] > (step)[0] || diff_dv[i] > (step)[1] || -diff_dv[i] > (step)[1])
+
 /* Gives every differing pixel diff_at[0..n) of the interpolated polygon `words` (code `cmd`, drawn from the
  * picture `prev` under `env`) its verdict, and returns how many are far (the file comment). `cur` is the Vulkan picture,
- * step[0] and step[1] the polygon's S_u and S_v. For a textured polygon the software GPU draws the command again with its
- * texture coordinates moved, nearest moves first, and is left as it was found. `reach` (at least the steps) is how far
+ * step[0] and step[1] the polygon's S_u and S_v. For a textured polygon the software GPU draws the command again with every
+ * pixel's texel moved, nearest moves first, and is left as it was found. `reach` (at least the steps) is how far
  * the moves go: a pixel that is near only under a move beyond its step is far, and diff_du, diff_dv keep that move.
  * `covered` is the polygon's (coverage()): a pixel it does not cover is far and no move is tried for it. */
 static uint64_t far_pixels(u32 cmd, const u32 *words, u32 count, const GpuSoftEnv *env, size_t n, const s32 step[2], s32 reach) {
@@ -395,32 +405,54 @@ static uint64_t far_pixels(u32 cmd, const u32 *words, u32 count, const GpuSoftEn
     for (ring = 1; ring <= rings && left != 0; ring++) {
         for (dv = -ring; dv <= ring && left != 0; dv++) {
             for (du = -ring; du <= ring && left != 0; du++) {
-                u32 w[MAX_POLY_WORDS], idx = 1, v;
-
                 if ((du != -ring && du != ring && dv != -ring && dv != ring) || du < -reach_u || du > reach_u || dv < -reach_v ||
                     dv > reach_v) {
                     continue;
                 }
-                memcpy(w, words, count * sizeof(u32));
-                for (v = 0; v < nv; v++) {
-                    s32 tu, tv;
-
-                    idx += (v > 0 && gouraud) + 1u;     /* past the vertex's colour word and its position word */
-                    tu = (s32)(w[idx] & 0xFFu) + du;
-                    tv = (s32)((w[idx] >> 8) & 0xFFu) + dv;
-                    tu = tu < 0 ? 0 : tu > 255 ? 255 : tu;
-                    tv = tv < 0 ? 0 : tv > 255 ? 255 : tv;
-                    w[idx] = (w[idx] & ~0xFFFFu) | (u32)tu | ((u32)tv << 8);
-                    idx++;
-                }
+                /* the texel (du, dv) away at every pixel (gpu_soft_set_texel_move), not the command with its vertices' coordinates
+                 * moved: one at 0 or 255 cannot move outward, and the texture is then stretched, not moved */
                 soft_restore(prev, env);
-                (void)gpu_soft_gp0(w, count);
+                gpu_soft_set_texel_move(du, dv);
+                (void)gpu_soft_gp0(words, count);
+                gpu_soft_set_texel_move(0, 0);
                 for (i = 0; i < n; i++) {
                     if (!diff_near[i] && covered[diff_at[i]] && near_px(soft[diff_at[i]], cur[diff_at[i]], tol)) {
                         diff_near[i] = 1;
                         diff_du[i] = (s8)du;
                         diff_dv[i] = (s8)dv;
                         left--;
+                    }
+                }
+            }
+        }
+    }
+    /* A quad whose steps are at most TOL_PAIR_STEP: each triangle with a move of its own (the file comment), every pair of two
+     * different moves within the steps, for the pixels no single move made near. A steeper quad gets none: its pairs would be
+     * thousands of pictures. (Sub-city 1's 2Eh of frame 5916 has a u step of 2: one triangle runs 66 texels a pixel.) */
+    if (nv == 4 && step[0] <= (pair_step != 0 ? pair_step : TOL_PAIR_STEP) && step[1] <= (pair_step != 0 ? pair_step : TOL_PAIR_STEP) &&
+        !no_pairs) {
+        size_t todo = 0;
+        s32 nu = 2 * step[0] + 1, moves = nu * (2 * step[1] + 1), m1, m2;
+
+        for (i = 0; i < n; i++) {
+            todo += covered[diff_at[i]] && (!diff_near[i] || FAR_MOVE(i, step));
+        }
+        for (m1 = 0; m1 < moves && todo != 0; m1++) {
+            for (m2 = 0; m2 < moves && todo != 0; m2++) {
+                if (m1 == m2) {
+                    continue;
+                }
+                soft_restore(prev, env);
+                gpu_soft_set_texel_move(m1 % nu - step[0], m1 / nu - step[1]);
+                gpu_soft_set_texel_move_second(m2 % nu - step[0], m2 / nu - step[1]);
+                (void)gpu_soft_gp0(words, count);
+                gpu_soft_set_texel_move(0, 0);
+                for (i = 0; i < n; i++) {
+                    if (covered[diff_at[i]] && (!diff_near[i] || FAR_MOVE(i, step)) && near_px(soft[diff_at[i]], cur[diff_at[i]], tol)) {
+                        diff_near[i] = 1;
+                        diff_du[i] = (s8)(m1 % nu - step[0]);       /* the first triangle's */
+                        diff_dv[i] = (s8)(m1 / nu - step[1]);
+                        todo--;
                     }
                 }
             }
@@ -451,6 +483,8 @@ static int compare(u32 cmd, const u32 *words, u32 count, const GpuSoftEnv *env) 
         tex_rates(cmd, words, count, rate);
         step[0] = tex_step(rate[0]);
         step[1] = tex_step(rate[1]);
+        step[0] = step[0] < step_floor[0] ? step_floor[0] : step[0];
+        step[1] = step[1] < step_floor[1] ? step_floor[1] : step[1];
     }
     steep = step[0] > 1 || step[1] > 1;
     if (cmd == wrong_code && !wrong_done && spoil_pixel() != 0) {
@@ -509,9 +543,11 @@ static int compare(u32 cmd, const u32 *words, u32 count, const GpuSoftEnv *env) 
 
             row->tested += diff_tested[i];
             if (show_far != 0 && (!diff_near[i] || au > step[0] || av > step[1])) {
-                printf("pc_gpuvkcmp: far pixel: scene %u, a %02Xh command, x %u, y %u, texture rates %lld and %lld, steps %d and %d, ",
+                printf("pc_gpuvkcmp: far pixel: scene %u, a %02Xh command, x %u, y %u, software %04Xh, Vulkan %04Xh, texture rates %lld and "
+                       "%lld, steps %d and %d, ",
                        (unsigned)scene_no, (unsigned)cmd, (unsigned)(diff_at[i] % VRAM_W), (unsigned)(diff_at[i] / VRAM_W),
-                       (long long)rate[0], (long long)rate[1], (int)step[0], (int)step[1]);
+                       (unsigned)soft[diff_at[i]], (unsigned)cur[diff_at[i]], (long long)rate[0], (long long)rate[1], (int)step[0],
+                       (int)step[1]);
                 if (!covered[diff_at[i]]) {
                     printf("outside the polygon\n");
                 } else if (diff_near[i]) {

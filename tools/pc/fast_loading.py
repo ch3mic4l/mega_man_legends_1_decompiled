@@ -15,6 +15,17 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from statecmp import card_image
+from pc.compare_guard import Guard, Refused, Side, Started  # noqa: F401 (Refused ends the tool; its tests name it)
+
+PROGRAM = Path("build/pc/pc_game")
+ACTED = r"(?m)^pc_game: fast wait begin\b"
+# Save_image_build copies 1, 8 and 4 blocks of 32 bytes. The gap
+# after 0x32c includes the seed and sums written by Save_image_seal.
+SAVED = (("money", 0x184, 0x190), ("stage", 0x194, 0x198),
+         ("position", 0x1C0, 0x1CA), ("equipment", 0x1D4, 0x1D7),
+         ("parts", 0x1D8, 0x1DD), ("slots", 0x1DE, 0x1E0),
+         ("player", 0x208, 0x32C), ("inventory", 0x1C80, 0x1D00),
+         ("flags", 0x380, 0x480))
 
 
 def replay(folder, label, options):
@@ -22,12 +33,13 @@ def replay(folder, label, options):
     end = "741" if label == "fast" else "740"
     log = folder / (label + ".jev")
     card = Path("build/pc/cards") / (folder.name + "-" + label + ".mcd")
+    began = Started(card)
     result = subprocess.run([
-        "build/pc/pc_game", "--no-audio", "--trace-state", "--frames", "750",
+        PROGRAM, "--no-audio", "--trace-state", "--frames", "750",
         "--press-file", "config/pc_play_stage4.press", "--jev-log", log,
         "--jev-step", "1", "--jev-end-pass", end, "--save-at", "pass:" + end, "0",
         "--save-card", card.name, *options,
-    ], check=True, text=True, stdout=subprocess.PIPE)
+    ], check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     print(label, flush=True)
     for line in result.stdout.splitlines():
         if any(tag in line for tag in ("main state", "stage visit", "fast wait", "seq 0/0", "first XA", "saved ")):
@@ -37,30 +49,32 @@ def replay(folder, label, options):
         raise RuntimeError(f"{label}: no music after the door")
     if "stage=0 win=19 area=1 " not in result.stdout or "result 0" not in result.stdout:
         raise RuntimeError(f"{label}: missing first door or save")
-    if label == "fast" and "fast wait begin" not in result.stdout:
-        raise RuntimeError("no accelerated wait observed")
-    return log, card_image(card)
+    return log, side(label, options, result.stdout, card, began)
 
 
-def first_door():
+def side(label, how, log, card, began):
+    image = card_image(card)
+    return Side(label, b"".join(image[start:end] for _, start, end in SAVED), program=PROGRAM, how=tuple(how), log=log,
+                output=card, began=began, expect=sum(end - start for _, start, end in SAVED))
+
+
+def first_door(guard):
     folder = Path(tempfile.mkdtemp(prefix="fastload-", dir="build/pc")).resolve().relative_to(Path.cwd())
     normal, a = replay(folder, "normal", [])
     fast, b = replay(folder, "fast", ["--fast-loading"])
     subprocess.run([sys.executable, "tools/statecmp.py", "state", normal, fast,
                     "--allow", "pass,rand_calls"], check=True)
-    compare(a, b)
+    compare(a, b, guard, "first door")
     return Path("build/pc/cards") / (folder.name + "-normal.mcd")
 
 
-def compare(a, b):
-    # Save_image_build copies 1, 8 and 4 blocks of 32 bytes. The gap
-    # after 0x32c includes the seed and sums written by Save_image_seal.
-    for name, start, end in (("money", 0x184, 0x190), ("stage", 0x194, 0x198),
-                             ("position", 0x1C0, 0x1CA), ("equipment", 0x1D4, 0x1D7),
-                             ("parts", 0x1D8, 0x1DD), ("slots", 0x1DE, 0x1E0),
-                             ("player", 0x208, 0x32C), ("inventory", 0x1C80, 0x1D00),
-                             ("flags", 0x380, 0x480)):
-        if a[start:end] != b[start:end]:
+def compare(a, b, guard, label):
+    guard.pair(label, a, b, same_program="the option is what differs", same_output="equal saves are the right answer", acted=ACTED)
+    at = 0
+    for name, start, end in SAVED:
+        part = slice(at, at + end - start)
+        at = part.stop
+        if a.data[part] != b.data[part]:
             raise RuntimeError(f"different saved {name}")
         print(f"equal saved {name}", flush=True)
 
@@ -94,12 +108,15 @@ def run(folder, label, fast, args, end, window, source=None):
         if source:
             cmd += ["--save-card-from", source]
     states = {}
+    text = []
+    began = Started(card)
     saved = False
     audio = []
     env = dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software")
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env) as proc:
         for line in proc.stdout:
             now = time.monotonic()
+            text.append(line)
             match = re.match(r"pc_game: main state (\d+) step (\d+) at pass=(\d+)", line)
             if match:
                 state, step, p = map(int, match.groups())
@@ -117,7 +134,9 @@ def run(folder, label, fast, args, end, window, source=None):
         print(label, line, flush=True)
     if proc.returncode or (window and not any("output:" in x for x in audio)) or (not window and not saved):
         raise RuntimeError(f"{label}: exit {proc.returncode}, missing device summary or save")
-    return states, log, card
+    if bool(re.search(ACTED, "".join(text))) != fast:
+        raise RuntimeError(f"{label}: " + ("no accelerated wait observed" if fast else "an accelerated wait without the option"))
+    return states, log, None if window else side(label, [cmd[cmd.index("--option") + 1]], "".join(text), card, began)
 
 
 def timed(folder, fast, trial, card, short):
@@ -138,7 +157,7 @@ def elapsed(label, name, states, start, stop):
     print(f"WINDOW {label} {name} {start}-{stop} {states[stop][2] - states[start][2]:.3f} s", flush=True)
 
 
-def later(folder):
+def later(folder, guard):
     # Make independent saves 31 passes after stage 4, then Continue from the
     # same later card in both settings and save again at the same spawn offset.
     source = None
@@ -159,18 +178,24 @@ def later(folder):
             results.append((log, card))
         (a, ca), (b, cb) = results
         print(route, flush=True)
-        compare(card_image(ca), card_image(cb))
+        compare(ca, cb, guard, route)
         subprocess.run([sys.executable, "tools/statecmp.py", "state", a, b, "--allow", "pass,rand_calls"], check=True)
-        source = ca
+        source = ca.output
+
+
+def main(argv):
+    guard = Guard("fast_loading", "saved bytes")
+    card = first_door(guard)
+    folder = Path(tempfile.mkdtemp(prefix="loads-", dir="build/pc")).resolve().relative_to(Path.cwd())
+    if "--later" in argv:
+        later(folder, guard)
+    for trial in range(1, 4 if "--window" in argv else 2 if "--short" in argv else 1):
+        with ThreadPoolExecutor(2) as pool:
+            jobs = [pool.submit(timed, folder, fast, trial, card, "--short" in argv) for fast in (False, True)]
+            for job in jobs:
+                job.result()
+    print(guard.done(["first door"] + (["stage4", "later"] if "--later" in argv else [])), flush=True)
 
 
 if __name__ == "__main__":
-    card = first_door()
-    folder = Path(tempfile.mkdtemp(prefix="loads-", dir="build/pc")).resolve().relative_to(Path.cwd())
-    if "--later" in sys.argv:
-        later(folder)
-    for trial in range(1, 4 if "--window" in sys.argv else 2 if "--short" in sys.argv else 1):
-        with ThreadPoolExecutor(2) as pool:
-            jobs = [pool.submit(timed, folder, fast, trial, card, "--short" in sys.argv) for fast in (False, True)]
-            for job in jobs:
-                job.result()
+    main(sys.argv[1:])

@@ -4,6 +4,7 @@ docs/design-2.0/renderer-plan.md, "The sink switch"; task m7-vksink20a).
 
     .venv/bin/python tools/pc/vk_shadow.py [--program build/pc/pc_game] [--cue CUE] [--out build/pc/vkshadow] [--every N]
                                            [--timeout SECONDS] [--only NAME ...] [--pictures DIR] [--base-program FILE]
+                                           [--moments FILE] [--game-arg=ARG ...]
                                            [--frame-list N [--list-over K]]
 
 Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
@@ -41,6 +42,22 @@ switch's own lines (`gpu_select: ...`), which hold shadow mode's table and, for 
 lines, whether each kind was judged or not seen. The pictures are game output: under build/ only, never
 committed; `--pictures DIR` copies them (off/, vulkan/) to a folder outside the checkout.
 
+`--moments FILE` (m7-shadowscope20a): another list of the same form. config/pc_shadow_scenes.yaml holds the scenes of the real game
+the class census picked, one per kind of drawing a scene of the game has, each with its `shadow_kinds:`; run it with `--every 1`.
+`--game-arg=ARG` (repeatable, written with `=`): one more argument for pc_game in the probe and in every run of every group (the
+base program's too), after the tool's own; e.g. `--game-arg=--glyphs --game-arg=YBAX` for the button pictures. The three runs
+still get the same input, so the checks mean the same.
+
+`shadow_kinds:` (m7-shadowscope20a), an optional section of the moments file: for a group (a card's name, or `power-on`) the kinds
+of drawing its shadow run must have JUDGED, by the names of the class census (tools/pc/vk_classcensus.py: `dither-polygon`,
+`window-rectangle`, `line`, `copy`, `semi-2`, `mask-check`, ...; not `button-cell` and `line-inside`, which the switch's report does not name: a `line` row's `held=` counts only lines that can draw). A kind is judged when the switch's report has a row of it with
+`held=` above 0 (the kinds a row names: commands of the row in compared calls, at whatever place in the call; a row without the figure is refused) or its line `...: seen in N commands, judged in M compared calls` (the semi-transparency
+modes, the mask bit, dithered lines). `read` is the one kind that is never compared (a read's answer is the original renderer's in
+shadow mode): it is required as seen and named. A required kind the run did not judge fails the run: a scene picked for a kind proves
+nothing about it when the kind did not come or came only outside the compared frames. A group of the section that no moment of the
+file belongs to, a selected group the section has no row for, and a kind name the census does not have, are setup errors. A group of
+the section that `--only` left out is not run: the tool prints `kinds   GROUP: not selected ...` for it and the last line counts it.
+
 Default moments: intro-start (the story scene the game opens with; the game has no film), title-logo, menu-new-game, door-pre (the
 first stage), boss-dark-left (a boss room, card ruin-boss) and tree-green (the town, card town).
 
@@ -60,6 +77,7 @@ import frame_card  # noqa: E402
 import game_run  # noqa: E402
 import pressscript  # noqa: E402
 import redux_frame as rf  # noqa: E402
+import vk_classcensus  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = "build/pc/vkshadow"
@@ -160,6 +178,104 @@ def judge_switch(mode, lines):
     return problems
 
 
+ROW_RE = re.compile(r"^gpu_select: class ([0-9A-F]{2})h (.*?): commands=(\d+) compared=(\d+) ")
+# a row's commands that lay in compared calls, at whatever place: `compared=` counts only the calls whose FIRST command is of the
+# row, and the game sends lines behind other commands (the Cardon scene: 1040 lines, compared=0, every one in a compared call)
+HELD_RE = re.compile(r" not_judged=\d+ held=(\d+) no_pixels=(\d+)(?: |$)")
+FEATURE_LINES = {"semi-0": "semi-transparency mode 0", "semi-1": "semi-transparency mode 1", "semi-2": "semi-transparency mode 2",
+                 "semi-3": "semi-transparency mode 3", "mask-set": "mask bit set while drawing",
+                 "mask-check": "mask bit checked while drawing", "dither-line": "dithered lines"}
+# kind -> (the rows' command bytes, the end of the row's name or None): a row of the switch's table that is of the kind
+ROW_KINDS = {
+    "polygon": (range(0x20, 0x40), None), "rectangle": (range(0x60, 0x80), None), "fill": (range(0x02, 0x03), None),
+    "upload": (range(0xA0, 0xC0), None), "copy": (range(0x80, 0xA0), None),
+    "line": ([c for c in range(0x40, 0x60) if not c & 0x08], None), "polyline": ([c for c in range(0x40, 0x60) if c & 0x08], None),
+    "dither-polygon": (range(0x20, 0x40), " under dithering"),
+    "window-polygon": (range(0x20, 0x40), " under a texture window"),
+    "window-rectangle": (range(0x60, 0x80), " under a texture window"),
+}
+# kinds of the census the switch's report has no row or line of: they find a scene, they cannot be required of a shadow run
+CENSUS_ONLY = {"button-cell", "line-inside"}
+assert set(ROW_KINDS) | set(FEATURE_LINES) | {"read"} | CENSUS_ONLY == set(vk_classcensus.KINDS)
+assert not CENSUS_ONLY & (set(ROW_KINDS) | set(FEATURE_LINES) | {"read"})
+
+
+def kind_judged(kind, lines):
+    """None when the shadow run's report `lines` show the kind judged (`read`: seen and named), else why not."""
+    if kind == "read":
+        if any(re.match(r"gpu_select: shadow: reads: seen in [1-9]\d* commands, answered by the original renderer, not compared", ln)
+               for ln in lines):
+            return None
+        return "no read was seen"
+    if kind in FEATURE_LINES:
+        name = FEATURE_LINES[kind]
+        got = [ln for ln in lines if ln.startswith(f"gpu_select: shadow: {name}: ")]
+        if len(got) == 1 and re.search(r": seen in [1-9]\d* commands, judged in [1-9]\d* compared calls$", got[0]):
+            return None
+        return got[0].removeprefix("gpu_select: shadow: ") if len(got) == 1 else f"{len(got)} lines for `{name}`"
+    if kind in CENSUS_ONLY:
+        return "the switch's report does not name this kind"
+    codes, tail = ROW_KINDS[kind]
+    seen = nodraw = 0
+    for ln in lines:
+        m = ROW_RE.match(ln)
+        if m and int(m.group(1), 16) in codes and (tail is None or m.group(2).endswith(tail)):
+            held = HELD_RE.findall(ln)
+            if len(held) != 1 or ln.count(" held=") != 1 or ln.count(" no_pixels=") != 1:
+                return f"the row of {m.group(1)}h has no `held=` figure (a report of another form): {ln}"
+            if int(held[0][0]) > 0:
+                return None
+            seen += int(m.group(3))
+            nodraw += int(held[0][1])
+    if seen and nodraw:
+        return f"seen in {seen} commands ({nodraw} with no pixel in the drawing area), none in a compared call"
+    return f"seen in {seen} commands, none in a compared call" if seen else "not seen"
+
+
+def load_script(path):
+    """The presses of the moments file's optional top-level `run_press_file:` (m7-shadowscope20a): a committed press script
+    (tools/pc/pressscript.py), relative to the repository, played from power-on behind the file's `press:` list in the runs
+    without a card. For a scene whose input is longer than the 32 inline presses a moments file may hold (the tutorial text:
+    45). [] without the key; a SetupError for a value that is no committed file or no press script."""
+    doc = rf._read_doc(path)
+    if not isinstance(doc, dict) or "run_press_file" not in doc:
+        return []
+    where = f"{path}: the top-level run_press_file"
+    presses = rf.load_run_presses(rf.repo_file(doc["run_press_file"], where, "run_press_file"), where)
+    if not presses:
+        raise rf.SetupError(f"{where} {doc['run_press_file']} holds no press")
+    return presses
+
+
+def load_kinds(path, labels, listed=None):
+    """The `shadow_kinds:` section of the moments file: {group label: [kind, ...]} ({} without the section). `labels`: the groups
+    of the selected moments; `listed`: the groups of every moment of the file (default: `labels`). Every row is checked, whether
+    its group is selected or not; a row whose group no moment of the file has, and a selected group without a row, are refused."""
+    listed = set(labels) if listed is None else set(listed)
+    doc = rf._read_doc(path)
+    section = doc.get("shadow_kinds") if isinstance(doc, dict) else None
+    if section is None:
+        return {}
+    if not isinstance(section, dict) or not section:
+        raise rf.SetupError(f"{path}: `shadow_kinds:` is not a mapping of group to kinds")
+    for label, kinds in section.items():
+        if label not in listed:
+            raise rf.SetupError(f"{path}: shadow_kinds: {label!r} is not a group of the file's moments ({', '.join(sorted(listed))})")
+        if not isinstance(kinds, list) or not kinds or len(set(map(str, kinds))) != len(kinds):
+            raise rf.SetupError(f"{path}: shadow_kinds: {label}: not a list of kinds, each named once")
+        for kind in kinds:
+            if kind not in vk_classcensus.KINDS:
+                raise rf.SetupError(f"{path}: shadow_kinds: {label}: {kind!r} is not a kind of the class census")
+            if kind in CENSUS_ONLY:
+                raise rf.SetupError(f"{path}: shadow_kinds: {label}: {kind!r} is a kind the switch's report does not name: "
+                                    "it cannot be required")
+    for label in sorted(labels):
+        if label not in section:
+            raise rf.SetupError(f"{path}: shadow_kinds: the selected group {label!r} has no row: a file with the section names "
+                                "the kinds of every group it runs")
+    return section
+
+
 def last_pass(text):
     """The largest pass of the frame loop a `dumped moment` line of a log names, or None without such a line."""
     passes = [int(p) for p in DUMPED_PASS_RE.findall(text)]
@@ -174,7 +290,7 @@ def probe(a, program, out, label, moments, presses, card_opts):
     extra = []
     for m in moments:
         extra += ["--dump-at", m["spec"], str(rf.checked_destination(folder / f"{m['name']}.png", "a picture"))]
-    extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, []), *card_opts]
+    extra += ["--exit-after-dumps", *game_run.disc_args(a.cue, []), *card_opts, *a.game_arg]
     with tempfile.TemporaryDirectory(prefix="vkshadow-input-", dir=out) as work:
         script = Path(work) / "run.press"
         script.write_text(pressscript.format_script(presses, min_hold=1))
@@ -185,8 +301,8 @@ def probe(a, program, out, label, moments, presses, card_opts):
     return last_pass(log.read_text(errors="replace")), msg
 
 
-def run_group(a, program, out, card, moments, presses, card_opts):
-    """The probe and the three runs of one group; returns (problems, report lines)."""
+def run_group(a, program, out, card, moments, presses, card_opts, kinds=()):
+    """The probe and the three runs of one group; returns (problems, report lines). `kinds`: what its shadow run must have judged."""
     label = card or "power-on"
     problems, report = [], []
     chains, pictures = {}, {}
@@ -208,7 +324,7 @@ def run_group(a, program, out, card, moments, presses, card_opts):
             png.unlink(missing_ok=True)
             extra += ["--dump-at", m["spec"], str(png)]
         extra += ["--frames", str(frames), "--ramhash", str(ramhash), "--checkpoints", str(MAX_CHECKPOINTS),
-                  *game_run.disc_args(a.cue, []), *card_opts, *mode_args("off" if mode == "base" else mode, a.every, a.frame_list)]
+                  *game_run.disc_args(a.cue, []), *card_opts, *mode_args("off" if mode == "base" else mode, a.every, a.frame_list), *a.game_arg]
         with tempfile.TemporaryDirectory(prefix="vkshadow-input-", dir=out) as work:
             script = Path(work) / "run.press"
             script.write_text(pressscript.format_script(presses, min_hold=1))
@@ -222,6 +338,13 @@ def run_group(a, program, out, card, moments, presses, card_opts):
             problems.append(f"{label} {mode}: the run did not end at its frame bound ({msg.removeprefix('pc-game: ')}; log {log})")
             continue
         problems += [f"{label} {mode}: {p}" for p in judge_switch("off" if mode == "base" else mode.removesuffix("-list"), lines)]
+        if mode == "shadow":
+            for kind in kinds:
+                why = kind_judged(kind, lines)
+                report.append(f"kind    {label}: {kind}: " + ("judged" if why is None and kind != "read" else "seen, named as not compared"
+                                                              if why is None else f"NOT JUDGED ({why})"))
+                if why is not None:
+                    problems.append(f"{label} shadow: the kind `{kind}` this scene is listed for was not judged: {why}")
         if mode in LIST_MODES:
             problems += [f"{label} {mode}: {p}" for p in judge_list(lines, a.frame_list, a.list_over)]
         try:
@@ -274,6 +397,8 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=3600.0, help="wall-clock seconds per run (default 3600: a CPU Vulkan driver is slow)")
     ap.add_argument("--pictures", metavar="DIR", help="copy off/ and vulkan/ pictures there (outside the checkout; game output)")
     ap.add_argument("--base-program", metavar="FILE", help="a pc_game of an earlier revision: a fourth run per group with off's arguments, equal to off's")
+    ap.add_argument("--game-arg", action="append", default=[], metavar="ARG",
+                    help="one more pc_game argument for the probe and every run (repeatable; write --game-arg=--name)")
     ap.add_argument("--frame-list", type=int, default=0, metavar="N",
                     help="two more runs per group with the frame lists kept and every N-th drawn again and compared (--frame-list check:N)")
     ap.add_argument("--list-over", type=int, default=0, metavar="K", help="frame lists over the ceiling a run may meet at a check (default 0)")
@@ -295,7 +420,9 @@ def main(argv=None):
         listed = rf.load_moments(a.moments)
         moments = rf.select_moments(listed, a.only or list(DEFAULT_MOMENTS))
         cards = rf.load_cards(a.moments, listed)
-        presses = rf.load_presses(a.moments)
+        presses = rf.load_presses(a.moments) + load_script(a.moments)
+        if len(presses) > pressscript.MAX_PRESSES:
+            raise rf.SetupError(f"{a.moments}: more than {pressscript.MAX_PRESSES} presses in one run")
         out = rf.under_build(ROOT / a.out, "--out")
         out.mkdir(parents=True, exist_ok=True)
         if a.pictures:
@@ -310,6 +437,8 @@ def main(argv=None):
             path, sha, made = frame_card.ensure(card, cards[card], program, a.cue)
             print(f"card    {card}: {'made' if made else 'cached'} {sha[:16]}")
             plan.append((card, ms, cards[card]["press"], ["--card1", str(path), "--card1-scratch"]))
+        selected = {card or "power-on" for card, *_ in plan}
+        kinds = load_kinds(a.moments, selected, {card or "power-on" for card, _ in rf.card_groups(listed)})
     except (rf.SetupError, game_run.SetupError, frame_card.SetupError) as e:
         print(f"pc-vk-shadow: error: {e}", file=sys.stderr)
         return 2
@@ -317,8 +446,11 @@ def main(argv=None):
         print(f"pc-vk-shadow: FAIL ({e})")
         return 1
     problems = []
+    left_out = sorted(set(kinds) - selected)
+    for label in left_out:
+        print(f"kinds   {label}: not selected (--only): its kinds ({', '.join(kinds[label])}) are not run and not judged here")
     for card, ms, pr, card_opts in plan:
-        got, report = run_group(a, program, out, card, ms, pr, card_opts)
+        got, report = run_group(a, program, out, card, ms, pr, card_opts, kinds.get(card or "power-on", ()))
         print("\n".join(report), flush=True)
         problems += got
     if a.pictures:
@@ -332,6 +464,9 @@ def main(argv=None):
     for p in problems:
         print(f"FAIL    {p}")
     summary = f"{len(moments)} moments in {len(plan)} groups, a probe and {3 + (1 if a.base_program else 0) + (2 if a.frame_list else 0)} runs each, shadow every {a.every}"
+    if kinds:
+        summary += (f", {sum(len(kinds[label]) for label in selected)} listed kinds of {len(selected)} groups required"
+                    + (f" ({len(left_out)} groups with kinds not selected: {', '.join(left_out)})" if left_out else ""))
     if problems:
         print(f"pc-vk-shadow: FAIL {summary}: {len(problems)} problems")
         return 1

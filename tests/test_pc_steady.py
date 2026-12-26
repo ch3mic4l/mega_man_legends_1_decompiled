@@ -15,6 +15,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/pc"))
+import gpu_run  # noqa: E402
 import steady_check as sc  # noqa: E402
 
 LIB = ROOT / "build/pc/libpcrt.a"
@@ -106,12 +107,12 @@ def sdk_include():
     return Path(vk_sdk.sdk_dir(vk_sdk.lock_entries(ROOT / "tools/tools.lock"), env=os.environ, root=ROOT)) / "include"
 
 
-def build(out, sources=()):
+def build(out, sources=(), fixture="tests/pc_steady.c"):
     vk = ["-DMML_VK", "-isystem", str(sdk_include()), "-Ibuild/pc/vk"] if WITH_VULKAN else []
     return subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", *vk, "-funsigned-char",
                            "-fno-strict-aliasing", "-fwrapv", "-no-pie", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
                            "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/vk", "-Isrc/pc/gte", "-Isrc/pc/features",
-                           "-Isrc/pc/features/precise", "-Isrc/pc/features/options", "tests/pc_steady.c", *map(str, sources), str(LIB), "-lm",
+                           "-Isrc/pc/features/precise", "-Isrc/pc/features/options", fixture, *map(str, sources), str(LIB), "-lm",
                            "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
 
 
@@ -126,9 +127,25 @@ def program(tmp_path_factory):
 def run(program, *case, check=True):
     env = {k: v for k, v in os.environ.items() if k != "MML_VK_DEVICE"}
     p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=1500)
+    for device in dict.fromkeys(re.findall(r"^drawing device: (.+)$", p.stderr, re.M)):
+        gpu_run.check_device(device, "steady " + " ".join(map(str, case)))      # in a card run: the card
     if check:
         assert p.returncode == 0 and f"steady: PASS {case[0]}" in p.stdout and "FAIL" not in p.stdout, p.stdout + p.stderr
+    if case[:1] == ("draw",) or "renderer=" in p.stderr:
+        gpu_run.check_program(p.stderr, f"steady {' '.join(map(str, case))}")
     return p
+
+
+@pytest.mark.skipif(not WITH_VULKAN, reason="make pc-vk-steady-test")
+def test_a_run_on_another_device_is_refused(program, tmp_path, monkeypatch):
+    """The planted fault of run(): the same good run, with another card asked for."""
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv(gpu_run.CARD, "no such card")
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    with pytest.raises(gpu_run.CardError, match="not no such card"):
+        run(program, "option")
+    code, line = gpu_run.verdict(ledger, 0)
+    assert code == 1 and "1 runs judged, 1 not on the card" in line
 
 
 DRAW = re.compile(r"^steady: draw (\w+) at (\d+)x: native ([0-9A-F]{8}), 2D cells ([0-9A-F]{8}), 3D cells ([0-9A-F]{8}), (\d+) pixels decided "
@@ -171,6 +188,62 @@ def test_the_row_is_off_by_default_and_greyed_with_its_reason_where_it_does_noth
 def test_off_and_where_it_does_nothing_no_lookup_no_record_no_count(program):
     p = run(program, "off")
     assert "steady:" not in p.stderr, p.stderr
+
+
+@vulkan
+@pytest.mark.parametrize("seed", [771, 9193])
+def test_kept_ring(program, seed):
+    p = run(program, "ring", seed)
+    assert f"seed {seed} 12 passes equal" in p.stdout, p.stdout
+    print(p.stdout)
+
+
+@vulkan
+@pytest.mark.parametrize("mode", ["off", "on"])
+@pytest.mark.parametrize("scale", [1, 2, 4])
+@pytest.mark.parametrize("shrink", [1, 2])
+def test_kept_picture(program, mode, scale, shrink):
+    p = run(program, "draw", mode, scale, shrink)
+    assert f"kept: {mode} {scale * shrink}x shrink {shrink} " in p.stdout, p.stdout
+    print(next(line for line in p.stdout.splitlines() if line.startswith("kept:")))
+
+
+@vulkan
+@pytest.mark.parametrize("fault,old,new,says", [
+    ("frozen", "            between_fn(copy, e->record, e->exact ? at : NULL);", "", "after[20 * scale]"),
+    ("missed transfer", "    replay_writes();\n    if (between.next", "    between.next = between.count;\n    if (between.next", "!after[0]"),
+    ("private pixels", "int ok_read = gpu_vk_picture_pixels(out, 0);",
+     "int ok_read = gpu_vk_picture_pixels(out, 0); out[0] ^= 1;", "!after[0]"),
+    ("wait", "    between.active = 0;", "    submit_wait(); between.active = 0;", "start_stats.submits"),
+    ("split end", "which ? split_start[0] : upload_pending()", "which ? split_start[0] : 0", "c.unsure =="),
+    ("split start", "motion_only || split_start[which]", "motion_only", "c.unsure =="),
+    ("stale shrink", "list_scale != vkback_scale() || list_shrink != vkback_shrink())) {",
+     "list_scale != vkback_scale())) {", "state == FRAMELIST_PARTIAL"),
+    ("stale scale", "list_scale != vkback_scale() || list_shrink != vkback_shrink())) {",
+     "list_shrink != vkback_shrink())) {", "state == FRAMELIST_PARTIAL"),
+    ("steady switch", "    gpu_select_reset_history();\n    g.active = on;", "    g.active = on;", "state == FRAMELIST_PARTIAL"),
+    ("wrong corner", "memcpy(e->record, record, sizeof(record));",
+     "memcpy(e->record, record, sizeof(record)); if (e->record[0] == 1) e->record[0] = record[1];", "differing 1"),
+    ("lost record", "memcpy(e->record, record, sizeof(record));",
+     "memcpy(e->record, record, sizeof(record)); if (e->record[0] == 1) e->record[0] = 0;", "differing 1 lost 1"),
+    ("native restore", "if (scale > 1) ok = vkback_picture_pixels(live_picture, 1) && ok;", "", "!memcmp(before, after, bytes)"),
+    ("low bit", "ok = vkback_picture_pixels(replayed, 0);", "ok = vkback_picture_pixels(replayed, 0); replayed[pixels - 1] ^= 1;", "differing 1"),
+    ("skip", "if (entry) gpu_soft_set_unseen(entry->unseen);", "", "!c.differing"),
+    ("ring", "if (scale > 1) ok = vkback_picture_pixels(live_picture, 1) && ok;",
+     "if (scale > 1) { live_picture[0] ^= 1; ok = vkback_picture_pixels(live_picture, 1) && ok; }", "first differing pass 1"),
+])
+def test_kept_fault(tmp_path, fault, old, new, says):
+    path = GPU if fault in ("private pixels", "wait", "missed transfer") else STEADY if fault == "steady switch" else SELECT
+    source = path.read_text()
+    assert source.count(old) == 1
+    mutant = tmp_path / path.name
+    mutant.write_text(source.replace(old, new))
+    out = tmp_path / "kept"
+    p = build(out, [mutant])
+    assert p.returncode == 0, p.stderr
+    p = run(out, "ring", 771, check=False) if fault in ("ring", "skip") else run(out, "draw", "on", 4, 1, check=False)
+    print(fault, p.stdout.splitlines()[-2:])
+    assert p.returncode == 1 and says in p.stdout and "steady: FAIL" in p.stdout, p.stdout + p.stderr
 
 
 @vulkan
@@ -297,6 +370,6 @@ def test_every_case_of_the_program_is_run_here():
     usage = re.search(r'usage: pc_steady ([^\\]+?)   \(draw', (ROOT / "tests/pc_steady.c").read_text()).group(1)
     cases = {part.split()[0] for part in usage.split(" | ")}
     here = Path(__file__).read_text()
-    assert cases == {"corner", "off", "option", "draw", "trace"}
+    assert cases == {"corner", "off", "option", "draw", "ring", "trace"}
     for case in cases:
         assert f'"{case}"' in here, case

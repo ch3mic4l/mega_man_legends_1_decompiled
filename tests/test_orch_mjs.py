@@ -30,7 +30,7 @@ def receipt_runner(tmp_path, monkeypatch):
         if argv[:2] == ['mjs', 'logs']:
             if state['fail_logs']:
                 raise subprocess.TimeoutExpired(argv, 120)
-            kwargs['stdout'].write(f'orch-mjs {rev} PASS\n')
+            kwargs['stdout'].write(f'mergetests: no test to run (1 changed paths, 0 selected)\norch-mjs {rev} PASS\n')
         elif '--key' in argv:
             state['submits'] += 1
             state['commands'].append(argv)
@@ -335,6 +335,9 @@ def automerge_shell(root, run, tip):
 
         def ready_tips(self, queue):
             return [dict(id="t9", lane="lane", rev=tip, title="feature", created=1.0)]
+
+        def tip(self, tip_id):
+            return dict(id="t9", lane="lane", rev=tip, title="feature", created=1.0, state="open", status="ready") if tip_id == "t9" else None
 
         def load_untitled(self):
             return {}

@@ -2113,6 +2113,7 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
         PS1_P(StgRec, ctl->slots[0])->f24 = 0x413C0000;
         Camera_init_scene_motion(0, 0, 0);
         *(u32 *)(scene_obj + 0x10) = 0x19A10000; /* PS1-layout */
+        PC_HOOK(interp_event, 24);
         *(u32 *)(scene_obj + 0x14) = 0xFF740000; /* PS1-layout */
         *(u32 *)(scene_obj + 0x18) = 0x41B20000; /* PS1-layout */
         *(u32 *)(scene_obj + 0x40) = 0x0A8E0000; /* PS1-layout */
@@ -2267,6 +2268,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
         player->savedRot.z = 0;
         Camera_init_scene_motion(0, 0, 0);
         Camera_motion_pos_x = 0xF6400000;
+        PC_HOOK(interp_event, 25);
         Camera_motion_pos_y = 0xFF7C0000;
         Camera_motion_pos_z = 0xAEB90000;
         Camera_motion_angle_x = 0x08000000;

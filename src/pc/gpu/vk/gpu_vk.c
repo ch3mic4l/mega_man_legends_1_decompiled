@@ -34,6 +34,9 @@
 
 #include "prim_frag.spv.h"
 #include "prim_vert.spv.h"
+#include "depth_prim_vert.spv.h"
+#include "depth_prim_frag.spv.h"
+#include "depth.h"
 
 #define VRAM_W 1024
 #define VRAM_H 512
@@ -81,6 +84,7 @@ typedef struct {
     float scale;
     float uv_round;
     s32 clip_x0, clip_x1;       /* the draw area's first and last column */
+    float view_lo, view_size;   /* the viewport's first PS1 coordinate and its length, the same on both axes (objects_make) */
 } Push;
 
 /* one pixel of the staging buffer (VK_FORMAT_R8G8B8A8_UNORM: four bytes in this order; `a` holds the mask bit) */
@@ -98,6 +102,8 @@ static struct {
     u32 shrink;                 /* ... and the presenter shows the picture this many times smaller (gpu_vk_set_picture); 0 before a start: 1 */
     int scaled_pattern, filter;
     u32 limit;
+    s32 view_lo;        /* the viewport in PS1 coordinates, a square [view_lo, view_lo + view_size) on both axes (objects_make) */
+    u32 view_size;
     VkDeviceSize allocated;
     VkImage words;
     VkDeviceMemory words_mem;
@@ -117,6 +123,7 @@ static struct {
     VkDescriptorSetLayout dsl;
     VkPipelineLayout layout;
     VkPipeline pipeline;
+    VkDepthPicture depth;
     VkDescriptorPool dpool;
     VkDescriptorSet dset;
     VkCommandPool cpool;
@@ -143,6 +150,36 @@ static struct {
     GpuVkCorner exact[4];
     GpuVkStats stats;
 } g;
+
+/* The alternate colour attachments share the pipeline and command stream.
+ * A switch ends the render pass. Sampled mirrors are invalidated on both
+ * switches, so the next reader refreshes from the correct attachment. */
+typedef struct {
+    VkImage image;
+    VkImageView view;
+    VkDeviceMemory memory;
+    VkFramebuffer fb;
+    VkImageLayout layout;
+} Alternate;
+
+/* The selector resolves copies and masked transfers once, on the live
+ * image. Keep those writes in draw order, including listener patches.
+ * A replay cannot issue a read or reconstruct a transfer from newer VRAM. */
+typedef struct {
+    u32 draws, x, y, w, h, at;
+} SavedWrite;
+
+static struct Between {
+    Alternate colour, native, finished;
+    Alternate depth, finished_depth;    /* the same for the depth picture, when there is one */
+    int seeded, active, valid, overflow, extra;
+    int aside;                          /* a list check draws into `depth` (gpu_vk_depth_aside) */
+    u32 env[6];
+    int port_valid;
+    u32 draws, count, used, next, replayed;
+    SavedWrite writes[16384];
+    u16 pixels[4 * VRAM_W * VRAM_H];
+} between;
 
 static u32 generation;          /* counts the image sets made: a presenter's descriptor of rt is stale when it changed */
 
@@ -304,8 +341,8 @@ static void pass_begin(u32 n) {
         g.bound = 1;
     }
     memset(&vp, 0, sizeof(vp));
-    vp.width = (float)(VRAM_W * n);
-    vp.height = (float)(VRAM_H * n);
+    vp.x = vp.y = (float)(g.view_lo * (s32)n);
+    vp.width = vp.height = (float)(g.view_size * n);
     vp.maxDepth = 1.0f;
     vkCmdSetViewport(g.cmd, 0, 1, &vp);
     g.in_pass = 1;
@@ -340,8 +377,16 @@ static void draw_batch(u32 n) {
         push.uv_round = n == 1 ? 0.5f : 0.0f;
         push.clip_x0 = a.x0;
         push.clip_x1 = a.x1 - 1;
+        push.view_lo = (float)g.view_lo;
+        push.view_size = (float)g.view_size;
         vkCmdPushConstants(g.cmd, g.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+        if (between.active) g.stats.between_draw_calls++;
         vkCmdDraw(g.cmd, g.vtx_count - g.batch_start, 1, g.batch_start, 0);
+        if (g.depth.image && n == g.scale) {
+            pass_end();
+            depth_draw(&g.depth, g.cmd, g.batch_start, g.vtx_count - g.batch_start);
+            g.bound = 0;
+        }
     }
 }
 
@@ -494,6 +539,10 @@ static void write_region(u32 x, u32 y, u32 w, u32 h, const u16 *src, u32 stride)
         return;
     }
     if (g.stage_used + bytes > STAGE_BYTES) {
+        if (between.active) {
+            between.overflow = 1;
+            return;
+        }
         submit_wait();
     }
     if (!transfer_begin()) {
@@ -518,6 +567,15 @@ static void write_region(u32 x, u32 y, u32 w, u32 h, const u16 *src, u32 stride)
     prepare_images(0, 0, DEST, 0);
     vkCmdCopyBufferToImage(g.cmd, g.sbuf, g.stage, DEST, 1, &c);
     blit_stage(r, 1);
+    if (g.depth.image) {
+        VkClearRect clear = {0};
+        clear.rect.offset.x = (s32)(x * g.scale);
+        clear.rect.offset.y = (s32)(y * g.scale);
+        clear.rect.extent.width = w * g.scale;
+        clear.rect.extent.height = h * g.scale;
+        clear.layerCount = 1;
+        depth_clear(&g.depth, g.cmd, 1, &clear);
+    }
     g.stage_used += bytes;
     dirty_add(r);
 }
@@ -530,6 +588,7 @@ typedef struct {
     u32 page_x, page_y, clut_x, clut_y;
     const Vtx *sprite;
     const Vtx *first;           /* the polygon's vertex 0, when `exact` is set */
+    const GpuVkCorner *depth_only;
     const GpuVkCorner *exact;   /* NULL: whole-pixel corners; else one exact place per vertex, the drawing offset added */
 } Tex;
 
@@ -618,7 +677,8 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
         o->exact[2] = e->depth;
         o->exact[3] = 1.0f;
     } else {
-        o->exact[0] = o->exact[1] = o->exact[2] = o->exact[3] = 0.0f;
+        o->exact[0] = o->exact[1] = o->exact[3] = 0.0f;
+        o->exact[2] = t->depth_only ? t->depth_only[v - t->first].depth : 0.0f;
     }
 }
 
@@ -683,6 +743,10 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
         tex_sync();
     }
     if (g.vtx_count + 6u > MAX_VERTICES) {
+        if (between.active) {
+            between.overflow = 1;
+            return;
+        }
         submit_wait();
     }
     if (g.failed) {
@@ -764,7 +828,7 @@ static void exec_polygon(const u32 *w) {
     Vtx v[4];
     Tex t;
     GpuVkCorner exact[4];
-    int have_exact = g.exact_n == nv && g.scale > 1;    /* at scale 1 the one pass is the native one: nothing to draw exactly */
+    int have_exact = g.exact_n == nv && g.scale > 1 && !g.exact[0].whole;    /* at scale 1 the one pass is the native one: nothing to draw exactly */
 
     memset(v, 0, sizeof(v));
     memset(&t, 0, sizeof(t));
@@ -840,6 +904,10 @@ static void exec_polygon(const u32 *w) {
     } else {
         g.stats.polygons++;
         if (g.filter) t.flags |= FLAG_FILTER;
+    }
+    if (g.depth.image && !have_exact && g.exact_n == nv) {
+        t.first = v;
+        t.depth_only = g.exact;
     }
     put_primitive(v, nv, &t);
 }
@@ -962,6 +1030,10 @@ static void exec_fill(const u32 *w) {
         }
     }
     vkCmdClearAttachments(g.cmd, 1, &att, count, rects);
+    if (g.depth.image) {
+        pass_end();
+        depth_clear(&g.depth, g.cmd, count, rects);
+    }
     if (g.scale > 1) {
         pass_end();
         pass_begin(1);
@@ -1152,6 +1224,13 @@ static void exec_env(u32 w) {
     }
 }
 
+static void replay_writes(void) {
+    while (between.next < between.count && between.writes[between.next].draws == between.replayed) {
+        const SavedWrite *w = &between.writes[between.next++];
+        write_region(w->x, w->y, w->w, w->h, between.pixels + w->at, w->w);
+    }
+}
+
 u32 gpu_vk_gp0(const u32 *words, u32 count) {
     u32 i = 0;
     u32 executed = 0;
@@ -1209,6 +1288,16 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
         }
         if (need > avail) {
             break;      /* an overrun: the rest of the call is skipped, as gpu_soft does */
+        }
+        if (cmd == 2 || (cmd >= 0x20 && cmd < 0x80)) {
+            if (between.seeded) between.draws++;
+            if (between.active && !between.extra) {
+                replay_writes();
+                between.replayed++;
+            }
+        } else if (between.active && cmd >= 0x80 && cmd < 0xe0) {
+            between.overflow = 1;
+            return executed;
         }
         g.stats.commands++;
         executed++;
@@ -1305,7 +1394,7 @@ void gpu_vk_reset(void) {
     memset(&g.stats, 0, sizeof(g.stats));
 }
 
-static int read_tile(u32 x, u32 y, u32 w, u32 h, u16 *out, int display) {
+static int read_tile(u32 x, u32 y, u32 w, u32 h, u16 *out, int display, u32 *raw) {
     VkBufferImageCopy c;
     Rect r;
     u32 bytes = w * h * 4u, offset, i;
@@ -1314,9 +1403,11 @@ static int read_tile(u32 x, u32 y, u32 w, u32 h, u16 *out, int display) {
     if (!g.ready || g.failed) {
         return 0;
     }
-    if (g.stage_used + bytes > STAGE_BYTES) {
-        submit_wait();
+    if (between.active) {
+        between.overflow = 1;
+        return 0;
     }
+    if (g.stage_used + bytes > STAGE_BYTES) submit_wait();
     if (!transfer_begin()) {
         return 0;
     }
@@ -1342,6 +1433,10 @@ static int read_tile(u32 x, u32 y, u32 w, u32 h, u16 *out, int display) {
         return 0;
     }
     src = (const Rgba8 *)(g.smap + offset);
+    if (raw != NULL) {
+        memcpy(raw, src, bytes);
+        return 1;
+    }
     for (i = 0; i < w * h; i++, src++) {
         out[i] = (u16)(c8_to_5(src->r) | (c8_to_5(src->g) << 5) | (c8_to_5(src->b) << 10) | (src->a >= 128 ? 0x8000u : 0u));
     }
@@ -1350,7 +1445,7 @@ static int read_tile(u32 x, u32 y, u32 w, u32 h, u16 *out, int display) {
 
 int gpu_vk_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out) {
     return out && w && h && x < VRAM_W && y < VRAM_H && w <= VRAM_W - x && h <= VRAM_H - y &&
-           read_tile(x, y, w, h, out, 0);
+           read_tile(x, y, w, h, out, 0, NULL);
 }
 
 int gpu_vk_read_display(u32 x, u32 y, u32 w, u32 h, u16 *out) {
@@ -1359,7 +1454,58 @@ int gpu_vk_read_display(u32 x, u32 y, u32 w, u32 h, u16 *out) {
     while (h) {
         u32 rows = STAGE_BYTES / (4 * w);
         if (rows > h) rows = h;
-        if (!read_tile(x, y, w, rows, out, 1)) return 0;
+        if (!read_tile(x, y, w, rows, out, 1, NULL)) return 0;
+        y += rows;
+        h -= rows;
+        out += rows * w;
+    }
+    return 1;
+}
+
+/* The frame-list check must preserve even the low channel bits. Never blit
+ * through the native words here, including for a partially drawn frame. */
+int gpu_vk_picture_pixels(u32 *pixels, int write) {
+    u32 w = VRAM_W * g.scale, h = VRAM_H * g.scale, y = 0;
+
+    if (!g.ready || g.failed || !pixels) return 0;
+    while (y < h) {
+        u32 rows = STAGE_BYTES / (4u * w);
+        if (rows > h - y) rows = h - y;
+        if (write) {
+            VkBufferImageCopy c;
+            Rect r = {0, (s32)y, (s32)w, (s32)(y + rows)};
+            u32 bytes = rows * w * 4u;
+
+            if (g.stage_used + bytes > STAGE_BYTES) submit_wait();
+            if (!transfer_begin()) return 0;
+            memcpy(g.smap + g.stage_used, pixels, bytes);
+            stage_region(&c, r, g.stage_used);
+            prepare_images(DEST, 0, 0, 0);
+            vkCmdCopyBufferToImage(g.cmd, g.sbuf, g.rt, DEST, 1, &c);
+            g.stage_used += bytes;
+        } else if (!read_tile(0, y, w, rows, NULL, 1, pixels)) {
+            return 0;
+        }
+        y += rows;
+        pixels += rows * w;
+    }
+    if (write) dirty_add((Rect){0, 0, VRAM_W, VRAM_H});
+    return !g.failed;
+}
+
+int gpu_vk_read_depth(u32 x, u32 y, u32 w, u32 h, float *out) {
+    if (!g.ready || g.failed || between.active || !g.depth.image || !out || !w || !h ||
+        x >= g.depth.size.width || y >= g.depth.size.height ||
+        w > g.depth.size.width - x || h > g.depth.size.height - y) return 0;
+    submit_wait();  /* free the entire staging buffer before reusing offset zero */
+    while (h) {
+        u32 rows = STAGE_BYTES / (4 * w);
+        if (rows > h) rows = h;
+        if (!transfer_begin()) return 0;
+        depth_read(&g.depth, g.cmd, g.sbuf, x, y, w, rows);
+        submit_wait();
+        if (g.failed) return 0;
+        memcpy(out, g.smap, rows * w * sizeof(*out));
         y += rows;
         h -= rows;
         out += rows * w;
@@ -1374,6 +1520,16 @@ void gpu_vk_filter_3d(int enabled) {
 int gpu_vk_write_vram(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
     if (!g.ready || g.failed || w == 0 || h == 0 || x + w > VRAM_W || y + h > VRAM_H) {
         return 0;
+    }
+    if (between.seeded) {
+        if (between.count >= sizeof(between.writes) / sizeof(SavedWrite) ||
+            w * h > sizeof(between.pixels) / sizeof(u16) - between.used) {
+            between.seeded = 0;
+        } else {
+            between.writes[between.count++] = (SavedWrite){between.draws, x, y, w, h, between.used};
+            memcpy(between.pixels + between.used, in, w * h * sizeof(u16));
+            between.used += w * h;
+        }
     }
     write_region(x, y, w, h, in, w);
     return !g.failed;
@@ -1397,6 +1553,12 @@ void gpu_vk_exact(u32 corners, const GpuVkCorner *at) {
         }
     }
     memcpy(g.exact, at, corners * sizeof(*at));
+    /* Reserve zero for vertices without a record, even at the near limit. */
+    if (g.depth.image) {
+        for (i = 0; i < corners; ++i) {
+            if (g.exact[i].depth < 1.0f) g.exact[i].depth = 1.0f;
+        }
+    }
     g.exact_n = corners;
 }
 
@@ -1437,7 +1599,7 @@ static int make_image(u32 w, u32 h, VkImageUsageFlags usage, VkImage *image, VkD
     memset(&ci, 0, sizeof(ci));
     ci.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     ci.imageType = VK_IMAGE_TYPE_2D;
-    ci.format = VRAM_FORMAT;
+    ci.format = image == &g.depth.image || image == &between.depth.image ? VK_FORMAT_R32_SFLOAT : VRAM_FORMAT;
     ci.extent.width = w;
     ci.extent.height = h;
     ci.extent.depth = 1;
@@ -1479,7 +1641,7 @@ static int make_view(VkImage image, VkImageView *view) {
     ci.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
     ci.image = image;
     ci.viewType = VK_IMAGE_VIEW_TYPE_2D;
-    ci.format = VRAM_FORMAT;
+    ci.format = image == g.depth.image || image == between.depth.image ? VK_FORMAT_R32_SFLOAT : VRAM_FORMAT;
     ci.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     ci.subresourceRange.levelCount = 1;
     ci.subresourceRange.layerCount = 1;
@@ -1538,7 +1700,9 @@ static int make_shader(const uint32_t *code, size_t bytes, VkShaderModule *out) 
     return 1;
 }
 
-static int make_pass(void) {
+static int make_pass(int depth) {
+    VkRenderPass *pass = depth ? &g.depth.pass : &g.pass;
+    VkFramebuffer *fb = depth ? &g.depth.fb : &g.fb;
     VkAttachmentDescription att;
     VkAttachmentReference ref;
     VkSubpassDescription sub;
@@ -1546,7 +1710,7 @@ static int make_pass(void) {
     VkFramebufferCreateInfo fi;
 
     memset(&att, 0, sizeof(att));
-    att.format = VRAM_FORMAT;
+    att.format = depth ? VK_FORMAT_R32_SFLOAT : VRAM_FORMAT;
     att.samples = VK_SAMPLE_COUNT_1_BIT;
     att.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
     att.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -1566,23 +1730,23 @@ static int make_pass(void) {
     ci.pAttachments = &att;
     ci.subpassCount = 1;
     ci.pSubpasses = &sub;
-    if (!ok(vkCreateRenderPass(g.dev.device, &ci, NULL, &g.pass), "vkCreateRenderPass")) {
-        g.pass = VK_NULL_HANDLE;
+    if (!ok(vkCreateRenderPass(g.dev.device, &ci, NULL, pass), "vkCreateRenderPass")) {
+        *pass = VK_NULL_HANDLE;
         return 0;
     }
     memset(&fi, 0, sizeof(fi));
     fi.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-    fi.renderPass = g.pass;
+    fi.renderPass = *pass;
     fi.attachmentCount = 1;
-    fi.pAttachments = &g.rt_view;
+    fi.pAttachments = depth ? &g.depth.view : &g.rt_view;
     fi.width = VRAM_W * g.scale;
     fi.height = VRAM_H * g.scale;
     fi.layers = 1;
-    if (!ok(vkCreateFramebuffer(g.dev.device, &fi, NULL, &g.fb), "vkCreateFramebuffer")) {
-        g.fb = VK_NULL_HANDLE;
+    if (!ok(vkCreateFramebuffer(g.dev.device, &fi, NULL, fb), "vkCreateFramebuffer")) {
+        *fb = VK_NULL_HANDLE;
         return 0;
     }
-    if (g.scale > 1) {
+    if (!depth && g.scale > 1) {
         fi.pAttachments = &g.stage_view;
         fi.width = VRAM_W;
         fi.height = VRAM_H;
@@ -1736,6 +1900,15 @@ static int make_pipeline(void) {
         g.pipeline = VK_NULL_HANDLE;
         return 0;
     }
+    if (g.depth.image) {
+        stages[0].module = g.depth.vs;
+        stages[1].module = g.depth.fs;
+        ci.renderPass = g.depth.pass;
+        if (!ok(vkCreateGraphicsPipelines(g.dev.device, VK_NULL_HANDLE, 1, &ci, NULL, &g.depth.pipeline), "depth pipeline")) {
+            g.depth.pipeline = VK_NULL_HANDLE;
+            return 0;
+        }
+    }
     psize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
     psize.descriptorCount = 2;
     memset(&dp, 0, sizeof(dp));
@@ -1801,15 +1974,173 @@ static int make_commands(void) {
     return 1;
 }
 
+static void drop_alternate(VkDevice device, Alternate *a) {
+    vkDestroyFramebuffer(device, a->fb, NULL);
+    vkDestroyImageView(device, a->view, NULL);
+    vkDestroyImage(device, a->image, NULL);
+    vkFreeMemory(device, a->memory, NULL);
+}
+
+static int make_alternate(Alternate *a, u32 scale) {
+    VkFramebufferCreateInfo fi = {0};
+    VkImageUsageFlags use = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
+                            VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+
+    if (a->fb) return 1;
+    fi.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+    fi.renderPass = a == &between.depth ? g.depth.pass : g.pass;
+    fi.attachmentCount = 1;
+    fi.pAttachments = &a->view;
+    fi.width = VRAM_W * scale;
+    fi.height = VRAM_H * scale;
+    fi.layers = 1;
+    if (!make_image(fi.width, fi.height, use, &a->image, &a->memory) || !make_view(a->image, &a->view)) return 0;
+    if (!ok(vkCreateFramebuffer(g.dev.device, &fi, NULL, &a->fb), "between framebuffer")) {
+        a->fb = VK_NULL_HANDLE;
+        return 0;
+    }
+    return 1;
+}
+
+static void exchange(Alternate *a, VkImage *image, VkFramebuffer *fb, VkImageLayout *layout) {
+    VkImage i = *image;
+    VkFramebuffer f = *fb;
+    VkImageLayout l = *layout;
+
+    *image = a->image;
+    *fb = a->fb;
+    *layout = a->layout;
+    a->image = i;
+    a->fb = f;
+    a->layout = l;
+}
+
+static void switch_depth(void) {
+    exchange(&between.depth, &g.depth.image, &g.depth.fb, &g.depth.layout);
+}
+
+static void switch_target(void) {
+    exchange(&between.colour, &g.rt, &g.fb, &g.layouts[0]);
+    exchange(&between.native, &g.stage, &g.native_fb, &g.layouts[2]);
+    if (g.depth.image) switch_depth();
+}
+
+void gpu_vk_between_discard(void) {
+    between.seeded = between.valid = 0;
+}
+
+int gpu_vk_between_seed(void) {
+    VkImageCopy copy = {0};
+
+    between.seeded = 0;
+    if (!g.ready || g.failed || !make_alternate(&between.colour, g.scale) ||
+        !make_alternate(&between.native, 1) ||
+        (g.depth.image && !make_alternate(&between.depth, g.scale)) || !transfer_begin()) return 0;
+    prepare_images(SOURCE, 0, g.scale > 1 ? SOURCE : 0, 0);
+    switch_target();
+    prepare_images(DEST, 0, g.scale > 1 ? DEST : 0, 0);
+    set_layers(&copy.srcSubresource);
+    set_layers(&copy.dstSubresource);
+    copy.extent.width = VRAM_W * g.scale;
+    copy.extent.height = VRAM_H * g.scale;
+    copy.extent.depth = 1;
+    vkCmdCopyImage(g.cmd, between.colour.image, SOURCE, g.rt, DEST, 1, &copy);
+    if (g.scale > 1) {
+        copy.extent.width = VRAM_W;
+        copy.extent.height = VRAM_H;
+        vkCmdCopyImage(g.cmd, between.native.image, SOURCE, g.stage, DEST, 1, &copy);
+    }
+    switch_target();
+    if (g.depth.image) depth_copy(&g.depth, g.cmd, between.depth.image, &between.depth.layout);
+    between.draws = between.used = between.count = between.replayed = between.next = 0;
+    between.seeded = 1;
+    return 1;
+}
+
+int gpu_vk_between_begin(void) {
+    if (!between.seeded || g.wr_active || g.exact_n || !transfer_begin()) return 0;
+    between.seeded = between.overflow = between.valid = 0;
+    between.env[0] = 0xe1000000u | g.draw_mode;
+    between.env[1] = 0xe2000000u | g.tex_window;
+    between.env[2] = 0xe3000000u | (u32)g.area_x1 | ((u32)g.area_y1 << 10);
+    between.env[3] = 0xe4000000u | (u32)g.area_x2 | ((u32)g.area_y2 << 10);
+    between.env[4] = 0xe5000000u | ((u32)g.off_x & 2047) | (((u32)g.off_y & 2047) << 11);
+    between.env[5] = 0xe6000000u | g.mask_set | (g.mask_check << 1);
+    between.port_valid = g.port.valid;
+    switch_target();
+    dirty_add((Rect){0, 0, VRAM_W, VRAM_H});
+    between.active = 1;
+    return 1;
+}
+
+void gpu_vk_between_extra(int on) {
+    between.extra = on;
+}
+
+int gpu_vk_between_end(void) {
+    if (!between.active) return 0;
+    replay_writes();
+    if (between.next != between.count || between.draws != between.replayed) between.overflow = 1;
+    batch_emit();
+    pass_end();
+    switch_target();
+    for (unsigned i = 0; i < 6; i++) exec_env(between.env[i]);
+    g.exact_n = 0;
+    dirty_add((Rect){0, 0, VRAM_W, VRAM_H});
+    g.port.valid = between.port_valid;
+    between.active = 0;
+    Alternate spare = between.finished;
+    between.finished = between.colour;
+    between.colour = spare;
+    spare = between.finished_depth;
+    between.finished_depth = between.depth;
+    between.depth = spare;
+    between.valid = !between.overflow && !g.failed;
+    return between.valid;
+}
+
+int gpu_vk_between_pixels(u32 *out) {
+    if (!between.valid || !transfer_begin()) return 0;
+    exchange(&between.finished, &g.rt, &g.fb, &g.layouts[0]);
+    int ok_read = gpu_vk_picture_pixels(out, 0);
+    exchange(&between.finished, &g.rt, &g.fb, &g.layouts[0]);
+    return ok_read;
+}
+
+int gpu_vk_between_depth(u32 x, u32 y, u32 w, u32 h, float *out) {
+    if (!between.valid || !between.finished_depth.image || !transfer_begin()) return 0;
+    exchange(&between.finished_depth, &g.depth.image, &g.depth.fb, &g.depth.layout);
+    int ok_read = gpu_vk_read_depth(x, y, w, h, out);
+    exchange(&between.finished_depth, &g.depth.image, &g.depth.fb, &g.depth.layout);
+    return ok_read;
+}
+
+int gpu_vk_depth_aside(int on) {
+    if (!g.ready || g.failed) return 0;
+    if (!g.depth.image || on == between.aside) return 1;
+    between.seeded = 0;     /* the seed's depth is drawn over */
+    if (!make_alternate(&between.depth, g.scale) || !transfer_begin()) return 0;
+    switch_depth();
+    between.aside = on;
+    return 1;
+}
+
 /* Everything made on the device, not the device: afterwards every handle is null and nothing is recorded. */
 static void objects_drop(void) {
     VkDevice d = g.dev.device;
 
     if (d != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(d);
+        drop_alternate(d, &between.colour);
+        drop_alternate(d, &between.native);
+        drop_alternate(d, &between.finished);
+        drop_alternate(d, &between.depth);
+        drop_alternate(d, &between.finished_depth);
+        memset(&between, 0, offsetof(struct Between, writes));
         vkDestroyFence(d, g.fence, NULL);
         vkDestroyCommandPool(d, g.cpool, NULL);
         vkDestroyDescriptorPool(d, g.dpool, NULL);
+        depth_drop(&g.depth, d);
         vkDestroyPipeline(d, g.pipeline, NULL);
         vkDestroyPipelineLayout(d, g.layout, NULL);
         vkDestroyDescriptorSetLayout(d, g.dsl, NULL);
@@ -1876,6 +2207,18 @@ static void destroy_all(void) {
 
 /* The images, the pipeline and the buffers at `scale` on g.dev, VRAM not yet written. 1 and g.ready, or 0 with g.failed and
  * g.error (what was made is still there: objects_drop). */
+static int make_depth(u32 scale) {
+    VkDepthPicture *p = &g.depth;
+    if (!vk_depth_requested()) return 1;
+    p->size.width = VRAM_W * scale;
+    p->size.height = VRAM_H * scale;
+    return make_image(p->size.width, p->size.height, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
+                      VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &p->image, &p->memory)
+        && make_view(p->image, &p->view) && make_pass(1)
+        && make_shader(depth_prim_vert_spv, sizeof(depth_prim_vert_spv), &p->vs)
+        && make_shader(depth_prim_frag_spv, sizeof(depth_prim_frag_spv), &p->fs);
+}
+
 static int objects_make(u32 scale) {
     VkSamplerCreateInfo sc;
     void *vmap = NULL, *smap = NULL;
@@ -1895,6 +2238,23 @@ static int objects_make(u32 scale) {
         snprintf(g.error, sizeof(g.error), "the device allows VRAM scale up to %u", (unsigned)g.limit);
         return 0;
     }
+    /* The viewport holds every position a vertex can have, not only VRAM: -1024..1023 with the offset's wrap (gpu_soft.c, R14),
+     * -2048..2046 without it ("Fix flicker"). A triangle with a vertex outside the viewport may be clipped by the driver (how far
+     * outside is the driver's choice), and a clipped edge no longer runs through the game's integer vertices: the ground polygons of the Cardon scene whose vertex sum wraps
+     * to y = -769 lost or gained a pixel along an edge (m7-shadowscope20afix1). Inside the viewport nothing is clipped, and the
+     * scissor keeps the pixels to the drawing area as before. The largest square the device takes at this scale: 4096 (every
+     * sum), else 2048 (every wrapped sum), else VRAM's width as before. */
+    g.view_lo = 0;
+    g.view_size = VRAM_W;
+    for (width = 4096; width >= 2048; width /= 2) {
+        if (width * scale <= limits->maxViewportDimensions[0] && width * scale <= limits->maxViewportDimensions[1]
+            && -(float)(width / 2 * scale) >= limits->viewportBoundsRange[0]
+            && (float)(width / 2 * scale) <= limits->viewportBoundsRange[1]) {
+            g.view_lo = -(s32)(width / 2);
+            g.view_size = width;
+            break;
+        }
+    }
     memset(&sc, 0, sizeof(sc));
     sc.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
     sc.magFilter = sc.minFilter = VK_FILTER_NEAREST;
@@ -1911,7 +2271,7 @@ static int objects_make(u32 scale) {
         && make_view(g.rt, &g.rt_view) && make_view(g.tex, &g.tex_view)
         && make_buffer((VkDeviceSize)MAX_VERTICES * sizeof(Vertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, &g.vbuf, &g.vbuf_mem, &vmap)
         && make_buffer(STAGE_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, &g.sbuf, &g.sbuf_mem, &smap)
-        && ok(vkCreateSampler(g.dev.device, &sc, NULL, &g.sampler), "vkCreateSampler") && make_pass()
+        && ok(vkCreateSampler(g.dev.device, &sc, NULL, &g.sampler), "vkCreateSampler") && make_pass(0) && make_depth(scale)
         && make_shader(prim_vert_spv, sizeof(prim_vert_spv), &g.vs) && make_shader(prim_frag_spv, sizeof(prim_frag_spv), &g.fs)
         && make_pipeline() && make_commands()) {
         g.vmap = vmap;

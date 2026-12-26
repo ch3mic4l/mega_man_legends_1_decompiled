@@ -1,0 +1,10 @@
+# The lock-on fight for the side-by-side check of the 2.0 renderer (m7-shadowscope20afix1; see config/pc_shadow_situations.yaml).
+# The same form as config/pc_shadow_scenes.yaml, read by tools/pc/vk_shadow.py:
+#     make pc-vk-shadow VK_SWDRIVER=1 VK_SHADOW_ARGS="--moments config/pc_shadow_situations_fight.yaml --every 1 --only lock-on-fight"
+#   lock-on-fight  from power-on, the route of the release entry first-fights (config/pc_play_area2.press) cut at pass 3600: the
+#                  tutorial window, the first fight (R2 held with SQUARE from pass 1381) and the second, locked on and firing
+#                  at passes 3465 to 3467 (that entry's check `lock: 1, fire: 1`)
+moments:
+  - {name: lock-on-fight, spec: "pass:3600", what: "the first ruin's first two fights: the player locked on and firing the buster"}
+press: []
+run_press_file: config/pc_play_area2.press

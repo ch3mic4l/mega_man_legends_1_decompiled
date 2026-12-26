@@ -9,12 +9,16 @@ flow-report.json, flow-alerts.log and flow-state.json). No network. Exit: 0 no n
 error. `--history KEY`, `--alerts` and `--json` read the database back. Docs: tools/orch/README.md "Flow report"; thresholds and
 `history_full_days`: config/flowreport.yaml."""
 import argparse
+import concurrent.futures
 import csv
+import errno
+import fcntl
 import io
 import json
 import math
 import os
 import re
+import signal
 import sqlite3
 import statistics
 import subprocess
@@ -40,6 +44,7 @@ import orchwatch  # noqa: E402  (tools/orch/orchwatch.py: the wake watchdog, m7-
 class AlertKey(Enum):
     """Keys emitted by compute() and accepted in realert_minutes."""
 
+    APPROVED_UNMERGED_HOURS = "approved_unmerged_hours"
     CHANGES_RATE_LAST10 = "changes_rate_last10"
     CODER_IDLE_MINUTES = "coder_idle_minutes"
     CODER_STARVED_MINUTES = "coder_starved_minutes"
@@ -63,6 +68,7 @@ ALERT_KEYS = frozenset(key.value for key in AlertKey)
 
 DEFAULTS = {
     "lane_unmerged_hours": 12,
+    "approved_unmerged_hours": 6,        # m7-flowunmerged20a: an approved review whose reviewed tip is not in integration
     "lane_changes_in_a_row": 3,
     "coder_idle_minutes": 20,
     "coder_starved_minutes": 10,         # m7-flowalert1: a free coder pane with no ready task of its model (the empty queue)
@@ -186,37 +192,105 @@ def parse_findings(text):
 # Collection (the only part that touches subprocess, git, the files and the clock-free filesystem)
 # ---------------------------------------------------------------------------------------------------------------------------------
 
-def _run(cmd, cwd=None, timeout=None):
-    """Run a command, return (returncode, stdout, stderr). A program that cannot be started is a CollectError. Tests replace this."""
+MJS_TIMEOUT_S = 2.0
+# Independent budgets. The full tip history alone took ~50s in December 2026.
+SERVBOT_TIMEOUT_S = {"tasks": 20, "tips": 180, "jobs": 20}
+SERVBOT_STATES = {
+    "tasks": ("queued", "running", "parked", "ready", "done", "failed", "cancelled"),
+    "tips": ("open", "merged", "superseded", "dropped"),
+    "jobs": ("open", "done", "failed", "cancelled"),
+}
+GIT_TIMEOUT_S = 30.0
+HERDR_TIMEOUT_S = 5
+DEFAULT_CMD_TIMEOUT_S = 30.0
+_ORIG_SUBPROCESS_RUN = subprocess.run
+
+
+def _run(cmd, cwd=None, timeout=None, input=None):
+    """Run a command, return (returncode, stdout, stderr). A program that cannot be started or exceeds its deadline is a CollectError.
+    Every external command gets a finite timeout (DEFAULT_CMD_TIMEOUT_S when omitted). Real executions run in their own process group
+    so a timeout kills the child and any descendants and reaps the child before returning. Tests replace this or subprocess.run."""
+    eff_timeout = DEFAULT_CMD_TIMEOUT_S if timeout is None else timeout
+    if subprocess.run is not _ORIG_SUBPROCESS_RUN:
+        kw = {"cwd": cwd, "capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace", "timeout": eff_timeout}
+        if input is not None:
+            kw["input"] = input
+        try:
+            r = subprocess.run(cmd, **kw)  # bytes that are no UTF-8: U+FFFD
+        except subprocess.TimeoutExpired as e:
+            raise CollectError(f"{' '.join(map(str, cmd))} timed out after {eff_timeout:g}s") from e
+        except (OSError, ValueError) as e:
+            raise CollectError(f"cannot run {cmd[0]}: {e}") from e
+        return r.returncode, r.stdout, r.stderr
+
+    proc = None
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=timeout)  # bytes that are no UTF-8: U+FFFD
-    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
-        raise CollectError(f"cannot run {cmd[0]}: {e}")
-    return r.returncode, r.stdout, r.stderr
+        proc = subprocess.Popen(
+            cmd,
+            cwd=cwd,
+            stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            start_new_session=True,
+        )
+        out, err = proc.communicate(input=input, timeout=eff_timeout)
+        return proc.returncode, out, err
+    except subprocess.TimeoutExpired as e:
+        if proc is not None:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except OSError:
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            for s in (proc.stdin, proc.stdout, proc.stderr):
+                if s is not None:
+                    try:
+                        s.close()
+                    except OSError:
+                        pass
+        raise CollectError(f"{' '.join(map(str, cmd))} timed out after {eff_timeout:g}s") from e
+    except (OSError, ValueError) as e:
+        raise CollectError(f"cannot run {cmd[0]}: {e}") from e
 
 
-def _json_cmd(cmd, what, cwd=None):
-    rc, out, err = _run(cmd, cwd)
+def _json_cmd(cmd, what, cwd=None, timeout=None):
+    eff = DEFAULT_CMD_TIMEOUT_S if timeout is None else timeout
+    rc, out, err = _run(cmd, cwd, timeout=eff)
     if rc != 0:
         raise CollectError(f"{what} failed ({rc}): {err.strip()[:200]}")
     try:
         res = json.loads(out)
-    except ValueError as e:
+    except (ValueError, RecursionError) as e:
         raise CollectError(f"{what}: not JSON ({e})")
     if not isinstance(res, list) or not all(isinstance(x, dict) for x in res):
         raise CollectError(f"{what}: not a JSON list of objects")
     return res
 
 
-def _git(repo, *args):
-    rc, out, err = _run(["git", "-C", str(repo), *args])
+def _git(repo, *args, timeout=None):
+    rc, out, err = _run(["git", "-C", str(repo), *args], timeout=GIT_TIMEOUT_S if timeout is None else timeout)
+    return rc, out
+
+
+def _git_stdin(repo, stdin_text, *args, timeout=None):
+    rc, out, err = _run(["git", "-C", str(repo), *args], timeout=GIT_TIMEOUT_S if timeout is None else timeout, input=stdin_text)
     return rc, out
 
 
 def main_checkout():
     """The first entry of `git worktree list` (never hard-coded)."""
-    rc, out, err = _run(["git", "worktree", "list", "--porcelain"])
+    rc, out, err = _run(["git", "worktree", "list", "--porcelain"], timeout=GIT_TIMEOUT_S)
     if rc != 0:
         raise CollectError(f"git worktree list failed: {err.strip()[:200]}")
     for line in out.splitlines():
@@ -335,7 +409,7 @@ def run_watchdog(args, orch, cfg_path, data, alerts, now):
         return None
     try:
         return orchwatch.check(alerts, data.get("last_poll"), now, orch, load_watchdog(cfg_path),
-                               lambda cmd: _run(cmd), dry_run=args.dry_run)
+                               lambda cmd: _run(cmd, timeout=HERDR_TIMEOUT_S), dry_run=args.dry_run)
     except Exception as e:
         print(f"flowreport: warning: watchdog skipped: {type(e).__name__}: " + " ".join(str(e).split())[:200], file=sys.stderr)
         return None
@@ -1023,27 +1097,69 @@ def carried_by_note(revs, created, name, att, rest):
     return {max(mine, key=lambda r: (r["finished"], r.get("seq") or 0))["id"]}
 
 
+CARRIED_BULLET_RE = re.compile(
+    r"^\s*-\s+(?:(\d{4})-)?(\d{2}-\d{2}\s+\d{2}:\d{2})\s+(?:mml-)?(?:m7-)?([\w.-]+?)(?:-r(\d+)| r(\d+))?(?:\s+review)?\s+CHANGES\b(.*)$",
+    re.I,
+)
+CARRIED_RULING_RE = re.compile(
+    r"\b(?:carried|carry(?:\s+and\s+merge)?|overruled|accepted(?:\s+as\b|\s*\()|ruled\b[^.\n]*?\b(?:carry|carried|merge))\b",
+    re.I,
+)
+CARRIED_NEGATION_RE = re.compile(r"\b(?:not\s+carried|not\s+accepted|needs?\s+fix\s+round|fix\s+round\s+required)\b", re.I)
+
+
+def _bullet_ts_for_review(year_s, mmdd_hhmm, finished):
+    """Resolve a bullet timestamp (`YYYY-MM-DD HH:MM` or `MM-DD HH:MM`) against a review's finish time.
+    When the year is omitted, pick the review's local year (or year + 1 for a Dec -> Jan wrap) so the bullet falls
+    no earlier than `finished - 60` and within 30 days after `finished`; return None otherwise."""
+    if year_s:
+        try:
+            return time.mktime(time.strptime(f"{year_s}-{mmdd_hhmm}", "%Y-%m-%d %H:%M"))
+        except (ValueError, OverflowError):
+            return None
+    fin_year = time.localtime(finished).tm_year
+    for y in (fin_year, fin_year + 1):
+        try:
+            ts = time.mktime(time.strptime(f"{y}-{mmdd_hhmm}", "%Y-%m-%d %H:%M"))
+        except (ValueError, OverflowError):
+            continue
+        if finished - 60 <= ts <= finished + 30 * DAY:
+            return ts
+    return None
+
+
 def carried_reviews(tasks, table_text, briefs):
     """The ids of CHANGES reviews whose findings were all carried (m7-harden3, carried row 2, orchestrator 2026-11-22): either
     TABLE_TEXT (`.team/orch/carried-findings.md`) has a row whose status starts with the word `carried` (`carried -> harden6`) that names the reviewed task's bare name as a
     whole token (with the attempt, when the row names one: `fnname8 r1`), written (its local `YYYY-MM-DD HH:MM`) no earlier
-    than the review finished, and the review is the latest CHANGES review of that task finished by then; or a code task created
-    after the review finished has a brief (BRIEFS: {path: text}) with an `Also first (carried P3s from X's review` item that
+    than the review finished, and the review is the latest CHANGES review of that task finished by then; or TABLE_TEXT has a
+    bullet ruling (`- [YYYY-]MM-DD HH:MM TASK[-rN| rN] [review] CHANGES ... <carry/accepted/overruled ruling>`, m7-flowunmerged20a);
+    or a code task created after the review finished has a brief (BRIEFS: {path: text}) with an `Also first (carried P3s from X's review` item that
     names this review (carried_by_note: its linked report, else X's attempt's or X's latest CHANGES review before the brief). Anything else, a missing table included, is not carried."""
     revs = [t for t in tasks if t.get("role") == "review" and t.get("state") == "done" and t.get("of")
             and isinstance(t.get("finished"), (int, float)) and parse_verdict(t.get("note")) == "changes"]
     out = set()
     rows = []
+    bullets = []
     for line in (table_text or "").splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.lstrip().startswith("|") else []
-        # m7-harden6 r1 row 3: the status may name where the findings went (`carried -> harden6`, `carried (harden6)`)
-        if len(cells) < 3 or not re.match(r"carried(?![\w-])", cells[-1], re.I):
+        if line.lstrip().startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            # m7-harden6 r1 row 3: the status may name where the findings went (`carried -> harden6`, `carried (harden6)`)
+            if len(cells) < 3 or not re.match(r"carried(?![\w-])", cells[-1], re.I):
+                continue
+            try:
+                ts = time.mktime(time.strptime(cells[0], "%Y-%m-%d %H:%M"))
+            except (ValueError, OverflowError):
+                continue
+            rows.append((ts, cells[1]))
             continue
-        try:
-            ts = time.mktime(time.strptime(cells[0], "%Y-%m-%d %H:%M"))
-        except (ValueError, OverflowError):
-            continue
-        rows.append((ts, cells[1]))
+        bm = CARRIED_BULLET_RE.match(line)
+        if bm:
+            year_s, mmdd_hhmm, name, att1, att2, rest = bm.groups()
+            if CARRIED_RULING_RE.search(rest) and not CARRIED_NEGATION_RE.search(rest):
+                bare, own = bare_task(name)
+                named = int(att1 or att2) if (att1 or att2) else own
+                bullets.append((year_s, mmdd_hhmm, bare, named))
     for ts, subject in rows:
         if not re.search(r"\breviews?\b", subject, re.I):
             continue
@@ -1059,6 +1175,21 @@ def carried_reviews(tasks, table_text, briefs):
             if bare not in by_bare or (r["finished"], r.get("seq") or 0) > (by_bare[bare]["finished"], by_bare[bare].get("seq") or 0):
                 by_bare[bare] = r
         out |= {r["id"] for r in by_bare.values()}
+    for year_s, mmdd_hhmm, b_bare, b_att in bullets:
+        best = None
+        for r in revs:
+            bare, att = bare_task(r["of"])
+            if bare != b_bare:
+                continue
+            if b_att is not None and b_att != (att or 1):
+                continue
+            ts = _bullet_ts_for_review(year_s, mmdd_hhmm, r["finished"])
+            if ts is None or r["finished"] > ts + 60:
+                continue
+            if best is None or (r["finished"], r.get("seq") or 0) > (best["finished"], best.get("seq") or 0):
+                best = r
+        if best is not None:
+            out.add(best["id"])
     for t in tasks:
         text = briefs.get(t.get("brief")) if t.get("role") == "code" and t.get("brief") else None
         if not text:
@@ -1211,6 +1342,86 @@ def held_tips(orch):
             for k, v in sorted(d.items()) if isinstance(v, dict)]
 
 
+TIP_MERGING_MINUTES = 180
+_MERGETIP_HEADER_BYTES_RE = re.compile(rb"(?:^|\n)=== \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ")
+_MERGETIP_HEADER_RE = re.compile(r"^=== (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) (?:(batch) of (\d+): (.+?)|(\S+) ([0-9a-f]{40}))\s*$")
+_MERGETIP_TERMINAL_RE = re.compile(
+    r"^(?:CHECK FAILED\b|MERGE REFUSED\b|BATCH FAILED\b|BATCH merged \S+ [0-9a-f]{40} as [0-9a-f]{40}|tip [0-9a-f]{40} already in |MERGE CONFLICT in )",
+    re.M,
+)
+_MERGETIP_BUILD_RE = re.compile(r"^BATCH build on ", re.M)
+_MERGETIP_DROPPED_RE = re.compile(r"^BATCH dropped \S+ ([0-9a-f]{40}):", re.M)
+
+
+def active_merge(orch):
+    """{"since": epoch, "revs": [sha, ...]} while tools/orch/mergetip.sh holds `.team/orch/mergetip.lock` and its last `=== ` header in
+    `mergetip.log` names an unfinished merge; None when idle, dead, unreadable, unparseable, or already finished."""
+    orch = Path(orch)
+    try:
+        with open(orch / "mergetip.lock", "rb") as f:
+            try:
+                fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except OSError as e:
+                if e.errno not in (errno.EAGAIN, errno.EACCES, errno.EWOULDBLOCK):
+                    return None
+            else:
+                fcntl.flock(f, fcntl.LOCK_UN)
+                return None
+    except OSError:
+        return None
+    try:
+        with open(orch / "mergetip.log", "rb") as f:
+            f.seek(0, os.SEEK_END)
+            pos = f.tell()
+            buf = b""
+            limit = 32 * 1024 * 1024
+            read_total = 0
+            idx = -1
+            while pos > 0 and read_total < limit:
+                step = min(256 * 1024, pos, limit - read_total)
+                pos -= step
+                f.seek(pos)
+                buf = f.read(step) + buf
+                read_total += step
+                matches = list(_MERGETIP_HEADER_BYTES_RE.finditer(buf))
+                if matches:
+                    idx = matches[-1].start()
+                    if buf[idx:idx + 1] == b"\n":
+                        idx += 1
+                    break
+            if idx == -1:
+                return None
+            text = buf[idx:].decode("utf-8", errors="replace")
+    except OSError:
+        return None
+    header, _, rest = text.partition("\n")
+    m = _MERGETIP_HEADER_RE.match(header)
+    if not m or _MERGETIP_TERMINAL_RE.search(rest):
+        return None
+    try:
+        since = time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"))
+    except ValueError:
+        return None
+    if m.group(2) == "batch":
+        count = int(m.group(3))
+        items = [x.strip() for x in m.group(4).split(";") if x.strip()]
+        if count < 1 or len(items) != count:
+            return None
+        revs = set()
+        for item in items:
+            im = re.fullmatch(r"(\S+)\s+([0-9a-f]{40})", item)
+            if not im:
+                return None
+            revs.add(im.group(2).lower())
+        builds = list(_MERGETIP_BUILD_RE.finditer(rest))
+        tail = rest[builds[-1].start():] if builds else rest
+        for dm in _MERGETIP_DROPPED_RE.finditer(tail):
+            revs.discard(dm.group(1).lower())
+    else:
+        revs = {m.group(6).lower()}
+    return {"since": since, "revs": sorted(revs)} if revs else None
+
+
 def progress_rows(repo, n=2, branch=None):
     """[{date, commit, done}] of the last `n` rows of the integration branch's docs/progress.csv (`git show`, so a dirty tree is not read); done = total
     MATCHING + FAKEMATCH + PS1EXACT functions (a row from before the FAKEMATCH or PS1EXACT columns reads them as 0, as tools/progress.py does)."""
@@ -1285,6 +1496,1369 @@ def merge_commit_time(repo, tip):
     return float(secs), None
 
 
+REVIEW_RANGE_HEADER_RE = re.compile(
+    r"^[ \t>*_-]*(?:Reviewed\b|Review\s+range\b:?|Range\b:?|Tree\b:?|Worktree\b:?|MML1?\b:?)([^\n]*?)[`*]*\b([0-9a-fA-F]{7,40})\.\.([0-9a-fA-F]{7,40})\b",
+    re.M | re.I,
+)
+REVIEW_RANGE_WORDS_RE = re.compile(
+    r"^[ \t>*_-]*Range\b:?[ \t]*BASE[ \t]+([0-9a-fA-F]{7,40})[^\n]*?\.\.[ \t]*tip[ \t]+([0-9a-fA-F]{7,40})\b",
+    re.M | re.I,
+)
+REVIEW_AT_BASE_RE = re.compile(
+    r"^[ \t>*_-]*Reviewed\b[^\n]*?\bat\s+[`*]*([0-9a-fA-F]{7,40})[`*]*[^\n]*?\bBASE\s+[`*]*([0-9a-fA-F]{7,40})\b",
+    re.M | re.I,
+)
+REVIEW_EMPTY_RE = re.compile(
+    r"^[ \t>*_-]*(?:Review\s+range|Range)\s*[:=]\s*(?:none\b|empty\b|[^\n]*\(empty:\s*report only\))",
+    re.M | re.I,
+)
+REVIEW_OTHER_RE = re.compile(r"\b(?:comparisons?|compar(?:e|ed|ing)|known[- ]good|baselines?|control|versus|vs\.?)\b", re.I)
+MJS_HOST_STATES = frozenset(("online", "offline", "draining", "paused", "disabled", "down"))
+SLOTS_RE = re.compile(r"^([0-9]+)/([0-9]+)$")
+MERGE_LOG_RE = re.compile(
+    r"^([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) merged (\S+) ([0-9a-fA-F]{7,40}) as ([0-9a-fA-F]{7,40})(?:\s|\(|$)"
+)
+MERGE_LOG_CANDIDATE_RE = re.compile(r"^([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) merged\b")
+TASK_SUBJECT_RE = re.compile(r"(?<![\w-])m7-([\w-]+?)(?:(?:-r| r)(\d+))?(?![\w-])")
+CAT_FILE_COMMIT_RE = re.compile(r"^([0-9a-f]{40}) commit$")
+CHERRY_PICKED_RE = re.compile(r"^\(cherry picked from commit ([0-9a-f]{40})\)\s*$", re.I | re.M)
+REBUILD_PAIR_RE = re.compile(r"^([0-9a-f]{7,40})\s+(?:SQUASHED-into-)?([0-9a-f]{7,40})(?:\s+(.*))?$", re.I)
+REBUILD_SQUASH_RE = re.compile(r"\bsquash of ([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\s*=\s*([0-9a-f]{7,40})\b", re.I)
+REBUILD_HAND_SQUASH_RE = re.compile(r"\bhand squash of ([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\b", re.I)
+REBUILD_SUMMARY_RE = re.compile(
+    r"^(?:old tip [0-9a-f]{7,40} -> new tip [0-9a-f]{7,40}|squash [0-9a-f]{7,40} \(|wrote refs/|tree identical:)",
+    re.I,
+)
+UNMERGED_ACK_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s+([0-9a-fA-F]{7,40})\s+(\S.*)$")
+LIVE_TASK_STATES = frozenset(("queued", "ready", "running", "parked"))
+LIVE_BRIEF_BRANCH_RE = re.compile(
+    r"\*\*Step 0:\*\*[^\n]*?\bon (?:the new local |its EXISTING |the )?branch\s+([A-Za-z0-9][A-Za-z0-9._/-]*)",
+    re.I,
+)
+VERSIONED_BRANCH_RE = re.compile(r"^(.+)-(\d+)\.(\d+)$")
+
+
+def _legacy_integration_branches(branch, local_refs):
+    """Return earlier versioned sibling branches (e.g. `<prefix>-1.0` when `branch` is `<prefix>-2.0`) in `local_refs`."""
+    m = VERSIONED_BRANCH_RE.match(branch or "")
+    if not m:
+        return []
+    prefix, cur = m.group(1), (int(m.group(2)), int(m.group(3)))
+    out = []
+    for ref in sorted(local_refs):
+        if ref == branch:
+            continue
+        rm = VERSIONED_BRANCH_RE.match(ref)
+        if rm and rm.group(1) == prefix and (int(rm.group(2)), int(rm.group(3))) < cur:
+            out.append(ref)
+    return out
+PATCH_ID_LINE_RE = re.compile(r"^([0-9a-f]{40})\s+([0-9a-f]{40})$")
+ZERO_PATCH_ID = "0" * 40
+
+
+def parse_review_range(text):
+    """Extract the reviewed `(base, tip)` hex commit range(s) from a review report's header lines.
+    Returns `("ranges", [(base, tip), ...])`, `("empty", None)` for an explicit empty/report-only range,
+    or `("unreadable", reason)` when no valid reviewed range header is found."""
+    if not isinstance(text, str) or not text.strip():
+        return "unreadable", "empty review file"
+    pairs = []
+
+    def add_pair(b, t):
+        b, t = b.lower(), t.lower()
+        for i, (eb, et) in enumerate(pairs):
+            if (et.startswith(t) or t.startswith(et)) and (eb.startswith(b) or b.startswith(eb)):
+                pairs[i] = (b if len(b) > len(eb) else eb, t if len(t) > len(et) else et)
+                return
+        pairs.append((b, t))
+
+    if ".." in text:
+        for m in REVIEW_RANGE_HEADER_RE.finditer(text):
+            prefix, b, t = m.group(1), m.group(2), m.group(3)
+            eol = text.find("\n", m.end())
+            rest = text[m.end():eol if eol >= 0 else len(text)]
+            first_clause = re.split(r"[.;!?](?:\s|$)", rest.lstrip("`*"), maxsplit=1)[0]
+            if REVIEW_OTHER_RE.search(prefix) or REVIEW_OTHER_RE.search(first_clause):
+                continue
+            add_pair(b, t)
+        if not pairs:
+            for m in REVIEW_RANGE_WORDS_RE.finditer(text):
+                add_pair(m.group(1), m.group(2))
+    if not pairs:
+        for m in REVIEW_AT_BASE_RE.finditer(text):
+            add_pair(m.group(2), m.group(1))
+    if pairs:
+        return "ranges", pairs
+    if REVIEW_EMPTY_RE.search(text):
+        return "empty", None
+    return "unreadable", "no reviewed range header (`Reviewed ... A..B` or `Range: A..B`)"
+
+
+def _resolve_git_commits(repo, shas):
+    """Batch-resolve candidate hex SHAs to full 40-char commit SHAs (or None if missing/ambiguous/non-commit)."""
+    uniq = sorted({s.lower() for s in shas if isinstance(s, str) and s})
+    if not uniq:
+        return {}
+    rc, out = _git_stdin(repo, "\n".join(uniq) + "\n", "cat-file", "--batch-check=%(objectname) %(objecttype)")
+    if rc != 0:
+        raise CollectError(f"git cat-file --batch-check failed (exit {rc})")
+    lines = out.splitlines()
+    if len(lines) != len(uniq):
+        raise CollectError(f"git cat-file --batch-check returned {len(lines)} line(s) for {len(uniq)} input(s)")
+    resolved = {}
+    for sha, line in zip(uniq, lines):
+        m = CAT_FILE_COMMIT_RE.fullmatch(line.strip())
+        resolved[sha] = m.group(1) if m else None
+    return resolved
+
+
+def parse_rebuild_maps(orch_dir):
+    """Read `.team/orch/rebuild-map-*.txt` files. Returns `(pairs, squashes, gaps)` where:
+    - `pairs`: list of `(old_sha, new_sha)` lowercase hex strings
+    - `squashes`: list of `(start_sha, end_sha, new_sha)` lowercase hex strings
+    - `gaps`: list of unreadable-dict records for any unreadable file or unrecognized non-comment line."""
+    pairs, squashes, gaps = [], [], []
+    if not orch_dir:
+        return pairs, squashes, gaps
+    od = Path(orch_dir)
+    if not od.is_dir():
+        return pairs, squashes, gaps
+    for path in sorted(od.glob("rebuild-map-*.txt")):
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError as e:
+            gaps.append({"review": path.name, "task": path.name, "report": str(path),
+                         "reason": f"cannot read {path}: {e}"})
+            continue
+        for lineno, raw in enumerate(text.splitlines(), 1):
+            line = raw.strip()
+            if not line:
+                continue
+            if line.startswith("#"):
+                for sm in REBUILD_SQUASH_RE.finditer(line):
+                    squashes.append((sm.group(1).lower(), sm.group(2).lower(), sm.group(3).lower()))
+                continue
+            pm = REBUILD_PAIR_RE.match(line)
+            if pm:
+                old_s, new_s, rest = pm.group(1).lower(), pm.group(2).lower(), pm.group(3) or ""
+                pairs.append((old_s, new_s))
+                for hm in REBUILD_HAND_SQUASH_RE.finditer(rest):
+                    squashes.append((hm.group(1).lower(), hm.group(2).lower(), new_s))
+                continue
+            if REBUILD_SUMMARY_RE.match(line):
+                continue
+            gaps.append({"review": path.name, "task": path.name, "report": str(path),
+                         "reason": f"{path.name}:{lineno}: unparsed rebuild-map line"})
+    return pairs, squashes, gaps
+
+
+def parse_unmerged_ack(orch_dir):
+    """Read `.team/orch/unmerged-ack.txt` (`TASK SHA reason` per line). Missing file returns `([], [])`.
+    Unreadable file or malformed non-comment line fails closed as a GAP entry."""
+    entries, gaps = [], []
+    if not orch_dir:
+        return entries, gaps
+    p = Path(orch_dir) / "unmerged-ack.txt"
+    if not p.exists():
+        return entries, gaps
+    try:
+        text = p.read_text(encoding="utf-8", errors="replace")
+    except OSError as e:
+        gaps.append({"review": p.name, "task": p.name, "report": str(p),
+                     "reason": f"cannot read {p}: {e}"})
+        return entries, gaps
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = UNMERGED_ACK_RE.match(line)
+        if not m:
+            gaps.append({"review": p.name, "task": p.name, "report": str(p),
+                         "reason": f"{p.name}:{lineno}: expected `TASK SHA reason`"})
+            continue
+        entries.append({"task": m.group(1), "sha": m.group(2).lower(), "reason": m.group(3).strip()})
+    return entries, gaps
+
+
+def _live_task_branches(tasks, lanes, wt_branches, exclude_branches):
+    """Map `{branch: set(task_ids)}` for live coder tasks (`state in LIVE_TASK_STATES`).
+    Prefers a scratch branch declared in the task's brief (`**Step 0:** ... on ... branch NAME`),
+    falling back to `wt_branches[worktree]` then `lanes[lane]`. Never returns an excluded branch."""
+    out = {}
+    lanes_map = lanes or {}
+    wt_map = wt_branches or {}
+    for t in tasks:
+        if t.get("role") != "code" or t.get("state") not in LIVE_TASK_STATES:
+            continue
+        tid = t.get("id")
+        if not isinstance(tid, str) or not tid:
+            continue
+        br = None
+        brief = t.get("brief")
+        if isinstance(brief, str) and brief:
+            try:
+                with open(brief, encoding="utf-8", errors="replace") as fh:
+                    head = fh.read(4096)
+                bm = LIVE_BRIEF_BRANCH_RE.search(head)
+                if bm:
+                    br = bm.group(1).strip()
+            except OSError:
+                pass
+        if not br and isinstance(t.get("worktree"), str) and t["worktree"]:
+            br = wt_map.get(t["worktree"])
+        if not br and isinstance(t.get("lane"), str) and t["lane"]:
+            br = lanes_map.get(t["lane"])
+        if br and br not in exclude_branches:
+            out.setdefault(br, set()).add(tid)
+    return out
+
+
+def _git_local_branches(repo):
+    """Return `{branch_name: full_40_sha}` from `git for-each-ref refs/heads/`."""
+    rc, out = _git(repo, "for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads/")
+    if rc != 0:
+        raise CollectError(f"git for-each-ref refs/heads/ failed (exit {rc})")
+    refs = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and len(parts[1]) == 40:
+            refs[parts[0]] = parts[1].lower()
+    return refs
+
+
+def _commit_subjects_and_files(repo, shas):
+    """Batch-fetch `(subject, files_list)` for each commit SHA in `shas`."""
+    uniq = sorted({s.lower() for s in shas if isinstance(s, str) and s})
+    if not uniq:
+        return {}
+    rc, out = _git_stdin(repo, "\n".join(uniq) + "\n",
+                         "log", "--no-walk=unsorted", "--format=%x1e%H%x00%s", "--name-only", "--stdin")
+    if rc != 0:
+        raise CollectError(f"git log --no-walk --name-only failed (exit {rc})")
+    info = {}
+    for rec in out.split("\x1e"):
+        if not rec:
+            continue
+        lines = rec.splitlines()
+        if not lines or "\x00" not in lines[0]:
+            continue
+        sha, subj = lines[0].split("\x00", 1)
+        files = [f for f in lines[1:] if f]
+        info[sha.strip().lower()] = (subj, files)
+    return info
+
+
+def _is_claim_only_commit(subject, files):
+    """Rule 1: a `[docs]` commit touching only `docs/claims.md` never counts as missing."""
+    return isinstance(subject, str) and subject.startswith("[docs]") and files == ["docs/claims.md"]
+
+
+def _base_cherry_picks(repo, base_refs):
+    """Return set of full 40-char SHAs named in `(cherry picked from commit SHA)` lines in `base_refs`."""
+    rc, out = _git(repo, "log", "--grep=(cherry picked from commit ", "--fixed-strings", "--format=%b", *base_refs)
+    if rc != 0:
+        raise CollectError(f"git log --grep cherry-picked failed (exit {rc})")
+    return {m.lower() for m in CHERRY_PICKED_RE.findall(out)}
+
+
+def _base_subject_matches(repo, base_refs, wanted_subjects):
+    """Return `{sha: subject}` for non-merge commits in `base_refs` whose subject is in `wanted_subjects`."""
+    if not wanted_subjects:
+        return {}
+    rc, out = _git(repo, "log", "--no-merges", "--format=%H%x00%s", *base_refs)
+    if rc != 0:
+        raise CollectError(f"git log --no-merges subjects failed (exit {rc})")
+    matched = {}
+    for line in out.splitlines():
+        if "\x00" not in line:
+            continue
+        sha, subj = line.split("\x00", 1)
+        if subj in wanted_subjects:
+            matched[sha.strip().lower()] = subj
+    return matched
+
+
+def _commit_patch_ids(repo, shas):
+    """Compute stable git patch-ids for `shas` via `git log -m --first-parent -p` and `git patch-id --stable`,
+    excluding `docs/claims.md` so a picked commit that dropped a bundled claim hunk still matches
+    its original by subject and non-claims patch-id (a claims-only diff yields no patch-id).
+    Passing `-m --first-parent` produces the first-parent diff for merge commits as well (matching
+    `git cherry-pick -m 1`)."""
+    uniq = sorted({s.lower() for s in shas if isinstance(s, str) and s})
+    if not uniq:
+        return {}
+    rc, patch_out = _git_stdin(repo, "\n".join(uniq) + "\n",
+                               "log", "--no-walk=unsorted", "-m", "--first-parent", "-p", "--format=commit %H",
+                               "--stdin", "--", ".", ":(exclude)docs/claims.md")
+    if rc != 0:
+        raise CollectError(f"git log --no-walk -p failed (exit {rc})")
+    rc2, pid_out, pid_err = _run(["git", "patch-id", "--stable"], cwd=str(repo), timeout=GIT_TIMEOUT_S, input=patch_out)
+    if rc2 != 0:
+        raise CollectError(f"git patch-id --stable failed (exit {rc2}): {pid_err.strip()[:200]}")
+    out = {}
+    for line in pid_out.splitlines():
+        m = PATCH_ID_LINE_RE.match(line.strip())
+        if m and m.group(1) != ZERO_PATCH_ID:
+            out[m.group(2).lower()] = m.group(1).lower()
+    return out
+
+
+def _inspect_merge_commits(repo, merge_shas, parents):
+    """Classify each merge commit in `merge_shas` by whether its resolution holds changes of its own.
+    Returns `{sha: (status, detail)}` where `status` is one of:
+    - `"plain"`: 2-parent merge whose `git show --remerge-diff` is empty (clean auto-merge);
+    - `"changes"`: 2-parent merge whose `git show --remerge-diff` is non-empty (conflict resolution,
+      extra edits, or a file in neither parent);
+    - `"gap"`: octopus merge (>2 parents), git refused `--remerge-diff` (non-zero exit or stderr warning),
+      or unreadable merge; never treated as merged.
+    Each unique commit SHA is inspected at most once per call."""
+    out = {}
+    for sha in sorted({s.lower() for s in merge_shas if isinstance(s, str) and s}):
+        ps = parents.get(sha, ())
+        if len(ps) > 2:
+            out[sha] = ("gap", f"octopus merge {sha[:9]} ({len(ps)} parents): --remerge-diff unsupported")
+            continue
+        rc, diff_out, err = _run(
+            ["git", "show", "--remerge-diff", "--format=", "--no-color", "--no-ext-diff", sha],
+            cwd=str(repo), timeout=GIT_TIMEOUT_S,
+        )
+        if rc != 0:
+            err_line = (err or "").strip().splitlines()[0][:120] if (err or "").strip() else f"exit {rc}"
+            out[sha] = ("gap", f"merge {sha[:9]}: git show --remerge-diff failed (exit {rc}): {err_line}")
+            continue
+        if (err or "").strip():
+            err_line = err.strip().splitlines()[0][:120]
+            out[sha] = ("gap", f"merge {sha[:9]}: git show --remerge-diff warned: {err_line}")
+            continue
+        if diff_out.strip():
+            out[sha] = ("changes", "")
+        else:
+            out[sha] = ("plain", "")
+    return out
+
+
+def _merge_remerge_patch_ids(repo, merge_shas):
+    """Compute stable git patch-ids of `--remerge-diff` (excluding `docs/claims.md`) for 2-parent merge commits,
+    so a merge resolution landed via `git cherry-pick -m 1` after both parents were already in base matches by
+    subject and remerge patch-id."""
+    uniq = sorted({s.lower() for s in merge_shas if isinstance(s, str) and s})
+    if not uniq:
+        return {}
+    chunks = []
+    for sha in uniq:
+        rc, diff_out, err = _run(
+            ["git", "show", "--remerge-diff", "--format=commit %H", "--no-color", "--no-ext-diff",
+             sha, "--", ".", ":(exclude)docs/claims.md"],
+            cwd=str(repo), timeout=GIT_TIMEOUT_S,
+        )
+        if rc != 0:
+            raise CollectError(f"git show --remerge-diff {sha[:9]} failed (exit {rc}): {(err or '').strip()[:200]}")
+        chunks.append(diff_out)
+    rc2, pid_out, pid_err = _run(
+        ["git", "patch-id", "--stable"], cwd=str(repo), timeout=GIT_TIMEOUT_S, input="".join(chunks),
+    )
+    if rc2 != 0:
+        raise CollectError(f"git patch-id --stable failed (exit {rc2}): {pid_err.strip()[:200]}")
+    out = {}
+    for line in pid_out.splitlines():
+        m = PATCH_ID_LINE_RE.match(line.strip())
+        if m and m.group(1) != ZERO_PATCH_ID:
+            out[m.group(2).lower()] = m.group(1).lower()
+    return out
+
+
+_CONFLICT_START_PREFIX = "<<<<<<<"
+_CONFLICT_BASE_PREFIX = "|||||||"
+_CONFLICT_MID = "======="
+_CONFLICT_END_PREFIX = ">>>>>>>"
+
+
+def _is_conflict_marker(line):
+    return (
+        line == _CONFLICT_START_PREFIX or line.startswith(_CONFLICT_START_PREFIX + " ")
+        or line == _CONFLICT_BASE_PREFIX or line.startswith(_CONFLICT_BASE_PREFIX + " ")
+        or line == _CONFLICT_MID
+        or line == _CONFLICT_END_PREFIX or line.startswith(_CONFLICT_END_PREFIX + " ")
+    )
+
+
+def _parse_remerge_diff_files(diff_text):
+    """Parse `git -c core.quotepath=false show --remerge-diff --no-renames --format= --no-color --no-ext-diff -U3`
+    output into a list of file records `{path, kind, binary, hunks}`. Returns `None` on empty or unparseable input
+    (fail closed: a doubt keeps the merge reported)."""
+    files = []
+    cur = None
+    in_hunk = False
+    old_null = False
+    new_null = False
+    old_mode = None
+    new_mode = None
+
+    def _finish_cur():
+        nonlocal cur
+        if cur is None:
+            return True
+        if old_null and not new_null:
+            cur["kind"] = "added"
+        elif new_null and not old_null:
+            cur["kind"] = "deleted"
+        elif not cur["hunks"] and not cur["binary"] and old_mode and new_mode and old_mode != new_mode:
+            cur["kind"] = "mode"
+        elif not cur["binary"] and not cur["hunks"] and cur["kind"] not in ("added", "deleted", "mode"):
+            return False
+        files.append(cur)
+        cur = None
+        return True
+
+    for line in diff_text.splitlines():
+        if line.startswith("diff --git "):
+            if not _finish_cur():
+                return None
+            rest = line[len("diff --git "):]
+            if len(rest) < 5 or (len(rest) - 1) % 2 != 0:
+                return None
+            mid = (len(rest) - 1) // 2
+            if rest[mid] != " ":
+                return None
+            a_part, b_part = rest[:mid], rest[mid + 1:]
+            if not (a_part.startswith("a/") and b_part.startswith("b/") and a_part[2:] == b_part[2:]):
+                return None
+            cur = {"path": a_part[2:], "kind": "modified", "binary": False, "hunks": []}
+            in_hunk = False
+            old_null = False
+            new_null = False
+            old_mode = None
+            new_mode = None
+            continue
+        if cur is None:
+            if not line.strip():
+                continue
+            return None
+        if line.startswith("@@ "):
+            if not (" @@" in line[3:]):
+                return None
+            cur["hunks"].append([])
+            in_hunk = True
+            continue
+        if in_hunk:
+            if line and line[0] in (" ", "+", "-"):
+                cur["hunks"][-1].append(line)
+                continue
+            if line.startswith("\\ "):
+                continue
+            return None
+        # Header lines before first hunk
+        if line.startswith("remerge CONFLICT") or line.startswith("index "):
+            continue
+        if line.startswith("old mode "):
+            old_mode = line[len("old mode "):].strip()
+            continue
+        if line.startswith("new mode "):
+            new_mode = line[len("new mode "):].strip()
+            continue
+        if line.startswith("new file mode "):
+            cur["kind"] = "added"
+            new_mode = line[len("new file mode "):].strip()
+            continue
+        if line.startswith("deleted file mode "):
+            cur["kind"] = "deleted"
+            old_mode = line[len("deleted file mode "):].strip()
+            continue
+        if line.startswith("Binary files ") or line == "GIT binary patch":
+            cur["binary"] = True
+            continue
+        if line == "--- /dev/null":
+            old_null = True
+            continue
+        if line == "+++ /dev/null":
+            new_null = True
+            continue
+        if line.startswith("--- a/"):
+            p_hdr = line[6:]
+            if p_hdr != cur["path"] and p_hdr.rstrip("\t") != cur["path"]:
+                return None
+            continue
+        if line.startswith("+++ b/"):
+            p_hdr = line[6:]
+            if p_hdr != cur["path"] and p_hdr.rstrip("\t") != cur["path"]:
+                return None
+            continue
+        if line.startswith(("rename ", "copy ", "similarity ", "dissimilarity ")):
+            return None
+        return None
+
+    if not _finish_cur() or not files:
+        return None
+    return files
+
+
+def _extract_hunk_checks(hunk_lines):
+    """From one unified diff hunk (`' '`/`'+'`/`'-'` lines), return
+    `(resolved_lines, has_context, removed_alternatives)` or `None` on malformed conflict markers."""
+    resolved_lines = [ln[1:] for ln in hunk_lines if ln[0] in (" ", "+")]
+    has_context = any(ln[0] == " " for ln in hunk_lines)
+    orig_lines = [ln[1:] for ln in hunk_lines if ln[0] in (" ", "-")]
+
+    if not any(_is_conflict_marker(ln) for ln in orig_lines):
+        alts = [orig_lines] if (orig_lines and orig_lines != resolved_lines) else []
+        return resolved_lines, has_context, alts
+
+    # Parse conflict blocks from orig_lines: alternating common segments and conflict side-lists.
+    commons = [[]]
+    conflicts = []
+    state = "normal"
+    cur_sides = None
+    for ln in orig_lines:
+        is_start = ln == _CONFLICT_START_PREFIX or ln.startswith(_CONFLICT_START_PREFIX + " ")
+        is_base = ln == _CONFLICT_BASE_PREFIX or ln.startswith(_CONFLICT_BASE_PREFIX + " ")
+        is_mid = ln == _CONFLICT_MID
+        is_end = ln == _CONFLICT_END_PREFIX or ln.startswith(_CONFLICT_END_PREFIX + " ")
+        if state == "normal":
+            if is_start:
+                cur_sides = [[]]
+                state = "side1"
+            elif is_base or is_mid or is_end:
+                return None
+            else:
+                commons[-1].append(ln)
+        elif state == "side1":
+            if is_base:
+                cur_sides.append([])
+                state = "base"
+            elif is_mid:
+                cur_sides.append([])
+                state = "side2"
+            elif is_start or is_end:
+                return None
+            else:
+                cur_sides[-1].append(ln)
+        elif state == "base":
+            if is_mid:
+                cur_sides.append([])
+                state = "side2"
+            elif is_start or is_base or is_end:
+                return None
+            else:
+                cur_sides[-1].append(ln)
+        elif state == "side2":
+            if is_end:
+                conflicts.append(cur_sides)
+                commons.append([])
+                cur_sides = None
+                state = "normal"
+            elif is_start or is_base or is_mid:
+                return None
+            else:
+                cur_sides[-1].append(ln)
+    if state != "normal" or not conflicts:
+        return None
+
+    alts = []
+    if len(conflicts) <= 3:
+        combos = [list(commons[0])]
+        for idx, sides in enumerate(conflicts):
+            next_combos = []
+            tail = commons[idx + 1]
+            for prefix in combos:
+                for side in sides:
+                    next_combos.append(prefix + side + tail)
+            combos = next_combos
+        for cand in combos:
+            if cand and cand != resolved_lines and cand not in alts:
+                alts.append(cand)
+    else:
+        for idx, sides in enumerate(conflicts):
+            before, after = commons[idx], commons[idx + 1]
+            for side in sides:
+                cand = before + side + after
+                if cand and cand != resolved_lines and cand not in alts:
+                    alts.append(cand)
+    if orig_lines and orig_lines != resolved_lines and orig_lines not in alts:
+        alts.append(orig_lines)
+    return resolved_lines, has_context, alts
+
+
+def _count_subseq(haystack, needle):
+    """Count exact contiguous occurrences of `needle` in `haystack`."""
+    n = len(needle)
+    if n == 0 or n > len(haystack):
+        return 0
+    first = needle[0]
+    count = 0
+    for i in range(len(haystack) - n + 1):
+        if haystack[i] == first and haystack[i:i + n] == needle:
+            count += 1
+    return count
+
+
+def _git_ls_tree_entry(repo, rev, path):
+    """Return `(mode, obj_type, sha)` for `path` at `rev`, or `None` if absent. Non-zero exit or malformed output raises CollectError."""
+    rc, out, err = _run(
+        ["git", "-c", "core.quotepath=false", "ls-tree", "-z", rev, "--", path],
+        cwd=str(repo), timeout=GIT_TIMEOUT_S,
+    )
+    if rc != 0:
+        raise CollectError(f"git ls-tree {rev} -- {path} failed (exit {rc}): {(err or '').strip()[:200]}")
+    if not out:
+        return None
+    try:
+        entries = gitrec.tree_entries(out, z=True)
+    except gitrec.GitRecordError as e:
+        raise CollectError(f"git ls-tree {rev} -- {path}: {e}") from e
+    if len(entries) != 1 or entries[0].path != path:
+        raise CollectError(f"git ls-tree {rev} -- {path}: unexpected entry count/path ({entries!r:.120})")
+    e = entries[0]
+    return e.mode, e.kind, e.oid.lower()
+
+
+def _blob_seen_since_merge_base(repo, merge_sha, base_ref, path, target_mode, target_sha):
+    """Return True iff `path` had exact `(target_mode, target_sha)` at some commit in `merge_base(merge_sha, base_ref)..base_ref`."""
+    rc, out, err = _run(
+        ["git", "merge-base", merge_sha, base_ref],
+        cwd=str(repo), timeout=GIT_TIMEOUT_S,
+    )
+    if rc == 1:
+        return False
+    if rc != 0:
+        raise CollectError(f"git merge-base {merge_sha[:9]} {base_ref} failed (exit {rc}): {(err or '').strip()[:200]}")
+    mb = out.strip().lower()
+    if not gitrec.SHA_RE.fullmatch(mb):
+        return False
+    rc2, log_out, log_err = _run(
+        ["git", "-c", "core.quotepath=false", "log", "--raw", "--no-abbrev", "--no-renames",
+         "--format=", "-z", f"{mb}..{base_ref}", "--", path],
+        cwd=str(repo), timeout=GIT_TIMEOUT_S,
+    )
+    if rc2 != 0:
+        raise CollectError(f"git log --raw {mb[:9]}..{base_ref} -- {path} failed (exit {rc2}): {(log_err or '').strip()[:200]}")
+    tokens = log_out.split("\x00")
+    i = 0
+    while i + 1 < len(tokens):
+        meta = tokens[i].lstrip("\n")
+        if not meta or not meta.startswith(":"):
+            i += 1
+            continue
+        parts = meta[1:].split()
+        entry_path = tokens[i + 1]
+        i += 2
+        if len(parts) == 5 and entry_path == path and parts[1] == target_mode and parts[3].lower() == target_sha:
+            return True
+    return False
+
+
+def _file_resolution_in_base_ref(repo, merge_sha, base_ref, fentry):
+    """Verify that one file's remerge-diff resolution from `merge_sha` is present in `base_ref`.
+    Fails closed (returns False) on any doubt."""
+    path = fentry["path"]
+    kind = fentry["kind"]
+    merge_entry = _git_ls_tree_entry(repo, merge_sha, path)
+    base_entry = _git_ls_tree_entry(repo, base_ref, path)
+    if kind == "deleted":
+        return merge_entry is None and base_entry is None
+    if merge_entry is None:
+        return False
+    m_mode, m_type, m_sha = merge_entry
+    if base_entry is not None and base_entry == merge_entry:
+        return True
+    if _blob_seen_since_merge_base(repo, merge_sha, base_ref, path, m_mode, m_sha):
+        return True
+    if kind == "mode":
+        return base_entry is not None and base_entry[0] == m_mode and base_entry[1] == m_type
+    if kind == "added":
+        return False
+    if fentry["binary"] or m_type != "blob" or m_mode not in ("100644", "100755"):
+        return False
+    if base_entry is None or base_entry[0] != m_mode or base_entry[1] != "blob":
+        return False
+    if not fentry["hunks"]:
+        return False
+
+    rc_m, merge_text, err_m = _run(["git", "cat-file", "-p", m_sha], cwd=str(repo), timeout=GIT_TIMEOUT_S)
+    if rc_m != 0:
+        raise CollectError(f"git cat-file -p {m_sha[:9]} failed (exit {rc_m}): {(err_m or '').strip()[:200]}")
+    rc_b, base_text, err_b = _run(["git", "cat-file", "-p", base_entry[2]], cwd=str(repo), timeout=GIT_TIMEOUT_S)
+    if rc_b != 0:
+        raise CollectError(f"git cat-file -p {base_entry[2][:9]} failed (exit {rc_b}): {(err_b or '').strip()[:200]}")
+
+    merge_lines = merge_text.splitlines()
+    base_lines = base_text.splitlines()
+    for hunk in fentry["hunks"]:
+        chk = _extract_hunk_checks(hunk)
+        if chk is None:
+            return False
+        resolved_lines, has_context, removed_alts = chk
+        if not has_context or not resolved_lines:
+            return False
+        need = _count_subseq(merge_lines, resolved_lines)
+        if need < 1 or _count_subseq(base_lines, resolved_lines) < need:
+            return False
+        for rem_alt in removed_alts:
+            allowed = _count_subseq(merge_lines, rem_alt)
+            if _count_subseq(base_lines, rem_alt) > allowed:
+                return False
+    return True
+
+
+def _merge_resolution_in_base(repo, merge_sha, base_refs):
+    """Fallback when patch-ids do not match a 2-parent merge's resolution (e.g. `git cherry-pick -m 1 -X theirs`
+    without `-x` after both parents landed separately): inspect `git show --remerge-diff` content for every file
+    (excluding `docs/claims.md`) and return True only when every file is provably landed in some `base_ref`."""
+    rc, diff_out, err = _run(
+        ["git", "-c", "core.quotepath=false", "show", "--remerge-diff", "--no-renames",
+         "--format=", "--no-color", "--no-ext-diff", "-U3", merge_sha, "--", ".", ":(exclude)docs/claims.md"],
+        cwd=str(repo), timeout=GIT_TIMEOUT_S,
+    )
+    if rc != 0:
+        raise CollectError(f"git show --remerge-diff {merge_sha[:9]} failed (exit {rc}): {(err or '').strip()[:200]}")
+    if (err or "").strip():
+        return False
+    files = _parse_remerge_diff_files(diff_out)
+    if not files:
+        return False
+    for ref in base_refs:
+        if all(_file_resolution_in_base_ref(repo, merge_sha, ref, fe) for fe in files):
+            return True
+    return False
+
+
+def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branch_merges=None,
+                              orch_dir=None, lanes=None, wt_branches=None):
+    """Collect approved reviews whose task commits are not in `branch` (or `mml1-1.0`), accounting for:
+    1. direct ancestry in `branch`/`mml1-1.0`, `(cherry picked from commit SHA)`, same subject + patch-id, and `[docs]` claim-only commits;
+    2. `.team/orch/rebuild-map-*.txt` rewrite/squash pairs (only when the target commit is in `branch`/`mml1-1.0`) and `.team/orch/unmerged-ack.txt`;
+    3. tips contained in a live coder task's branch (`via BRANCH`, no alert until that task ends).
+    Counts only each task's own commits (`base..tip`). Returns `(approved_data, review_tips_by_id)`."""
+    approved = [t for t in tasks if t.get("role") == "review" and t.get("state") == "done"
+                and parse_verdict(t.get("note")) == "approve" and _finite(t.get("finished"))]
+    if not approved:
+        return {"outer": [], "via": [], "acknowledged": [], "unreadable": [], "commits": 0, "unmerged_commits_total": None}, {}
+
+    approved_ids = {r["id"] for r in approved}
+    branch_merges_full = {s.lower() for s in (branch_merges or ()) if isinstance(s, str) and len(s) == 40}
+    branch_merge_pfx = {}
+    for s in (branch_merges or ()):
+        if isinstance(s, str) and len(s) >= 7:
+            sl = s.lower()
+            branch_merge_pfx.setdefault(sl[:7], []).append(sl)
+
+    def _in_branch_merges(sha):
+        if not sha or len(sha) < 7 or not branch_merge_pfx:
+            return False
+        return any(full.startswith(sha) for full in branch_merge_pfx.get(sha[:7], ()))
+
+    merged_tip_reviews = set()
+    unverified_tips = []
+    tip_shas = set()
+    for tip in tips:
+        if tip.get("state") != "merged":
+            continue
+        tip_revs = [entry["review"] for entry in (tip.get("reviews") or []) + (tip.get("contained_reviews") or [])
+                    if isinstance(entry, dict) and entry.get("review") in approved_ids]
+        if not tip_revs:
+            continue
+        mas = (tip.get("merged_as") or "").lower()
+        rev = (tip.get("rev") or "").lower()
+        if _in_branch_merges(mas) or _in_branch_merges(rev):
+            merged_tip_reviews.update(tip_revs)
+            continue
+        unverified_tips.append((tip, tip_revs))
+        if rev:
+            tip_shas.add(rev)
+        if mas:
+            tip_shas.add(mas)
+    if tip_shas:
+        resolved_tips = _resolve_git_commits(repo, tip_shas)
+        resolved_tip_vals = sorted({sha for sha in resolved_tips.values() if sha and sha not in branch_merges_full})
+        unmerged_tip_set = set()
+        if resolved_tip_vals:
+            rc, out = _git_stdin(repo, f"^{branch}\n" + "\n".join(resolved_tip_vals) + "\n", "rev-list", "--stdin")
+            if rc != 0:
+                raise CollectError(f"git rev-list {branch} failed (exit {rc})")
+            unmerged_tip_set = set(out.split())
+        for tip, tip_revs in unverified_tips:
+            rev_full = resolved_tips.get((tip.get("rev") or "").lower())
+            mas_full = resolved_tips.get((tip.get("merged_as") or "").lower())
+            if (rev_full and rev_full not in unmerged_tip_set) or (mas_full and mas_full not in unmerged_tip_set):
+                merged_tip_reviews.update(tip_revs)
+
+    parsed = {}
+    candidate_shas = set()
+    for r in approved:
+        if r["id"] in merged_tip_reviews:
+            continue
+        rpt = r.get("report")
+        if not isinstance(rpt, str) or not rpt:
+            parsed[r["id"]] = ("unreadable", "no review report path")
+            continue
+        try:
+            with open(rpt, encoding="utf-8", errors="replace") as fh:
+                text = fh.read(8192)
+                kind, payload = parse_review_range(text)
+        except OSError as e:
+            parsed[r["id"]] = ("unreadable", f"cannot read {rpt}: {e}")
+            continue
+        parsed[r["id"]] = (kind, payload)
+        if kind == "ranges":
+            for b, t in payload:
+                candidate_shas.add(b)
+                candidate_shas.add(t)
+
+    for rev in open_tip_revs:
+        if isinstance(rev, str) and rev:
+            candidate_shas.add(rev)
+
+    rebuild_pairs, rebuild_squashes, rebuild_gaps = parse_rebuild_maps(orch_dir)
+    ack_entries, ack_gaps = parse_unmerged_ack(orch_dir)
+    unreadable = list(rebuild_gaps) + list(ack_gaps)
+
+    if not parsed and not open_tip_revs:
+        return {"outer": [], "via": [], "acknowledged": [], "unreadable": unreadable,
+                "commits": 0, "unmerged_commits_total": 0}, {}
+
+    local_refs = _git_local_branches(repo)
+    base_refs = [branch]
+    base_refs.extend(_legacy_integration_branches(branch, local_refs))
+    exclude_branches = set(base_refs)
+    live_branch_tasks = _live_task_branches(tasks, lanes, wt_branches, exclude_branches)
+    live_branch_heads = {br: local_refs[br] for br in live_branch_tasks if br in local_refs}
+
+    for old_s, new_s in rebuild_pairs:
+        candidate_shas.add(old_s)
+        candidate_shas.add(new_s)
+    for a_s, b_s, new_s in rebuild_squashes:
+        candidate_shas.add(a_s)
+        candidate_shas.add(b_s)
+        candidate_shas.add(new_s)
+    for head_sha in live_branch_heads.values():
+        candidate_shas.add(head_sha)
+
+    resolved = _resolve_git_commits(repo, candidate_shas)
+    all_resolved = sorted({sha for sha in resolved.values() if sha and sha not in branch_merges_full})
+    parents = {}
+    if all_resolved:
+        rev_input = "".join(f"^{ref}\n" for ref in base_refs) + "\n".join(all_resolved) + "\n"
+        rc, out = _git_stdin(repo, rev_input, "rev-list", "--parents", "--stdin")
+        if rc != 0:
+            raise CollectError(f"git rev-list --parents ^{branch} failed (exit {rc})")
+        for line in out.splitlines():
+            parts = line.split()
+            if parts:
+                parents[parts[0]] = parts[1:]
+
+    commits_of = {}
+
+    def reachable(root):
+        if root in commits_of:
+            return commits_of[root]
+        if root not in parents:
+            commits_of[root] = set()
+            return commits_of[root]
+        seen = {root}
+        stack = [root]
+        while stack:
+            cur = stack.pop()
+            for p in parents.get(cur, ()):
+                if p in parents and p not in seen:
+                    seen.add(p)
+                    stack.append(p)
+        commits_of[root] = seen
+        return seen
+
+    review_tips_by_id = {}
+    raw_reviews = []
+    all_own_merges = set()
+    for r in approved:
+        rid = r["id"]
+        if rid in merged_tip_reviews:
+            continue
+        kind, payload = parsed[rid]
+        if kind == "unreadable":
+            unreadable.append({"review": rid, "task": r.get("of") or rid, "report": r.get("report"), "reason": payload})
+            continue
+        if kind == "empty":
+            continue
+        matched = [(resolved.get(b), resolved.get(t), t) for b, t in payload if resolved.get(t) is not None]
+        if not matched:
+            unreadable.append({"review": rid, "task": r.get("of") or rid, "report": r.get("report"),
+                               "reason": f"reviewed commit {payload[0][1]} not found in git"})
+            continue
+        distinct_tips = []
+        base_by_tip = {}
+        for fb, ft, _raw_t in matched:
+            if ft not in base_by_tip:
+                distinct_tips.append(ft)
+                base_by_tip[ft] = fb
+            elif base_by_tip[ft] is None and fb is not None:
+                base_by_tip[ft] = fb
+        if len(distinct_tips) > 1:
+            unreadable.append({"review": rid, "task": r.get("of") or rid, "report": r.get("report"),
+                               "reason": f"ambiguous: {len(distinct_tips)} distinct reviewed commits"})
+            continue
+        full_tip = distinct_tips[0]
+        full_base = base_by_tip[full_tip]
+        review_tips_by_id[rid] = full_tip
+        if full_base and full_base == full_tip:
+            continue  # task committed nothing
+        if full_tip not in parents:
+            continue  # already merged into integration or mml1-1.0
+        tip_reach = reachable(full_tip)
+        if full_base and full_base in parents:
+            if full_tip in reachable(full_base):
+                continue  # 0 commits in base..tip: task committed nothing
+            own_commits = tip_reach - reachable(full_base)
+        else:
+            own_commits = set(tip_reach)
+        if not own_commits:
+            continue
+        all_own_merges.update(c for c in own_commits if len(parents.get(c, ())) > 1)
+        raw_reviews.append((r, full_tip, own_commits))
+
+    merge_status = _inspect_merge_commits(repo, all_own_merges, parents) if all_own_merges else {}
+    prelim_reviews = []
+    gap_merges = set()
+    for r, full_tip, own_commits in raw_reviews:
+        own_kept = set()
+        for c in sorted(own_commits):
+            if len(parents.get(c, ())) <= 1:
+                own_kept.add(c)
+            else:
+                st, detail = merge_status.get(c, ("gap", f"merge {c[:9]}: unclassified"))
+                if st == "plain":
+                    continue
+                if st == "gap":
+                    unreadable.append({"review": r["id"], "task": r.get("of") or r["id"],
+                                       "report": r.get("report"), "reason": detail})
+                    gap_merges.add(c)
+                    own_kept.add(c)
+                else:
+                    own_kept.add(c)
+        if not own_kept:
+            continue
+        prelim_reviews.append({**r, "full_rev": full_tip, "own_commits": own_kept})
+
+    # Determine which candidate commits (non-merges and merges with own resolution changes) are accounted for.
+    all_candidates = set().union(*(r["own_commits"] for r in prelim_reviews)) if prelim_reviews else set()
+    merged_commits = set()
+
+    if all_candidates:
+        # 2a) rebuild-map pairs and squash ranges (only when target is in base_refs, i.e., not in parents)
+        rm_edges = {}
+        for old_s, new_s in rebuild_pairs:
+            ro, rn = resolved.get(old_s), resolved.get(new_s)
+            if ro and rn:
+                rm_edges.setdefault(ro, set()).add(rn)
+
+        def _reaches_merged_target(sha):
+            seen = {sha}
+            stack = [sha]
+            while stack:
+                cur = stack.pop()
+                for nxt in rm_edges.get(cur, ()):
+                    if nxt not in parents:
+                        return True
+                    if nxt not in seen:
+                        seen.add(nxt)
+                        stack.append(nxt)
+            return False
+
+        for c in all_candidates:
+            if c in rm_edges and _reaches_merged_target(c):
+                merged_commits.add(c)
+
+        for a_s, b_s, new_s in rebuild_squashes:
+            ra, rb, rn = resolved.get(a_s), resolved.get(b_s), resolved.get(new_s)
+            if not (ra and rb and rn):
+                continue
+            if rn in parents and not _reaches_merged_target(rn):
+                continue
+            if ra in parents and rb in parents and ra in reachable(rb):
+                b_reach = reachable(rb)
+                for c in all_candidates - merged_commits:
+                    if c in b_reach and ra in reachable(c):
+                        merged_commits.add(c)
+
+        # 1d) claim commits ([docs], only docs/claims.md) and commit subjects for remaining candidates
+        rem = sorted(all_candidates - merged_commits)
+        subj_files = _commit_subjects_and_files(repo, rem) if rem else {}
+        for c in rem:
+            sf = subj_files.get(c)
+            if sf and _is_claim_only_commit(sf[0], sf[1]):
+                merged_commits.add(c)
+
+        # 1b) (cherry picked from commit SHA) in base_refs
+        rem2 = sorted(all_candidates - merged_commits)
+        if rem2:
+            picked = _base_cherry_picks(repo, base_refs)
+            for c in rem2:
+                if c in picked:
+                    merged_commits.add(c)
+
+        # 1c) same subject and same patch-id in base_refs (excluding gap merges)
+        rem3 = sorted(all_candidates - merged_commits - gap_merges)
+        if rem3:
+            wanted_subjects = {subj_files[c][0] for c in rem3 if c in subj_files}
+            base_matched = _base_subject_matches(repo, base_refs, wanted_subjects)
+            if base_matched:
+                base_subjects = set(base_matched.values())
+                pids = _commit_patch_ids(repo, rem3 + list(base_matched))
+                base_pairs = {(subj, pids[msha]) for msha, subj in base_matched.items() if msha in pids}
+                rem3_merges = [
+                    c for c in rem3
+                    if len(parents.get(c, ())) == 2
+                    and merge_status.get(c, ("", ""))[0] == "changes"
+                    and c in subj_files
+                    and subj_files[c][0] in base_subjects
+                    and not (c in pids and (subj_files[c][0], pids[c]) in base_pairs)
+                ]
+                remerge_pids = _merge_remerge_patch_ids(repo, rem3_merges) if rem3_merges else {}
+                for c in rem3:
+                    if c not in subj_files:
+                        continue
+                    subj = subj_files[c][0]
+                    if (c in pids and (subj, pids[c]) in base_pairs) or (
+                        c in remerge_pids and (subj, remerge_pids[c]) in base_pairs
+                    ):
+                        merged_commits.add(c)
+                for c in rem3_merges:
+                    if c not in merged_commits and _merge_resolution_in_base(repo, c, base_refs):
+                        merged_commits.add(c)
+
+    if gap_merges:
+        merged_commits -= gap_merges
+
+    def _find_ack(task_id, full_rev):
+        for entry in ack_entries:
+            if entry["task"] == task_id and full_rev.startswith(entry["sha"]):
+                return entry
+        return None
+
+    acknowledged = []
+    unmerged_reviews = []
+    for r in prelim_reviews:
+        missing = r["own_commits"] - merged_commits
+        if not missing:
+            continue
+        task_id = r.get("of") or r["id"]
+        ack = _find_ack(task_id, r["full_rev"])
+        if ack is not None:
+            acknowledged.append({"review": r["id"], "task": task_id,
+                                 "rev": r["full_rev"][:9], "full_rev": r["full_rev"],
+                                 "finished": r["finished"], "since": r["finished"],
+                                 "commits": len(missing), "contained": [], "reason": ack["reason"]})
+            continue
+        unmerged_reviews.append({**r, "missing_commits": missing})
+
+    unique_approved = sorted({r["full_rev"] for r in unmerged_reviews})
+    for tip_sha in unique_approved:
+        reachable(tip_sha)
+    for x in open_tip_revs:
+        rx = resolved.get(x.lower()) if isinstance(x, str) else None
+        if rx:
+            reachable(rx)
+    for head_sha in live_branch_heads.values():
+        reachable(head_sha)
+
+    def _find_live_branch(task_id, full_rev):
+        holders = []
+        for br, head_sha in live_branch_heads.items():
+            if not (live_branch_tasks.get(br, set()) - {task_id}):
+                continue
+            if full_rev == head_sha or full_rev in commits_of.get(head_sha, set()):
+                holders.append((len(commits_of.get(head_sha, set())), br))
+        if not holders:
+            return None
+        holders.sort()
+        return holders[0][1]
+
+    outer_shas = [T for T in unique_approved if not any(T != U and T in commits_of[U] for U in unique_approved)]
+    outer, via = [], []
+    outer_missing_union = set()
+    for O in outer_shas:
+        on_o = [r for r in unmerged_reviews if r["full_rev"] == O]
+        inside_o = [r for r in unmerged_reviews if r["full_rev"] != O and r["full_rev"] in commits_of[O]]
+        outer_rev = max(on_o, key=lambda r: (r["finished"], r.get("seq") or 0))
+        since = min(r["finished"] for r in on_o + inside_o)
+        contained = sorted({r["of"] for r in inside_o if r.get("of")}
+                           | {r["of"] for r in on_o if r["id"] != outer_rev["id"] and r.get("of")})
+        missing_set = set().union(*(r["missing_commits"] for r in on_o + inside_o))
+        task_id = outer_rev.get("of") or outer_rev["id"]
+        item = {"review": outer_rev["id"], "task": task_id,
+                "rev": O[:9], "full_rev": O, "finished": outer_rev["finished"], "since": since,
+                "commits": len(missing_set), "contained": contained}
+        via_br = _find_live_branch(task_id, O)
+        if via_br is not None:
+            via.append({**item, "via": via_br})
+            continue
+        outer.append(item)
+        outer_missing_union |= missing_set
+
+    outer.sort(key=lambda x: (x["since"], x["task"], x["review"]))
+    via.sort(key=lambda x: (x["since"], x["task"], x["review"]))
+    acknowledged.sort(key=lambda x: (x["task"], x["rev"]))
+
+    all_union = set(outer_missing_union)
+    for x in open_tip_revs:
+        rx = resolved.get(x.lower()) if isinstance(x, str) else None
+        if rx:
+            all_union |= commits_of.get(rx, set())
+    return {"outer": outer, "via": via, "acknowledged": acknowledged, "unreadable": unreadable,
+            "commits": len(outer_missing_union), "unmerged_commits_total": len(all_union)}, review_tips_by_id
+
+
+def parse_merge_log(text, win0=None):
+    """Parse `tools/orch/mergetip.sh` lines from `.team/orch/merge.log`.
+    Returns `(entries, unparsed)` where each entry is `{ts, lane, rev, merged_as}` and `unparsed` lists any
+    `YYYY-MM-DD HH:MM:SS merged ...` line whose fields or timestamp did not parse (skipping pre-window legacy lines
+    with a valid timestamp `< win0` when `win0` is given)."""
+    entries, unparsed = [], []
+    for lineno, raw in enumerate((text or "").splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            continue
+        m = MERGE_LOG_RE.match(line)
+        if m:
+            ts_str, lane, rev, merged_as = m.groups()
+            try:
+                ts = time.mktime(time.strptime(ts_str, "%Y-%m-%d %H:%M:%S"))
+            except (ValueError, OverflowError):
+                unparsed.append({"line": lineno, "reason": f"invalid timestamp {ts_str!r}"})
+                continue
+            entries.append({"ts": float(ts), "lane": lane, "rev": rev.lower(), "merged_as": merged_as.lower()})
+        else:
+            cm = MERGE_LOG_CANDIDATE_RE.match(line)
+            if cm:
+                if win0 is not None:
+                    try:
+                        cts = time.mktime(time.strptime(cm.group(1), "%Y-%m-%d %H:%M:%S"))
+                    except (ValueError, OverflowError):
+                        cts = None
+                    if cts is not None and cts < win0:
+                        continue
+                unparsed.append({"line": lineno, "reason": f"malformed merge.log line: {line[:80]}"})
+    return entries, unparsed
+
+
+def _sha_matches(a, b):
+    if not a or not b:
+        return False
+    a, b = a.lower(), b.lower()
+    return a.startswith(b) or b.startswith(a)
+
+
+def collect_hand_merges(repo, orch, tasks, tips, review_tips_by_id, win0):
+    """Read `.team/orch/merge.log` for hand merges in the window not already covered by a merged Servbot tip,
+    and match each to its finished code task(s) via reviewed tip SHAs and commit subjects."""
+    path = Path(orch) / "merge.log"
+    if not path.exists():
+        return [], [], None
+    try:
+        text = path.read_text(errors="replace")
+    except OSError as e:
+        return [], [], f"cannot read {path}: {e}"
+    entries, unparsed = parse_merge_log(text, win0=win0)
+    merged_tips = [t for t in tips if t.get("state") == "merged"]
+    code_by_bare = {}
+    for t in tasks:
+        if t.get("role") == "code" and t.get("state") == "done" and _finite(t.get("finished")):
+            bare, att = bare_task(t.get("id"))
+            code_by_bare.setdefault(bare, []).append((att or 1, t["finished"], t["id"]))
+    reviews_by_tip = {}
+    for t in tasks:
+        if t.get("role") == "review" and t.get("state") == "done" and t.get("of"):
+            sha = review_tips_by_id.get(t["id"])
+            if sha:
+                reviews_by_tip.setdefault(sha, set()).add(t["of"])
+
+    hand = []
+    for e in entries:
+        if e["ts"] < win0:
+            continue
+        if any(_sha_matches(e["rev"], t.get("rev")) or _sha_matches(e["merged_as"], t.get("merged_as")) for t in merged_tips):
+            continue
+        rc, out = _git(repo, "log", "-z", "--format=%H%x00%s", f"{e['merged_as']}^1..{e['merged_as']}^2")
+        if rc != 0:
+            rc, out = _git(repo, "log", "-1", "-z", "--format=%H%x00%s", e["rev"])
+        if rc != 0:
+            hand.append({"id": f"hand:{e['merged_as'][:10]}", "lane": e["lane"], "ts": e["ts"], "rev": e["rev"],
+                         "merged_as": e["merged_as"], "tasks": [],
+                         "unknown_reason": f"git log of hand merge {e['merged_as']} ({e['rev']}) exited {rc}"})
+            continue
+        try:
+            recs = gitrec.log_records(out, 2)
+        except gitrec.GitRecordError as err:
+            hand.append({"id": f"hand:{e['merged_as'][:10]}", "lane": e["lane"], "ts": e["ts"], "rev": e["rev"],
+                         "merged_as": e["merged_as"], "tasks": [], "unknown_reason": f"git log parse error: {err}"})
+            continue
+        matched = set()
+        for c_sha, subj in recs:
+            for r_sha, r_tasks in reviews_by_tip.items():
+                if _sha_matches(c_sha, r_sha):
+                    matched |= r_tasks
+            for bare_raw, att_s in TASK_SUBJECT_RE.findall(subj):
+                bare, own = bare_task(bare_raw)
+                cands = code_by_bare.get(bare) or []
+                if not cands:
+                    continue
+                want_att = int(att_s) if att_s else own
+                exact = [c for c in cands if want_att is None or c[0] == want_att]
+                pool = exact or cands
+                before = [c for c in pool if c[1] <= e["ts"] + 3600]
+                chosen = max(before or pool, key=lambda c: c[1])
+                matched.add(chosen[2])
+        for r_sha, r_tasks in reviews_by_tip.items():
+            if _sha_matches(e["rev"], r_sha):
+                matched |= r_tasks
+        hand.append({"id": f"hand:{e['merged_as'][:10]}", "lane": e["lane"], "ts": e["ts"], "rev": e["rev"],
+                     "merged_as": e["merged_as"], "tasks": sorted(matched), "unknown_reason": None})
+    return hand, unparsed, None
+
+
+def parse_mjs_hosts(text):
+    """Parse `mjs hosts` output into `{free, used, total}` for online Linux (non-native) hosts.
+    Fails closed (returns None) on missing header, zero host rows, unknown host state, or malformed slots."""
+    if not isinstance(text, str) or not text.strip():
+        return None
+    lines = text.splitlines()
+    start = None
+    for i, line in enumerate(lines):
+        cols = line.split()
+        if len(cols) >= 4 and cols[:4] == ["HOST", "STATE", "RUNTIME", "SLOTS"]:
+            start = i + 1
+            break
+    if start is None:
+        return None
+    rows, used_sum, total_sum = 0, 0, 0
+    for line in lines[start:]:
+        if not line.strip():
+            break
+        cols = line.split()
+        if len(cols) < 4:
+            return None
+        _host, state, runtime, slots = cols[0], cols[1].lower(), cols[2].lower(), cols[3]
+        if state not in MJS_HOST_STATES:
+            return None
+        sm = SLOTS_RE.fullmatch(slots)
+        if not sm:
+            return None
+        used, total = int(sm.group(1)), int(sm.group(2))
+        if used > total:
+            return None
+        rows += 1
+        if state == "online" and runtime != "native":
+            used_sum += used
+            total_sum += total
+    if rows == 0:
+        return None
+    return {"free": total_sum - used_sum, "used": used_sum, "total": total_sum}
+
+
+def parse_mjs_waits(text):
+    """Parse `mjs ls --since 6h --json` into `{wait_median, jobs, queued}`. Fails closed (returns None) on invalid JSON,
+    non-list, non-dict entries, or invalid/negative wait times."""
+    if not isinstance(text, str) or not text.strip():
+        return None
+    try:
+        items = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(items, list):
+        return None
+    waits, queued = [], 0
+    for item in items:
+        if not isinstance(item, dict):
+            return None
+        if item.get("state") == "queued":
+            queued += 1
+        st = item.get("started")
+        if st is not None:
+            sub = item.get("submitted")
+            if not (_finite(sub) and _finite(st)) or st < sub:
+                return None
+            waits.append(st - sub)
+    return {"wait_median": statistics.median(waits) if waits else None, "jobs": len(waits), "queued": queued}
+
+
+def collect_mjs_load(timeout=None):
+    """Read MJS free slots and 6h median queue wait within one shared deadline (default MJS_TIMEOUT_S = 2s).
+    Runs both queries side by side so delayed answers share the single deadline. Never raises CollectError:
+    any failure or timeout returns unread fields with their reason."""
+    limit = MJS_TIMEOUT_S if timeout is None else timeout
+    if not _finite(limit) or limit <= 0:
+        reason = "timed out"
+        return {"slots": None, "wait_median": None, "jobs": None, "queued": None,
+                "slots_error": reason, "waits_error": reason}
+    deadline = time.monotonic() + limit
+
+    def _query(cmd, parser):
+        rem = deadline - time.monotonic()
+        if rem <= 0:
+            return None, "timed out"
+        try:
+            rc, out, _err = _run(cmd, timeout=rem)
+        except subprocess.TimeoutExpired:
+            return None, "timed out"
+        except (CollectError, OSError) as e:
+            msg = " ".join(str(e).split())
+            if "timed out" in msg.lower():
+                return None, "timed out"
+            return None, msg[:80] if msg else type(e).__name__
+        if rc != 0:
+            return None, f"exit {rc}"
+        parsed = parser(out)
+        if parsed is None:
+            return None, "unparseable output"
+        return parsed, None
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        f_slots = pool.submit(_query, ["mjs", "hosts"], parse_mjs_hosts)
+        f_waits = pool.submit(_query, ["mjs", "ls", "--since", "6h", "--json"], parse_mjs_waits)
+        slots, slots_err = f_slots.result()
+        waits, waits_err = f_waits.result()
+
+    res = {
+        "slots": slots,
+        "wait_median": waits["wait_median"] if waits is not None else None,
+        "jobs": waits["jobs"] if waits is not None else None,
+        "queued": waits["queued"] if waits is not None else None,
+    }
+    if slots_err is not None:
+        res["slots_error"] = slots_err
+    if waits_err is not None:
+        res["waits_error"] = waits_err
+    return res
+
+
+def fmt_mjs_load(mjs):
+    """Format MJS queue wait and free slots for `coder_starved_minutes` and section 4."""
+    if not isinstance(mjs, dict):
+        return "MJS: unread"
+    slots = mjs.get("slots")
+    slots_err = mjs.get("slots_error")
+    waits_err = mjs.get("waits_error")
+    if slots is None and mjs.get("jobs") is None:
+        if slots_err and waits_err:
+            if slots_err == waits_err:
+                return f"MJS: unread ({slots_err})"
+            return f"MJS: wait median unread ({waits_err}), slots unread ({slots_err})"
+        if slots_err or waits_err:
+            return f"MJS: unread ({slots_err or waits_err})"
+        return "MJS: unread"
+    if mjs.get("jobs") is None:
+        wait_part = f"wait median unread ({waits_err})" if waits_err else "wait median unread"
+    else:
+        q = mjs.get("queued") or 0
+        q_part = f", {q} queued" if q else ""
+        if mjs.get("wait_median") is None:
+            wait_part = f"wait median -- (0 jobs{q_part})"
+        else:
+            wait_part = f"wait median {fmt_age(mjs['wait_median'])} ({mjs['jobs']} jobs{q_part})"
+    if slots is None:
+        slots_part = f"slots unread ({slots_err})" if slots_err else "slots unread"
+    else:
+        slots_part = f"{slots['free']}/{slots['total']} slots free"
+    return f"MJS: {wait_part}, {slots_part}"
+
+
 def collect(a, now, th_cfg):
     """Read every input once. Returns the plain-data dict `compute()` takes. Raises CollectError on a required input."""
     repo, orch = a["repo"], Path(a["orch_dir"])
@@ -1292,28 +2866,50 @@ def collect(a, now, th_cfg):
         raise CollectError(f"repo {repo} is not a directory")
     if not orch.is_dir():
         raise CollectError(f"orch dir {orch} is not a directory")
-    q = ["--queue", a["queue"]]
-    tasks = _json_cmd(["servbot", "ls", "--all", "--json", *q], "servbot ls")
-    tips = _json_cmd(["servbot", "tip", "ls", "--all", "--json", *q], "servbot tip ls")
-    jobs = _json_cmd(["servbot", "job", "ls", "--all", "--json", *q], "servbot job ls")
+    unread = {}
+
+    def query(name, *verb):
+        label = " ".join(("servbot", *verb))
+        try:
+            rows = _json_cmd(["servbot", *verb, "--all", "--json", "--queue", a["queue"]],
+                             label, timeout=SERVBOT_TIMEOUT_S[name])
+            seen = set()
+            for i, row in enumerate(rows):
+                ident = row.get("id")
+                if not isinstance(ident, str) or not ident or ident in seen or row.get("state") not in SERVBOT_STATES[name]:
+                    raise CollectError(f"{label}: invalid id, duplicate or unknown state at row {i + 1}")
+                seen.add(ident)
+            return rows
+        except CollectError as e:
+            unread[name] = " ".join(str(e).split())
+            return []
+
+    tasks = query("tasks", "ls")
+    tips = query("tips", "tip", "ls")
+    jobs = query("jobs", "job", "ls")
     db_path = Path(os.environ.get("SERVBOT_DB") or Path.home() / ".local/share/servbot/servbot.db")
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
     pane_stays = pane_work(db_path.resolve().with_name("events.log"), a["queue"])
-    lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, _worktree_branches(repo))
+    wt_branches = _worktree_branches(repo)
+    lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, wt_branches)
     coders = _servbot_coders(repo)
     reviewers = _servbot_coders(repo, role="review")
     runnable = servbot_runnable(db_path, a["queue"], now=now, roles=("code", "review"))
 
     branch = integration_branch()                     # config/branches.yaml (m7-cutprep1: no literal master)
     merges = []
-    rc, out = _git(repo, "log", "--first-parent", "--merges", "-z", "--format=%H%x00%ct%x00%s", branch)
+    rc, out = _git(repo, "log", "--first-parent", "--merges", "-z", "--format=%H%x00%P%x00%ct%x00%s", branch)
     if rc != 0:
         raise CollectError(f"git log of {branch} failed")
     try:
-        records = gitrec.log_records(out, 3)
+        records = gitrec.log_records(out, 4)
     except gitrec.GitRecordError as e:
         raise CollectError(f"git log of {branch}: {e}") from e
-    for sha, ct, subject in records:
+    branch_merges = set()
+    for sha, parents_s, ct, subject in records:
+        branch_merges.add(sha.lower())
+        for p in parents_s.split():
+            branch_merges.add(p.lower())
         m = re.match(r"Merge (\S+) at ", subject)
         if m:
             merges.append({"sha": sha, "ts": float(ct), "name": m.group(1)})
@@ -1377,12 +2973,21 @@ def collect(a, now, th_cfg):
     changes = unhandled_reviews(tasks, tips, now,
                                 th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]),
                                 th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried)
-    return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
+    open_tip_revs = [t["rev"] for t in tips if t.get("state") == "open" and t.get("rev")]
+    approved_unmerged, review_tips_by_id = collect_approved_unmerged(
+        repo, branch, tasks, tips, open_tip_revs, branch_merges=branch_merges,
+        orch_dir=orch, lanes=lanes, wt_branches=wt_branches)
+    hand_merges, merge_log_unparsed, merge_log_error = collect_hand_merges(repo, orch, tasks, tips, review_tips_by_id, since)
+    mjs_load = collect_mjs_load()
+    return {"unread": unread, "tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "tip_merge_unknown": tip_merge_unknown, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "pane_work": pane_stays, "idle_panes": panes, "unhandled_reviews": changes,
             "carried_reviews": carried, "coders": coders, "reviewers": reviewers, "runnable": runnable, "held_tips": held_tips(orch),
+            "active_merge": active_merge(orch),
             "progress": progress_rows(repo, branch=branch), "branch": branch, "agent_states": agent_states(agents),
-            "orch_context": orch_context(agents, a.get("orch_agent") or ORCH_AGENT)}
+            "orch_context": orch_context(agents, a.get("orch_agent") or ORCH_AGENT),
+            "approved_unmerged": approved_unmerged, "hand_merges": hand_merges,
+            "merge_log_unparsed": merge_log_unparsed, "merge_log_error": merge_log_error, "mjs_load": mjs_load}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -1439,9 +3044,14 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     win0 = now - window_hours * 3600
     tasks = d["tasks"]
     by_id = {t["id"]: t for t in tasks}
-    alerts = []
+    unread = d.get("unread", {})
+    alerts = [("servbot_unread", name, why) for name, why in unread.items()]
 
     def alert(key: AlertKey, subject, text):
+        if "tips" in unread and key in (AlertKey.APPROVED_UNMERGED_HOURS, AlertKey.REVIEW_CHANGES_UNHANDLED):
+            return
+        if "jobs" in unread and key == AlertKey.TASK_PANE_IDLE_MINUTES:
+            return
         alerts.append((key.value, subject, text))
 
     # ---- reviews: verdicts, newest last -------------------------------------------------------------------------------------
@@ -1482,6 +3092,45 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         if streak >= th["lane_changes_in_a_row"]:
             alert(AlertKey.LANE_CHANGES_IN_A_ROW, lane, f"{streak} reviews in a row asked for changes (limit {th['lane_changes_in_a_row']})")
         lanes[lane] = L
+
+    # ---- 1b. approved reviews whose reviewed tip is not in the integration branch (m7-flowunmerged20a, m7-flowpicked20a) -----
+    raw_au = d.get("approved_unmerged") or {}
+    au_outer = []
+    for item in raw_au.get("outer") or []:
+        since_ts = item.get("since") if _finite(item.get("since")) else item.get("finished")
+        age = max(0.0, now - since_ts) if _finite(since_ts) else None
+        au_outer.append({**item, "age": age})
+    au_outer.sort(key=lambda x: (x["since"] if _finite(x.get("since")) else math.inf, x.get("task") or "", x.get("review") or ""))
+    au_via = []
+    for item in raw_au.get("via") or []:
+        since_ts = item.get("since") if _finite(item.get("since")) else item.get("finished")
+        age = max(0.0, now - since_ts) if _finite(since_ts) else None
+        au_via.append({**item, "age": age})
+    au_via.sort(key=lambda x: (x["since"] if _finite(x.get("since")) else math.inf, x.get("task") or "", x.get("review") or ""))
+    au_ack = list(raw_au.get("acknowledged") or [])
+    au_unreadable = list(raw_au.get("unreadable") or [])
+    au_oldest = au_outer[0] if au_outer else None
+    au_commits = raw_au.get("commits")
+    if au_commits is None:
+        au_commits = sum(x.get("commits") or 0 for x in au_outer)
+    approved_unmerged = {
+        "count": len(au_outer),
+        "commits": au_commits,
+        "oldest_age": au_oldest["age"] if au_oldest else None,
+        "oldest_task": au_oldest["task"] if au_oldest else None,
+        "oldest_review": au_oldest["review"] if au_oldest else None,
+        "tips": au_outer,
+        "via": au_via,
+        "via_n": len(au_via),
+        "acknowledged": au_ack,
+        "acknowledged_n": len(au_ack),
+        "unreadable": au_unreadable,
+        "unreadable_n": len(au_unreadable),
+    }
+    if au_oldest and au_oldest["age"] is not None and au_oldest["age"] / 3600 > th["approved_unmerged_hours"]:
+        alert(AlertKey.APPROVED_UNMERGED_HOURS, au_oldest["task"],
+              f"{len(au_outer)} approved tip(s) unmerged ({au_commits} commit(s)), oldest {au_oldest['task']} "
+              f"({au_oldest.get('rev') or '?'}) approved {fmt_age(au_oldest['age'])} ago (limit {th['approved_unmerged_hours']}h)")
 
     # ---- 2. reviews ---------------------------------------------------------------------------------------------------------
     def counts(rs):
@@ -1532,6 +3181,24 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         if t.get("state") == "merged" and d["tip_merge_ts"].get(t["id"]) is None:
             why = d.get("tip_merge_unknown", {}).get(t["id"]) or "no merge time recorded"
             unknown.append({"tip": t["id"], "lane": t.get("lane"), "reason": why})
+    for h in d.get("hand_merges") or []:
+        if h.get("unknown_reason"):
+            unknown.append({"tip": h["id"], "lane": h.get("lane"), "reason": h["unknown_reason"]})
+            continue
+        mts = h.get("ts")
+        if not _finite(mts) or mts < win0:
+            continue
+        fins = [by_id[x]["finished"] for x in (h.get("tasks") or [])
+                if x in by_id and by_id[x].get("role") == "code" and by_id[x].get("finished") is not None]
+        if fins:
+            row = {"tip": h["id"], "lane": h.get("lane"), "seconds": mts - max(fins), "hand": True}
+            (lat if row["seconds"] >= 0 else before).append(row)
+        else:
+            unknown.append({"tip": h["id"], "lane": h.get("lane"), "reason": "no finished code task matched hand merge"})
+    if d.get("merge_log_error"):
+        unknown.append({"tip": "merge.log", "lane": None, "reason": d["merge_log_error"]})
+    for bad in d.get("merge_log_unparsed") or []:
+        unknown.append({"tip": f"merge.log:{bad['line']}", "lane": None, "reason": bad["reason"]})
     secs = [x["seconds"] for x in lat]
     # m7-retrotool35: a merge time before the tip's last code finish is a wrong record, never a latency: it is listed apart
     # (`latency.merged_before_finish`) and left out of the median and the worst, which read only real (>= 0) latencies
@@ -1615,7 +3282,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     # ---- 4b. free coders (one shared queue, user 2026-11-26): a coder pane with no running task while a ready task of its model waits
     # Servbot's own blockers decide what is ready (`runnable`, from collect()); unreadable: the check is skipped, never guessed
     blockers_unread = d.get("coders") is not None and "runnable" in d and d["runnable"] is None
-    free_coders = None if d.get("coders") is None or blockers_unread else \
+    free_coders = None if "tasks" in unread or d.get("coders") is None or blockers_unread else \
         free_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"), d.get("pane_work"))
     for c in free_coders or []:
         if c["idle"] / 60 > th["coder_idle_minutes"]:
@@ -1635,8 +3302,10 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     # ---- 4c. starved coders (m7-flowalert1): a free coder pane and no ready task of its model, the empty queue 4b leaves out --------
     # Herdr unreadable (agent_states None): Servbot cannot tell which pane takes input, so neither can this check: skipped, not guessed
     starved_herdr_unread = d.get("coders") is not None and not blockers_unread and d.get("agent_states") is None
-    starved = None if d.get("coders") is None or blockers_unread or starved_herdr_unread else \
-        starved_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"), d.get("parked_at"), d.get("agent_states"), d["jobs"])
+    starved = None if "tasks" in unread or d.get("coders") is None or blockers_unread or starved_herdr_unread else \
+        starved_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"), d.get("parked_at"), d.get("agent_states"), None if "jobs" in unread else d["jobs"])
+    mjs_load = d.get("mjs_load")
+    mjs_text = fmt_mjs_load(mjs_load)
     for c in starved or []:
         if c["idle"] is None or c["idle"] / 60 > th["coder_starved_minutes"]:
             how = "with no Servbot task on record" if c["idle"] is None else f"for {fmt_age(c['idle'])}"
@@ -1645,15 +3314,15 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                                                   th.get("starved_disposition_hours", DEFAULTS["starved_disposition_hours"]))
             alert(AlertKey.CODER_STARVED_MINUTES, c["pane"], f"{c['model']} coder free {how} and no ready {c['model']} task is queued for it "
                   f"(limit {th['coder_starved_minutes']}m): queue from .team/orch/backlog.md"
-                  f"{c.get('reason', '')}; {disposition}")
+                  f"{c.get('reason', '')}; {mjs_text}; {disposition}")
     # ---- 4d. early warning (m7-flowalert1): every enabled coder of a model on a task, too little queued behind them -----------------
-    last_tasks = None if d.get("coders") is None or blockers_unread else type_last_tasks(d["coders"], tasks, by_id, d.get("runnable"))
+    last_tasks = None if "tasks" in unread or d.get("coders") is None or blockers_unread else type_last_tasks(d["coders"], tasks, by_id, d.get("runnable"))
     for model, x in (last_tasks or {}).items():
         if x["queued"] < th["coder_type_queue_below"]:
             on = ", ".join(f"{p} {t}" for p, t in x["panes"])
             parked = [(c["pane"], t["id"]) for c in d["coders"]
                       for t in parked_tasks(c, tasks) if t["id"] in open_jobs]
-            parked_text = ", ".join(f"{p} {t}" for p, t in parked) or "none"
+            parked_text = "unread" if "jobs" in unread else ", ".join(f"{p} {t}" for p, t in parked) or "none"
             alert(AlertKey.CODER_TYPE_QUEUE_BELOW, model, f"all {len(x['panes'])} enabled {model} coder(s) are on a task ({on}) and {x['queued']} "
                   f"{model} task(s) are queued behind them (limit below {th['coder_type_queue_below']}): queue from .team/orch/backlog.md "
                   f"before one goes idle; parked on live jobs: {parked_text}")
@@ -1681,15 +3350,30 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
 
     # ---- tips ready and unmerged --------------------------------------------------------------------------------------------
     job_fin = {j["id"]: j.get("finished") for j in d["jobs"]}
+    merging = d.get("active_merge")
+    merging_revs = set(merging.get("revs") or ()) if isinstance(merging, dict) else set()
+    merging_since = merging.get("since") if isinstance(merging, dict) else None
+    if not (isinstance(merging_since, (int, float)) and not isinstance(merging_since, bool) and merging_since <= now):
+        merging_revs, merging_since = set(), None
     tips_ready = []
     for t in d["tips"]:
         if t.get("state") == "open" and t.get("status") == "ready":
             marks = [job_fin.get(t.get("job"))]
             marks += [by_id[r["review"]].get("finished") for r in (t.get("reviews") or []) if r.get("review") in by_id]
             marks = [m for m in marks if m is not None]
-            since = max(marks) if marks else None
-            tips_ready.append({"id": t["id"], "lane": t.get("lane"), "since": since})
-            if since is not None and (now - since) / 60 > th["tip_ready_minutes"]:
+            missing = ("jobs" in unread and t.get("job")) or ("tasks" in unread and t.get("reviews"))
+            since = max(marks) if marks and not missing else None
+            rev = (t.get("rev") or "").lower()
+            is_merging = bool(rev and rev in merging_revs)
+            entry = {"id": t["id"], "lane": t.get("lane"), "since": since}
+            if is_merging:
+                entry["merging_since"] = merging_since
+            tips_ready.append(entry)
+            if is_merging:
+                if (now - merging_since) / 60 > TIP_MERGING_MINUTES:
+                    alert(AlertKey.TIP_READY_MINUTES, t["id"], f"tip {t['id']} ({t.get('lane')}) has been merging for "
+                          f"{fmt_age(now - merging_since)} (limit {TIP_MERGING_MINUTES}m)")
+            elif since is not None and (now - since) / 60 > th["tip_ready_minutes"]:
                 alert(AlertKey.TIP_READY_MINUTES, t["id"], f"tip {t['id']} ({t.get('lane')}) has been ready and unmerged for "
                       f"{fmt_age(now - since)} (limit {th['tip_ready_minutes']}m)")
 
@@ -1733,14 +3417,22 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     if streak >= th["gates_failed_in_a_row"]:
         alert(AlertKey.GATES_FAILED_IN_A_ROW, "gate", f"{streak} gates in a row failed (newest gate{newest['n']}; limit {th['gates_failed_in_a_row']})")
 
-    summary = {"unmerged_total": sum(x["tip"]["unmerged"] or 0 for x in lanes.values() if x["tip"]),
+    tip_unmerged_sum = sum(x["tip"]["unmerged"] or 0 for x in lanes.values() if x["tip"])
+    unmerged_total = raw_au.get("unmerged_commits_total")
+    if unmerged_total is None:
+        unmerged_total = tip_unmerged_sum + (au_commits if au_outer else 0)
+    summary = {"unmerged_total": unmerged_total,
                "lanes_active": sum(1 for x in idle.values() if x["active"]),
                "lanes_idle_now": sum(1 for x in idle.values() if x["active"] and x["current_gap"] is not None)}
-    figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "reviews": reviews, "latency": latency, "idle": idle,
+    figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "approved_unmerged": approved_unmerged,
+               "reviews": reviews, "latency": latency, "idle": idle,
                "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary, "task_panes": task_panes,
                "limited_panes": limited_panes,
                "free_coders": free_coders, "free_coders_unread": blockers_unread,
-               "starved_coders": starved, "starved_herdr_unread": starved_herdr_unread, "type_last_tasks": last_tasks, "orch_context": ctx, "held_tips": held, "progress": prog}
+               "starved_coders": starved, "starved_herdr_unread": starved_herdr_unread, "mjs_load": mjs_load,
+               "type_last_tasks": last_tasks, "orch_context": ctx, "held_tips": held, "progress": prog}
+    if unread:
+        figures["unread"] = unread
     return figures, alerts
 
 
@@ -1816,7 +3508,9 @@ def starved_coder_panes(coders, tasks, by_id, now, runnable=None, parked_at=None
         if ready_for(c, tasks, by_id, now, runnable):
             continue  # coder_idle_minutes' case
         parked = parked_tasks(c, tasks)
-        waiting = [j for j in jobs if j.get("task") in {t["id"] for t in parked}]
+        if parked and jobs is None:
+            continue
+        waiting = [j for j in (jobs or ()) if j.get("task") in {t["id"] for t in parked}]
         if any(j.get("state") == "open" for j in waiting):
             continue
         closed = [j for j in waiting if j.get("finished") is not None]
@@ -1879,54 +3573,138 @@ def alert_lines(alerts):
 # Rendering
 # ---------------------------------------------------------------------------------------------------------------------------------
 
-def render_md(f, alerts, now, trend=None):
+ALERT_QUERY_DEPS = {
+    "tasks": frozenset((
+        AlertKey.APPROVED_UNMERGED_HOURS.value,
+        AlertKey.CHANGES_RATE_LAST10.value,
+        AlertKey.CODER_IDLE_MINUTES.value,
+        AlertKey.CODER_STARVED_MINUTES.value,
+        AlertKey.CODER_TYPE_QUEUE_BELOW.value,
+        AlertKey.LANE_CHANGES_IN_A_ROW.value,
+        AlertKey.LANE_PARKED_MINUTES.value,
+        AlertKey.REVIEW_CHANGES_UNHANDLED.value,
+        AlertKey.REVIEW_READY.value,
+        AlertKey.TASK_PANE_IDLE_MINUTES.value,
+        AlertKey.UNPROCESSED_EVENT_MINUTES.value,
+    )),
+    "tips": frozenset((
+        AlertKey.APPROVED_UNMERGED_HOURS.value,
+        AlertKey.LANE_UNMERGED_HOURS.value,
+        AlertKey.REVIEW_CHANGES_UNHANDLED.value,
+        AlertKey.TIP_HELD.value,
+        AlertKey.TIP_READY_MINUTES.value,
+    )),
+    "jobs": frozenset((
+        AlertKey.CODER_STARVED_MINUTES.value,
+        AlertKey.LANE_PARKED_MINUTES.value,
+        AlertKey.TASK_PANE_IDLE_MINUTES.value,
+        AlertKey.TIP_READY_MINUTES.value,
+        AlertKey.UNPROCESSED_EVENT_MINUTES.value,
+    )),
+}
+
+
+def _held_unrechecked(in_force, alerts, unread):
+    """Held episodes from `in_force` that an incomplete run could not re-check because a required query was unread."""
+    if not unread or not in_force:
+        return []
+    computed = {(k, s) for k, s, _ in alerts}
+    held = []
+    for k, s in sorted(in_force):
+        if (k, s) in computed:
+            continue
+        missing = [q for q in ("tasks", "tips", "jobs") if q in unread and k in ALERT_QUERY_DEPS[q]]
+        if missing:
+            held.append((k, s, f"not re-checked ({', '.join(missing)} unread)"))
+    return held
+
+
+def render_md(f, alerts, now, trend=None, held=None):
     L = []
     pct = lambda r: "--" if r is None else f"{r * 100:.0f}%"
-    if alerts:
-        L.append(f"# Flow report {fmt_time(now)}: {len(alerts)} alert(s) in force: " + "; ".join(f"{k} {s}" for k, s, _ in alerts))
+    display_alerts = list(alerts) + list(held or ())
+    if display_alerts:
+        L.append(f"# Flow report {fmt_time(now)}: {len(display_alerts)} alert(s) in force: "
+                 + "; ".join(f"{k} {s}" for k, s, _ in display_alerts))
     else:
         L.append(f"# Flow report {fmt_time(now)}: no alerts")
     if f.get("starved_herdr_unread"):
         L[-1] += " (coder_starved_minutes skipped: Herdr unavailable)"
     L.append("")
+    unread = f.get("unread", {})
+
+    def gap(section, *inputs):
+        missing = [f"{k} unread ({unread[k]})" for k in inputs if k in unread]
+        if missing:
+            L.append(f"- GAP {section}: " + ", ".join(missing))
+        return bool(missing)
+
     L.append("## 1. Lanes")
+    lane_gap = gap("approved unmerged", "tasks", "tips")
     L.append("| lane | last merge | open tip (status, rev) | unmerged / oldest | changes in a row |")
     L.append("|---|---|---|---|---|")
     for lane, x in f["lanes"].items():
         t = x["tip"]
         tip = "--" if not t else f"{t['id']} {t['status']} {t['rev']}"
         um = "--" if not t or t["unmerged"] is None else f"{t['unmerged']} / {fmt_age(now - t['oldest_unmerged']) if t['oldest_unmerged'] else '--'}"
-        L.append(f"| {lane} | {when(x['last_merge'], now)} | {tip} | {um} | {x['changes_in_a_row']} |")
+        if "tips" in unread:
+            tip = um = "unread"
+        streak = "unread" if "tasks" in unread else x["changes_in_a_row"]
+        L.append(f"| {lane} | {when(x['last_merge'], now)} | {tip} | {um} | {streak} |")
+    if not lane_gap:
+        au = f.get("approved_unmerged") or {}
+        if au.get("count") or au.get("via") or au.get("acknowledged") or au.get("unreadable"):
+            oldest_str = f", oldest {au['oldest_task']} ({fmt_age(au['oldest_age'])} ago)" if au.get("oldest_task") else ""
+            L.append(f"- approved, unmerged: {au.get('count', 0)} tip(s), {au.get('commits', 0)} commit(s){oldest_str}")
+            for x in au.get("tips") or []:
+                extra = f" (contains {', '.join(x['contained'])})" if x.get("contained") else ""
+                L.append(f"  - {x['task']} ({x.get('rev') or '?'}): {x.get('commits', 0)} commit(s), approved {fmt_age(x.get('age'))} ago{extra}")
+            for x in au.get("via") or []:
+                extra = f" (contains {', '.join(x['contained'])})" if x.get("contained") else ""
+                L.append(f"  - {x['task']} ({x.get('rev') or '?'}): {x.get('commits', 0)} commit(s), approved {fmt_age(x.get('age'))} ago, via {x['via']}{extra}")
+            if au.get("acknowledged"):
+                L.append(f"  - acknowledged: {len(au['acknowledged'])} tip(s)")
+                for a in au["acknowledged"]:
+                    L.append(f"    - {a['task']} ({a.get('rev') or '?'}): {a['reason']}")
+            for u in au.get("unreadable") or []:
+                L.append(f"  - GAP: approved review {u['review']} ({u['task']}) commit unreadable: {u['reason']}")
+        else:
+            L.append("- approved, unmerged: 0")
     r = f["reviews"]
     L.append("")
     L.append("## 2. Reviews")
-    L.append(f"- last {r['last10_n']}: {r['last10']['approve']} approve / {r['last10']['changes']} changes, changes rate {pct(r['last10']['rate'])}")
-    L.append(f"- last {f['window_hours']}h: {r['window']['approve']} approve / {r['window']['changes']} changes, rate {pct(r['window']['rate'])}")
-    L.append("- per day (0-24h, 24-48h, 48-72h): " + ", ".join(f"{d['approve']}/{d['changes']} ({pct(d['rate'])})" for d in r["days"]))
-    L.append("- findings by severity: " + " ".join(f"{k}={v}" for k, v in r["findings_by_severity"].items())
-             + f" (review files missing: {r['files_missing']})")
-    L.append("- findings by class: " + " ".join(f"{k}={v}" for k, v in r["findings_by_class"].items()))
+    if not gap("reviews", "tasks"):
+        L.append(f"- last {r['last10_n']}: {r['last10']['approve']} approve / {r['last10']['changes']} changes, changes rate {pct(r['last10']['rate'])}")
+        L.append(f"- last {f['window_hours']}h: {r['window']['approve']} approve / {r['window']['changes']} changes, rate {pct(r['window']['rate'])}")
+        L.append("- per day (0-24h, 24-48h, 48-72h): " + ", ".join(f"{d['approve']}/{d['changes']} ({pct(d['rate'])})" for d in r["days"]))
+        L.append("- findings by severity: " + " ".join(f"{k}={v}" for k, v in r["findings_by_severity"].items())
+                 + f" (review files missing: {r['files_missing']})")
+        L.append("- findings by class: " + " ".join(f"{k}={v}" for k, v in r["findings_by_class"].items()))
     la = f["latency"]
     L.append("")
     L.append("## 3. Latency (last coder task finish to merge)")
-    inc = "" if la.get("complete", True) else f" (INCOMPLETE: {len(la['unknown'])} merged tip(s) without a merge time left out)"
-    L.append(f"- {len(la['tips'])} tip(s) merged in the window: median {fmt_age(la['median'])}, worst {fmt_age(la['worst'])}{inc}")
-    for x in la["tips"]:
-        L.append(f"  - {x['tip']} {x['lane']}: {fmt_age(x['seconds'])}")
-    if la.get("merged_before_finish"):
-        L.append(f"- {len(la['merged_before_finish'])} tip(s) recorded as merged BEFORE their last coder task finished, left out of the "
-                 "median (a wrong merge time, never a latency): "
-                 + ", ".join(f"{x['tip']} {x['lane']} {-x['seconds']:.0f} s early" for x in la["merged_before_finish"]))
-    for x in la.get("unknown", []):
-        L.append(f"- GAP: merge time of tip {x['tip']} ({x['lane']}) unknown, left out of the median: {x['reason']}")
+    if not gap("latency", "tasks", "tips"):
+        inc = "" if la.get("complete", True) else f" (INCOMPLETE: {len(la['unknown'])} merged tip(s) without a merge time left out)"
+        L.append(f"- {len(la['tips'])} tip(s) merged in the window: median {fmt_age(la['median'])}, worst {fmt_age(la['worst'])}{inc}")
+        for x in la["tips"]:
+            L.append(f"  - {x['tip']} {x['lane']}: {fmt_age(x['seconds'])}")
+        if la.get("merged_before_finish"):
+            L.append(f"- {len(la['merged_before_finish'])} tip(s) recorded as merged BEFORE their last coder task finished, left out of the "
+                     "median (a wrong merge time, never a latency): "
+                     + ", ".join(f"{x['tip']} {x['lane']} {-x['seconds']:.0f} s early" for x in la["merged_before_finish"]))
+        for x in la.get("unknown", []):
+            L.append(f"- GAP: merge time of tip {x['tip']} ({x['lane']}) unknown, left out of the median: {x['reason']}")
     L.append("")
     L.append("## 4. Idle lanes")
+    gap("idle lanes and free coders", "tasks")
+    gap("parked jobs, idle task alerts and parked coder starvation", "jobs")
+    gap("unhandled changes", "tips")
     if f.get("task_panes") is None:
         L.append("- Herdr unavailable: running-task pane idle check skipped.")
     if f.get("limited_panes"):
         L.append("- Usage-limited panes (a running task each, no idle alert):")
         L.extend(f"  - {x['id']} on {x['pane']}: {x['line']}" for x in f["limited_panes"])
-    for lane, x in f["idle"].items():
+    for lane, x in (() if "tasks" in unread else f["idle"].items()):
         if not x["active"]:
             L.append(f"- {lane}: inactive (no coder task started in the window)")
             continue
@@ -1952,6 +3730,8 @@ def render_md(f, alerts, now, trend=None):
     for c in f.get("starved_coders") or []:
         L.append(f"- starved coder {c['pane']} ({c['model']}): no ready task of its model, free "
                  + ("(no Servbot task on record)" if c["idle"] is None else f"for {fmt_age(c['idle'])}"))
+    if f.get("starved_coders") or f.get("mjs_load") is not None:
+        L.append(f"- {fmt_mjs_load(f.get('mjs_load'))}")
     for model, x in (f.get("type_last_tasks") or {}).items():
         L.append(f"- {model}: every enabled coder on a task, {x['queued']} queued behind them")
     ctx = f.get("orch_context")
@@ -1961,14 +3741,20 @@ def render_md(f, alerts, now, trend=None):
     e = f["events"]
     L.append("")
     L.append("## 5. Unprocessed events")
+    gap("ready times", "tasks", "tips", "jobs")
+    gap("held tips", "tips")
+    incomplete = gap("finished events", "tasks", "jobs")
     if e["last_poll"] is None:
         L.append("- wake-state.json has no last_poll")
     else:
         o = e["oldest"]
-        L.append(f"- last wake poll {when(e['last_poll'], now)}; " + ("nothing finished since" if not o else
+        empty = "no known finishes" if incomplete else "nothing finished since"
+        prefix = "known subset, " if incomplete else ""
+        L.append(f"- last wake poll {when(e['last_poll'], now)}; {prefix}" + (empty if not o else
                  f"{e['count']} finished since, oldest {o['id']} at {fmt_time(o['finished'])} ({fmt_age(o['age'])} ago)"))
     for t in f["tips_ready"]:
-        L.append(f"- tip {t['id']} ({t['lane']}) ready since {when(t['since'], now)}")
+        ms = f", merging since {time.strftime('%H:%M', time.localtime(t['merging_since']))}" if t.get("merging_since") is not None else ""
+        L.append(f"- tip {t['id']} ({t['lane']}) ready since {when(t['since'], now)}{ms}")
     for h in f.get("held_tips") or []:
         L.append(f"- tip {h['id']} ({h.get('lane') or '?'} {h['rev'][:10]}) HELD by automerge since {when(h.get('since'), now)}: "
                  f"{(h.get('why') or 'CHECK FAILED (no reason recorded)')[:300]}")
@@ -1986,10 +3772,10 @@ def render_md(f, alerts, now, trend=None):
     if trend:
         L.append("")
         L.extend(trend)
-    if alerts:
+    if display_alerts:
         L.append("")
         L.append("## Alerts in force")
-        L.extend(alert_lines(alerts))
+        L.extend(alert_lines(display_alerts))
     return "\n".join(L) + "\n"
 
 
@@ -2332,7 +4118,7 @@ def notify(agent, lines, md_path):
         text += f"\n(+{len(lines) - 6} more)"
     text += f"\nFull report: {md_path}"
     try:
-        rc, out, err = _run(["herdr", "agent", "prompt", agent, text])
+        rc, out, err = _run(["herdr", "agent", "prompt", agent, text], timeout=HERDR_TIMEOUT_S)
         if rc != 0:
             print(f"flowreport: warning: herdr agent prompt {agent} failed ({rc}): {err.strip()[:200]}", file=sys.stderr)
     except (OSError, CollectError) as e:
@@ -2441,6 +4227,8 @@ def _main(argv):
     now = args.now if args.now is not None else time.time()
     try:
         repo = args.repo
+        sending = args.notify_agent and not args.dry_run and not args.read_mode
+        out_md = args.out or "flow-report.md"
         orch = args.orch_dir
         if not orch:
             repo = repo or main_checkout()
@@ -2450,9 +4238,20 @@ def _main(argv):
             read_back(args, db_path, now)
             return 0
         repo = repo or main_checkout()
+        out_md = args.out or str(Path(orch) / "flow-report.md")
+        # Check before config and collection, even if this run fails too. The timer ticks every 15 minutes.
+        if sending:
+            try:
+                age = now - Path(out_md).stat().st_mtime
+                stale = f"last report is {fmt_age(age)} old" if age > 20 * 60 else None
+            except FileNotFoundError:
+                stale = "last report missing" if db_path.exists() else None
+            except OSError as e:
+                stale = f"last report unread: {e}"
+            if stale:
+                notify(args.notify_agent, [f"ALERT flow_stale report: {stale}"], out_md)
         cfg = args.config or str(Path(repo) / "config" / "flowreport.yaml")
         th, realert, branches, history_days, per_key = load_config(cfg)
-        out_md = args.out or str(Path(orch) / "flow-report.md")
         # Everything collected is made storable once, here: one odd character in a lane name, a task id or a review line must not stop the run
         data = flowstore.safe_data(collect({"repo": repo, "orch_dir": orch, "queue": args.queue, "window_hours": args.window_hours,
                                             "orch_agent": args.notify_agent}, now,
@@ -2463,7 +4262,11 @@ def _main(argv):
         rc = write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days, per_key)
         run_watchdog(args, orch, cfg, data, alerts, now)
         return rc
-    except (CollectError, StoreError) as e:
+    except Exception as e:
+        if sending:
+            notify(args.notify_agent, [f"ALERT flow_failed report: {type(e).__name__}: {str(e)[:200]}"], out_md)
+        if not isinstance(e, (CollectError, StoreError)):
+            raise
         print("flowreport: error: " + " ".join(str(e).split()), file=sys.stderr)  # one line, whatever the exception text
         return 2
 
@@ -2472,27 +4275,33 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
     """Render the report, then the order of effects: stage the run in one transaction, write flow-report.md atomically, commit; only
     then rename the old files, print the new alert lines and notify. A failure before the commit rolls the transaction back (exit 2), so
     the database holds nothing of this run and the next run reports the same alerts again."""
+    incomplete = bool(figures.get("unread"))
     metrics = flatten_metrics(figures)
-    store = flowstore.FlowStore.open_ro(db_path) if args.dry_run else flowstore.FlowStore.open_rw(db_path)
+    if incomplete:
+        # Never put an inferred zero into the trend or history.
+        missing = figures["unread"]
+        if "tasks" in missing:
+            metrics.pop("reviews.last10.rate", None)
+            metrics.pop("summary.lanes_idle_now", None)
+        if "tasks" in missing or "tips" in missing:
+            metrics.pop("latency.median", None)
+            metrics.pop("summary.unmerged_total", None)
+    store = flowstore.FlowStore.open_ro(db_path) if args.dry_run or incomplete else flowstore.FlowStore.open_rw(db_path)
     try:
         since = now - TREND_LOOKBACK_DAYS * flowstore.DAY
         runs = store.runs_with([k for _, k, _ in TREND] + list(TREND_INCOMPLETE.values()), since) if store else []
-        md = render_md(figures, alerts, now, build_trend(runs, metrics, now))
-        accepted_hours = per_key.get("accepted_realert_hours", DEFAULT_ACCEPTED_REALERT_HOURS)
-        def plan(in_force):
-            accepted = accepted_alerts(store, alerts, figures, now, accepted_hours)
-            return new_alerts(alerts, in_force, now, realert, per_key, accepted, accepted_hours)
-
-        if args.dry_run:
+        in_force = None
+        if args.dry_run or incomplete:
             if store is not None:
                 in_force = store.in_force()
             else:  # no database yet: a real run would import the old state file, so it decides what is new here too
                 in_force = {tuple(k.split(" ", 1)): v for k, v in read_old_files(orch)["alerts"].items() if " " in k}
-            new, _ = plan(in_force)
-            print(md, end="")
-            print(f"flowreport: dry run, nothing written or sent; {len(new)} new alert(s)")
-            return 1 if new else 0
-        old = read_old_files(orch) if store.is_new else None
+        held = _held_unrechecked(in_force, alerts, figures.get("unread") or {}) if incomplete else []
+        md = render_md(figures, alerts, now, build_trend(runs, metrics, now), held=held)
+        accepted_hours = per_key.get("accepted_realert_hours", DEFAULT_ACCEPTED_REALERT_HOURS)
+        def plan(in_force):
+            accepted = accepted_alerts(store, alerts, figures, now, accepted_hours)
+            return new_alerts(alerts, in_force, now, realert, per_key, accepted, accepted_hours)
 
         def write_md():
             try:
@@ -2500,11 +4309,21 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
             except OSError as e:
                 raise CollectError(f"cannot write {out_md}: {e}")
 
-        with store.transaction():
-            new, imported = store.stage_run(now, args.window_hours, json.dumps(figures, sort_keys=True, default=str), metrics, alerts,
-                                            plan, history_days, old)
+        if args.dry_run or incomplete:
+            new, _ = plan(in_force)
+            if args.dry_run:
+                print(md, end="")
+                print(f"flowreport: dry run, nothing written or sent; {len(new)} new alert(s)")
+                return 1 if new else 0
+            # Publish and notify, but never clear or advance any episode on incomplete evidence.
             write_md()
-        # committed
+            imported = False
+        else:
+            old = read_old_files(orch) if store.is_new else None
+            with store.transaction():
+                new, imported = store.stage_run(now, args.window_hours, json.dumps(figures, sort_keys=True, default=str), metrics, alerts,
+                                                plan, history_days, old)
+                write_md()
         if imported:
             retire_old_files(orch)
             parts = ([f"{old['skipped']} line(s) of flow-alerts.log did not parse"] if old["skipped"] else []) + \

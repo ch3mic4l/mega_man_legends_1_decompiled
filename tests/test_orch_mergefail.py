@@ -165,7 +165,9 @@ def test_a_contained_tip_skips_checks_and_automerge_marks_master_head(repo, monk
     (fake / "servbot").chmod(0o755)
     monkeypatch.setenv("PATH", f"{fake}:{os.environ['PATH']}")
     sh = am.Shell(r)
-    monkeypatch.setattr(sh, "ready_tips", lambda queue: [dict(id="t7", lane="lane", rev=tip, title="test", created=1)])
+    tip_rec = dict(id="t7", lane="lane", rev=tip, title="test", created=1)
+    monkeypatch.setattr(sh, "ready_tips", lambda queue: [tip_rec])
+    monkeypatch.setattr(sh, "tip", lambda tid: dict(tip_rec, state="open", status="ready") if tid == "t7" else None)
     event, tail = am.step(sh, "mml", "bash tools/orch/mergetip.sh")
     head = git(r, "rev-parse", "--short", "HEAD")
     assert event == f"AUTOMERGE tip t7 already in master at {head}: marked merged, no checks"
