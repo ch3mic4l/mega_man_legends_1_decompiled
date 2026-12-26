@@ -70,7 +70,7 @@ def test_the_census_by_both_rules(tmp_path):
 
 
 def test_the_census_of_this_tree_is_the_counted_one():
-    """The numbers the report gives (21 programs, 14 test files), taken here from the lists written out below, not from the tool."""
+    """The numbers the report gives (22 programs, 16 test files), taken here from the lists written out below, not from the tool."""
     named, marked, missing = vc.census(ROOT)
     want = {"pc_flickcap.c", "pc_gpuselect.c", "pc_overlay.c", "pc_overlay_layers.c", "pc_overlay_window.c", "pc_timer_display.c",
             "pc_scaleplay.c", "pc_smoothedges.c", "pc_vkpresent.c", "vk_fake_loader.c", "vk_prim.c", "vk_scale.c", "vk_speed.c",
@@ -82,10 +82,10 @@ def test_the_census_of_this_tree_is_the_counted_one():
                                         "tests/test_pc_scaleplay.py", "tests/test_pc_smoothedges.py", "tests/test_pc_vkpresent.py",
                                         "tests/test_pc_backdrop.py", "tests/test_pc_between.py", "tests/test_pc_framelist.py", "tests/test_pc_precise.py",
                                         "tests/test_pc_steady.py", "tests/test_renderall.py", "tests/test_gfx_rows_live.py",
-                                        "tests/test_options_live.py", "tests/test_vk_live_programs.py"}
+                                        "tests/test_options_live.py", "tests/test_title_mouse.py", "tests/test_vk_live_programs.py"}
     for name in marked:                                             # rule `marked` finds nothing rule `named` does not: no orphan today
         assert name in named, name
-    assert len(set(named) | set(marked)) == 22 and len(vc.test_files(ROOT)) == 15
+    assert len(set(named) | set(marked)) == 22 and len(vc.test_files(ROOT)) == 16
     assert "tests/test_vk_compile.py" not in vc.test_files(ROOT)
 
 
@@ -170,7 +170,7 @@ def test_the_written_out_test_files_are_this_trees(monkeypatch):
     f = findings()
     vc.judge_test_files(vc.test_files(ROOT), f)
     assert f.items == []
-    assert len(vc.TEST_FILES) == 15
+    assert len(vc.TEST_FILES) == 16
     # the step itself is red, before any kit or build, when one of them is not found
     monkeypatch.setattr(vc, "test_files", lambda root=ROOT: [t for t in vc.TEST_FILES if "flickcap" not in t])
     monkeypatch.setattr(vc, "kit", lambda *a, **k: pytest.fail("the kit is not asked for after a census finding"))

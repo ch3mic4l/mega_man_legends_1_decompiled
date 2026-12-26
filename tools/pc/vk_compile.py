@@ -133,6 +133,7 @@ TEST_FILES = (
     "tests/test_pc_steady.py",
     "tests/test_pc_vkpresent.py",
     "tests/test_renderall.py",
+    "tests/test_title_mouse.py",
     "tests/test_vk_live_programs.py",
 )
 
