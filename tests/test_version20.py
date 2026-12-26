@@ -217,9 +217,9 @@ def test_configured_title_objects(tmp_path, platform):
             configure_pc.generate(ROOT, build, *args)
     db = subprocess.run(["ninja", "-f", str(graph), "-t", "compdb"], cwd=tmp_path,
                         check=True, capture_output=True, text=True)
-    # The Linux release shares its launcher. Both platforms share video.c.
+    # Linux builds launcher_test too, Windows builds a release launcher. Both share video.c.
     expected = {"src/pc/game/pc_main.c": 2, "src/pc/sdl/video.c": 1,
-                "src/pc/launcher/launcher.cpp": 2 if platform == "win" else 1}
+                "src/pc/launcher/launcher.cpp": 2}
     for source, count in expected.items():
         edges = [row for row in json.loads(db.stdout) if row["file"] == source]
         assert len(edges) == count, source

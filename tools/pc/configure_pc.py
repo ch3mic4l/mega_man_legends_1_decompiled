@@ -1276,7 +1276,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         demo = launcher_object(f"{launcher}/demo", f"{launcher}/demo", OWN_WARN)
         demo_libs = [libimgui, libpcsdl, libpcrt]
         notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
-        config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")] + [f"{b}/obj/{VERSION_DIR}version.o"]
+        config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")]
         progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, desktop_object, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))
