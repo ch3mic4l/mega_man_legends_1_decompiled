@@ -44,6 +44,18 @@ FIRST_TAKEN = {"hand", "play", "looked", "back", "focus", "pad", "stick", "unplu
 FIRST_FREE = {"press", "menu", "options", "controls", "menu2", "load", "scene", "prompt", "after", "start", "blur"}
 
 
+# Under pytest-xdist each worker runs one pc_game at a time so N workers never oversubscribe the host; single-worker pytest uses WORKERS.
+INNER_WORKERS = 1 if os.environ.get("PYTEST_XDIST_WORKER") else WORKERS
+
+
+def _run_jobs(fn, items):
+    items = list(items)
+    if len(items) > 1 and INNER_WORKERS > 1:
+        with ThreadPoolExecutor(min(INNER_WORKERS, len(items))) as pool:
+            return list(pool.map(fn, items))
+    return [fn(item) for item in items]
+
+
 class _Cache(dict):
     """Module-scoped cache of real-game runs. Single-worker pytest prefetches every key the requested tests need in parallel;
     under pytest-xdist each worker runs only the keys its own tests ask for, never duplicating the whole module."""
@@ -57,11 +69,8 @@ class _Cache(dict):
 
     def prefetch(self, keys_wanted):
         todo = [k for k in dict.fromkeys(keys_wanted) if k not in self]
-        if len(todo) > 1:
-            with ThreadPoolExecutor(WORKERS) as pool:
-                self.update(zip(todo, pool.map(self._loader, todo)))
-        elif todo:
-            self[todo[0]] = self._loader(todo[0])
+        if todo:
+            self.update(zip(todo, _run_jobs(self._loader, todo)))
         return self
 
 
@@ -184,13 +193,13 @@ def test_the_rule_tells_a_program_that_takes_it_too_early_late_or_never(twins, h
 
 
 def test_the_title_s_demo_plays_with_the_mouse_free(runs, tmp_path):
-    """Nobody presses anything: PRESS START gives way to the title's other stage, its demo, and comes back, and the mouse stays the player's own."""
-    with ThreadPoolExecutor(WORKERS) as pool:
-        run, old = pool.map(
-            lambda job: first(runs.game, tmp_path / job[0], job[1], fault=job[2]),
-            [("new", "?front =press ?demo .120 =demo *free:300,0 .10 =moved ?front .20 =again", None),
-             ("old", "?front =press ?demo .120 =demo ?front .20 =again", "always")],
-        )
+    """Nobody presses anything: PRESS START gives way to the title's other stage, its demo, and comes back, and the mouse stays the player's own.
+    *hold:20 shortens only the two 900-frame idle PRESS START countdowns (Title_step_scene_hold sub 3); the fade, stage toggle, attract demo and return stay real."""
+    run, old = _run_jobs(
+        lambda job: first(runs.game, tmp_path / job[0], job[1], fault=job[2]),
+        [("new", "?front ?hold =press *hold:20 ?demo ?hold .20 =demo *free:300,0 .10 =moved *hold:20 ?front .20 =again", None),
+         ("old", "?front ?hold =press *hold:20 ?demo ?hold .20 =demo *hold:20 ?front .20 =again", "always")],
+    )
     assert broken(run) is None, broken(run)
     assert [at(run, name) for name in ("press", "demo", "moved", "again")] == [0, 0, 0, 0]
     assert run.marks["demo"]["title"] == "2" and run.marks["demo"]["stage"] != run.marks["press"]["stage"] == run.marks["again"]["stage"]
@@ -198,6 +207,8 @@ def test_the_title_s_demo_plays_with_the_mouse_free(runs, tmp_path):
     found = broken(old)
     assert found is not None and found[1] == "taken where it steers nothing", found
     assert any(m["rel"] == 1 and int(old.marks["press"]["pass"]) < m["pass"] < int(old.marks["again"]["pass"]) for m in mouse(old)), "the old program between the two stages"
+    # planted: *hold: fails closed when out of range or used outside PRESS START's hold state
+    assert first(runs.game, tmp_path / "bad-hold", "*hold:0").code == 8
 
 
 # Moved wherever it is free: PRESS START, the menu, Options, the load, the opening scene, its prompt, each pass around the first one with Mega Man
@@ -211,9 +222,10 @@ MOVED = (f"?start .20 {MOVE} .5 title~Return .30 {MOVE} .5 S S .10 Space ?option
 
 def test_what_the_mouse_did_while_free_turns_nothing_when_it_is_taken(runs, tmp_path):
     """The definition: the same play with the mouse moved far while it is free, and moved by one count, is the same game on every pass."""
-    with ThreadPoolExecutor(WORKERS) as pool:
-        moved, still, kept = pool.map(lambda job: first(runs.game, tmp_path / job[0], job[1], fault=job[2], twin=True),
-                                      [("moved", MOVED, None), ("still", MOVED.replace(MOVE, "*free:1,0"), None), ("kept", MOVED, "keep")])
+    moved, still, kept = _run_jobs(
+        lambda job: first(runs.game, tmp_path / job[0], job[1], fault=job[2], twin=True),
+        [("moved", MOVED, None), ("still", MOVED.replace(MOVE, "*free:1,0"), None), ("kept", MOVED, "keep")],
+    )
     assert broken(moved) is None, broken(moved)
     assert same(moved, still) is None, same(moved, still)
     assert at(moved, "turned") == at(moved, "still") == 1 and moved.marks["looked"]["yaw"] != moved.marks["still"]["yaw"]
@@ -367,11 +379,10 @@ def test_game_over_and_the_title_after_it(runs):
     city = keys.CITY.format(**own)
     text = city + f".10 =city *look:60,0 .3 *gameover ?main9 .30 =over {MOVE} .5 reset~Return =reset ?start .20 =press {MOVE} .5 " + city + ".10 =again"
     same_text = text.replace(MOVE, SAME)
-    with ThreadPoolExecutor(WORKERS) as pool:
-        run, old, twin = pool.map(
-            lambda job: runs(job[0], job[1], "2.0", more={"LIVE_STEER": job[2]} if job[2] else None),
-            [("over-None", text, None), ("over-always", same_text, "always"), ("over-twin", same_text, None)],
-        )
+    run, old, twin = _run_jobs(
+        lambda job: runs(job[0], job[1], "2.0", more={"LIVE_STEER": job[2]} if job[2] else None),
+        [("over-None", text, None), ("over-always", same_text, "always"), ("over-twin", same_text, None)],
+    )
     assert broken(run) is None, broken(run)
     assert {n: at(run, n) for n in ("city", "over", "reset", "press", "again")} == dict(city=1, over=0, reset=0, press=0, again=1)
     assert int(run.marks["city"]["pass"]) < int(run.marks["over"]["pass"]) < int(run.marks["press"]["pass"]) < int(run.marks["again"]["pass"])
@@ -430,12 +441,12 @@ OPTIONS_PAGE = {
 }
 
 
-def tour_menus_complete(tours=TOUR_MENUS, expected=keys.MENUS):
+def tour_menus_complete(tours=TOUR_MENUS, expected=keys.MENUS, states=MENU_STATE):
     """Fail closed if any menu of tests/test_menu_keys_live.py is missing, duplicated, or unknown in TOUR_MENUS."""
     seen = [m for names in tours.values() for m in names]
     assert len(seen) == len(set(seen)), f"duplicate menus in TOUR_MENUS: {seen}"
     assert set(seen) == set(expected), f"TOUR_MENUS mismatch: missing={sorted(set(expected) - set(seen))} extra={sorted(set(seen) - set(expected))}"
-    assert set(MENU_STATE) == set(expected), f"MENU_STATE mismatch: {sorted(set(MENU_STATE) ^ set(expected))}"
+    assert set(states) == set(expected), f"MENU_STATE mismatch: {sorted(set(states) ^ set(expected))}"
 
 
 def tour_script(tour, scheme):
@@ -548,8 +559,11 @@ def test_tour_helpers_fail_closed():
     extra = {**TOUR_MENUS, "shop": ("shop", "shop-list", "bogus")}
     with pytest.raises(AssertionError, match="extra=\\['bogus'\\]"):
         tour_menus_complete(extra)
+    with pytest.raises(AssertionError, match="MENU_STATE mismatch"):
+        tour_menus_complete(states={k: v for k, v in MENU_STATE.items() if k != "shop"})
     with pytest.raises(ValueError, match="unknown tour"):
         tour_script("bogus", "2.0")
+    assert _run_jobs(lambda x: x * 2, [1, 2, 3]) == [2, 4, 6]
     # _Cache identity: distinct keys never collide; repeated lookup reuses the same object
     calls = []
     cache = _Cache(lambda k: (calls.append(k), f"val-{k}")[1])

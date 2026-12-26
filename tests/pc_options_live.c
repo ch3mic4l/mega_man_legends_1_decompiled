@@ -27,6 +27,7 @@
  *                 the game, so no word is read while it is up: one that comes without this word ends the run (exit 7, `stuck question`)
  *     *questions  every question from here on is answered so (a random player may open Quit game at any time)
  *     *gameover   in play: GAME OVER begins, as when Mega Man's last record is done (the game's main state 9, step 0)
+ *     *hold:N     on PRESS START (state 2, sub 3): sets the hold countdown (Title_task_rec.b.f04, default 900) to N (1..900)
  *     *ini:NAME   prints the settings file LIVE_INI as an `ini NAME` line, `|` for a line's end
  *     *names      with a page of the Options layer up: a `name` line for every input of the three columns that has a name it can be saved by
  *                 (fields parted by \037: column, input, the settings file's name, the refusal or nothing, then the text the Key bindings
@@ -627,6 +628,14 @@ static int step(char *word) {
         if (Game_work[0] != 3) exit(8);
         Game_work[0] = 9; /* PS1-layout: the game record's state and step, as the player's last record leaves them (actor_actions.c, Actor_state_save) */
         Game_work[1] = 0;
+        return 1;
+    }
+    if (strncmp(word, "*hold:", 6) == 0) {
+        char *end = NULL;
+        long n = strtol(word + 6, &end, 10);
+
+        if (end == word + 6 || *end != '\0' || Title_task_rec.b.state != 2 || Title_task_rec.b.sub != 3 || n < 1 || n > 0x384) exit(8);
+        *(u16 *)&Title_task_rec.b.f04 = (u16)n; /* PS1-layout: Title_step_scene_hold's u16 countdown at +4 */
         return 1;
     }
     if (strcmp(word, "*question") == 0 || strcmp(word, "*questions") == 0) {
