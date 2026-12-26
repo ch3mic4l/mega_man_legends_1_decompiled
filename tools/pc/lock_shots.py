@@ -1,7 +1,7 @@
 """Does a locked-on buster shot HIT, in the real game? Run in a disposable MJS --game-data checkout after building pc_game.
 
     lock_shots.py CASE...           plays the cases and judges every shot; `all` is every case
-    lock_shots.py --survey CASE...  the same runs and their table, nothing judged
+    lock_shots.py --survey CASE...  the same runs and their table, nothing judged; a run without a lock or a locked shot says PROVES NOTHING
     lock_shots.py [--survey] --areas STAGE...   every area of these stages the disc names a spawn point of: controller, mouse, both once more with looks up and down between the holds, and the original, each from a card of its own
     lock_shots.py [--survey] --raids            the raids in Downtown and at City Hall and the battle in South Cardon: the recording up to it, then the same
 
@@ -236,6 +236,9 @@ def areas(stages):
     import crosshair_foes as foes
     out = {}
     places = [p for p in foes.spawn_places() if int(p.split("/")[0]) in stages]
+    bare = stages - {int(p.split("/")[0]) for p in places}
+    if bare:
+        raise SystemExit(f"no spawn point of stage {sorted(bare)} on the disc")
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         cards = list(pool.map(foes.make_card, places))
     for place, card in zip(places, cards):
@@ -318,6 +321,8 @@ if __name__ == "__main__":
             if not survey:
                 judge(n, *found)
                 print(f"{n} PASS")
+            elif not found[1]:
+                print(f"{n} PROVES NOTHING: {'no shot left with the lock on' if found[0] else 'the lock never followed a target'}")
         except (ValueError, subprocess.TimeoutExpired) as exc:
             print(f"{n} FAIL {exc}")
             bad = 1

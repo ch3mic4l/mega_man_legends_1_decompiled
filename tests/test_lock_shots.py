@@ -139,3 +139,32 @@ def test_the_players_own_pitch_with_the_lock_button_held(text, count):
 
 def test_a_shot_without_the_button_is_nobodys():
     assert result(own(-419, UP, held=0)) == {}
+
+
+@pytest.mark.parametrize("how", ["pad", "mouse"])
+def test_the_looks_change_no_step_of_the_walk(how):
+    import re
+    plain, looks = hits.roam(how, 1), hits.roam(how + "_look", 1)
+    found = re.findall(r"\*look:0,(-?\d+) |\*stick:0,(-?\d+) \.\d+ \*stick:0,0 ", looks)
+    assert len(found) == 45 and {int(a or b) > 0 for a, b in found} == {True, False}
+    assert re.sub(r"\*look:0,-?\d+ |\*stick:0,-?\d+ \.\d+ \*stick:0,0 ", "", looks) == plain
+
+
+def test_a_stage_without_a_place_is_refused(monkeypatch):
+    import crosshair_foes as foes
+    monkeypatch.setattr(foes, "spawn_places", lambda: ["0/0", "3/0"])
+    monkeypatch.setattr(foes, "make_card", lambda place: "card.mcd")
+    assert len(hits.areas({0, 3})) == 2 * len(hits.HOW)
+    with pytest.raises(SystemExit, match=r"no spawn point of stage \[99\]"):
+        hits.areas({0, 99})
+
+
+def test_a_game_that_fails_or_leaves_no_log_is_no_run(tmp_path):
+    game = tmp_path / "game"
+    case = ("- .1", [])
+    for text, error in (("exit 3", ValueError), ("exit 0", FileNotFoundError), ('printf "A 1" > "$LIVE_LOG"', ValueError)):
+        game.write_text(f"#!/bin/sh\n{text}\n")
+        game.chmod(0o755)
+        (tmp_path / "x.log").write_text(log())          # one of an earlier run: never read again
+        with pytest.raises(error):
+            hits.play(game, tmp_path, "x", case)
