@@ -64,6 +64,11 @@ void sweep_gate(int start_edge) {
 }
 unsigned sweep_pad(unsigned pass, unsigned mask) {
     pass_no = pass;
+    static int won;
+    if (!won && (u8)Game_work[0x50] == 25 && Sce_flag_test(0x52)) {
+        fprintf(stderr,"\nWIN52 %u\n",pass);
+        won = 1;
+    }
     loading = getenv("SW_LOAD") != NULL;
     if (!loading) return mask;
     if (first && pass >= first + 1800) {

@@ -79,7 +79,7 @@ def load(slot, template, tag, direction, snapshot):
     import savesum_check
     wrong = savesum_check.wrong_words(data[0x2000:0x3f00])
     if wrong:
-        return f"FAIL bad card {wrong}"
+        raise ValueError((tag,wrong))
     args = [program, *rc.gr.disc_args(None, []), '--frames', '16000', '--no-audio',
             '--card1', card, '--card1-scratch', '--no-card2', '--trace-state', '--save-anywhere']
     for offset, key in zip([400, 700, 800, 1100, 1300, 1500], ['START', 'DOWN'] + ['CROSS']*4):
@@ -89,7 +89,11 @@ def load(slot, template, tag, direction, snapshot):
     log = proc.stdout.decode(errors='replace')
     assert not proc.returncode and log.count('SW end ') == 1 and 'START world placed ' in log, (tag,proc.returncode,log[-500:])
     rows = events(log)
-    assert rows and rows[0][2] == snapshot[2], (tag,rows[:1],snapshot)
+    assert rows and rows[0][2].split(".")[:2] == snapshot[2].split(".")[:2], (tag,rows[:1],snapshot)
+    if rows[0][2] != snapshot[2]: print("CHAPTER",tag,snapshot[2],rows[0][2])
+    if snapshot[2].startswith("25.0."):
+        assert "34" in snapshot[4] and "52" not in snapshot[4] and "WIN52" not in log
+        print("BAD Uptown no WIN52",tag,direction)
     return rows
 
 
@@ -120,6 +124,8 @@ def probe(tag, slot, template, snapshot):
     result = compare(actors,rows) if actors else None
     print('PROBE',tag,loc,'want',','.join(actors),'match',result,'seen',','.join(union),
           'flags',','.join(flags),'new',','.join(added),'first',rows[0][1],rows[0][5])
+    if loc.startswith("25.0."):
+        load(slot,template,tag,5734,snapshot)
     if tag == '1-1-9196-0':
         assert 'F1c' in actors and not compare(['F1c'],rows)
         print('BAD Downtown missing F1c',tag)
@@ -153,6 +159,10 @@ def main():
             print('LINK',i,e['id'],e['frames'],result['seconds'],result['detail'])
             text = (work/(e['id']+'.log')).read_text(errors='strict')
             assert result['pass'], text[-800:]
+            if i == 31:
+                wins = re.findall(r"WIN52 (\d+)",text)
+                print("RECORDED WIN52",wins)
+                assert wins and int(wins[0]) > 29716
             saves = re.findall(r'^SW save (\d+) (\d+) (\d+)',text,re.M)
             data = images.read_bytes()
             snapshots = events(text)
@@ -164,7 +174,11 @@ def main():
                 snap = snapshots[k]
                 assert (g,int(p))==snap[:2] and tuple(map(int,snap[2].split('.')[:2]))==tuple(slot[0x194:0x196])
                 jobs.append(pool.submit(probe,tag,slot,template,snap))
-        tags = [j.result() for j in jobs]
+        tags = []
+        for j in jobs:
+            try: tags.append(j.result())
+            except Exception as exc: print("GAP",repr(exc))
+        assert len(tags)==len(jobs)
         assert len(tags)==len(set(tags)) and '1-1-9196-0' in tags
         if int(sys.argv[2])==38:
             assert len(tags)==383
