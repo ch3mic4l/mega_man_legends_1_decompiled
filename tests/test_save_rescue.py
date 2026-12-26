@@ -264,17 +264,12 @@ class Plays:
         cmd = [*rc.command(e, a, self.work, paths), *extra]
         if name.startswith("save-"):  # rc.command mounts a card without writing it: these cards must be written
             cmd.remove("--card1-scratch")
-        written = rc.written_card(cmd) if e.get("card") else None
-        if written:
-            paths[name] = written
         done = subprocess.run(cmd, cwd=ROOT, timeout=self.limit, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", MML_PC_MISSING="abort", **dict(env)))
         text = done.stdout.decode(errors="replace")
         assert not done.returncode, f"{name}: exit {done.returncode}: {text[-1500:]}"
         why = rc.judge(e, a, paths, text, done.returncode, self.work / (name + ".jev")) if cut is None and set(extra) <= {"--save-anywhere"} else "not judged"
-        if written:  # under a plain name another run can continue it
-            assert written.is_file(), f"{name}: no card was written"
-            os.replace(written, self.cards / (name + ".mcd"))
+        assert not e.get("card") or paths[name].is_file(), f"{name}: no card was written"
         print(f"== {name}: {time.monotonic() - begin:.0f} s, release check: {why or 'all facts'}", flush=True)
         return text, why
 
@@ -630,6 +625,8 @@ sys.stdout.flush()
 if "--card1" in sys.argv and "--card1-scratch" not in sys.argv and (here / "card").exists():
     stem, ext = os.path.splitext(sys.argv[sys.argv.index("--card1") + 1])
     pathlib.Path(stem + "-2.0" + ext).write_bytes((here / "card").read_bytes())
+if "--save-card" in sys.argv and (here / "card").exists():
+    (here / "cards" / sys.argv[sys.argv.index("--save-card") + 1]).write_bytes((here / "card").read_bytes())
 time.sleep(float((here / "wait").read_text()))
 sys.exit(int((here / "exit").read_text()))
 """
@@ -699,7 +696,7 @@ def test_game_fails(g, name):
         PLAYS[name](g)
 
 
-@pytest.mark.parametrize("name,why", (("card-attack", "card-attack: save did not succeed"), ("won", "the recorded play: pass bound was not reached")))
+@pytest.mark.parametrize("name,why", (("card-attack", "card-attack: save did not succeed"), ("won", "the recorded play: save did not succeed")))
 def test_facts_missing(g, name, why):
     g.make("the game ended well\n", made_card(WON))
     with pytest.raises(AssertionError, match=why):
@@ -708,10 +705,12 @@ def test_facts_missing(g, name, why):
 
 def test_card_missing(g):
     g.make()
-    with pytest.raises(AssertionError, match="again-x: no card was written"):
-        g.run("again-x", "card-attack-unforged-win", {"card-attack": g.seed})
-    with pytest.raises(FileNotFoundError, match="forged.mcd"):  # a forged save that is not there cannot be continued
-        g.run("again-y", "card-attack-unforged-win", {"card-attack": PLAYS["forged"](g)})
+    for name, start in (("again-x", lambda: g.run("again-x", "card-attack-unforged-win", {"card-attack": g.seed})), ("forged", lambda: PLAYS["forged"](g))):
+        with pytest.raises(AssertionError, match=f"^{name}: no card was written"):
+            start()
+    g.make(card=made_card(WON))
+    g.run("again-x", "card-attack-unforged-win", {"card-attack": g.seed})
+    assert g.flag(PLAYS["forged"](g), 0x59)
 
 
 def test_game_hangs(g):
@@ -836,11 +835,14 @@ def test_mission_part(tmp_path, name):
     print(name, "->", str(stop.value).splitlines()[0])
 
 
-def test_blind_continue_check(tmp_path, monkeypatch):
+def test_blind_continue_check(tmp_path, monkeypatch, capsys):
     """The part notices a Continue check that finds nothing."""
     monkeypatch.setitem(globals(), "continue_faults", lambda *a: [])
-    with pytest.raises(AssertionError, match="planted no repair.*planted a flag lost.*planted life"):
+    with pytest.raises(AssertionError, match="planted no repair"):
         mission_part(MadeUp(tmp_path), "item")
+    wrong = capsys.readouterr().out.split("not as wanted: ")[1]
+    names = ("no repair", "a flag lost", "a flag added", "a step left", "an item lost", "an item twice", "zenny", "life")
+    assert wrong == str(["planted " + n for n in names]) + "\n"
 
 
 def test_twins_part(tmp_path):
