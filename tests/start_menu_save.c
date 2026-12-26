@@ -81,6 +81,7 @@ static int choose(int count, int cursor, int pad, int blocked) {
     MojiSlot *s = Moji_work;
     u8 *m = PS1_P(u8, s->w48);
     assert(m[10] == count);
+    if (blocked) assert(m[102] == 0xB0);
     int extra = count == 6 ? 0 : count == 7 ? 14 : blocked ? 27 : 23;
     if (extra) {
         assert((u32)s->w44 == PC_START_TEXT && m[16] == (count == 7 ? 0x61 : 0x71) && m[100] == 0x46);
@@ -273,6 +274,19 @@ int main(int argc, char **argv) {
         roundtrip(0xE, 1);
         /* Stage zero is a real entrance in the opening ruin. */
         roundtrip(0, 1);
+        /* Uptown before scene 0x41, during the lock and after victory. */
+        enter(0x19, 0);
+        prior = visits;
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 1);
+        Sce_flag[0x34 / 8] |= 1 << (0x34 % 8);
+        assert(choose(8, 5, 0x4000, 1) == 1 && visits == prior + 1);
+        enter(0x19, 3);
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 2);
+        enter(0x19, 0);
+        Sce_flag[0x52 / 8] |= 1 << (0x52 % 8);
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 3);
+        Sce_flag[0x34 / 8] &= ~(1 << (0x34 % 8));
+        Sce_flag[0x52 / 8] &= ~(1 << (0x52 % 8));
         enter(0x1A, 15);
         assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
         assert(choose(8, 5, 0x1000, 1) == 8 && !Game_work[0x81]);

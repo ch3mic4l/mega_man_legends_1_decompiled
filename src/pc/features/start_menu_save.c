@@ -110,6 +110,10 @@ static const char *reason(void) {
         (stage == 0x13 && area == 7 && !Sce_flag_test(0x53)) ||
         (stage == 0x1A && area == 15 && !Sce_flag_test(0x6C)))
         return "Boss battle in progress";
+    /* Uptown scene 0x41 creates the boss. Continue restores the lock
+     * but cannot replay the scene that supplies the writer of 0x52. */
+    if (stage == 0x19 && area == 0 && Sce_flag_test(0x34) && !Sce_flag_test(0x52))
+        return "Boss battle in progress";
     return NULL;
 }
 

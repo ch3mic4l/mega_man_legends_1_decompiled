@@ -49,6 +49,7 @@ def test_start_menu_save(tmp_path):
             run(exe, "on")
             feature = ROOT / "src/pc/features/start_menu_save.c"
             for store, failure in [
+                    ("stage == 0x19 && area == 0", "m[102] == 0xB0"),
                     ("if (origin == MENU_SCREEN) {", "Stage_request->dst[0] == -99"),
                     ("idx[0].node = node;", "idx[0].node == 0"),
                     ("memcpy(Stage_choice_words, choices, sizeof choices);", "memcmp(choices,"),
@@ -60,7 +61,9 @@ def test_start_menu_save(tmp_path):
                 mutant = tmp_path / feature.name
                 missing_quit = store.startswith("quit_row")
                 replacement = ""
-                if missing_quit:
+                if store.startswith("stage =="):
+                    replacement = "0"
+                elif missing_quit:
                     replacement = "if (!enabled()) return; quit_row = 6;"
                 elif store.startswith("if (origin"):
                     replacement = "if (origin == MENU_SCREEN && entrance.b16) {"
