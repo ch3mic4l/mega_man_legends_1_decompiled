@@ -82,7 +82,7 @@ static void update_capture(void) {
     if (capture == captured) return;
     captured = capture;
     motion_x = motion_y = 0.0f;
-    if (capture) SDL_FlushEvent(SDL_EVENT_MOUSE_MOTION);    /* what was moved while it was free and still waits to be read turns nothing either */
+    /* SDL drops the motion that still waits in its queue when the mode changes: what was moved while the mouse was free turns nothing. */
     if (!SDL_SetWindowRelativeMouseMode(window, capture) && !warned) {
         /* Motion still arrives until the pointer reaches the edge of the screen. */
         fprintf(stderr, "pc_game: cannot capture the mouse: %s\n", SDL_GetError());
