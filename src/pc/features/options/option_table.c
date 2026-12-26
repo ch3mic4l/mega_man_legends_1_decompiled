@@ -127,7 +127,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_SAVE_ANYWHERE] = {.key = "game.save_anywhere", .page = PC_OPTION_GAME, .label = "Save anywhere", .help = "Adds Save to the START menu. Works when you leave Options.",
         TOGGLE, PLAYER_ON, .applies = PC_OPTION_ON_CLOSE, .built = 1},
     [PC_OPT_PAUSE_BACKGROUND] = {.key = "game.pause_background", .page = PC_OPTION_GAME, .label = "Pause in background",
-        .help = "Pause the game and sound when you switch windows. Works at once.",
+        .help = "Pause the game and sound when you leave the window. Works at once.",
         TOGGLE, PLAYER_ON, .built = 1},
     [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Your play time in START and the save lists. Works at once.",
         TOGGLE, PLAYER_ON, .built = 1},
