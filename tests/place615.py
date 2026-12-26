@@ -169,13 +169,16 @@ unsigned p6_pad(unsigned pass, unsigned mask) {
     extern u8 D_800C4C48;
     int area = (u8)Game_work[0x51];
     if (Game_work[0] < 3 || (u8)Game_work[0x50] != 6) return mask;
-    if (getenv("P6_WIN") && !forced && area == 2 && D_800C4C48 == 0 && pass >= (unsigned)atoi(getenv("P6_WIN"))) {
-        fprintf(stderr, "\nP6 FORCED flag 640 at pass %u\n", pass);
-        Sce_flag_set(0x640), forced = 1;
+    /* the raid's own order: 0x628 brings its last phase (scene 0x10, file 0x60), and only an actor of that phase sets 0x640 */
+    static unsigned quiet;
+    quiet = D_800C4C48 == 0 ? quiet + 1 : 0;
+    if (getenv("P6_WIN") && area == 2 && quiet > 200 && pass >= (unsigned)atoi(getenv("P6_WIN")) && forced < 2 && (forced == 0 || Sce_flag_test(0x626))) {
+        fprintf(stderr, "\nP6 FORCED flag %x at pass %u\n", forced ? 0x640 : 0x628, pass);
+        Sce_flag_set(forced ? 0x640 : 0x628), forced++;
     }
     if (getenv("P6_HAMMER")) {          /* START in 6.5 and wherever the file of the raid's end is chosen; else a text is pressed on */
         if (area == 5) return pass % 4 < 2 ? 8 : 0;
-        if (Sce_flag_test(0x630)) return pass % 8 < 2 ? 8 : pass % 8 >= 4 && pass % 8 < 6 ? 0x4000 : 0;
+        if (Sce_flag_test(0x630) && area != 4) return pass % 8 < 2 ? 8 : pass % 8 >= 4 && pass % 8 < 6 ? 0x4000 : 0;
         if (getenv("P6_WIN") && D_800C4C48 != 0) return pass % 12 < 6 ? 0x4000 : 0;
     }
     return mask;
@@ -205,7 +208,7 @@ def rows(log, *more):
 
 def places(log):
     """What the function of each frame of the miss's stack is."""
-    stack = re.findall(r"pc_game[^\[\n]*\[(0x[0-9a-f]+)\]", log)
+    stack = re.findall(r"\[(0x[0-9a-f]+)\]", log)
     if stack:
         print(subprocess.run(["addr2line", "-f", "-s", "-e", str(GAME), *stack], capture_output=True, text=True).stdout)
 
@@ -256,11 +259,8 @@ def player():
             print("LINK", e["id"], e["frames"], got["seconds"], "PASS" if got["pass"] else "FAIL", got["detail"])
     log = (WORK / (route[2]["id"] + ".log")).read_text(errors="replace")
     rows(log)
-    # START at every fourth pass of 6.5
     e = route[2]
     script, start = WORK / (e["id"] + ".press"), cards[e["start"]]
-    code, log = run("hammer", "--card1", start, "--card1-scratch", "--no-card2", "--press-file", script, "--cd-timing", "cpu", "--frames", e["frames"] + 4000, P6_HAMMER="1")
-    rows(log, "ps1_to_host", "main state 4")
     # a save by the menu itself, at the last quiet pass of the fight in 6.2 that the replay above named
     open_ = [int(p) for p in re.findall(r"^P6 OPEN pass (\d+) at 6\.2 chapter 0 save: yes", (WORK / (e["id"] + ".log")).read_text(errors="replace"), re.M)]
     print("START with Save open in 6.2:", open_[:1], "to", open_[-1:], len(open_), "samples")
@@ -276,6 +276,7 @@ def player():
         print("card written:", saved.name, saved.exists())
         code, log = run(f"continue-{cut}", "--card1", saved, "--card1-scratch", "--no-card2", *CONTINUE, "--frames", 26000, P6_WIN="9000", P6_HAMMER="1")
         rows(log, "ps1_to_host")
+        places(log)
 
 
 if __name__ == "__main__":
