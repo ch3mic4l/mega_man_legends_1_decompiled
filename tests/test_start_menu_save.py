@@ -49,6 +49,7 @@ def test_start_menu_save(tmp_path):
             run(exe, "on")
             feature = ROOT / "src/pc/features/start_menu_save.c"
             for store, failure in [
+                    ("stage == 0xA && area == 0", "m[102] == 0xB0"),
                     ("stage == 0x19 && area == 0", "m[102] == 0xB0"),
                     ("if (origin == MENU_SCREEN) {", "Stage_request->dst[0] == -99"),
                     ("idx[0].node = node;", "idx[0].node == 0"),

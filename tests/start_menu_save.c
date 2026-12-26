@@ -274,6 +274,18 @@ int main(int argc, char **argv) {
         roundtrip(0xE, 1);
         /* Stage zero is a real entrance in the opening ruin. */
         roundtrip(0, 1);
+        /* Woods before the trigger, at boss death and after the exit cue. */
+        enter(0xA, 0);
+        prior = visits;
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 1);
+        Sce_flag[0x26 / 8] |= 1 << (0x26 % 8);
+        Sce_flag[0x604 / 8] |= 1 << (0x604 % 8);
+        assert(choose(8, 5, 0x4000, 1) == 1 && visits == prior + 1);
+        Sce_flag[0x10 / 8] |= 1 << (0x10 % 8);
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 2);
+        Sce_flag[0x26 / 8] &= ~(1 << (0x26 % 8));
+        Sce_flag[0x604 / 8] &= ~(1 << (0x604 % 8));
+        Sce_flag[0x10 / 8] &= ~(1 << (0x10 % 8));
         /* Uptown before scene 0x41, during the lock and after victory. */
         enter(0x19, 0);
         prior = visits;
