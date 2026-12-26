@@ -11,14 +11,20 @@
 enum {
     REC_AIM_PITCH = 0x108,        /* the game's aim pitch */
     REC_AIM_PITCH_SPEED = 0x10C,  /* its speed while a pitch button is held */
+    REC_LOCK_PITCH_SPEED = 0x10E, /* its speed while the lock-on follows a target */
     REC_INPUT = 0x11C             /* four halfwords: held, pressed and the two Player_step_input copies after them */
 };
 
 static int option_on;
-static s32 aim_pitch;            /* the player's own: only the look moves it */
+static s32 aim_pitch;            /* the player's own: only the look moves it. As in the game, up is negative (Projectile_init_homing) */
 static int locked;               /* the game's lock-on set the pitch in the last pass that read the pad */
 static s32 lock_pitch;           /* what it set: the shots' and the crosshair's while `locked`, never the player's own */
+static u16 pad_lock;             /* the stance's and the lock-on button, those that a gamepad holds */
+static u16 pad_now, pad_was[2];  /* what the gamepads held in this pass and in the two before it */
+static int own_in_record;        /* the game's field holds the player's own pitch, not a lock's */
 static int pending;              /* this pass's look has not reached him yet */
+static int looked;               /* this pass's look turned him, from `heading` */
+static s16 heading;
 static int used, in_play;        /* the game read the pad for him in this pass, in the last pass */
 static PL_WORK *player;          /* the record it read the pad for: his heading is read from it when the crosshair is asked for */
 
@@ -35,13 +41,18 @@ static int aim_on(void) {
 void pc_aim_set(int on) {
     option_on = on != 0;
     aim_pitch = 0;
-    pending = used = in_play = locked = 0;
+    pending = looked = used = in_play = locked = pad_lock = own_in_record = 0;
+    pad_now = pad_was[0] = pad_was[1] = 0;
     player = NULL;
     pc_input_want(PC_INPUT_AIM, option_on ? PC_INPUT_LOOK : 0);
 }
 
 int pc_aim_on(void) {
     return aim_on();
+}
+
+int pc_aim_steered(void) {
+    return used;
 }
 
 void pc_aim_pass(void) {
@@ -53,28 +64,44 @@ void pc_aim_pass(void) {
         pc_input_look_restart();
         locked = 0;
     }
+    /* The game's word lags behind the pad by a pass or two, no more. A button that no gamepad held for so long is a key's or the mouse's,
+     * also when the word never dropped it: both were held and the pad was let go or unplugged. */
+    pad_was[1] = pad_was[0];
+    pad_was[0] = pad_now;
+    pad_now = pc_input_gamepad_held();
+    pad_lock &= pad_now | pad_was[0] | pad_was[1];
     in_play = used;
-    used = 0;
+    used = looked = 0;
     pending = 1;
 }
 
 void pc_aim_player_input(void *rec) {
     PL_WORK *pl = rec;
-    u16 turn;
+    u16 turn, held, press;
     int i;
 
     if (!aim_on()) return;
     used = 1;
     locked = 0; /* until this pass's stance step follows a target again */
+    /* A gamepad's press levels his aim, as the original's stance does at its start: the stick has no crosshair to show an old pitch. The stance's
+     * own button always does, the other one when it comes first. Kept until the button is let go in the game's own word, or two passes after
+     * the pad's (pc_aim_pass). */
+    held = (u16)REC16(rec, REC_INPUT) & (pl->btn_aim | pl->btn_snap_turn);
+    pad_now |= pc_input_gamepad_held();
+    press = pc_input_gamepad_held() & held & ~pad_lock;
+    if ((press & pl->btn_aim) || (press && pad_lock == 0)) aim_pitch = 0;
+    pad_lock = (pad_lock | pc_input_gamepad_held()) & held;
     /* the game's own turn (a speed that ramps while a button is held) would fight the look */
     turn = pl->btn_turn_left | pl->btn_turn_right;
     for (i = 0; i < 4; i++) REC16(rec, REC_INPUT + 2 * i) &= (s16)~turn;
     if (pending) {
         /* once a pass: the look pc_input_pass took at the top of this pass */
         pending = 0;
+        looked = pc_input_look_x() != 0;
+        heading = pl->rot.y;
         /* without a look the heading stays as the game wrote it: -0x80 and 0xF80 are one direction, but the game's own steps round them differently */
         if (pc_input_look_x() != 0) pl->rot.y = (s16)((u32)(pl->rot.y + pc_input_look_x()) & 0xFFF);
-        aim_pitch = aim_pitch + pc_input_look_y();
+        aim_pitch = aim_pitch - pc_input_look_y(); /* the look's up is positive */
         if (aim_pitch > PITCH_MAX) aim_pitch = PITCH_MAX;
         if (aim_pitch < -PITCH_MAX) aim_pitch = -PITCH_MAX;
     }
@@ -88,10 +115,14 @@ void pc_aim_stance_pitch(void *rec, int lock_on) {
          * back as soon as the button is let go or the target is gone. */
         locked = 1;
         lock_pitch = REC16(rec, REC_AIM_PITCH);
+        own_in_record = 0;
+        /* the stick does not move, unseen, what comes back when the target dies in the hold */
+        if (pad_lock) aim_pitch = 0;
     } else {
         /* over what the stance's entry and its pitch buttons just wrote: the result is that of not running them */
         REC16(rec, REC_AIM_PITCH) = (s16)aim_pitch;
         REC16(rec, REC_AIM_PITCH_SPEED) = 0;
+        own_in_record = 1;
     }
 }
 
@@ -105,7 +136,17 @@ int pc_aim_manual(void *rec, int *manual) {
     PL_WORK *pl = rec;
 
     if (!aim_on()) return 0;
-    *manual = (REC16(rec, REC_INPUT) & pl->btn_snap_turn) == 0;
+    *manual = (REC16(rec, REC_INPUT) & pl->btn_snap_turn) == 0 && (pad_lock & pl->btn_aim) == 0;
+    if (*manual) return 1;
+    /* the game asks only with a target there: its lock follows in this step. The look does not turn him in it: a fast one is quicker than the
+     * lock's own turn (0x80 a pass) and would keep every shot beside the target */
+    if (looked) pl->rot.y = heading;
+    looked = 0;
+    if (own_in_record) {
+        /* the lock begins in this step, from level as in the original, not from the player's own pitch */
+        REC16(rec, REC_AIM_PITCH) = REC16(rec, REC_LOCK_PITCH_SPEED) = 0;
+        own_in_record = 0;
+    }
     return 1;
 }
 

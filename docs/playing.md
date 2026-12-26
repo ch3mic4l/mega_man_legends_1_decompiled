@@ -282,9 +282,10 @@ binding. Escape and F11 are reserved. Escape cancels a binding wait.
 
 2.0 is the default; choose 1.0 (original) under Options, Controls. The table below shows the keys of both. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
-to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
+to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on. On a controller hold R2.
 While you hold lock-on, Mega Man stands still, turns to the nearest target and shoots at it; with no target nothing changes.
-When you let go, he keeps facing that way and your shots go as high or low as you aimed before.
+When you let go, he keeps facing that way and your shots go as high or low as you aimed before. On a controller, pressing R2 or L2 levels
+your aim: with no target the shots go straight ahead until you move the right stick up or down.
 The game's own Options screen (General page) also has a Lock-On setting: when it is switched off, lock-on never follows an enemy in either control scheme. Loading a save restores the Lock-On setting stored in that save.
 The arrow keys move the choice in every menu and question, beside WASD; in play they do nothing. An arrow key you gave to a button is that button
 everywhere, menus included.
@@ -302,6 +303,8 @@ ignores the conflicting line for that scheme. OK can share Cross's key.
 
 All three sections also take `ok`, the button that 2.0's own prompts ask for (so far only Skip cutscenes). Without it,
 OK is whatever `cross` is bound to, and also the left mouse button while a text box or a menu is open.
+In 2.0 the game takes the mouse only while it aims: on the title screen, in its menu and Options, and until you first control
+Mega Man after New Game or Continue, the pointer stays free and can leave the window. START, Options and the Quit question free it again.
 The mouse OK button (left by default) presses Cross at PRESS START and in
 menus, questions and dialogue that takes control, in both schemes. In 1.0 a mouse button you gave to a game button stays that button there. During radio messages you can still move, shoot and hold lock-on.
 Loading keeps the previous controls, so holding fire through a door keeps firing. If a held button changes meaning, release it before pressing it again. Other held buttons keep working.

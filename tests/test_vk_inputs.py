@@ -59,12 +59,13 @@ def test_a_package_is_followed_and_python_that_does_not_parse_is_opaque(tmp_path
 @pytest.mark.parametrize("line, want", [
     ('T = "tests/data/t.txt"', "tests/data/t.txt"), ('T = ROOT / "tests" / "data" / "t.txt"', "tests/data/t.txt"), ('T = HERE / "data/t.txt"', "tests/data/t.txt"),
     ('T = (ROOT / "tests/data").glob("*")', "tests/data/t.txt"), ('T = f"{ROOT}/tests/data/t.txt"', "tests/data/t.txt"),
+    ('T = ROOT / "config/data.yaml"', "config/data.yaml"), ('T = "config/gone.yaml"', None),
     ('run(["python", "tools/gen.py"])', "tools/gen.py"), ('T = "tests/data/gone.txt"', None), ('T = "t.text"', None), ('def f():\n    "tests/data/t.txt"', None),
     ("# tests/data/t.txt", None)])
 def test_a_file_that_a_helper_names_in_a_string_is_an_input(tmp_path, line, want):
     """The step's own run found the case: tests/fsr1's table, named by a module a Vulkan test imports, not by the test itself."""
     tree(tmp_path, {"tests/test_a.py": "def f():\n    from help_a import x\n", "tests/help_a.py": line + "\n", "tests/data/t.txt": "1\n",
-                    "tests/other.txt": "", "tools/gen.py": "import gen_b\n", "tools/gen_b.py": "", "tools/other.py": ""})
+                    "config/data.yaml": "1\n", "tests/other.txt": "", "tools/gen.py": "import gen_b\n", "tools/gen_b.py": "", "tools/other.py": ""})
     got = vi.closure(tmp_path, [], ["tests/test_a.py"]) - {"tests/test_a.py", "tests/help_a.py"}
     assert got == ({want} if want else set()) | ({"tools/gen_b.py"} if want == "tools/gen.py" else set())
 

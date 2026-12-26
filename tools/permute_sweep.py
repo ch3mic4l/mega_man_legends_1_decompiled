@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Many committed MJS `tools/permute_farm.py` runs over a pool, with a resumable ledger (docs/commands.md).
 
-The default client uses MJS status/key resolution/cancel and shared result collection; no node copies. The explicit custom-client seam retains the old synthetic protocol controls below.
+Every client's jobs are read, resolved by key and cancelled through MJS; results come from the shared collection, no node copies. A custom `--client`
+(the synthetic controls) needs MML_FARM=1.
 
   .venv/bin/python tools/permute_sweep.py POOL --ledger LEDGER.tsv [--jobs 24] [--seeds 1] [--where any] [--time 25m] [--deadline 1800]
                                           [--cores 8] [--mem 1G] [--queue-wait S] [--work DIR] [--prepare-slots 8] [--attempts 2]
@@ -45,7 +46,7 @@ folder, a gate with another function or other options among them, are reported i
 the row runs again in a new folder.
 
 Safe to stop: SIGINT/SIGTERM stops new launches and sends SIGTERM to every client (each cancels its own job and deletes its folders); a client
-that ends without a confirmed cleanup, or one adopted job, is cancelled here (`farm cancel --wait --timeout 60 ID`, then `farm status` must show
+that ends without a confirmed cleanup, or one adopted job, is cancelled here (`mjs cancel --wait --timeout 60 ID`, then `mjs status` must show
 it `cancelled`: `stopped`); a client whose job had already ended done fetches its result (`done`) or keeps its folder (not `cancelled`: such a row is never cancelled here, whatever the farm status says, and keeps its job id for collection); a job that
 ended another way first is
 left `running` with its id for the next run to collect. A row whose job could not be confirmed ended stays `running` with its job id (the ledger keeps it until a terminal state), and the
@@ -55,7 +56,7 @@ row (`key`: KEY RUNFOLDER): its job is found by the key in the farm's records be
 
 Exit 0 every row reached `done` or `failed` (see the ledger), 2 setup error, a stop that left a recorded job unconfirmed, or rows left `running` after
 `--collect-tries` inconclusive collects, 130 stopped cleanly.
-Tests: `tests/test_permute_sweep.py` (a fake client and a fake ssh/farm; no real farm).
+Tests: `tests/test_permute_sweep.py` (a fake client and a fake `mjs`; no real scheduler).
 """
 import argparse
 import csv
@@ -65,7 +66,6 @@ import hashlib
 import io
 import os
 import re
-import shlex
 import signal
 import subprocess
 import sys
@@ -176,72 +176,13 @@ class Ledger:
         self.save()
 
 
-# --- the farm (only to cancel and confirm a job a client left) ------------------------------------------
-
-class Farm:
-    def __init__(self, ssh, remote):
-        import functest_farm as ff
-        self.ff = ff
-
-        class NoSig:
-            num = 0
-        self.rem = ff.Remote(shlex.split(ssh), remote, NoSig(), None)
-        self.rem.cancellable = False
-
-    def state(self, job):
-        """(ended, state): ended True when the farm shows `job` ended (or has forgotten it: state None), False while it is active, None when the farm
-        cannot be read."""
-        try:
-            r = self.rem.statuses("/", [job]).get(job)
-        except self.ff.FarmError as e:
-            say(f"farm status {job}: {e}")
-            return None, None
-        if r is None:
-            return True, None
-        if not isinstance(r, dict):
-            say(f"farm status {job}: not a record")
-            return None, None
-        return not (bool(r.get("active")) or r.get("state") in ACTIVE), r.get("state")
-
-    def failure_detail(self, job):
-        """The record's own reason of a job that ended without success (`exit code 2`, `time limit`), or empty."""
-        try:
-            r = self.rem.statuses("/", [job]).get(job)
-        except self.ff.FarmError:
-            return ""
-        return one_line(r.get("reason") or "")[:80] if isinstance(r, dict) else ""
-
-    def ended(self, job):
-        return self.state(job)[0]
-
-    def resolve(self, key, cwd):
-        """The one job the farm's records hold under `key` in the run folder `cwd`, or None (none, several, or the records cannot be read)."""
-        try:
-            recs = self.rem.ls_all("/")
-        except self.ff.FarmError as e:
-            say(f"farm ls (key {key}): {e}")
-            return None
-        ids = sorted({r.get("id") for r in recs if r.get("key") == key and r.get("cwd") == cwd and r.get("id")})
-        return ids[0] if len(ids) == 1 else None
-
-    def cancel(self, job):
-        """Cancel `job`: `cancelled` (the farm shows it cancelled), `ended` (it ended another way before the cancel took: done, failed or forgotten; its
-        result is collected later), `unconfirmed` (still active, or the farm cannot be read)."""
-        ended, st = self.state(job)
-        if ended is not True:
-            rc, out, err = self.rem.farm("/", f"cancel --wait --timeout 60 {self.ff.q(job)}", timeout=100)
-            if rc != 0:
-                say(f"farm cancel {job}: exit {rc}: {(err or out).strip()[:200]}")
-            ended, st = self.state(job)
-        if ended is not True:
-            return "unconfirmed"
-        return "cancelled" if st == "cancelled" else "ended"
-
+# --- the scheduler (only to cancel and confirm a job a client left) -------------------------------------
 
 class MJSFarm:
-    """Scheduler operations for the default MJS client; never uses SSH/farm."""
+    """Scheduler operations through the `mjs` client, whatever `--client` runs; never uses SSH/farm."""
     def state(self, job):
-        """(ended, state) as Farm.state; a job MJS has no record of is unreadable (None), never ended."""
+        """(ended, state): ended True when MJS shows `job` ended, False while it is active, None when it cannot be read. A job MJS has no record
+        of is unreadable (None), never ended."""
         sys.path.insert(0, str(ROOT / 'tools/mjs'))
         from tip_test import status
         try:
@@ -289,6 +230,8 @@ class MJSFarm:
             return None
 
     def cancel(self, job):
+        """Cancel `job`: `cancelled` (MJS shows it cancelled), `ended` (it ended another way before the cancel took: its result is collected later),
+        `unconfirmed` (still active, or MJS cannot be read)."""
         ended, state = self.state(job)
         if ended is not True:
             try:
@@ -597,7 +540,7 @@ class Sweep:
 
     def farm(self):
         if self._farm is None:
-            self._farm = (MJSFarm() if Path(self.a.client).resolve() == (ROOT / 'tools/permute_farm.py').resolve() else Farm(self.a.ssh, self.a.remote))
+            self._farm = MJSFarm()
         return self._farm
 
     def add_rows(self, pool, starts=None):
@@ -1033,7 +976,7 @@ def main(argv=None, root=ROOT, resolver=None):
             print('permute_sweep: MJS allows --jobs at most 4; retired placement options are refused', file=sys.stderr)
             return 2
     else:
-        # Explicit custom-client seam used by the retained fake-SSH controls.
+        # Explicit custom-client seam used by the synthetic controls (their fake client and fake `mjs`).
         farm_gate.require()
     if resolver:
         a.resolver = resolver

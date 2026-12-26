@@ -1,0 +1,368 @@
+"""Who has the mouse in the running game (docs/design-2.0/controls.md, "The mouse is taken only in play").
+
+The rule, once for every pass of every run (`broken`): the mouse is taken only with control scheme 2.0, with the focus, with no menu up, not on the
+title, and after the player has had Mega Man in hand since the title; and in a pass in which he has him, after three such passes in a row, it is
+taken (the opening's last three passes before the first room's load have him so, and the game does not read the pad for him there). The window's own
+relative mode says the same as the input layer, and a free mouse has its pointer. The facts come from the player's `mouse` lines
+(tests/pc_options_live.c), which reads the title and the hand from the game's memory, not from the program that is judged.
+
+Two definitions are tried against twins, on every pass (`same`): what the mouse is moved while it is free changes nothing in the game's memory or
+picture, so the camera cannot jump when it is taken; and the program before this rule (LIVE_STEER=always: the screen alone decides) computes the same
+game from the same input, in both schemes, with a controller, with clicks and the wheel, by fixed scripts and by random ones.
+The exceptions, named: that the mouse moved at all shows its button names, free or not, as before (src/pc/sdl/pad_sdl.c, the last device), so the
+first twin moves it by one count where the other moves it far; and what the mouse is moved where the old program had it and this one has not (the
+title's intro, and from the title menu's last passes to the first pass with Mega Man in hand) reaches nobody now, where the old program kept
+"the look comes from the mouse" from it and so drew the aim mark in play before the mouse was moved there. The second twin's scripts move it
+where both agree (`*same`).
+Needs `make pc` and the disc."""
+from concurrent.futures import ThreadPoolExecutor
+import os
+import random
+import re
+
+import pytest
+
+from test_options_live import DUMMY, WORKERS, ok, play, pytestmark     # noqa: F401  (without the game it skips here too; it puts tools/pc on the path)
+import gpu_run
+import test_menu_keys_live as keys
+
+FIELDS = ("pass", "captured", "rel", "cursor", "scheme", "focus", "owner", "title", "had", "run", "play", "main", "tstate", "tsub", "scene")
+TRIANGLE = {"1.0": "S", "2.0": "E"}
+# MML_MOUSE_MOVE and MML_MOUSE_SEED give a second job other directions, speeds and random orders than the gate's.
+MOVE = "*free:" + os.environ.get("MML_MOUSE_MOVE", "400,-300")       # only while the window has the mouse free (the player's word)
+SAME = MOVE.replace("free", "same")                                    # only where the program before the rule has it or has it not as this one
+SEED = int(os.environ.get("MML_MOUSE_SEED", "0"))
+
+# A new player's first minutes: nothing chosen, so scheme 2.0. A mark after each step, and what the mouse is there.
+FIRST = ("?start .20 =press title~Return .30 =menu S S .10 Space ?options .30 =options 2 .20 =controls E ?title .30 =menu2 W W .10 "
+         "Return ?game =load scene~Space .60 =scene Return .30 =prompt Space:120 .10 =after free~Space ?hand .4 =hand text~W @8~F:400 .30 D .10 Space "
+         "play~D,Space .20 =play *look:100,0 .3 =looked menu~Return .20 =start play~Return .30 =back *blur .5 =blur *focus .5 =focus "
+         "*pad .20 =pad *stick:20000,0 .10 =stick *stick:0,0 .10 *unplug .20 =unplugged")
+FIRST_TAKEN = {"hand", "play", "looked", "back", "focus", "pad", "stick", "unplugged"}
+FIRST_FREE = {"press", "menu", "options", "controls", "menu2", "load", "scene", "prompt", "after", "start", "blur"}
+
+
+@pytest.fixture(scope="module")
+def runs(tmp_path_factory):
+    return keys.Runs(tmp_path_factory.mktemp("mouse"))
+
+
+def mouse(run):
+    """The `mouse` lines of a run that came to its end. One that has none, or a line this cannot read, is no clean run."""
+    return traced(ok(run).text)
+
+
+def traced(text):
+    lines = [line for line in text.splitlines() if line.startswith("mouse ")]
+    assert lines, "the run has no `mouse` line"
+    got = [{k: int(v) for k, v in re.findall(r"(\w+)=(-?\d+)", line)} for line in lines]
+    for line, fields in zip(lines, got):
+        assert tuple(fields) == FIELDS, f"unparsed: {line}"
+    assert got[0]["pass"] == 1, f"the first pass is not there: {lines[0]}"
+    assert [g["pass"] for g in got] == sorted({g["pass"] for g in got}), "passes out of order"
+    return got
+
+
+def broken(run):
+    """(pass, what, the line) of the first pass that breaks the rule, or None."""
+    for line in mouse(run):
+        two, focus, menu, taken = line["scheme"] == 1, line["focus"] == 1, line["owner"] == 2, line["rel"] == 1
+        if line["rel"] not in (0, 1):
+            what = "no window to ask"
+        elif line["captured"] != line["rel"]:
+            what = "the input layer and the window disagree"
+        elif not taken and line["cursor"] != 1:
+            what = "free without a pointer"
+        elif taken and not (two and focus and not menu and not line["title"] and line["had"]):
+            what = "taken where it steers nothing"
+        elif not taken and two and focus and not menu and line["run"] == 3 and line["play"]:
+            what = "free in play"
+        else:
+            continue
+        return line["pass"], what, line
+    return None
+
+
+def at(run, mark):
+    """Who has the mouse at a mark: the window's relative mode on that pass."""
+    there = int(run.marks[mark]["pass"])
+    line = [m for m in mouse(run) if m["pass"] <= there][-1]
+    assert str(line["captured"]) == run.marks[mark]["captured"], (mark, line, run.marks[mark]["captured"])
+    return line["rel"]
+
+
+def same(a, b):
+    """The first pass on which two runs differ in the game's memory or its picture, or None. Both have every pass (keys.passes)."""
+    a, b = keys.passes(a), keys.passes(b)
+    if len(a) != len(b):
+        return "passes", len(a), len(b)
+    return next(((x, y) for x, y in zip(a, b) if x != y), None)
+
+
+def first(game, home, script=FIRST, fault=None, twin=False, options=(), driver=DUMMY):
+    more = {**({"LIVE_STEER": fault} if fault else {}), **({"LIVE_TWIN": "1"} if twin else {})}
+    return play(game, home, script, *options, new=True, more=more, driver=driver)
+
+
+VULKAN = ("--renderer", "vulkan", "--scale", "2")
+WINDOWED = ("--window", *VULKAN)      # what gpu_run.py is told: the player's mode (--play) opens a window as --window does, and names its device
+
+
+def vulkan():
+    """The 2.0 renderer showing its own picture: without a card as tests/test_options_live.py test_title_picture opens it (SDL's offscreen driver);
+    in a card run (tools/pc/gpu_run.py --window-manager) a real window on the hidden screen, whose mouse the window system itself takes and frees."""
+    return gpu_run.child_env({**DUMMY, "SDL_VIDEO_DRIVER": "offscreen", "MML_VK_PRESENT": "1"}, WINDOWED), VULKAN
+
+
+@pytest.mark.parametrize("renderer", ["original", "vulkan"] if os.environ.get("MML_VK_TEST") == "1" else ["original"])
+def test_a_new_player_keeps_the_mouse_until_mega_man_is_in_hand(runs, tmp_path, renderer):
+    driver, options = vulkan() if renderer == "vulkan" else (DUMMY, ())
+    run = first(runs.game, tmp_path, options=options, driver=driver)
+    assert broken(run) is None, broken(run)
+    got = {name: at(run, name) for name in FIRST_TAKEN | FIRST_FREE}
+    assert {n for n, taken in got.items() if taken} == FIRST_TAKEN, got
+    assert run.marks["press"]["options"][7] == "1" and run.marks["looked"]["yaw"] != run.marks["play"]["yaw"]
+    lines = mouse(run)
+    assert any(m["tstate"] == 0 and m["main"] == 3 for m in lines), "the title's intro was not seen"
+    taken = next(m for m in lines if m["rel"])
+    assert taken["run"] in (1, 2) and taken["play"], f"not taken at once: {taken}"       # the pass after the first that read the pad for him
+    if renderer == "vulkan":
+        assert "renderer=vulkan (" in run.errors and "falling back" not in run.errors and "using the" not in run.errors, run.errors[-600:]
+        refused = gpu_run.check_run(run.text + "\n" + run.errors, WINDOWED, "title mouse: a new player's first minutes")
+        assert refused is None, refused
+        print("CARD", os.environ.get(gpu_run.CARD), [line for line in run.errors.splitlines() if "renderer=" in line])
+
+
+@pytest.mark.parametrize("fault,what", [("always", "taken where it steers nothing"), ("never", "free in play"), ("late", "free in play")])
+def test_the_rule_tells_a_program_that_takes_it_too_early_late_or_never(runs, tmp_path, fault, what):
+    """Planted: the program before this rule, which has the mouse from the title's intro on, one that never takes it, and one that takes it four
+    passes late (the nearest the rule must still refuse: three passes in hand without it are the opening's own)."""
+    found = broken(first(runs.game, tmp_path, fault=fault))
+    assert found is not None and found[1] == what, found
+    if fault == "late":
+        assert found[2]["run"] == 3 and found[2]["main"] == 3, found
+    if fault == "always":
+        assert found[2]["title"] == 1 and found[2]["tstate"] == 0, found       # in the intro, before PRESS START
+
+
+def test_the_title_s_demo_plays_with_the_mouse_free(runs, tmp_path):
+    """Nobody presses anything: PRESS START gives way to the title's other stage, its demo, and comes back, and the mouse stays the player's own."""
+    run = first(runs.game, tmp_path, "?front =press ?demo .120 =demo *free:300,0 .10 =moved ?front .20 =again")
+    assert broken(run) is None, broken(run)
+    assert [at(run, name) for name in ("press", "demo", "moved", "again")] == [0, 0, 0, 0]
+    assert run.marks["demo"]["title"] == "2" and run.marks["demo"]["stage"] != run.marks["press"]["stage"] == run.marks["again"]["stage"]
+    assert int(run.marks["press"]["pass"]) < int(run.marks["demo"]["pass"]) < int(run.marks["again"]["pass"])
+    old = first(runs.game, tmp_path / "old", "?front =press ?demo .120 =demo ?front .20 =again", fault="always")
+    found = broken(old)
+    assert found is not None and found[1] == "taken where it steers nothing", found
+    assert any(m["rel"] == 1 and int(old.marks["press"]["pass"]) < m["pass"] < int(old.marks["again"]["pass"]) for m in mouse(old)), "the old program between the two stages"
+
+
+# Moved wherever it is free: PRESS START, the menu, Options, the load, the opening scene, its prompt, each pass around the first one with Mega Man
+# in hand (ninety passes from the opening's end: its last three, the first room's load, his first there), START, and without the focus.
+# The twin moves it by one count at the same passes (moved at all, it shows the mouse's button names: the named exception).
+MOVED = (f"?start .20 {MOVE} .5 title~Return .30 {MOVE} .5 S S .10 Space ?options .30 {MOVE} .5 E ?title .30 W W .10 Return ?game {MOVE} .5 "
+         f"scene~Space .60 {MOVE} .5 Return .30 {MOVE} .5 Space:120 .10 {MOVE} free~Space " + f"{MOVE} " * 90 +
+         f"?hand .20 =turned menu~Return .20 {MOVE} .5 play~Return " + f"{MOVE} " * 6 + f".20 *blur .5 {MOVE} .5 *focus " + f"{MOVE} " * 6 +
+         ".20 =still *look:100,0 .3 =looked")
+
+
+def test_what_the_mouse_did_while_free_turns_nothing_when_it_is_taken(runs, tmp_path):
+    """The definition: the same play with the mouse moved far while it is free, and moved by one count, is the same game on every pass."""
+    with ThreadPoolExecutor(WORKERS) as pool:
+        moved, still, kept = pool.map(lambda job: first(runs.game, tmp_path / job[0], job[1], fault=job[2], twin=True),
+                                      [("moved", MOVED, None), ("still", MOVED.replace(MOVE, "*free:1,0"), None), ("kept", MOVED, "keep")])
+    assert broken(moved) is None, broken(moved)
+    assert same(moved, still) is None, same(moved, still)
+    assert at(moved, "turned") == at(moved, "still") == 1 and moved.marks["looked"]["yaw"] != moved.marks["still"]["yaw"]
+    # planted: a program that keeps what was moved for the moment it takes the mouse
+    assert same(kept, still) is not None and kept.marks["turned"]["yaw"] != still.marks["turned"]["yaw"]
+
+
+def scripted(scheme, seed):
+    """A random player at the title and beyond: the scheme's keys, clicks, the wheel, the mouse where it is free, the focus."""
+    rnd = random.Random(seed)
+    own = keys.OWN[scheme]
+    pool = ([own[k] for k in "UDLRCK"] * 3 + [own["C"]] * 6 + ["Return"] * 3 + [TRIANGLE[scheme], "Mouse", "*mb:3:1 .3 *mb:3:0", "*wheel:1", "*wheel:-1", SAME,
+            "*same:-37,11", "*blur .3 *focus", ".7", ".30"])
+    return "*questions ?start .20 " + " ".join(rnd.choice(pool) for _ in range(90)) + " - .30"
+
+
+def played_in(scheme, seed):
+    """The same from the first room on: he walks, turns by the mouse and fires meanwhile; START is opened and closed by plain presses (a text box
+    may be up)."""
+    rnd = random.Random(seed)
+    own = keys.OWN[scheme]
+    pool = ([f"+{own[k]} .{rnd.randrange(3, 40)} -" for k in "UDLRUU"] + [own["C"], own["K"], "Mouse", "F", "*wheel:1", SAME, SAME, "*same:-55,20", "*blur .3 *focus",
+            f"Return .25 {SAME} .5 Return .25", ".9"])
+    return "*questions " + keys.GAME.format(**own) + "?hand .10 " + " ".join(rnd.choice(pool) for _ in range(60)) + " - .30"
+
+
+TWINS = {
+    "first-2.0": ("2.0", FIRST.replace("*look:100,0", SAME), ()),
+    "first-1.0": ("1.0", "?start .20 *look:50,50 title~Return .30 *mb:1:1 .4 *mb:1:0 ?game scene~Z .60 *look:90,0 Return .30 Z:120 .10 free~Z "
+                         "*look:300,0 .5 text~Up @8~Z:400 .30 Right .10 Z play~Right,Z .20 *look:100,0 +Up .30 - *wheel:1 .20 menu~Return .20 play~Return .30", ()),
+    "pad-2.0": ("2.0", "*pad ?start .20 title~Return .30 Return ?game scene~Z .60 Return .30 Z:120 .10 free~Z .10 *stick:20000,-9000 .20 *stick:0,0 "
+                       "text~Up @8~Z:400 .30 play~Right,Z +Up .30 - .20 menu~Return .20 play~Return .30", ()),
+    **{f"title-{scheme}-{seed}": (scheme, scripted(scheme, seed), ()) for scheme in keys.SCHEMES for seed in (11 + SEED, 12 + SEED)},
+    **{f"play-{scheme}-{seed}": (scheme, played_in(scheme, seed), ("--option", "game.skip_cutscenes=on")) for scheme in keys.SCHEMES for seed in (21 + SEED, 22 + SEED)},
+}
+
+
+@pytest.fixture(scope="module")
+def twins(runs):
+    """Each script by the program and by the program before the rule, side by side."""
+    jobs = [(name, fault) for name in TWINS for fault in (None, "always")]
+
+    def one(job):
+        scheme, text, options = TWINS[job[0]]
+        return runs(f"{job[0]}-{job[1]}", text, scheme, *options, card=False, more={"LIVE_STEER": job[1]} if job[1] else None)
+    with ThreadPoolExecutor(WORKERS) as pool:
+        return dict(zip(jobs, pool.map(one, jobs)))
+
+
+@pytest.mark.parametrize("name", list(TWINS))
+def test_the_game_computes_what_it_did_before(twins, name):
+    """Nothing changes in what the game computes: the first differing pass of the two programs is printed. The rule holds in the new one's run."""
+    new, old = twins[name, None], twins[name, "always"]
+    assert broken(new) is None, broken(new)
+    assert same(new, old) is None, same(new, old)
+    if TWINS[name][0] == "1.0":
+        assert all(m["rel"] == 0 for m in mouse(new)) and all(m["rel"] == 0 for m in mouse(old))        # 1.0 never took it, and does not now
+
+
+def test_a_twin_that_computes_something_else_is_told(runs, tmp_path):
+    """Planted: one press more in one of two runs."""
+    a = runs("told-a", "?start .20 title~Return .30", "2.0", card=False)
+    b = runs("told-b", "?start .20 title~Return .30".replace(".20", ".4 S .4"), "2.0", card=False)
+    assert same(a, a) is None and same(a, b) is not None
+    # planted, in this run's own output: no line of the trace, a line with a field it does not know, the first pass gone, a pass twice
+    text = ok(a).text
+    head = next(line for line in text.splitlines() if line.startswith("mouse "))
+    assert len(traced(text)) >= 2
+    for bad, said in [("\n".join(line for line in text.splitlines() if not line.startswith("mouse ")), "no `mouse` line"),
+                      (text.replace(head, head.replace(" rel=", " rle="), 1), "unparsed"),
+                      (text.replace(head + "\n", "", 1), "the first pass is not there"),
+                      (text + "\n" + head + "\n", "passes out of order")]:
+        with pytest.raises(AssertionError, match=said):
+            traced(bad)
+
+
+# What is left of item 2: the scheme chosen on the title and in START, a loaded game, back to the title, Quit game.
+def test_the_scheme_chosen_in_options(runs):
+    """On the title 2.0 is put to 1.0 and back, then in START the same: the mouse is free in every menu, free in play with 1.0 and taken with 2.0."""
+    text = ("?start .20 title~Return .30 S S .10 Space ?options .30 2 .20 Left .20 =t10 E ?title .30 =title10 Down Down .10 Z ?options .30 2 .20 Right .20 S ?title .30 "
+            "=title20 W W .10 Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space ?hand .20 =play20 menu~Return .20 W W W W .10 Space ?options .30 2 .20 Left "
+            ".20 E ?menu .20 =start10 play~Return .30 =play10 menu~Return .20 Up Up Up Up .10 Z ?options .30 2 .20 Right .20 S ?menu .20 =start20 play~Return .30 =back20")
+    run = runs("scheme", text, "2.0", "--option", "game.skip_cutscenes=on", card=False)
+    assert broken(run) is None, broken(run)
+    assert [run.marks[n]["options"][7] for n in ("t10", "title10", "title20", "play20", "play10", "back20")] == list("101101"), run.marks["t10"]["options"]       # t10: the row shows 1.0, the scheme changes as the page is left
+    assert {n: at(run, n) for n in ("t10", "title10", "title20", "play20", "start10", "play10", "start20", "back20")} == dict(
+        t10=0, title10=0, title20=0, play20=1, start10=0, play10=0, start20=0, back20=1)
+
+
+def card_taken(lines):
+    """The first line of Continue's card screen and of the load after it with the mouse taken, or None. The title's record outlives its task
+    (Continue leaves the card screen at step 4 and stays there through play), so the screen and its load are the lines in state 5 before he was
+    in hand. A run without a line of the screen itself is no answer."""
+    card = [m for m in lines if m["tstate"] == 5 and not m["had"]]
+    if not any(m["tsub"] != 4 for m in card):
+        return "no pass of Continue's card screen"
+    return next((m for m in card if m["rel"] != 0), None)
+
+
+def test_a_loaded_game_the_way_back_to_the_title_and_quit_game(runs):
+    """Continue: free through the card screen and the load, taken in the city. Start and Select together lead back to the title: free from its first
+    pass. The Quit question frees it, No gives it back."""
+    own = keys.OWN["2.0"]
+    text = ("*question " + keys.CITY.format(**own) + ".10 =city menu~Return .20 W W .10 Space .65 =asked play~Return .30 =again "
+            "Return+Right_Shift:70 ?reset =reset ?start .20 =press title~Return .30 =menu")
+    run = runs("loaded", text, "2.0")
+    assert broken(run) is None, broken(run)
+    assert "question" in run.marks and run.marks["question"]["captured"] == "0" and "Quit the game?" in run.marks["question"]["overlay"]
+    assert {n: at(run, n) for n in ("city", "asked", "again", "reset", "press", "menu")} == dict(city=1, asked=0, again=1, reset=0, press=0, menu=0)
+    lines = mouse(run)
+    assert card_taken(lines) is None, card_taken(lines)
+    # planted: one line of this run's own card screen with the mouse taken, and a run that never came to the card screen
+    at_card = next(i for i, m in enumerate(lines) if m["tstate"] == 5 and m["tsub"] != 4)
+    assert card_taken(lines[:at_card] + [{**lines[at_card], "rel": 1}] + lines[at_card + 1:])["pass"] == lines[at_card]["pass"]
+    assert card_taken([m for m in lines if m["tstate"] != 5]) == "no pass of Continue's card screen"
+    print("CARD SCREEN", [(m["pass"], m["tsub"], m["had"], m["rel"]) for m in lines if m["tstate"] == 5][:12])
+
+
+def over_taken(lines):
+    """The first line of GAME OVER (the game's main state 9) with the mouse taken, or None. A run without a line of it is no answer."""
+    over = [m for m in lines if m["main"] == 9]
+    if not over:
+        return "no pass of GAME OVER"
+    return next((m for m in over if m["rel"] != 0), None)
+
+
+def test_game_over_and_the_title_after_it(runs):
+    """GAME OVER in the city: free from its first pass (no play there, as before the rule), free on the title it leads to, where the mouse may be
+    moved, and taken again in the next game. The program before the rule computes the same."""
+    own = keys.OWN["2.0"]
+    city = keys.CITY.format(**own)
+    text = city + f".10 =city *look:60,0 .3 *gameover ?main9 .30 =over {MOVE} .5 reset~Return =reset ?start .20 =press {MOVE} .5 " + city + ".10 =again"
+    with ThreadPoolExecutor(WORKERS) as pool:
+        run, old = pool.map(lambda fault: runs(f"over-{fault}", text.replace(MOVE, SAME) if fault else text, "2.0", more={"LIVE_STEER": fault} if fault else None),
+                            [None, "always"])
+    assert broken(run) is None, broken(run)
+    assert {n: at(run, n) for n in ("city", "over", "reset", "press", "again")} == dict(city=1, over=0, reset=0, press=0, again=1)
+    assert int(run.marks["city"]["pass"]) < int(run.marks["over"]["pass"]) < int(run.marks["press"]["pass"]) < int(run.marks["again"]["pass"])
+    lines = mouse(run)
+    assert over_taken(lines) is None, over_taken(lines)
+    # planted: one line of this run's own GAME OVER with the mouse taken, and a run without GAME OVER
+    at_over = next(i for i, m in enumerate(lines) if m["main"] == 9)
+    doctored = lines[:at_over] + [{**lines[at_over], "rel": 1}] + lines[at_over + 1:]
+    assert over_taken(doctored)["pass"] == lines[at_over]["pass"]
+    assert over_taken([m for m in lines if m["main"] != 9]) == "no pass of GAME OVER"
+    print("GAME OVER", [(m["pass"], m["main"], m["tstate"], m["owner"], m["rel"]) for m in lines if int(run.marks["city"]["pass"]) <= m["pass"] <= int(run.marks["press"]["pass"])][:16])
+    # the twin: the same presses, the mouse moved where both programs agree
+    twin = runs("over-twin", text.replace(MOVE, SAME), "2.0")
+    assert same(twin, old) is None, same(twin, old)
+    print("GAME OVER old program:", broken(old))
+
+
+def test_full_screen(runs):
+    """F11 on the title and in play: the window is another one, whoever had the mouse has it."""
+    text = "?start .20 F11 .30 =title F11 .30 " + keys.GAME.format(**keys.OWN["2.0"]) + "?hand .20 =play F11 .30 =full F11 .30 =window"
+    run = runs("full", text, "2.0", "--option", "game.skip_cutscenes=on", card=False)
+    assert broken(run) is None, broken(run)
+    assert [at(run, n) for n in ("title", "play", "full", "window")] == [0, 1, 1, 1]
+    assert run.marks["title"]["window"] != run.marks["play"]["window"] or "fullscreen" in run.text + run.errors, (run.marks["title"]["window"], run.marks["play"]["window"])
+
+
+BEFORE_PLAY = {"press-start", "title", "title-continue", "title-option", "load-card", "load-file", "load-ask", "options-general", "options-controls",
+               "options-graphics", "options-game", "bindings"}       # the title's own
+
+
+# Every menu and text box of tests/test_menu_keys_live.py, in both schemes: the rule on every pass, and the clicks, the arrow keys and the wheel there
+# do what they did before the rule (the program before it is the twin).
+@pytest.fixture(scope="module")
+def menus(runs, request):
+    asked = [item.callspec.params for item in request.session.items if "menus" in item.fixturenames]
+    jobs = [(p["menu"], p["scheme"], fault) for p in asked for fault in (None, "always")]
+
+    def one(job):
+        menu, scheme, fault = job
+        how = dict(card=menu[:5] != "press", route=menu.startswith("shop"))
+        more = keys.MASH if menu == "talk" else ()
+        text = keys.script(menu, scheme, False) + " *wheel:1 .20 *wheel:-1 .20"
+        return runs(f"{menu}-{scheme}-{fault}", text, scheme, *more, more={"LIVE_STEER": fault} if fault else None, **how)
+    with ThreadPoolExecutor(WORKERS) as pool:
+        return dict(zip(jobs, pool.map(one, jobs)))
+
+
+@pytest.mark.parametrize("scheme", keys.SCHEMES)
+@pytest.mark.parametrize("menu", list(keys.MENUS))
+def test_every_menu_keeps_the_rule_and_its_clicks(menus, menu, scheme):
+    new, old = menus[menu, scheme, None], menus[menu, scheme, "always"]
+    assert broken(new) is None, broken(new)
+    assert same(new, old) is None, same(new, old)
+    lines = mouse(new)
+    if scheme == "1.0" and not menu.startswith("shop"):          # the shop's route sets the scheme at the counter
+        assert all(m["rel"] == 0 for m in lines)
+    print(f"MENU {menu} {scheme}: at its first mark rel={at(new, 'k')} owner={new.marks['k']['owner']} main={new.marks['k']['main']}")
+    if scheme == "2.0":       # a menu has it free; a text box in play leaves it taken, as before the rule
+        assert at(new, "k") == (new.marks["k"]["owner"] != "2" and new.marks["k"]["main"] == "3" and menu not in BEFORE_PLAY), (menu, new.marks["k"])

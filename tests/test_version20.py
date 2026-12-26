@@ -50,6 +50,17 @@ def test_a_bad_list_is_refused(tmp_path, text):
         version20.load(write(tmp_path, text))
 
 
+@pytest.mark.parametrize("version", ["2.0", "2.0.1", "2.0-test5", "2.0-test5.1", "2.0-beta1"])
+def test_a_repair_of_a_test_version_has_its_own_number(tmp_path, version):
+    assert version20.load(write(tmp_path, f"version: '{version}'\nfeatures: [{{text: A.}}]\n"))[0] == version
+
+
+@pytest.mark.parametrize("version", ["2.0-test5.", "2.0-test5.a", "2.0-test5.1.2", "2.0-.1", "2.0-test5/1", "1.0-test5.1"])
+def test_other_forms_of_a_repair_number_are_refused(tmp_path, version):
+    with pytest.raises(version20.VersionError, match="is not a 2.x version"):
+        version20.load(write(tmp_path, f"version: '{version}'\nfeatures: [{{text: A.}}]\n"))
+
+
 def test_feature_text_wraps_and_names_the_option():
     text = version20.feature_text([{"text": "word " * 30 + "end."}, {"text": "Fast.", "option": "game.fast_loading"}])
     assert text.splitlines()[-1] == "  - Fast. (game.fast_loading)" and max(map(len, text.splitlines())) <= 76
