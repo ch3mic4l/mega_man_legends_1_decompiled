@@ -59,6 +59,33 @@ def pin_present(mirror, tag, sha):
     return bool(result.stdout)
 
 
+def pin_objects(mirror, sha, *, full=False, check=False):
+    """Verify every object reachable from SHA exists and can be read (header check when FULL is False, full inflate when True)."""
+    walk = subprocess.run([*mirror, 'rev-list', '--objects', sha + '^{commit}', '--'],
+                          capture_output=True, text=True)
+    if walk.returncode != 0:
+        if check:
+            walk.check_returncode()
+        return False
+    oids = '\n'.join(line.split(None, 1)[0] for line in walk.stdout.splitlines() if line)
+    if not oids:
+        if check:
+            raise ValueError(f'{mirror[-1]}: no objects reachable from {sha}')
+        return False
+    flag = '--batch' if full else '--batch-check=%(objecttype)'
+    read = subprocess.run([*mirror, 'cat-file', flag], input=(oids + '\n').encode(),
+                          stdout=subprocess.DEVNULL if full else subprocess.PIPE, stderr=subprocess.PIPE)
+    if read.returncode != 0:
+        if check:
+            read.check_returncode()
+        return False
+    if not full and any(line not in (b'commit', b'tree', b'blob', b'tag') for line in read.stdout.splitlines()):
+        if check:
+            raise ValueError(f'{mirror[-1]}: unreadable or missing object in {sha}')
+        return False
+    return True
+
+
 def publish_pin(source, target, sha, *, locked=False):
     """Warm pins need only reads. Serialize creation and repair with pushes, checking again after admission."""
     if not re.fullmatch('[0-9a-f]{40}', sha):
@@ -69,11 +96,11 @@ def publish_pin(source, target, sha, *, locked=False):
     # A concurrent init creates the directory before HEAD.
     if not locked and not (target / 'HEAD').exists():
         return False
-    if not target.exists():
+    if not (target / 'HEAD').exists():
         subprocess.run(['git', 'init', '--bare', '-q', str(target)], check=True)
     present = pin_present(mirror, tag, sha)
     if not locked:
-        return present and subprocess.run(walk, stderr=subprocess.DEVNULL).returncode == 0
+        return present and pin_objects(mirror, sha, full=False)
 
     if subprocess.run(walk, stderr=subprocess.DEVNULL).returncode:
         kind = subprocess.run([*mirror, 'cat-file', '--batch-check=%(objecttype)'], input=sha + '\n',
@@ -84,12 +111,12 @@ def publish_pin(source, target, sha, *, locked=False):
         # Transfer without negotiation and prove connectivity before exposing a permanent tag.
         subprocess.run([*mirror, 'fetch', '--refetch', '--no-tags', '--no-write-fetch-head', '--update-shallow',
                         str(source), sha], check=True)
-        subprocess.run(walk, check=True)
+        pin_objects(mirror, sha, full=True, check=True)
         if not present and kind.stdout == f'{sha} missing\n':
             subprocess.run([*mirror, 'config', 'receive.shallowUpdate', 'true'], check=True)
             subprocess.run(['git', '-C', str(source), 'push', '--no-follow-tags', str(target), f'{sha}:{tag}'], check=True)
             present = True
-    subprocess.run(walk, check=True)
+    pin_objects(mirror, sha, full=True, check=True)
     if not present:
         subprocess.run([*mirror, 'update-ref', '--no-deref', tag, sha, ''], check=True)
     if not pin_present(mirror, tag, sha):

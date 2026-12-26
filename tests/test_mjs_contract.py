@@ -78,7 +78,7 @@ def test_pin_reuse(pin, monkeypatch):
     real = subprocess.run
 
     def reads(cmd, **kwargs):
-        assert "for-each-ref" in cmd or "rev-list" in cmd
+        assert "for-each-ref" in cmd or "rev-list" in cmd or "cat-file" in cmd
         return real(cmd, **kwargs)
 
     monkeypatch.setattr(subprocess, "run", reads)
@@ -177,6 +177,43 @@ def test_pin_damage(pin, damage):
     assert runner.publish_all([pin], "refs/mjs/repair") == 1
     assert git(target, "show", tag + ":value") == "new"
     assert git(target, "rev-parse", tag) == sha
+
+
+@pytest.mark.parametrize("tagged", [False, True])
+@pytest.mark.parametrize("mode", ["empty", "truncated"])
+def test_pin_unreadable_object_refused(pin, tagged, mode):
+    """A present but unreadable loose object is refused on both untagged and tagged mirrors (m7-pinref20a finding 1)."""
+    source, target, sha = pin
+    git(source, "clone", "-q", "--bare", "--no-hardlinks", source, target)
+    tag = "refs/tags/pin-" + sha
+    if tagged:
+        git(target, "update-ref", tag, sha)
+    blob = git(target, "rev-parse", "HEAD:value")
+    obj = target / "objects" / blob[:2] / blob[2:]
+    obj.chmod(0o644)
+    if mode == "empty":
+        obj.write_bytes(b"")
+    else:
+        raw = obj.read_bytes()
+        obj.write_bytes(raw[:max(1, len(raw) // 2)])
+    with pytest.raises(subprocess.CalledProcessError):
+        runner.publish_all([pin], "refs/mjs/unreadable")
+    if not tagged:
+        assert git(target, "tag") == ""
+
+
+@pytest.mark.parametrize("partial", ["empty_dir", "no_head"])
+def test_pin_partial_init_repaired(pin, partial):
+    """A mirror folder left without HEAD by a killed git init is re-initialized under the lock (m7-pinref20a finding 2)."""
+    source, target, sha = pin
+    if partial == "empty_dir":
+        target.mkdir(parents=True)
+    else:
+        git(source, "init", "--bare", "-q", target)
+        (target / "HEAD").unlink()
+    assert runner.publish_all([pin], "refs/mjs/recover") == 1
+    assert git(target, "rev-parse", "refs/tags/pin-" + sha) == sha
+    assert git(target, "show", f"refs/tags/pin-{sha}:value") == "new"
 
 
 @pytest.mark.parametrize("bad", ["HEAD", "abc123", "A" * 40, "a" * 41, ""])
