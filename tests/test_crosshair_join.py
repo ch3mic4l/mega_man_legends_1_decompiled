@@ -421,6 +421,10 @@ def test_the_lists_and_the_demo_are_read_from_the_pictures_rows():
     assert [p["list"] for p in pics[3:5]] == [0x8E, 0x8E] and pics[6]["demo"] == 1 and pics[5]["demo"] == 0
     assert {"stick_continue", "stick_demo", "stick_map", "stick_save", "stick_shop"} <= set(join.CASES) and set(join.CARD) <= set(join.CASES)
     assert all(case in join.CASES for case, *_ in join.FAULTS.values()) and set(join.NAVIGATION) <= set(join.FAULTS)
+    one, two = (join.CASES[name](True)[0] for name in ("stick_map_random1", "stick_map_random2"))
+    assert one != two and one == join.CASES["stick_map_random1"](True)[0] and one.count("main7~Right_Shift") == one.count("play~Right_Shift") == 12
+    with pytest.raises(KeyError):
+        join.CASES["stick_map_random"]
 
 
 def test_a_case_that_did_not_get_there_is_no_pass():

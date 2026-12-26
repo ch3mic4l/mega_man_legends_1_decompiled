@@ -552,6 +552,31 @@ CHART = {
     "never by the mouse": lambda pics: not any(src(lambda s: s["mouse"])(p) for p in pics)}
 
 
+def chart_dice(seed):
+    """The map with random input: twelve times he pushes the stick any way for any time, lets it go or holds it, opens the map at once or late,
+    stays in it for less or more than the stick's second (the stick moved in it or not) and closes it. Every picture is judged by the rule; the
+    map was open twelve times, and both ways back from it came up."""
+    def case(on):
+        rng = random.Random(seed)
+        s = "*pad .1400 *stick:0,0 .40 "
+        for _ in range(12):
+            x, y = (rng.choice((0, 7000, 9000, 20000, 32767)) * rng.choice((-1, 1)), rng.choice((0, 0, 7000, 12000, 30000)) * rng.choice((-1, 1)))
+            s += f"*stick:{x or 20000},{y} .{rng.randrange(1, 14)} "
+            held = rng.random() < .4
+            s += "" if held else f"*stick:0,0 .{rng.choice((0, 1, 2, 3, 10, 28, 29, 30, 31, 40))} "
+            s += f"main7~Right_Shift .{rng.choice((1, 2, 5, 20, 27, 28, 29, 30, 31, 32, 45, 70))} "
+            if rng.random() < .5:
+                s += f"*stick:{rng.choice((-20000, 0, 20000))},{rng.choice((-20000, 20000))} .{rng.randrange(1, 20)} "
+            s += ("" if rng.random() < .3 else "*stick:0,0 .2 ") + f"play~Right_Shift .{rng.randrange(1, 50)} *stick:0,0 .{rng.choice((2, 35))} "
+        return s + "=end", route("death", 1395), {
+            "the map twelve times, none in it": opened(IN_MAP, 100, 12),
+            "back from the map inside the stick's second: shown": CHART["back from the map inside the stick's second: shown"],
+            "back from the map after the second: none": lambda pics: any(not drawn(p) and src(lambda s: s["pad"] and s["pads"] and not s["mouse"] and s["age"] > TAIL and s["armed"])(p)
+                                                                         for p in fresh(pics, IN_MAP)),
+            "by the stick": shown(src(stick_due)), "never by the mouse": CHART["never by the mouse"]}
+    return case
+
+
 def saving(on):
     """The save screen (the game's main state 6), from START with "Save anywhere" on: he aims, opens it within the stick's second, moves the stick
     in it and leaves it; none in it, none after it until he aims again."""
@@ -630,8 +655,11 @@ def demo(on):
 
 
 class Cases(dict):
-    """The named cases, and randomN / stick_randomN for any N: the random scripts of another seed."""
+    """The named cases, and randomN / stick_randomN / stick_map_randomN for any N: the random scripts of another seed."""
     def __missing__(self, name):
+        chart_seed = re.fullmatch(r"stick_map_random(\d+)", name)
+        if chart_seed:
+            return chart_dice(int(chart_seed[1]))
         seed = re.fullmatch(r"(stick_)?random(\d+)", name)
         if not seed:
             raise KeyError(name)
