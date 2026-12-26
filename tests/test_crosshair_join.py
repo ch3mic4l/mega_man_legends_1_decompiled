@@ -33,7 +33,7 @@ def log(change=None, passes=len(YAW)):
             change(n, p, v)
         p.setdefault("graze", p["reach"])
         lines.append("P " + " ".join(str(p[k]) for k in join.P_FIELDS) + " 0 0 0 4096 0 0 0 4096 0 0 0 4096 0 0 3600 320 10485760 7864320 0")
-        lines.append(f"F {n} {p.get('foe', 0)}")
+        lines.append(f"F {n} {p.get('foe', 0)}" + "".join(f" {x}" for x in p.get("stop", ())))
         lines.append(f"D {n + 1} {256 * (n % 2)}")
         lines.append("V " + " ".join(str(v[k]) for k in join.V_FIELDS))
     return "\n".join(lines)
@@ -336,7 +336,8 @@ def test_no_draw_page_is_needed_only_where_the_game_sets_none():
     join.read("\n".join(["D 0 0", "D 0 256"] + lines))      # and what comes before the first pass is not the game's
 
 
-@pytest.mark.parametrize("line", ["V 1 2 3", "P 1 2", "D 4", "D 4 0 1", "X 1 2", "V " + "x " * 24, "F 7 2", "F 6 0", "F 7", "F 7 0\nF 7 0"])
+@pytest.mark.parametrize("line", ["V 1 2 3", "P 1 2", "D 4", "D 4 0 1", "X 1 2", "V " + "x " * 24, "F 7 2", "F 6 0", "F 7", "F 7 0\nF 7 0", "F 7 0 1 2 3", "F 7 1 1 2", "F 7 1 1 2 3 4",
+                                  "F 7 1 1 2 x"])
 def test_a_line_it_cannot_parse_is_refused(line):
     with pytest.raises(ValueError):
         join.read(log() + "\n" + line)
@@ -560,6 +561,36 @@ def test_a_target_before_a_place_outside_the_picture_excuses_the_count_of_that_p
     for bars, spread in ((3, 0), (4, 1), (8, 0)):
         with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5"):
             judged(run(4, bars, spread))
+
+
+def test_a_target_that_stops_the_shot_outside_the_picture_excuses_a_missing_mark_and_inside_it_does_not():
+    """The F row's place of the stop, by hand: the camera 3600 behind the muzzle, screen distance 320, so (0, y, -900) is on the picture at
+    120 + 320 y / 2700 from its top: y 700 at 203 (inside), 1100 at 250.4 (10 below the border), 1030 at 242.1 (within EDGE of it). Picture 5 shows
+    pass 4. Inside, the mark must be there, wherever (its place is not judged); outside there must be none; at the border either is taken and
+    counted; the stop of another pass excuses nothing; a stop behind the camera has no mark."""
+    def run(stop, bars, at=4):
+        def change(n, p, v):
+            if n == at:
+                p.update(foe=1, stop=stop)
+            if n == 5:
+                v.update(bars=bars, cx=3000 if bars else 0, cy=0)
+        return change
+    for y in (0, 700):
+        pic = judged(run((0, y, -900), 4))[5]
+        assert pic["foe"] and pic["stop"] and pic["want"] == 4 and not pic["unsure"]
+        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5: 0 bars .* expected 4"):
+            judged(run((0, y, -900), 0))
+    for out in ((0, 1100, -900), (0, -1100, -900), (2000, 0, -900), (0, 0, -3700)):
+        pic = judged(run(out, 0))[5]
+        assert pic["foe"] and pic["stop"] and pic["want"] == 0 and not pic["unsure"]
+        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5: 4 bars .* expected 0"):
+            judged(run(out, 4))
+    for bars in (0, 4):
+        assert judged(run((0, 1030, -900), bars))[5]["unsure"]
+    for other in (3, 5):       # picture 5 has the map's place of pass 4 then: no mark there is refused
+        with pytest.raises(ValueError, match="pictures wrong, first at pass 5: 0 bars"):
+            judged(run((0, 1100, -900), 0, at=other))
+    assert [p["stop"] for p in judged(run((0, 0, -900), 4))] == [False] * 5 + [True] + [False] * 2
 
 
 def test_the_last_pass_of_a_run_may_end_before_its_f_row_and_no_other():

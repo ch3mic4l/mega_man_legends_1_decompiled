@@ -1,6 +1,6 @@
 """The crosshair in the real game, the mouse's and the right stick's: every picture of a run is judged. Run in a disposable MJS checkout after building pc_game.
 
-    crosshair_join.py CASE...            each case with the option on, and its twins
+    crosshair_join.py CASE...            each case with the option on, and its twins ("all": every named case; randomN, stick_randomN: any seed)
     crosshair_join.py --renderer vulkan CASE...   the same with the Vulkan renderer (a build with MML_VK=1), which must run to the end
     crosshair_join.py --fault NAME...    breaks the program on purpose (the checkout's source): passes when the check goes red
     crosshair_join.py --judge DIR CASE   the checks again on the logs of an earlier run ($GAME_WORK/logs of its job): needs no game
@@ -8,9 +8,11 @@
 The definition, picture by picture (judge): the crosshair is on the picture when that picture shows a pass in which the game read the pad for him,
 the mouse looked last or he aims with the stick (below), he has a weapon in this area and his action lets him shoot sooner or later (ACTIONS), and nothing has hidden it since; it stands where a buster shot of that
 pass would end: at the first thing of the map in its way, else at its full range; where a target (an enemy, an object) stops or bends the shot before
-that (the F row: the game's two target tests as src/pc/features/aim/targets.c traces them said so), the mark must be there and its place is not judged
-here but by tools/pc/crosshair.py against real shots (counted and printed); where the map's own place is then outside the picture or within EDGE of its border, the target may
-be inside or outside: neither count is refused (counted and printed)
+that (the F row: the game's two target tests as src/pc/features/aim/targets.c traces them said so), its place is not judged
+here but by tools/pc/crosshair.py against real shots (counted and printed). Where a target STOPS it, the F row has the place of the stop and the mark must be
+there when that place is in the picture, and must not when it is outside (a target that jumps at him is soon below the picture's border); within EDGE of the
+border either is taken (counted and printed). Where a target only bends it, the mark must be there; where the map's own place is then outside the picture or
+within EDGE of its border, the end may be inside or outside: neither count is refused (counted and printed)
 (where the way only brushes a wall, anywhere from the first place blocked one unit beside it, GRAZE; counted). Hidden: outside play, with Options or the Skip prompt open, without the window's focus, in scheme 1.0. Exceptions, each counted
 and printed: a picture that is black all over, and a place within EDGE pixels of the picture's border.
 THE STICK (m7-padcross20a; the user, 2026-12-25: "while aiming only"): while the mouse did not look last and a gamepad is plugged in, he aims in a pass in which
@@ -28,6 +30,7 @@ import math
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 import sys
 import threading
@@ -81,9 +84,10 @@ def read(text):
     out, last, sent, waits = [], {}, None, None
     for line in text.splitlines():
         kind, *v = line.split()
-        if kind == "F" and len(v) == 2:
-            if "P" not in last or waits is None or int(v[0]) != last["P"] or v[1] not in ("0", "1"):
+        if kind == "F" and len(v) in (2, 5):
+            if "P" not in last or waits is None or int(v[0]) != last["P"] or v[1] not in ("0", "1") or len(v) == 5 and v[1] != "1":
                 raise ValueError(f"an F that belongs to no pass: {line[:80]}")
+            waits["stop"] = [int(x) for x in v[2:]] or None      # where a target stopped the trace
             waits["foe"], waits = int(v[1]), None
             continue
         if kind == "P" and waits is not None:
@@ -101,7 +105,7 @@ def read(text):
             if row["reach"] < 0 and row["graze"] != -1 or row["reach"] >= 0 and not (0 <= row["graze"] <= row["reach"] and row["reach"] - row["graze"] < 100):
                 raise ValueError(f"no such graze {row['graze']} at reach {row['reach']}: {line[:80]}")
             step = row["n"]
-            row["foe"], waits = 0, row      # the last pass of a run ends before its F
+            row["foe"], row["stop"], waits = 0, None, row      # the last pass of a run ends before its F
             if sent:
                 raise ValueError(f"missing D after pass {last['P']}")
             sent = v[-1] == "0"
@@ -131,8 +135,9 @@ def read(text):
     return out
 
 
-def place(row, far="reach"):
-    """Where a buster shot of this pass ends on the 320 x 240 picture, or None behind the camera; far="graze": where its way first brushes the wall."""
+def place(row, far="reach", end=None):
+    """Where a buster shot of this pass ends on the 320 x 240 picture, or None behind the camera; far="graze": where its way first brushes the wall;
+    end: where that place of the game's world is on the picture."""
     g = row["geometry"]
     muzzle, view, move, (h, ox, oy) = g[:3], g[3:12], g[12:15], g[15:]
     yaw, pitch = (row[k] * math.tau / 4096 for k in ("yaw", "pitch"))
@@ -140,7 +145,8 @@ def place(row, far="reach"):
     way = (-math.sin(yaw) * math.cos(pitch), math.sin(pitch), -math.cos(yaw) * math.cos(pitch))
     if row["reach"] < 0:
         raise ValueError(f"pass {row['n']}: a crosshair is due and the log has no reach")
-    end = [m + row[far] * d for m, d in zip(muzzle, way)]
+    if end is None:
+        end = [m + row[far] * d for m, d in zip(muzzle, way)]
     x, y, z = (sum(view[3 * i + j] * end[j] for j in range(3)) / 4096 + move[i] for i in range(3))
     return (ox / 65536 + h * x / z, oy / 65536 + h * y / z) if z > 0 else None
 
@@ -188,20 +194,23 @@ def judge(log):
             if not now:
                 hidden = i
             at, source, aims = page.get(row["y"]) or (-1, None, False)
-            spot = place(source) if now and aims and at > hidden else None
+            due = bool(now and aims and at > hidden)
+            spot = place(source) if due else None
+            stop = due and source["stop"] is not None      # a target stopped the trace: the mark stands there, in the picture or outside it
+            mark = place(source, end=source["stop"]) if stop else spot
             want, unsure = 0, False
-            if spot is not None and not row["deep"] and (row["w"], row["h"]) == (320, 240):
-                border = min(spot[0], 320 - spot[0], spot[1], 240 - spot[1])
+            if mark is not None and not row["deep"] and (row["w"], row["h"]) == (320, 240):
+                border = min(mark[0], 320 - mark[0], mark[1], 240 - mark[1])
                 want, unsure = 4 * (border > 0), abs(border) <= EDGE or bool(row["black"])
-                if source["foe"] and border <= EDGE:      # the mark stands at the target, before the place the map gives: that place outside the picture says nothing of it
+                if source["foe"] and not stop and border <= EDGE:      # bent by a target, it ends before the place the map gives: that place outside the picture says nothing of it
                     want, unsure = 4, True
             got = (row["cx"] / 100 + 160, row["cy"] / 100 + 120)
-            foe = bool(spot and source["foe"])      # a target in the trace's way: the mark must be there; where, the map does not say
+            foe = bool(due and source["foe"])      # a target in the trace's way: where the mark stands, the map does not say
             off = math.dist(got, spot) if row["bars"] and spot and not foe else 0.0
             brushed = off > TOLERANCE and source["graze"] < source["reach"]
             if brushed:
                 off = off_line(got, spot, place(source, "graze") or spot)
-            seen = dict(row, want=want, spot=spot, at=got, off=off, unsure=unsure, source=source, brushed=brushed, foe=foe)
+            seen = dict(row, want=want, spot=spot, at=got, off=off, unsure=unsure, source=source, brushed=brushed, foe=foe, stop=bool(stop))
             out.append(seen)
             if row["spread"] or row["bars"] not in (0, 4) or (row["bars"] != want and not unsure) or off > TOLERANCE:
                 wrong.append(seen)
@@ -442,7 +451,7 @@ def held(case, drop=(), **more):
 def stick_dice(seed):
     def case(on):
         rng = random.Random(seed)
-        s = "*pad .1400 "
+        s = "*pad *questions .1400 "
         for _ in range(240):
             keys = "+".join(rng.sample(["Up", "Down", "Left", "Right", "Z", "A", "X", "1", "2", "S"], rng.choice((1, 1, 1, 2, 2, 3))))
             s += f"{keys}:{rng.randrange(1, 24)} "
@@ -457,7 +466,10 @@ def stick_dice(seed):
             elif roll < .59:
                 s += f"*focus:0 .{rng.randrange(1, 9)} *focus:1 "
             elif roll < .62:
-                s += f"play~Z menu~Return .{rng.randrange(4, 50)} play~Return "      # a text he walked into is read to its end first: START does not open over it
+                # START by its button alone, opened and closed: no state is waited for, because START does not open over a text he walked into and
+                # not every text ends at a button (the run would end there, exit 7). Where the first press opened nothing the second may: the keys
+                # that follow are then pressed in START, which is a menu like the others (a Quit question is answered: *questions)
+                s += f"Return:4 .{rng.randrange(4, 50)} Return:4 .20 "
         return s, route("death", 1395), {
             "by the stick": shown(src(stick_due)), "only walking: none": bare(src(walks_only)),
             "the tail's last pass and the first after it": lambda pics: {TAIL, TAIL + 1} <= {p["source"]["age"] for p in pics if src(lambda s: s["pads"] and not s["mouse"])(p)},
@@ -465,12 +477,21 @@ def stick_dice(seed):
     return case
 
 
+class Cases(dict):
+    """The named cases, and randomN / stick_randomN for any N: the random scripts of another seed."""
+    def __missing__(self, name):
+        seed = re.fullmatch(r"(stick_)?random(\d+)", name)
+        if not seed:
+            raise KeyError(name)
+        return stick_dice(int(seed[2]) + 10) if seed[1] else dice(int(seed[2]))
+
+
 BACK = {"back after Options": lambda pics: after(pics, lambda p: p["options"])}
-CASES = {"stick": stick, "no_pad": no_pad, "stick_menus": held(menus, drop=("elsewhere after the menu",), **BACK), "stick_death": held(death),
+CASES = Cases({"stick": stick, "no_pad": no_pad, "stick_menus": held(menus, drop=("elsewhere after the menu",), **BACK), "stick_death": held(death),
          "stick_scene": held(scene), "stick_scene_seen": held(lambda on: scene(on, False)), "stick_moves": held(moves), "stick_area": held(area),
          "stick_stage": held(stage), "stick_random1": stick_dice(11), "stick_random2": stick_dice(12), "stick_random3": stick_dice(13),
          "menus": menus, "death": death, "scene": scene, "scene_seen": lambda on: scene(on, False), "moves": moves, "area": area, "stage": stage,
-         "random1": dice(1), "random2": dice(2), "random3": dice(3), "corner": dice(4102)}      # corner: in a jump the shot's way is blocked, free and blocked again within one step
+         "random1": dice(1), "random2": dice(2), "random3": dice(3), "corner": dice(4102)})      # corner: in a jump the shot's way is blocked, free and blocked again within one step
 LATE_ON = ("area", "stage", "stick_area", "stick_stage")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
 
 FRONT, MARK = "src/pc/game/frontend.c", "src/pc/features/aim/crosshair.c"
@@ -478,7 +499,7 @@ NO_SHOT = "static int no_shot_for_long(void) {\n    const PL_WORK *pl = (const P
 DROP = "    pc_crosshair_clear();\n    sight[0].count = sight[1].count = 0;\n"
 CLEAR = "void pc_crosshair_clear(void) {\n    memset(marks, 0, sizeof(marks));"
 LOST = "    if (!aim.shown) {\n        memset(marks, 0, sizeof(marks));"
-AIM = "src/pc/features/aim/aim.c"
+AIM, INPUT = "src/pc/features/aim/aim.c", "src/pc/features/input/input.c"
 SHOWN = "(pc_input_look_mouse() || (pc_input_stick_there() && aim_age <= STICK_TAIL))"
 FAULTS = {
     # the right stick's crosshair: each breaks one word of its rule
@@ -492,6 +513,11 @@ FAULTS = {
     "clock stops": ("stick", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;", "    else if (used && aim_age <= STICK_TAIL) aim_age++;")]),
     "scheme keeps it": ("stick_menus", [(AIM, "    player = NULL;\n    aim_age = STICK_TAIL + 1;\n", "    player = NULL;\n")]),
     "no gamepad": ("no_pad", [(AIM, SHOWN, "(pc_input_look_mouse() || aim_age <= STICK_TAIL)")]),
+    # a mark where a target stops the shot is lost (the judge has the stop's place from the F row); the mouse turns the look while the window has it free
+    "target mark lost": ("moves", [(MARK, "        hit = pc_targets_stop(pos, point, previous);\n        if (hit) break;",
+                                    "        hit = pc_targets_stop(pos, point, previous);\n        if (hit) { point[1] = 30000; break; }")]),
+    "free mouse looks": ("menus", [(INPUT, "        if (captured) {\n            motion_x += event->motion.xrel;", "        if (1) {\n            motion_x += event->motion.xrel;"),
+                                   (INPUT, "    captured = capture;\n    motion_x = motion_y = 0.0f;\n", "    captured = capture;\n")]),
     "town": ("stage", [(FRONT, "    if (pl->f170 == 0 && pl->f171 == 0) return 1;", "    if (0) return 1;")]),
     "through walls": ("menus", [(MARK, "        if (hit || n == steps) break;", "        hit = 0;\n        if (n == steps) break;")]),
     "hit": ("death", [(FRONT, NO_SHOT, NO_SHOT + "    if (pl->kind == 1 && (pl->f09 == 0x0B || pl->f09 == 0x0C)) return 0;\n")]),
@@ -556,7 +582,7 @@ def record(game, folder, case, on=True, mark=True):
                            "--option", f"controls.scheme={scheme}"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=6000)
     run = Live(done.stdout, done.stderr, done.returncode)
     if run.code:
-        lines = [x[:240] for x in run.text.splitlines() if x.startswith(("mark", "stuck", "state"))][-6:]
+        lines = [x[:240] + (" ... " + x[-360:] if len(x) > 600 else x[240:]) for x in run.text.splitlines() if x.startswith(("mark", "stuck", "state"))][-6:]
         raise ValueError(f"{name}: exit {run.code}\n" + "\n".join(lines) + "\n" + run.errors[-600:])
     if RENDERER:
         from vk_shadow import judge_switch, switch_lines
@@ -589,8 +615,9 @@ def verdict(case, logs, twins=True):
     print(f"{case}: the map stops the shot on {len(stopped)} of these pictures, nearest {min((p['source']['reach'] for p in stopped), default=SHOT)} units")
     print(f"{case}: {len(pics)} pictures judged, crosshair on {len(bars)}, largest error {max((p['off'] for p in bars), default=0):.2f} px, "
           f"brushing a wall {sum(p['brushed'] for p in bars)}, unsure {sum(p['unsure'] for p in pics)} (black {sum(p['unsure'] and p['black'] for p in pics)})")
-    print(f"  a target in the shot's way (the mark is there; its place is crosshair.py's to judge, not the map's): {sum(p['foe'] for p in pics)} pictures, "
-          f"with crosshair {sum(drawn(p) for p in pics if p['foe'])}; the map's place outside the picture or at its border, so the mark may be missing: "
+    print(f"  a target in the shot's way (its place is crosshair.py's to judge, not the map's): {sum(p['foe'] for p in pics)} pictures, "
+          f"with crosshair {sum(drawn(p) for p in pics if p['foe'])}; stopped by it {sum(p['stop'] for p in pics)}, of these outside the picture so no mark "
+          f"{sum(p['stop'] and not p['want'] and not p['unsure'] for p in pics)}; at the border or bent to a place the map has outside it, so the mark may be missing: "
           f"{sum(p['foe'] and p['unsure'] and not p['black'] for p in pics)}")
     table = {}
     for p in pics:

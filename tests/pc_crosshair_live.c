@@ -29,6 +29,7 @@ extern u8 Projectile_homing_contact_bounds[];
 static FILE *live_log;
 static int pad_read, mouse_now, moved, stick_x, stick_y, focus = 1;
 static int scheme_now;                  /* the scheme the pass that just closed ran in: a *scheme word comes between two passes, before the row is written */
+static int stopped, stop_at[3];       /* the trace of the pass's crosshair ended at a target, and where (the game's units) */
 static int foe, row_pass = -1;         /* a target was in the way of the crosshair's trace since the last F row; the pass of the P row that waits for its F */
 static int stick_now, stick_waits;      /* the stick looked in this pass; held as the scheme changed, it looks again once it was let go */
 static struct {
@@ -142,7 +143,7 @@ static void before_pass(void) {
     fprintf(live_log, " %d %d %d %u %d %d %d\n", move[0], move[1], move[2], pc_gte.ctrl[26] & 0xFFFFu, (s32)pc_gte.ctrl[24], (s32)pc_gte.ctrl[25],
             Frame_skip_put_env != 0);
     row_pass = (int)pc_hooks_frames_completed();
-    foe = 0;
+    foe = stopped = 0;
     pad_read = 0;
 }
 
@@ -150,7 +151,10 @@ int __real_pc_targets_stop(s32 pos[3], s16 point[4], const s16 previous[4]);
 int __wrap_pc_targets_stop(s32 pos[3], s16 point[4], const s16 previous[4]) {
     int hit = __real_pc_targets_stop(pos, point, previous);
 
-    if (hit) foe = 1;
+    if (hit) {
+        foe = stopped = 1;
+        for (int i = 0; i < 3; i++) stop_at[i] = point[i];
+    }
     return hit;
 }
 int __real_pc_targets_steer(int step, const s16 point[4], SVECTOR *way);
@@ -175,7 +179,8 @@ static int stick_out(void) {
  * zone of 8000. In a menu, without the focus and in scheme 1.0 neither looks. Whether the stick looked in this very pass (stick_now), by the same
  * rule: a stick held as the scheme changed looks only once it was let go. */
 static void after_pass(void) {
-    if (row_pass >= 0) fprintf(log_file(), "F %d %d\n", row_pass, foe);     /* the top of the pass has traced the crosshair of the pass the row is about */
+    if (row_pass >= 0 && stopped) fprintf(log_file(), "F %d 1 %d %d %d\n", row_pass, stop_at[0], stop_at[1], stop_at[2]);
+    else if (row_pass >= 0) fprintf(log_file(), "F %d %d\n", row_pass, foe);     /* the top of the pass has traced the crosshair of the pass the row is about */
     row_pass = -1;
     stick_now = 0;
     scheme_now = pc_option(PC_OPT_SCHEME) != 0;
@@ -244,6 +249,16 @@ void __wrap_pc_crosshair_draw(PcOverlay *o, unsigned page) {
     if (!twin()) __real_pc_crosshair_draw(o, page);
 }
 
+/* 1: the window has the mouse (SDL's relative mode, by SDL's own word for the window, not the input layer's). The mouse looks only then: what it is
+ * moved while it is free (the title, a load or a scene before he is first in hand: m7-titlemouse20a) turns nothing and shows no crosshair. */
+static int mouse_taken(void) {
+    SDL_Window **windows = SDL_GetWindows(NULL);
+    int taken = windows != NULL && windows[0] != NULL && SDL_GetWindowRelativeMouseMode(windows[0]);
+
+    SDL_free(windows);
+    return taken;
+}
+
 /* *scheme:N the option, between two passes; *focus:N the window's focus; *skates gives him the Jet Skates, *arm:1 the buster in a town, *arm:0 takes it back (staged;
  * the weapon at the top of the next pass, before its P row: the game changes the slots inside a pass, never between the row and the crosshair's capture).
  * 1: `word` was one of them and is done. */
@@ -276,7 +291,7 @@ static int extra(const char *word, int first) {
         return 1;
     }
     /* seen, not taken: the next pass looks with them */
-    if (sscanf(word, "*look:%d,%d", &x, &y) == 2 && (x || y)) moved = 1;
+    if (sscanf(word, "*look:%d,%d", &x, &y) == 2 && (x || y) && mouse_taken()) moved = 1;
     if (sscanf(word, "*stick:%d,%d", &x, &y) == 2) {
         stick_x = x;
         stick_y = y;
