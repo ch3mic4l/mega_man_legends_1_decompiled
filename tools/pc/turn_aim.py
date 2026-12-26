@@ -653,28 +653,86 @@ def encounter(cut, pad, new):
     text += ("*down .15 *up" if mouse else "+A .15 -") + " .14 "
     text += ("+Up *down .30 *up -" if mouse else "+Up +Up+A .30 +Up -") + " .20 "
     text += f"+Left .3 +Left+X .2 - .24 {look} .8 *weapon:2 .90 "
-    text += ("+E" if mouse else "+S") + " .30 - .60"
+    text += (("+E" if mouse else "+S") + " .30 - .60 ") * 3
     return script(text, new, pad)
 
 
-def bosses(game, here):
-    import time
-    os.environ["BOSS_PROBE"] = "1"
+PLACES = {
+    "ruin": (0, 11000, 0, 3),
+    "robots": (1, 9200, 5, 1),
+    "bonne": (1, 31954, 5, 1),
+    "raid": (2, 8280, 6, 2),
+    "hall": (2, 28040, 6, 2),
+    "woods": (4, 7716, 10, 0),
+    "bomb": (4, 11188, 10, 0),
+    "guards": (6, 19840, 12, 0),
+}
+
+
+def approach(here, name):
+    import release_check as rc
+    link, cut, _, _ = PLACES[name]
+    if not link:
+        return join.route("kattelox", cut)
+    route = charged()
+    e = route[link]
+    source, = Path(os.environ["MJS_INPUTS"]).glob("earned*/" + e["start"] + ".mcd")
+    prefix = []
+    for p in e["_presses"]:
+        spec = p["spec"]
+        if spec.startswith("pass:"):
+            left = cut - int(spec[5:])
+            if left <= 0:
+                continue
+            p = dict(p, hold=min(left, p.get("hold", rc.pressscript.DEFAULT_HOLD)))
+        elif not spec.startswith("cd:9+"):
+            raise ValueError(spec)
+        prefix.append(p)
+    path = here / (name + ".press")
+    path.write_text(rc.pressscript.format_script(prefix, min_hold=rc.MIN_HOLD))
+    card = here / (name + ".mcd")
+    card.write_bytes(source.read_bytes())
+    return ["--press-file", str(path), "--card1", str(card), "--card1-scratch", "--no-card2"]
+
+
+def observe(name, pad, new, log):
+    _, cut, stage, area = PLACES[name]
+    start = cut + 1 + 6 * pad
+    settings = [v for k, v in log if k == "O"]
+    print(name, pad, new, "options", settings)
+    if settings != [[start] + [int(new)] * 8]:
+        raise ValueError("fight options")
+    rows = [p for p in lock.judge(log) if p["n"] >= start]
+    status = [v for k, v in log if k == "B"]
+    places = [(p["stage"], b[0]) for p, b in zip(rows, status[-len(rows):], strict=True)]
+    if places[0] != (stage, area):
+        raise ValueError(f"wrong arena {places[0]}")
+    shots = [(f["n"], f["type"], f["pitch"]) for f in lock.flights(log) if f["n"] >= start]
+    print("shots", shots, "turns", turns(rows), "end", rows[-1]["n"], places[-1])
+    print("state", [(p["n"], p["act"], p["fire"], p["locked"], p["type"], p["life"], p["gauge"])
+                    for p in rows[:200:10]])
+    print("targets", sorted({(p["target"], p["type"], b[1], p["ty"]-p["y"])
+                             for p, b in zip(rows[:90], status[-len(rows):]) if p["locked"]})[:20])
+    return rows
+
+
+def bosses(game, here, names):
     lock.SIZES.update(O=9, B=2)
-    start = time.monotonic()
-    for pad in (True, False):
-        with ThreadPoolExecutor(2) as pool:
-            jobs = [pool.submit(lock.play, game, here, f"ruin{pad}{new}",
-                                (encounter(11000, pad, new), join.route("kattelox", 11000), "1.0")) for new in (True, False)]
-            for job in jobs:
-                log = job.result()
-                print("elapsed", time.monotonic()-start, [v for k,v in log if k=="O"], flush=True)
-                rows = lock.judge(log)
-                print("launch", [(f["n"], f["type"], f["pitch"]) for f in lock.flights(log) if f["n"]>11000])
-                acts("ruin", rows[11000:])
-                print("target", sorted({(p["type"], p["locked"]) for p in rows[11000:]}))
-                print("trace", [(p["n"],p["act"],p["fire"],p["pad"],p["shots"],p["locked"],p["life"]) for p in rows[11000::10]])
-    return 0
+    bad = 0
+    for name in names:
+        args = approach(here, name)
+        cut = PLACES[name][1]
+        for pad in (True, False):
+            with ThreadPoolExecutor(2) as pool:
+                jobs = [pool.submit(lock.play, game, here, f"{name}{pad}{new}",
+                                    (encounter(cut, pad, new), args, "1.0")) for new in (True, False)]
+                for new, job in zip((True, False), jobs):
+                    try:
+                        observe(name, pad, new, job.result())
+                    except ValueError as exc:
+                        print(name, pad, new, "FAIL", exc, flush=True)
+                        bad = 1
+    return bad
 
 
 def main(args):
@@ -686,8 +744,8 @@ def main(args):
         if args[0] == "earn":
             return earn(*map(int, args[1:]))
         os.environ["BOSS_PROBE"] = "1"
-        if args == ["ruin"]:
-            return bosses(join.build(here, "pc_lock_live.c", lock.WRAPS), here)
+        if args[0] in PLACES:
+            return bosses(join.build(here, "pc_lock_live.c", lock.WRAPS), here, args)
         return fights(join.build(here, "pc_lock_live.c", lock.WRAPS), here, list(map(int, args)))
     if mode == "--fault" and not args:
         return faults(here)
