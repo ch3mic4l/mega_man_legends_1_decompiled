@@ -105,7 +105,8 @@ def inside(tmp_path):
     folder = ROOT / "build/pc/test-original-callers" / tmp_path.name
     folder.mkdir(parents=True)
     yield folder
-    shutil.rmtree(folder)
+    # soak's workers may still be writing their folders when the test is over (MJS 261226-120135-09661a: "Directory not empty"); build/ is not kept
+    shutil.rmtree(folder, ignore_errors=True)
 
 
 def caught(call, *args, **kw):

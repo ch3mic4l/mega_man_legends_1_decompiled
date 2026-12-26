@@ -721,8 +721,14 @@ FAULTS = {
                                         "            pc_overlay_clear(&sight[0], NULL);\n            pc_crosshair_mark(&sight[0], (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0});\n"
                                         "            return &sight[0];\n        }\n    }\n    if (!pc_aim_on() ||")], "main=7"),
     "map: never opens": ("stick_map", [("src/main/game_states.c", "                if (Map_overlay_flags != 0) {", "                if (0) {")]),
-    "save: the clock stops in it": ("stick_save", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;",
-                                                   "    else if (aim_age <= STICK_TAIL) {\n        extern s8 Game_work[];\n        if (Game_work[0] != 6 && Game_work[0] != 4) aim_age++;\n    }")]),
+    # the save screen: the stick's second stands still wherever the pad is not read for him (START, the save screen and the passes after it), so
+    # it is still there when he is back; and the window's layer gives a mark while the save screen is up. (A clock that stood still only in the
+    # main states 4 and 6 stayed green in MJS 261226-120130-50b3e0: the way back out of the save screen alone is longer than the second.)
+    "save: the clock stops outside play": ("stick_save", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;", "    else if (used && aim_age <= STICK_TAIL) aim_age++;")]),
+    "save: shown in it": ("stick_save", [(FRONT, "    const PcDisplayArea *area = &shown_area;\n\n    if (!pc_aim_on() ||",
+                                         "    const PcDisplayArea *area = &shown_area;\n\n    {\n        extern s8 Game_work[];\n        if (pc_aim_on() && Game_work[0] == 6) {\n"
+                                         "            pc_overlay_clear(&sight[0], NULL);\n            pc_crosshair_mark(&sight[0], (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0});\n"
+                                         "            return &sight[0];\n        }\n    }\n    if (!pc_aim_on() ||")], "main=6"),
     "no gamepad": ("no_pad", [(AIM, SHOWN, "(pc_input_look_mouse() || aim_age <= STICK_TAIL)")]),
     # a mark where a target stops the shot is lost (the judge has the stop's place from the F row); the mouse turns the look while the window has it free
     "target mark lost": ("moves", [(MARK, "        hit = pc_targets_stop(pos, point, previous);\n        if (hit) break;",
@@ -905,7 +911,7 @@ def verdict(case, logs, twins=True):
 
 
 def make(name):
-    """The game's objects as the source is now. A fault before this one was taken back in the source only."""
+    """The game's objects as the source is now."""
     made = subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, capture_output=True, text=True)
     if made.returncode:
         raise RuntimeError(f"fault {name} does not build:\n{made.stdout[-2000:]}")
@@ -944,6 +950,7 @@ def fault(name):
     finally:
         for path, text in kept.items():
             (ROOT / path).write_text(text)
+        make(name)      # the program too: a case run after the faults must not play the last fault's (MJS 261226-120130-50b3e0 did)
 
 
 if __name__ == "__main__":

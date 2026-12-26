@@ -460,7 +460,8 @@ def test_a_cut_route_is_never_seen_half_written():
 
 
 def test_a_fault_starts_from_the_sound_game_not_from_the_fault_before_it(monkeypatch, tmp_path):
-    """The made-up game is what its source was when ninja last ran: without a build after the first fault is taken back, the second finds it broken."""
+    """The made-up game is what its source was when ninja last ran: without a build after a fault is taken back, the next fault and every case
+    played after the faults find the game broken (MJS 261226-120130-50b3e0: three sound cases red after a fault that had stayed green)."""
     source, game = tmp_path / "source.c", tmp_path / "game"
     source.write_text("sound")
 
@@ -470,18 +471,22 @@ def test_a_fault_starts_from_the_sound_game_not_from_the_fault_before_it(monkeyp
         return subprocess.CompletedProcess(cmd, 0, "", "")
 
     def test(program, folder, case, twins):
-        if game.read_text() != "sound":
+        if game.read_text() != "sound" and case != "deaf":
             raise ValueError("1 of 8 pictures wrong")
     monkeypatch.setattr(join, "ROOT", tmp_path)
     monkeypatch.setattr(join.subprocess, "run", ninja)
     monkeypatch.setattr(join, "build", lambda folder: folder)
     monkeypatch.setattr(join, "test", test)
-    monkeypatch.setattr(join, "FAULTS", {"one": ("case", [("source.c", "sound", "broken")]), "blind": ("case", [("source.c", "sound", "sound")])})
+    monkeypatch.setattr(join, "FAULTS", {"one": ("case", [("source.c", "sound", "broken")]), "blind": ("case", [("source.c", "sound", "sound")]),
+                                         "unseen": ("deaf", [("source.c", "sound", "broken")])})
     join.fault("one")
-    assert source.read_text() == "sound" and game.read_text() == "broken"
+    assert source.read_text() == "sound" and game.read_text() == "sound"
     join.fault("one")
     with pytest.raises(RuntimeError, match="the check stayed green"):
         join.fault("blind")
+    with pytest.raises(RuntimeError, match="the check stayed green"):       # its case did not see it: the game is sound again all the same
+        join.fault("unseen")
+    assert source.read_text() == "sound" and game.read_text() == "sound"
     monkeypatch.setattr(join.subprocess, "run", lambda cmd, **_: subprocess.CompletedProcess(cmd, 1, "no", ""))
     with pytest.raises(RuntimeError, match="does not build"):
         join.fault("one")
