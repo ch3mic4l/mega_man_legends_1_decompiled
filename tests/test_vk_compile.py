@@ -1023,9 +1023,21 @@ def no_census(_rev, _cwd):
     return set()
 
 
-def test_a_range_of_documents_and_game_c_has_no_such_step():
+@pytest.fixture(params=["HEAD", "no-such-integration-branch"], ids=["ref-there", "ref-missing"])
+def integration(request, monkeypatch):
+    """Both states of the integration branch rangebase.comparison_base compares with, whatever this checkout holds: a lane has it, a
+    job's clone does not. HEAD is a commit in every repository, those made here too."""
+    monkeypatch.setenv("MML_RANGE_INTEGRATION", request.param)
+    return request.param
+
+
+def test_a_range_of_documents_and_game_c_has_no_such_step(repo, integration, monkeypatch, capsys):
+    monkeypatch.setattr(gate, "ROOT", repo)
+    base = git(repo, "rev-parse", "HEAD")
+    tip = commit(repo, {"docs/a.md": "b\n"}, "tip")
     assert vc.touched(DOCS_AND_GAME_C, [B, R], at=no_census) == []
-    assert not gate.vk_needed(DOCS_AND_GAME_C, B, R, touched=lambda files, revs, cwd: vc.touched(files, revs, cwd, at=no_census))
+    assert not gate.vk_needed(DOCS_AND_GAME_C, base, tip, touched=lambda files, revs, cwd: vc.touched(files, revs, cwd, at=no_census))
+    assert "cannot tell" not in capsys.readouterr().err
     for kind in ("tip", "final"):
         with pytest.MonkeyPatch.context() as mp:
             mp.setattr(gate, "vk_needed", lambda files, base, rev: bool(vc.touched(files, [base, rev], at=no_census)))
@@ -1040,7 +1052,7 @@ def test_a_range_of_documents_and_game_c_has_no_such_step():
                                   "config/overlays.us.yaml", "config/splat.us.main.yaml", "config/pc_version.yaml", "config/link_aliases.us.txt",
                                   "docs/images/banner.jpg", "tools/imgui", "tools/libchdr", ".gitmodules",
                                   "tools/mjs/Containerfile", "tools/mjs/entry.sh", "requirements.txt"])
-def test_each_path_the_step_compiles_brings_the_step(path, monkeypatch):
+def test_each_path_the_step_compiles_brings_the_step(path, monkeypatch, integration):
     assert vc.touched(DOCS_AND_GAME_C + [path], [B, R], at=no_census) == [path]
     monkeypatch.setattr(gate, "vk_kit", lambda _rev: None)
     for kind, want in (("tip", 1), ("final", 1), ("commit", 0)):
@@ -1063,7 +1075,23 @@ def test_a_program_or_test_of_the_census_brings_the_step_at_either_end():
     assert vc.touched(["docs/a.md", "tools/a.md", "config/a.yaml"], [B, R], at=census) == [] and seen == []      # no candidate: no tree is read
 
 
-def test_a_revision_that_cannot_be_read_brings_the_step(capsys):
+def test_a_range_that_cannot_be_compared_brings_the_step(repo, integration, monkeypatch, capsys):
+    """rangebase.comparison_base's own failures, on a range that has no need of the step."""
+    monkeypatch.setattr(gate, "ROOT", repo)
+    base = git(repo, "rev-parse", "HEAD")
+    tip = commit(repo, {"tests/pc_plain.c": "int main(void) { return 1; }\n"}, "tip")
+    assert not gate.vk_needed(["tests/pc_plain.c"], base, tip)                  # the nearest range that can be: no step
+    assert capsys.readouterr().err == ""
+    for error in (subprocess.CalledProcessError(128, ["git", "log"]), RuntimeError("cannot merge integration")):
+        def fail(*_args):
+            raise error
+        with monkeypatch.context() as mp:
+            mp.setattr(gate.rangebase, "comparison_base", fail)
+            assert gate.vk_needed(["tests/pc_plain.c"], base, tip)
+        assert f"cannot tell whether the range needs it ({error}); the step runs" in capsys.readouterr().err
+
+
+def test_a_revision_that_cannot_be_read_brings_the_step(capsys, integration):
     with pytest.raises(vc.Unsure):
         vc.census_at("f" * 40)
     with pytest.raises(vc.Unsure):

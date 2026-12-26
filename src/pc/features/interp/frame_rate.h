@@ -15,7 +15,7 @@
  *     --pace-log FILE          one line for every vblank the window showed and one for every pass drawn (docs/commands/pc.md)
  *     --frame-rate-at PASS:N   the row set to N (30 or 60) at the top of that pass, as the player's choice on the page does */
 
-/* The option state, read here and nowhere else. */
+/* The option state, read here; steady_models.c asks the option itself, to leave the text layers out at 60. */
 bool pc_frame_rate_60(void);
 
 /* Before boot: follow the owners of the game's records, hook the walk, say why the row is greyed. */

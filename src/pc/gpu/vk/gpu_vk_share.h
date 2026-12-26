@@ -34,5 +34,8 @@ int gpu_vk_picture(VkImageView *view, u32 *scale, u32 *made);
  * never one of gpu_vk_picture's. */
 int gpu_vk_between_picture(u32 step, VkImageView *view, u32 *scale, u32 *made);
 
+/* Ask immediately after gpu_vk_picture. Views share its lifetime and layout. */
+int gpu_vk_layers_at(u32 x, u32 y, u32 w, u32 h, VkImageView *world, VkImageView *ink);
+
 #endif /* MML_VK */
 #endif /* PC_GPU_VK_SHARE_H */

@@ -7,6 +7,7 @@ game's own runs (the corners' path, the polygons per stage, the cracks, the twin
 import os
 import re
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 import types
@@ -146,6 +147,29 @@ def test_a_run_on_another_device_is_refused(program, tmp_path, monkeypatch):
         run(program, "option")
     code, line = gpu_run.verdict(ledger, 0)
     assert code == 1 and "1 runs judged, 1 not on the card" in line
+
+
+def silenced(out, program):
+    """PROGRAM itself behind a filter that takes each line naming a renderer or a device out of its stderr."""
+    out.write_text(f"""#!/bin/bash
+{{ {shlex.quote(str(program))} "$@" 2>&1 >&3 | sed -E '/renderer=|^drawing device: /d' >&2; exit "${{PIPESTATUS[0]}}"; }} 3>&1
+""")
+    out.chmod(0o755)
+    return out
+
+
+@vulkan
+def test_a_drawing_run_that_names_no_device_is_refused(program, tmp_path, monkeypatch):
+    """The planted fault of run()'s last check: the same good drawing with the renderer's line suppressed."""
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    monkeypatch.setenv(gpu_run.CARD, "any card")
+    quiet = silenced(tmp_path / "quiet", program)
+    with pytest.raises(gpu_run.CardError, match="steady draw on 2: no device that can be read"):
+        run(quiet, "draw", "on", 2)
+    assert "1 runs judged, 1 not on the card" in gpu_run.verdict(ledger, 0)[1]
+    monkeypatch.delenv(gpu_run.CARD)
+    assert run(quiet, "draw", "on", 2).returncode == 0                          # the run itself is good: only its name is missing
 
 
 DRAW = re.compile(r"^steady: draw (\w+) at (\d+)x: native ([0-9A-F]{8}), 2D cells ([0-9A-F]{8}), 3D cells ([0-9A-F]{8}), (\d+) pixels decided "

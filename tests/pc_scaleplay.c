@@ -20,13 +20,16 @@
  *   between N      60 FPS at scale N: 1 to 3 in-between pictures a frame, each different, asked of the window in random order: the
  *                  window shows exactly the one asked for, the game's own picture stays as it is and comes back, and a step that is
  *                  not there is the game's own picture, in six window sizes and in full screen; then a device without room for them, at each allocation of a set
+ *   between-text   60 FPS with the text layers of FSR 1 on: an in-between picture is shown whole, never under the layers of the game's own
  *   rules          the switch's answers: range, the shadow mode, the scale kept for a later start */
 #include "video.h"
 #include "overlay_sdl.h"
+#include "../src/pc/features/options/option_table.h"
 #include "../src/pc/gpu/display.h"
 #include "../src/pc/gpu/gpu_select.h"
 #include "../src/pc/gpu/vk/gpu_vk.h"
 #include "../src/pc/gpu/vk/present.h"
+#include "../src/pc/gpu/vk/vk_backend.h"
 #include "../src/pc/gpu/vk/vk_device.h"
 
 #include <SDL3/SDL.h>
@@ -137,10 +140,46 @@ static void frame(u32 k, u32 seed, u32 count, int exact) {
     gpu_select_gp1(0x05000000u | ((k & 1u) * LH << 10));
 }
 
+/* The exit report loses the device when a case switches back to software.
+ * Keep one copy per name across renderer shutdowns, including allocation trials. */
+static int start_mode(GpuSelectMode mode, char *why, size_t size) {
+    struct Device {
+        struct Device *next;
+        char name[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
+    };
+    static struct Device *seen;
+    struct Device *d;
+    const char *name;
+    int result = gpu_select_set_mode(mode, 1, why, size);
+
+    if (result != 0 || gpu_select_mode() != mode || (mode != GPU_SELECT_VULKAN && mode != GPU_SELECT_SHADOW)) {
+        return result;
+    }
+    name = vkback_device();
+    /* A repeated v after injected device loss can keep the selected mode
+     * without a live backend. Treat it as a failed start, never as evidence. */
+    if (!name || !*name) {
+        snprintf(why, size, "no live Vulkan device");
+        return -1;
+    }
+    for (d = seen; d; d = d->next) {
+        if (strcmp(d->name, name) == 0) {
+            return result;
+        }
+    }
+    d = malloc(sizeof(*d));
+    CHECK(d, "remembering the Vulkan device");
+    snprintf(d->name, sizeof(d->name), "%s", name);
+    d->next = seen;
+    seen = d;
+    fprintf(stderr, "scaleplay: renderer=vulkan (%s)\n", name);
+    return result;
+}
+
 static void to_mode(GpuSelectMode mode) {
     char why[256] = "";
 
-    CHECK(gpu_select_set_mode(mode, 1, why, sizeof(why)) == 0 && gpu_select_mode() == mode, "mode %d refused: %s", (int)mode, why);
+    CHECK(start_mode(mode, why, sizeof(why)) == 0 && gpu_select_mode() == mode, "mode %d refused: %s", (int)mode, why);
 }
 
 static void to_scale(u32 scale) {
@@ -313,6 +352,116 @@ static u8 *copy_shown(PcVideo *v, u32 *w, u32 *h) {
     CHECK(copy != NULL, "memory");
     memcpy(copy, shown, (size_t)*w * *h * 4);
     return copy;
+}
+
+/* A letter F over a diagonal edge. The third bar blends, the first two
+ * set a mask that refuses a later colour. The world-only and whole-picture
+ * references run with tracking disabled through the same presenter. */
+static void case_letters(void) {
+    static u16 before[PIXELS];
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(1);
+    pc_option_start();
+    PcVideo *v = open_window(PC_USER_FIT_STRETCH, PC_USER_FILTER_NEAREST);
+    for (u32 n = 2; n <= 4; n += 2) {
+        u32 py = n == 2 ? 0 : 256;
+        resize(LW * n, LH * n);
+        for (int order = 0; order < 15; ++order) {
+            u8 *ref = NULL;
+            int lift = !order || (order >= 6 && order <= 11) || order >= 13;
+            int peak = 0;
+            CHECK(!pc_option_set(PC_OPT_UPSCALER, order != 1), "FSR order %d", order);
+            for (int split = lift ? -1 : 0; split <= 1; ++split) {
+                u32 w, h;
+                gpu_select_layers(split == 1);
+                GP0(0xE100050Au, 0xE2000000u, 0xE3000000u | (py << 10), 0xE4000000u | ((py + LH - 1u) << 10) | (LW - 1u),
+                    0xE5000000u | (py << 11), 0xE6000000u);
+                GP0(CMD(2, 0x202020), XY(0, py), XY(LW, LH));
+                if (order == 7) GP0(CMD(0x60, 0x608090), XY(0,0), XY(LW,LH));
+                gpu_vk_projected(1);
+                GP0(CMD(0x20, 0xe03080), XY(0,0), XY(220,0), XY(0,220));
+                if (split >= 0 && order >= 13) {
+                    /* Saturate in either direction, then reverse by 24. */
+                    GP0(0xE100050Au | ((order == 13 ? 1u : 2u) << 5));
+                    GP0(CMD(0x62, 0xffffff), XY(85,85), XY(60,60));
+                    GP0(0xE100050Au | ((order == 13 ? 2u : 1u) << 5));
+                    GP0(CMD(0x62, 0xc0c0c0), XY(85,85), XY(60,60));
+                }
+                if (split >= 0 && order >= 6 && order <= 11 && order != 7) {
+                    /* Subtractive fade, half panel, add, quarter-add,
+                     * and two stacked half panels. */
+                    u32 mode = order == 6 ? 2 : order == 9 ? 1 : order == 10 ? 3 : 0;
+                    GP0(0xE100050Au | (mode << 5));
+                    if (order == 6) GP0(CMD(0x62, 0x181818), XY(0,0), XY(LW,LH));
+                    else GP0(CMD(0x62, 0x404040), XY(85,85), XY(60,60));
+                    if (order == 11) GP0(CMD(0x62, 0x404040), XY(85,85), XY(60,60));
+                }
+                if (split >= 0 && (order < 6 || order == 7 || order == 8 || order == 12)) {
+                    GP0(0xE6000001u);
+                    GP0(CMD(0x60, 0xffffff), XY(100,100), XY(2,20));
+                    GP0(CMD(0x60, 0xffffff), XY(102,100), XY(12,2));
+                    GP0(0xE6000002u);
+                    GP0(CMD(0x60, 0x00ff00), XY(100,100), XY(2,20));
+                    if (order < 6) GP0(CMD(0x62, 0x4080ff), XY(100,108), XY(10,2));
+                    if (order == 2) {
+                        gpu_vk_projected(1);
+                        GP0(CMD(0x20, 0xff0000), XY(95,92), XY(115,100), XY(96,130));
+                    }
+                    if (order == 12) {
+                        gpu_vk_projected(1);
+                        GP0(CMD(0x50, 0xff0000), XY(94,92), 0x00ff00, XY(119,131));
+                    }
+                    if (order == 3) GP0(0xA0000000u, XY(112,100+py), XY(2,1), 0x001f001fu);
+                    if (order == 4) GP0(CMD(0x20, 0xff0000), XY(10,10), XY(20,10), XY(10,20));
+                    if (order == 5) GP0(0x80000000u, XY(1,py), XY(110,100+py), XY(1,1));
+                }
+                gpu_select_gp1(0x05000000u | (py << 10));
+                show(v, 1);
+                u8 *out = copy_shown(v, &w, &h);
+                CHECK(w == n*LW && h == n*LH && pc_video_direct(v) == 1, "direct %ux%u scale %u", w,h,n);
+                if (split < 1) {
+                    if (split < 0 || !lift) ref = out;
+                    else free(out);
+                    memcpy(before, gpu_select_vram(), sizeof(before));
+                    continue;
+                }
+                CHECK(!memcmp(before, gpu_select_vram(), sizeof(before)), "VRAM order %d", order);
+                for (u32 i = 0; i < w*h; ++i) {
+                    u32 x = (i%w)/n, y = (i/w)/n;
+                    int bar = x >= 100 && y >= 100 && ((x < 102 && y < 120) ||
+                              (x < 114 && y < 102) || (x < 110 && y >= 108 && y < 110));
+                    int stroke = bar && (x < 102 || y < 102);
+                    int panel = ((order >= 8 && order <= 11) || order >= 13) && x >= 85 && x < 145 && y >= 85 && y < 145;
+                    int opaque = lift && (order == 0 || order == 7 || order == 8) && stroke;
+                    const u8 *expected = opaque ? native_rgb + 3*(y*LW+x) : ref + 4*i;
+                    if (!opaque && (panel || order == 6 || (!order && bar))) {
+                        for (int c = 0; c < 3; ++c) {
+                            double b = expected[c], step = 255.0 / 31;
+                            double want = order == 13 ? 7*step : order == 14 ? 24*step :
+                                          order == 6 ? b - 3*step :
+                                          order == 9 ? b + 8*step :
+                                          order == 10 ? b + 2*step :
+                                          order == 11 ? b/4 + 6*step :
+                                          b/2 + (!order ? (c == 0 ? 31 : c == 1 ? 16 : 8) : 8)*step/2;
+                            int delta = abs((int)round(SDL_clamp(want, 0.0, 255.0)) - out[4*i+c]);
+                            if (delta > peak) peak = delta;
+                            CHECK(delta <= (order == 11 ? 9 : !order || order == 8 ? 7 : 2),
+                                  "%ux order %d pixel %u,%u channel %d got %u want %.2f", n,order,i%w,i/w,c,out[4*i+c],want);
+                        }
+                        continue;
+                    }
+                    CHECK(!memcmp(expected, out+4*i, opaque ? 3 : 4),
+                          "%ux order %d pixel %u,%u got %u,%u,%u want %u,%u,%u", n,order,i%w,i/w,
+                          out[4*i],out[4*i+1],out[4*i+2],expected[0],expected[1],expected[2]);
+                }
+                printf("%ux order %d max blend delta %d\n", n, order, peak);
+                free(out);
+                free(ref);
+            }
+        }
+    }
+    pc_video_close(v);
 }
 
 /* ---- shown --------------------------------------------------------------------------------------------------------------- */
@@ -777,7 +926,7 @@ static void sequence(const char *what, char *line, size_t line_size) {
     int started;
 
     fresh();
-    started = gpu_select_set_mode(GPU_SELECT_VULKAN, 1, why, sizeof(why)) == 0;
+    started = start_mode(GPU_SELECT_VULKAN, why, sizeof(why)) == 0;
     CHECK(started || gpu_select_mode() == GPU_SELECT_SOFT, "%s: a refused start left mode %d", what, (int)gpu_select_mode());
     (void)gpu_select_set_scale(3, why, sizeof(why));
     scales[0] = gpu_select_scale();
@@ -1178,7 +1327,7 @@ static void case_order(const char *ops, u32 scale) {
                 pc_video_set_picture(v, (PcUserFit)fit, (PcUserFilter)filter);
             }
             break;
-        case 'v': (void)gpu_select_set_mode(GPU_SELECT_VULKAN, 1, why, sizeof(why)); break;
+        case 'v': (void)start_mode(GPU_SELECT_VULKAN, why, sizeof(why)); break;
         case 'w': to_mode(GPU_SELECT_SOFT); break;
         case 'x': case 'd': case 't':
             loss = op == 'x' ? LOSS_ONCE : op == 'd' ? LOSS_DEVICE : LOSS_WAIT;
@@ -1511,12 +1660,65 @@ static void case_rules(void) {
     puts("rules: range, the original renderer, the scale kept for the start, the shadow mode");
 }
 
+/* the page as the window shows it: step 0 or 1, with the renderer's text layers or without them */
+static u8 *text_shown(PcVideo *v, u32 step, int layers, u32 *size) {
+    const PcVideoArea at = {area.x, area.y, step};
+    u32 w, h;
+
+    if (!layers) gpu_select_layers(0);
+    pc_video_set_area(v, &at);
+    CHECK(pc_video_present(v, native_rgb, LW, LH, err, sizeof(err)) == 0, "%s", err);
+    CHECK(pc_video_between(v) == step, "step %u asked, %u shown", step, pc_video_between(v));
+    u8 *out = copy_shown(v, &w, &h);
+    *size = w * h * 4;
+    return out;
+}
+
+static void case_between_text(void) {
+    u32 size[4];
+
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(1);
+    pc_option_start();
+    CHECK(!pc_option_set(PC_OPT_UPSCALER, 1), "FSR 1");
+    PcVideo *v = open_window(PC_USER_FIT_STRETCH, PC_USER_FILTER_NEAREST);
+    resize(LW * 2, LH * 2);
+    gpu_select_motion_lists();
+    gpu_select_between_ahead(seeds);
+    seeds_wanted = 0;
+    frame(0, 7, 24, 0);
+    seeds_wanted = 1;
+    seeds_shift = 40;
+    gpu_select_gp1(0x05000000u);
+    gpu_select_layers(1);
+    GP0(0xE100050Au, 0xE2000000u, 0xE3000000u | (LH << 10), 0xE4000000u | ((2 * LH - 1u) << 10) | (LW - 1u), 0xE5000000u | (LH << 11), 0xE6000000u);
+    GP0(CMD(2, 0x202020), XY(0, LH), XY(LW, LH));
+    gpu_vk_projected(1);
+    GP0(CMD(0x20, 0xe03080), XY(20,10), XY(220,10), XY(20,220));
+    GP0(CMD(0x60, 0xffffff), XY(100,100), XY(2,20));
+    GP0(CMD(0x60, 0xffffff), XY(102,100), XY(12,2));
+    CHECK(gpu_select_between_walk(moved) && gpu_select_between_step(1), "no picture in between");
+    area.y = LH;
+    u8 *whole = text_shown(v, 1, 1, &size[0]), *own = text_shown(v, 0, 1, &size[1]);
+    u8 *plain = text_shown(v, 1, 0, &size[2]), *own_plain = text_shown(v, 0, 0, &size[3]);
+    CHECK(size[0] == size[1] && size[1] == size[2] && size[2] == size[3], "windows of other sizes");
+    CHECK(memcmp(own, own_plain, size[0]) != 0, "the game's own picture has no text layer: nothing was tested");
+    CHECK(memcmp(plain, own_plain, size[0]) != 0, "the picture in between is the game's own: nothing was tested");
+    CHECK(memcmp(whole, plain, size[0]) == 0, "the text layers of the game's own picture lie over the one in between");
+    gpu_select_between_ahead(NULL);
+    gpu_select_framelist(0, 0);
+    pc_video_close(v);
+    free(whole), free(own), free(plain), free(own_plain);
+}
+
 int main(int argc, char **argv) {
     const char *name = argc >= 2 ? argv[1] : "";
 
     setvbuf(stdout, NULL, _IOLBF, 0);       /* what was said before a crash is read too */
 
-    if (strcmp(name, "shown") == 0 && argc == 3) case_shown((u32)atoi(argv[2]));
+    if (strcmp(name, "letters") == 0) case_letters();
+    else if (strcmp(name, "shown") == 0 && argc == 3) case_shown((u32)atoi(argv[2]));
     else if (strcmp(name, "overlay") == 0) case_overlay();
     else if (strcmp(name, "edge") == 0) case_edge();
     else if (strcmp(name, "change") == 0 && argc == 4) case_change((u32)atoi(argv[2]), (u32)atoi(argv[3]));
@@ -1527,6 +1729,7 @@ int main(int argc, char **argv) {
     else if (strcmp(name, "order") == 0 && argc == 4) case_order(argv[2], (u32)atoi(argv[3]));
     else if (strcmp(name, "orders") == 0 && argc == 4) case_orders((u32)atoi(argv[2]), (u32)atoi(argv[3]));
     else if (strcmp(name, "between") == 0 && argc == 3) case_between((u32)atoi(argv[2]));
+    else if (strcmp(name, "between-text") == 0) case_between_text();
     else if (strcmp(name, "rules") == 0) case_rules();
     else if (strcmp(name, "memory") == 0) case_memory();
     else CHECK(0, "no case \"%s\"", name);
