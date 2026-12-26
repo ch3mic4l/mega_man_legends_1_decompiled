@@ -117,17 +117,34 @@ def check_run(text, args, what, env=os.environ):
     return "not on the card: " + "; ".join(problems) if problems else None
 
 
+CANNOT_RE = re.compile(r"pc_game: Vulkan cannot start: .+; using the original renderer")     # renderer_opt.c, start()
+
+
 def check_asked(stderr, args, what, env=os.environ):
     """For a tool that started the game only to ask it something, with arguments that name the Vulkan renderer (optionpairs.py asks
-    which values the program greys; without a disc it ends before any window or device): the reason why that was no mere question,
-    or None. In a card run Starts sees such a program like any other, so a good one is noted with its command line, and the verdict
-    takes exactly the programs with that command line out of the runs nobody judged; a bad one is noted as a run that failed."""
+    which values the program greys; without a disc it ends before any window or frame): the reason why that was no mere question,
+    or None. Such a program does start its device (renderer_opt.c, start(): one line `pc_game: renderer=vulkan (DEVICE)`, or the
+    line that Vulkan cannot start; MJS 261226-092203-795921), and says nothing else of a renderer. In a card run the device must be
+    the card, since the answers are taken for runs on it. Starts sees such a program like any other, so a good one is noted with its
+    command line, and the verdict takes exactly the programs with that command line out of the runs nobody judged; a bad one is
+    noted as a run that failed."""
     if not asks_vulkan(args):
         return None
-    drew = [line.rstrip()[:160] for line in stderr.splitlines() if not line.startswith("pc_game: --option ")    # its answers may name a renderer
-            and (any(r.search(line) for r in (START_RE, WINDOW_RE, END_RE, AGAIN_RE, LEFT_RE, CPU_RE)) or re.search(r"(?:pc_game: |gpu_select: |video=\S+ )renderer=", line))]
-    problems = [f"asked only, but a renderer spoke: {drew[0]}"] if drew else []
+    starts, cannot, problems = [], [], []
+    for line in map(str.rstrip, stderr.splitlines()):
+        if line.startswith("pc_game: --option "):       # its answers may name a renderer
+            continue
+        if START_RE.fullmatch(line):
+            starts.append(START_RE.fullmatch(line)[1])
+        elif CANNOT_RE.fullmatch(line):
+            cannot.append(line)
+        elif any(r.search(line) for r in (START_RE, WINDOW_RE, END_RE, AGAIN_RE, LEFT_RE)) or re.search(r"(?:pc_game: |gpu_select: |video=\S+ )renderer=", line):
+            problems.append(f"asked only, but a renderer spoke: {line[:160]}")
+    if len(starts) + len(cannot) > 1:
+        problems.append(f"asked only, but {len(starts) + len(cannot)} lines of a device's start")
     if CARD in env:
+        problems += [f"asked on {d}, not {env[CARD]}" for d in starts if d != env[CARD]]
+        problems += [f"asked in a card run, but {line[9:160]}" for line in cannot]
         with open(env[LEDGER], "a") as f:
             f.write(json.dumps({"run": what, "problems": problems, "game": False, **({} if problems else {"asked": " ".join(map(str, args))})}) + "\n")
     return problems[0] if problems else None

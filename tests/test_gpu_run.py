@@ -185,32 +185,50 @@ ASK = ["build/pc/pc_game", "--option", "graphics.renderer=high", "--option", "gr
 def test_a_program_that_was_only_asked_is_no_run(tmp_path):
     """optionpairs.py asks the game which values it greys, with the renderer among the arguments (94 such programs in MJS
     261226-072731-18e5f1 made every good card run a failure). Taken out of the runs nobody judged is exactly that command line; the
-    nearest cases stay: the same arguments with one more, a question whose program did start a renderer, and questions alone."""
+    nearest cases stay: the same arguments with one more, a question whose program showed a window or drew, one answered on another
+    device than the card, and questions alone. The program's lines are those of renderer_opt.c start(): it does start its device
+    (MJS 261226-092203-795921: the first form of this rule refused that line, and no list could be made)."""
     ledger = tmp_path / "ledger"
     env = {cr.CARD: CARD, cr.LEDGER: str(ledger)}
     good = json.dumps({"run": "a", "problems": [], "game": True})
-    answer = "pc_game: --option graphics.resolution has no effect: it needs the renderer=vulkan (llvmpipe) of Renderer\npc_game: no-disc.chd: cannot open\n"
+    game = "build/pc/pc_game --window --option graphics.renderer=high --play door.rec "      # the run that `good` judged, as Starts saw it
+    said = "pc_game: --option graphics.resolution has no effect: it needs the renderer=vulkan (llvmpipe) of Renderer\npc_game: no-disc.chd: cannot open\n"
+    answer = "pc_game: renderer=vulkan (" + CARD + ")\n" + said
     ledger.write_text(good + "\n")
     assert cr.check_asked(answer, ASK, "asks", env) is None
     seen = " ".join(ASK) + " "                      # as Starts keeps a command line of /proc
-    assert cr.verdict(ledger, 0, [seen]) == (0, "gpu-run: PASS 1 runs judged, 0 not on the card")
-    assert cr.verdict(ledger, 0, [seen, seen])[0] == 0          # asked twice: the same program, the same answer
+    assert cr.verdict(ledger, 0, [game, seen]) == (0, "gpu-run: PASS 1 runs judged, 0 not on the card")
+    assert cr.verdict(ledger, 0, [game, seen, seen])[0] == 0    # asked twice: the same program, the same answer
     for other in (seen + "--play ", seen.replace("4x", "8x"), " ".join(ASK[:3]) + " "):
-        code, line = cr.verdict(ledger, 0, [seen, other])
-        assert code == 1 and "1 runs on the Vulkan renderer were started and 0 judged" not in line and "so 1 may have been drawn anywhere" in line
+        code, line = cr.verdict(ledger, 0, [game, seen, other])
+        assert code == 1 and "2 runs on the Vulkan renderer were started and 1 judged, so 1 may have been drawn anywhere" in line
     ledger.write_text("")                           # questions alone: nothing was judged
     assert cr.check_asked(answer, ASK, "asks", env) is None and cr.verdict(ledger, 0, [seen])[0] == 1
     assert cr.check_asked(answer, ["build/pc/pc_game", "--option", "graphics.filter=linear"], "asks", env) is None
     assert len(ledger.read_text().splitlines()) == 1            # a question without the renderer is nobody's business
-    for spoke in ("pc_game: renderer=vulkan (" + CARD + ")", "pc_game: video=x11 renderer=vulkan (" + CARD + ")", "pc_game: video=dummy renderer=software startup=default",
-                  "gpu_select: renderer=vulkan (" + CARD + ") frames=5 commands=9 fallbacks=0", "pc_game: Vulkan cannot start: no device; using the standard renderer"):
+    cannot = "pc_game: Vulkan cannot start: this program was built without the Vulkan renderer; using the original renderer"
+    cpu = "pc_game: renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))"
+    for spoke, why_card, why_plain in (
+            ("pc_game: video=x11 renderer=vulkan (" + CARD + ")", "a renderer spoke", "a renderer spoke"),
+            ("pc_game: video=dummy renderer=software startup=default", "a renderer spoke", "a renderer spoke"),
+            ("gpu_select: renderer=vulkan (" + CARD + ") frames=5 commands=9 fallbacks=0", "a renderer spoke", "a renderer spoke"),
+            ("pc_game: Vulkan stopped: device lost; using the original renderer", "a renderer spoke", "a renderer spoke"),
+            ("pc_game: the last start with the High resolution renderer did not finish; using the original renderer", "a renderer spoke", "a renderer spoke"),
+            ("pc_game: renderer=vulkan (" + CARD + ")", "2 lines of a device's start", "2 lines of a device's start")):
         ledger.write_text(good + "\n")
         why = cr.check_asked(answer + spoke + "\n", ASK, "asks", env)
-        assert why and "a renderer spoke" in why and spoke[:40] in why
-        code, line = cr.verdict(ledger, 0, [seen])              # noted as a failure, and its command line excuses nothing
-        assert code == 1 and "a renderer spoke" in line and "so 1 may have been drawn anywhere" in line
-        assert cr.check_asked(answer + spoke + "\n", ASK, "asks", {}) == why       # outside a card run the same answer, and no ledger
-    assert cr.check_asked(answer, ASK, "asks", {}) is None
+        assert why and why_card in why and (why_card != "a renderer spoke" or spoke[:40] in why)
+        code, line = cr.verdict(ledger, 0, [game, seen])        # noted as a failure, and its command line excuses nothing
+        assert code == 1 and why_card in line and "so 1 may have been drawn anywhere" in line
+        assert why_plain in cr.check_asked(answer + spoke + "\n", ASK, "asks", {})     # outside a card run the same answer, and no ledger
+    for first, why_card in ((cpu, "asked on llvmpipe (LLVM 20.1.2, 256 bits), not " + CARD), (cannot, "asked in a card run, but Vulkan cannot start")):
+        ledger.write_text(good + "\n")              # answered by another device, or by the original renderer: the card's rows may not use it
+        why = cr.check_asked(first + "\n" + said, ASK, "asks", env)
+        assert why and why_card in why
+        code, line = cr.verdict(ledger, 0, [game, seen])
+        assert code == 1 and why_card in line and "so 1 may have been drawn anywhere" in line
+        assert cr.check_asked(first + "\n" + said, ASK, "asks", {}) is None        # the CPU driver's test, and a program without the renderer
+    assert cr.check_asked(answer, ASK, "asks", {}) is None and cr.check_asked(said, ASK, "asks", {}) is None
 
 
 def test_a_run_nobody_judged_is_seen(tmp_path):

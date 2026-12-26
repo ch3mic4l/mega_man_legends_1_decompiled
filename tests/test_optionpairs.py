@@ -178,28 +178,38 @@ def test_an_answer_of_the_program_that_is_not_understood_stops(tmp_path, code, s
 
 
 def test_asking_about_the_renderer_in_a_card_run(tmp_path, monkeypatch):
-    """The question goes to gpu_run.py (check_asked) with the very command line that was started; a program that starts a renderer
-    when it is only asked stops the test, in a card run and outside one."""
+    """The question goes to gpu_run.py (check_asked) with the very command line that was started. The program asked about the
+    renderer starts its device and says so (renderer_opt.c, start()); one that shows a window when it is only asked stops the test,
+    in a card run and outside one, and so does one that answers on another device than the card in a card run."""
     import json
     ledger = tmp_path / "ledger"
     ledger.write_text("")
-    program = tmp_path / "program"
-    program.write_text("#!/bin/sh\necho no-disc.chd >&2\nexit 2\n")
-    program.chmod(0o755)
+
+    def make(name, *lines):
+        program = tmp_path / name
+        program.write_text("#!/bin/sh\n" + "".join(f"echo '{line}' >&2\n" for line in lines) + "echo no-disc.chd >&2\nexit 2\n")
+        program.chmod(0o755)
+        return program
+    program = make("program", "pc_game: renderer=vulkan (A Card)")
+    cpu = make("cpu", "pc_game: renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))")
+    without = make("without", "pc_game: Vulkan cannot start: this program was built without the Vulkan renderer; using the original renderer")
+    draws = make("draws", "pc_game: renderer=vulkan (A Card)", "pc_game: video=x11 renderer=vulkan (A Card)")
     monkeypatch.setenv(gpu_run.CARD, "A Card")
     monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
     assert op.refusals(program, {"graphics.renderer": "high", "g.a": "on"}) == {} and op.refusals(program, {"g.a": "on"}) == {}
     rows = [json.loads(line) for line in ledger.read_text().splitlines()]
     assert [r["asked"] for r in rows] == [f"{program} --option g.a=on --option graphics.renderer=high --chd no-disc.chd"]
     assert gpu_run.verdict(ledger, 0, [rows[0]["asked"] + " "])[0] == 1        # questions alone are no card run
-    draws = tmp_path / "draws"
-    draws.write_text("#!/bin/sh\necho 'pc_game: renderer=vulkan (A Card)' >&2\necho no-disc.chd >&2\nexit 2\n")
-    draws.chmod(0o755)
+    for other, why in ((cpu, "asked on llvmpipe"), (without, "asked in a card run, but Vulkan cannot start")):
+        with pytest.raises(op.SetupError, match=why):
+            op.refusals(other, {"graphics.renderer": "high", "g.c": "on"})
     for card in (True, False):
         if not card:
             monkeypatch.delenv(gpu_run.CARD)
         with pytest.raises(op.SetupError, match="a renderer spoke"):
             op.refusals(draws, {"graphics.renderer": "high", "g.b": str(card)})
+    for other in (cpu, without):                        # outside a card run: the CPU driver's test, and a program without the renderer
+        assert op.refusals(other, {"graphics.renderer": "high", "g.d": "on"}) == {}
     assert op.refusals(draws, {"g.a": "on"}) == {}      # not asked about the renderer: gpu_run.py does not count such a program either
 
 
