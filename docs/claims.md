@@ -1281,6 +1281,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | save-rescue | m7-saverescue20a r1: docs/claims.md (own row), docs/playing.md, docs/pc-card-t9.md, src/pc/features/save_rescue.c, src/pc/features/save_rescue.h, src/pc/features/start_menu_save.c (the one call in pc_hook_save_spawn), tests/save_rescue.c, tests/test_save_rescue.py, tests/start_menu_save.c, tests/test_start_menu_save.py; local test: lane tip (orchestrator) | released |
 | save-rescue | m7-saverescue20afix1 r1: docs/claims.md (own row), tests/test_save_rescue.py; local test: lane tip (orchestrator) | released |
 | fsr-option | m7-fsroption20afix2 r1: Drawing call inventory and option fixtures: tests/test_sink_wiring.py tests/test_fix_flicker_screen.py docs/design-2.0/renderer-plan.md src/pc/features/options/options_menu.c tests/test_options_menu.py | released |
+| audit-20 | m7-audit20a r1: docs/release-audit-2.0.md | released |
+| audit-20 | m7-audit20afix1 r1: docs/release-audit-2.0.md | released |
 
 ## Coordination point: `game_80037534.c`
 
