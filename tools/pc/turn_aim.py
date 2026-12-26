@@ -634,11 +634,16 @@ def encounter(cut, pad, new, direction, *, both=False):
         if pad:
             return f"*stick:{x*16000},{direction*16000} .2 *stick:0,0"
         return f"*look:{x*30},{direction*30} .2 .0"
+    # Hall ignores mouse motion until the scene ends at pass 28049.
+    # Spend nine passes of the pre-fire wait here in both mouse twins.
+    delay = 9 if not pad and cut == PLACES["hall"][1] else 0
+    if delay:
+        text += f".{delay-1} "
     text += motion(0) + " "
     look = motion(1)
     fire = "*down" if mouse else "+LOCK+A"
     stop = "*up" if mouse else "+LOCK"
-    text += f"{lock_on} .22 {fire} .14 {look} .20 {stop} .6 {release} .12 "
+    text += f"{lock_on} .{22-delay} {fire} .14 {look} .20 {stop} .6 {release} .12 "
     text += ("*down .15 *up" if mouse else "+A .15 -") + " .14 "
     text += ("+Up *down .30 *up -" if mouse else "+Up +Up+A .30 +Up -") + " .20 "
     text += f"+Left .3 +Left+X .2 - .24 {look} .8 *weapon:2 .90 "
@@ -686,7 +691,7 @@ def boss_inputs(name, log, rows, direction, mask):
                 if look:
                     if direction * look >= 0:
                         raise ValueError(f"{name}: reversed look at {v['n']}")
-                    if i < 6 and not buttons and not p["locked"]:
+                    if i < (15 if name == "hall" and mask == 768 else 6) and not buttons and not p["locked"]:
                         phases.add("before")
                     if i < 72 and p["locked"] and buttons == mask:
                         phases.add("during")
