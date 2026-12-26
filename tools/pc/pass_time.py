@@ -45,6 +45,7 @@ JUDGED_SCALE = 4
 PLANTS = {"cpu:12": "work p95", "card:200": "work p95", "wait:8": "idle p50"}  # and the limit that must catch it (card:40 is too little on an RTX 5080)
 NO_HANDOVER_NS = 20_000     # leaving the hand-over out takes 2 to 5 us, now and then 2 ms in the driver; a window system takes 900 us or more
 DESKTOP_PLANTS = {"wait:20": PACE}
+FULLSCREEN_WITHIN = 60  # a desktop answers the wish for full screen after the window is there: so many pictures may still have the window's own size
 COLUMNS = (*perf_report.FIELDS, *perf_report.STEPS)
 
 
@@ -95,8 +96,9 @@ def pace(rows):
     return sum(r["interval_ns"] for r in rows) / len(rows) / 1e6
 
 
-def judge(rows, scale, passes, window, desktop=False):
-    """The problems of one run. `passes` and `window` come from the caller's own request, never from the log."""
+def judge(rows, scale, passes, window, desktop=False, before=None):
+    """The problems of one run. `passes`, `window` and `before` (the window's size until a desktop has made it full screen; only the first
+    pictures may have it, and they are judged like all others) come from the caller's own request, never from the log."""
     problems = []
     if rows and rows[-1]["pass"] < passes - 1:
         problems.append(f"the log ends at pass {rows[-1]['pass']} of {passes}")
@@ -107,8 +109,10 @@ def judge(rows, scale, passes, window, desktop=False):
         problems.append(f"only {len(drawn)} of {len(rows)} pictures were drawn by the Vulkan renderer")
     if any(r["lost"] for r in rows) or any(r["show_card_ns"] == 0 for r in rows if r["submits"]):
         problems.append("the card's clock lost steps")
-    if any((r["window_w"], r["window_h"]) != window for r in rows):
-        problems.append(f"not every picture was {window[0]}x{window[1]}: {sorted({(r['window_w'], r['window_h']) for r in rows})[:4]}")
+    sizes = [(r["window_w"], r["window_h"]) for r in rows]
+    early = next((n for n, size in enumerate(sizes) if size != before), len(sizes)) if before else 0
+    if early > FULLSCREEN_WITHIN or any(size != window for size in sizes[early:]):
+        problems.append(f"not every picture was {window[0]}x{window[1]}: {sorted(set(sizes))[:4]}" + (f", {early} pictures before full screen" if before else ""))
     if not desktop and rows and quantile([r["handover_ns"] for r in rows], 90) > NO_HANDOVER_NS:
         problems.append("a picture was handed to a window: its time is in the figures")
     if desktop and any(r["handover_ns"] < NO_HANDOVER_NS for r in rows if r["submits"]):
@@ -129,7 +133,7 @@ def describe(rows):
     lines = ["  " + ", ".join(f"{k} {v:.2f}" for k, v in got.items()) + " ms"]
     steps = ("game_cpu_ns", "thread_cpu_ns", "draw_wait_ns", "draw_card_ns", "copy_card_ns", "read_card_ns", "blit_card_ns", "show_wait_ns", "show_card_ns", "submit_ns", "handover_ns")
     lines.append(f"  mean: interval {pace(rows):.2f}, " + ", ".join(f"{k[:-3]} {sum(r[k] for r in rows) / len(rows) / 1e6:.2f}" for k in steps) + " ms")
-    lines.append("  slowest: " + ", ".join(f"pass {r['pass']} (vblank {r['vblank']}) {work(r):.1f} ms" for r in sorted(rows, key=work)[:-6:-1]))
+    lines.append("  slowest: " + ", ".join(f"pass {r['pass']} (vblank {r['vblank']}) {work(r):.1f} ms = {r['thread_cpu_ns'] / 1e6:.1f} + card {r['draw_card_ns'] / 1e6:.1f} (read {r['read_card_ns'] / 1e6:.1f}) + {r['show_card_ns'] / 1e6:.1f}, interval {r['interval_ns'] / 1e6:.1f}" for r in sorted(rows, key=work)[:-6:-1]))
     return "\n".join(lines)
 
 
@@ -168,7 +172,8 @@ def run(a, scale, passes, plant=None):
         problems.append("a slowdown is planted that nobody asked for" if not plant else "the planted slowdown did not start")
     rows = read_rows(table)
     print(describe(rows), flush=True)
-    return problems + judge(rows, scale, passes, window_of(scale, a.fullscreen), a.desktop), rows
+    return problems + judge(rows, scale, passes, window_of(scale, a.fullscreen), a.desktop,
+                            window_of(scale, False) if a.desktop and a.fullscreen else None), rows
 
 
 def selftest(a):

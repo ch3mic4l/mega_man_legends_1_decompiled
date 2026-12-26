@@ -83,6 +83,20 @@ def test_a_desktop_at_full_speed_passes_and_a_slow_one_does_not(desktop_rows):
     assert on_desktop(desktop_rows, scale=8) == []
 
 
+def test_a_desktop_may_make_the_window_full_screen_a_little_late_and_nothing_else(desktop_rows):
+    full = (3840, 2160)
+
+    def sizes(first, other=WINDOW, late=None, before=WINDOW):
+        for n, r in enumerate(desktop_rows):
+            r["window_w"], r["window_h"] = other if n < first or n == late else full
+        return [p for p in pt.judge(desktop_rows, 4, passes_of(desktop_rows), full, True, before) if "not every picture" in p]
+    assert sizes(0) == [] and sizes(1) == [] and sizes(pt.FULLSCREEN_WITHIN) == []
+    assert sizes(pt.FULLSCREEN_WITHIN + 1) and sizes(len(desktop_rows))     # too late, or never
+    assert sizes(3, other=(640, 480))                                       # not the size asked for
+    assert sizes(3, late=80)                                                # out of full screen again
+    assert sizes(3, before=None)                                            # a run that asked for no change of size
+
+
 def test_a_desktop_run_without_the_hand_over_is_no_desktop_run(rows):
     assert any("not handed to the desktop" in p for p in on_desktop(rows))
 
