@@ -188,7 +188,8 @@ enum LayerState { UNSAFE, WORLD, INK };
 static struct {
     Alternate world, ink;
     enum LayerState page[2];
-    int enabled, drawing, polygon;
+    int enabled, drawing, polygon, subtract;
+    VkPipeline compose[2];
 } layers;
 
 static void exchange(Alternate *, VkImage *, VkFramebuffer *, VkImageLayout *);
@@ -414,9 +415,17 @@ static void draw_batch(u32 n) {
             pass_end();
             exchange(&layers.ink, &g.rt, &g.fb, &g.layouts[0]);
             pass_begin(n);
-            push.ink = 1;
-            vkCmdPushConstants(g.cmd, g.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
-            vkCmdDraw(g.cmd, g.vtx_count - g.batch_start, 1, g.batch_start, 0);
+            /* A subtractive sprite can also have opaque texels. They go
+             * through the ordinary over operation, disjoint from the
+             * reverse-subtract pass. A destination read ends a batch on
+             * overlap, so no two dependent fragments change places. */
+            for (int take = 0; take <= layers.subtract; ++take) {
+                vkCmdBindPipeline(g.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layers.compose[take]);
+                push.ink = 1 + take;
+                vkCmdPushConstants(g.cmd, g.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+                vkCmdDraw(g.cmd, g.vtx_count - g.batch_start, 1, g.batch_start, 0);
+            }
+            g.bound = 0;
             pass_end();
             exchange(&layers.ink, &g.rt, &g.fb, &g.layouts[0]);
             push.ink = 0;
@@ -776,6 +785,9 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
         return;     /* outside the draw area, or no pixel between its vertices */
     }
     if (layers.enabled || layers.drawing) {
+        int subtract = (t->mode & MODE_SEMI) && ((t->mode >> MODE_ABR_SHIFT) & 3u) == 2;
+        if (layers.drawing && layers.subtract != subtract) batch_emit();
+        layers.subtract = subtract;
         int feedback = (t->flags & FLAG_TEXTURED) && t->page_x < 320 && ((t->flags >> FLAG_DEPTH_SHIFT) & 3u) == 2;
         layer_primitive(box, feedback || layers.polygon == -2 ? -1 : layers.polygon >= 0 && !t->exact && !t->depth_only);
     }
@@ -1958,6 +1970,22 @@ static int make_pipeline(void) {
             return 0;
         }
     }
+    /* Ink stores 128 + 4*c in RGB and 1-k in alpha. Composing
+     * c' + k'*(c + k*B) needs the same destination factor for both. */
+    stages[0].module = g.vs;
+    stages[1].module = g.fs;
+    ci.renderPass = g.pass;
+    ba.blendEnable = VK_TRUE;
+    ba.srcColorBlendFactor = ba.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+    ba.dstColorBlendFactor = ba.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+    ba.alphaBlendOp = VK_BLEND_OP_ADD;
+    for (int take = 0; take < 2; ++take) {
+        ba.colorBlendOp = take ? VK_BLEND_OP_REVERSE_SUBTRACT : VK_BLEND_OP_ADD;
+        if (!ok(vkCreateGraphicsPipelines(g.dev.device, VK_NULL_HANDLE, 1, &ci, NULL, &layers.compose[take]), "ink pipeline")) {
+            layers.compose[take] = VK_NULL_HANDLE;
+            return 0;
+        }
+    }
     psize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
     psize.descriptorCount = 2;
     memset(&dp, 0, sizeof(dp));
@@ -2095,6 +2123,7 @@ static int layer_start(int i) {
     exchange(&layers.world, &g.rt, &g.fb, &g.layouts[0]);
     exchange(&layers.ink, &g.rt, &g.fb, &g.layouts[0]);
     pass_begin(g.scale);
+    for (int c = 0; c < 3; ++c) clear.clearValue.color.float32[c] = 128.0f / 255.0f;
     vkCmdClearAttachments(g.cmd, 1, &clear, 1, &area);
     pass_end();
     exchange(&layers.ink, &g.rt, &g.fb, &g.layouts[0]);
@@ -2109,7 +2138,7 @@ static void layer_primitive(Rect box, int screen) {
         if (box.y1 > i * 256 + 240 || screen < 0) {
             layer_write(box, 0);
         } else if (!screen) {
-            if (*page == INK) *page = UNSAFE;
+            if (*page == INK) *page = WORLD;
         } else {
             if (*page == WORLD) *page = layer_start(i) ? INK : UNSAFE;
             ink = *page == INK;
@@ -2245,6 +2274,7 @@ static void objects_drop(void) {
 
     if (d != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(d);
+        for (int i = 0; i < 2; ++i) vkDestroyPipeline(d, layers.compose[i], NULL);
         drop_alternate(d, &layers.world);
         drop_alternate(d, &layers.ink);
         memset(&layers, 0, sizeof(layers));

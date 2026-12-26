@@ -1139,6 +1139,11 @@ static int record(VkPresent *p, const Target *t) {
             vkCmdBindDescriptorSets(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->layout, 0, 1, &p->ink.set, 0, NULL);
             vkCmdPushConstants(p->cmd, p->layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
             vkCmdDraw(p->cmd, 4, 1, 0, 0);
+            /* The positive and negative parts are disjoint per channel. */
+            push.smooth = -2;
+            vkCmdBindPipeline(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->take_pipeline);
+            vkCmdPushConstants(p->cmd, p->layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+            vkCmdDraw(p->cmd, 4, 1, 0, 0);
         }
     }
     overlay_draw(p, &at);

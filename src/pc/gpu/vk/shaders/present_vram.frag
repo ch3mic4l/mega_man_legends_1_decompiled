@@ -16,7 +16,8 @@ layout(location = 0) out vec4 o_color;
 void main() {
     ivec2 at = (pc.origin + ivec2(gl_FragCoord.xy)) % (ivec2(1024, 512) * abs(pc.scale));
     vec4 sample_color = texelFetch(u_picture, at, 0);
+    if (pc.scale < 0) { o_color = sample_color; return; }
     ivec3 c = ivec3(sample_color.rgb * 31.0 + 0.5);
 
-    o_color = vec4(vec3((c << 3) | (c >> 2)) / 255.0, pc.scale < 0 ? sample_color.a : 1.0);
+    o_color = vec4(vec3((c << 3) | (c >> 2)) / 255.0, 1.0);
 }
