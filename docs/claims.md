@@ -1287,6 +1287,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | boss-fights | m7-bosses20afix1 r1: tools/pc/turn_aim.py tests/pc_lock_live.c tests/test_turn_aim.py tools/pc/lock_live.py docs/commands/pc.md docs/playing.md (boss lock probes) | released |
 | flick-default | m7-flickdef20a r1: Fix flicker player default, local test: lane tip (orchestrator), docs/claims.md, src/pc/features/options/option_table.c, src/pc/features/options/option_table.h, src/pc/features/fix_flicker/fix_flicker.c, tools/pc/original.py, tests/test_option_table.py, tests/test_fix_flicker_screen.py, tests/test_gfx_rows_live.py, tests/test_options_menu.py, tests/test_options_live.py, docs/playing.md, docs/pc-port.md, docs/pc-options-pages.md, docs/design-2.0/README.md, docs/design-2.0/flicker.md, docs/design-2.0/renderer.md, docs/design-2.0/renderer-plan.md, docs/design-2.0/options-menu.md, docs/design-2.0/foundation.md | released |
 | menu-trim | m7-menutrim20a r1: docs/claims.md (own row), tests/test_menu_keys_live.py, tests/test_title_mouse.py, tests/test_options_live.py, tests/pc_options_live.c: the menu key tests share runs, every input still checked | released |
+| rel-prep52 | m7-relprep52a r1: docs/playing.md, tools/pc/dist.py and config/pc_version.yaml (README-FIRST.txt text only), test5.2 rehearsal | released |
+| rel-prep52 | m7-relprep52b r1: tools/pc/configure_pc.py, tools/pc/win/configure_win.py, tests/test_vk_shaders.py, tests/test_version20.py, config/pc_version.yaml; tools/orch/mergetests.py (VK scanner registration) | released |
 
 ## Coordination point: `game_80037534.c`
 
