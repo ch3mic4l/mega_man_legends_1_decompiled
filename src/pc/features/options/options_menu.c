@@ -329,6 +329,9 @@ static int upscaler_help(PcOverlay *o, const PcOptionsWindow *hint, const char *
             snprintf(line, sizeof(line), "FSR 2.3: %s, 3.1: %s", short_reason(a), short_reason(b));
         else
             snprintf(line, sizeof(line), "FSR %s: %s", a && b ? "2.3/3.1" : a ? "2.3" : "3.1", a ? a : b);
+        int stored = pc_option_stored(PC_OPT_UPSCALER);
+        if ((stored == 2 && a) || (stored == 3 && b))
+            help = pc_option_row(PC_OPT_UPSCALER)->help;
         help_line(o, hint, 0, bright, help);
         help_line(o, hint, 1, dark, line);
         return 1;

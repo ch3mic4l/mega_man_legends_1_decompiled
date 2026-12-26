@@ -219,6 +219,8 @@ def test_every_help_text_fits_its_two_lines():
 @pytest.mark.parametrize("value,help_text", [
     ("off", "Enlarges the picture with clean edges. Works at once."),
     ("fsr1", "Clean edges when the picture is enlarged. Works at once."),
+    ("fsr2.3", "Enlarges the picture with clean edges. Works at once."),
+    ("fsr3.1", "Enlarges the picture with clean edges. Works at once."),
 ])
 @pytest.mark.parametrize("build,mode,reason", [
     ("shipped", "probe:-1", "FSR 2.3/3.1: Needs depth and motion data"),

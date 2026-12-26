@@ -219,40 +219,40 @@ none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
 that draws.)
 
-| Where (`file:lines`) | Call | Class |
-|---|---|---|
-| `src/pc/features/fix_flicker/fix_flicker.c:23` | `gpu_select_on_mode` | through the switch |
-| `src/pc/features/fix_flicker/fix_flicker.c:15` | `gpu_soft_set_offset_wrap` | state the software GPU keeps in every mode |
-| `src/pc/features/flickcap/flickcap.c:367` | `gpu_soft_offset_wrap` | state the software GPU keeps in every mode |
-| `src/pc/features/flickcap/flickcap.c:838, 854, 890` | `gpu_select_hold_soft_pixels` | the original renderer's pixels: refused on Vulkan before the start |
-| `src/pc/features/flickcap/flickcap.c:875, 889` | `gpu_select_set_packet_listener` | through the switch |
-| `src/pc/features/flickcap/flickcap.c:366, 427` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/features/flickcap/flickcap.c:872, 888` | `gpu_soft_set_history` | the original renderer's pixels: refused on Vulkan before the start |
-| `src/pc/features/flickcap/flickcap.c:327, 388, 873` | `gpu_soft_set_history_id` | the original renderer's pixels: refused on Vulkan before the start |
-| `src/pc/features/flickcap/flickcap.c:874, 887` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
-| `src/pc/features/flickcap/flickcap.c:395, 863` | `gpu_soft_stats` | state the software GPU keeps in every mode |
-| `src/pc/features/glyphs.c:106, 110, 162` | `gpu_select_read_rect` | through the switch |
-| `src/pc/features/glyphs.c:209` | `gpu_select_watch` | through the switch |
-| `src/pc/features/glyphs.c:111` | `gpu_select_write_rect` | through the switch |
-| `src/pc/features/key_names.c:82` | `gpu_select_write_rect` | through the switch |
-| `src/pc/features/precise/lookup.c:306` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:40, 45, 137` | `vkback_built` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:123` | `vkback_device` | state the software GPU keeps in every mode |
-| `src/pc/features/steady_models.c:322` | `vkback_exact_counts` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:391, 444` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:281` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
-| `src/pc/game/pc_main.c:447, 1816` | `vkback_upscaler` | state the software GPU keeps in every mode |
-| `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/classcensus.c:112` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/gpu/classcensus.c:142, 152` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
-| `src/pc/gpu/classcensus.c:140, 153, 164` | `gpu_soft_stats` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:354` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:534` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:675, 685` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
-| `src/pc/gpu/gpucap.c:143` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/gpucap.c:142` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/gpu/gpucap.c:149, 159` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
-| `src/pc/gpu/gpucap.c:130` | `gpu_soft_xfer_pending` | state the software GPU keeps in every mode |
+| File | Call | Count | Class |
+|---|---|---|---|
+| `src/pc/features/fix_flicker/fix_flicker.c` | `gpu_select_on_mode` | 1 | through the switch |
+| `src/pc/features/fix_flicker/fix_flicker.c` | `gpu_soft_set_offset_wrap` | 1 | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_offset_wrap` | 1 | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_select_hold_soft_pixels` | 3 | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_select_set_packet_listener` | 2 | through the switch |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_env` | 2 | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_set_history` | 2 | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_set_history_id` | 3 | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_set_tap` | 2 | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_stats` | 2 | state the software GPU keeps in every mode |
+| `src/pc/features/glyphs.c` | `gpu_select_read_rect` | 3 | through the switch |
+| `src/pc/features/glyphs.c` | `gpu_select_watch` | 1 | through the switch |
+| `src/pc/features/glyphs.c` | `gpu_select_write_rect` | 1 | through the switch |
+| `src/pc/features/key_names.c` | `gpu_select_write_rect` | 1 | through the switch |
+| `src/pc/features/precise/lookup.c` | `gpu_soft_set_observer` | 1 | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c` | `vkback_built` | 3 | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c` | `vkback_device` | 1 | state the software GPU keeps in every mode |
+| `src/pc/features/steady_models.c` | `vkback_exact_counts` | 1 | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c` | `gpu_soft_display` | 2 | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c` | `gpu_select_set_unseen` | 1 | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
+| `src/pc/game/pc_main.c` | `vkback_upscaler` | 2 | state the software GPU keeps in every mode |
+| `src/pc/gpu/display.c` | `gpu_soft_display` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c` | `gpu_soft_env` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c` | `gpu_soft_set_tap` | 2 | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c` | `gpu_soft_stats` | 3 | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c` | `gpu_soft_display` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c` | `gpu_soft_env` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c` | `gpu_soft_set_observer` | 2 | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c` | `gpu_soft_display` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c` | `gpu_soft_env` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c` | `gpu_soft_set_tap` | 2 | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c` | `gpu_soft_xfer_pending` | 1 | state the software GPU keeps in every mode |
 
 The four classes:
 
