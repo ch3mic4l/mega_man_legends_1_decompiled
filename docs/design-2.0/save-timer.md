@@ -331,7 +331,7 @@ What would change it: if the user wants the exact spot (they said it may follow 
 is its own task. If the user wants more than five saves a card, F3. If the user wants one time on the end screen, not
 two, E2 or E3 (SAVE-Q2).
 
-## Decisions (user, 2026-12-06, updated 2026-12-21)
+## Decisions (user, 2026-12-06, updated 2026-12-21 and 2026-12-24)
 
 1. **SAVE-Q1.** Always use separate 2.0 cards. Import reads the original card without changing it.
 2. **SAVE-Q2.** E1 adds the labelled real time to the original clear-time screen. Stop when it opens.
@@ -341,8 +341,14 @@ two, E2 or E3 (SAVE-Q2).
 6. **SAVE-Q6.** M1, an ordinary START entry when save anywhere is on, supersedes M2 (2026-12-21).
 7. **SAVE-Q7.** Grey out an unavailable Save entry and explain why.
 8. **SAVE-Q8.** Save points retain the exact position even with save anywhere on.
+9. **2026-12-24 defaults and timer place.** `Save anywhere` (`game.save_anywhere`) and `Play timer` (`game.play_timer`)
+   are **on by default for players** (off in developer runs; `src/pc/features/options/option_table.c:123-126`). The play
+   time shows **in the START menu only** (and in the save and load lists, and at the end), never during normal play
+   (`src/pc/features/timer_display.c:45`).
+10. **2026-12-24 Escape and Quit game.** Escape never closes the game; `Quit game` is an entry in the START menu
+    (`src/pc/features/start_menu_save.c:254`).
 
-Implementation follow-ups include the boss room census and the overlay layer’s place in the renderer’s frame (study 3/4).
+The overlay layer (`src/pc/features/overlay/`, `src/pc/gpu/vk/present.c`) and the START menu save/refusal code (`src/pc/features/start_menu_save.c`) are now built.
 
 ## Evidence
 
