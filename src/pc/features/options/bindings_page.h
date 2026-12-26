@@ -7,7 +7,10 @@
  * what a button does there. It is the page of the row `Key bindings` on Controls (options_menu.h, "a page of a row's own").
  *
  * The heading window is the table's head: the rows in sight, then `Keyboard`, `Mouse`, `Controller`. The list window has
- * PC_BINDINGS_PAGE_SHOWN rows, which scroll with the cursor, and one line below them that never scrolls: `Reset all` and `Back`. The help
+ * PC_BINDINGS_PAGE_SHOWN lines of rows, which scroll with the cursor, and one line below them that never scrolls: `Reset all` and `Back`.
+ * A row is one line; a cell whose two names have no room side by side makes it two. Every name is shown whole: a column is as wide as
+ * its widest name, by the brief names ("L Shift") where the whole ones ("Left Shift") have no room, and only a name still too wide
+ * is drawn in smaller letters (bindings_page.c, columns()). The help
  * window has what a button does, the cell's default, the model's messages and the two questions (a swap; Reset all), whose cursor starts
  * on `No`.
  *

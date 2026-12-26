@@ -172,7 +172,7 @@ static bool shows(const char *text, const char *input) {
 }
 
 typedef struct {
-    char text[PC_USER_BUTTONS + 1][PC_BIND_COLUMNS][48];
+    char text[PC_USER_BUTTONS + 1][PC_BIND_COLUMNS][72];
 } Page;
 
 static void read_page(Page *page) {
@@ -189,7 +189,7 @@ static void read_page(Page *page) {
 }
 
 static const char *text_of(PcBindColumn column, int input) {
-    static char text[48];
+    static char text[72];
 
     pc_bindings_input_text(column, input, text, sizeof(text));
     return text;
@@ -312,7 +312,7 @@ static void check_rules(const Page *page, const char *when) {
         for (a = 0; a < pc_bindings_rows(); a++) {
             for (b = 0; b < a; b++) {
                 if (column == PC_BIND_MOUSE && right_click_is_both() && a == row_named("r2") && b == row_named("l2") &&
-                    !strcmp(page->text[a][column], "Right button") && !strcmp(page->text[b][column], "Right button")) continue;
+                    !strcmp(page->text[a][column], "Right click") && !strcmp(page->text[b][column], "Right click")) continue;
                 if (a == ok && (column == PC_BIND_MOUSE || b == cross)) continue;
                 CHECK(!page->text[a][column][0] || strcmp(page->text[a][column], page->text[b][column]) != 0, "%s: %s twice", when,
                       page->text[a][column]);
@@ -383,7 +383,7 @@ static void random_change(int row, PcBindColumn column) {
     static Page before, after;
     PcBindColumn held_column = rnd(PC_BIND_COLUMNS), other_column = rnd(PC_BIND_COLUMNS);
     int held = rnd(3) ? 0 : random_input(held_column), input = random_input(column), event = (int)rnd(12), second = 0;
-    char text[48], had[48];
+    char text[72], had[72];
     PcBindingsState now;
 
     if (held_column == PC_BIND_KEYBOARD && (held == SDL_SCANCODE_F11 || held == SDL_SCANCODE_ESCAPE)) held = 0;
@@ -587,7 +587,7 @@ static void r2_keeps_an_input(void) {
     for (modern = 0; modern <= 1; modern++) {
         pc_bindings_reset_all();
         select_scheme(modern);      /* fails when the scheme is not in force: an option set and not applied left 2.0 out of this test */
-        if (modern) SHOWS("r2", PC_BIND_MOUSE, "Right button");
+        if (modern) SHOWS("r2", PC_BIND_MOUSE, "Right click");
         CHECK(pc_bindings_clear(l2, PC_BIND_KEYBOARD) == 0, "scheme %d: L2's key cannot be cleared: %s", modern, pc_bindings_message());
         read_page(&before);
         saved = config;
@@ -610,11 +610,11 @@ static void r2_keeps_an_input(void) {
          * In 2.0 the left button is Square's as well, which would ask about a swap: Square lets it go first */
         if (modern) CHECK(pc_bindings_clear(row_named("square"), PC_BIND_MOUSE) == 0, "Square's left button cannot be cleared: %s", pc_bindings_message());
         bind("r2", PC_BIND_MOUSE, SDL_BUTTON_LEFT);
-        SHOWS("r2", PC_BIND_MOUSE, "Left button");
+        SHOWS("r2", PC_BIND_MOUSE, "Left click");
         CHECK(pc_bindings_clear(r2, PC_BIND_KEYBOARD) != 0, "scheme %d: R2 is left on OK's button alone", modern);
         SAYS("R2 must keep a key or mouse button of its own.");
         bind("r2", PC_BIND_MOUSE, SDL_BUTTON_X1);
-        SHOWS("r2", PC_BIND_MOUSE, "Side button 1");
+        SHOWS("r2", PC_BIND_MOUSE, "Side 1");
         CHECK(pc_bindings_clear(r2, PC_BIND_KEYBOARD) == 0, "scheme %d: R2 with a mouse button of its own: %s", modern, pc_bindings_message());
         bind("ok", PC_BIND_MOUSE, SDL_BUTTON_X1);
         SAYS("R2 must keep a key or mouse button of its own.");
@@ -655,18 +655,18 @@ static void cases(void) {
     for (i = 0; i < pc_bindings_rows(); i++) {    /* every row has a place in both of the layer's tables */
         CHECK(pc_bind_apply(PC_BIND_GAMEPAD, pc_bindings_bit(i), "") == 0 && pc_bind_apply(PC_BIND_MOUSE, pc_bindings_bit(i), "") == 0, "row %d", i);
     }
-    SHOWS("start", PC_BIND_KEYBOARD, "Return, Keypad Enter");
+    SHOWS("start", PC_BIND_KEYBOARD, "Enter, Keypad Enter");
     SHOWS("ok", PC_BIND_KEYBOARD, "Z");
-    SHOWS("ok", PC_BIND_MOUSE, "Left button");
+    SHOWS("ok", PC_BIND_MOUSE, "Left click");
     SHOWS("square", PC_BIND_MOUSE, "");
     check_all("defaults");
 
     pc_option_set(PC_OPT_SCHEME, 1);    /* the row is not in this build unless compiled with every feature */
     pc_bindings_refresh();
     if (pc_option(PC_OPT_SCHEME)) {
-        SHOWS("square", PC_BIND_MOUSE, "Left button");
-        SHOWS("l2", PC_BIND_MOUSE, "Right button");
-        SHOWS("ok", PC_BIND_MOUSE, "Left button");
+        SHOWS("square", PC_BIND_MOUSE, "Left click");
+        SHOWS("l2", PC_BIND_MOUSE, "Right click");
+        SHOWS("ok", PC_BIND_MOUSE, "Left click");
         check_all("scheme 2.0");
     }
     pc_option_set(PC_OPT_SCHEME, 0);
@@ -731,7 +731,7 @@ static void cases(void) {
     CHECK(pc_bindings_clear(row_named("start"), PC_BIND_KEYBOARD) != 0, "cleared the only way into the menus");
     SAYS("Start must keep a key or mouse button of its own.");
     bind("triangle", PC_BIND_MOUSE, SDL_BUTTON_LEFT);
-    SHOWS("triangle", PC_BIND_MOUSE, "Left button");
+    SHOWS("triangle", PC_BIND_MOUSE, "Left click");
     CHECK(pc_bindings_clear(row_named("triangle"), PC_BIND_KEYBOARD) != 0, "back is left on OK's button alone");
     bind("triangle", PC_BIND_MOUSE, SDL_BUTTON_X1);
     CHECK(pc_bindings_clear(row_named("triangle"), PC_BIND_KEYBOARD) == 0, "%s", pc_bindings_message());
@@ -756,7 +756,7 @@ static void cases(void) {
     for (i = 0; i < PC_BIND_WHEEL_QUIET + 2 * PC_INPUT_WHEEL_VBLANKS; i++) frame();
     pc_bindings_reset_all();
     bind("cross", PC_BIND_MOUSE, SDL_BUTTON_MIDDLE);
-    SHOWS("ok", PC_BIND_MOUSE, "Left button, Middle button");
+    SHOWS("ok", PC_BIND_MOUSE, "Left click, Middle click");
     CHECK(pc_bindings_clear(row_named("cross"), PC_BIND_KEYBOARD) == 0, "%s", pc_bindings_message());
     CHECK(pc_bindings_clear(row_named("cross"), PC_BIND_MOUSE) != 0, "cleared the last confirm");
     check_all("cross on the mouse");
@@ -1158,21 +1158,21 @@ enum { UP = 0, DOWN = 1, CROSS = 4, SQUARE = 6, TRIANGLE = 7, L2 = 10, R2 = 11, 
 /* What an edit must come to, worked out from the page's texts and the rules in bindings.h, with nothing from bindings.c: the defaults are
  * written out here. A cell of its own has one input or none; one at its default has what the table below says. */
 typedef struct {
-    char own[LINES][PC_BIND_COLUMNS], input[LINES][PC_BIND_COLUMNS][48];
+    char own[LINES][PC_BIND_COLUMNS], input[LINES][PC_BIND_COLUMNS][72];
     int modern;
 } Expected;
 
 static const char *usual(int modern, int row, int col, int n) {
     static const char *const keys[2][LINES] = {
-        {"Up", "Down", "Left", "Right", "Z", "X", "A", "S", "Q", "W", "1", "2", "Return", "Right Shift", "", "", ""},
-        {"W", "S", "A", "D", "Space", "Left Shift", "F", "E", "3", "4", "Q", "2", "Return", "Right Shift", "", "", ""}};
+        {"Up", "Down", "Left", "Right", "Z", "X", "A", "S", "Q", "W", "1", "2", "Enter", "Right Shift", "", "", ""},
+        {"W", "S", "A", "D", "Space", "Left Shift", "F", "E", "3", "4", "Q", "2", "Enter", "Right Shift", "", "", ""}};
     static const char *const pad[LINES] = {"Up", "Down", "Left", "Right", "×", "○", "□", "△", "L1", "R1", "L2", "R2", "Start", "Select", "L3", "R3", ""};
 
     if (n == 1) return row == START && col == PC_BIND_KEYBOARD ? "Keypad Enter" : "";
     if (n > 1) return "";
     if (col == PC_BIND_KEYBOARD) return keys[modern][row];
     if (col == PC_BIND_GAMEPAD) return pad[row];
-    return row == OK || (modern && row == SQUARE) ? "Left button" : modern && row == L2 ? "Right button" : "";
+    return row == OK || (modern && row == SQUARE) ? "Left click" : modern && row == L2 ? "Right click" : "";
 }
 
 /* R2 has the right click with L2, as long as both are at their defaults. */
@@ -1183,7 +1183,7 @@ static int with_l2(const Expected *t) {
 /* The n-th input of a cell; for OK only its own, not Cross's. */
 static const char *input_of(const Expected *t, int row, int col, int n) {
     if (t->own[row][col]) return n ? "" : t->input[row][col];
-    if (row == R2 && col == PC_BIND_MOUSE) return with_l2(t) && !n ? "Right button" : "";
+    if (row == R2 && col == PC_BIND_MOUSE) return with_l2(t) && !n ? "Right click" : "";
     return usual(t->modern, row, col, n);
 }
 
@@ -1200,7 +1200,7 @@ static int owner(const Expected *t, int row, int col, const char *input) {
 }
 
 static void own(Expected *t, int row, int col, const char *input) {
-    char copy[48];
+    char copy[72];
 
     snprintf(copy, sizeof(copy), "%s", input);
     t->own[row][col] = 1;
@@ -1236,7 +1236,7 @@ static void to_page(const Expected *t, Shown *page) {
             const char *second = input_of(t, from, col, 1);
 
             page->is_default[row][col] = !t->own[row][col];
-            if (row == OK && col == PC_BIND_MOUSE && !t->own[row][col] && strcmp(input_of(t, CROSS, col, 0), "Left button")) second = input_of(t, CROSS, col, 0);
+            if (row == OK && col == PC_BIND_MOUSE && !t->own[row][col] && strcmp(input_of(t, CROSS, col, 0), "Left click")) second = input_of(t, CROSS, col, 0);
             strcpy(text, input_of(t, from, col, 0));
             if (*second) {
                 strcat(text, ", ");
@@ -1248,7 +1248,7 @@ static void to_page(const Expected *t, Shown *page) {
 
 static void expect_edit(Expected *t, int op, int row, int col, const char *input) {
     Expected was = *t;
-    char had[48];
+    char had[72];
     int other, half = col == PC_BIND_MOUSE && row == R2 && t->modern;
 
     snprintf(had, sizeof(had), "%s", input_of(t, row, col, 0));
@@ -1262,7 +1262,7 @@ static void expect_edit(Expected *t, int op, int row, int col, const char *input
         if (op == RESET || !strcmp(input, had)) return;
         if (row == R2) had[0] = 0;
     }
-    if (half && op != RESET && t->own[R2][col] && !t->own[L2][col] && !strcmp(input, "Right button")) op = RESET, input = "";
+    if (half && op != RESET && t->own[R2][col] && !t->own[L2][col] && !strcmp(input, "Right click")) op = RESET, input = "";
     other = owner(t, row, col, input);
     own(t, row, col, input);
     if (other >= 0) {
@@ -1782,8 +1782,8 @@ static void right_click(void) {
     CHECK(!strcmp(config.mouse[8], "right") && !config.mouse[9][0] && !right_click_is_both(), "right click set-up: L2 \"%s\"", config.mouse[8]);
     SHOWS("r2", PC_BIND_MOUSE, "");
     select_scheme(1);
-    SHOWS("l2", PC_BIND_MOUSE, "Right button");
-    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    SHOWS("l2", PC_BIND_MOUSE, "Right click");
+    SHOWS("r2", PC_BIND_MOUSE, "Right click");
     CHECK(right_click_is_both(), "right click: L2's line \"%s\" is not its default", config.mouse[8]);
     put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 1);
     frame();
@@ -1817,20 +1817,20 @@ static void schemes(void) {
           !memcmp(&saved, &config, sizeof(saved)), "took L1's last key: %s", pc_bindings_message());
     pc_bindings_cancel();
     pc_bindings_refresh();
-    SHOWS("r2", PC_BIND_MOUSE, "Right button");
-    SHOWS("l2", PC_BIND_MOUSE, "Right button");
+    SHOWS("r2", PC_BIND_MOUSE, "Right click");
+    SHOWS("l2", PC_BIND_MOUSE, "Right click");
     put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 1);
     frame();
     CHECK(mask == (PC_PAD_L2 | PC_PAD_R2), "paired mask %04x", mask);
     put(PC_BIND_MOUSE, SDL_BUTTON_RIGHT, 0);
     frame();
-    /* Review walk: R2 to Middle, then its key cleared (the button is its own now), L2 to Side button 1,
+    /* Review walk: R2 to Middle, then its key cleared (the button is its own now), L2 to Side 1,
      * then reset R2's mouse. */
     bind("r2", PC_BIND_MOUSE, SDL_BUTTON_MIDDLE);
-    SHOWS("r2", PC_BIND_MOUSE, "Middle button");
+    SHOWS("r2", PC_BIND_MOUSE, "Middle click");
     CHECK(!pc_bindings_clear(row_named("r2"), PC_BIND_KEYBOARD), "clear R2's key, with a mouse button of its own: %s", pc_bindings_message());
     bind("l2", PC_BIND_MOUSE, SDL_BUTTON_X1);
-    SHOWS("l2", PC_BIND_MOUSE, "Side button 1");
+    SHOWS("l2", PC_BIND_MOUSE, "Side 1");
     read_shown(&before);
     saved = config;
     int rc = pc_bindings_reset(row_named("r2"), PC_BIND_MOUSE);
@@ -1849,15 +1849,15 @@ static void schemes(void) {
           "R2 rejoin asked or changed L2: %s", pc_bindings_message());
     pc_bindings_cancel();
     pc_bindings_refresh();
-    SHOWS("r2", PC_BIND_MOUSE, "Right button");
-    SHOWS("l2", PC_BIND_MOUSE, "Right button");
+    SHOWS("r2", PC_BIND_MOUSE, "Right click");
+    SHOWS("l2", PC_BIND_MOUSE, "Right click");
     /* the other scheme has no right click for L2: without its key L2 has nothing there, and the page says so */
     CHECK(!pc_bindings_clear(row_named("l2"), PC_BIND_KEYBOARD), "clear L2's key: %s", pc_bindings_message());
     select_scheme(0);
     CHECK(strstr(pc_bindings_message(), "L2 has no key or mouse button"), "silent scheme loss: %s", pc_bindings_message());
     SHOWS("r2", PC_BIND_KEYBOARD, "2");
     select_scheme(1);
-    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    SHOWS("r2", PC_BIND_MOUSE, "Right click");
     /* a settings file from before the rule, or edited by hand: R2 without a key gets its default key when the file is read, as Start does;
      * the file itself is not written */
     for (int scheme = 1; scheme >= 0; scheme--) {
@@ -1934,8 +1934,8 @@ static void schemes(void) {
         SHOWS("square", PC_BIND_KEYBOARD, i == 5 ? "W" : "F");
         SHOWS("up", PC_BIND_KEYBOARD, i == 5 ? "F" : "W");
         SHOWS("r1", PC_BIND_KEYBOARD, i == 5 ? "E" : "4");
-        SHOWS("l2", PC_BIND_MOUSE, "Right button");
-        SHOWS("r2", PC_BIND_MOUSE, "Right button");
+        SHOWS("l2", PC_BIND_MOUSE, "Right click");
+        SHOWS("r2", PC_BIND_MOUSE, "Right click");
         scheme_pass("modern");
         select_scheme(0);
         read_shown(&after);
@@ -1993,7 +1993,7 @@ static void schemes(void) {
     config = original;
     select_scheme(1);
     saved = config;
-    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    SHOWS("r2", PC_BIND_MOUSE, "Right click");
     CHECK(pc_bindings_clear(row_named("r2"), PC_BIND_KEYBOARD) != 0 && !memcmp(&saved, &config, sizeof(saved)), "R2's key cleared with the right click alone left");
     SAYS("R2 must keep a key or mouse button of its own.");
     config = original;

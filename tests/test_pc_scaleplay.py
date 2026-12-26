@@ -73,7 +73,11 @@ def run(program, *case, check=True, timeout=3000):
     if check:
         assert p.returncode == 0 and "scaleplay: PASS" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
     if check or "renderer=" in p.stderr:    # a planted fault may end the program before it names a device
-        gpu_run.check_program(p.stderr, f"scaleplay {' '.join(map(str, case))}")
+        what = f"scaleplay {' '.join(map(str, case))}"
+        if gpu_run.CARD in os.environ and "renderer=" in p.stderr and "renderer=vulkan (" not in p.stderr:
+            gpu_run.note(what, ["fell back to software/original without drawing on the card"], os.environ)
+            raise gpu_run.CardError(f"{what}: fell back to software/original without drawing on the card")
+        gpu_run.check_program(p.stderr, what)
     return p
 
 
@@ -392,7 +396,11 @@ def test_a_planted_fault_that_ran_on_another_device_is_refused(tmp_path, monkeyp
         else:
             with pytest.raises(gpu_run.CardError, match="draws on llvmpipe"):
                 run(fake, "x", check=False)
-    assert "1 not on the card" in gpu_run.verdict(tmp_path / "ledger", 0)[1]
+    fake.write_text("#!/bin/sh\necho 'pc_game: video=x11 renderer=software startup=1ms' >&2\necho 'FAIL planted'\nexit 1\n")
+    fake.chmod(0o755)
+    with pytest.raises(gpu_run.CardError, match="fell back to software/original"):
+        run(fake, "x", check=False)
+    assert "2 not on the card" in gpu_run.verdict(tmp_path / "ledger", 0)[1]
 
 
 # ---- under the validation layer (make pc-vk-scaleplay-layer) ----------------------------------------------------------------

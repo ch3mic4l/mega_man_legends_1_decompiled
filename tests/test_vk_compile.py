@@ -74,18 +74,18 @@ def test_the_census_of_this_tree_is_the_counted_one():
     named, marked, missing = vc.census(ROOT)
     want = {"pc_flickcap.c", "pc_gpuselect.c", "pc_overlay.c", "pc_overlay_layers.c", "pc_overlay_window.c", "pc_timer_display.c",
             "pc_scaleplay.c", "pc_smoothedges.c", "pc_vkpresent.c", "vk_fake_loader.c", "vk_prim.c", "vk_scale.c", "vk_speed.c",
-            "pc_between.c", "pc_framelist.c", "pc_precise.c", "pc_renderall.c", "pc_steady.c", "vk_depth.c", "vk_velocity.c", "pc_motion.c",
+            "pc_backdrop.c", "pc_between.c", "pc_framelist.c", "pc_precise.c", "pc_renderall.c", "pc_steady.c", "vk_depth.c", "vk_velocity.c", "pc_motion.c",
             "pc_gfx_rows.c", "pc_options_live.c"}
     assert {Path(n).name for n in set(named) | set(marked)} == want
     assert not missing
     assert set(vc.test_files(ROOT)) == {"tests/test_pc_flickcap.py", "tests/test_pc_gpuselect.py", "tests/test_pc_overlay.py",
                                         "tests/test_pc_scaleplay.py", "tests/test_pc_smoothedges.py", "tests/test_pc_vkpresent.py",
-                                        "tests/test_pc_between.py", "tests/test_pc_motion.py", "tests/test_pc_framelist.py", "tests/test_pc_precise.py",
+                                        "tests/test_pc_backdrop.py", "tests/test_pc_between.py", "tests/test_pc_motion.py", "tests/test_pc_framelist.py", "tests/test_pc_precise.py",
                                         "tests/test_pc_steady.py", "tests/test_renderall.py", "tests/test_gfx_rows_live.py",
                                         "tests/test_options_live.py", "tests/test_vk_live_programs.py"}
     for name in marked:                                             # rule `marked` finds nothing rule `named` does not: no orphan today
         assert name in named, name
-    assert len(set(named) | set(marked)) == 23 and len(vc.test_files(ROOT)) == 15
+    assert len(set(named) | set(marked)) == 24 and len(vc.test_files(ROOT)) == 16
     assert "tests/test_vk_compile.py" not in vc.test_files(ROOT)
 
 
@@ -378,6 +378,24 @@ def test_the_scripts_own_functions_compile_their_programs(tmp_path, monkeypatch)
         "tests/vk_depth.c -isystem /kit/include -o build/pc/pc_vkdepth",
         "tests/vk_velocity.c -isystem /kit/include -o build/pc/pc_vkvelocity"]
     assert vc.compiled_programs(records, root) == {"tests/vk_scale.c", "tests/vk_speed.c", "tests/vk_depth.c", "tests/vk_velocity.c", "src/pc/gpu/vk/gpu_vk.c"}
+
+
+def test_what_a_script_compiles_outside_build_pc_is_gone_afterwards(tmp_path, monkeypatch):
+    """The merge check lists every file under build/ after this step and asks each pytest part, which has no such step, for all of them
+    (tools/orch/merge_parts.py). A file that was there before stays; so does what lies in build/pc, which put_back() removes."""
+    fake_cc(tmp_path, monkeypatch)
+    cc = tmp_path / "bin/cc"
+    cc.write_text(cc.read_text().replace("exit 0", 'while [ "$1" != -o ]; do shift; done; mkdir -p build/pc; echo made > "$2"'))
+    root = script_tree(tmp_path)
+    (root / "build").mkdir()
+    (root / "build/cost.o").write_text("before")
+    f = findings()
+    vc.script_programs(f, "/kit", root)
+    built = lambda: sorted(p.relative_to(root).as_posix() for p in (root / "build").rglob("*") if p.is_file())  # noqa: E731
+    assert not f.items and built() == ["build/cost.o", "build/pc/pc_vkdepth", "build/pc/pc_vkvelocity"], texts(f)
+    (root / "build/cost.o").unlink()
+    vc.script_programs(f, "/kit", root)
+    assert not f.items and built() == ["build/pc/pc_vkdepth", "build/pc/pc_vkvelocity"], texts(f)
 
 
 def test_a_script_whose_compiler_fails_is_a_finding(tmp_path, monkeypatch):
@@ -1243,7 +1261,8 @@ def test_the_merge_check_runs_the_step_only_on_yes_and_fails_on_anything_else():
     block = text[text.index("vk=0"):text.index("# BASE compare")]
     assert '.venv/bin/python tools/pc/vk_compile.py --needed "$base" "${tips[@]}" || vk=$?' in block
     assert re.search(r"0\) step 'make pc-vk-compile' make pc-vk-compile ;;\n\s+10\) ;;\n\s+\*\) fail ", block)
-    assert text.index("step 'make pc' make pc") < text.index("vk=0") < text.index("tools/orch/mergetests.py --base")
+    assert "step 'make pc' make pc\n" in (ROOT / "tools/orch/merge_build.sh").read_text()
+    assert text.index("\nsource tools/orch/merge_build.sh\n") < text.index("vk=0") < text.index("tools/orch/mergetests.py --base")
     script = "set -eu\nfail() { echo \"FAILED $*\"; exit 1; }\nstep() { shift; echo \"RUN $*\"; }\n" \
              "base=B; tips=(T1 T2)\n" + block.replace(".venv/bin/python tools/pc/vk_compile.py", "answer")
     for status, want, rc in ((0, "RUN make pc-vk-compile", 0), (10, "", 0), (2, "FAILED vk compile: cannot tell whether the merge needs it (exit 2)", 1),

@@ -486,7 +486,9 @@ def compile_probe(source, tmp_path):
     cc = shlex.split(next(line for line in lines if f"-o {front}" in line))
     cc[cc.index("src/pc/game/frontend.c")] = str(source)
     cc[cc.index("-o") + 1] = str(obj)
-    cc[cc.index("-MF") + 1] = str(tmp_path / "probe.d")
+    at = cc.index("-MF")        # without ninja's -MMD -MF: beside them gcc adds nothing to DEPENDENCIES_OUTPUT, the list `make pc-vk-compile` reads
+    del cc[at:at + 2]
+    cc.remove("-MMD")
     build([*cc, "-Isrc/pc/game", f"-I{SDL}/include"])
     return obj, front, lines
 

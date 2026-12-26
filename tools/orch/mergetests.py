@@ -92,6 +92,7 @@ import time
 DEFAULT_CAP = 10800.0
 PART = JOURNAL = None
 PRIOR = {}
+STREAM = True         # mirror journal rows into the job log (a part's retry reads them); off for tests in the build job
 DEFAULT_SECS = 10.0
 EXCLUDED = {"tests/test_team_sh.py", "tests/test_session_cycle.py", "tests/test_pc_shutdown.py"}
 FILTERS = {"tests/test_pc_shutdown.py": "not san"}      # a changed file run with the gate's -k filter (gate_pytest.sh)
@@ -866,7 +867,7 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
             checkpoint = JOURNAL.with_suffix(".prior")
             checkpoint.write_text(json.dumps(prior))
             env = dict(xenv, MT_JOURNAL=str(JOURNAL), MT_PRIOR=str(checkpoint),
-                       MT_STREAM=f"/proc/{os.getpid()}/fd/1")
+                       MT_STREAM=f"/proc/{os.getpid()}/fd/1" if STREAM else "")
             plugins = ["-p", "merge_progress"]
         rc, out, err, capped, events = run_call([*prefix, *pytest_cmd(left), *xargs, *plugins, "-v", "-p", "no:cacheprovider", "-p",
                                                  "mergetests_hook", "-rfE",

@@ -79,6 +79,7 @@ void gpu_vk_sink(const u32 *words, u32 count, void *user);
 void gpu_vk_between_discard(void);
 int gpu_vk_between_seed(void);
 int gpu_vk_between_begin(void);
+void gpu_vk_between_extra(int on);         /* the commands until the next call are not the list's: not counted */
 int gpu_vk_between_end(void);
 int gpu_vk_between_pixels(u32 *out);
 /* The depth that belongs to the private picture, by gpu_vk_read_depth's rules; live depth never sees a private draw. */

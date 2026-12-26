@@ -2226,6 +2226,15 @@ def test_a_bad_run_press_file_is_a_setup_error(card_root, script, why):
         rf.load_cards(p, rf.load_moments(p))
 
 
+@pytest.mark.parametrize("asked,limit", [(None, 1800.0), (5.0, 1800.0), (4000.0, 4000.0)])
+def test_a_release_card_has_the_time_of_a_whole_replay(card_root, monkeypatch, asked, limit):
+    """m7-turnjoin: two farm runs of 2026-12-25 cut the replay of card-attack (87,281 frames) off at a plain card's 300 s."""
+    seen = []
+    monkeypatch.setattr(frame_card, "ensure_release", lambda source, program, cue, root, timeout, save_at=None: seen.append((source, timeout)))
+    frame_card.ensure("junk-shop", {"release_card": "card-attack"}, card_root.program, root=card_root.root, **({} if asked is None else {"timeout": asked}))
+    assert seen == [("card-attack", limit)]
+
+
 def test_a_card_is_made_once_then_reused_from_the_cache(card_root):
     path, sha, made = frame_card.ensure("boss-card", card_root.cards["boss-card"], card_root.program, root=card_root.root)
     assert made and path == card_root.root / "build/pc/frame/cards/boss-card.mcd" and len(card_root.calls) == 1
