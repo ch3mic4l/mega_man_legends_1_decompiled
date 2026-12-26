@@ -184,7 +184,7 @@ def test_a_player_sees_unavailable_versions_but_cannot_choose_them(programs):
     for renderer, why in (("original", "Needs the High resolution renderer"), ("high", "Not included in this build")):
         page = run(programs, "player", "set:graphics.renderer="+renderer, *there, "draw")
         assert [i.split(" ", 6)[5:] for i in of(page, "item") if "FSR " in i] == [
-            ["128", "FSR 2.3: "+why], ["128", "FSR 3.1: "+why]]
+            ["128", "FSR 2.3/3.1: "+why]]
     assert walk(*there, *["right"] * 3, *["cross"] * 3) == ["fsr1", "fsr1", "fsr1", "off", "fsr1", "off"]
     assert walk("set:graphics.upscaler=fsr3.1", *there, *["right"] * 4, "left", "left") == ["fsr3.1"] * 4 + ["fsr1", "off"]      # chosen in another build
     there = [*["r2"] * 2, *["down"] * KEYS[2].index("graphics.upscaler")]
