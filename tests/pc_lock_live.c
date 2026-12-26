@@ -6,6 +6,7 @@
  *     S pitch       a weapon asked the game for the pitch of its shot, and what it was told
  *     Z             he was placed at a spawn point
  *     T ...         each live shot of his at the end of the pass: slot, type, phase, place, velocity
+ *     K ...         the target the game picked in this pass: its id, word +4, place +0x14, and the middle and radius of the sphere it was picked by
  *     P ...         the pass that just closed (FIELDS in lock_aim.py)
  * Staged, and said so by the script: *foe:F,R,D a target F units ahead, R to his right, D below him (its place in the world stays); *foe:none no target;
  * *foe:real the game's own choice again; *talk:F,E the game's own request for the stage's text E, as a
@@ -15,10 +16,11 @@
  * in. Without it the buffer follows at the next vblank, and a pass that drew longer reads the press one pass sooner or later. */
 #include "hooks.h"
 #include "memmap.h"
+#include "nearobj.h"
 #include "psyq/libgte.h"
 #include "../features/skip/skip.h"
 
-extern s32 Nearobj_target[];
+extern s32 Nearobj_target[], Nearobj_count[];
 extern u32 Hud_drawn_gauges[];
 extern s32 D_800A396C[];
 extern s8 Camera_shot_pitch_enabled[];
@@ -93,12 +95,43 @@ static int choice_op(void) {
     return 0;
 }
 
+/* Nearobj_table is still whole here (Nearobj_collide_pairs empties the count after this call). Of several spheres of one object the one nearest to him
+ * is the one it was picked by. */
+static void log_target(u32 target) {
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+    const u8 *t = PS1_P(u8, target);
+    s16 at[3];
+    u32 word, n = (u32)Nearobj_count[0];
+    int best[4] = {0}, near = 0x7FFFFFFF;
+
+    memcpy(at, t + 0x14, 6);
+    memcpy(&word, t + 4, 4);
+    for (u32 i = 0; i < n; i++) {
+        const NearRec *r = &Nearobj_table[i];
+        int x = r->x, y = r->y, z = r->z, d;
+
+        if (r->link >> 24 != (u32)Nearobj_selected_id) continue;
+        if (r->flags & 0x600) {
+            x = (x + r[1].x) >> 1, y = (y + r[1].y) >> 1, z = (z + r[1].z) >> 1;
+            i++;
+        }
+        d = (x - pl->pos.x) * (x - pl->pos.x) + (y - pl->pos.y) * (y - pl->pos.y) + (z - pl->pos.z) * (z - pl->pos.z);
+        if (d >= near) continue;
+        near = d;
+        best[0] = x, best[1] = y, best[2] = z, best[3] = (r->flags & 0x1FF) * 4;
+    }
+    fprintf(log_file(), "K %d %u %d %d %d %d %d %d %d\n", (int)Nearobj_selected_id, word, at[0], at[1], at[2], best[0], best[1], best[2], best[3]);
+}
+
 /* The place of a staged target is written into a record of the enemies' pool that nothing uses: the aim step reads +0x14 of it and no more. */
 u32 __real_Nearobj_pick_nearest(u8 *actor);
 u32 __wrap_Nearobj_pick_nearest(u8 *actor) {
     u32 real = __real_Nearobj_pick_nearest(actor);
 
-    if (foe_mode == 0) return real;
+    if (foe_mode == 0) {
+        if (real != 0) log_target(real);
+        return real;
+    }
     if (foe_mode == 2) return 0;
     if (D_8009F108[0x3C0 * foe_slot] & 3) {
         fprintf(stderr, "live: the staged target's record was taken\n");
