@@ -70,6 +70,22 @@ def test_the_largest_that_fits_passes(tmp_path):
     assert not bc.census(tree(tmp_path, first=layer(3, 80, 64)))[1]
 
 
+def test_a_renamed_loader_or_table_fails(tmp_path):
+    """The names the census looks for: the loader's, and the end of a table's. Either one renamed is an error, not a shorter list."""
+    root = tree(tmp_path)
+    entry, symbols = root / "src/ovl/sta/entry.c", root / "config/symbols.us.ovl.sta.txt"
+    code, table = entry.read_text(), symbols.read_text()
+    entry.write_text(code.replace(bc.LOADER, "Sky_load_layers"))
+    assert bc.census(root)[1] == ["Sta_entry_backdrop_lists: no call loads it"]
+    entry.write_text(code.replace("Sta_entry_backdrop_lists", "Sta_entry_skies"))
+    symbols.write_text(table.replace("Sta_entry_backdrop_lists", "Sta_entry_skies"))
+    found, wrong = bc.census(root)
+    assert found == {} and len(wrong) == 1 and "entry.c" in wrong[0] and "names no known table" in wrong[0]
+    entry.write_text(code)
+    symbols.write_text(table)
+    assert not bc.census(root)[1]
+
+
 def test_a_named_record_and_a_lost_writer(tmp_path):
     root = tree(tmp_path, more="Sky_speed = 0;\n")
     (root / "config/symbols.us.main.txt").write_text("Sky_speed = 0x800BBAB0;\n")

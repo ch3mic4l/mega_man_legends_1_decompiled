@@ -16,7 +16,8 @@ from pathlib import Path
 
 RECORDS, SIZE, LAYERS = 0x800BBA90, 0x38, 11
 TABLE = re.compile(r"^(\w+_entry_backdrop_(?:lists|layers))\s*=\s*(0x[0-9A-Fa-f]+)", re.M)
-CALL = re.compile(r"^[ \t]+Backdrop_load_layers\(([^;]*)\);", re.M)
+LOADER = "Backdrop_load_layers"     # the one game symbol this file names; tests/test_tool_symbols.py holds it against main's symbols
+CALL = re.compile(rf"^[ \t]+{LOADER}\(([^;]*)\);", re.M)
 WORD = re.compile(r"/\* +[0-9A-Fa-f]+ ([0-9A-Fa-f]{8}) ((?:[0-9A-Fa-f]{2})+) +\*/")
 LABEL = re.compile(r"^dlabel ", re.M)
 # The files that name a record's address besides the loader's callers: what they do there. Each way is one backdrop.c places.
@@ -115,7 +116,7 @@ def source_side(root, tables):
         for call in CALL.findall(text):
             hits = [t for t in tables if re.search(rf"\b{t}\b", call)]
             if len(hits) != 1:
-                wrong.append(f"{name}: Backdrop_load_layers({call}) names no known table")
+                wrong.append(f"{name}: {LOADER}({call}) names no known table")
             for t in hits:
                 named.setdefault(t, set()).add(name)
         if addresses & set(re.findall(r"\w+", text)):
