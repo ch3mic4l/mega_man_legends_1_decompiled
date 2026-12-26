@@ -502,7 +502,8 @@ def fight_options(name, slot, pad, mine, original):
         if len(settings) != 1 or settings[0][1] != [entry] + [value] * 8:
             raise ValueError(f"{name}: wrong fight settings {settings}")
         i = settings[0][0]
-        if not i or log[i-1][0] != "P" or log[i-1][1]["n"] != entry:
+        # P is sampled before pc_hook_frame increments the counter, O after.
+        if not i or log[i-1][0] != "P" or log[i-1][1]["n"] != entry - 1:
             raise ValueError(f"{name}: settings out of order at {entry}")
 
 
