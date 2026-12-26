@@ -1,4 +1,4 @@
-/* The step clock (vk_clock.h) and the measuring switch MML_VK_HANDOVER=0. Written from the Vulkan specification. */
+/* The step clock (vk_clock.h) and two switches for measuring: MML_VK_HANDOVER=0 and MML_VK_SLOW. Written from the Vulkan specification. */
 #include "vk_clock.h"
 
 #include <string.h>
@@ -143,6 +143,38 @@ static void add_queries(Buffer *b) {
     }
 }
 
+/* ---- MML_VK_SLOW=cpu:MS | wait:MS | card:N: a planted slowdown ------------------------------------------------ */
+
+/* For tools/pc/pass_time.py, which must find each: MS more milliseconds of processor time or of sleep a picture, or every copy
+ * of drawn pixels made N times over (the same pixels to the same place: the picture stays). */
+static u32 slow_cpu, slow_wait, slow_card;
+
+static void slow_read(void) {
+    const char *v = getenv("MML_VK_SLOW");
+    char rest;
+
+    if (v == NULL || *v == '\0') {
+        return;
+    }
+    if (!(sscanf(v, "cpu:%u%c", &slow_cpu, &rest) == 1 || sscanf(v, "wait:%u%c", &slow_wait, &rest) == 1
+          || sscanf(v, "card:%u%c", &slow_card, &rest) == 1) || slow_cpu > 1000 || slow_wait > 1000 || slow_card > 10000) {
+        fprintf(stderr, "pc_game: MML_VK_SLOW=%s: not cpu:MS, wait:MS or card:N\n", v);
+        exit(2);
+    }
+    fprintf(stderr, "pc_game: MML_VK_SLOW=%s: slowed down on purpose (for testing)\n", v);
+}
+
+static void slow_picture(void) {
+    struct timespec t = {slow_wait / 1000u, (long)(slow_wait % 1000u) * 1000000};
+    uint64_t end = now() + (uint64_t)slow_cpu * 1000000u;
+
+    if (slow_wait != 0) {
+        nanosleep(&t, NULL);
+    }
+    while (slow_cpu != 0 && now() < end) {
+    }
+}
+
 /* ---- in the driver's place ---------------------------------------------------------------------------------- */
 
 static VKAPI_ATTR VkResult VKAPI_CALL clock_CreateDevice(VkPhysicalDevice pd, const VkDeviceCreateInfo *ci, const VkAllocationCallbacks *a, VkDevice *out) {
@@ -245,9 +277,12 @@ static VKAPI_ATTR VkResult VKAPI_CALL clock_WaitForFences(VkDevice d, u32 n, con
 
 static VKAPI_ATTR void VKAPI_CALL clock_CmdCopyImage(VkCommandBuffer cmd, VkImage s, VkImageLayout sl, VkImage t, VkImageLayout tl, u32 n, const VkImageCopy *c) {
     Buffer *b = buffer_of(cmd);
-    u32 step = step_begin(b, STEP_COPY);
+    u32 step = step_begin(b, STEP_COPY), i;
 
     real_vkCmdCopyImage(cmd, s, sl, t, tl, n, c);
+    for (i = 1; i < slow_card; i++) {
+        real_vkCmdCopyImage(cmd, s, sl, t, tl, n, c);
+    }
     step_end(b, step);
     sum.copies++;
 }
@@ -284,9 +319,12 @@ static VKAPI_ATTR VkResult VKAPI_CALL clock_AcquireNextImageKHR(VkDevice d, VkSw
 }
 
 static VKAPI_ATTR VkResult VKAPI_CALL clock_QueuePresentKHR(VkQueue q, const VkPresentInfoKHR *pi) {
-    uint64_t begin = now();
-    VkResult r = real_vkQueuePresentKHR(q, pi);
+    uint64_t begin;
+    VkResult r;
 
+    slow_picture();
+    begin = now();
+    r = real_vkQueuePresentKHR(q, pi);
     sum.handover_ns += now() - begin;
     return r;
 }
@@ -466,6 +504,7 @@ void vkclock_install(VkInstance instance, PFN_vkGetInstanceProcAddr get) {
     FIND(query_results, vkGetQueryPoolResults);
     FIND(reset_queries, vkCmdResetQueryPool);
     FIND(write_stamp, vkCmdWriteTimestamp);
+    slow_read();
     v = getenv("MML_VK_HANDOVER");
     if (v != NULL && strcmp(v, "0") == 0 && vkCreateSwapchainKHR != NULL) {
         own_submit = vkQueueSubmit;
