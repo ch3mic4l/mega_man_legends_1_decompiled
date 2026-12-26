@@ -213,6 +213,12 @@ u32 gpu_soft_gp0_at(void);
 /* 1: the tap and the observer hear nothing until 0 (the switch replays input they heard when it first arrived). Setting a tap or an
  * observer in between is lost at 0. */
 void gpu_soft_set_quiet(int on);
+/* For the comparison tools: every pixel of a textured polygon takes the texel (du, dv) away from its own, each coordinate kept
+ * inside 0..255 (no wrap). (0, 0) at start; a setting like the offset's wrap: gpu_soft_reset leaves it. The game never calls it. */
+void gpu_soft_set_texel_move(s32 du, s32 dv);
+/* The same for the second triangle (vertices 1, 2, 3) of a quad alone, after gpu_soft_set_texel_move, which sets both: where a
+ * quad's two triangles lie over each other, each has a texel at the pixel. */
+void gpu_soft_set_texel_move_second(s32 du, s32 dv);
 
 /* ---- the sink ----------------------------------------------------------------------------------------------- */
 

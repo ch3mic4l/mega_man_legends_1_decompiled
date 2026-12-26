@@ -12,12 +12,15 @@ typedef struct {
     int16_t input[3];
     uint16_t h;         /* the projection plane's distance (control register H) the corner was projected with; 0: not known. In
                          * the two bytes that were padding: the size and every other field's place are as before. */
-    uint32_t number, projection; /* one-based within one history pass, zero on overflow and for a corner made from others */
+    uint32_t number, projection; /* one-based within one history pass, zero on overflow or without a history sample */
 } PcVertex;
 
 void pc_precise_enable(int on);
 void pc_precise_clear(void);
 void pc_precise_begin_history(void);
+/* Optional observer for the two corners constructed by splice or reflection.
+ * The parent index supplies the lens. The observer assigns a distinct id. */
+extern void (*pc_precise_derived)(PcVertex *v, unsigned parent);
 /* Copy out only on a current address AND packed-word match. */
 int pc_precise_lookup(const void *address, uint32_t screen, PcVertex *out);
 

@@ -839,6 +839,7 @@ static void element9(unsigned site, const Queued *q0, unsigned model, unsigned m
     }
 }
 
+/* The inline sprites require f0D == 4 && f03 != 0, absent from shipped spawn rows. */
 /* The two queue drawers, before they read entry `index` (site 8, 10, 11). */
 void audit_element(unsigned site, unsigned index, const unsigned char *rec) {
     Queued none = {.none = PC_ELEMENT_NO_RECORD};

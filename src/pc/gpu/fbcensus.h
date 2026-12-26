@@ -99,6 +99,9 @@ u32 fbcensus_dropped(void);
  * last; a region is its rectangles joined by `+`). 0, or -1 when a write failed. */
 int fbcensus_write(FILE *f, const char *leg);
 
+/* The mark of this run (process), the same in every table it writes: the head field `run=` (16 hex digits; `-` without a clock). */
+const char *fbcensus_run_mark(void);
+
 /* The table's name from a press file's path (NULL or empty: "run"): its bare file name without `.press`. The folders before it are
  * dropped: what ends at the last `/`, and with `windows` also at the last `\`, or a drive prefix (`C:leg.press`). What is left must
  * be a plain name: an empty one, `.`, `..`, one longer than FBCENSUS_NAME_MAX, one that still holds `/`, `\`, `:` or a control

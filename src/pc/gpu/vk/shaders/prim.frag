@@ -9,6 +9,8 @@ layout(push_constant) uniform Push {
     float uv_round;
     int clip_x0;
     int clip_x1;
+    float view_lo;
+    float view_size;
 } pc;
 
 layout(set = 0, binding = 0) uniform sampler2D u_vram[2];  /* the copy of VRAM that textures, CLUTs and old pixels are read from */
@@ -23,7 +25,12 @@ layout(location = 6) flat in uint v_mode;
 layout(location = 7) flat in ivec4 v_uv01;
 layout(location = 8) flat in ivec4 v_uv23;
 
+#ifdef DEPTH_PICTURE
+layout(location = 9) in float inverse_z;
+layout(location = 0) out float o_depth;
+#else
 layout(location = 0) out vec4 o_color;
+#endif
 
 const uint FLAG_TEXTURED = 1u;
 const uint FLAG_RAW = 2u;
@@ -243,5 +250,10 @@ void main() {
             c5 = blend(b5, c5, abr);
         }
     }
+#ifdef DEPTH_PICTURE
+    if (semi) discard;
+    o_depth = inverse_z;
+#else
     o_color = vec4(vec3(c5) / 31.0, float(mask));
+#endif
 }

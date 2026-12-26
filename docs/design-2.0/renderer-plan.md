@@ -213,7 +213,7 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of `gpu_select_on_mode` or the listener calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-28 rows, 44 calls. A call the list does not have fails the test, and so does any listed call of a function that
+31 rows, 50 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -238,13 +238,16 @@ that draws.)
 | `src/pc/features/precise/lookup.c:288` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:40, 45, 137` | `vkback_built` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:123` | `vkback_device` | state the software GPU keeps in every mode |
-| `src/pc/features/steady_models.c:295` | `vkback_exact_counts` | state the software GPU keeps in every mode |
+| `src/pc/features/steady_models.c:309` | `vkback_exact_counts` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:391, 444` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:281` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:353` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:533` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:674, 684` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c:112` | `gpu_soft_env` | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c:142, 152` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c:140, 153, 164` | `gpu_soft_stats` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:354` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:534` | `gpu_soft_env` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:675, 685` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:143` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:142` | `gpu_soft_env` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:149, 159` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
@@ -397,15 +400,15 @@ once with its class:
     gpu_select: shadow: first difference in frame F: 2Ch (quad, flat, texture): D of T pixels, largest step S, first at (X, Y) original=0x.... vulkan=0x....
 
 At exit the switch prints one row per class (`gpu_select: class ...`: commands, compared, touched, differing, permille,
-step, far, not_judged) and one verdict: `gpu_select: shadow: inside the tolerance`, `outside the tolerance: <codes>` or
+step, far, not_judged, held, no_pixels) and one verdict: `gpu_select: shadow: inside the tolerance`, `outside the tolerance: <codes>` or
 `no verdict: pixels were not judged`. The tolerance is the one below ("Tolerance"), and every pixel is judged the way the
 renderer's own reference test judges it (`src/pc/gpuvk/vkcmp.c`; m7-sinkmerge20afix2), whether it was drawn under
 dithering, under a texture window or as a line: lines, rectangles, fills, copies, uploads and flat untextured polygons
 exact; a Gouraud or textured polygon pixel by pixel, then by its share (15 or 30 permille of the touched pixels plus 8).
 A differing pixel of such a polygon must be covered by it and be near: the mask bit equal, a Gouraud colour within one
 5-bit step, a texture's colour that of a texel at most the polygon's step away (the software GPU draws the command again,
-in its own VRAM and state, both put back, with the texture coordinates moved: the texel-distance test, run live only for
-calls that differ). A pixel that is not near is far, and one far pixel fails its row: a wrong mask bit, an arbitrary
+in its own VRAM and state, both put back, with every pixel's texel moved, `gpu_soft_set_texel_move`: the texel-distance
+test, run live only for calls that differ). A pixel that is not near is far, and one far pixel fails its row: a wrong mask bit, an arbitrary
 colour, a pixel beside the polygon.
 
 What the comparison cannot judge is never called fine. It is counted, printed as `not judged`, and the run then ends
@@ -437,8 +440,194 @@ a row that was never compared ends in `(not compared: no verdict)`. Negative con
 rectangle under a texture window, for a dithered Gouraud triangle (a pixel beside it, one step away in colour) and, each
 by itself, for a wrong mask bit and for an arbitrary colour in a textured quad under a texture window and in a dithered
 textured triangle; two polygons in one call, one polygon under the recorder's hold, one in a call a listener wrote in
-and a pixel outside every compared call end `no verdict`. Real scenes for
-each kind are m7-shadowscope20a's.
+and a pixel outside every compared call end `no verdict`.
+
+`compared=` counts the calls charged to the row: a call is charged to its first command's class. `held=` counts the row's
+commands in compared calls that have a pixel inside the drawing area, at whatever place in the call, and `no_pixels=` its
+commands with none (m7-shadowscope20a: the game sends its lines behind other commands, and parks unused ones outside the
+area). A row with `held=0` ends `(not compared: no verdict)`. The first command of a class without a pixel and the first
+far pixels of a class are printed once each, with the drawing state and the command's words:
+
+    gpu_select: shadow: first command with no pixel of 52h (...): frame F; drawing area ... offset ...; command: ...
+    gpu_select: shadow: first far pixels of 24h (...): frame F, K far of D differing in the box ..., first at (X, Y) ...
+
+The real scenes for each kind are under "Scenes for the side-by-side check".
+
+### Scenes for the side-by-side check (m7-shadowscope20a)
+
+Shadow mode says of every kind of drawing whether it came and was judged; this part says where in the real game each kind
+comes, and what the check found there with every frame compared (`--renderer shadow:1`).
+
+**How the scenes were found.** The class census (`src/pc/gpu/classcensus.c`, a developer hook on the software GPU's tap;
+`tools/pc/vk_classcensus.py`; command row in `docs/commands/pc.md`) counts, per run, the GP0 commands of 20 kinds and the
+pass each first came in. Which kinds a command is of is decided from psx-spx's rules alone (`classcensus_kinds`), with no
+code of either renderer, and each run's table is checked against two counts made by other code (the software GPU's own
+decoder and the framebuffer census). Two searches, headless:
+
+| Search | Runs | Passes | Kinds seen |
+| --- | --- | --- | --- |
+| the 31 stages (`tools/pc/ssweep.sh`, New Game placed in each stage of the overlay table, 20,000 passes each) | 31 of 31 | 620,000 | 7 of 18: polygon, rectangle, fill, upload, semi-0, semi-1, semi-2 |
+| the 373 entries of `config/release_milestones.yaml` (every replay, card and Continue run of the release check) | 372 of 373 | 10,213,911 | 11 of 19: those seven, and line, copy, dither-polygon, button-cell |
+| the same 373 entries again, with the kind `line-inside` | 372 of 373 | 10,213,911 | 12 of 20: those eleven and line-inside (72 runs of the 84 with a line; 577,804 of 995,948 line commands) |
+
+The one run without a table is `support-continue-save3`: it depends on `support-save2`, whose card check fails on plain
+`mml1-2.0` (the release check still reads the 1.0 card file; m7-releasecard20a repairs it). It is a `GAP:` line of the
+merge and is in no figure.
+
+**Kinds no run holds**, in 372 runs and 31 stages: polylines, GP0(C0h) reads, dithered lines, textured polygons and
+rectangles under a texture window, semi-transparency mode 3, the mask bit set and the mask bit checked. The stage sweep
+sees less than the replays because its runs stand still in each stage. For these eight kinds `tests/vk_prim.c` (`make
+pc-vk-test`) sends a made-up list through both renderers, where nothing may differ, with one control per kind: the first
+command of the kind gets one wrong pixel on the Vulkan side and the run must count it.
+
+**The scenes** (`config/pc_shadow_scenes.yaml`, read by `tools/pc/vk_shadow.py --moments`; each is the input of the run
+the census named, up to a pass behind the kind's first command). `shadow_kinds:` makes the shadow run itself say that
+the kind came in a compared frame and was judged: a row is judged by `held=` (its commands in compared calls that have a
+pixel inside the drawing area), never by `commands=` or `compared=` alone.
+
+| Scene | Kind | From | Result at N = 1 |
+| --- | --- | --- | --- |
+| `button-text` | button pictures in a talk; semi-transparency modes 0, 1, 2 | power on, the tutorial window of the first ruin (pass 1300) | inside the tolerance, with the default pictures and with `controls.button_pictures=ybax`: seven kinds judged; the text's sprites (64h) 27,041 compared, 0 differing |
+| `lake-copy` | VRAM-to-VRAM copies (80h) | the lake, stage 20 area 2 (pass 5300) | inside: 464 copies, 464 held, 0 differing; modes 0, 1, 2 judged |
+| `museum-dither` | dithered polygons | the museum route from the Forest entrance (pass 5400) | inside: 3Ah under dithering, 120 commands, 119 held (1 with no pixel in the drawing area), 0 differing |
+| `lake-line` | lines (52h) | the lake, stage 20 area 4 (pass 5300) | inside: 1,812 line commands, 1,812 held, 31,246 pixels touched, 0 differing; modes 0, 1, 2 judged |
+| `cardon-line` | lines (52h) on an earned save | Cardon Forest's underground on the chapter 4 route (pass 6300) | the lines: 11,084 commands, 1,072 held, 16,558 pixels touched, 0 differing (10,012 with no pixel in the drawing area). The scene **fails**: `outside the tolerance: 24h, 2Ch` (the finding below) |
+
+**The button pictures** (the picture pair of `button-text`): the window reads "Use the [button] button to fire!"; the
+picture is a square by default and a circle with a letter under `ybax`, in both renderers. The Vulkan picture differs from
+the original's in 98 of 76,800 pixels (largest channel difference 116 of 255), all in rows the tolerance allows (Gouraud
+and textured polygons of the room behind the window); the text's sprites are equal to the bit.
+
+**Lines.** The census's kind `line` counts commands. The 1,040 line commands (52h) of the Cardon run's first 5,200 passes all lie outside the
+drawing area: the first, in frame 4887, runs from (1023, 698) to (1023, 715) before the offset, with the drawing area
+x 0 to 319, y 256 to 495 and the offset (0, 256). The game parks unused lines at x = 1023. So a count of line commands
+does not show that a line draws, and shadow mode's row said `commands=1040 compared=0`. Two things follow. Shadow mode
+now books every command of a compared call (a call was charged to its first command only, and the game sends its lines
+behind other commands), prints `held=` and `no_pixels=` per row, and prints the first command of a class with no pixel in
+the drawing area with its words (`gpu_select: shadow: first command with no pixel of XXh ...`). And the census has the
+kind `line-inside`: a line or polyline with a segment inside the size limit whose box, with the drawing offset wrapped,
+meets the drawing area.
+The second search with that kind names 72 runs of the 84; the earliest is `seg_lake_key` (pass 5103), the scene
+`lake-line`: 1,812 line commands, every one held, 31,246 pixels touched, none differing. The Cardon run's first line
+inside the area comes at pass 6173, so `cardon-line` runs to pass 6300: of its 11,084 line commands 1,072 are held, with
+16,558 pixels touched and none differing. The lines of both scenes are semi-transparent Gouraud lines (52h) under mode 1.
+
+**Finding in the drawing (m7-shadowscope20a; repaired by m7-shadowscope20afix1, below).** The Cardon scene ended
+`outside the tolerance: 24h, 2Ch`: 7 far pixels of textured triangles and 19 of textured quads in 6,101 compared frames.
+The first of each (frame 4895, a 24h triangle; frame 4899, a 2Ch quad) is a ground polygon with a vertex at y = 1023:
+with the drawing offset 256 the sum passes 1023 and wraps to 11 signed bits (R14: `src/pc/gpu/gpu_soft.c:385`,
+`src/pc/gpu/vk/gpu_vk.c:643`), so the polygon is about 1,780 rows tall after the wrap, of which the drawing area shows
+240. The size check reads the fields as they arrive (`gpu_soft.c:664`, `gpu_vk.c:641`) and lets it through in both
+renderers. One pixel of 45 differing (the triangle) and one of 153 (the quad) is far: a pixel along an edge that one
+renderer covers and the other leaves as background (the original leaves it in the first, Vulkan in the second). The judge
+already takes the wrapped vertices (`gpu_select.c`, `tex_rates`), and the texture's rate along the edge is small (u
+constant, v over 32 texels), so it is no steep polygon: the two renderers disagree about the edge of a wrapped polygon
+this tall by one pixel.
+
+**The repair (m7-shadowscope20afix1).** The rule that differed is not in the wrap, the size check or the edge rule: both
+renderers wrap the sum, check the size on the fields as they arrive, and cover a pixel inside or on a top or left edge.
+It is where the triangle is cut. The software GPU walks the polygon's own edges through its integer vertices and keeps
+the pixels of the drawing area. The Vulkan GPU's viewport was VRAM (1024 by 512 times the scale), and a triangle with a
+vertex outside the viewport may be clipped by the driver before it is rasterised (how far outside it must lie is the
+driver's choice); a clipped edge runs through a new vertex that is no
+integer position, and a pixel along it is lost or gained. A vertex sum that wraps to y = -769 lies outside twice VRAM's
+height. Now the viewport holds every position a vertex can have (`gpu_vk.c`, `objects_make`: a square of 4096 PS1
+coordinates from -2048, every sum with and without the wrap; 2048 from -1024, every wrapped sum, where the device does
+not take the first at this scale; VRAM's width as before where it takes neither), `prim.vert` maps positions into it,
+and the scissor keeps the pixels to the drawing area as before. Nothing else in the drawing changed.
+The direct test is `pc_vkprim --wrapped` in `make pc-vk-test` (`tests/vk_prim.c`): the two game polygons' vertices (a
+triangle and a quad with a vertex at y = 1023 under the offset 256) in both windings, the same with the vertex at 767
+(the sum 1023, the last that does not wrap) and 768 (the first that does), the same on the x axis, flat white on black
+so that every pixel is exact; a hunt of 200 random triangles and quads a scale and offset rule; and the game's
+commands word for word with a texture, through the harness's judge. Three sides must agree on every pixel: the software
+GPU, the Vulkan GPU's native VRAM, and an oracle written in the test from the rule alone; at scale N the large picture
+is judged by the scale's own rule, the same edge rule on the vertices times N. The hunt counts the polygons that have a
+vertex outside twice VRAM's size and a pixel in the drawing area, and fails with fewer than 20 of them. Limits: at a scale where
+the device takes only the 2048 square (scale 8 on a device whose largest viewport is 16,384), a sum outside -1024..1023,
+which only "Fix flicker" on can make, may still be clipped by the driver; the game's options offer scales up to 4.
+The scene `cardon-ground` (`config/pc_shadow_scenes.yaml`) is `cardon-line` cut at pass 5200 (the shadow run's frame 5001; a cut at pass 5000 ends at frame 4801, before the frames 4895 and 4899): the passes with these
+polygons, for both states of "Fix flicker".
+
+**The last far pixel was the judge's (m7-shadowscope20afix1).** With the viewport repaired the scene kept one far pixel
+of the 26: a 24h triangle of frame 4897 (vertices (209, 800), (287, -769), (231, 1000) after the wrap; u 255 at all
+three, v 0, 31, 16), at (248, 457). There the exact v is 20.986. The Vulkan GPU takes texel 20. The software GPU's R9
+steps v down the left edge by a truncated 16.16 slope, once a row, and after 1,226 rows of this wrapped polygon (the
+PS1's size limit allows 511) it stands 0.016 too high: 21.0015, texel 21. One texel apart is what the tolerance allows
+("Tolerance", textured polygons). The judge tried it by drawing the command with its texture coordinates moved by one,
+and a coordinate at 0 cannot go to -1: v 0, 31, 16 became 0, 30, 15, a stretched texture and not a moved one, and R9 on
+it gives 19.994, texel 19. So neither move gave texel 20 and the pixel was far. The judge (`gpu_select.c`, `judge`) and
+the reference test (`gpuvk/vkcmp.c`, `far_pixels`) now ask the software GPU for the texel (du, dv) away at every pixel
+(`gpu_soft_set_texel_move`, for these two callers only: the game never sets it), each coordinate kept inside 0..255, so
+a texel past the end of the range is no neighbour and nothing wraps to the other side. For a polygon whose coordinates
+all can move, that is the same picture word for word as moving them (R9's edge and row steps do not depend on a common
+offset). `pc_vkprim --wrapped` holds the triangle of frame 4897 word for word (red before this change: 1 far), the
+device's own cases (texels moved against vertices moved; u 255 or v 0 everywhere moved outward is the picture as it
+came) and two more planted faults: `texel2` (the Vulkan side takes a texel two rows away where the step is one: far) and
+`move` (the software GPU moves two rows more than asked: every case of the device fails). The hunt takes another seed
+with `VKPRIM_HUNT_SEED=HEX` (eight hex digits, not 0; anything else is refused with exit 2).
+
+**A folded quad is judged triangle by triangle (m7-shadowscope20afix1).** The situation runs (every frame, "Fix flicker"
+off) found one far pixel each in two more wrapped quads: a 2Ch of the town (frame 6295, at (178, 346)) and a
+semi-transparent 2Eh of the arena (frame 7615, at (61, 473)). In both, vertex sums wrap, the quad folds, and its two
+triangles lie over each other ("One primitive can overlap itself", above). The Vulkan GPU already draws the second
+triangle over the first as the software GPU does (`put_primitive`), so the renderer needed no change. The far pixels
+were the judge's: in the overlap a pixel holds a texel of each triangle, the second blended over the first (2Eh) or the
+first seen through the second's transparent texel (2Ch), and each renderer may take either one a texel apart by itself;
+the judge moved both triangles' texels by the same move. `judge` (`gpu_select.c`) and `far_pixels` (`gpuvk/vkcmp.c`)
+now also draw a quad whose steps are at most 2 (`TOL_PAIR_STEP`) with a move within its steps for each triangle
+(`gpu_soft_set_texel_move_second`), every pair of two different moves (72 at the steps 1 and 1, at most 600), for the
+pixels no single move made near. A quad with a step of 3 or more gets no pairs and its pixels stay far; a pixel that
+needs a move beyond the quad's step in either triangle stays far.
+`pc_vkprim --wrapped` holds both quads word for word (the arena's: 11 far pixels at every scale before this change) and
+the town's once more on a palette with transparent entries (1 far pixel without the pairs), and planted faults:
+`pairs` (no pairs tried: the arena's 11 and the town's 1 are far again), `steep` and `steepv` (the folded quads judged
+with a step of 3 in u, in v, the first that gets no pairs: far) and `pair2` (the Vulkan side holds a pixel no pair
+within reach gives: far in every folded quad). `make pc-vk-select-test` holds the arena's quad through shadow mode
+(case `folded`) and the mutant `pairs-not-tried`, which calls the same run outside the tolerance.
+
+**A quad can fold without a wrapped sum, and be a little steep.** The situation `special-weapon` found one far pixel
+in both states of "Fix flicker": a semi-transparent 2Eh of sub-city 1's street (frame 5916, at (68, 120)), a sliver seen
+from its edge, (71,116) (65,125) (71,115) (66,124). Its two triangles lie over each other; the second runs 66 texels of
+u a pixel, so the quad's u step is 2, and the pairs, then only for steps of 1, were not tried. The pixel lies on the edge
+both triangles share, half way between two texels in each. The pairs now go up to a step of 2 (above). `pc_vkprim
+--wrapped` holds this quad word for word on a texture and a palette made so that two texels added to black name both,
+and the fault `pair1` (pairs only at the steps 1 and 1, the rule before: the street's quad is far again, the arena's and
+the town's are not); `make pc-vk-select-test` holds it through shadow mode (case `folded2`) with the mutant
+`pairs-only-at-step-1`.
+
+**A feature is judged only by its own pixels (m7-shadowscope20afix1, review finding 2).** `call_span` books a command's
+features (dithering, the semi-transparency mode, the mask bits, a texture window) as judged only when the command's own
+span has a pixel inside the drawing area, the rule of `held`: a dithered line parked outside the area behind a visible
+rectangle is seen and not judged, and a scene that requires `dither-line` then fails; the same line inside the area is
+judged (`make pc-vk-select-test`, the case of the rectangle and the line).
+
+**One wrong pixel is never called equal** (the twin test of the verdict: `make pc-vk-select-test`, case `hunt` of
+`tests/pc_gpuselect.c`). 240 random calls of one to three commands of nine kinds (flat, Gouraud, textured and
+semi-transparent polygons, flat and textured rectangles, a line, a polyline, a shaded line) under a random draw mode
+(dithering, the four semi-transparency modes, a texture window) are drawn clean, then again with one pixel of the Vulkan
+VRAM made wrong inside the box of one of the call's commands: the mask bit set on the Vulkan side only, with the software
+GPU's colour or an arbitrary one, and the mask check on, so the second draw cannot put it right. The second report must
+never say `inside the tolerance`, whichever command of the call the pixel belongs to.
+Result: 240 seeds, 229 calls inside the tolerance before the pixel, 0 wrong pixels called inside; each of the nine kinds
+held the pixel at least 10 times as the call's first command and at least 8 times behind another. Three planted faults of
+the switch (a far pixel not counted, a call that cannot be judged called fine, the three kinds booked as a known gap)
+each make the case fail with the first seed printed.
+
+**Situations beside the scenes (m7-shadowscope20afix1).** The scenes are picked by kind of drawing; a part of the game
+no scene or moment passes through has three files of the same form: `config/pc_shadow_situations.yaml` (`title-options-pause`:
+from power-on the title menu's Options screen, New Game, the soft reset, the pause screen and the return from it;
+`shop-start-menu`: the earned City Hall save, the Junk Shop's buy list and the START screen with two parts equipped) and
+`config/pc_shadow_situations_fight.yaml` (`lock-on-fight`: the first ruin's first two fights, locked on and firing), and
+`config/pc_shadow_situations_screens.yaml` (`map-start-options`: the map and the options page of the START screen, the run
+of `config/pc_scale_play_screens.yaml`; `save-screen`: that file's card at the support car, Data's choice and the game's own
+save screen up to "Save complete"; `special-weapon`: sub-city 1's street from an earned save, the special weapon fired locked on
+until its first record is down). A file has one press script from power-on, hence three files. They carry no `shadow_kinds:`; each is run with
+every frame compared in both states of "Fix flicker".
+
+**Limits.** `held=` means the command's box meets the drawing area, not that it changed a pixel. A call's differing
+pixels are charged to its first command's class. A read (C0h) is the original renderer's in shadow mode and is never
+compared. The census's runs are the release check's and the stage sweep's: a kind that only another route shows is not
+found by it, and is named above as not seen with the extent of the search, never as absent from the game.
 
 ### What the switch still does itself
 
@@ -476,7 +665,7 @@ Every row of the table (one GP0 code) is judged by itself.
 |---|---|---|
 | Exact: fills, uploads, lines, VRAM copies, flat untextured polygons, every rectangle; opaque, semi-transparent or under the mask test | 0 pixels | Lines use integer arithmetic and copies preserve words subject to mask settings. For other exact draws, coverage follows the same top-left rule at pixel centres, and colours, texels and the four blends are computed in integers. A difference here is a bug |
 | Gouraud polygons without a texture | every differing pixel near: the mask bit equal, each 5-bit channel at most 1 step away; at most 15 permille of the row's touched pixels, plus 8 pixels | `gpu_soft` interpolates in fixed point with the rounding fitted to PCSX-Redux (its rules R9, R10); a GPU interpolates in floating point with barycentric weights. The two agree except where a value falls on a rounding boundary, and there by one step. Measured: at most 6.67 permille (a game capture), 2.01 in the synthetic scenes |
-| Textured polygons, one colour | every differing pixel near: equal to the pixel the software renderer draws when every texture coordinate of the command is moved by -1, 0 or +1 (the texel-distance test: the command is drawn again eight times; a coordinate at 0 or 255 stays there); at most 30 permille, plus 8 pixels | the texture coordinate falls on the other side of a texel boundary: the pixel takes the neighbour texel, whose colour may be anything (step 31 is normal here, and so is a different mask bit). Measured: at most 13.63 permille |
+| Textured polygons, one colour | every differing pixel near: equal to the pixel the software renderer draws when the texel of every pixel is moved by -1, 0 or +1 in u and in v (the texel-distance test: the command is drawn again eight times with `gpu_soft_set_texel_move`; a pixel's coordinate at 0 or 255 stays there; until m7-shadowscope20afix1 the command's own coordinates were moved, which stretches the texture when one of them is at 0 or 255); at most 30 permille, plus 8 pixels | the texture coordinate falls on the other side of a texel boundary: the pixel takes the neighbour texel, whose colour may be anything (step 31 is normal here, and so is a different mask bit). Measured: at most 13.63 permille |
 | Textured Gouraud polygons | the same test, the colour within 1 step of such a pixel; at most 30 permille, plus 8 pixels | both effects together. Measured: at most 7.53 permille |
 | Steep textured polygons | judged like the others, with a larger move (m7-vkcore20afix1): the texel-distance test moves u by up to S_u and v by up to S_v whole texels, where S is 1 while that coordinate runs at most 64 texels per pixel (in x and in y, from the polygon's vertices), one more texel per further 64 texels per pixel, and never more than 64 (a quarter of a coordinate's range). Their differing pixels also have their own column, as information, and count in the row's share | one rule for every polygon: the two renderers may take their sample 1/64 of a pixel apart, and at least one texel is allowed. Where the texture runs faster than 64 texels per pixel that difference of position is more than one texel, so the step follows the polygon's own rate. Only synthetic scenes have such polygons (41 differing pixels, 0 far): thin triangles whose texture runs 700 to 4,400 texels per pixel; with a ceiling of 4 texels 12 of those pixels were far, with 64 none. No polygon of the two game captures is steep |
 | Outside the primitive, mask bit | a differing pixel the polygon does not cover is far in every interpolated class, whatever its colour (the coverage test: the software renderer draws the polygon's outline twice more, flat and opaque, in black and in white, without the mask test; the pixels the two pictures differ in are the covered ones). A wrong mask bit is far unless a texel within the step has that bit | neither is interpolation rounding |
@@ -702,10 +891,9 @@ upload never lands on the picture, so no upload has to be merged with scaled dra
 
 For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: the game's logic stays at 30):
 
-1. **Depth is a planned addition (P3, P4), not there yet.** Today `Vertex` holds integer x and y and no depth,
-   `prim.vert` writes z = 0, and the render pass has one colour attachment. P3 adds the precise position and depth to
-   the vertex, P4 the depth attachment, P6 the velocity attachment. No depth test runs before or after: the PS1's
-   painter's order is what the ordering table gives.
+1. **Depth follows the ordering table (P3, P4).** The vertex can carry a precise place and view depth.
+   The optional second draw writes reciprocal depth to a separate image. Neither draw uses a depth test.
+   Motion vectors are a separate step (P6).
 2. **The 3D pass and the 2D pass stay separable.** FSR must see the 3D picture before the 2D picture (text, menus, HUD)
    is drawn; the user's GPU-Q2 wants 2D pixel-sharp. The decoder already knows which primitives are rectangles and
    which polygons; V9 adds the tag (3D, 2D, overlay) per primitive, decided from the R2 table (a vertex with a GTE
@@ -772,11 +960,10 @@ VRAM as it was when frame N ended*, all 1024 x 512 pixels, and the picture shown
 | the change from the original renderer, or between Vulkan and shadow mode | the lists begin again in the middle of the frame: the current one is `FRAMELIST_PARTIAL` (the equality holds from where it began, but it is not a whole game frame), the previous one is none; the first flip makes whole lists again |
 | a lost device (any failure of the Vulkan GPU) | both lists are gone; the original renderer goes on |
 | `gpu_select_reset` (the GPU reset at start), a cleared VRAM | as a change of renderer: the lists begin again |
-| a skipped scene, fast loading | no rule of their own: they change which words reach the GPU and when, not what a frame is. The drawing a skipped scene leaves out (`gpu_soft_set_unseen`) is left out only on the original renderer, which keeps no list |
+| a skipped scene, fast loading | no rule of their own: they change which words reach the GPU and when, not what a frame is. The drawing a skipped scene leaves out (`gpu_soft_set_unseen`) is also left out on Vulkan. Each entry remembers its visibility |
 
 **The ceiling.** Each of the two lists has room for 16,384 entries and 2,097,152 words (command words and upload
-data), fixed arrays of about 9.4 MiB each on a 64-bit host (static storage: pages never written cost nothing, so a run
-with the lists off pays for none of it); nothing is allocated in play. Measured on the three replay groups of
+data), fixed arrays of about 9.4 MiB each on a 64-bit host (static storage, separate from the scaled snapshots below). Measured on the three replay groups of
 `tools/pc/vk_shadow.py` (power-on, town, ruin and boss; 16,961 lists a mode, MJS 261222-055225-b2ec91): the largest
 list asked for 1,649 entries and 977,743 words, of which 13,794 were command words; the rest was the upload data of a
 load. The ceiling is about ten times those entries and twice those words (the first ceiling, 1,048,576 words, left 7%
@@ -794,8 +981,29 @@ through the switch in Vulkan mode), compares the whole VRAM with what the direct
 checked=C differing=D not replayable=R unsure=U` at exit; `tools/pc/vk_shadow.py --frame-list N` runs the game's replays
 that way and fails without that line, with C = 0, D > 0 or U > 0.
 
+**Scaled Vulkan replay (m7-steady20afix2).** Each exact polygon supplies its own saved record IDs for
+position, depth and texture interpolation. If lookup fails the polygon uses whole corners and the missing
+record counter rises once for that polygon. Above 1x the check also starts from the saved drawing image,
+compares every RGBA byte before downsampling and restores the live image, even when checking the previous
+list mid-frame. Smooth edges uses twice the selected scale on each axis. A scale change restarts the lists.
+Each draw uses its original scene-skip visibility even if skipping begins or ends before the flip.
+A missing snapshot or a split upload at either scaled boundary makes the check inconclusive.
+Before N4, even unchecked keeping read back a full scaled image each flip (about 11 ms at 4x). Keeping scaled lists costs four full images (two starting
+images, live and replay), 128 MiB total at drawing scale 4x, allocated when entering that scale.
+
+On llvmpipe with Steady models on at 4x and Smooth edges off, the pc_steady test picture took 19.7 ms
+to draw and another 104.5 ms to check at the flip (5.3 times the direct cost, MJS 261224-063332-07dc47,
+one sample before a separate scene ran out of memory). Smooth edges at 4x drew at 8x and took 46.9 and
+385.0 ms respectively. The check includes transfers, comparison and restoration. For 60 FPS, time the
+intermediate draw separately and keep the full check out of the presentation loop.
+
 **How the 60 FPS task asks for "this frame's list with other vertex positions"**: [interpolation.md](interpolation.md),
 "The kept list, as N4 reads it".
+
+N5 must budget for the presenter's fence. N4 records the private draws in
+the live command buffer without waiting at the flip. In a window the next
+`gpu_vk_picture` calls `submit_wait`, so the game thread still waits for
+any unfinished private draws along with the live picture before presenting.
 
 ## Tasks
 
@@ -829,9 +1037,37 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | P1 | The GTE record: a `PC_HOOK` in `src/pc/gte/gte.c` stores sub-pixel x, y and depth for every projected vertex, keyed by the address the screen word is stored to; the table lives outside `ps1ram` and is cleared per frame | `src/pc/features/precise/record.c` (new), the hook lines in `src/pc/gte/gte.c` | none (can start now) | a test proves the game's RAM hash is unchanged with the record on |
 | P2 | The lookup: the sink is told the address of each primitive (the ordering-table walk knows it); hits and misses are counted per primitive class | `src/pc/features/precise/lookup.c` (new), `src/pc/gpu/gpu_select.c` | P1, V8 | hit rate per stage on record (done, m7-precise20a: [precise-lookup.md](precise-lookup.md); every stage's share is P1's, and the note names P5's goal) |
 | P3 | Precise positions and depth as new vertex fields, read by the vertex shader, integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged; **built** (m7-steady20a: [steady-models.md](steady-models.md); the option `graphics.steady_models`) |
-| P4 | Depth attachment written from the record (no depth test for PS1 order; the buffer is for FSR and the flicker fix) | `gpu_vk.c` (render pass description), `src/pc/gpu/vk/depth.c` (new) | P3 | a depth picture of a stage that looks right |
+| P4 | **Done (m7-depthimage20a).** Optional reciprocal depth in packet order | `gpu_vk.c`, `src/pc/gpu/vk/depth.c` | P3 | paired stage pictures and a slanted plane checked per pixel |
 | P5 | **Done (m7-precisewriters20a, joined in m7-precisejoin20a).** The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
 | P6 | Motion vectors from two frames of records; the velocity attachment | `src/pc/gpu/vk/velocity.c` (new), `framelist.c` | P4, V10 | a velocity picture of a moving camera that looks right |
+
+### P4 depth picture
+
+Set `MML_VK_DEPTH=1` before starting the Vulkan renderer. With the switch off there is no image,
+extra draw or depth readback. With it on, `gpu_vk_read_depth` takes a rectangle in drawing pixels
+and returns one row-major float per pixel. The rectangle begins at the display origin times the
+drawing scale. Read before shrinking for Smooth edges. A zero return invalidates the entire result.
+
+`src/pc/gpu/vk/depth.c` defines which writes survive. The image is R32_SFLOAT over the full
+1024 × 512 VRAM times the drawing scale on each axis. It uses 2 MiB at 1× and 32 MiB at 4×
+before alignment. The two display buffers share that allocation. Readback reuses the staging buffer.
+Near is 1 SZ unit, larger values of 1/z are nearer and zero means unknown at infinity. A consumer
+uses inverted and infinite depth. At 1× or with Steady models off the record supplies z alone.
+The original integer screen positions, sprite classification and colour draw stay in force.
+
+On lavapipe with four threads, the 144-pass ruin turn with Steady models off took
+8.89 ms per picture without depth and 15.15 ms with it at 1× (1.70×).
+At 4× the times were 57.59 and 84.24 ms (1.46×). These are whole-game timings
+with the queue drained at each endpoint and no capture during the turn. The renderer
+reported 15,925,248 and 18,022,400 bytes at 1×, 80,936,960 and 114,491,392 at 4×
+(MJS 261224-094554-bc2cfa, e1380665e7, before the later town replay ran out of memory).
+The final revision (3c618d4303, MJS 261224-125403-79c718) measured 4.51 and 9.60 ms at 1× (2.13×), 18.21 and 28.24 ms at 4× (1.55×).
+
+**With the picture in between and the kept list (m7-gfxstack20a).** The private picture has its own depth image: copied from the
+live one when the private colour is seeded, drawn, cleared and written by the same rules, with each corner's SZ between its two
+frames (`gpu_vk_between_depth`). No private draw reaches the live depth. A list check draws into that second image too
+(`gpu_vk_depth_aside`), because its whole-VRAM writes would clear the live one. A corner that only carries depth (`whole`) stays
+whole-pixel in both replays, so the switch changes no colour. Cost while both switches are on: two more depth images.
 
 ### Order and what can run in parallel
 

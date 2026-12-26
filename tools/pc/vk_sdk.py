@@ -8,6 +8,13 @@ the checkout. Nothing of them is ever in git or in a gitignored folder of the tr
                                                              unpack the headers, the licences and the compiler's source
     .venv/bin/python tools/pc/vk_sdk.py build [-j N]         build the compiler from that source (CMake + Ninja, nice)
     .venv/bin/python tools/pc/vk_sdk.py check                0 when the folder is complete for this lock, else 3 and what is missing
+    .venv/bin/python tools/pc/vk_sdk.py keep DIR             the complete folder's kept form in DIR/<name> (m7-gatevk20a): headers,
+                                                             licences, the built compiler, sdk.json, the headers' pinned archive
+                                                             and SHA256SUMS; <name> is `tools-vkkit-<key>`. Written once: an
+                                                             existing DIR/<name> is checked and left. Prints the folder.
+    .venv/bin/python tools/pc/vk_sdk.py restore KEPT         the folder from a kept kit instead of the download and the build, after
+                                                             checking it (below); a refused kit changes nothing, exit 1
+    .venv/bin/python tools/pc/vk_sdk.py kept-name            print `tools-vkkit-<key>` for this lock (and nothing else)
     .venv/bin/python tools/pc/vk_sdk.py swdriver [--archives DIR]   a software Vulkan driver for tests on a machine or job image
                                                              that has the loader but no driver: prints the driver file to name in
                                                              VK_ICD_FILENAMES / VK_DRIVER_FILES (and nothing else)
@@ -29,6 +36,13 @@ refused, whatever names it. Layout:
                                                naming the unpacked library. A test tool: never linked, never shipped. A system with a
                                                Vulkan driver of its own (any GPU's, or the distribution's lavapipe) does not need it.
 
+A kept kit (`keep`, `restore`; tools/pc/vk_compile.py and the gate's step use it so that a job neither downloads nor builds:
+docs/mjs.md, "The kept Vulkan kit") is taken only when all of this holds, else it is refused with the reason: its sdk.json
+carries this lock's key; SHA256SUMS lists exactly its files and every checksum fits; its copy of the headers' archive has
+the sha256 tools/tools.lock pins and every header equals that archive's member (so the headers are the pinned ones, whoever
+made the folder); the compiler starts (`glslang --version`: a kit built for another system's libraries is refused, not used).
+The compiler is a build product, so no pin of the lock can name it: its checksum in SHA256SUMS guards the copy.
+
 No root, no system package beyond what the SDL3 build already needs (CMake, Ninja, a C++ compiler). The same headers serve the
 MinGW build (they are plain C headers; the Windows loader is `vulkan-1.dll`, opened at run time as well).
 
@@ -39,6 +53,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -78,9 +93,14 @@ class Problem(Exception):
         self.code = code
 
 
-def lock_entries(lock=LOCK):
-    """The `vk` entries of tools/tools.lock by name; both must be there and pinned."""
-    tools = {t["name"]: t for t in json.loads(Path(lock).read_text())["tools"] if t.get("optional") == GROUP}
+def lock_entries(lock=LOCK, text=None):
+    """The `vk` entries of tools/tools.lock by name; both must be there and pinned. TEXT: the lock's text instead of the file
+    (a revision's lock: `git show REV:tools/tools.lock`)."""
+    try:
+        tools = {t["name"]: t for t in json.loads(Path(lock).read_text() if text is None else text)["tools"]
+                 if t.get("optional") == GROUP}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        raise Problem(f"tools/tools.lock cannot be read ({e})", 2)
     for name in (HEADERS, GLSLANG):
         if name not in tools:
             raise Problem(f"tools/tools.lock has no {name!r} entry with \"optional\": \"{GROUP}\"", 2)
@@ -283,6 +303,130 @@ def missing(dest, entries):
     return out
 
 
+KEPT_PREFIX = "tools-vkkit-"       # `tools-*`: a name MJS keeps in the farm's cache (docs/mjs.md, "Data paths")
+KEPT_TREES = ("include", "licenses")
+KEPT_SUMS = "SHA256SUMS"
+# where the publisher puts a kept kit and the submit helpers look for it (tools/mjs/game_data.py's STORE: MJS stages a job's
+# inputs from there and keeps `tools-*` names in the farm's cache)
+KEPT_STORE = Path("/mjs/runs/mml-gamedata")
+KEPT_NAME = re.compile(r"tools-vkkit-[0-9a-f]{16}")
+
+
+def kept_in_store(lock_text, store=None):
+    """The name of the kept kit for the lock LOCK_TEXT when STORE holds it, else None (no kit kept for this pin). The job
+    that takes it checks it (check_kept); here only its presence is read. A lock that cannot be read raises Problem."""
+    name = kept_name(lock_entries(text=lock_text))
+    return name if (Path(KEPT_STORE if store is None else store) / name).is_dir() else None
+
+
+def kept_name(entries):
+    return KEPT_PREFIX + sdk_key(entries)
+
+
+def kept_files(folder):
+    """Every file of the kept kit FOLDER but SHA256SUMS, relative and sorted; anything that is no plain file or folder raises."""
+    out = []
+    for path in sorted(Path(folder).rglob("*")):
+        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            raise Problem(f"{path} is no plain file or folder")
+        if path.is_file() and path.relative_to(folder).as_posix() != KEPT_SUMS:
+            out.append(path.relative_to(folder).as_posix())
+    return out
+
+
+def kept_sums(folder):
+    return "".join(f"{sha256_of(Path(folder) / rel)}  {rel}\n" for rel in kept_files(folder))
+
+
+def check_kept(kept, entries):
+    """Raises Problem with the reason when the kept kit KEPT may not be used for this lock (the rules: module text)."""
+    kept = Path(kept)
+    if kept.is_symlink() or not kept.is_dir():
+        raise Problem(f"{kept} is no folder")
+    try:
+        key = json.loads((kept / "sdk.json").read_text()).get("key")
+    except (OSError, ValueError, AttributeError) as e:
+        raise Problem(f"its sdk.json cannot be read ({e})")
+    if key != sdk_key(entries):
+        raise Problem(f"it is of another pin (key {key}, tools/tools.lock gives {sdk_key(entries)})")
+    try:
+        listed = (kept / KEPT_SUMS).read_text()
+    except OSError as e:
+        raise Problem(f"its {KEPT_SUMS} cannot be read ({e})")
+    if listed != kept_sums(kept):
+        raise Problem(f"its files differ from its {KEPT_SUMS} (a changed, missing or added file)")
+    head = kept / "archives" / archive_name(entries[HEADERS])
+    if not head.is_file() or sha256_of(head) != entries[HEADERS]["sha256"]:
+        raise Problem(f"it holds no {head.name} with the sha256 tools/tools.lock pins")
+    members = {}
+    with tarfile.open(head) as tar:
+        for m in tar:
+            parts = Path(m.name).parts
+            if m.isfile() and len(parts) > 2 and parts[1] == "include" and m.name.endswith(".h"):
+                with tar.extractfile(m) as src:
+                    members[Path(*parts[1:]).as_posix()] = hashlib.sha256(src.read()).hexdigest()
+    headers = [rel for rel in kept_files(kept) if rel.startswith("include/")]
+    if not headers:
+        raise Problem("it holds no header")
+    for rel in headers:
+        if members.get(rel) != sha256_of(kept / rel):
+            raise Problem(f"its {rel} is not the pinned archive's")
+    glslang = kept / "bin" / "glslang"
+    if not glslang.is_file():
+        raise Problem("it holds no bin/glslang")
+    try:
+        p = subprocess.run([str(glslang), "--version"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise Problem(f"its compiler does not start here ({e})")
+    if p.returncode != 0:
+        raise Problem(f"its compiler does not start here (exit status {p.returncode}: {(p.stderr or p.stdout).strip()[:200]})")
+
+
+def keep(dest, entries, store):
+    """Writes the kept form of the complete folder DEST as STORE/<kept_name> (once) and returns it, checked."""
+    lacks = missing(dest, entries)
+    if lacks:
+        raise Problem(f"{dest} is incomplete ({'; '.join(lacks)}): run `make pc-vk-sdk` first", 3)
+    out = Path(store) / kept_name(entries)
+    if not out.exists():
+        head = obtain(entries[HEADERS], dest)
+        part = Path(store) / (out.name + f".part{os.getpid()}")
+        shutil.rmtree(part, ignore_errors=True)
+        part.mkdir(parents=True)
+        for sub in KEPT_TREES:
+            shutil.copytree(dest / sub, part / sub)
+        (part / "bin").mkdir()
+        shutil.copy2(compiler(dest), part / "bin" / "glslang")
+        shutil.copyfile(dest / "sdk.json", part / "sdk.json")
+        (part / "archives").mkdir()
+        shutil.copyfile(head, part / "archives" / archive_name(entries[HEADERS]))
+        (part / KEPT_SUMS).write_text(kept_sums(part))
+        try:
+            part.rename(out)
+        except OSError:
+            shutil.rmtree(part, ignore_errors=True)
+            if not out.is_dir():
+                raise
+    check_kept(out, entries)
+    return out
+
+
+def restore(kept, dest, entries):
+    """DEST made complete from the kept kit KEPT. A refused kit raises Problem and DEST is as it was."""
+    kept, dest = Path(kept), Path(dest)
+    check_kept(kept, entries)
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "sdk.json").unlink(missing_ok=True)
+    for sub in (*KEPT_TREES, "bin"):
+        shutil.rmtree(dest / sub, ignore_errors=True)
+        shutil.copytree(kept / sub, dest / sub)
+    os.chmod(compiler(dest), 0o755)
+    shutil.copyfile(kept / "sdk.json", dest / "sdk.json")
+    lacks = missing(dest, entries)
+    if lacks:
+        raise Problem(f"{dest} is incomplete after the restore: {'; '.join(lacks)}")
+
+
 def stamp(dest, entries):
     data = {"key": sdk_key(entries), "tools": [{k: entries[n][k] for k in ("name", "url", "sha256")} for n in sorted(entries)]}
     (dest / "sdk.json").write_text(json.dumps(data, indent=2) + "\n")
@@ -290,7 +434,8 @@ def stamp(dest, entries):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=("path", "fetch", "build", "check", "swdriver"))
+    ap.add_argument("action", choices=("path", "fetch", "build", "check", "swdriver", "keep", "restore", "kept-name"))
+    ap.add_argument("folder", nargs="?", type=Path, help="keep: the folder the kept kit goes into; restore: a kept kit")
     ap.add_argument("--archives", type=Path, help="fetch, swdriver: a folder that already holds the pinned archives (no download)")
     ap.add_argument("-j", type=int, default=jobs.PC_JOBS, help=f"build: parallel jobs (at most {jobs.PC_JOBS})")
     a = ap.parse_args(argv)
@@ -303,6 +448,16 @@ def main(argv=None):
             fetch(dest, entries, a.archives)
         elif a.action == "swdriver":
             print(swdriver(dest, a.archives))
+        elif a.action == "kept-name":
+            print(kept_name(entries))
+        elif a.action in ("keep", "restore"):
+            if a.folder is None:
+                raise Problem(f"{a.action} needs a folder", 2)
+            if a.action == "keep":
+                print(keep(dest, entries, a.folder))
+            else:
+                restore(a.folder, dest, entries)
+                print(f"vk_sdk: {dest} restored from {a.folder}")
         elif a.action == "build":
             build(dest, max(1, min(a.j, jobs.PC_JOBS)))
             stamp(dest, entries)

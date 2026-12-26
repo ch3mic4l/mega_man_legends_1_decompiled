@@ -248,7 +248,7 @@ def repo(tmp_path, monkeypatch):
     (r / "include").mkdir()
     for name in ("a", "b", "c", "value"):
         (r / f"include/{name}.h").write_text(f"#define {name.upper()} 1\n")
-    (r / "tests").mkdir()
+    (r / "tests").mkdir(exist_ok=True)      # install() made it
     (r / "tests/test_value.py").write_text(
         "from pathlib import Path\n\n\ndef test_value():\n    assert '1' in (Path(__file__).parents[1] / 'include' / 'value.h').read_text()\n")
     git(r, "add", ".")

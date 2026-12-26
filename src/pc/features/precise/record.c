@@ -172,9 +172,13 @@ void pc_precise_copy(const void *dst, const void *src) {
 
 /* A corner made from two others was never projected itself: it must not
  * name one of their samples in the draw history (../interp/history.h). */
+void (*pc_precise_derived)(PcVertex *v, unsigned parent);
+
 static void unnamed(PcVertex *v) {
+    unsigned parent = v->projection;
     v->number = v->projection = 0;
     memset(v->input, 0, sizeof v->input);
+    if (parent && pc_precise_derived) pc_precise_derived(v, parent);
 }
 
 /* FT4 corners are eight bytes apart. The two diagonal projections share
