@@ -51,13 +51,14 @@ ROWS = {
     "game.skip_cutscenes": ("off|on", "on", "off", "Game", "Skip cutscenes", "now"),
     "game.mash_text": ("off|on", "on", "off", "Game", "Mash through text", "now"),
     "game.long_drops": ("off|on", "on", "off", "Game", "Drops last longer", "now"),
+    "game.pause_background": ("off|on", "on", "off", "Game", "Pause in background", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
 HIGH = ("graphics.resolution", "graphics.smooth_edges", "graphics.steady_models")        # in the build, and usable while the High resolution renderer runs
 IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.fix_flicker",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
-PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2] and row[0] in ("off|on", "1.0|2.0")]     # the eight a player starts with on
+PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2] and row[0] in ("off|on", "1.0|2.0")]     # the nine a player starts with on
 PLAYER_OTHER = [key for key, row in ROWS.items() if row[1] != row[2] and key not in PLAYER_ON]              # first-fix: the button pictures follow the controller
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
@@ -122,7 +123,7 @@ def test_every_feature_reads_as_off_in_a_developer_run(run, build):
 
 @pytest.mark.parametrize("build", ["shipped", "all"])
 def test_the_default_of_every_row_for_a_player_and_for_a_developer(run, build):
-    assert PLAYER_ON == ["controls.scheme", *(key for key in ROWS if key.startswith("game."))] and len(PLAYER_ON) == 8
+    assert PLAYER_ON == ["controls.scheme", *(key for key in ROWS if key.startswith("game."))] and len(PLAYER_ON) == 9
     assert PLAYER_OTHER == ["controls.button_pictures"]
     assert original.ROWS == {key: ROWS[key][2] for key in PLAYER_ON}        # what the tools with --play name
     assert original.options() == [arg for key in PLAYER_ON for arg in ("--option", f"{key}={ROWS[key][2]}")]

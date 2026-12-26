@@ -254,6 +254,7 @@ set the seven rows of the Game page to Off. What you choose is written to the co
 | `game.skip_cutscenes` | `off` / `on` | `on` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
 | `game.mash_text` | `off` / `on` | `on` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
 | `game.long_drops` | `off` / `on` | `on` | Refractor shards, life cubes and other dropped items lie on the ground twice as long before they blink and vanish: about 10 seconds and 2 seconds of blinking, not 5 and 1. Nothing else about them changes. |
+| `game.pause_background` | `off` / `on` | `on` | Pause the game, sound and play timer when you switch windows or minimise the game. When you return, release held controls before pressing them again. With this setting off, play continues and held gamepad controls work as soon as you return. |
 
 ```ini
 [options]

@@ -372,6 +372,7 @@ be filled by a function.
 | `Skip cutscenes` | `Off` / `On`; help line: `In a cutscene press Start, then hold OK 3 seconds. Works at once.` | **`On`** | `game.skip_cutscenes` | now | |
 | `Mash through text` | `Off` / `On` | **`On`** | `game.mash_text` | now | |
 | `Drops last longer` | `Off` / `On`; help line: `Dropped items stay twice as long before they vanish. Works at once.` | **`On`** | `game.long_drops` | now | |
+| `Pause in background` | `Off` / `On` | **`On`** | `game.pause_background` | now | |
 
 `Run and shoot` is on the Game page because the user's list puts it under Game Options ([controls.md](controls.md) had
 it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen only

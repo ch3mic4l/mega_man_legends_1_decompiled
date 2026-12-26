@@ -290,7 +290,7 @@ static void say(const char *kind, const char *name) {
     static const PcOptionId ids[] = {PC_OPT_BUTTON_PICTURES, PC_OPT_RUN_AND_SHOOT, PC_OPT_FAST_LOADING, PC_OPT_SAVE_ANYWHERE,
                                      PC_OPT_PLAY_TIMER,      PC_OPT_SKIP_CUTSCENES, PC_OPT_MASH_TEXT,
                                      PC_OPT_SCHEME,          PC_OPT_MOUSE_SENSITIVITY, PC_OPT_STICK_SENSITIVITY, PC_OPT_INVERT_STICK,
-                                     PC_OPT_LONG_DROPS}; /* new rows at the end: the scripts read the others by their place */
+                                     PC_OPT_LONG_DROPS, PC_OPT_PAUSE_BACKGROUND}; /* new rows at the end: the scripts read the others by their place */
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     char options[SDL_arraysize(ids) + 1], stored[8 * PC_OPT_COUNT + 1] = "";
     int bind[3];
