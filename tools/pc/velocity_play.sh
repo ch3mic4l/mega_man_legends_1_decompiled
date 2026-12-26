@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # In a disposable MJS game-data checkout only, after `make all`. Builds the game twice with the capture at the pass boundary
 # (tests/vk_velocity_capture.h): BASE (the revision $1: the tip's changes to src, include and the build's configuration
-# taken back out) and the tip. Then tools/pc/velocity_play.py with the other arguments. With `weapons` among them each game is
+# taken back out) and the tip. Then tools/pc/velocity_play.py with the other arguments. With `weapons` or `special` among them each game is
 # linked once more with tests/velocity_weapons_probe.c (base_weapons, tip_weapons).
 set -euo pipefail
 : "${MJS_JOB_ID:?}"
@@ -32,7 +32,7 @@ instrument ''
 make pc-vk-game PC_JOBS=4
 cp build/pc/pc_game build/pc/base_game
 weapons() {
-    if [[ " $* " == *" weapons "* ]]; then .venv/bin/python tools/pc/velocity_play.py --link "build/pc/$1_weapons"; fi
+    if [[ " $* " == *" weapons "* || " $* " == *" special "* ]]; then .venv/bin/python tools/pc/velocity_play.py --link "build/pc/$1_weapons"; fi
 }
 weapons base "$@"
 # the tip again

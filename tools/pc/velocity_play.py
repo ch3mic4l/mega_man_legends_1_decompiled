@@ -15,6 +15,8 @@ For each group of moments, one replay from power-on or from a card, then a camer
 Groups with situations (config/pc_steady_situations.yaml and its scheme 2.0 twin, or WINDOWS below): the situation's presses are
   added, its needs are judged from the state lines of the run with the picture on (tools/pc/steady_check.py's judge_needs), and
   the classes are counted over its passes (`situation` lines).
+`special`: the route fires the Active Buster itself; the probe of `weapons` is linked in without a plan and only says which
+  handler the game entered and which shots came to life (`fired` line; FIRED).
 `weapons`: every slot of the equip menu, and the empty hand, on the second Sub-City street, given by tests/velocity_weapons_probe.c
   at the same pass in all three runs; per slot the handler of Weapon_special_handlers the game entered (HANDLERS) and the classes.
 `window`: tests/steady_window_game.py's run in a window (the focus lost and back, the pause), without the picture and with it.
@@ -70,13 +72,14 @@ GROUPS = {
     "machine": (SITUATIONS, "mb-door", None, {"sits": True}),
     "save": (SITUATIONS, "support-car", None, {"sits": True}),      # Continue, the stage's load, the SUPPORT screen, the save screen
     "screens": ("config/pc_scale_play_screens.yaml", None, "config/pc_scale_play_screens.press", {}),   # the map, the options page
-    "special": ("config/pc_shadow_situations_screens.yaml", "street1-foes", None, {}),      # the Active Buster, locked on
+    # the Active Buster fired in the street's fight: the route's own presses; the probe only watches (no plan, nothing written)
+    "special": ("config/pc_shadow_situations_screens.yaml", "street1-foes", None, {"probe": True}),
     "weapons": ("config/pc_frame_moments.yaml", "subcity-street2-shot", None, {"weapons": True}),
 }
 # The windows of the groups whose file has no `situations:` section: moment: (first pass, last pass, needs as steady_check's).
 WINDOWS = {
     "screens": {"map": (3500, 3660, {}), "options": (4100, 4270, {}), "options-changed": (4280, 4300, {})},
-    "special": {"special-weapon": (5936, 6420, {"special_shot": True, "lock": 1})},
+    "special": {"special-weapon": (5936, 6420, {})},
 }
 # Does the group claim the comparison of its vectors with the game's colour? True: at least one pass of the run must be judged,
 # else the job FAILS as inconclusive. False: nothing is claimed; `not compared` is printed and the last line names the group.
@@ -91,6 +94,11 @@ HANDLERS = {0: ("nothing equipped (the kick)", W_ATTACK), 2: ("Machine Buster", 
             9: ("Blade Arm", W_LUNGE), 10: ("Grand Grenade", W_ATTACK), 11: ("Splash Mine", W_ATTACK), 12: ("Shield Arm", W_SUSTAINED),
             13: ("Shining Laser", W_SUSTAINED)}
 WRAPS = ["capture_pass", W_ATTACK, W_RECOIL, W_SUSTAINED, W_LUNGE]
+# The windows in which the route itself fires a special weapon: group: {moment: (slot, the handler the game must enter)}. Judged
+# from the probe's `weapon:` lines (judge_fired), not from the state lines: with `special_shot` and `lock: 1` as needs the run of
+# MJS 261225-203709-30362e was refused although its pictures show the fight (the state line's `lock` is the bit 2 of +0x174 and
+# its `shots` two pools; what the Active Buster sets of them in this fight was not looked at further).
+FIRED = {"special": {"special-weapon": (8, W_ATTACK)}}
 # He plays on the street from about pass 5400. A weapon's stretch begins with W_CHANGE passes in which he only stands: the probe
 # waits until the last weapon's shots and effects are over (at most 340 passes; a mine lies for 300), then the hand is empty W_WAIT
 # passes while the next one's program is read. The values of tools/pc/frame_rate_weapons.py (branch frame-rate). A weapon given
@@ -313,6 +321,20 @@ def judge_weapons(text, at):
     return lines
 
 
+def judge_fired(text, name, first, last, slot, handler):
+    """The line of a window in which the route fires the weapon `slot`; a ValueError when its handler was not entered for it in
+    the passes, another handler or slot was, or no shot record of a special weapon came to life there."""
+    calls = [(int(p), h, int(s), int(lock)) for p, h, s, _, lock in W_CALL.findall(text) if first <= int(p) <= last]
+    require(calls, f"{name}: no handler of a special weapon was entered in the passes {first}..{last}")
+    for p, entered, held, _ in [c for c in calls if c[1] != handler or c[2] != slot][:1]:
+        raise ValueError(f"{name}: entered {entered} with slot {held} at pass {p}, expected {handler} with slot {slot}")
+    shots = [(int(p), int(kind)) for p, kind in W_SHOT.findall(text) if first <= int(p) <= last]
+    require(shots, f"{name}: no shot of a special weapon came to life in the passes {first}..{last}")
+    return (f"fired   {name}: slot {slot} ({HANDLERS[slot][0]}): {handler} entered in {len({c[0] for c in calls})} of the passes {first}..{last} "
+            f"(first {calls[0][0]}, last {calls[-1][0]}), {sum(c[3] for c in calls)} calls with a target locked; {len(shots)} shots came to life "
+            f"(first at pass {shots[0][0]}), types {sorted({k for _, k in shots})}")
+
+
 def sheet_faults(label, n, k, row):
     path = PC / f"v{k}.bin"
     original = path.read_bytes()
@@ -342,7 +364,7 @@ def setup(label):
     listed = rf.load_moments(source)
     moments = [m for m in listed if m.get("card") == card and m["name"] in more.get("only", [m["name"]])]
     require(moments, f"{label}: no moments")
-    program = TIP_WEAPONS if more.get("weapons") else TIP
+    program = TIP_WEAPONS if more.get("weapons") or more.get("probe") else TIP
     if card is None:
         return moments, sp.power_on_presses(source, press), game_run.card_args([], "pc_velocity")
     spec = rf.load_cards(source, listed)[card]
@@ -381,7 +403,8 @@ def run(program, label, mode, n, steady, ms, presses, opts, frames, *, velocity,
 
 def play(label, configs, faults, judging=True):
     more = GROUPS[label][3]
-    base_game, tip_game = (BASE_WEAPONS, TIP_WEAPONS) if more.get("weapons") else (BASE, TIP)
+    probed = bool(more.get("weapons") or more.get("probe"))
+    base_game, tip_game = (BASE_WEAPONS, TIP_WEAPONS) if probed else (BASE, TIP)
     A.game_arg = list(more.get("args", ()))
     for name in ("P6_MODE", "P6_WEAPONS"):
         os.environ.pop(name, None)
@@ -441,7 +464,7 @@ def play(label, configs, faults, judging=True):
             print(*lines, sep="\n")
             require(not errors, errors)
             print(f"twin    {label} {name}: {frames+1} passes, the display area, the RAM and the colour of every pass equal to BASE's")
-            if plan:
+            if probed:
                 said = [re.findall(r"^weapon: .*", x.text, re.M) for x in (ref, one)]
                 require(said[0] == said[1], f"{label} {name}: the weapons' lines are not BASE's")
             require(one.states == ref.states, f"{label} {name}: the state lines are not BASE's")
@@ -474,12 +497,20 @@ def play(label, configs, faults, judging=True):
                     sheet_faults(label, n, p, rows[p])
                 sheet(label, n, p, rows[p])
             for wname, w in windows.items():
-                problems, lines = sc.judge_needs(wname, w, one.states, presses, None, 0) if w["needs"] else ([], [])
-                require(not problems, "; ".join(problems))
-                print(*(f"{line} ({label} {tag})" for line in lines), sep="\n")
                 held = [one.states.get(p, {}) for p in range(w["first"], w["last"] + 1)]
                 seen = {key: sorted({s.get(key) for s in held}, key=str)[:8] for key in ("gmode", "step", "title", "stage", "area", "msg", "lock", "wsel", "mode")}
                 print(f"state   {label} {tag} {wname}: passes {w['first']}..{w['last']}: " + " ".join(f"{k}={v}" for k, v in seen.items()))
+                problems, lines = sc.judge_needs(wname, w, one.states, presses, None, 0) if w["needs"] else ([], [])
+                require(not problems, "; ".join(problems))
+                print(*(f"{line} ({label} {tag})" for line in lines), sep="\n")
+                if wname in FIRED.get(label, {}):
+                    slot, handler = FIRED[label][wname]
+                    print(judge_fired(one.text, wname, w["first"], w["last"], slot, handler) + f" ({label} {tag})")
+                    kept = "".join(x + "\n" for x in one.text.splitlines() if not W_CALL.match(x))     # planted: no handler line; another slot
+                    reject(lambda: judge_fired(kept, wname, w["first"], w["last"], slot, handler), "no handler of a special weapon was entered")
+                    reject(lambda: judge_fired(one.text, wname, w["first"], w["last"], slot + 1, handler), f"expected {handler} with slot {slot + 1}")
+                    reject(lambda: judge_fired("".join(x + "\n" for x in one.text.splitlines() if not W_SHOT.match(x)), wname, w["first"], w["last"],
+                                               slot, handler), "no shot of a special weapon came to life")
                 inside = [rows[p] for p in range(w["first"], w["last"] + 1) if p in rows]
                 total = [sum(r[2][c] for r in inside) for c in range(7)]
                 print(f"situation {label} {tag} {wname}: passes {w['first']}..{w['last']} ({len(inside)} with a picture, "

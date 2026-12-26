@@ -24,7 +24,8 @@ def test_every_group_says_whether_it_claims_the_comparison_and_names_files_that_
         moments = [m for m in rf.load_moments(ROOT / source) if m.get("card") == card and m["name"] in more.get("only", [m["name"]])]
         assert moments, label
         assert press is None or (ROOT / press).is_file(), label
-        assert set(more) <= {"sits", "only", "args", "weapons"}, label
+        assert set(more) <= {"sits", "only", "args", "weapons", "probe"}, label
+        assert set(vp.FIRED.get(label, {})) <= set(vp.windows_of(label, moments)) and (not vp.FIRED.get(label) or more.get("probe")), label
         if "only" in more:
             assert set(more["only"]) == {m["name"] for m in moments}, label
         windows = vp.windows_of(label, moments)
@@ -102,3 +103,24 @@ def test_the_film_line_counts_the_24_bit_passes_and_refuses_a_run_that_differs_f
     assert vp.judge_film("g", "off-2x", "P6 1 2\n", "P6 1 2\n", 0).startswith("film    g off-2x: 0 of 1 passes")
     with pytest.raises(ValueError, match=r"g on-2x: the passes with a 24-bit display are not BASE's \(first 3\)"):
         vp.judge_film("g", "on-2x", base, base.replace("P6 depth24 3\n", ""), 2, rows)
+
+
+def test_a_window_in_which_the_route_fires_needs_its_handler_its_slot_and_a_shot():
+    # the form of the probe's lines (tests/velocity_weapons_probe.c); the window and slot are the group `special`'s
+    first, last, _ = vp.WINDOWS["special"]["special-weapon"]
+    slot, handler = vp.FIRED["special"]["special-weapon"]
+    assert (first, last, slot, handler) == (5936, 6420, 8, "Weapon_step_special_attack")
+    text = ("weapon: pass=5800 handler=Weapon_step_special_recoil slot=3 phase=0 lock=0\n"       # before the window: not read
+            "weapon: pass=5937 handler=Weapon_step_special_attack slot=8 phase=0 lock=1\nweapon: pass=5938 shot=136\n"
+            "weapon: pass=5938 handler=Weapon_step_special_attack slot=8 phase=1 lock=0\nweapon: pass=6421 shot=131\n")
+    line = vp.judge_fired(text, "special-weapon", first, last, slot, handler)
+    assert line.startswith("fired   special-weapon: slot 8 (Active Buster): Weapon_step_special_attack entered in 2 of the passes 5936..6420")
+    assert "1 calls with a target locked; 1 shots came to life (first at pass 5938), types [136]" in line
+    with pytest.raises(ValueError, match="no handler of a special weapon was entered in the passes 5936..6420"):
+        vp.judge_fired(text.replace("pass=5937 handler", "pass=5935 handler").replace("pass=5938 handler", "pass=6421 handler"), "special-weapon", first, last, slot, handler)
+    with pytest.raises(ValueError, match="entered Weapon_step_special_attack with slot 8 at pass 5937, expected Weapon_step_special_attack with slot 9"):
+        vp.judge_fired(text, "special-weapon", first, last, 9, handler)
+    with pytest.raises(ValueError, match="entered Weapon_step_special_recoil with slot 8 at pass 5938"):
+        vp.judge_fired(text.replace("pass=5938 handler=Weapon_step_special_attack", "pass=5938 handler=Weapon_step_special_recoil"), "special-weapon", first, last, slot, handler)
+    with pytest.raises(ValueError, match="no shot of a special weapon came to life in the passes 5936..6420"):
+        vp.judge_fired(text.replace("pass=5938 shot", "pass=5935 shot"), "special-weapon", first, last, slot, handler)

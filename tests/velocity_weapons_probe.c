@@ -104,8 +104,8 @@ void __wrap_capture_pass(u32 pass) {
 
     if (!loaded) load_plan();
     now = pass;
+    shots();        /* without a plan too: the group `special` only watches what the route itself fires */
     if (planned != 0) {
-        shots();
         if (waiting != 0 && --waiting == 0) {
             PLW_U8(0x170) = PLW_U8(0x172);
             printf("weapon: pass=%u give=%d energy=%d\n", now, PLW_U8(0x170),
