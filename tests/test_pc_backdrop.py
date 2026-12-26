@@ -32,8 +32,8 @@ def sky(tmp_path_factory):
     return program(tmp_path_factory.mktemp("sky"))
 
 
-def play(exe, case, scale=1, t="0.5", seed=1):
-    p = subprocess.run([str(exe), case, str(scale), t, str(seed)], capture_output=True, text=True, env=os.environ)
+def play(exe, case, scale=1, t="0.5", seed=1, *path):
+    p = subprocess.run([str(exe), case, str(scale), t, str(seed), *path], capture_output=True, text=True, env=os.environ)
     print(case, scale, t, seed, p.returncode, p.stdout[-600:], p.stderr[-600:])
     device = re.findall(r"^pc_backdrop: device (.+)$", p.stderr, re.M)
     assert len(device) == 1, p.stderr
@@ -70,6 +70,32 @@ def test_random_skies(sky, first):
     for seed in range(first, first + 10):
         count, moved = compared(play(sky, "random", 1 if seed % 5 else 2, "0.5", seed))
         assert count >= 14 and moved >= 5
+
+
+@pytest.mark.parametrize("t", ["0.25", "0.333333", "0.5", "0.666667", "0.75"])
+def test_sky_of_the_window_at_60(sky, t):
+    """The same comparison for the pictures drawn right behind the walk (60 FPS), each after one at another time of the same pass."""
+    for case in CASES:
+        count, moved = compared(play(sky, case, 1, t, 1, "ahead"))
+        assert count == PASSES - 1 - (case == "cut")
+        assert moved == count - 2 if case == "jump" else moved >= count - 1
+    for seed in range(50, 56):
+        count, moved = compared(play(sky, "random", 1 if seed % 3 else 2, t, seed, "ahead"))
+        assert count >= 14 and moved >= 5
+
+
+@pytest.mark.parametrize("path,old,new", [
+    ("src/pc/features/interp/backdrop.c", "    back = 1;\n", ""),
+    ("src/pc/features/interp/backdrop.c", "    fraction = t;\n    back = 1;", "    back = 1;"),
+    ("src/pc/features/interp/between.c", "    pc_backdrop_replay(t);\n", ""),
+], ids=["the sky of another pass", "the time of another picture", "the sky left out"])
+def test_fault_at_60(tmp_path, path, old, new):
+    text = Path(path).read_text()
+    assert text.count(old) == 1
+    mutant = tmp_path / Path(path).name
+    mutant.write_text(text.replace(old, new))
+    p = play(program(tmp_path, ["-I" + str(Path(path).parent), mutant]), "slow-right", 1, "0.25", 1, "ahead")
+    assert p.returncode != 0 and "differs from the game at that place" in p.stderr
 
 
 def test_the_log_is_what_the_check_reads(sky):

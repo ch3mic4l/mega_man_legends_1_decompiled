@@ -310,6 +310,7 @@ bool pc_between_replay(double t) {
     armed = display;
     fraction = t;
     pending_corners = 0;
+    pc_backdrop_replay(t);
     if (!gpu_select_between_walk(blend)) return false;
     completed++;
     moved_corners += pending_corners;
