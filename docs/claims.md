@@ -1272,6 +1272,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | title-trim | m7-titletrim20a r1: tests/test_title_mouse.py, tests/pc_options_live.c, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | title-trim | m7-titletrim20afix1 r1: tests/test_title_mouse.py | released (local test: lane tip, orchestrator) |
 | audit-20 | m7-audit20a r1: docs/release-audit-2.0.md | released |
+| audit-20 | m7-audit20afix1 r1: docs/release-audit-2.0.md | live |
 
 ## Coordination point: `game_80037534.c`
 
