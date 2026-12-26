@@ -16,7 +16,7 @@ This branch (`master`) holds only this documentation. The code and its whole his
 | Branch | What it holds | How it changes |
 |---|---|---|
 | `master` | this documentation: what the project is, the releases, the branches, the license and the legal note | its own history, shared with no code branch |
-| [`mml1-1.0`](../../tree/mml1-1.0) | the matching decompilation and the 1.0 PC port, with the project's whole history; the 1.0, 1.0.1 and 1.0.2 tags are on it | finished with 1.0.2; only outside contributions (pull requests) still go in |
+| [`mml1-1.0`](../../tree/mml1-1.0) | the matching decompilation and the 1.0 PC port, with the project's whole history; the 1.0, 1.0.1, 1.0.2 and 1.0.3 tags are on it | finished with 1.0.3; only outside contributions (pull requests) still go in |
 | [`mml1-2.0`](../../tree/mml1-2.0) | 1.0 plus the 2.0 features, for Linux and Windows | the only 2.0 branch; a difference between systems is a build switch, not a branch |
 
 Merges go one way only: `mml1-1.0` into `mml1-2.0`. Nothing that changes what the game does goes into `mml1-1.0`,
@@ -26,12 +26,13 @@ and `master` is never merged with a code branch.
 
 | Release | Tag | Contents |
 |---|---|---|
-| [1.0.1 Linux](../../releases/tag/v1.0.1-linux) | `v1.0.1-linux` | `Mega Man Legends` (x86-64), `THIRD_PARTY_NOTICES.txt`, `LICENSE`, `README-FIRST.txt` |
-| [1.0.2 Windows](../../releases/tag/v1.0.2-windows) | `v1.0.2-windows` | `Mega Man Legends.exe` (x86-64), the same notices, license and first-run note |
+| [1.0.3 Linux](../../releases/tag/v1.0.3-linux) | `v1.0.3-linux` | `Mega Man Legends` (x86-64), `THIRD_PARTY_NOTICES.txt`, `LICENSE`, `README-FIRST.txt` |
+| [1.0.3 Windows](../../releases/tag/v1.0.3-windows) | `v1.0.3-windows` | `Mega Man Legends.exe` (x86-64), the same notices, license and first-run note |
 
+1.0.3 fixes one crash: skipping the City Hall scene early closed the game in every earlier version. Nothing else in the game is changed.
 1.0.2 is a Windows-only fix: CUE/BIN discs picked with Browse open, and folders with special letters in their names work. The game is unchanged.
 1.0.1 plays the same as 1.0. It has a new banner, and its source code has descriptive names for functions, data and files.
-The earlier releases stay available: [1.0.1 Windows](../../releases/tag/v1.0.1-windows), [1.0 Linux](../../releases/tag/v1.0-linux), [1.0 Windows](../../releases/tag/v1.0-windows).
+The earlier releases stay available: [1.0.2 Windows](../../releases/tag/v1.0.2-windows), [1.0.1 Linux](../../releases/tag/v1.0.1-linux), [1.0.1 Windows](../../releases/tag/v1.0.1-windows), [1.0 Linux](../../releases/tag/v1.0-linux), [1.0 Windows](../../releases/tag/v1.0-windows).
 
 Both versions play the unchanged game: every option is off by default and the PS1 rebuild stays byte-identical. The
 release programs ask for your disc image on first start; nothing from the game ships with them.
