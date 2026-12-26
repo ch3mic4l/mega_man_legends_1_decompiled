@@ -117,7 +117,7 @@ RTX 2080, 1,206 pictures of the title and the opening film on Xvfb, 1920x1080, m
 **The first two pictures after the film are not the ones they were, on purpose** (accepted by the orchestrator, 2026-12-26). They are the first two the
 game draws itself, on show at vblanks 430 to 433 from power-on.
 
-- *What changed, above 1x only* (of all 52 pictures compared in each run, four different inputs; MJS 261225-195342-ca2bb1):
+- *What changed, above 1x only* (52 vblanks compared in each run, four different inputs; MJS 261225-195342-ca2bb1):
 
   | Scale | pixels in the picture | changed at 430 and 431 | changed at 432 and 433 |
   | --- | --- | --- | --- |
