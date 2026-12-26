@@ -1508,7 +1508,10 @@ def test_missing_executable_is_exit_2_not_a_traceback(tmp_path, monkeypatch, cap
     assert "cannot run git" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("bad", ['{"not": "a list"}', '[1]', '[{}]', '[{"id":"t1","state":"odd"}]', '[', ''])
+@pytest.mark.parametrize("bad", [
+    '{"not": "a list"}', '[1]', '[{}]', '[{"id":"t1","state":"odd"}]',
+    '[{"id":"dup","state":"done"},{"id":"dup","state":"done"}]', '[', '',
+])
 def test_servbot_unread_input(env, monkeypatch, capsys, bad):
     monkeypatch.undo()
     repo = Path(env["argv"][1])
@@ -3807,7 +3810,7 @@ REAL_REVIEW_HALF_FINISHED = "# m7-agykind1 r1 review\n\nNo actionable findings.\
 def _real_git_repo(tmp_path):
     """Create a tiny real git repo (with real git subprocesses) for approved-unmerged and hand-merge tests."""
     repo = tmp_path / "repo"
-    repo.mkdir()
+    repo.mkdir(parents=True, exist_ok=True)
 
     def g(*args):
         r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True)
@@ -3823,6 +3826,7 @@ def _real_git_repo(tmp_path):
 
     def make_commit(branch_from, new_branch, fname, text, msg):
         g("checkout", "-q", "-B", new_branch, branch_from)
+        (repo / fname).parent.mkdir(parents=True, exist_ok=True)
         (repo / fname).write_text(text)
         g("add", fname)
         g("commit", "-m", msg)
@@ -4387,7 +4391,7 @@ def test_approved_unmerged_short_sha_branch_merges_skips_git(tmp_path, monkeypat
     calls = []
     monkeypatch.setattr(fr, "_git_stdin", lambda *a, **kw: (calls.append(a), (0, ""))[1])
     au, _ = fr.collect_approved_unmerged(str(tmp_path), "mml1-2.0", tasks, tips, branch_merges={m1, p2})
-    assert au == {"outer": [], "unreadable": [], "commits": 0, "unmerged_commits_total": 0}
+    assert au == {"outer": [], "via": [], "acknowledged": [], "unreadable": [], "commits": 0, "unmerged_commits_total": 0}
     assert calls == []
 
 
@@ -4417,6 +4421,326 @@ def test_parked_starvation_needs_jobs():
     assert starved(run(d)[1]) == [("coder_starved_minutes", "mml-coder2")]
     d["tasks"] = [coder_task("p", lane="decomp", state="parked", started=NOW - 3 * H)]
     assert not starved(run(d)[1])
+
+
+# ---- m7-flowpicked20a: cherry-pick, patch-id, claim-only, rebuild-map, unmerged-ack, via BRANCH -----------------------------
+
+def test_approved_unmerged_rule1_mml10_cherry_pick_patch_id_claim_and_own_range(tmp_path, monkeypatch):
+    """Rule 1 + planted faults: mml1-1.0 ancestry, cherry-pick -x, same subject+patch-id, claim-only commits,
+    and own base..tip range count as merged; nearest negative cases and a planted unmerged commit still alert."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, g, base, make_commit = _real_git_repo(tmp_path)
+
+    # 1) Commit only in mml1-1.0 (not in mml1-2.0) -> merged; commit in higher version mml1-3.0 -> stays unmerged
+    c_10 = make_commit(base, "mml1-1.0", "f10.txt", "1.0\n", "[tools] m7-in10-r1: in 1.0")
+    c_30 = make_commit(base, "mml1-3.0", "f30.txt", "3.0\n", "[tools] m7-in30-r1: in 3.0")
+    g("checkout", "-q", "mml1-2.0")
+
+    # 2) Cherry-picked commit (-x line in mml1-2.0, conflict-resolved patch so only -x matches, not patch-id) -> merged
+    c_cp_src = make_commit(base, "br-cp", "cp.txt", "cp\n", "[tools] m7-cp20a r1: picked work")
+    g("checkout", "-q", "mml1-2.0")
+    (repo / "cp.txt").write_text("cp resolved\n")
+    g("add", "cp.txt")
+    g("commit", "-q", "-m", f"[tools] m7-cp20a r1: picked work\n\n(cherry picked from commit {c_cp_src})")
+
+    # 3) Same subject + same patch-id (re-applied without -x) -> merged
+    c_pid_src = make_commit(base, "br-pid", "pid.txt", "pid\n", "[tools] m7-pid20a r1: same patch")
+    g("checkout", "-q", "mml1-2.0")
+    g("cherry-pick", c_pid_src)
+
+    # 3b) Same subject + same non-claims patch-id (bundled docs/claims.md dropped when picked) -> merged
+    g("checkout", "-q", "-B", "br-pid-claim", base)
+    (repo / "docs").mkdir(exist_ok=True)
+    (repo / "docs" / "claims.md").write_text("| l | s | released |\n")
+    (repo / "docs" / "note.md").write_text("picked doc\n")
+    g("add", "docs/claims.md", "docs/note.md")
+    g("commit", "-q", "-m", "[docs] m7-pidclaim20a r1: doc plus claim")
+    c_pid_claim = g("rev-parse", "HEAD")
+    g("checkout", "-q", "mml1-2.0")
+    (repo / "docs").mkdir(exist_ok=True)
+    (repo / "docs" / "note.md").write_text("picked doc\n")
+    g("add", "docs/note.md")
+    g("commit", "-q", "-m", "[docs] m7-pidclaim20a r1: doc plus claim")
+
+    # 4) Planted fault: same subject, DIFFERENT patch -> MUST stay unmerged
+    c_diffpatch = make_commit(base, "br-diffpatch", "dp.txt", "version-A\n", "[tools] m7-dp20a r1: same subject")
+    g("checkout", "-q", "mml1-2.0")
+    (repo / "dp.txt").write_text("version-B\n")
+    g("add", "dp.txt")
+    g("commit", "-q", "-m", "[tools] m7-dp20a r1: same subject")
+
+    # 5) Planted fault: DIFFERENT subject, same patch -> MUST stay unmerged
+    c_diffsubj = make_commit(base, "br-diffsubj", "ds.txt", "same-body\n", "[tools] m7-ds20a r1: orig subject")
+    g("checkout", "-q", "mml1-2.0")
+    (repo / "ds.txt").write_text("same-body\n")
+    g("add", "ds.txt")
+    g("commit", "-q", "-m", "[tools] m7-ds20a r1: altered subject")
+
+    # 6) Claim-only commits ([docs], only docs/claims.md) stacked on an unrelated unmerged commit -> merged
+    c_below = make_commit(base, "br-claim", "unrelated.txt", "other\n", "[tools] other task below")
+    c_claim1 = make_commit(c_below, "br-claim", "docs/claims.md", "| l | s | live |\n", "[docs] m7-claim20a r1: claim")
+    c_claim2 = make_commit(c_claim1, "br-claim", "docs/claims.md", "| l | s | released |\n", "[docs] m7-claim20a r1: release")
+
+    # 7) Planted fault: [docs] touching docs/claims.md AND another file -> MUST stay unmerged
+    g("checkout", "-q", "-B", "br-claim-plus", base)
+    (repo / "docs").mkdir(exist_ok=True)
+    (repo / "docs" / "claims.md").write_text("| l | s | live |\n")
+    (repo / "docs" / "extra.md").write_text("real doc\n")
+    g("add", "docs/claims.md", "docs/extra.md")
+    g("commit", "-q", "-m", "[docs] m7-claimplus20a r1: claim plus doc")
+    c_claim_plus = g("rev-parse", "HEAD")
+
+    # 8) Planted fault: [tools] touching only docs/claims.md -> MUST stay unmerged
+    c_tools_claim = make_commit(base, "br-tools-claim", "docs/claims.md", "| t | s | live |\n",
+                                "[tools] m7-toolsclaim20a r1: not docs prefix")
+
+    # 9) Stacked inner (unmerged) + outer (cherry-picked): outer being picked MUST NOT hide inner!
+    c_stack_in = make_commit(base, "br-stack-hide", "in.txt", "inner\n", "[tools] m7-stackin20a r1: inner unmerged")
+    c_stack_out = make_commit(c_stack_in, "br-stack-hide", "out.txt", "outer\n", "[tools] m7-stackout20a r1: outer picked")
+    g("checkout", "-q", "mml1-2.0")
+    g("cherry-pick", "-x", c_stack_out)
+
+    rdir = tmp_path / "reviews"
+    rdir.mkdir()
+
+    def mk_rev(name, b, t):
+        p = rdir / f"{name}.md"
+        p.write_text(f"# Review\n\nReviewed `{b}..{t}`.\nVERDICT: APPROVE\n")
+        return review(f"{name}-rev", name, "approve", NOW - 10 * H, report=str(p))[0]
+
+    tasks = [
+        mk_rev("mml-m7-in10-r1", base, c_10),
+        mk_rev("mml-m7-in30-r1", base, c_30),
+        mk_rev("mml-m7-cp20a-r1", base, c_cp_src),
+        mk_rev("mml-m7-pid20a-r1", base, c_pid_src),
+        mk_rev("mml-m7-pidclaim20a-r1", base, c_pid_claim),
+        mk_rev("mml-m7-dp20a-r1", base, c_diffpatch),
+        mk_rev("mml-m7-ds20a-r1", base, c_diffsubj),
+        mk_rev("mml-m7-claim20a-r1", c_below, c_claim2),
+        mk_rev("mml-m7-claimplus20a-r1", base, c_claim_plus),
+        mk_rev("mml-m7-toolsclaim20a-r1", base, c_tools_claim),
+        mk_rev("mml-m7-stackin20a-r1", base, c_stack_in),
+        mk_rev("mml-m7-stackout20a-r1", c_stack_in, c_stack_out),
+    ]
+
+    au, _ = fr.collect_approved_unmerged(str(repo), "mml1-2.0", tasks, [])
+    found = {x["task"] for x in au["outer"]}
+    assert found == {
+        "mml-m7-in30-r1",
+        "mml-m7-dp20a-r1",
+        "mml-m7-ds20a-r1",
+        "mml-m7-claimplus20a-r1",
+        "mml-m7-toolsclaim20a-r1",
+        "mml-m7-stackin20a-r1",
+    }
+    assert all(x["commits"] == 1 for x in au["outer"])
+    assert au["commits"] == 6
+
+
+def test_approved_unmerged_rule2_rebuild_map_and_ack(tmp_path, monkeypatch):
+    """Rule 2 + Contract (a)/(b)/(e): rebuild-map pairs, transitive chains, squash ranges (only when target is merged),
+    unmerged-ack.txt exact (task, sha) matching, ack never hides inner task, malformed/unreadable files fail closed."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, g, base, make_commit = _real_git_repo(tmp_path)
+    orch = tmp_path / "orch"
+    orch.mkdir()
+
+    # Merged target commits in mml1-2.0
+    c_new_pair = make_commit(base, "mml1-2.0", "rm1.txt", "new1\n", "[tools] rebuilt pair")
+    c_new_sq = make_commit(c_new_pair, "mml1-2.0", "rm2.txt", "new2\n", "[tools] squashed")
+
+    # Old unmerged commits mapped to merged targets
+    c_old_pair = make_commit(base, "br-rm-pair", "rm1.txt", "old1\n", "[tools] old pair")
+    c_old_mid = make_commit(base, "br-rm-mid", "rm_mid.txt", "mid\n", "[tools] mid")
+    c_old_sq1 = make_commit(base, "br-rm-sq", "sq1.txt", "sq1\n", "[tools] sq1")
+    c_old_sq2 = make_commit(c_old_sq1, "br-rm-sq", "sq2.txt", "sq2\n", "[tools] sq2")
+
+    # Planted fault: rebuild-map target NOT in mml1-2.0 -> MUST stay unmerged
+    c_unmerged_target = make_commit(base, "br-unm-tgt", "u.txt", "u\n", "[tools] unmerged target")
+    c_old_bad = make_commit(base, "br-rm-bad", "u.txt", "old-u\n", "[tools] old pointing to unmerged")
+
+    # Stacked ack test: inner unacked + outer acked -> outer acked, inner STILL alerts
+    c_inner = make_commit(base, "br-ack-stack", "ai.txt", "inner\n", "[tools] inner unacked")
+    c_outer = make_commit(c_inner, "br-ack-stack", "ao.txt", "outer\n", "[tools] outer acked")
+
+    # Ack identity test: wrong SHA and wrong task name must NOT acknowledge
+    c_wrong_sha = make_commit(base, "br-ack-sha", "ws.txt", "ws\n", "[tools] new commit")
+
+    g("checkout", "-q", "mml1-2.0")
+
+    (orch / "rebuild-map-good.txt").write_text(
+        f"# test rebuild (SR7-Q1 (b)): old -> new; squash of {c_old_sq1}..{c_old_sq2} = {c_new_sq}\n"
+        f"old tip {c_old_pair[:10]} -> new tip {c_new_pair[:10]}; rewritten 2\n"
+        f"{c_old_pair} {c_old_mid}\n"
+        f"{c_old_mid} SQUASHED-into-{c_new_pair}\n"
+        f"{c_old_bad[:10]} {c_unmerged_target[:10]}\n"
+        "wrote refs/rebuild/test\n"
+        "tree identical: yes; 10 commits reachable (old 10)\n"
+    )
+    (orch / "unmerged-ack.txt").write_text(
+        "# comment line\n"
+        f"mml-m7-outerack-r1 {c_outer[:10]} intentionally superseded by later rewrite\n"
+        f"mml-m7-wrongsha-r1 deadbeef00 older tip only\n"
+        f"mml-m7-othername-r1 {c_wrong_sha[:10]} wrong task name\n"
+    )
+
+    rdir = tmp_path / "reviews"
+    rdir.mkdir()
+
+    def mk_rev(name, b, t):
+        p = rdir / f"{name}.md"
+        p.write_text(f"# Review\n\nReviewed `{b}..{t}`.\nVERDICT: APPROVE\n")
+        return review(f"{name}-rev", name, "approve", NOW - 10 * H, report=str(p))[0]
+
+    tasks = [
+        mk_rev("mml-m7-rmpair-r1", base, c_old_pair),
+        mk_rev("mml-m7-rmsq-r1", base, c_old_sq2),
+        mk_rev("mml-m7-rmbad-r1", base, c_old_bad),
+        mk_rev("mml-m7-innerunack-r1", base, c_inner),
+        mk_rev("mml-m7-outerack-r1", c_inner, c_outer),
+        mk_rev("mml-m7-wrongsha-r1", base, c_wrong_sha),
+    ]
+
+    au, _ = fr.collect_approved_unmerged(str(repo), "mml1-2.0", tasks, [], orch_dir=orch)
+    assert {x["task"] for x in au["outer"]} == {"mml-m7-rmbad-r1", "mml-m7-innerunack-r1", "mml-m7-wrongsha-r1"}
+    assert [x["task"] for x in au["acknowledged"]] == ["mml-m7-outerack-r1"]
+    assert au["unreadable"] == []
+
+    f, alerts = run(data(tasks=tasks, approved_unmerged=au))
+    assert f["approved_unmerged"]["acknowledged_n"] == 1
+    assert any(k == "approved_unmerged_hours" for k, _, _ in alerts)
+    md = fr.render_md(f, alerts, NOW)
+    assert "acknowledged: 1 tip(s)" in md
+    assert "mml-m7-outerack-r1" in md and "intentionally superseded by later rewrite" in md
+
+    # Malformed lines in rebuild-map and unmerged-ack fail closed as GAPs
+    (orch / "rebuild-map-bad.txt").write_text("not a valid rebuild line\n")
+    (orch / "unmerged-ack.txt").write_text("mml-m7-x-r1 123456 missing-7-hex\nmml-m7-y-r1 abcdef1234\n")
+    _, _, rm_gaps = fr.parse_rebuild_maps(orch)
+    ack_entries, ack_gaps = fr.parse_unmerged_ack(orch)
+    assert len(rm_gaps) == 1 and "rebuild-map-bad.txt:1" in rm_gaps[0]["reason"]
+    assert ack_entries == [] and len(ack_gaps) == 2
+
+
+@pytest.mark.parametrize("state,is_via", [
+    ("queued", True), ("ready", True), ("running", True), ("parked", True),
+    ("done", False), ("failed", False), ("cancelled", False), ("mystery", False), (None, False),
+])
+def test_approved_unmerged_rule3_via_live_branch_closed_states(state, is_via, tmp_path, monkeypatch):
+    """Rule 3 + Contract (f): a tip contained in a live coder task's branch is shown as `via BRANCH` without alert
+    until that task ends; closed state list refuses ended and unknown states."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, g, base, make_commit = _real_git_repo(tmp_path)
+
+    c_tip = make_commit(base, "br-feature", "feat.txt", "feat\n", "[tools] m7-feat20a r1: approved feature")
+    c_stack = make_commit(c_tip, "gfx-stack", "stack.txt", "stack\n", "[tools] m7-gfxstack20a r1: stack")
+    # Deeper branch also containing c_tip: closest branch (gfx-stack) must win
+    make_commit(c_stack, "frame-rate", "fps.txt", "fps\n", "[tools] m7-pace20a r1: child")
+    g("checkout", "-q", "mml1-2.0")
+
+    rdir = tmp_path / "reviews"
+    rdir.mkdir()
+    rp = rdir / "m7-feat20a-r1-review.md"
+    rp.write_text(f"# Review\n\nReviewed `{base}..{c_tip}`.\nVERDICT: APPROVE\n")
+    brief_stack = rdir / "m7-gfxstack20a-r1-task.md"
+    brief_stack.write_text("**Step 0:** none: work in /tmp/x on the new local branch gfx-stack from abc1234;\n")
+    brief_child = rdir / "m7-pace20a-r1-task.md"
+    brief_child.write_text("**Step 0:** none: work in /tmp/y on the new local branch frame-rate from def5678;\n")
+
+    tasks = [
+        review("mml-m7-feat20a-r1-review", "mml-m7-feat20a-r1", "approve", NOW - 10 * H, report=str(rp))[0],
+        dict(task("mml-m7-gfxstack20a-r1", lane="lane1", role="code", state=state), brief=str(brief_stack)),
+        dict(task("mml-m7-pace20a-r1", lane="decomp", role="code", state=state), brief=str(brief_child)),
+    ]
+
+    au, _ = fr.collect_approved_unmerged(str(repo), "mml1-2.0", tasks, [])
+    f, alerts = run(data(tasks=tasks, approved_unmerged=au))
+    md = fr.render_md(f, alerts, NOW)
+    if is_via:
+        assert au["outer"] == []
+        assert len(au["via"]) == 1 and au["via"][0]["via"] == "gfx-stack"
+        assert not any(k == "approved_unmerged_hours" for k, _, _ in alerts)
+        assert "via gfx-stack" in md
+    else:
+        assert au["via"] == []
+        assert len(au["outer"]) == 1 and au["outer"][0]["task"] == "mml-m7-feat20a-r1"
+        assert any(k == "approved_unmerged_hours" for k, _, _ in alerts)
+
+
+@pytest.mark.parametrize("failing_cmd", [
+    "for-each-ref", "name-only", "cherry-picked", "subjects", "patch-log", "patch-id",
+])
+def test_approved_unmerged_new_git_children_fail_closed(failing_cmd, tmp_path, monkeypatch):
+    """Contract (c): every new git child process checks exit status and raises CollectError on non-zero."""
+    rdir = tmp_path / "r"
+    rdir.mkdir()
+    rp = rdir / "r.md"
+    rp.write_text("Reviewed `aaaaaaa..bbbbbbb`.\n")
+    tasks = [review("r1", "mml-m7-x-r1", "approve", NOW - H, report=str(rp))[0]]
+    a40, b40 = "a" * 40, "b" * 40
+
+    def fake(cmd, cwd=None, timeout=None, input=None):
+        if "for-each-ref" in cmd:
+            return (1, "", "err") if failing_cmd == "for-each-ref" else (0, f"mml1-2.0 {a40}\n", "")
+        if "cat-file" in cmd:
+            return 0, f"{a40} commit\n{b40} commit\n", ""
+        if "rev-list" in cmd:
+            return 0, f"{b40} {a40}\n", ""
+        if "--name-only" in cmd:
+            return (1, "", "err") if failing_cmd == "name-only" else (0, f"\x1e{b40}\x00[tools] subj\nfoo.py\n", "")
+        if "--grep=(cherry picked from commit " in cmd:
+            return (1, "", "err") if failing_cmd == "cherry-picked" else (0, "", "")
+        if "--no-merges" in cmd:
+            return (1, "", "err") if failing_cmd == "subjects" else (0, f"{a40}\x00[tools] subj\n", "")
+        if "-p" in cmd:
+            return (1, "", "err") if failing_cmd == "patch-log" else (0, f"commit {b40}\ndiff --git a/x b/x\n", "")
+        if "patch-id" in cmd:
+            return (1, "", "err") if failing_cmd == "patch-id" else (0, "", "")
+        return 0, "", ""
+
+    monkeypatch.setattr(fr, "_run", fake)
+    with pytest.raises(fr.CollectError):
+        fr.collect_approved_unmerged(str(tmp_path), "mml1-2.0", tasks, [])
+
+
+def test_incomplete_run_lists_held_in_force_alert_as_not_rechecked(env, monkeypatch, capsys):
+    """Carried P3 #1 from m7-flowlimit20a r1: when an alert is in force and a later run cannot read its query,
+    the report keeps it in the title count and under Alerts in force as `not re-checked (QUERY unread)`,
+    without re-notifying it, and restores it cleanly once the query succeeds again."""
+    au_active = {"outer": [{"review": "r1", "task": "tX", "rev": "123456789", "full_rev": "1" * 40,
+                            "finished": NOW - 10 * H, "since": NOW - 10 * H, "commits": 2, "contained": []}],
+                 "via": [], "acknowledged": [], "unreadable": [], "commits": 2, "unmerged_commits_total": 2}
+    runs = [
+        data(approved_unmerged=au_active),
+        data(unread={"tips": "servbot tip ls timed out after 180s"}),
+        data(approved_unmerged=au_active),
+    ]
+    idx = [0]
+    monkeypatch.setattr(fr, "collect", lambda *a, **kw: runs[idx[0]])
+
+    # Run 1: approved_unmerged_hours tX fires as new and is stored in flow.db.
+    assert fr.main(env["argv"]) == 1
+    out1 = capsys.readouterr().out
+    assert "ALERT approved_unmerged_hours tX:" in out1
+
+    # Run 2: tips unread -> servbot_unread fires, held approved_unmerged_hours tX shown in title & Alerts in force.
+    idx[0] = 1
+    assert fr.main(env["argv"] + ["--now", str(NOW + 900)]) == 1
+    out2 = capsys.readouterr().out
+    assert "ALERT servbot_unread tips:" in out2
+    assert "approved_unmerged_hours" not in out2  # not re-notified
+    md2 = (env["orch"] / "flow-report.md").read_text()
+    assert "2 alert(s) in force:" in md2
+    assert "servbot_unread tips" in md2 and "approved_unmerged_hours tX" in md2
+    assert "ALERT approved_unmerged_hours tX: not re-checked (tips unread)" in md2
+
+    # Run 3: tips readable again -> approved_unmerged_hours tX is back in force, NOT reported as new.
+    idx[0] = 2
+    assert fr.main(env["argv"] + ["--now", str(NOW + 1800)]) == 0
+    assert capsys.readouterr().out == ""
+    md3 = (env["orch"] / "flow-report.md").read_text()
+    assert "1 alert(s) in force: approved_unmerged_hours tX" in md3
+    assert "not re-checked" not in md3
 
 
 # ---- m7-droptip20a: tip_ready_minutes suppressed while actively merging (up to 180m) -------------------------------------------
@@ -4508,3 +4832,529 @@ def test_active_merge_reads_real_mergetip_lock_and_log(tmp_path):
     # After holder exits (dead service): lock released -> None.
     (orch / "mergetip.log").write_text(f"=== 2026-12-25 15:28:41 lane6 {r1}\n")
     assert fr.active_merge(orch) is None
+
+
+# ---- m7-flowpicked20afix1: merge commits with resolution changes of their own ---------------------------------------------------
+
+def test_approved_unmerged_merge_with_own_changes_reported_and_controls(tmp_path, monkeypatch):
+    """Real-git regression for m7-flowpicked20afix1:
+    1) Reviewer's case: merge with an adjustment file in neither parent, both parents cherry-picked -x -> REPORTED.
+    2) Same resolution landed by merge -> NOT reported.
+    3) Same resolution landed by `git cherry-pick -m 1 -x` -> NOT reported.
+    4) Same resolution landed by `git cherry-pick -m 1` (without -x, after both parents landed and onto parent 1) -> NOT reported.
+    5) Plain merge (empty --remerge-diff), both parents cherry-picked -x -> NOT reported.
+    6) Conflict resolved to one side's text: non-empty --remerge-diff -> REPORTED until the merge lands."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+
+    def _new_repo(sub):
+        r, g, base, make_commit = _real_git_repo(tmp_path / sub)
+        rdir = tmp_path / sub / "reviews"
+        rdir.mkdir()
+
+        def mk_rev(name, b, t):
+            p = rdir / f"{name}.md"
+            p.write_text(f"# Review\n\nReviewed `{b}..{t}`.\nVERDICT: APPROVE\n")
+            return review(f"{name}-rev", name, "approve", NOW - 10 * H, report=str(p))[0]
+
+        return r, g, base, make_commit, mk_rev
+
+    # 1) Reviewer's case: merge adds adj.txt (in neither parent); parents cherry-picked -x into mml1-2.0 -> REPORTED.
+    r1, g1, base1, mc1, mk1 = _new_repo("reviewer_case")
+    c1 = mc1(base1, "b1", "f1.txt", "one\n", "[tools] m7-m1-r1: f1")
+    c2 = mc1(base1, "b2", "f2.txt", "two\n", "[tools] m7-m2-r1: f2")
+    g1("checkout", "-q", "b1")
+    g1("merge", "--no-commit", "--no-ff", "b2")
+    (r1 / "adj.txt").write_text("integration adjustment\n")
+    g1("add", "adj.txt")
+    g1("commit", "-q", "-m", "[tools] m7-m1-r1: merge b2 with adjustment")
+    m_adj = g1("rev-parse", "HEAD")
+    g1("checkout", "-q", "mml1-2.0")
+    g1("cherry-pick", "-x", c1)
+    g1("cherry-pick", "-x", c2)
+    assert not (r1 / "adj.txt").exists()  # independent oracle: adjustment absent from integration
+    au1, _ = fr.collect_approved_unmerged(str(r1), "mml1-2.0", [mk1("mml-m7-madj-r1", base1, m_adj)], [])
+    assert [x["task"] for x in au1["outer"]] == ["mml-m7-madj-r1"]
+    assert au1["outer"][0]["commits"] == 1
+    assert au1["commits"] == 1
+    assert au1["unreadable"] == []
+
+    # 2) Control: same resolution really landed by merge into mml1-2.0 -> NOT reported.
+    g1("merge", "--no-ff", "-m", "merge m_adj", m_adj)
+    assert (r1 / "adj.txt").read_text() == "integration adjustment\n"
+    au2, _ = fr.collect_approved_unmerged(str(r1), "mml1-2.0", [mk1("mml-m7-madj-r1", base1, m_adj)], [])
+    assert au2["outer"] == [] and au2["commits"] == 0 and au2["unreadable"] == []
+
+    # 3) Control: same resolution landed by `git cherry-pick -m 1 -x` -> NOT reported.
+    r3, g3, base3, mc3, mk3 = _new_repo("cp_m1_x")
+    c3a = mc3(base3, "b1", "f1.txt", "one\n", "[tools] m7-cp3a-r1: f1")
+    c3b = mc3(base3, "b2", "f2.txt", "two\n", "[tools] m7-cp3b-r1: f2")
+    g3("checkout", "-q", "b1")
+    g3("merge", "--no-commit", "--no-ff", "b2")
+    (r3 / "adj.txt").write_text("integration adjustment\n")
+    g3("add", "adj.txt")
+    g3("commit", "-q", "-m", "[tools] m7-cp3-r1: merge b2 with adjustment")
+    m3 = g3("rev-parse", "HEAD")
+    g3("checkout", "-q", "mml1-2.0")
+    g3("cherry-pick", "-x", c3a)
+    g3("cherry-pick", "-x", c3b)
+    g3("cherry-pick", "-m", "1", "-x", m3)
+    assert (r3 / "adj.txt").read_text() == "integration adjustment\n"
+    au3, _ = fr.collect_approved_unmerged(str(r3), "mml1-2.0", [mk3("mml-m7-cp3-r1", base3, m3)], [])
+    assert au3["outer"] == [] and au3["commits"] == 0 and au3["unreadable"] == []
+
+    # 4a) Control: `git cherry-pick -m 1` WITHOUT -x (after both parents already landed) -> NOT reported (remerge patch-id).
+    r4a, g4a, base4a, mc4a, mk4a = _new_repo("cp_m1_nox_both")
+    c4a1 = mc4a(base4a, "b1", "f1.txt", "one\n", "[tools] m7-cp4a1-r1: f1")
+    c4a2 = mc4a(base4a, "b2", "f2.txt", "two\n", "[tools] m7-cp4a2-r1: f2")
+    g4a("checkout", "-q", "b1")
+    g4a("merge", "--no-commit", "--no-ff", "b2")
+    (r4a / "adj.txt").write_text("integration adjustment\n")
+    g4a("add", "adj.txt")
+    g4a("commit", "-q", "-m", "[tools] m7-cp4a-r1: merge b2 with adjustment")
+    m4a = g4a("rev-parse", "HEAD")
+    g4a("checkout", "-q", "mml1-2.0")
+    g4a("cherry-pick", "-x", c4a1)
+    g4a("cherry-pick", "-x", c4a2)
+    g4a("cherry-pick", "-m", "1", m4a)
+    assert (r4a / "adj.txt").read_text() == "integration adjustment\n"
+    au4a, _ = fr.collect_approved_unmerged(str(r4a), "mml1-2.0", [mk4a("mml-m7-cp4a-r1", base4a, m4a)], [])
+    assert au4a["outer"] == [] and au4a["commits"] == 0 and au4a["unreadable"] == []
+
+    # 4b) Control: `git cherry-pick -m 1` WITHOUT -x onto parent 1 (first-parent patch-id) -> NOT reported.
+    r4b, g4b, base4b, mc4b, mk4b = _new_repo("cp_m1_nox_p1")
+    c4b1 = mc4b(base4b, "b1", "f1.txt", "one\n", "[tools] m7-cp4b1-r1: f1")
+    c4b2 = mc4b(base4b, "b2", "f2.txt", "two\n", "[tools] m7-cp4b2-r1: f2")
+    g4b("checkout", "-q", "b1")
+    g4b("merge", "--no-commit", "--no-ff", "b2")
+    (r4b / "adj.txt").write_text("integration adjustment\n")
+    g4b("add", "adj.txt")
+    g4b("commit", "-q", "-m", "[tools] m7-cp4b-r1: merge b2 with adjustment")
+    m4b = g4b("rev-parse", "HEAD")
+    g4b("checkout", "-q", "mml1-2.0")
+    g4b("cherry-pick", "-x", c4b1)
+    g4b("cherry-pick", "-m", "1", m4b)
+    assert (r4b / "adj.txt").read_text() == "integration adjustment\n"
+    # c4b2 is still not individually in mml1-2.0 (only its merge m4b was picked), so test range c4b2..m4b (own = {c4b1, m4b}):
+    au4b, _ = fr.collect_approved_unmerged(str(r4b), "mml1-2.0", [mk4b("mml-m7-cp4b-r1", c4b2, m4b)], [])
+    assert au4b["outer"] == [] and au4b["commits"] == 0 and au4b["unreadable"] == []
+
+    # 5) Control: plain merge (empty --remerge-diff), both parents cherry-picked -x -> NOT reported.
+    r5, g5, base5, mc5, mk5 = _new_repo("plain_merge")
+    c5a = mc5(base5, "b1", "p1.txt", "p1\n", "[tools] m7-p5a-r1: p1")
+    c5b = mc5(base5, "b2", "p2.txt", "p2\n", "[tools] m7-p5b-r1: p2")
+    g5("checkout", "-q", "b1")
+    g5("merge", "--no-ff", "-m", "[tools] m7-p5-r1: plain merge b2", "b2")
+    m5 = g5("rev-parse", "HEAD")
+    g5("checkout", "-q", "mml1-2.0")
+    g5("cherry-pick", "-x", c5a)
+    g5("cherry-pick", "-x", c5b)
+    au5, _ = fr.collect_approved_unmerged(str(r5), "mml1-2.0", [mk5("mml-m7-p5-r1", base5, m5)], [])
+    assert au5["outer"] == [] and au5["commits"] == 0 and au5["unreadable"] == []
+
+    # 6) Conflict resolved to one side's text: --remerge-diff is non-empty (discarding the other side is a merge decision),
+    # so the merge stays REPORTED when parents land separately, and clears once the merge itself lands.
+    r6, g6, base6, mc6, mk6 = _new_repo("conflict_one_side")
+    c6a = mc6(base6, "b1", "shared.txt", "side1\n", "[tools] m7-c6a-r1: side1")
+    c6b = mc6(base6, "b2", "shared.txt", "side2\n", "[tools] m7-c6b-r1: side2")
+    g6("checkout", "-q", "b1")
+    res = _REAL_SUBPROCESS_RUN(["git", "merge", "--no-ff", "b2"], cwd=str(r6), capture_output=True, text=True)
+    assert res.returncode != 0  # real conflict
+    (r6 / "shared.txt").write_text("side1\n")  # resolved to side1's exact text
+    g6("add", "shared.txt")
+    g6("commit", "-q", "-m", "[tools] m7-c6-r1: merge b2 keeping side1")
+    m6 = g6("rev-parse", "HEAD")
+    g6("checkout", "-q", "mml1-2.0")
+    g6("cherry-pick", "-x", c6a)
+    # Picking c6b on top with -X theirs simulates parents landing with side2 winning instead of m6's side1 resolution:
+    g6("cherry-pick", "-x", "-X", "theirs", c6b)
+    assert (r6 / "shared.txt").read_text() == "side2\n"
+    au6, _ = fr.collect_approved_unmerged(str(r6), "mml1-2.0", [mk6("mml-m7-c6-r1", base6, m6)], [])
+    assert [x["task"] for x in au6["outer"]] == ["mml-m7-c6-r1"]
+    assert au6["outer"][0]["commits"] == 1
+    assert au6["unreadable"] == []
+    # Once m6 itself is merged into mml1-2.0, it clears:
+    g6("merge", "--no-ff", "-X", "theirs", "-m", "land m6", m6)
+    au6_done, _ = fr.collect_approved_unmerged(str(r6), "mml1-2.0", [mk6("mml-m7-c6-r1", base6, m6)], [])
+    assert au6_done["outer"] == [] and au6_done["commits"] == 0
+
+
+def test_approved_unmerged_merge_octopus_and_remerge_refusal_gap(tmp_path, monkeypatch):
+    """Fail-closed / Contract (b)/(c): an octopus merge (>2 parents) or a git refusal/warning on
+    `git show --remerge-diff` emits a GAP line in `unreadable` and NEVER counts the merge as merged."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, g, base, make_commit = _real_git_repo(tmp_path / "octo")
+    c1 = make_commit(base, "b1", "a.txt", "a\n", "[tools] m7-o1-r1: a")
+    c2 = make_commit(base, "b2", "b.txt", "b\n", "[tools] m7-o2-r1: b")
+    c3 = make_commit(base, "b3", "c.txt", "c\n", "[tools] m7-o3-r1: c")
+    g("checkout", "-q", "b1")
+    g("merge", "--no-ff", "-m", "[tools] m7-octo-r1: octopus merge", "b2", "b3")
+    m_octo = g("rev-parse", "HEAD")
+    g("checkout", "-q", "mml1-2.0")
+    for c in (c1, c2, c3):
+        g("cherry-pick", "-x", c)
+    rdir = tmp_path / "octo" / "reviews"
+    rdir.mkdir()
+    rp = rdir / "octo.md"
+    rp.write_text(f"# Review\n\nReviewed `{base}..{m_octo}`.\nVERDICT: APPROVE\n")
+    tasks = [review("mml-m7-octo-r1-rev", "mml-m7-octo-r1", "approve", NOW - 10 * H, report=str(rp))[0]]
+
+    au_octo, _ = fr.collect_approved_unmerged(str(repo), "mml1-2.0", tasks, [])
+    assert len(au_octo["unreadable"]) == 1
+    assert "octopus merge" in au_octo["unreadable"][0]["reason"]
+    assert [x["task"] for x in au_octo["outer"]] == ["mml-m7-octo-r1"]
+    assert au_octo["commits"] == 1
+
+    # Old git refusing --remerge-diff (exit 129) -> GAP, never merged.
+    r2, g2, base2, mc2 = _real_git_repo(tmp_path / "oldgit")
+    x1 = mc2(base2, "b1", "a.txt", "a\n", "[tools] m7-og1-r1: a")
+    x2 = mc2(base2, "b2", "b.txt", "b\n", "[tools] m7-og2-r1: b")
+    g2("checkout", "-q", "b1")
+    g2("merge", "--no-ff", "-m", "[tools] m7-og-r1: merge", "b2")
+    m_og = g2("rev-parse", "HEAD")
+    g2("checkout", "-q", "mml1-2.0")
+    g2("cherry-pick", "-x", x1)
+    g2("cherry-pick", "-x", x2)
+    rp2 = tmp_path / "oldgit" / "rev.md"
+    rp2.write_text(f"# Review\n\nReviewed `{base2}..{m_og}`.\nVERDICT: APPROVE\n")
+    tasks2 = [review("mml-m7-og-r1-rev", "mml-m7-og-r1", "approve", NOW - 10 * H, report=str(rp2))[0]]
+
+    real_run = fr._run
+
+    def refuse_remerge(cmd, cwd=None, timeout=None, input=None):
+        if "--remerge-diff" in cmd:
+            return 129, "", "fatal: unrecognized argument: --remerge-diff\n"
+        return real_run(cmd, cwd=cwd, timeout=timeout, input=input)
+
+    monkeypatch.setattr(fr, "_run", refuse_remerge)
+    au_old, _ = fr.collect_approved_unmerged(str(r2), "mml1-2.0", tasks2, [])
+    assert len(au_old["unreadable"]) == 1
+    assert "--remerge-diff failed (exit 129)" in au_old["unreadable"][0]["reason"]
+    assert [x["task"] for x in au_old["outer"]] == ["mml-m7-og-r1"]
+    assert au_old["commits"] == 1
+
+    # Exit 0 with stderr warning from --remerge-diff -> GAP, never merged.
+    def warn_remerge(cmd, cwd=None, timeout=None, input=None):
+        if "--remerge-diff" in cmd:
+            return 0, "", "warning: cannot do remerge-diff\n"
+        return real_run(cmd, cwd=cwd, timeout=timeout, input=input)
+
+    monkeypatch.setattr(fr, "_run", warn_remerge)
+    au_warn, _ = fr.collect_approved_unmerged(str(r2), "mml1-2.0", tasks2, [])
+    assert len(au_warn["unreadable"]) == 1
+    assert "--remerge-diff warned" in au_warn["unreadable"][0]["reason"]
+    assert [x["task"] for x in au_warn["outer"]] == ["mml-m7-og-r1"]
+    assert au_warn["commits"] == 1
+
+
+# ---- m7-flowpicked20afix2: content-based resolution check for cherry-picked conflicted merges ----------------------------------
+
+def test_approved_unmerged_conflict_resolution_content_fallback(tmp_path, monkeypatch):
+    """Real-git regressions for m7-flowpicked20afix2:
+    1) Reviewer's case: conflicted merge picked with `git cherry-pick -m 1 -X theirs MERGE` without -x
+       after both parents landed -> REPORTED before pick, GONE after pick.
+    2) Multi-line file where integration has an unrelated edit elsewhere (blobs differ) -> GONE via hunk+neighbours check.
+    3) Resolution landed then later modified on the same line -> GONE via blob-since-merge-base check.
+    4) Same as (1) with resolution NOT landed (before pick and with same-subject no-op pick) -> REPORTED.
+    5) Two-file conflict resolution of which only ONE file landed -> REPORTED until both land.
+    6) Resolution whose lines (and even neighbours) also stand elsewhere in the file by chance -> REPORTED."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+
+    def _new_repo(sub):
+        r, g, base, make_commit = _real_git_repo(tmp_path / sub)
+        rdir = tmp_path / sub / "reviews"
+        rdir.mkdir()
+
+        def mk_rev(name, b, t):
+            p = rdir / f"{name}.md"
+            p.write_text(f"# Review\n\nReviewed `{b}..{t}`.\nVERDICT: APPROVE\n")
+            return review(f"{name}-rev", name, "approve", NOW - 10 * H, report=str(p))[0]
+
+        return r, g, base, make_commit, mk_rev
+
+    # 1) Reviewer's exact case: 1-file conflict, both parents picked (-X theirs on 2nd), then `cherry-pick -m 1 -X theirs` no -x.
+    r1, g1, base1, mc1, mk1 = _new_repo("rev_case")
+    (r1 / "shared.txt").write_text("base\n")
+    g1("add", "shared.txt")
+    g1("commit", "-q", "-m", "[tools] seed shared.txt")
+    seed1 = g1("rev-parse", "HEAD")
+    c1a = mc1(seed1, "b1", "shared.txt", "side1\n", "[tools] m7-cf1a-r1: side1")
+    c1b = mc1(seed1, "b2", "shared.txt", "side2\n", "[tools] m7-cf1b-r1: side2")
+    g1("checkout", "-q", "b1")
+    res1 = _REAL_SUBPROCESS_RUN(["git", "merge", "--no-ff", "b2"], cwd=str(r1), capture_output=True, text=True)
+    assert res1.returncode != 0
+    (r1 / "shared.txt").write_text("approved resolution\n")
+    g1("add", "shared.txt")
+    g1("commit", "-q", "-m", "[tools] m7-cf1-r1: resolve shared conflict")
+    m1 = g1("rev-parse", "HEAD")
+    g1("checkout", "-q", "mml1-2.0")
+    g1("cherry-pick", "-x", c1a)
+    g1("cherry-pick", "-x", "-X", "theirs", c1b)
+    assert (r1 / "shared.txt").read_text() == "side2\n"
+    au1_before, _ = fr.collect_approved_unmerged(str(r1), "mml1-2.0", [mk1("mml-m7-cf1-r1", seed1, m1)], [])
+    assert [x["task"] for x in au1_before["outer"]] == ["mml-m7-cf1-r1"]
+    assert au1_before["outer"][0]["commits"] == 1
+    assert au1_before["unreadable"] == []
+    # Now pick the merge resolution without -x:
+    g1("cherry-pick", "-m", "1", "-X", "theirs", m1)
+    assert (r1 / "shared.txt").read_text() == "approved resolution\n"  # independent oracle
+    au1_after, _ = fr.collect_approved_unmerged(str(r1), "mml1-2.0", [mk1("mml-m7-cf1-r1", seed1, m1)], [])
+    assert au1_after["outer"] == [] and au1_after["via"] == [] and au1_after["commits"] == 0 and au1_after["unreadable"] == []
+
+    # 2) Multi-line file where integration has an unrelated edit at top (blobs never match -> hunk+neighbours proves it).
+    r2, g2, _, mc2, mk2 = _new_repo("multiline_hunk")
+    base_lines = [f"line {i}" for i in range(1, 16)]
+    base_lines[10] = "base_mid"
+    (r2 / "multi.txt").write_text("\n".join(base_lines) + "\n")
+    g2("add", "multi.txt")
+    g2("commit", "-q", "-m", "[tools] seed multi.txt")
+    seed2 = g2("rev-parse", "HEAD")
+    s1_lines = list(base_lines)
+    s1_lines[10] = "side1_mid"
+    s2_lines = list(base_lines)
+    s2_lines[10] = "side2_mid"
+    c2a = mc2(seed2, "b1", "multi.txt", "\n".join(s1_lines) + "\n", "[tools] m7-cf2a-r1: side1")
+    c2b = mc2(seed2, "b2", "multi.txt", "\n".join(s2_lines) + "\n", "[tools] m7-cf2b-r1: side2")
+    g2("checkout", "-q", "b1")
+    res2 = _REAL_SUBPROCESS_RUN(["git", "merge", "--no-ff", "b2"], cwd=str(r2), capture_output=True, text=True)
+    assert res2.returncode != 0
+    res_lines = list(base_lines)
+    res_lines[10] = "approved_mid"
+    (r2 / "multi.txt").write_text("\n".join(res_lines) + "\n")
+    g2("add", "multi.txt")
+    g2("commit", "-q", "-m", "[tools] m7-cf2-r1: resolve multi conflict")
+    m2 = g2("rev-parse", "HEAD")
+    g2("checkout", "-q", "mml1-2.0")
+    # Unrelated edit at line 1 in integration so blobs will never match m2's blob:
+    int_lines = list(base_lines)
+    int_lines[0] = "integration_header"
+    (r2 / "multi.txt").write_text("\n".join(int_lines) + "\n")
+    g2("add", "multi.txt")
+    g2("commit", "-q", "-m", "[tools] unrelated header edit")
+    g2("cherry-pick", "-x", c2a)
+    g2("cherry-pick", "-x", "-X", "theirs", c2b)
+    g2("cherry-pick", "-m", "1", "-X", "theirs", m2)
+    cur2 = (r2 / "multi.txt").read_text().splitlines()
+    assert cur2[0] == "integration_header" and cur2[10] == "approved_mid"  # independent oracle
+    au2, _ = fr.collect_approved_unmerged(str(r2), "mml1-2.0", [mk2("mml-m7-cf2-r1", seed2, m2)], [])
+    assert au2["outer"] == [] and au2["commits"] == 0 and au2["unreadable"] == []
+
+    # 3) Resolution landed via cherry-pick -m 1 -X theirs without -x, then a later commit overwrote the same line ->
+    #    blob-since-merge-base proves it landed.
+    (r1 / "shared.txt").write_text("later follow-up edit\n")
+    g1("add", "shared.txt")
+    g1("commit", "-q", "-m", "[tools] later edit to shared.txt")
+    assert (r1 / "shared.txt").read_text() == "later follow-up edit\n"
+    au3, _ = fr.collect_approved_unmerged(str(r1), "mml1-2.0", [mk1("mml-m7-cf1-r1", seed1, m1)], [])
+    assert au3["outer"] == [] and au3["commits"] == 0 and au3["unreadable"] == []
+
+    # 4) Same as (1) with resolution NOT landed (even with a same-subject commit that left side2 in place) -> REPORTED.
+    r4, g4, _, mc4, mk4 = _new_repo("not_landed")
+    (r4 / "shared.txt").write_text("base\n")
+    g4("add", "shared.txt")
+    g4("commit", "-q", "-m", "[tools] seed shared.txt")
+    seed4 = g4("rev-parse", "HEAD")
+    c4a = mc4(seed4, "b1", "shared.txt", "side1\n", "[tools] m7-cf4a-r1: side1")
+    c4b = mc4(seed4, "b2", "shared.txt", "side2\n", "[tools] m7-cf4b-r1: side2")
+    g4("checkout", "-q", "b1")
+    res4 = _REAL_SUBPROCESS_RUN(["git", "merge", "--no-ff", "b2"], cwd=str(r4), capture_output=True, text=True)
+    assert res4.returncode != 0
+    (r4 / "shared.txt").write_text("approved resolution\n")
+    g4("add", "shared.txt")
+    g4("commit", "-q", "-m", "[tools] m7-cf4-r1: resolve shared conflict")
+    m4 = g4("rev-parse", "HEAD")
+    g4("checkout", "-q", "mml1-2.0")
+    g4("cherry-pick", "-x", c4a)
+    g4("cherry-pick", "-x", "-X", "theirs", c4b)
+    # Commit with the SAME subject but leaving side2 (so content fallback is exercised and must refuse):
+    g4("commit", "-q", "--allow-empty", "-m", "[tools] m7-cf4-r1: resolve shared conflict")
+    assert (r4 / "shared.txt").read_text() == "side2\n"
+    au4, _ = fr.collect_approved_unmerged(str(r4), "mml1-2.0", [mk4("mml-m7-cf4-r1", seed4, m4)], [])
+    assert [x["task"] for x in au4["outer"]] == ["mml-m7-cf4-r1"]
+    assert au4["outer"][0]["commits"] == 1
+
+    # 5) Two-file conflict resolution where ONLY ONE of two files landed -> REPORTED.
+    r5, g5, _, _, mk5 = _new_repo("one_of_two")
+    (r5 / "a.txt").write_text("base a\n")
+    (r5 / "b.txt").write_text("base b\n")
+    g5("add", "a.txt", "b.txt")
+    g5("commit", "-q", "-m", "[tools] seed a and b")
+    seed5 = g5("rev-parse", "HEAD")
+    g5("checkout", "-q", "-b", "b1", seed5)
+    (r5 / "a.txt").write_text("side1 a\n")
+    (r5 / "b.txt").write_text("side1 b\n")
+    g5("add", "a.txt", "b.txt")
+    g5("commit", "-q", "-m", "[tools] m7-cf5a-r1: side1 ab")
+    c5a = g5("rev-parse", "HEAD")
+    g5("checkout", "-q", "-b", "b2", seed5)
+    (r5 / "a.txt").write_text("side2 a\n")
+    (r5 / "b.txt").write_text("side2 b\n")
+    g5("add", "a.txt", "b.txt")
+    g5("commit", "-q", "-m", "[tools] m7-cf5b-r1: side2 ab")
+    c5b = g5("rev-parse", "HEAD")
+    g5("checkout", "-q", "b1")
+    res5 = _REAL_SUBPROCESS_RUN(["git", "merge", "--no-ff", "b2"], cwd=str(r5), capture_output=True, text=True)
+    assert res5.returncode != 0
+    (r5 / "a.txt").write_text("approved a\n")
+    (r5 / "b.txt").write_text("approved b\n")
+    g5("add", "a.txt", "b.txt")
+    g5("commit", "-q", "-m", "[tools] m7-cf5-r1: resolve both files")
+    m5 = g5("rev-parse", "HEAD")
+    g5("checkout", "-q", "mml1-2.0")
+    g5("cherry-pick", "-x", c5a)
+    g5("cherry-pick", "-x", "-X", "theirs", c5b)
+    # Land ONLY a.txt's resolution in a same-subject commit, leaving b.txt at side2:
+    (r5 / "a.txt").write_text("approved a\n")
+    g5("add", "a.txt")
+    g5("commit", "-q", "-m", "[tools] m7-cf5-r1: resolve both files")
+    assert (r5 / "a.txt").read_text() == "approved a\n" and (r5 / "b.txt").read_text() == "side2 b\n"
+    au5, _ = fr.collect_approved_unmerged(str(r5), "mml1-2.0", [mk5("mml-m7-cf5-r1", seed5, m5)], [])
+    assert [x["task"] for x in au5["outer"]] == ["mml-m7-cf5-r1"]
+    assert au5["outer"][0]["commits"] == 1
+
+    # 6) Resolution whose lines also stand elsewhere in the file by chance -> REPORTED.
+    #    6a: different neighbours at the chance site; 6b: identical neighbours at the chance site (occurrence count 1 < 2).
+    for sub, same_neighbours in (("elsewhere_diff_ctx", False), ("elsewhere_same_ctx", True)):
+        r6, g6, _, mc6, mk6 = _new_repo(sub)
+        if same_neighbours:
+            lines = [
+                "ctx_a", "approved resolution", "ctx_b",
+                "sep1", "sep2", "sep3", "sep4",
+                "ctx_a", "base_slot", "ctx_b",
+            ]
+        else:
+            lines = [
+                "top_a", "approved resolution", "top_b",
+                "sep1", "sep2", "sep3", "sep4",
+                "mid_a", "base_slot", "mid_b",
+            ]
+        (r6 / "chance.txt").write_text("\n".join(lines) + "\n")
+        g6("add", "chance.txt")
+        g6("commit", "-q", "-m", "[tools] seed chance.txt")
+        seed6 = g6("rev-parse", "HEAD")
+        s1 = list(lines)
+        s1[8] = "side1_slot"
+        s2 = list(lines)
+        s2[8] = "side2_slot"
+        c6a = mc6(seed6, "b1", "chance.txt", "\n".join(s1) + "\n", "[tools] m7-cf6a-r1: side1")
+        c6b = mc6(seed6, "b2", "chance.txt", "\n".join(s2) + "\n", "[tools] m7-cf6b-r1: side2")
+        g6("checkout", "-q", "b1")
+        res6 = _REAL_SUBPROCESS_RUN(["git", "merge", "--no-ff", "b2"], cwd=str(r6), capture_output=True, text=True)
+        assert res6.returncode != 0
+        resolved = list(lines)
+        resolved[8] = "approved resolution"
+        (r6 / "chance.txt").write_text("\n".join(resolved) + "\n")
+        g6("add", "chance.txt")
+        g6("commit", "-q", "-m", "[tools] m7-cf6-r1: resolve chance conflict")
+        m6 = g6("rev-parse", "HEAD")
+        g6("checkout", "-q", "mml1-2.0")
+        g6("cherry-pick", "-x", c6a)
+        g6("cherry-pick", "-x", "-X", "theirs", c6b)
+        if same_neighbours:
+            # Even if slot 8 was changed to something other than side2 (so removed lines aren't there),
+            # merge had 2 copies of ctx_a/approved resolution/ctx_b while integration only has 1 -> REPORTED.
+            other = list(lines)
+            other[8] = "unrelated_slot"
+            (r6 / "chance.txt").write_text("\n".join(other) + "\n")
+            g6("add", "chance.txt")
+            g6("commit", "-q", "-m", "[tools] m7-cf6-r1: resolve chance conflict")
+        else:
+            g6("commit", "-q", "--allow-empty", "-m", "[tools] m7-cf6-r1: resolve chance conflict")
+        text6 = (r6 / "chance.txt").read_text()
+        assert "approved resolution" in text6  # stands elsewhere in the file by chance
+        assert text6.splitlines()[8] != "approved resolution"  # independent oracle: not resolved at conflict site
+        au6, _ = fr.collect_approved_unmerged(str(r6), "mml1-2.0", [mk6(f"mml-m7-cf6-{sub}-r1", seed6, m6)], [])
+        assert [x["task"] for x in au6["outer"]] == [f"mml-m7-cf6-{sub}-r1"]
+        assert au6["outer"][0]["commits"] == 1
+
+
+@pytest.mark.parametrize("failing_child", [
+    "remerge-show", "ls-tree", "merge-base", "log-raw", "cat-file",
+])
+def test_approved_unmerged_content_fallback_children_fail_closed(failing_child, tmp_path, monkeypatch):
+    """Contract (c): every new git child process in `_merge_resolution_in_base` raises CollectError on non-zero exit."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    r, g, _, mc = _real_git_repo(tmp_path / "cf_child")
+    lines = ["c1", "c2", "base", "c3", "c4"]
+    (r / "f.txt").write_text("\n".join(lines) + "\n")
+    g("add", "f.txt")
+    g("commit", "-q", "-m", "[tools] seed")
+    seed = g("rev-parse", "HEAD")
+    s1 = ["c1", "c2", "side1", "c3", "c4"]
+    s2 = ["c1", "c2", "side2", "c3", "c4"]
+    ca = mc(seed, "b1", "f.txt", "\n".join(s1) + "\n", "[tools] a")
+    cb = mc(seed, "b2", "f.txt", "\n".join(s2) + "\n", "[tools] b")
+    g("checkout", "-q", "b1")
+    assert _REAL_SUBPROCESS_RUN(["git", "merge", "--no-ff", "b2"], cwd=str(r), capture_output=True, text=True).returncode != 0
+    (r / "f.txt").write_text("\n".join(["c1", "c2", "approved", "c3", "c4"]) + "\n")
+    g("add", "f.txt")
+    g("commit", "-q", "-m", "[tools] resolve f")
+    m_sha = g("rev-parse", "HEAD")
+    g("checkout", "-q", "mml1-2.0")
+    g("cherry-pick", "-x", ca)
+    g("cherry-pick", "-x", "-X", "theirs", cb)
+    # Different line 0 so tip blob differs and merge-base + log --raw + cat-file -p all execute:
+    (r / "f.txt").write_text("\n".join(["top", "c2", "approved", "c3", "c4"]) + "\n")
+    g("add", "f.txt")
+    g("commit", "-q", "-m", "[tools] resolve f")
+
+    real_run = fr._run
+
+    def fail_one(cmd, cwd=None, timeout=None, input=None):
+        if failing_child == "remerge-show" and "--remerge-diff" in cmd and "--no-renames" in cmd:
+            return 1, "", "fatal: remerge fail\n"
+        if failing_child == "ls-tree" and "ls-tree" in cmd:
+            return 1, "", "fatal: ls-tree fail\n"
+        if failing_child == "merge-base" and "merge-base" in cmd:
+            return 2, "", "fatal: merge-base fail\n"
+        if failing_child == "log-raw" and "--raw" in cmd:
+            return 1, "", "fatal: log-raw fail\n"
+        if failing_child == "cat-file" and "cat-file" in cmd and "-p" in cmd:
+            return 1, "", "fatal: cat-file fail\n"
+        return real_run(cmd, cwd=cwd, timeout=timeout, input=input)
+
+    monkeypatch.setattr(fr, "_run", fail_one)
+    with pytest.raises(fr.CollectError):
+        fr._merge_resolution_in_base(str(r), m_sha, ["mml1-2.0"])
+
+
+def test_approved_unmerged_content_fallback_parsers_and_identity(tmp_path, monkeypatch):
+    """Contract (a)/(b)/(e)/(f): foreign syntax refusal in remerge-diff/conflict-marker parsers,
+    and subject identity check (no selection without same subject in base_refs)."""
+    # Foreign syntax (e): refused forms fail closed (None)
+    assert fr._parse_remerge_diff_files("") is None
+    assert fr._parse_remerge_diff_files("garbage header\n") is None
+    assert fr._parse_remerge_diff_files("diff --git a/foo.txt b/bar.txt\n") is None
+    assert fr._parse_remerge_diff_files("diff --git a/f.txt b/f.txt\nrename from a\nrename to b\n") is None
+    assert fr._parse_remerge_diff_files("diff --git a/f.txt b/f.txt\n--- a/other.txt\n+++ b/f.txt\n@@ -1 +1 @@\n-a\n+b\n") is None
+    assert fr._parse_remerge_diff_files("diff --git a/f.txt b/f.txt\n--- a/f.txt\n+++ b/f.txt\n@@ -1 +1 @@\n?bad\n") is None
+    assert fr._extract_hunk_checks(["-<<<<<<< a", "-x", " y"]) is None  # unclosed conflict
+    assert fr._extract_hunk_checks(["-=======", "-x"]) is None  # unexpected mid marker
+    assert fr._extract_hunk_checks(["-<<<<<<< a", "-x", "->>>>>>> b"]) is None  # missing =======
+
+    # Identity (a): merge with matching blob in integration but DIFFERENT subject is NOT selected by content fallback
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    r, g, _, mc = _real_git_repo(tmp_path / "subj_id")
+    (r / "shared.txt").write_text("base\n")
+    g("add", "shared.txt")
+    g("commit", "-q", "-m", "[tools] seed")
+    seed = g("rev-parse", "HEAD")
+    ca = mc(seed, "b1", "shared.txt", "side1\n", "[tools] a")
+    cb = mc(seed, "b2", "shared.txt", "side2\n", "[tools] b")
+    g("checkout", "-q", "b1")
+    assert _REAL_SUBPROCESS_RUN(["git", "merge", "--no-ff", "b2"], cwd=str(r), capture_output=True, text=True).returncode != 0
+    (r / "shared.txt").write_text("approved resolution\n")
+    g("add", "shared.txt")
+    g("commit", "-q", "-m", "[tools] m7-id-r1: original subject")
+    m_sha = g("rev-parse", "HEAD")
+    g("checkout", "-q", "mml1-2.0")
+    g("cherry-pick", "-x", ca)
+    g("cherry-pick", "-x", "-X", "theirs", cb)
+    (r / "shared.txt").write_text("approved resolution\n")
+    g("add", "shared.txt")
+    g("commit", "-q", "-m", "[tools] m7-id-r1: DIFFERENT subject")
+    rp = tmp_path / "subj_id" / "rev.md"
+    rp.write_text(f"# Review\n\nReviewed `{seed}..{m_sha}`.\nVERDICT: APPROVE\n")
+    tasks = [review("mml-m7-id-r1-rev", "mml-m7-id-r1", "approve", NOW - 10 * H, report=str(rp))[0]]
+    au, _ = fr.collect_approved_unmerged(str(r), "mml1-2.0", tasks, [])
+    assert [x["task"] for x in au["outer"]] == ["mml-m7-id-r1"]
+    assert au["outer"][0]["commits"] == 1
