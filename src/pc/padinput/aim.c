@@ -374,7 +374,9 @@ static int passes_show(int n, int held, int shown) {
 }
 
 /* The stick's crosshair (aim.h): shown while he aims and for 30 passes after, never while he only walks. The crosshair is asked here before
- * the top of the next pass has closed the pass (the game asks after it): a pass that aims shows one game_pass later, and the 30 count from there. */
+ * the top of the next pass has closed the pass (the game asks after it): a pass that aims shows one game_pass later, and the 30 count from there.
+ * His record is what the top of a pass finds, so what the pass before left: a stance byte set here before a game_pass is "he stood in it when the
+ * last pass ended", and that game_pass shows it; cleared, the next game_pass is the first of the 30. */
 static void test_stick_crosshair(VPad *pad) {
     static const int fires[] = {0x80, 0x40, 0xC0};
     int i;
@@ -398,20 +400,21 @@ static void test_stick_crosshair(VPad *pad) {
     game_pass(PLAY, 0);
     CHECK(passes_show(50, 0, 1));
     rec.f09 = 0;
-    CHECK(passes_show(31, FORWARD, 1) && passes_show(1, FORWARD, 0));
+    CHECK(passes_show(30, FORWARD, 1) && passes_show(1, FORWARD, 0));
     /* a weapon's action, the buster's or the special weapon's: while it runs and 30 passes more. The fire button alone, with no action, is none */
     for (i = 0; i < (int)SDL_arraysize(fires); i++) {
         rec.f174 = (s8)fires[i];
         game_pass(PLAY, FIRE);
         CHECK(passes_show(40, FIRE, 1));
         rec.f174 = 0;
-        CHECK(passes_show(31, 0, 1) && passes_show(1, 0, 0));
+        CHECK(passes_show(30, 0, 1) && passes_show(1, 0, 0));
     }
     CHECK(passes_show(40, FIRE, 0));
     rec.f174 = 0x3F;        /* the other bits of the byte are no weapon's action */
     CHECK(passes_show(3, 0, 0));
     rec.f174 = 0;
     /* a pass that did not read the pad for him aims at nothing: the stick held through a scene, the stance's byte left in the record */
+    game_pass(SCENE, 0);
     vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 32767);
     rec.f09 = 0x0E;
     for (i = 0; i < 3; i++) game_pass(SCENE, 0);
@@ -422,11 +425,11 @@ static void test_stick_crosshair(VPad *pad) {
     rec.f09 = 0x0E;
     game_pass(PLAY, 0);
     rec.f09 = 0;
-    game_pass(PLAY, 0);                           /* closes the stance's pass: 0 passes ago */
-    for (i = 0; i < 5; i++) game_pass(SCENE, 0);  /* 5 */
+    game_pass(PLAY, 0);                           /* the first pass after the stance: 1 */
+    for (i = 0; i < 5; i++) game_pass(SCENE, 0);  /* 2 .. 6 */
     CHECK(shot_is_crosshair(0));
-    CHECK(passes_show(1, 0, 0));                  /* 6, and the pass before it read no pad */
-    CHECK(passes_show(24, 0, 1));                 /* 7 .. 30 */
+    CHECK(passes_show(1, 0, 0));                  /* 7, and the pass before it read no pad */
+    CHECK(passes_show(23, 0, 1));                 /* 8 .. 30 */
     CHECK(passes_show(1, 0, 0));
     /* a long one: none afterwards, until he aims again */
     rec.f09 = 0x0E;

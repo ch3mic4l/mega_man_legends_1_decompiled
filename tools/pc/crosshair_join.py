@@ -142,6 +142,13 @@ def off_line(at, one, two):
     return math.dist(at, (one[0] + t * way[0], one[1] + t * way[1]))
 
 
+def told(source):
+    """The pass a wrong picture shows, in the words of the rule."""
+    if source is None:
+        return "none"
+    return " ".join(f"{k}={source[k]}" for k in ("n", "pad", "mouse", "stick", "pads", "aimed", "age", "by", "act", "fire", "yaw", "pitch", "locked", "reach", "graze"))
+
+
 def judge(log):
     """Judges every picture; returns the pictures with what was expected. Raises on the first wrong one, with how many there are."""
     page, sent, hidden, wrong, out = {}, None, -1, [], []
@@ -192,7 +199,7 @@ def judge(log):
             where[f"{x['kind']}/{x['act']:#x}"] = where.get(f"{x['kind']}/{x['act']:#x}", 0) + 1
         raise ValueError(f"{len(wrong)} of {len(out)} pictures wrong, first at pass {w['n']} vblank {w['vblank']}: {w['bars']} bars at "
                          f"({w['at'][0]:.1f}, {w['at'][1]:.1f}), expected {w['want']} at {spot}; main={w['main']} kind={w['kind']} "
-                         f"act={w['act']:#x} anim={w['anim']:#x}; all by mode/action: {where}")
+                         f"act={w['act']:#x} anim={w['anim']:#x}; all by mode/action: {where}; its pass: {told(w['source'])}")
     return out
 
 
@@ -254,7 +261,7 @@ def moved_places(pics):
 HIT = {"thrown or hit: none": bare(acts(0xB, 0xC)), "getting up: none": bare(lambda p: acts(8)(p) and p["anim"] in GET_UP),
        "back after a hit": lambda pics: any(drawn(p) for p in pics[next(i for i, p in enumerate(pics) if acts(0xB, 0xC)(p)):])}
 DEATH = {**HIT, "out of life, before GAME OVER: none": bare(lambda p: p["main"] == 3 and p["kind"] == 2), "GAME OVER: none": bare(lambda p: p["main"] == 9)}
-TOWN = {"without a weapon: none": bare(lambda p: unarmed(p) and p["scheme"] and p["source"] and p["source"]["by"] and p["source"]["pad"])}
+TOWN = {"without a weapon: none": bare(lambda p: unarmed(p) and p["scheme"] and p["source"] and p["source"]["by"] != "" and p["source"]["pad"])}
 LOAD = {"through a load": lambda pics: after(pics, lambda p: p["main"] in (1, 2))}
 
 
