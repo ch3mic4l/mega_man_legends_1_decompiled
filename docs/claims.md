@@ -1222,6 +1222,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | first-failure | m7-firstfail20a r1: tools/mjs/parkwait.py, tests/test_parkwait.py, config/gate_pytest.tsv, docs/lane-rules.md, docs/commands.md, docs/commands/mjs.md, docs/claims.md | released |
 | gate-names | m7-neonsmall20e r1: tools/checksummary.py, tools/orch/merge_dispatch.py, tests/test_checksummary.py, tests/test_merge_parts.py | released |
 | flow-limit | m7-flowlimit20a r1: tools/flowreport.py tests/test_flowreport.py docs/commands/orch.md | released |
+| vk-suites-card | m7-vksuites20a r1: m7-vksuites20a r1: docs/claims.md (own row), tests/test_pc_smoothedges.py, tests/test_pc_scaleplay.py, tests/test_renderall.py, tests/test_pc_steady.py, tests/test_pc_vkpresent.py, tests/test_gfx_rows_live.py, docs/commands/pc.md; local test: lane tip (orchestrator) | released |
 | turn-stays | m7-turnstays20a r1: m7-turnstays20a r1: `docs/claims.md` (own row), `src/pc/features/start_menu_save.c`, `src/pc/game/frontend.c` (menu_sample), `tools/pc/turn_aim.py`, `tests/escape_game.py` (new), `tests/test_escape_game.py` (new), `tests/pc_lock_live.c`, `tests/pc_options_live.c` (mark fields), `tests/test_turn_aim.py`, `config/gate_pytest.tsv`, `docs/playing.md`, `docs/pc-port.md`, `docs/commands/pc.md`, `docs/notes-2.0-test4.md`; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`

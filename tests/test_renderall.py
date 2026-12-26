@@ -46,6 +46,8 @@ def test_switch(tmp_path, source, old, new, message):
     result = build(exe, sources)
     assert result.returncode == 0, result.stderr
     p = scale.run(exe, check=False)
+    if "renderer=" not in p.stderr:
+        scale.gpu_run.check_program(p.stderr, f"renderall {source or 'clean'}")
     print(p.stdout)
     assert p.returncode == int(bool(source)) and message in p.stdout, p.stdout + p.stderr
 
