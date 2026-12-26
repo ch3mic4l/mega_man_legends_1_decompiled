@@ -41,7 +41,7 @@ FAULTS = {
     "steps end": ("STEPS_END = 0x800", "STEPS_END = 0x7F8", "Downtown attack"),
     "raid row": ("    {6, 2, RESTART, 0x626, 0x640},", "", "City Hall raid, last machine falls"),
     "raid begun": ("0x626, 0x640", "0x622, 0x640", "City Hall raid, last machine falls"),
-    "raid won": ("0x626, 0x640", "0x626, 0x641", "City Hall raid, last machine falls"),
+    "raid won": ("0x626, 0x640", "0x626, 0x641", "raid won"),
     "raid area": ("{6, 2, RESTART", "{6, 4, RESTART", "City Hall raid, last machine falls"),
     "Woods row": ("    {0xA, 0, WIN, 0x604, 0x10},", "", "Woods, boss dead"),
     "Woods fight again": ("{0xA, 0, WIN", "{0xA, 0, RESTART", "Woods, boss dead"),
