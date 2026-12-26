@@ -604,7 +604,7 @@ def test_l1_and_r1_go_to_the_next_start_page_from_every_page(start):
 def test_options_windows_every_pass(tmp_path, renderer, entry):
     """Each visit starts on General. S and Return are Triangle and START on the original bindings."""
     from test_options_live import NEW_GAME, PROMPT, TEXT, build as live_game, ok, play as live_play
-    from test_gfx_rows_live import OFFSCREEN, on_vulkan
+    from test_gfx_rows_live import on_vulkan, screen_env
 
     game = live_game(tmp_path)
     title = entry == "title"
@@ -619,7 +619,7 @@ def test_options_windows_every_pass(tmp_path, renderer, entry):
             script += f"play~Return .30 =play{i} "
     run = ok(live_play(game, tmp_path / "home", script, "--renderer", renderer, "--scale", "1",
                        "--option", "game.save_anywhere=on", "--option", "game.skip_cutscenes=on",
-                       driver=OFFSCREEN if renderer == "vulkan" else DUMMY, more={"LIVE_WINDOWS": "1"}))
+                       driver=screen_env() if renderer == "vulkan" else DUMMY, more={"LIVE_WINDOWS": "1"}))
     assert on_vulkan(run) == (renderer == "vulkan"), run.errors[-800:]
     windows = [line.split() for line in run.text.splitlines() if line.startswith("window ")]
     outside = [line.split() for line in run.text.splitlines() if line.startswith("outside ")]
