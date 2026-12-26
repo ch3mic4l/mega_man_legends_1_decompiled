@@ -41,7 +41,7 @@ typedef struct PcAudioOut PcAudioOut;
 
 typedef struct PcAudioStats {
     uint64_t frames_in;     /* frames put (rendered by the sink) */
-    uint64_t frames_device; /* frames the device side took off the ring */
+    uint64_t frames_device; /* frames the device side took off the ring (including queued frames dropped on mute) */
     uint64_t dropped;       /* frames the full ring (or a failed device) had no room for */
     uint64_t muted;         /* frames kept from the device by pc_audio_set_muted */
     uint64_t skipped;       /* virtual frames deliberately omitted during unpaced play */
@@ -92,8 +92,9 @@ PcAudioOut *pc_audio_open_null(void);
  * only (the one producer). */
 void pc_audio_put(PcAudioOut *out, const s16 *lr, u32 nframes);
 
-/* While on, the frames put reach the WAV and the counters but not the ring, so the device side runs dry, fades out and stays silent as in a
- * stall; when it goes off the ring fills to the prefill and the sound fades in. The mixing goes on unchanged. NULL is allowed. */
+/* On entry to mute, takes the SDL stream lock, starts a 256-frame fade-out at once (reversing a partial fade-in) and drops
+ * the outgoing queue on completion (or immediately if not playing/fading). While on, frames put reach the WAV and counters
+ * but not the ring; when it goes off the ring fills to the prefill and fades in. Mixing is unchanged. NULL is allowed. */
 void pc_audio_set_muted(PcAudioOut *out, int on);
 /* Game thread, for the interval until the next presentation. Only the live device is affected. */
 void pc_audio_set_unpaced(PcAudioOut *out, int on);

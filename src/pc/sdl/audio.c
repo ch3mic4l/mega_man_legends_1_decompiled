@@ -56,15 +56,17 @@ enum { DRC_START, DRC_PLAY, DRC_FADEOUT, DRC_STALLED };
  * SDL's audio thread, or pc_audio_test_drain). head and tail count frames from the open and never wrap in practice (2^64);
  * frame i lives at frames[i & RING_MASK], packed left | right << 16. The producer writes frames past head, then publishes head
  * (release); the consumer reads head (acquire), copies, then publishes tail (release); the producer reads tail (acquire) for
- * the room. No lock: the game thread never waits on the device and never calls SDL audio. */
+ * the room. No lock on the regular put path: the one exception is pc_audio_set_muted on entry to mute, which takes the SDL
+ * stream lock to start the fade-out or advance tail via finish_mute. */
 typedef struct AudioRing {
     _Atomic uint64_t head;      /* written by the producer only */
-    _Atomic uint64_t tail;      /* written by the consumer only: the frames drained */
+    _Atomic uint64_t tail;      /* written by the consumer (and pc_audio_set_muted via finish_mute under the stream lock): frames drained or dropped on mute */
     u32 frames[RING_FRAMES];
 } AudioRing;
 
-/* The device side's state: the consumer's alone (the callback, or pc_audio_test_pull), except the counters it publishes for
- * pc_audio_stats (relaxed atomics: each is written by the consumer only). */
+/* The device side's state: owned by the consumer (the callback, or pc_audio_test_pull), with one exception: pc_audio_set_muted
+ * updates it on entry to mute under the SDL stream lock. The counters published for pc_audio_stats are relaxed atomics written
+ * by the consumer only. */
 typedef struct Drc {
     int state;                  /* DRC_START until the first prefill, then PLAY / FADEOUT / STALLED */
     u32 low;                    /* the watermark: DRC_LOW (pc_audio_test_set_watermark for the underrun test) */
