@@ -105,13 +105,17 @@ RTX 2080, 1,206 pictures of the title and the opening film on Xvfb, 1920x1080, m
   for the copy back to memory. FSR 1 adds 2.8 ms at 1920x1080.
 - **One slow picture was ours:** the renderer moved to the window's device with the game's first own picture, 60 to 140 ms in the
   middle of the start, at every scale. It now goes there with the first picture shown (`bring_renderer`, `present.c`).
+- **So was a second one:** the picture in which a prompt appears over the game. `overlay.c` averaged every pixel of its text from the
+  font's texels, also where one clear or opaque texel covers the pixel whole. In full screen at 3840x2160 the slowest picture took 17.7 to
+  18.2 ms on an RTX 2080 (MJS 261225-200150-922657). Now such a texel is taken as it is, the same pixels: the text's 3.2 to 4.3 ms are
+  0.8 to 1.2 on an RTX 5080, about 1 ms more is the driver's memory for it (MJS 261226-013921-663ad8).
 
 **To measure:** `make pc-vk-passtime` (`tools/pc/pass_time.py`, in a `--gpu` job) judges our own work for one picture at 4x and is
 red when that is too much; three planted slowdowns prove it each time. Wall time on a hidden screen is no measure of speed.
 
 **A real desktop** hands the picture on without copying it through the processor. `gpu_run.py --desktop` starts one without a monitor (sway, a
 Wayland compositor drawing on the same card); `pass_time.py --desktop` measures there. RTX 2080, the same 1,206 pictures, medians in ms
-(MJS 261225-174721-e9cab3); no picture at 4x took more than 10.8 ms of our own time:
+(MJS 261225-174721-e9cab3, before the prompt's repair):
 
 | Run | window | between two pictures | handing over | all other work (95 %) |
 | --- | --- | --- | --- | --- |
