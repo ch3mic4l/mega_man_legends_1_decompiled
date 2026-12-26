@@ -3810,7 +3810,7 @@ REAL_REVIEW_HALF_FINISHED = "# m7-agykind1 r1 review\n\nNo actionable findings.\
 def _real_git_repo(tmp_path):
     """Create a tiny real git repo (with real git subprocesses) for approved-unmerged and hand-merge tests."""
     repo = tmp_path / "repo"
-    repo.mkdir()
+    repo.mkdir(parents=True, exist_ok=True)
 
     def g(*args):
         r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True)
