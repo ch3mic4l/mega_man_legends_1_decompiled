@@ -385,7 +385,8 @@ def test_a_script_whose_compiler_fails_is_a_finding(tmp_path, monkeypatch):
     root = script_tree(tmp_path)
     f = findings()
     records = vc.script_programs(f, "/kit", root)
-    assert len(f.items) == 3 and "`build_scale` ended with exit status 3" in f.items[0]
+    assert len(f.items) == 4 and "`build_scale` ended with exit status 3" in f.items[0]      # one per script of SCRIPTS written out in script_tree
+    assert "`build_velocity` ended with exit status 3" in f.items[3]
     assert vc.compiled_programs(records, root) == set()
 
 
