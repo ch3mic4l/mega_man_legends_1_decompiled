@@ -559,8 +559,20 @@ def chart_dice(seed):
     def case(on):
         rng = random.Random(seed)
         s = "*pad .1400 *stick:0,0 .40 "
-        for _ in range(12):
+        kinds = ["short"] * 3 + ["long"] * 3 + ["any"] * 6      # both ways back come up in every seed (seed 1 of the first form had no short one)
+        rng.shuffle(kinds)
+        for kind in kinds:
             x, y = (rng.choice((0, 7000, 9000, 20000, 32767)) * rng.choice((-1, 1)), rng.choice((0, 0, 7000, 12000, 30000)) * rng.choice((-1, 1)))
+            if kind == "short":     # let go, the map at once and for a moment: the rest of the second is left after it
+                s += (f"*stick:{x if abs(x) >= 20000 else 20000},{y} .{rng.randrange(6, 14)} *stick:0,0 .{rng.choice((1, 2))} ?play Right_Shift:3 ?main7 "
+                      f".{rng.choice((1, 2, 4))} Right_Shift:3 ?play .{rng.choice((35, 45))} ")
+                continue
+            if kind == "long":      # the map for longer than the second, then in hand without the stick
+                s += f"*stick:{x or 20000},{y} .{rng.randrange(1, 14)} *stick:0,0 .2 main7~Right_Shift .{rng.choice((32, 45, 70))} "
+                if rng.random() < .5:
+                    s += f"*stick:{rng.choice((-20000, 0, 20000))},{rng.choice((-20000, 20000))} .{rng.randrange(1, 20)} "
+                s += f"*stick:0,0 .2 play~Right_Shift .{rng.randrange(10, 50)} "
+                continue
             s += f"*stick:{x or 20000},{y} .{rng.randrange(1, 14)} "
             held = rng.random() < .4
             s += "" if held else f"*stick:0,0 .{rng.choice((0, 1, 2, 3, 10, 28, 29, 30, 31, 40))} "
@@ -702,7 +714,12 @@ FAULTS = {
     # that never gets the map open is no pass (NAVIGATION: the player waits for the game's main state 7 and gives up, exit 7)
     "map: the clock stops in it": ("stick_map", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;",
                                                   "    else if (aim_age <= STICK_TAIL) {\n        extern s8 Game_work[];\n        if (Game_work[0] != 7) aim_age++;\n    }")]),
-    "map: shown in it": ("stick_map", [(AIM, "    in_play = used;\n", "    {\n        extern s8 Game_work[];\n        in_play = used || Game_work[0] == 7;\n    }\n")], "main=7"),
+    # the window's layer gives a mark while the map is up. (The rule alone told "in play" in the map, aim.c `in_play = used || Game_work[0] == 7`,
+    # stayed green in MJS 261226-111238-95f58f: more than the rule's word hides it there.)
+    "map: shown in it": ("stick_map", [(FRONT, "    const PcDisplayArea *area = &shown_area;\n\n    if (!pc_aim_on() ||",
+                                        "    const PcDisplayArea *area = &shown_area;\n\n    {\n        extern s8 Game_work[];\n        if (pc_aim_on() && Game_work[0] == 7) {\n"
+                                        "            pc_overlay_clear(&sight[0], NULL);\n            pc_crosshair_mark(&sight[0], (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0});\n"
+                                        "            return &sight[0];\n        }\n    }\n    if (!pc_aim_on() ||")], "main=7"),
     "map: never opens": ("stick_map", [("src/main/game_states.c", "                if (Map_overlay_flags != 0) {", "                if (0) {")]),
     "save: the clock stops in it": ("stick_save", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;",
                                                    "    else if (aim_age <= STICK_TAIL) {\n        extern s8 Game_work[];\n        if (Game_work[0] != 6 && Game_work[0] != 4) aim_age++;\n    }")]),

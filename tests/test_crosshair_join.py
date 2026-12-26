@@ -422,7 +422,9 @@ def test_the_lists_and_the_demo_are_read_from_the_pictures_rows():
     assert {"stick_continue", "stick_demo", "stick_map", "stick_save", "stick_shop"} <= set(join.CASES) and set(join.CARD) <= set(join.CASES)
     assert all(case in join.CASES for case, *_ in join.FAULTS.values()) and set(join.NAVIGATION) <= set(join.FAULTS)
     one, two = (join.CASES[name](True)[0] for name in ("stick_map_random1", "stick_map_random2"))
-    assert one != two and one == join.CASES["stick_map_random1"](True)[0] and one.count("main7~Right_Shift") == one.count("play~Right_Shift") == 12
+    assert one != two and one == join.CASES["stick_map_random1"](True)[0] and one.count("main7") == 12
+    for script in (one, two):       # in every seed three short looks (the map at once, closed at once) and nine others, three of them long by plan
+        assert script.count("Right_Shift:3 ?main7") == 3 and script.count("main7~Right_Shift") == script.count("play~Right_Shift") == 9
     with pytest.raises(KeyError):
         join.CASES["stick_map_random"]
 

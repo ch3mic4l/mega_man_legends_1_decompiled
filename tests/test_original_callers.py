@@ -136,8 +136,10 @@ def crosshair(renderer, trap, tmp_path, monkeypatch):
 
 def lock(cd_timing, trap, tmp_path, monkeypatch):
     import lock_aim
-    cases = {name: (script, [*args, *(["--cd-timing", "cpu"] if cd_timing else [])], scheme) for name, (script, args, scheme) in lock_aim.CASES.items()}
-    assert len(cases) >= 5
+    # a case that turns fast loading on itself cannot have --cd-timing beside it: the program refuses the two together
+    cases = {name: (script, [*args, *(["--cd-timing", "cpu"] if cd_timing else [])], scheme) for name, (script, args, scheme) in lock_aim.CASES.items()
+             if not (cd_timing and "game.fast_loading=on" in args)}
+    assert len(cases) >= 5 and (len(cases) < len(lock_aim.CASES)) == cd_timing
     return [caught(lock_aim.play, tmp_path / "pc_game", tmp_path, name, case) for name, case in cases.items()]
 
 
