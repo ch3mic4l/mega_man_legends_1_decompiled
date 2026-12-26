@@ -193,6 +193,10 @@ int pc_input_look_mouse(void) {
     return look_mouse;
 }
 
+u16 pc_input_gamepad_held(void) {
+    return pc_pad_sdl_gamepads();
+}
+
 void pc_input_look_restart(void) {
     carry_x = carry_y = 0.0f;
 }

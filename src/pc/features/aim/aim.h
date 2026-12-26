@@ -8,8 +8,11 @@
  *
  * The look of a pass (src/pc/features/input/) turns Mega Man and moves the 2.0 aim pitch, a value this file keeps: the game's own pitch
  * field (+0x108 of the player record) is zeroed by the game in several places and is only a copy of it in the aim stance. Shots take the
- * 2.0 pitch, standing and walking. The game's lock-on runs only while the lock-on button (the game's L2 action, +0x13E) is held. While it
- * follows a target, shots and crosshair take the game's pitch; the 2.0 pitch stays the player's own, and is the shots' again afterwards. */
+ * 2.0 pitch, standing and walking. The game's lock-on runs only while the lock-on button (the game's L2 action, +0x13E) is held, or while a
+ * gamepad holds the stance's own button (R2, +0x140), which locks on as in the original. A gamepad's press of either
+ * button also levels the 2.0 pitch, as the original's stance starts level: no crosshair shows what the stick left it at. While the lock-on
+ * follows a target, shots and crosshair take the game's pitch, which starts from level; the 2.0 pitch stays the player's own, and is the
+ * shots' again afterwards (a gamepad's lock keeps it level). */
 
 /* The option: 1 turns the scheme on. Each change sets the 2.0 pitch to 0 and starts with no look pending. */
 void pc_aim_set(int on);
@@ -28,7 +31,8 @@ int pc_aim_shot_pitch(int *pitch);              /* hook 2: 1 and the shot's pitc
 int pc_aim_manual(void *rec, int *manual);      /* hook 3: 1 and the answer, or 0 for the game's own */
 void pc_aim_player_placed(void *rec);           /* the player was put at a spawn point: the 2.0 pitch starts at 0 */
 
-/* The 2.0 aim pitch, in the game's units (4096 a turn), -0x200 .. 0x200 (the game's own manual limits): the player's own, also during a lock. */
+/* The 2.0 aim pitch, in the game's units (4096 a turn), -0x200 (up) .. 0x200 (down), the game's own manual limits and
+ * direction: the player's own, also during a lock. */
 s32 pc_aim_pitch(void);
 
 /* The crosshair: where a shot fired now goes. `shown` is 1 only while the scheme is on, the mouse is what aims (not the stick) and the
