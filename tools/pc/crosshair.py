@@ -27,7 +27,8 @@ DRIVER = """
         seed = seed * 1664525u + 1013904223u;
         motion_x = tick < (unsigned)atoi(getenv("START")) + 146 ? atoi(getenv("RATE")) : (int)(seed >> 27) - 15;
         if (tick == (unsigned)atoi(getenv("START"))) motion_x += atoi(getenv("TURN"));
-        motion_y = tick == (unsigned)atoi(getenv("START")) ? atoi(getenv("TILT")) : tick < (unsigned)atoi(getenv("START")) + 146 ? 0 : tick % 32 == 0 ? (int)((seed >> 18) & 63) - 32 : 0;
+        /* TILT and the jitter are the pitch the trials were measured at (4062dc120f turned the look's sign: counts down now aim down) */
+        motion_y = -(tick == (unsigned)atoi(getenv("START")) ? atoi(getenv("TILT")) : tick < (unsigned)atoi(getenv("START")) + 146 ? 0 : tick % 32 == 0 ? (int)((seed >> 18) & 63) - 32 : 0);
     }
 """
 
