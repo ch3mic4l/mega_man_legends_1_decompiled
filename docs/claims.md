@@ -1217,7 +1217,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-flowunmerged20a r1: tools/flowreport.py, config/flowreport.yaml, tests/test_flowreport.py, tools/orch/README.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-flowunmerged20afix1 r1: tools/flowreport.py, tests/test_flowreport.py | released |
 | flow-limit | m7-flowlimit20a r1: tools/flowreport.py tests/test_flowreport.py docs/commands/orch.md | released |
-| flow-picked | m7-flowpicked20a r1: tools/flowreport.py, tests/test_flowreport.py, tools/orch/README.md, docs/commands/orch.md, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
+| flow-picked | m7-flowpicked20a r1: tools/flowreport.py, tests/test_flowreport.py, tools/orch/README.md, docs/commands/orch.md, docs/claims.md (own row); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
