@@ -413,12 +413,20 @@ MENU_STATE = {
 }
 
 TOUR_MENUS = {
-    "title": ("press-start", "title", "title-option", "options-general", "options-controls", "options-graphics", "options-game",
-              "bindings", "title-continue", "load-card", "load-file", "load-ask"),
+    "title": ("press-start", "title", "title-option", "options-general", "options-controls", "bindings",
+              "options-graphics", "options-game", "title-continue", "load-card", "load-file", "load-ask"),
     "talk": ("talk", "choice"),
     "city": ("map", "start", "start-items", "start-special", "start-parts", "start-weapons", "start-options",
              "start-save", "save-card", "save-file", "car"),
     "shop": ("shop", "shop-list"),
+}
+OPTIONS_PAGE = {
+    "options-general": ("0", "0"),
+    "options-controls": ("1", "0"),
+    "bindings": ("1", "1"),
+    "options-graphics": ("2", "0"),
+    "options-game": ("3", "0"),
+    "start-options": ("1", "0"),
 }
 
 
@@ -439,11 +447,11 @@ def tour_script(tour, scheme):
             "=m_title Down .20 Up .20 *wheel:1 .10 "
             "{D} .20 {D} .20 =m_title-option Mouse ?options .60 "
             "=m_options-general Down .20 Up .20 *wheel:1 .10 "
-            "2 .20 =m_options-controls Down .20 Up .20 *wheel:1 .10 "
+            "2 .20 =m_options-controls Down .20 Up .20 {U} .20 Mouse .30 "
+            "=m_bindings Down .20 Up .20 *wheel:1 .10 {T} .30 *wheel:1 .10 "
             "2 .20 =m_options-graphics Down .20 Up .20 *wheel:1 .10 "
             "2 .20 =m_options-game Down .20 Up .20 *wheel:1 .10 "
-            "1 .20 1 .20 {U} .20 Mouse .30 =m_bindings Down .20 Up .20 *wheel:1 .10 "
-            "{T} .30 {T} ?title .60 "
+            "{T} ?title .60 "
             "{U} .20 =m_title-continue Mouse .120 "
             "=m_load-card Down .20 Up .20 *wheel:1 .10 Mouse .900 "
             "=m_load-file Down .20 Up .20 *wheel:1 .10 Mouse .120 "
@@ -461,10 +469,10 @@ def tour_script(tour, scheme):
             "menu~Return .60 =m_start Down .20 Up .20 *wheel:1 .10 "
             "Mouse .60 =m_start-items Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 {T} .40 "
             "{D} .20 Mouse .60 =m_start-special Down .20 Up .20 *wheel:1 .10 {T} .40 "
-            "{D} .20 Mouse .60 =m_start-parts Down .20 Up .20 *wheel:1 .10 {T} .40 "
-            "{D} .20 Mouse .60 =m_start-weapons Down .20 Up .20 *wheel:1 .10 {T} .40 "
-            "{D} .20 Mouse ?options .60 2 .20 =m_start-options Down .20 Up .20 *wheel:1 .10 {T} ?menu .30 "
-            "{D} .20 =m_start-save Mouse .120 =m_save-card Down .20 Up .20 *wheel:1 .10 "
+            "{D} .20 {D} .20 Mouse .60 =m_start-parts Down .20 Up .20 *wheel:1 .10 {T} .40 "
+            "{D} .20 {D} .20 {D} .20 Mouse .60 =m_start-weapons Down .20 Up .20 *wheel:1 .10 {T} .40 "
+            "{D} .20 {D} .20 {D} .20 {D} .20 Mouse ?options .60 2 .20 =m_start-options Down .20 Up .20 *wheel:1 .10 {T} ?menu .30 "
+            "play~Return .30 menu~Return .60 {D} .20 {D} .20 {D} .20 {D} .20 {D} .20 =m_start-save Mouse .120 =m_save-card Down .20 Up .20 *wheel:1 .10 "
             "Mouse .900 =m_save-file Down .20 Up .20 *wheel:1 .10 play~{T} .20 "
             "*support .400 =m_car Down .20 Up .20 Mouse .20 *wheel:1 .10 *wheel:-1 .10 .60"
         )
@@ -519,6 +527,9 @@ def test_every_menu_keeps_the_rule_and_its_clicks(menus, tour, scheme):
         assert mark in new.marks, f"missing mark {mark} in tour {tour}"
         got_state = (new.marks[mark]["owner"], new.marks[mark]["main"])
         assert got_state == MENU_STATE[menu], (menu, got_state, MENU_STATE[menu])
+        if menu in OPTIONS_PAGE:
+            got_page = (new.marks[mark]["page"], new.marks[mark]["sub"])
+            assert got_page == OPTIONS_PAGE[menu], (menu, got_page, OPTIONS_PAGE[menu])
         print(f"MENU {menu} {scheme}: at its mark rel={at(new, mark)} owner={got_state[0]} main={got_state[1]}")
         if scheme == "2.0":       # a menu has it free; a text box in play leaves it taken, as before the rule
             assert at(new, mark) == (got_state[0] != "2" and got_state[1] == "3" and menu not in BEFORE_PLAY), (menu, new.marks[mark])
