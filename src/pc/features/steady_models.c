@@ -240,7 +240,20 @@ void pc_steady_models_pass(u32 pass, int stage) {
     g.stage = stage;
     int steady = can && pc_steady_models_option() != 0;
     g.depth_only = gpu_select_mode() == GPU_SELECT_VULKAN && vk_depth_requested() && (!steady || g.measure);
+    /* U2-7 needs the record even at 1x, without asking for subpixel drawing. */
+    static int own_lookup;
+    int layers = gpu_select_mode() == GPU_SELECT_VULKAN && pc_option(PC_OPT_UPSCALER);
+    int recorded = pc_precise_lookup_on();
     switch_work(g.depth_only || steady || (can && g.measure));
+    if (layers && !pc_precise_lookup_on()) {
+        (void)pc_precise_lookup_enable(1);
+        own_lookup = 1;
+    } else if (own_lookup && !layers && !g.active) {
+        (void)pc_precise_lookup_enable(0);
+        own_lookup = 0;
+    }
+    /* The incoming OT was built on the preceding pass. */
+    gpu_select_layers(layers && recorded && pc_precise_lookup_stats()->capacity != 0);
     g.st.passes_on += g.active != 0;
     trace_pass(pass, stage);
 }

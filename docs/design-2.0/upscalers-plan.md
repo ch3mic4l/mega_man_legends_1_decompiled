@@ -162,7 +162,7 @@ Per device the kit needs Vulkan with compute shaders, storage-image support for 
 | Precise positions and depth per vertex | P3 | **built** (`m7-steady20a`, [steady-models.md](steady-models.md)) |
 | Depth image | **P4** (`src/pc/gpu/vk/depth.c`) | planned |
 | Motion-vector image | **P6** (`src/pc/gpu/vk/velocity.c`; needs P4 and V10, the frame list) | planned |
-| 3D picture separate from the 2D layer | V9 (the 2D / 3D tag per primitive) | **built** (`m7-vkscale20a`, `m7-scaleplay20a`, [renderer-scale.md](renderer-scale.md), [scale-play.md](scale-play.md)) |
+| 3D picture separate from the 2D layer | V9 (2D / 3D classification) and U2-7 (world / ink split) | **built for the final screen run** (V9 classification in `m7-vkscale20a`/`m7-scaleplay20a`, [renderer-scale.md](renderer-scale.md); U2-7 `layers.world`/`layers.ink` split via `gpu_vk_layers_at` in `m7-text2d20a`/`m7-text2d20afix1`, `src/pc/gpu/vk/gpu_vk.c:2107-2161`, `src/pc/gpu/vk/present.c:834-836,1050-1056`, see `U2-7 in the Vulkan presenter` below; falls back to the finished picture on unsafe writes or transfers, and 60 FPS replay join at `gpu_vk_layers_at` is still open) |
 | An output image that is not VRAM | V7 (the presenter) | **built** (`m7-vkpresent20a`, `src/pc/gpu/vk/present.c`) |
 | Device, queue and images handed to the kit | `VkDev` (plan item 7) | there |
 | Jitter, reset, camera numbers, the option | U2 (below) | this plan |
@@ -312,3 +312,35 @@ rtx-32.log). Mean / worst in dB. The old logs label a 16-frame tail that we now 
 | 32 | 3.1.6 | Raw | 27.56 / 22.19 | 26.26 / 21.34 | 0.6172 | 0.1302 |
 | 32 | 3.1.6 | Linear | 26.40 / 21.13 | 26.86 / 21.68 | 0.7260 | 0.1374 |
 | 16 / 32 | Both | Bilinear | 24.18 / 18.91 | 23.78 / 18.69 | 0 | — / 0 |
+
+## U2-7 in the Vulkan presenter
+
+The two 320 by 240 display pages at rows 0 and 256 each need a complete clear before a split.
+The switch forwards R2 corner hits from the live ordering table. One hit keeps the polygon
+in the world. An addressed polygon with no hits, a rectangle or a line can start the screen
+layer. A later world draw returns the page to WORLD. The next screen run starts from
+the complete image so far, including any backdrop. Unknown polygon source, incomplete recording, direct framebuffer
+texture, partial fill or transfer into the page makes it unsafe. The presenter then uses the
+ordinary finished picture. A panel behind a model therefore keeps its place.
+
+At the first screen draw the renderer saves the world on that page. It keeps drawing normally
+and mirrors surviving fragments into a second attachment. RGB stores the signed
+colour term in quarter steps about 128. Alpha stores one minus the remaining world
+weight. A half blend halves that weight, opaque sets it to zero, and additive,
+quarter-additive and subtractive draws leave it alone. RCAS applies the transform after sharpening.
+Where the transform misses the native result by more than half a five-bit step
+(intermediate saturation), that channel keeps the finished native value. Destination
+reads still use the original draw, including its mask and blend results. Even a stroke whose
+colour equals its background covers the filtered world. Neither attachment feeds game reads.
+
+In present.c, picture_filters enlarges the saved world when FSR 1 is active and the window
+is larger. The window pass draws the covered samples with nearest filtering before PC overlays.
+A future enlarger can consume the same world and use the same final pass. RGB uploads and
+unsupported views use the whole picture. The letters case of tests/pc_scaleplay.c exercises
+both pages, mixed order, transfers, missing provenance, mask protection and the off path.
+
+Join 60 FPS at gpu_vk_layers_at in src/pc/gpu/vk/gpu_vk.c. When the presenter
+selects the finished in-between image, it must also select the world and ink
+captured during that same replay. The live page pair describes a different
+instant. Until replay owns a pair, presenting the whole in-between picture can
+alternate filtered and sharp letters.

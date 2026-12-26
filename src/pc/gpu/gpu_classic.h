@@ -20,6 +20,7 @@ GpuPrimSink gpu_set_prim_sink(GpuPrimSink sink, void *user);
 /* Leaves packets out of a walk (the options pages: the game's waiting page is not drawn under ours). `begin` is asked once per walk and answers
  * whether `keep` is asked for each packet; a packet it refuses (0) goes to no sink. `tag` is the packet's tag word, its words follow. NULL
  * (the default) delivers everything. */
+enum { GPU_WALK_WHITE = 2 }; /* keep, with full RGB for the first command only */
 typedef struct {
     int (*begin)(void);
     int (*keep)(const u32 *tag);
