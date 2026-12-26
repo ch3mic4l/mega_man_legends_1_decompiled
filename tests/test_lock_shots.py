@@ -56,7 +56,7 @@ def test_a_shot_that_met_the_target_is_a_hit():
 def test_a_miss_is_never_a_hit(change, count):
     text = log(**change)
     assert result(text) == {count: 1}
-    with pytest.raises(ValueError, match="WRONG|pitch that does not go|none of 1 locked shots hit"):
+    with pytest.raises(ValueError, match="WRONG|heading that does not go|none of 1 locked shots hit"):
         judged(text)
 
 
@@ -70,6 +70,51 @@ def test_a_hit_must_be_near_a_sphere_of_what_it_hit(change, says):
             judged(log(change))
     else:
         judged(log(change))
+
+
+def climb(way, place, pitches=(0, 0, 0), sphere=None):
+    """The shot along WAY at a target whose place is PLACE (y, z) and whose sphere is SPHERE (y, z); PITCHES: his own in the passes 0 to 2."""
+    (y, z), (sy, sz) = place, sphere or place
+
+    def change(passes):
+        for n, p in enumerate(passes):
+            for i, x in enumerate(p):
+                if x == TARGET:
+                    p[i] = f"N 2148200000 9 514 1 0 {y} {z} 1 0 {sy} {sz} 100"
+                elif x.startswith("Q"):
+                    p[i] = f"Q 9 0 {sy} {sz} 100 0 {sy} {sz} 100"
+                elif x.startswith("P"):
+                    p[i] = row(n, g108=pitches[min(n, 2)])
+    return log(change, way=way, mark=(), end=())
+
+
+@pytest.mark.parametrize("text, count", [
+    (climb((0, -63, -77), (-1500, -500), (-448,) * 3), "range asked"),                      # too steep for the original's lock: 0x1C0 and no more
+    (climb((0, 63, -77), (1500, -500), (448,) * 3), "range asked"),
+    (climb((0, 63, -77), (-1500, -500), (448,) * 3), "range WRONG pitch"),                  # as steep, and the other way
+    (climb((0, -61, -79), (-1500, -500), (-430,) * 3), "range WRONG pitch"),                # nearly as steep
+    (climb((0, -68, -73), (-1500, -500), (-490,) * 3), "range WRONG pitch"),                # steeper than the original goes, still short of it
+    (climb((0, 0, -100), (0, -500), sphere=(-400, -500)), "range asked"),                   # its place ahead, its sphere far above
+    (climb((0, -10, -99), (-700, -700), (-60, -62, -66)), "range turning"),                 # slowly, but coming round
+    (climb((0, -10, -99), (-700, -700), (-60, -64, -66)), "range WRONG pitch"),             # slower than the original's least step
+    (climb((0, -10, -99), (-700, -700), (-74, -70, -66)), "range WRONG pitch")])            # going away from it
+def test_a_pitch_is_excused_only_by_the_originals_own_step(text, count):
+    assert result(text) == {count: 1}
+
+
+def test_hits_are_counted_by_place_and_by_his_moving(capsys):
+    result(log())
+    assert "t hits: far 1/1, same height 1/1, standing 1/1\n" in capsys.readouterr().out
+
+    def near(passes):
+        swap("-1000", "-790")(passes)
+        passes[2][-1] = row(2, x=5)
+    result(log(near, mark=(), end=("E 2 5 0",)))
+    assert "t hits: moving 0/1, near 0/1, same height 0/1\n" in capsys.readouterr().out
+    result(climb((0, -63, -77), (-1500, -500), (-448,) * 3))
+    result(climb((0, 63, -77), (1500, -500), (448,) * 3))
+    out = capsys.readouterr().out
+    assert "far 0/1, higher 0/1, standing 0/1" in out and "far 0/1, lower 0/1, standing 0/1" in out
 
 
 def test_a_solid_box_of_the_target_is_a_hit():

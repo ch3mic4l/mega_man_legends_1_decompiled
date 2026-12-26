@@ -14,12 +14,15 @@ aim stance's step followed a target in the pass it was fired in. What became of 
 A shot that did not hit is looked at once more, from its first place along its first direction:
     aimed   that line goes through the target as it stood: something was in the way, the target moved on, or it was too far
     turning it does not, and the lock was still bringing him round: his heading or pitch changed in the last pass
+    asked   it does not, but its pitch is the one the original's own step ends at for this target: from his place to the target's, 0x1C0 at most. The
+            target stands too high or low for that, or its spheres are far from its place
     WRONG   it does not, and he had come to rest: with the pitch (off up or down) or the heading at fault. A pitch is WRONG in the turn too when the lock
             set out from the player's own pitch and the shot goes further past the target than a level one would: the original's lock sets out level
 A shot fired with the lock button held (R2, with or without L2) and a target there, but no lock, is a `nolock` shot: `level` when the player's own pitch
 is 0, WRONG when that pitch is another one and does not go through the target. With no target there it is nothing the lock could aim (`alone`, only counted).
 A case named *_alone has no target: each shot with the button held must leave level, and one with a target or a lock in it proves nothing.
-A run fails without a lock, without a shot in the lock, with a shot the game's tests cannot explain, or with a WRONG pitch, locked or not."""
+A run fails without a lock, without a shot in the lock, with a shot the game's tests cannot explain, or with a WRONG pitch or heading, locked or not.
+The second line of a table counts the locked shots' hits by where the target was (near: under 800; higher, lower: 200 or more) and by him, standing or moving."""
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import math
@@ -39,6 +42,8 @@ WRAPS = (*lock_aim.WRAPS, "Contact_probe_and_damage", "Contact_run_queue", "Near
 AIM, PROBE = "src/pc/features/aim/aim.c", "tests/pc_hits_live.c"
 SIZES = {"O": 3, "E": 3, "J": 9, "Q": 9, "B": 4, "U": 1, "N": 12}
 UNIT = 4096 / math.tau
+STEEPEST = 0x1C0        # Actor_action_aim_target's bound of a locked pitch (src/main/actor_actions.c), and the least it adds to its step in a pass
+LEAST = 4
 REST = 8        # his heading and pitch moved no more than this in the last pass: the lock has brought him round
 
 
@@ -124,12 +129,13 @@ def shots(log):
                     f = live[slot] = {"n": v["n"], "slot": slot, "lock": lock, "target": follow or (was_target if v["held"] & lock_aim.R2 else None), "brought": brought if lock else 0, "radius": radius, "place": at[:3], "way": at[3:], "path": [], "mark": [],
                                       "stage": v["stage"], "act": v["act"], "run": v["held"], "me": (v["x"], v["y"], v["z"]), "g108": v["g108"],
                                       "rest": before is not None and lock and before[2] and abs((v["yaw"] - before[0] + 0x800) % 0x1000 - 0x800) <= REST and abs(v["g108"] - before[1]) <= REST,
-                                      "balls": []}
+                                      "step": v["g108"] - before[1] if before is not None and lock and before[2] else 0,
+                                      "moving": before is not None and (v["x"], v["y"], v["z"]) != before[3], "balls": []}
                     f["balls"] = balls.get(f["target"]["id"], []) if f["target"] else []
                     out.append(f)
                 live[slot]["path"].append(at[:3])
                 live[slot]["mark"] = [m for m in now_marks.get(slot, []) if m[0] != "O"]
-            before, was, was_target = (v["yaw"], v["g108"], lock), lock, target
+            before, was, was_target = (v["yaw"], v["g108"], lock, (v["x"], v["y"], v["z"])), lock, target
             stance = stance if stepped else 0
             lock, stepped, follow, seen, balls, ends, now_marks = False, False, None, {}, {}, {}, {}
     for f in live.values():
@@ -160,9 +166,14 @@ def verdict(f):
     pitch = round(math.atan2(f["way"][1], math.hypot(f["way"][0], f["way"][2])) * UNIT)
     if not f["lock"]:
         return what, "level" if pitch == 0 else "WRONG pitch" if abs(down) > room else "turning"
+    t = f["target"]
+    ask = round(math.atan2(t["y"] - f["me"][1], math.hypot(t["x"] - f["me"][0], t["z"] - f["me"][2])) * UNIT)
+    ask = max(-STEEPEST, min(STEEPEST, ask))
+    if abs(down) > room and abs(pitch - ask) <= REST:
+        return what, "asked"
     if f["brought"] and abs(down) > max(room, abs(down - pitch)):
         return what, "WRONG pitch"
-    if not f["rest"]:
+    if not f["rest"] or abs(down) > room and (f["step"] if ask > pitch else -f["step"]) >= LEAST:
         return what, "turning"
     return what, "WRONG pitch" if abs(down) > room else "WRONG heading"
 
@@ -190,10 +201,17 @@ def table(name, log, every=True):
     if every:
         for *_, row in rows:
             print(row)
+    where = {}
+    for f in locked:
+        t = f["target"]
+        far, up = math.dist(f["me"], (t["x"], t["y"], t["z"])) >= 800, f["me"][1] - t["y"]
+        for key in ("far" if far else "near", "higher" if up >= 200 else "lower" if up <= -200 else "same height", "moving" if f["moving"] else "standing"):
+            where.setdefault(key, []).append(verdict(f)[0] == "HIT")
     kinds = Counter((f["stage"], f["target"]["area"], f["target"]["kind"]) for f in locked)
     print(f"{name}: {passes} passes locked, {len(fired)} shots, {len(locked)} in the lock: " + (", ".join(f"{k} {n}" for k, n in sorted(count.items())) or "none")
           + f" | alone {sum(not f['target'] and bool(f['run'] & lock_aim.R2) for f in fired)}"
           + " | targets " + ", ".join(f"st{s:02x}/{a} {k:#x}: {n}" for (s, a, k), n in sorted(kinds.items())))
+    print(f"{name} hits: " + (", ".join(f"{k} {sum(v)}/{len(v)}" for k, v in sorted(where.items())) or "none"))
     return passes, locked, count
 
 
@@ -211,9 +229,9 @@ def judge_alone(name, log):
 
 
 def judge(name, passes, locked, count):
-    wrong = sum(n for k, n in count.items() if "WRONG pitch" in k)
+    wrong = sum(n for k, n in count.items() if "WRONG" in k)
     if wrong:
-        raise ValueError(f"{name}: {wrong} of {count.total()} shots with the lock button held left with a pitch that does not go through the target")
+        raise ValueError(f"{name}: {wrong} of {count.total()} shots with the lock button held left with a pitch or heading that does not go through the target")
     if not passes:
         raise ValueError(f"{name}: the lock never followed a target")
     if not locked:
@@ -343,7 +361,7 @@ def program(folder):
 # name -> (edits (file, old, new), a case, a script for a player with its defaults or None (`first`), what the judge must say); each breaks one thing the judge or the probe answers for
 FAULTS = {
     "none": ([], None, None),
-    "the locked shots rise": ([(AIM, "        locked = 1;\n", "        REC16(rec, REC_AIM_PITCH) = -300;\n        locked = 1;\n")], None, "left with a pitch that does not go through"),
+    "the locked shots rise": ([(AIM, "        locked = 1;\n", "        REC16(rec, REC_AIM_PITCH) = -300;\n        locked = 1;\n")], None, "left with a pitch or heading that does not go through"),
     "the button locks nothing": ([(AIM, "    *manual = (", "    if (used) return *manual = 1;\n    *manual = (")], None, "never followed a target"),
     "R2 after L2 leaves the look's pitch": ([(AIM, "(press & pl->btn_aim) || (press && pad_lock == 0)", "press && pad_lock == 0")], "first_l2_alone", "without a target left with a pitch that is not level"),
     "every shot is said to have met the target": ([(PROBE, " || word(q, 0xC4) >> 24 == 0) continue;", ") continue;"),
