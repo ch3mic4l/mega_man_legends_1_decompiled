@@ -4,6 +4,7 @@
     lock_shots.py --survey CASE...  the same runs and their table, nothing judged; a run without a lock or a locked shot says PROVES NOTHING
     lock_shots.py [--survey] --areas STAGE...   every area of these stages (3), or the one place (0/4), the disc names a spawn point of: controller, mouse, both once more with looks up and down between the holds, and the original, each from a card of its own
     lock_shots.py [--survey] --raids [NAME...]  the raids in Downtown and at City Hall and the battle in South Cardon: the recording up to it, then the same
+    --seed N, first of all: another random walk than the usual one (1) for --areas and --raids
     lock_shots.py --fault           breaks the checkout's program, the probe and the input in turn (FAULTS): passes when each turns `first` red, and when the
                                     probe itself changes no pass of the game
 
@@ -292,6 +293,7 @@ def roam(how, seed):
     return s + "- .60"
 
 
+SEED = 1
 HOW = {"pad": PLAYER, "mouse": PLAYER, "pad_look": PLAYER, "mouse_look": PLAYER, "original": ORIGINAL}
 
 
@@ -308,7 +310,7 @@ def areas(asked):
     for place, card in zip(places, cards):
         for how, args in HOW.items():
             start = "*pad title~Return .30 +Down .4 - .20 free~Z .10 play~Right,Z .10 "
-            out[f"{place}-{how}".replace("/", "+")] = (start + roam(how, 1), ["--card1", str(ROOT / "build/pc/cards" / card), "--card1-scratch", *args])
+            out[f"{place}-{how}".replace("/", "+")] = (start + roam(how, SEED), ["--card1", str(ROOT / "build/pc/cards" / card), "--card1-scratch", *args])
     return out
 
 
@@ -333,7 +335,7 @@ def raids(names=()):
             args = ["--press-file", str(short), "--card1", str(card), "--card1-scratch", *ORIGINAL]
             if how != "original":
                 args += lock_aim.KEEN       # run and shoot, as a player has it
-            out[f"{name}-{how}"] = (f"*pad .{cut} {'' if how == 'original' else '*scheme:1 '}.4 " + roam(how, 1), args)
+            out[f"{name}-{how}"] = (f"*pad .{cut} {'' if how == 'original' else '*scheme:1 '}.4 " + roam(how, SEED), args)
     return out
 
 
@@ -428,6 +430,10 @@ if __name__ == "__main__":
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     names = sys.argv[1:]
+    if names[:1] == ["--seed"]:
+        if len(names) < 3 or not names[1].isdecimal() or names[2] not in ("--areas", "--raids", "--survey"):
+            raise SystemExit("--seed N goes before --areas, --raids or --survey")
+        SEED, names = int(names[1]), names[2:]
     if names == ["--fault"]:
         raise SystemExit(faults(ROOT / "build/pc/lock-shots-faults"))
     survey = names[:1] == ["--survey"]

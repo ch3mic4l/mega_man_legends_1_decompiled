@@ -225,6 +225,35 @@ def test_without_a_target_every_shot_of_the_hold_must_be_level():
             hits.judge_alone("t", log_)
 
 
+def test_random_shots_are_hits_only_where_the_game_named_the_target():
+    """600 shots in random directions; the game names the target, another object, a solid one, the map or nothing, whatever the direction: only the first is a hit."""
+    import random
+    rng, seen = random.Random(5), set()
+    ends = {"target": dict(), "other": dict(mark=("B 2 8 514 1",)), "solid": dict(mark=(), end=("O 2 7 3", "E 2 0 1")), "map": dict(mark=(), end=("E 2 5 0",)), "range": dict(mark=(), end=())}
+    for _ in range(600):
+        what = rng.choice(list(ends))
+        # a shot that is named with a sphere must be near one: those keep to it, the others go anywhere
+        side = 6 if what in ("target", "other") else 100
+        way = (rng.randint(-side, side), rng.randint(-side, side), -100)
+        try:
+            count = result(log(way=way, **ends[what]))
+        except ValueError as exc:
+            assert "no sphere of that is near it" in str(exc)
+            continue
+        seen.add(what)
+        assert (count == {"HIT": 1}) == (what == "target") and sum(count.values()) == 1, (what, way, count)
+    assert seen == set(ends)
+
+
+def test_a_seed_goes_before_a_random_walk():
+    import subprocess
+    tool = ROOT / "tools/pc/lock_shots.py"
+    for args in (["--seed"], ["--seed", "2"], ["--seed", "two", "--areas", "0/4"], ["--seed", "2", "first"], ["--seed", "2", "--fault"]):
+        done = subprocess.run([sys.executable, str(tool), *args], env={"GAME_WORK": "x", "PATH": "/usr/bin:/bin"}, capture_output=True, text=True)
+        assert done.returncode == 1 and "--seed N goes before" in done.stderr, args
+    assert hits.roam("pad", 1) != hits.roam("pad", 2)
+
+
 def test_a_raid_nobody_knows_is_refused():
     with pytest.raises(SystemExit, match="no such raid"):
         hits.raids(["downtwon"])
