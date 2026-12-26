@@ -1274,6 +1274,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | title-trim | m7-titletrim20a r1: tests/test_title_mouse.py, tests/pc_options_live.c, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | title-trim | m7-titletrim20afix1 r1: tests/test_title_mouse.py | released (local test: lane tip, orchestrator) |
 | save-locks | m7-savelocks20afix1 r1: docs/claims.md (own row), tests/save_sweep.py, tests/save_sweep.inc, tests/test_save_sweep.py, tests/start_menu_save.c, tests/test_start_menu_save.py, src/pc/features/start_menu_save.c; local test: lane tip (orchestrator) | released |
+| card-limit | m7-cardlimit20a r1: tools/pc/game_run.py src/pc/game/pc_main.c tests/test_closure.py tests/test_pc_card_host.py docs/commands/pc.md (pass watchdog) | released |
 
 ## Coordination point: `game_80037534.c`
 

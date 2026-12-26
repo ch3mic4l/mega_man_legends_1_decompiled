@@ -779,6 +779,7 @@ def test_the_save_screen_walk_writes_a_valid_save_and_the_cancelled_ones_write_n
             assert q.returncode == 0 and "presses: all" in q.stdout and "stopped" not in q.stdout, (q.stdout, q.stderr)
             log = (ROOT / "build" / "pc" / "pc_game.log").read_text()
             assert log.count("pc_game: state-at state 6 sub 0 (screen record zeroed) at pass=7000 ") == 1, log[-1500:]
+            assert "pc_game: progress 11500\n" in log, log[-1500:]
             assert (CARDS / walk).read_bytes() == base
             return (CARDS / active).read_bytes()
 

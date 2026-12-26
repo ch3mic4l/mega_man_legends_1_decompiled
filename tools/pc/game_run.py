@@ -15,7 +15,8 @@ unusable `--ramhash` path) is this script's exit 2 too: the run did not happen.
 While most of main is asm, the game program ends in the first stub the closure generated: `pc_missing_func: <name> (...)` for a game function
 that is not C yet, `pc_missing_lib: <name> (...)` for a Psy-Q library call without an HLE, then an abort (SIGABRT). That is the expected
 way for a run to end today and the progress meter of the decomp lane. The program runs in a process group of its own with the core dump
-off (the distribution's crash handler takes a second per abort), under a wall-clock timeout; its output (both streams) goes to the log
+off (the distribution's crash handler takes a second per abort). Timeouts below 60 s measure time without a new pass, with a
+wall limit of five times that interval. Longer timeouts remain wall limits. Output (both streams) goes to the log
 (under build/), and `tools/pc/closure.py --report --log FILE` reads it.
 
 The program also gets `--frames N` (default 600, `--frames 0` for none; not added when ARG ... has its own): the game's frame loop ends the run
@@ -83,6 +84,7 @@ process group (SIGTERM, SIGKILL 2 s later, 0.3 s after a signal; also when the l
 Exit 2: setup error (no program, no disc image, an unusable log path, the program's own setup error). The log must be under build/ and not a symlink.
 """
 import argparse
+import math
 import os
 import re
 import resource
@@ -368,6 +370,9 @@ def stop_group(pgid, grace, guard, sig=signal.SIGTERM, signal_grace=SIGNAL_GRACE
             time.sleep(poll)
 
 
+PROGRESS = re.compile(rb"^pc_game: progress ([1-9][0-9]{0,9})\n", re.M)
+
+
 def run(program, timeout, log, extra, grace=2.0, poll=0.05):
     """Runs the program; returns (ok, message). `MML_PC_MISSING` is forced to the aborting mode (this is a check: the survey mode is for
     `MML_PC_MISSING=log` by hand). The program leads a process group; on a timeout, on a normal exit and when SIGINT/SIGTERM/SIGHUP
@@ -377,12 +382,20 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
     def child():
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     env = {**gpu_run.child_env(dict(os.environ), extra), "MML_PC_MISSING": "abort"}
-    timed_out = False
-    with open(log, "wb") as out, smoke.terminate_guard() as guard:
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise SetupError("timeout must be finite and positive")
+    watch = timeout < 60
+    if watch:
+        env["MML_PC_PROGRESS"] = "1"
+    last_pass = offset = 0
+    fragment = b""
+    failure = None
+    with open(log, "w+b") as out, smoke.terminate_guard() as guard:
         guard.check()
         proc = subprocess.Popen([str(program), *extra], stdout=out, stderr=subprocess.STDOUT, env=env, preexec_fn=child,
                                 start_new_session=True)
         t0 = time.monotonic()
+        advanced = t0
         code = None
         try:
             while True:
@@ -390,10 +403,35 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
                 code = proc.poll()
                 if code is not None:
                     break
-                if time.monotonic() - t0 >= timeout:
-                    timed_out = True
+                now = time.monotonic()
+                if watch:
+                    # Read complete lines without moving the child's shared file offset.
+                    # Scan up to the size at poll time, even if a stuck child
+                    # keeps printing. Don't lose a pass before a burst of noise.
+                    end = os.fstat(out.fileno()).st_size
+                    while offset < end:
+                        guard.check()
+                        chunk = os.pread(out.fileno(), min(65536, end - offset), offset)
+                        if not chunk:
+                            raise SetupError("game log shortened while reading progress")
+                        offset += len(chunk)
+                        data = fragment + chunk
+                        for match in PROGRESS.finditer(data):
+                            number = int(match[1])
+                            if last_pass < number <= 0xffffffff:
+                                last_pass, advanced = number, now
+                        # Keep the start of a split line. A longer line cannot
+                        # be a progress record (prefix plus ten decimal digits).
+                        fragment = data[data.rfind(b"\n") + 1:][:32]
+                    now = time.monotonic()
+                if now - advanced >= timeout:
+                    failure = (f"no pass advance within {timeout:g} s: hang at pass {last_pass}" if last_pass
+                               else f"no exit within {timeout:g} s: hang at pass 0")
                     break
-                time.sleep(poll)
+                if watch and now - t0 >= 5 * timeout:
+                    failure = f"wall limit {5 * timeout:g} s at pass {last_pass}"
+                    break
+                time.sleep(min(poll, 0.02) if watch else poll)
         finally:
             stop_group(proc.pid, grace, guard)       # also after an exit: a descendant must not outlive the run
             try:
@@ -401,8 +439,8 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
             except subprocess.TimeoutExpired:
                 pass
         guard.check()
-    if timed_out:
-        return False, f"pc-game: FAIL (no exit within {timeout:g} s: hang)"
+    if failure:
+        return False, f"pc-game: FAIL ({failure})"
     text = Path(log).read_text(errors="replace")
     ok, message = classify(code, text)
     elsewhere = gpu_run.check_run(text, extra, str(log)) if ok else None     # a --gpu job: drawn and shown on the card?
@@ -438,7 +476,8 @@ def main(argv=None):
     disc = ap.add_mutually_exclusive_group()
     disc.add_argument("--cue", help="the disc image's CUE sheet (default disks/us/MML.cue, else MEGAMAN_LEGENDS.chd)")
     disc.add_argument("--chd", help="read this CHD directly")
-    ap.add_argument("--timeout", type=float, default=20.0, help="wall-clock seconds (default 20)")
+    ap.add_argument("--timeout", type=float, default=20.0,
+                    help="seconds without a new pass (default 20, wall cap 5x), or a wall limit if >= 60")
     ap.add_argument("--log", default="build/pc/pc_game.log", help="its output (must be under build/)")
     ap.add_argument("--frames", type=int, default=None,
                     help=f"end the run after this many passes of the game's frame loop (default {DEFAULT_FRAMES}; with a dump asked for and "
