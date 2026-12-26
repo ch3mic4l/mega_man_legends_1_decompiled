@@ -43,7 +43,8 @@ def test_a_window_goes_to_the_desktop_only_when_there_is_one():
     x11 = cr.child_env(env, WINDOW)
     assert (x11["SDL_VIDEO_DRIVER"], x11["DISPLAY"]) == ("x11", ":7") and "WAYLAND_DISPLAY" not in x11
     way = cr.child_env({**env, cr.DESKTOP: "wayland-1"}, WINDOW)
-    assert (way["SDL_VIDEO_DRIVER"], way["WAYLAND_DISPLAY"]) == ("wayland", "wayland-1") and "DISPLAY" not in way
+    assert (way["SDL_VIDEO_DRIVER"], way["WAYLAND_DISPLAY"]) == ("wayland", "wayland-1")
+    assert way["DISPLAY"] == ":7"           # the hidden screen, never the job's own: with none the card's driver hangs (MJS 261225-185938-7c7a2e)
 
 
 @pytest.mark.parametrize("text, says", [

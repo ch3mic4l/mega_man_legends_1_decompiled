@@ -119,6 +119,7 @@ Wayland compositor drawing on the same card); `pass_time.py --desktop` measures 
 | 4x | 1280x960 | 16.7 | 1.1 | 4.2 (9.3) |
 | 4x full screen | 3840x2160 | 16.7 | 1.4 | 3.4 (9.2) |
 | 8x | 2560x1920 | 16.7 | 0.9 | 4.6 (12.4; 6 pictures of 1,206 over 16.7) |
+
 ## The presenter (V7, built in m7-vkpresent20a)
 
 `MML_VK_PRESENT=1` in the environment of a build made with `MML_VK=1` (`make pc-vk-game`) shows the game's picture through

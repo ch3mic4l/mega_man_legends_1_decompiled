@@ -156,8 +156,8 @@ def child_env(env, args):
     if CARD not in env or "--window" not in [str(a) for a in args]:
         return env
     env = {k: v for k, v in env.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "SDL_VIDEODRIVER", "SDL_VIDEO_DRIVER")}
-    if DESKTOP in env:
-        return {**env, "SDL_VIDEO_DRIVER": "wayland", "WAYLAND_DISPLAY": env[DESKTOP]}
+    if DESKTOP in env:      # DISPLAY as well: without an X screen to ask, NVIDIA's driver spins for ever in vkCreateDevice
+        return {**env, "SDL_VIDEO_DRIVER": "wayland", "WAYLAND_DISPLAY": env[DESKTOP], "DISPLAY": env[SCREEN]}
     env.update(SDL_VIDEO_DRIVER="x11", DISPLAY=env[SCREEN])
     if env.get(PLANT) == "no-surface":
         env["SDL_VIDEO_DRIVER"] = "dummy"       # SDL has no Vulkan there; "offscreen" with NVIDIA's driver alone does not end
