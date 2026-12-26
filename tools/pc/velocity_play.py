@@ -91,9 +91,15 @@ HANDLERS = {0: ("nothing equipped (the kick)", W_ATTACK), 2: ("Machine Buster", 
             9: ("Blade Arm", W_LUNGE), 10: ("Grand Grenade", W_ATTACK), 11: ("Splash Mine", W_ATTACK), 12: ("Shield Arm", W_SUSTAINED),
             13: ("Shining Laser", W_SUSTAINED)}
 WRAPS = ["capture_pass", W_ATTACK, W_RECOIL, W_SUSTAINED, W_LUNGE]
-W_START, W_STRETCH, W_WAIT = 5700, 380, 60      # he plays on the street from about pass 5400; the hand is empty W_WAIT passes
-W_REST = 80     # passes with no button before the next weapon: one given 8 passes after the last press, while the old one's handler
-                # still ran, stopped BASE's game too (MJS 261225-203711-40883a: the Machine Buster in phase 4, then a wild address)
+# He plays on the street from about pass 5400. A weapon's stretch begins with W_CHANGE passes in which he only stands: the probe
+# waits until the last weapon's shots and effects are over (at most 340 passes; a mine lies for 300), then the hand is empty W_WAIT
+# passes while the next one's program is read. The values of tools/pc/frame_rate_weapons.py (branch frame-rate). A weapon given
+# with a shot of the old one alive stopped BASE's game too (MJS 261225-210653-3e09a8: the Shield Arm 88 passes after the Splash
+# Mine's last press).
+W_START, W_CHANGE, W_PLAY, W_WAIT = 5700, 420, 380, 60
+W_STRETCH = W_CHANGE + W_PLAY
+W_REST = 80     # passes with no button at the end of a stretch: a weapon asked for 8 passes after the last press, while the old one's
+                # handler still ran, stopped BASE's game as well (MJS 261225-203711-40883a: the Machine Buster in phase 4)
 W_CALL = re.compile(r"^weapon: pass=(\d+) handler=(\w+) slot=(-?\d+) phase=(-?\d+) lock=([01])$", re.M)
 W_GIVE = re.compile(r"^weapon: pass=(\d+) give=(\d+) energy=(-?\d+)$", re.M)
 W_SHOT = re.compile(r"^weapon: pass=(\d+) shot=(\d+)$", re.M)
@@ -253,33 +259,48 @@ def windows_of(label, moments):
     return out
 
 
-def weapon_plan(slots, stretch=W_STRETCH):
-    """(P6_WEAPONS, presses, {slot: first pass of its stretch}): tapped, held, held with the lock-on button, held in a turn.
-    A ValueError when a stretch leaves fewer than W_REST passes without a button before the next weapon is given."""
+def weapon_plan(slots, play=W_PLAY):
+    """(P6_WEAPONS, presses, {slot: first pass of its stretch}): tapped, held, held with the lock-on button, held in a turn; the
+    presses begin W_CHANGE passes into the stretch. A ValueError when the presses leave fewer than W_REST passes without a button
+    before the next weapon is asked for."""
     words, presses, at = [f"{W_START - 10} alive"], [], {}
+    stretch = W_CHANGE + play
     for k, slot in enumerate(slots):
-        base = W_START + k * stretch
-        at[slot] = base
-        words.append(f"{base} weapon:{slot}")
+        at[slot] = W_START + k * stretch
+        base = at[slot] + W_CHANGE
+        words.append(f"{at[slot]} weapon:{slot}")
         for first, buttons, hold in ((80, "TRIANGLE", 4), (125, "TRIANGLE", 60), (195, "R2", 45), (200, "R2+TRIANGLE", 38), (245, "L1+TRIANGLE", 20),
                                      (268, "R1+TRIANGLE", 24)):
             presses.append({"spec": f"pass:{base + first}", "button": buttons, "hold": hold})
-            require(first + hold + W_REST <= stretch, f"weapon {slot}: {buttons} is let go at pass {first + hold} of a stretch of {stretch}: "
-                                                      f"fewer than {W_REST} passes of rest before the next weapon")
+            require(first + hold + W_REST <= play, f"weapon {slot}: {buttons} is let go at pass {first + hold} of {play} passes of play: "
+                                                   f"fewer than {W_REST} passes of rest before the next weapon")
     return " ".join(words), presses, at
+
+
+def weapons_given(text, at):
+    """{slot: the pass from which it is in his hand}; a ValueError when a slot's `give` line is missing, is another slot's, or
+    lies outside the change passes of its stretch (the presses would meet an empty hand)."""
+    gives = [(int(p), int(n)) for p, n, _ in W_GIVE.findall(text)]
+    out = {}
+    for slot, base in at.items():
+        mine = [(p, n) for p, n in gives if base <= p < base + W_STRETCH]
+        require(len(mine) == 1 and mine[0][1] == slot and base + W_WAIT <= mine[0][0] <= base + W_CHANGE,
+                f"weapon {slot} ({HANDLERS[slot][0]}): not in his hand in the passes {base + W_WAIT}..{base + W_CHANGE} "
+                f"(the give lines of its stretch: {mine})")
+        out[slot] = mine[0][0]
+    return out
 
 
 def judge_weapons(text, at):
     """One line per slot of what the run's `weapon:` lines say; a ValueError when a slot was not in his hand, its handler was
     not entered, or another one was."""
-    gives = {(int(p), int(n)) for p, n, _ in W_GIVE.findall(text)}
+    given = weapons_given(text, at)
     calls = [(int(p), h, int(s), int(lock)) for p, h, s, _, lock in W_CALL.findall(text)]
     shots = [(int(p), int(kind)) for p, kind in W_SHOT.findall(text)]
     lines = []
     for slot, base in at.items():
         name, handler = HANDLERS[slot]
-        first, last = base + W_WAIT, base + W_STRETCH - 1
-        require((first, slot) in gives, f"weapon {slot} ({name}): not in his hand at pass {first}")
+        first, last = given[slot], base + W_STRETCH - 1
         mine = [c for c in calls if first <= c[0] <= last]
         require(mine, f"weapon {slot} ({name}): no handler was entered in the passes {first}..{last}")
         wrong = [c for c in mine if c[1] != handler or c[2] != slot]
@@ -465,21 +486,22 @@ def play(label, configs, faults, judging=True):
                       f"{w['last'] - w['first'] + 1 - len(inside)} blank): " + " ".join(f"{c} {v/max(sum(total), 1):.1%}" for c, v in zip(CLASSES, total)))
             if plan:
                 weapon_lines = judge_weapons(one.text, at)
+                given = weapons_given(one.text, at)
                 for slot, first in at.items():
-                    inside = [rows[p] for p in range(first + W_WAIT, first + W_STRETCH) if p in rows]
+                    inside = [rows[p] for p in range(given[slot], first + W_STRETCH) if p in rows]
                     total = [sum(r[2][c] for r in inside) for c in range(7)]
                     print(next(x for x in weapon_lines if x.startswith(f"weapon  {slot} ")) + f"; classes over {len(inside)} passes: " +
                           " ".join(f"{c} {v/max(sum(total), 1):.1%}" for c, v in zip(CLASSES, total)))
                 slot, first = next(iter(at.items()))
                 other = next(h for h in (W_ATTACK, W_RECOIL) if h != HANDLERS[slot][1])
-                mine = [m.group(0) for m in W_CALL.finditer(one.text) if first + W_WAIT <= int(m.group(1)) < first + W_STRETCH]
+                mine = [m.group(0) for m in W_CALL.finditer(one.text) if given[slot] <= int(m.group(1)) < first + W_STRETCH]
                 lost, swapped = one.text, one.text
                 for line in mine:
                     lost = lost.replace(line + "\n", "")
                     swapped = swapped.replace(line + "\n", line.replace(HANDLERS[slot][1], other) + "\n")
                 reject(lambda: judge_weapons(lost, at), "no handler was entered")
                 reject(lambda: judge_weapons(swapped, at), "expected " + HANDLERS[slot][1])
-                reject(lambda: judge_weapons(one.text.replace(f"pass={first + W_WAIT} give={slot} ", f"pass={first + W_WAIT} give=1 "), at), "not in his hand")
+                reject(lambda: judge_weapons(one.text.replace(f"pass={given[slot]} give={slot} ", f"pass={given[slot]} give=1 "), at), "not in his hand")
             auto = [int(k) for k in re.findall(r"^P6 auto (\d+) moving \d+$", one.text, re.M)]
             print(f"auto    {label} {tag}: the program dumped {len(auto)} passes with {AUTO*n*n} or more moving pixels: {auto}")
             said = 0

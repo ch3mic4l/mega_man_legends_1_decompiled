@@ -4,8 +4,11 @@
  * the orchestrator's ruling there: a weapon given by the smallest write of its inventory bytes, the same at the same pass in
  * every compared run, and the handler proved). P6_WEAPONS is the plan, `PASS WORD` pairs with blanks between them:
  *     weapon:N    slot N as the equip menu leaves it (Start_down_menu_step: +0x172 the slot, +0x170 the slot in use, +0x44F in
- *                 use), its energy full; his hand is empty for 60 passes first, while the new one's program is read over the
- *                 old one's (START does so too). weapon:0 is the menu's "nothing equipped"
+ *                 use), its energy full. First every shot and effect of the old one must be over (at most WAIT passes: a
+ *                 mine lies for 300), then his hand is empty for 60 passes while the new one's program is read over the old
+ *                 one's: a shot still alive would run code that is no longer there (BASE's game stopped so, MJS
+ *                 261225-210653-3e09a8: the Shield Arm asked for 88 passes after the Splash Mine's last press).
+ *                 weapon:0 is the menu's "nothing equipped"
  *     alive       he keeps his life from here on
  * It writes at the pass boundary, before the capture compares the pass (tests/vk_velocity_capture.h), the same in every run.
  * Printed, one line each:
@@ -25,14 +28,17 @@
 extern u8 Game_work[];
 extern s32 Nearobj_target[];
 extern u8 Pool_child_effect_records[];
+extern u8 Pool_class80_records[];
+extern u32 Pool_class80_in_use[];
 
-enum { PLAN = 64, SHOT = 0x10C, SHOTS = 16 };
+enum { PLAN = 64, SHOT = 0x10C, SHOTS = 16, EFFECT = 0x48, EFFECTS = 64, WAIT = 340 };
 static struct {
     unsigned pass;
     char word[32];
 } plan[PLAN];
 static unsigned planned, done, now;
 static int alive, waiting, loaded;
+static int next_slot = -1, over;        /* the weapon that waits for the old one's shots, and for how many passes it has */
 
 static void stop(const char *why, const char *what) {
     fprintf(stderr, "weapon: %s %s\n", why, what);
@@ -53,8 +59,22 @@ static void load_plan(void) {
     if (planned == 0 || strspn(text, " \n") != strlen(text)) stop("cannot read the plan at", text);
 }
 
+/* What a weapon's program still runs: shots and effects of the kinds 128 and up (as tests/pc_weapon_give.c of the 60 FPS work). */
+static int in_the_air(FILE *say) {
+    int n = 0;
+
+    for (int i = 0; i < SHOTS + EFFECTS; i++) {
+        const u8 *q = i < SHOTS ? Pool_child_effect_records + SHOT * i : Pool_class80_records + EFFECT * (i - SHOTS);
+        int used = i < SHOTS ? q[0] & 1 : (Pool_class80_in_use[(i - SHOTS) / 32] << (i - SHOTS) % 32 >> 31) & 1;
+
+        if (!used || q[2] < 128) continue;
+        if (say != NULL) fprintf(say, "weapon: %s %d of kind %d lives, state %d\n", i < SHOTS ? "shot" : "effect", i < SHOTS ? i : i - SHOTS, q[2], q[8]);
+        n++;
+    }
+    return n;
+}
+
 static void give(int slot) {
-    if (slot < 0 || slot > 13 || slot == 1) stop("no slot of the equip menu:", "");
     PLW_U8(0x172) = (u8)slot;
     PLW_U8(0x170) = 0;
     PLW_U8(0x44F) = slot != 0;
@@ -95,10 +115,24 @@ void __wrap_capture_pass(u32 pass) {
             int slot;
 
             if (Game_work[0] != 3 || pl->kind != 1) stop("he is not in play at", plan[done].word);
-            if (sscanf(plan[done].word, "weapon:%d", &slot) == 1) give(slot);
+            if (sscanf(plan[done].word, "weapon:%d", &slot) == 1) {
+                if (slot < 0 || slot > 13 || slot == 1) stop("no slot of the equip menu:", plan[done].word);
+                if (next_slot >= 0 || waiting != 0) stop("the weapon before it is not in his hand yet at", plan[done].word);
+                next_slot = slot;
+                over = 0;
+            }
             else if (strcmp(plan[done].word, "alive") == 0) alive = 1;
             else stop("no word", plan[done].word);
             done++;
+        }
+        if (next_slot >= 0) {
+            if (in_the_air(NULL) == 0) {
+                give(next_slot);
+                next_slot = -1;
+            } else if (++over > WAIT) {
+                (void)in_the_air(stderr);
+                stop("still in the air:", "a shot or effect of the last weapon");
+            }
         }
         if (alive && pl->life > 0 && pl->life < pl->life_max) pl->life = pl->life_max;
     }

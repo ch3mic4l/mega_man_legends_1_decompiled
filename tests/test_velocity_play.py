@@ -41,10 +41,10 @@ def test_a_window_without_its_moment_is_refused(monkeypatch):
         vp.windows_of("special", moments)
 
 
-def weapon_log(at, handler=None, give=None, skip=None):
+def weapon_log(at, handler=None, give=None, skip=None, late=0):
     lines = []
     for slot, base in at.items():
-        first = base + vp.W_WAIT
+        first = base + vp.W_WAIT + 7 * slot + (late if slot == 3 else 0)       # the probe waits for the old weapon's shots: no fixed pass
         lines.append(f"weapon: pass={first} give={slot if give is None or slot != 3 else give} energy=200")
         if slot != skip:
             lines.append(f"weapon: pass={first + 22} handler={handler if handler and slot == 3 else vp.HANDLERS[slot][1]} slot={slot} phase=0 lock=0")
@@ -57,16 +57,24 @@ def test_the_weapons_plan_and_verdict():
     assert sorted(at) == [0, *range(2, 14)] and plan.startswith(f"{vp.W_START - 10} alive {vp.W_START} weapon:0 ")
     assert all(p["button"].endswith("TRIANGLE") or p["button"] == "R2" for p in presses) and len(presses) == 6 * 13
     assert len(set(vp.WRAPS)) == 5 and {h for _, h in vp.HANDLERS.values()} == set(vp.WRAPS[1:])
-    assert all(int(p["spec"].removeprefix("pass:")) + p["hold"] + vp.W_REST <= base + vp.W_STRETCH
-               for base in at.values() for p in presses if base <= int(p["spec"].removeprefix("pass:")) < base + vp.W_STRETCH)
-    with pytest.raises(ValueError, match=r"weapon 0: R2 is let go at pass 240 of a stretch of 300: fewer than 80 passes of rest"):
-        vp.weapon_plan(sorted(vp.HANDLERS), 300)     # the plan of MJS 261225-203711-40883a, which stopped BASE's game
+    assert vp.W_STRETCH == 800 and [at[s] for s in (0, 2, 13)] == [5700, 6500, 5700 + 12 * 800]      # written out, not from the plan
+    for base in at.values():
+        mine = [int(p["spec"].removeprefix("pass:")) + p["hold"] for p in presses if base <= int(p["spec"].removeprefix("pass:")) < base + 800]
+        assert len(mine) == 6 and min(int(p["spec"].removeprefix("pass:")) for p in presses if int(p["spec"].removeprefix("pass:")) >= base) == base + 420 + 80
+        assert max(mine) + 80 <= base + 800
+    with pytest.raises(ValueError, match=r"weapon 0: R2 is let go at pass 240 of 300 passes of play: fewer than 80 passes of rest"):
+        vp.weapon_plan(sorted(vp.HANDLERS), 300)     # the presses of MJS 261225-203711-40883a, which stopped BASE's game
     lines = vp.judge_weapons(weapon_log(at), at)
     assert len(lines) == 13 and lines[1].startswith("weapon  2 Machine Buster: in his hand from pass ")
     with pytest.raises(ValueError, match=r"weapon 3 \(Powered Buster\): entered Weapon_step_special_attack with slot 3"):
         vp.judge_weapons(weapon_log(at, handler=vp.W_ATTACK), at)
     with pytest.raises(ValueError, match=r"weapon 3 \(Powered Buster\): not in his hand"):
         vp.judge_weapons(weapon_log(at, give=4), at)
+    vp.judge_weapons(weapon_log(at, late=420 - 60 - 21), at)        # given at the last change pass: the presses still meet it
+    with pytest.raises(ValueError, match=r"weapon 3 \(Powered Buster\): not in his hand in the passes 7360\.\.7720"):
+        vp.judge_weapons(weapon_log(at, late=420 - 60 - 20), at)    # one pass later: the first press could meet an empty hand
+    with pytest.raises(ValueError, match=r"weapon 3 \(Powered Buster\): not in his hand"):
+        vp.judge_weapons(weapon_log(at).replace("give=3 energy=200\n", "give=3 energy=200\nweapon: pass=7500 give=3 energy=200\n"), at)
     with pytest.raises(ValueError, match=r"weapon 9 \(Blade Arm\): no handler was entered"):
         vp.judge_weapons(weapon_log(at, skip=9), at)
 
