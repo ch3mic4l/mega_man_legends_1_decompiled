@@ -926,3 +926,87 @@ def test_part_rerun_status(monkeypatch, active, state, want):
     record = dict(id=HELD_JOB, key=key, state=state, active=active, exit=0 if state == "done" else 1)
     monkeypatch.setattr(am.subprocess, "run", lambda *a, **k: am.subprocess.CompletedProcess(a, 0, json.dumps(record)))
     assert am.mjs_job_state(HELD_JOB, key)[0] == want
+
+
+# ---- m7-droptip20a: re-read each tip directly before starting the merge command ------------------------------------------------
+
+REAL_T1308_DROPPED = {
+    "id": "t1308", "queue": "mml", "lane": "lane6",
+    "rev": "288f2a5287ffb01d790bfd31e8ce69028f986b3c",
+    "title": "Full names of keys and mouse buttons on the bindings page",
+    "tasks": ["mml-m7-bindnames20a-r1"], "fixes": [], "job": "j9259",
+    "state": "dropped", "note": None, "merged_as": None, "superseded_by": None,
+    "created": 1798238137.5, "closed": 1798241260.1, "contained": [],
+    "test": "passed", "status": "dropped", "why": "",
+}
+
+
+@pytest.mark.parametrize("live_patch,want_why", [
+    ({"state": "dropped", "status": "dropped"}, "state is dropped"),
+    ({"state": "merged", "status": "merged"}, "state is merged"),
+    ({"state": "superseded", "status": "superseded"}, "state is superseded"),
+    ({"state": "open", "status": "testing"}, "status is testing"),
+    ({"state": "open", "status": "ready", "rev": "9" * 40}, "revision moved"),
+])
+def test_single_merge_skips_dropped_or_moved_tip_and_merges_next(live_patch, want_why):
+    t1 = dict(REAL_T1308_DROPPED, state="open", status="ready")
+    t2 = {"id": "t1309", "lane": "lane4", "rev": "3d3c546d282ada4041d12028283a60048083bf0d",
+          "title": "Next ready tip", "created": 1798238200.0, "state": "open", "status": "ready"}
+    live = {"t1308": {**t1, **live_patch}, "t1309": dict(t2)}
+    sh = Fake([t1, t2])
+    sh.tip = lambda tid: live.get(tid)
+    notes = []
+    event, _ = am.step(sh, "mml", "bash m.sh", note=notes.append)
+    assert sh.ran == [["bash", "m.sh", "lane4", t2["rev"], "Next ready tip"]]
+    assert sh.marked == [("t1309", "abc1234")]
+    assert "tip t1309" in event and any("skipping tip t1308" in n and want_why in n for n in notes)
+
+
+def test_rerun_skips_dropped_tip_and_merges_next():
+    t1 = dict(REAL_T1308_DROPPED, state="open", status="ready")
+    t2 = {"id": "t1309", "lane": "lane4", "rev": "3d3c546d282ada4041d12028283a60048083bf0d",
+          "title": "Next ready tip", "created": 1798238200.0, "state": "open", "status": "ready"}
+    live = {"t1308": dict(REAL_T1308_DROPPED), "t1309": dict(t2)}
+    sh = Fake([t1, t2])
+    sh.reruns = {"t1308": {"rev": t1["rev"], "count": 1, "asks": 1}}
+    sh.tip = lambda tid: live.get(tid)
+    notes = []
+    event, _ = am.step(sh, "mml", "bash m.sh", note=notes.append)
+    assert sh.ran == [["bash", "m.sh", "lane4", t2["rev"], "Next ready tip"]]
+    assert any("skipping tip t1308" in n and "state is dropped" in n for n in notes)
+    assert "tip t1309" in event
+
+
+@pytest.mark.parametrize("bad_live", [
+    None,
+    {"id": "other", "state": "open", "status": "ready", "rev": REAL_T1308_DROPPED["rev"]},
+    {"id": "t1308", "state": "weird", "status": "ready", "rev": REAL_T1308_DROPPED["rev"]},
+    {"id": "t1308", "state": "open", "status": "ready", "rev": ""},
+])
+def test_unreadable_tip_is_not_merged_in_that_poll_and_retried_next_poll(bad_live):
+    t1 = dict(REAL_T1308_DROPPED, state="open", status="ready")
+    sh = Fake([t1])
+    sh.tip = lambda tid: bad_live
+    notes = []
+    assert am.step(sh, "mml", "bash m.sh", note=notes.append) is None
+    assert not sh.ran and not sh.held and not sh.batch_failed
+    assert any("t1308" in n and "unreadable" in n for n in notes)
+    # Next poll: Servbot answers open and ready -> merges normally (never skipped forever).
+    sh.tip = lambda tid: dict(t1)
+    event, _ = am.step(sh, "mml", "bash m.sh", note=notes.append)
+    assert sh.ran == [["bash", "m.sh", "lane6", t1["rev"], t1["title"]]]
+    assert "tip t1308" in event
+
+
+@pytest.mark.parametrize("outcome", ["nonzero", "timeout", "badjson", "nondict"])
+def test_shell_tip_fails_closed(monkeypatch, outcome):
+    def fake_run(*a, **k):
+        if outcome == "timeout":
+            raise subprocess.TimeoutExpired(a[0], 60)
+        if outcome == "nonzero":
+            return subprocess.CompletedProcess(a[0], 1, "", "servbot: db locked")
+        if outcome == "badjson":
+            return subprocess.CompletedProcess(a[0], 0, "{bad", "")
+        return subprocess.CompletedProcess(a[0], 0, "[]", "")
+    monkeypatch.setattr(am.subprocess, "run", fake_run)
+    assert am.Shell().tip("t1308") is None
