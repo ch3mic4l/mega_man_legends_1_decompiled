@@ -279,6 +279,10 @@ def test_the_count_is_the_selection_itself():
     every = {t: texts[t] for t in sorted({*mergetests.SCANS, *mergetests.EXCLUDED} & set(texts))}      # the rules by list
     for paths in (["src/main/none.c"], ["tools/none.py"], ["docs/none.md"], ["include/none.h"], sorted(mergetests.EXCLUDED)):
         assert gate.picked(paths, every) == set(mergetests.select(paths, every)), paths
+    for suite in sorted(mergetests.EXCLUDED):               # a path only an excluded suite names selects nothing; the suite itself, changed, does
+        alone = {suite: "tools/orch/named_here.sh"}
+        assert gate.picked(["tools/orch/named_here.sh"], alone) == set(mergetests.select(["tools/orch/named_here.sh"], alone)) == set()
+        assert gate.picked([suite], alone) == set(mergetests.select([suite], alone)) == {suite}
 
 
 @pytest.mark.parametrize("n, large", [(0, False), (gate.LARGE_FROM - 1, False), (gate.LARGE_FROM, True), (400, True)])
