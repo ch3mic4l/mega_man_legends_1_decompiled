@@ -13,9 +13,12 @@ the game's Options screen. The [player guide](playing.md) has every key, option 
 - **Key bindings in the game.** Options, Controls, Key bindings: every button with its key, its mouse button and its
   controller button. OK on a cell waits for the new key; Escape ends the wait.
 - **Readable key names.** Where the game names a button and you play with keyboard and mouse, it shows the key's own
-  name (Space, L Shift, L-click), also after you changed a key.
+  name (Space, L Shift, L-click), also after you changed a key. The Key bindings page shows the same names, each whole:
+  `L Shift` where `Left Shift` has no room, with the whole name in the line below the list, and two keys of one button one
+  under the other (`Enter,` over `KP Enter`). The mouse wheel is `Wheel up` and `Wheel down` (`Whl up`, `Whl down` where it is narrow).
 - **Escape never closes the game.** In play it opens the START menu; there it goes back one step, and it leaves Options
-  and the Key bindings page in one step. To leave, choose
+  and the Key bindings page in one step. It also leaves the map, and goes back one step on the save screen, in the Support Car
+  and in a shop's list. At a question it does what Triangle does: it backs out where the game lets you. To leave the game, choose
   **Quit game** in the START menu and answer Yes. At the title, Escape or Select asks the same question.
 - **Save in the START menu** (Save anywhere): the entry Save, above Quit game. Continue then starts at the entrance of
   the area you saved in.
@@ -67,10 +70,7 @@ Smooth edges and Steady models (both off) are worth a try at 2x and above.
 - FSR 2 and FSR 3, the frame rate option and the upscaler's quality are not in this build; their rows are not shown.
 - FSR 1 softens the menus' letters a little, because it works on the whole picture.
 - A change of Renderer needs a new start of the game; everything else on the Graphics page works at once.
-- On the Key bindings page a long name is cut short in its cell (`Left S` for Left Shift, `Left b` for Left button). Put the
-  cursor on the cell: the line below the list shows the whole name.
 - The line below the Key bindings list names its buttons by their shapes (Cross: change, Square: clear) also when you play
   with the keyboard: Cross is Space and Square is F unless you changed them.
-- On the save screen that Save opens, Escape does nothing: go back with Triangle (E on the keyboard).
 - At the title, the two little robots that walk across the screen are drawn in front of the Key bindings page when they
   pass it. Nothing else is wrong there.

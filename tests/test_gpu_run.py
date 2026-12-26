@@ -391,3 +391,34 @@ def test_a_stopped_job_is_no_result(job, tmp_path):
     p.terminate()
     out = p.communicate(timeout=30)[0]
     assert p.returncode == cr.STOPPED and "NO RESULT" in out and "FAIL" not in out and "PASS" not in out
+
+
+def test_wrong_order_of_device_lines_is_refused():
+    start, window, frames, end = log().splitlines()
+    again = f"pc_game: Vulkan: device lost; started again on {CARD}"
+    # Good orders: start -> window -> end, start -> window -> again -> end, and headless start -> end
+    assert cr.judge("\n".join([start, window, frames, end]), WINDOW, CARD) == []
+    assert cr.judge("\n".join([start, window, again, frames, end]), WINDOW, CARD) == []
+    assert cr.judge("\n".join([start, frames, end]), HEADLESS, CARD) == []
+    # Every non-identity permutation of (start, window, end) is refused
+    for perm in [
+        [window, start, end],
+        [start, end, window],
+        [end, start, window],
+        [end, window, start],
+        [window, end, start],
+    ]:
+        problems = cr.judge("\n".join(perm), WINDOW, CARD)
+        assert problems and any("out of order" in p for p in problems), (perm, problems)
+    # Headless end before start is refused
+    problems = cr.judge("\n".join([end, frames, start]), HEADLESS, CARD)
+    assert problems and any("out of order" in p for p in problems), problems
+    # Restart outside window..end or in a headless run is refused
+    for lines, args in [
+        ([again, start, window, end], WINDOW),
+        ([start, again, window, end], WINDOW),
+        ([start, window, end, again], WINDOW),
+        ([start, again, end], HEADLESS),
+    ]:
+        problems = cr.judge("\n".join(lines), args, CARD)
+        assert problems and any("out of order" in p for p in problems), (lines, problems)

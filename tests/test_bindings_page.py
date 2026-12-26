@@ -29,6 +29,7 @@ PAGE = "src/pc/features/options/bindings_page.c"
 MODEL = "src/pc/features/options/bindings.c"
 PADS = "src/pc/sdl/pad_sdl.c"
 INPUT = "src/pc/features/input/input.c"
+MIDDLE = ("Middle click", "Mid-click")       # the middle button's whole name, and its brief one in a narrow column (docs/pc-options-pages.md, "Names")
 FAULTS = {      # name: (file, the line as it is, the line with the fault, the words of the check that must fail)
     "held button leaks on closing": (SCREEN, "if (pc_options_menu_page() != page || pc_options_menu_sub() != sub) s.hidden = raw;",
                                      "if (pc_options_menu_page() != page || (0 && pc_options_menu_sub() != sub)) s.hidden = raw;", "held as the page closed"),
@@ -165,21 +166,29 @@ class Run:
         items = [i.split(";", 3) for i in self.at(mark)["drawn"][1:-1].split("|") if i]
         return [(int(x), int(y), int(w), text) for x, y, w, text in items]
 
+    def heights(self, mark):
+        """The height of each of them, in the same order (letters made smaller to fit their cell are lower than a line)."""
+        high = [float(h) for h in self.at(mark)["high"][1:-1].split("|") if h]
+        assert len(high) == len(self.boxes(mark)), f"{self.name} {mark}: {len(high)} heights for {len(self.boxes(mark))} drawn things"
+        return high
+
     def nothing_runs_into_its_neighbour(self, mark):
-        """No two things of one line share a pixel (two pixels of slack: both places and the width are rounded apart). A line is 12 high; a thing
-        without a width would pass unseen, so it fails."""
-        boxes = sorted(self.boxes(mark))
-        assert all(w > 0 for _, _, w, _ in boxes), f"{self.name} {mark}: a drawn thing has no width: {boxes}"
-        for i, (x, y, w, text) in enumerate(boxes):
-            for x2, y2, _, text2 in boxes[i + 1:]:
-                assert not (abs(y2 - y) < LINE and x2 < x + w - 2), f"{self.name} {mark}: `{text}` at {x},{y} ({w} wide) and `{text2}` at {x2},{y2} run into each other"
+        """No two things share a pixel (two pixels of slack: both places and the sizes are rounded apart). Each is as high as the program drew
+        it: a line's letters 12, smaller ones less. A thing without a width would pass unseen, so it fails."""
+        boxes = sorted(zip(self.boxes(mark), self.heights(mark)))
+        assert all(w > 0 and h > 0 for (_, _, w, _), h in boxes), f"{self.name} {mark}: a drawn thing has no width or height: {boxes}"
+        for i, ((x, y, w, text), h) in enumerate(boxes):
+            for (x2, y2, _, text2), h2 in boxes[i + 1:]:
+                assert not (y2 < y + h - 1 and y < y2 + h2 - 1 and x2 < x + w - 2), \
+                    f"{self.name} {mark}: `{text}` at {x},{y} ({w} wide, {h} high) and `{text2}` at {x2},{y2} run into each other"
 
     def texts(self, mark):
         return [t for _, _, t in self.drawn(mark)]
 
     def table(self, mark):
-        """({label: [keyboard, mouse, controller]}, (label, column) under the cursor or None, the cursor's row of the rows, as the head has it). The columns are where
-        the heads stand; a cell's text begins one letter cell right of its head, where the cursor's picture goes."""
+        """({label: [keyboard, mouse, controller]}, (label, column) under the cursor or None, the cursor's row of the rows, as the head has it). The first two
+        columns are where their heads stand; a cell's text begins one letter cell right of there, where the cursor's picture goes. A cell of two lines
+        reads as its lines with a blank between."""
         self.nothing_runs_into_its_neighbour(mark)
         items = self.drawn(mark)
         heads = sorted((x, t) for x, y, t in items if t in ("Keyboard", "Mouse", "Controller"))
@@ -189,20 +198,28 @@ class Run:
         for x, y, w, t in self.boxes(mark):
             assert not (y == head_y and x < heads[0][0] and x + w + HEAD_GAP > heads[0][0]), \
                 f"{self.name} {mark}: `{t}` at {x} ({w} wide) stands too near Keyboard at {heads[0][0]}"
-        starts = [x for x, _ in heads] + [10000]
+        # a row begins where its label stands; a cell's second name stands a line lower, under the first, and letters made smaller to fit stand
+        # with their feet on the line (so they begin up to a third of a line lower). The last head may begin left of its column
+        # (bindings_page.c, columns()): that column begins where the cells of most rows do, a letter cell left of their texts
+        bottom = head_y + 30 + 8 * LINE
+        labels = sorted((y, t) for x, y, t in items if head_y < y < bottom and x < heads[0][0] and t != "#" and x == min(x for x, yy, _ in items if yy == y))
+        cells = [(x, y, t) for x, y, t in items if head_y < y < bottom + LINE and x >= heads[0][0]]
+        firsts = [min(x for x, yy, _ in cells if yy == y and x >= heads[2][0]) for y, _ in labels if any(yy == y and x >= heads[2][0] for x, yy, _ in cells)]
+        last = max(set(firsts), key=firsts.count) - LINE if firsts else heads[2][0]
+        starts = [heads[0][0], heads[1][0], last, 10000]
         rows, cursor = {}, None
-        for y in sorted({y for _, y, _ in items if head_y < y}):
-            line = sorted((x, t) for x, yy, t in items if yy == y)
-            if not line or line[0][0] >= heads[0][0] or line[0][1] in ("#",) or y >= head_y + 30 + 8 * 12:
-                continue
-            label, cells = line[0][1], ["", "", ""]
-            for x, t in line[1:]:
+        for n, (y, label) in enumerate(labels):
+            until = labels[n + 1][0] if n + 1 < len(labels) else bottom
+            parts = [["", "", ""] for _ in range((until - y) // LINE)]
+            for x, yy, t in sorted(cells, key=lambda c: (c[1], c[0])):
+                if not y <= yy < until:
+                    continue
                 column = max(c for c in range(3) if starts[c] <= x)
                 if x == starts[column] and t == "#":
                     cursor = (label, column)
                 else:
-                    cells[column] += t
-            rows[label] = cells
+                    parts[(yy - y) // LINE][column] += t
+            rows[label] = [" ".join(line[c] for line in parts if line[c]) for c in range(3)]
         return rows, cursor, sight
 
     def cell(self, mark, label, column):
@@ -389,7 +406,7 @@ def check_keys(game, folder):
     assert run.saved("cleared", "keyboard", "r1") == "none", run.files["cleared"]
     assert run.table("tenth")[1:] == (("R1", 0), "10/17"), run.table("tenth")[1:]      # the widest counts have two digits
     assert "Press the new mouse button." in run.texts("listenmouse")
-    assert run.cell("mouse", "Cross", 1).startswith("Middle") and run.saved("mouse", "mouse", "cross") == "middle", run.files["mouse"]
+    assert run.cell("mouse", "Cross", 1) in MIDDLE and run.saved("mouse", "mouse", "cross") == "middle", run.files["mouse"]
     h = run.at("held")
     assert (h["sub"], h["page"], h["row"], h["title"]) == ("0", "1", "8", "6") and "Key bindings" in run.texts("held"), \
         f"Triangle, held as the page closed, closed the Options screen too: {h}"
@@ -468,7 +485,7 @@ def check_ok_mouse(game, folder, scheme="1.0"):
     """OK on its own, by the mouse: the middle button, in the control scheme given."""
     run = played(game, folder / "home", f"ok mouse {scheme}", in_scheme(OK_MOUSE, scheme), "--option", f"controls.scheme={scheme}")
     assert run.table("cell")[1] == ("OK", 1) and "Press the new mouse button." in run.texts("listen"), run.table("cell")[1]
-    assert run.cell("bound", "OK", 1).startswith("Middle") and run.saved("bound", "mouse", "ok") == "middle", f"OK's mouse button is not in the settings file: {run.files.get('bound')}"
+    assert run.cell("bound", "OK", 1) in MIDDLE and run.saved("bound", "mouse", "ok") == "middle", f"OK's mouse button is not in the settings file: {run.files.get('bound')}"
     assert idle(run, "bound") and idle(run, "held"), f"OK's new mouse button, held since it was bound, started a change: {run.texts('held')}"
     assert idle(run, "moved") and run.table("moved")[1] == ("R3", 1), f"OK's new mouse button, held since it was bound, started a change on the next row: {run.texts('moved')}"
     assert "Press the new mouse button." in run.texts("listen2"), f"OK's own mouse button, let go and pressed again, started no change: {run.texts('listen2')}"
@@ -606,7 +623,7 @@ def check_start(game, folder):
     assert (o["sub"], o["main"]) == ("1", "4") and "Default: " in run.texts("open")
     assert (s["sub"], s["page"], s["main"], s["moves"]) == ("1", "1", "4", o["moves"]) and run.table("still") == run.table("open"), s
     assert run.cell("up", "Up", 0) == "I" and run.saved("up", "keyboard", "up") == "I", run.files.get("up")
-    assert run.cell("fire", "Square", 1).startswith("Right") and run.saved("fire", "mouse", "square") == "right", run.files.get("fire")
+    assert run.cell("fire", "Square", 1) in ("Right click", "R-click") and run.saved("fire", "mouse", "square") == "right", run.files.get("fire")
     h = run.at("held")
     assert (h["sub"], h["page"], h["row"], h["main"]) == ("0", "1", "8", "4") and "Key bindings" in run.texts("held"), \
         f"Triangle, held as the page closed, closed the Options screen too: {h}"
@@ -627,7 +644,7 @@ def check_rows(game, folder):
     row's button and no other, and the old key presses nothing."""
     run = played(game, folder / "home", "rows", ROWS)
     s = run.at("startclear")
-    assert "Start must keep a key or mouse" in " ".join(run.texts("startclear")) and run.cell("startclear", "Start", 0).startswith("Return") \
+    assert "Start must keep a key or mouse" in " ".join(run.texts("startclear")) and run.cell("startclear", "Start", 0).startswith("Enter") \
         and run.saved("startclear", "keyboard", "start") != "none", f"Start lost its only key: {run.texts('startclear')} {run.files['startclear']}"
     assert s["sub"] == "1"
     for mark, labels in (("low", ["Start", "Select", "L3", "R3"]), ("mid", ["L1", "R1", "L2", "R2"]), ("set", ["Left", "Right", "Circle", "Square", "L1", "R1"])):
@@ -781,26 +798,47 @@ MOUSE_NAMES = {"2": "middle", "3": "right", "4": "x1", "5": "x2"}
 MOUSE_NUMBERS = {"left": "1", **{name: number for number, name in MOUSE_NAMES.items()}}
 
 
-def cell_shows(text, want, texts, where):
-    """The cell under the cursor shows the key's name. A name its column has no room for is cut there (`Right S`), and then the help window
-    has it whole (bindings_page.c, draw_cell_help): so a cut is a name only as the beginning of the wanted one, with the whole one drawn too."""
+def whole_name(key):
+    """A key's name in full, from the name the scripts press it by (SDL's own, `_` for a blank); the page calls the Return key Enter
+    (docs/pc-options-pages.md, "Key bindings"; written down here, not read from the program)."""
+    return "Enter" if key == "Return" else key.replace("_", " ")
+
+
+def brief_name(key):
+    """Its name for a narrow column: the side or the keypad as one or two letters (the same document)."""
+    name = whole_name(key)
+    for long, short in (("Left ", "L "), ("Right ", "R "), ("Keypad ", "KP ")):
+        if name.startswith(long):
+            return short + name[len(long):]
+    return name
+
+
+def cell_shows(text, keys, texts, where):
+    """The cell under the cursor shows every key's name, none cut: all by their whole names, or all by their brief ones (`R Shift`) where the
+    column has no room for the whole ones; the help window then has the whole ones (bindings_page.c, draw_cell_help)."""
+    want, brief = ", ".join(whole_name(k) for k in keys), ", ".join(brief_name(k) for k in keys)
     if text == want:
         return
-    assert text and text != "-" and want.startswith(text) and any(want in t for t in texts), \
-        f"{where} shows `{text}`, the edits give it `{want}` (a cut name begins the whole one, which the help then shows: {texts})"
+    assert text == brief and any(want in t for t in texts), \
+        f"{where} shows `{text}`, the edits give it `{want}` (or `{brief}`, with the whole names in the help: {texts})"
 
 
-def test_a_cut_name_passes_only_as_the_beginning_of_the_whole_one_in_the_help():
+def test_a_cell_passes_only_with_whole_names_or_brief_ones_and_the_whole_in_the_help():
     """PLANTED in the check of a cell's text: the nearest texts that are not the wanted name, one for each thing the rule reads."""
-    cell_shows("Right Shift", "Right Shift", [], "x")
-    cell_shows("Right S", "Right Shift", ["Select", "Right S", "Default: ", "Right Shift"], "x")
-    for text, texts in (("Right S", ["Right S", "Default: ", "Right"]),       # cut, and the help has not the whole name
-                        ("Left S", ["Left S", "Right Shift"]),                # another key's beginning
+    cell_shows("Right Shift", ["Right_Shift"], [], "x")
+    cell_shows("R Shift", ["Right_Shift"], ["Select", "R Shift", "Default: ", "Right Shift"], "x")
+    cell_shows("Enter, KP Enter", ["Return", "Keypad_Enter"], ["Enter, Keypad Enter"], "x")
+    for text, texts in (("R Shift", ["R Shift", "Default: ", "Right"]),       # brief, and the help has not the whole name
+                        ("Right S", ["Right S", "Right Shift"]),              # cut
+                        ("Right S..", ["Right S..", "Right Shift"]),          # cut with the sign: still not the name
+                        ("L Shift", ["L Shift", "Right Shift"]),              # another key's brief name
                         ("ight Shift", ["ight Shift", "Right Shift"]),        # the end of the name, not its beginning
                         ("", ["Right Shift"]), ("-", ["-", "Right Shift"]),   # nothing shown, a cleared cell
                         ("Right Shift, X", ["Right Shift, X"])):              # more than the name
         with pytest.raises(AssertionError, match="the edits give it `Right Shift`"):
-            cell_shows(text, "Right Shift", texts, "x")
+            cell_shows(text, ["Right_Shift"], texts, "x")
+    with pytest.raises(AssertionError, match="the edits give it `Enter, Keypad Enter`"):
+        cell_shows("Return, Keypad Enter", ["Return", "Keypad_Enter"], ["Return, Keypad Enter"], "x")      # SDL's name for the key, not the page's
 
 
 class Unbound(AssertionError):
@@ -1027,7 +1065,7 @@ class Player:
             if not keys:
                 assert text == "-", f"{run.name} {mark}: {action} column {column} was cleared and shows `{text}`"
             elif column == 0:
-                cell_shows(text, ", ".join(k.replace("_", " ") for k in keys), run.texts(mark), f"{run.name} {mark}: {action}")
+                cell_shows(text, keys, run.texts(mark), f"{run.name} {mark}: {action}")
             else:
                 assert text not in ("", "-"), f"{run.name} {mark}: {action} column {column} shows no input, the edits give it {keys}"
         return check
@@ -1057,7 +1095,7 @@ class Player:
             texts = run.texts(mark)
             assert sentence.replace(" ", "") in "".join(texts).replace(" ", "") and "Swap the two?" not in texts, f"{run.name} {mark}: {what} ({'a clear' if key is None else 'the key ' + key}): the page says {[x for x in texts if ' ' in x][-4:]}, not `{sentence}`"
             if had and column == 0:
-                cell_shows(run.cell(mark, action, column), ", ".join(k.replace("_", " ") for k in had), texts, f"{run.name} {mark}: {what}: {action}")
+                cell_shows(run.cell(mark, action, column), had, texts, f"{run.name} {mark}: {what}: {action}")
         self.here("refused", check)
 
     def give(self, action, column, name):
