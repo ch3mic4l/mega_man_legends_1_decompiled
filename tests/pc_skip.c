@@ -315,8 +315,7 @@ int main(int argc, char **argv) {
                 Game_scene_skip_allowed = (s8)allowed;
                 hold();
                 passes(2);
-                if (!unseen || shown != (PC_PAD_CROSS | PC_PAD_TRIANGLE))
-                    printf("%d%d %02X/%02X %d %04X\n", seen, allowed, stage, mode, unseen, shown);
+                printf("%d%d %02X/%02X %d %04X\n", seen, allowed, stage, mode, unseen, shown);
             }
         }
         return 0;

@@ -119,6 +119,8 @@ def test_only_proven_repeats_use_start(tmp_path):
                         expected.append(f"{prefix} 0 0008")
                     elif pair == "05/0C":
                         expected.append(f"{prefix} 1 0000")
+                    else:
+                        expected.append(f"{prefix} 1 5000")
     assert p.stdout.splitlines() == expected
 
 
