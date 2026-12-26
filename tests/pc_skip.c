@@ -18,7 +18,7 @@ u8 D_800C4C48[16], Game_work[64], Player_work[0x600], Pad_state_port1[0x168];
 s8 Game_stage, Game_scene_skip_allowed;
 MojiSlot Moji_work[5];
 #ifndef REAL_SCENES             /* else skip_scenes.c is linked */
-const PcSkipScene pc_skip_own_scenes[] = {{0x10, 0x22, 1}, {0x06, 0x13, 0}};
+const PcSkipScene pc_skip_own_scenes[] = {{0x10, 0x22, 0}, {0x07, 0x24, 1}};
 const int pc_skip_own_scene_count = 2;
 const PcSkipShop pc_skip_shops[] = {{0x02, 0x33}};
 const int pc_skip_shop_count = 1;
@@ -302,6 +302,22 @@ int main(int argc, char **argv) {
     if (argc == 6 && strcmp(argv[1], "twin") == 0) {        /* twin SEEDS PASSES BITS LAG */
         for (i = 1; i <= atoi(argv[2]); i++) {
             if (twin((uint32_t)i, (u16)strtoul(argv[4], NULL, 16), atoi(argv[5]), atoi(argv[3]))) return 1;
+        }
+        return 0;
+    }
+    if (argc == 2 && strcmp(argv[1], "policy") == 0) {
+        int stage, mode, seen, allowed;
+
+        for (seen = 0; seen <= 1; seen++) for (allowed = 0; allowed <= 1; allowed++) {
+            for (stage = 0; stage < 0x1F; stage++) for (mode = 0; mode < 256; mode++) {
+                start((u8)stage, (u8)mode);
+                seen_flag = seen ? 0x380 + mode : 0;
+                Game_scene_skip_allowed = (s8)allowed;
+                hold();
+                passes(2);
+                if (!unseen || shown != (PC_PAD_CROSS | PC_PAD_TRIANGLE))
+                    printf("%d%d %02X/%02X %d %04X\n", seen, allowed, stage, mode, unseen, shown);
+            }
         }
         return 0;
     }

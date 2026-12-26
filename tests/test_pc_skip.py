@@ -58,7 +58,7 @@ own: skipping 1.00 unseen=0 answers=3
 taken: skipping 1.00 answers=0 allowed=0
 own ended: hidden 0.00 unseen=0
 own refused: skipping 1.00 unseen=1 allowed=0
-seen: unseen=0 allowed=0
+seen: unseen=1 allowed=0
 first viewing: unseen=1 allowed=1
 own, byte set: unseen=0 allowed=1
 never own: unseen=1
@@ -100,6 +100,26 @@ def test_only_the_shops_and_the_title_have_no_prompt(tmp_path, change, shops):
 
 def run(program, *args):
     return subprocess.run([str(program), *map(str, args)], capture_output=True, text=True, timeout=600)
+
+
+def test_only_proven_repeats_use_start(tmp_path):
+    """Hold through the real policy with both values of each game permission bit."""
+    p = run(build(tmp_path / "skip", real=True), "policy")
+    assert p.returncode == 0, p.stderr
+    expected = []
+    for seen in (0, 1):
+        for allowed in (0, 1):
+            for stage in range(31):
+                for mode in range(256):
+                    pair = f"{stage:02X}/{mode:02X}"
+                    prefix = f"{seen}{allowed} {pair}"
+                    if mode in (0x0A, 0x47, 0xFF) or pair in ("04/09", "10/1D"):
+                        expected.append(f"{prefix} 0 4000")
+                    elif seen and pair in ("00/01", "07/24", "18/30"):
+                        expected.append(f"{prefix} 0 0008")
+                    elif pair == "05/0C":
+                        expected.append(f"{prefix} 1 0000")
+    assert p.stdout.splitlines() == expected
 
 
 def test_the_states(game):

@@ -1,9 +1,10 @@
-/* The game's own skip, scene by scene. 1: used on a first viewing, only where it leaves the same flags, items, money, chapter and stage request as
- * watching (docs/design-2.0/cutscene-skip.md, "The tests for any skip option"). Any other scene is run fast until it has been seen. */
+/* Only replay-proven stage/mode pairs. See docs/pc-skip.md for the watched controls and routes. */
 #include "skip.h"
 
 const PcSkipScene pc_skip_own_scenes[] = {
-    {0x06, 0x13, 0},    /* its own skip crashes the game (m7-skipcensus1fix1), so it is run fast even when seen */
+    {0x00, 0x01, 1},
+    {0x07, 0x24, 1},
+    {0x18, 0x30, 1},
 };
 const int pc_skip_own_scene_count = sizeof(pc_skip_own_scenes) / sizeof(pc_skip_own_scenes[0]);
 
