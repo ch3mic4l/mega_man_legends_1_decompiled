@@ -194,14 +194,22 @@ static void tell_changes(void) {
     }
 }
 
+static const char *picture_reason(void) {
+    return PC_FSR_JOINED ? NULL : "Needs depth and motion data";
+}
+
+/* A launcher's optimistic answer must never enable a value in the game before its probe. */
+static const char *preview = NOT_BUILT;
+
 void pc_option_before_device(int kit) {
-    refused[0] = refused[1] = kit ? "Needs depth and motion data" : NOT_BUILT;
+    preview = kit ? picture_reason() : NOT_BUILT;
 }
 
 const char *pc_option_upscaler_preview(int renderer, int value) {
-    if (value < 2 || renderer != 1 || pc_option_reason(PC_OPT_RENDERER))
-        return pc_option_value_reason(PC_OPT_UPSCALER, value);
-    return refused[value - 2];
+    if (value < 2) return pc_option_value_reason(PC_OPT_UPSCALER, value);
+    const char *why = pc_option_reason(PC_OPT_RENDERER);
+    if (why) return why;
+    return renderer == 1 ? preview : upscalers[value].needs.reason;
 }
 
 void pc_option_probe(struct VkDev *dev, PcUpscaleProbe probe) {
@@ -211,7 +219,7 @@ void pc_option_probe(struct VkDev *dev, PcUpscaleProbe probe) {
         const char *error = dev ? probe(dev, i ? UPSCALE_31 : UPSCALE_23, 1, name) : "device lost";
         int ok = !error && name[0];
         snprintf(versions[i], sizeof(versions[i]), "FSR %s", ok ? name : (i ? "3.1" : "2.3"));
-        refused[i] = ok ? (PC_FSR_JOINED ? NULL : "Needs depth and motion data") :
+        refused[i] = ok ? picture_reason() :
                      error && !strcmp(error, "Not in this build") ? NOT_BUILT : "Not supported by this graphics card";
     }
     tell_changes();
@@ -300,6 +308,7 @@ const char *pc_option_value_reason(PcOptionId id, int value) {
     const PcOptionRow *row = &rows[id];
     const char *reason = pc_option_reason(id);
 
+    if (!reason && id == PC_OPT_UPSCALER && value >= 2 && !in_build(PC_OPT_RENDERER)) return NOT_BUILT;
     if (reason == NULL && row->values != NULL) reason = missing(&row->values[value].needs);
     if (reason == NULL && row->values != NULL && row->values[value].later) reason = NOT_BUILT;
     if (reason == NULL && id == PC_OPT_UPSCALER && value >= 2) reason = refused[value - 2];

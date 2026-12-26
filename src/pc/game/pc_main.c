@@ -417,6 +417,17 @@ static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
     }
 }
 
+static int trace_state;                  /* --trace-state */
+static int wait_for_picture;
+static int warn_upscaler;
+
+static void warn_if_ignored(PcOptionId id) {
+    int stored = pc_option_stored(id);
+    const char *reason = pc_option_value_reason(id, stored);
+    if (reason && pc_option(id) != stored)
+        fprintf(stderr, "pc_game: --option %s has no effect: %s\n", pc_option_row(id)->key, reason);
+}
+
 static void refresh_upscalers(void) {
     static unsigned last, scale;
     static int active;
@@ -427,13 +438,23 @@ static void refresh_upscalers(void) {
         scale = now;
         pc_option_output(320 * scale, 240 * scale);
     }
+    /* The Vulkan presenter moves the renderer on the first game picture, not on window creation. */
+    if (wait_for_picture && gpu_select_mode() == GPU_SELECT_VULKAN && !pc_render_scale_has_picture()) return;
+    wait_for_picture = 0;
     if (gpu_select_mode() != GPU_SELECT_VULKAN) {
         if (active) pc_option_probe(NULL, upscale_probe);
         active = 0;
     } else if (vkback_upscaler(&device, &generation) && (!active || generation != last)) {
         active = 1;
         last = generation;
+        uint64_t begin = trace_state ? pc_video_ticks_ms() : 0;
         pc_option_probe(device, upscale_probe);
+        if (trace_state) fprintf(stderr, "pc_game: upscaler probe generation %u took %llu ms\n",
+                                 generation, (unsigned long long)(pc_video_ticks_ms() - begin));
+    }
+    if (warn_upscaler) {
+        warn_upscaler = 0;
+        warn_if_ignored(PC_OPT_UPSCALER);
     }
 }
 
@@ -446,7 +467,7 @@ static void on_options_pass(void) {
 }
 
 /* The option table comes into force: the config file's, and over them those of --option (given[row], already stored). */
-static void start_options(const PcUserConfig *config, const char *config_path, const int given[PC_OPT_COUNT], int cd_timing_given) {
+static void start_options(const PcUserConfig *config, const char *config_path, const int given[PC_OPT_COUNT], int cd_timing_given, int window) {
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         if (config != NULL && !given[i] && pc_option_in_config((PcOptionId)i)) {
             pc_option_set((PcOptionId)i, config->options[i]);
@@ -469,15 +490,14 @@ static void start_options(const PcUserConfig *config, const char *config_path, c
     pc_steady_models_install();     /* why the row `graphics.steady_models` is greyed (the renderer, the scale) */
     pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
     pc_renderer_opt_start(config_path);
+    wait_for_picture = window;
     refresh_upscalers();
     pc_option_start();
     pc_render_scale_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
-        const char *reason = given[i] ? pc_option_value_reason((PcOptionId)i, pc_option_stored((PcOptionId)i)) : NULL;
-
-        if (reason != NULL && pc_option((PcOptionId)i) != pc_option_stored((PcOptionId)i)) { /* given its off value, a greyed row obeys */
-            fprintf(stderr, "pc_game: --option %s has no effect: %s\n", pc_option_row((PcOptionId)i)->key, reason);
-        }
+        if (!given[i]) continue;
+        if (wait_for_picture && i == PC_OPT_UPSCALER && pc_option_stored(PC_OPT_UPSCALER) >= 2) warn_upscaler = 1;
+        else warn_if_ignored((PcOptionId)i);
     }
     pc_hooks_set_features_pass(on_options_pass);
 }
@@ -564,7 +584,6 @@ static void on_cd_finish(void) {
     exit_if_done();
 }
 
-static int trace_state;                  /* --trace-state */
 static const char *fbcensus_leg;         /* the last --press-file: names the framebuffer census's table (PC_FBCENSUS_DIR) */
 
 static s32 fbcensus_stage(void) {
@@ -1854,7 +1873,8 @@ int main(int argc, char **argv) {
     }
     pc_option_on_change(PC_OPT_SCHEME, change_scheme);
     pc_option_on_change(PC_OPT_RUN_AND_SHOOT, change_run_shoot);
-    start_options(player ? &user_config : NULL, player && !option_given[PC_OPT_RENDERER] ? user_paths.config : NULL, option_given, cd_timing_given);
+    start_options(player ? &user_config : NULL, player && !option_given[PC_OPT_RENDERER] ? user_paths.config : NULL,
+                  option_given, cd_timing_given, fe_opts.window);
     if (player) pc_bindings_start(&user_config, user_paths.config); /* after the options: the mouse's defaults follow the control scheme */
     pc_glyph_install(glyph_switch);
     pc_key_names_install();

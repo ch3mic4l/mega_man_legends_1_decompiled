@@ -10,6 +10,7 @@ int pc_user_renderer_available(const char *name) { return strcmp(name, "auto") =
 
 static void changed(int before, int now) { printf("changed %d %d\n", before, now); }
 static const char *never(int value) { (void)value; return "no such thing"; }
+static const char *absent(int value) { (void)value; return "Not included in this build"; }
 static const char *own_help(void) { return "as things stand"; }
 static const char *no_fsr1(int value) { return value == 1 ? "Not supported by this graphics device" : NULL; }
 
@@ -52,7 +53,9 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         const char *step = argv[i];
 
-        if (strcmp(step, "preview") == 0) {
+        if (strcmp(step, "norenderer") == 0) {
+            pc_option_set_check(PC_OPT_RENDERER, absent);
+        } else if (strcmp(step, "preview") == 0) {
             pc_option_before_device(atoi(argv[++i]));
             int renderer = atoi(argv[++i]);
             for (int v = 0; v < 4; ++v) {

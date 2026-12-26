@@ -216,6 +216,33 @@ def test_every_help_text_fits_its_two_lines():
     assert len(lines_of("Draws the scene larger and shrinks it. Up to 4 times the original resolution.")) == 3     # what the game cut
 
 
+@pytest.mark.parametrize("value,help_text", [
+    ("off", "Enlarges the picture with clean edges. Works at once."),
+    ("fsr1", "Clean edges when the picture is enlarged. Works at once."),
+])
+@pytest.mark.parametrize("build,mode,reason", [
+    ("shipped", "probe:-1", "FSR 2.3/3.1: Needs depth and motion data"),
+    ("shipped", "", "FSR 2.3/3.1: Not included in this build"),
+    ("shipped", "norenderer", "FSR 2.3/3.1: Not included in this build"),
+    ("shipped", "probe:0", "FSR 2.3: unsupported GPU, 3.1: needs depth/motion"),
+    ("shipped", "probe:1", "FSR 2.3: needs depth/motion, 3.1: unsupported GPU"),
+    ("all", "probe:1", "FSR 3.1: Not supported by this graphics card"),
+    ("all", "probe:0", "FSR 2.3: Not supported by this graphics card"),
+])
+def test_upscaler_help(programs, build, mode, reason, value, help_text):
+    hidden = NO_RENDERER if mode == "norenderer" else []
+    rows = [k for k in KEYS[2] if k not in hidden]
+    steps = [mode] if mode else []
+    lines = run(programs, "player", *steps, "set:graphics.renderer=high", "set:graphics.upscaler=" + value,
+                "r2", "r2", *["down"] * rows.index("graphics.upscaler"), "draw", build=build)
+    items = [i.split(" ", 6) for i in of(lines, "item")]
+    help_items = [i for i in items if i[0] == "0" and float(i[2]) >= 187.9]
+    assert [(i[6], i[5]) for i in help_items] == [(help_text, "255"), (reason, "128")]
+    for y, item in zip((188, 200), help_items):
+        x, top, width, height = map(float, item[1:5])
+        assert x >= 27.9 and x + width <= 292.1 and y <= top <= y + 0.1 and 0 < height <= 12
+
+
 def help_shown(programs, key, *steps):
     """The help window's text with the cursor on the row, in the build that has every feature."""
     page = PAGES.index(ROWS[key][3]) + 1

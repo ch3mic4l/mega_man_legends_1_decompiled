@@ -308,6 +308,34 @@ static void draw_position(PcOverlay *o, const PcOptionsWindow *w, int first, int
     pc_overlay_box(o, at(x, y, POSITION_W, h), POSITION_W * PC_OVERLAY_GAME_PIXEL, h * PC_OVERLAY_GAME_PIXEL, 0.0f, bright);
 }
 
+static void help_line(PcOverlay *o, const PcOptionsWindow *w, int line, PcOverlayColor color, const char *s) {
+    float span = width(o, s);
+    float size = span > w->w ? LINE * (float)w->w / span : LINE;
+    pc_options_draw_text_sized(o, (float)w->x, (float)(w->y + line * LINE), size, color, s);
+}
+
+static const char *short_reason(const char *why) {
+    if (!strcmp(why, "Needs depth and motion data")) return "needs depth/motion";
+    if (!strcmp(why, "Not included in this build")) return "not included";
+    return "unsupported GPU";
+}
+
+static int upscaler_help(PcOverlay *o, const PcOptionsWindow *hint, const char *help) {
+    const char *a = pc_option_value_reason(PC_OPT_UPSCALER, 2);
+    const char *b = pc_option_value_reason(PC_OPT_UPSCALER, 3);
+    if (a || b) {
+        char line[PC_OVERLAY_MAX_TEXT];
+        if (a && b && strcmp(a, b))
+            snprintf(line, sizeof(line), "FSR 2.3: %s, 3.1: %s", short_reason(a), short_reason(b));
+        else
+            snprintf(line, sizeof(line), "FSR %s: %s", a && b ? "2.3/3.1" : a ? "2.3" : "3.1", a ? a : b);
+        help_line(o, hint, 0, bright, help);
+        help_line(o, hint, 1, dark, line);
+        return 1;
+    }
+    return 0;
+}
+
 void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIcons *icons) {
     const PcOptionsWindow *list = &layout->list;
     const char *help = "";
@@ -344,21 +372,7 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
     }
     int selected = pc_options_menu_row();
     PcOptionsWindow hint = layout->help;
-    if (selected == PC_OPT_UPSCALER) {
-        int lines = 0;
-        for (int v = 2; v <= 3; v++) {
-            const char *why = pc_option_value_reason(PC_OPT_UPSCALER, v);
-            if (why) {
-                char line[96];
-                snprintf(line, sizeof(line), "%s: %s", pc_option_row(PC_OPT_UPSCALER)->values[v].text, why);
-                float size = (float)LINE;
-                if (width(o, line) > hint.w) size *= (float)hint.w / width(o, line);
-                pc_options_draw_text_sized(o, (float)hint.x, (float)(hint.y + lines * LINE), size, dark, line);
-                lines++;
-            }
-        }
-        if (lines) return;
-    }
+    if (selected == PC_OPT_UPSCALER && upscaler_help(o, &hint, help)) return;
     if (selected >= PC_OPT_CROSSHAIR_COLOR && selected <= PC_OPT_CROSSHAIR_OPACITY) {
         /* Reserve the end of the help window even when it explains a disabled row. */
         float x = (float)(hint.x + hint.w - 48), y = (float)hint.y;

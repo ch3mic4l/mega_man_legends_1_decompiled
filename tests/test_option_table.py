@@ -202,11 +202,20 @@ def test_needs_and_reasons(run):
         f"0/2 {RENDERER}", "0/0 Needs an upscaler", "1/1 -", "0/0 Needs FSR 2.3 or 3.1", "0/1 Not supported by this graphics device"]
 
 
-def test_launcher_preview(run):
+@pytest.mark.parametrize("build", ["shipped", "all"])
+def test_launcher_preview(run, build):
     for kit in (0, 1):
         for renderer in (0, 1):
-            why = ("Needs depth and motion data" if kit else NOT_BUILT) if renderer else RENDERER
-            assert run("preview", kit, renderer, build="shipped") == ["-", "-", why, why]
+            supported = "-" if build == "all" else "Needs depth and motion data"
+            why = (supported if kit else NOT_BUILT) if renderer else RENDERER
+            assert run("preview", kit, renderer, build=build) == ["-", "-", why, why]
+            assert run("norenderer", "preview", kit, renderer, build=build) == ["-", "-", NOT_BUILT, NOT_BUILT]
+
+
+def test_preview_does_not_enable_unprobed_game(run):
+    for index, version in enumerate(("fsr2.3", "fsr3.1"), 2):
+        assert run("preview", 1, 1, "set", "graphics.renderer=high", "set", "graphics.upscaler=" + version,
+                   "start", "get", "graphics.upscaler") == ["-"] * 4 + [f"0/{index} {NOT_BUILT}"]
 
 
 def test_temporal_versions(run, tmp_path):

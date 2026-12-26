@@ -180,14 +180,13 @@ static const char *no_renderer(int value) {
     return "Not included in this build";
 }
 
-#if PC_FSR_JOINED
-struct VkDev { int present; };
+struct VkDev { int fail; };
 static const char *available(struct VkDev *dev, UpscaleVersion version, int inputs, char *name) {
-    if (!inputs || !dev->present) abort();
+    if (!inputs) abort();
+    if (dev->fail == (int)version) return "failed";
     strcpy(name, version == UPSCALE_23 ? "2.3.4" : "3.1.6");
     return NULL;
 }
-#endif
 
 int main(int argc, char **argv) {
     char err[256];
@@ -195,16 +194,19 @@ int main(int argc, char **argv) {
     int one = 1;
 
     pc_options_menu_on_change(changed);
-#if PC_FSR_JOINED
-    struct VkDev device = {1};
-    pc_option_probe(&device, available);
-#endif
+    struct VkDev device = {-1};
+    if (PC_FSR_JOINED) pc_option_probe(&device, available);
     for (int i = 1; i < argc; i++) {
         if (strncmp(argv[i], "scale:", 6) == 0) scale = atoi(argv[i] + 6);
         if (strncmp(argv[i], "set:", 4) == 0 && pc_option_command(argv[i] + 4, err, sizeof(err)) < 0) return fprintf(stderr, "%s\n", err), 2;
     }
     if (argc > 1 && strcmp(argv[1], "player") == 0) {
         pc_option_player_start(1);
+        argv++, argc--;
+    }
+    if (argc > 1 && strncmp(argv[1], "probe:", 6) == 0) {
+        device.fail = atoi(argv[1] + 6);
+        pc_option_probe(&device, available);
         argv++, argc--;
     }
     if (argc > 1 && strcmp(argv[1], "norenderer") == 0) { /* a program built without the renderer: its row's check, as renderer_opt.c's */

@@ -12,6 +12,7 @@ extern "C" {
 #include "upscale.h"
 #define MML_UPSCALE_TEST
 #include "fsr/fsrtest.cpp"
+#include <chrono>
 #include <map>
 #include <random>
 
@@ -436,6 +437,15 @@ static void comparePictures(VkDev &dev, UpscaleVersion v, bool reverse) {
     }
 }
 
+static const char *timedProbe(VkDev *dev, UpscaleVersion version, int inputs, char *name) {
+    using Clock = std::chrono::steady_clock;
+    auto start = Clock::now();
+    auto error = upscale_probe(dev, version, inputs, name);
+    double ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+    std::printf("probe FSR %s %s %.3f ms\n", version == UPSCALE_23 ? "2.3" : "3.1", error ? error : name, ms);
+    return error;
+}
+
 // Same writes with and without a menu probe must give identical VRAM on every pass.
 static void menu(bool cpu) {
     // No dispatch or history comparison here. Device-local memory need not be host visible.
@@ -461,7 +471,7 @@ static void menu(bool cpu) {
         REQUIRE(vkback_write(x, y, 16, 16, input) && vkback_read(x, y, 16, 16, reference));
         REQUIRE(vkback_write(x, y, 16, 16, input));
         int before = created;
-        pc_option_probe(dev, upscale_probe);
+        pc_option_probe(dev, timedProbe);
         REQUIRE(created == before + 2 && destroyed == created);
         closed();
         auto values = pc_option_row(PC_OPT_UPSCALER)->values;
@@ -469,7 +479,7 @@ static void menu(bool cpu) {
         for (int i : {2, 3})
             REQUIRE(!strcmp(pc_option_value_reason(PC_OPT_UPSCALER, i), "Needs depth and motion data"));
         queryFault = 1;
-        pc_option_probe(dev, upscale_probe);
+        pc_option_probe(dev, timedProbe);
         queryFault = 0;
         closed();
         for (int i : {2, 3})
@@ -484,7 +494,7 @@ static void menu(bool cpu) {
         std::printf("pass %d %s: %d contexts released, VRAM identical\n", pass, vkback_device(), destroyed);
         vkback_inject_failure("device lost");
         REQUIRE(vkback_upscaler(&dev, &generation) && !dev && !generation);
-        pc_option_probe(dev, upscale_probe);
+        pc_option_probe(dev, timedProbe);
         REQUIRE(created == before + 2);
         vkback_stop();
         closed();
