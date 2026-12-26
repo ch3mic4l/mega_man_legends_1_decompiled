@@ -3829,8 +3829,8 @@ def flatten_metrics(figures):
 def alert_cause(key, subject, text, figures):
     """Stable episode cause: elapsed time and the disposition suffix are observations, not causes."""
     text = re.split(r"; (?:disposition \d\d:\d\d:|no disposition logged since )", text)[0]
-    text = re.sub(r"\b\d+(?:\.\d+)?h\d+(?:\.\d+)?m\b|\b\d+(?:\.\d+)?[hms]\b", "<age>", text)
-    text = re.sub(r"\b\d+(?:\.\d+)? (?:min|minutes|hours|seconds)\b", "<age>", text)
+    text = re.sub(r"\b\d+d\d+h\b|\b\d+(?:\.\d+)?h\d+(?:\.\d+)?m\b|\b\d+(?:\.\d+)?[dhms]\b", "<age>", text)
+    text = re.sub(r"\b\d+(?:\.\d+)? (?:min|minutes|hours|seconds|days)\b", "<age>", text)
     if key == "coder_starved_minutes":
         coder = next((c for c in figures.get("starved_coders") or [] if c["pane"] == subject), {})
         if "task" not in coder:
@@ -3847,6 +3847,11 @@ def alert_cause(key, subject, text, figures):
         # are on and which are parked change every hour and are observations (the Astra alert repeated 9 times in 6 h while ACCEPTED)
         m = re.search(r"\ball (\d+) enabled\b", text)
         return ("enabled", int(m.group(1))) if m else text
+    if key == "approved_unmerged_hours":
+        # m7-neonsmall20g: the episode is the oldest unmerged tip and its reviewed revision; other tips coming or going
+        # (changing the total tip/commit counts) and elapsed age ticks (3d3h -> 3d4h) are observations, not a new cause.
+        m = re.search(r"\boldest\s+(\S+)\s+\(([^)]+)\)", text)
+        return ("approved_unmerged", m.group(1), m.group(2)) if m else text
     return text
 
 

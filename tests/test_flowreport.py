@@ -5407,3 +5407,50 @@ def test_approved_unmerged_content_fallback_parsers_and_identity(tmp_path, monke
     au, _ = fr.collect_approved_unmerged(str(r), "mml1-2.0", tasks, [])
     assert [x["task"] for x in au["outer"]] == ["mml-m7-id-r1"]
     assert au["outer"][0]["commits"] == 1
+
+
+def test_approved_unmerged_accepted_for_12h_holds_across_age_tick_and_other_tips(tmp_path):
+    """m7-neonsmall20g: real retro_log rows (12-25 23:31:33 and 23:46:07,
+    'approved_unmerged_hours mml-m7-flickfix1-r1 ACCEPTED for 12h') must hold at 00:48 when the elapsed
+    age ticks (3d3h -> 3d4h) and other approved tips change the total counts; must still repeat after 12h
+    or when the oldest tip's reviewed revision changes."""
+    t_alert = 1798268400.0  # 2026-12-25 23:00:00
+    t_acc1 = t_alert + 31 * 60 + 33   # 23:31:33
+    t_acc2 = t_alert + 46 * 60 + 7    # 23:46:07
+    t_check = t_alert + 108 * 60      # 00:48:00 (within 12h)
+    t_after = t_acc2 + 12 * 3600 + 60  # past 12h
+    key = "approved_unmerged_hours"
+    subj = "mml-m7-flickfix1-r1"
+    orig_text = "3 approved tip(s) unmerged (12 commit(s)), oldest mml-m7-flickfix1-r1 (f57a022a2) approved 3d3h ago (limit 6h)"
+    later_text = "4 approved tip(s) unmerged (13 commit(s)), oldest mml-m7-flickfix1-r1 (f57a022a2) approved 3d4h ago (limit 6h)"
+    new_rev_text = "4 approved tip(s) unmerged (13 commit(s)), oldest mml-m7-flickfix1-r1 (999999999) approved 3d4h ago (limit 6h)"
+
+    store = fr.flowstore.Store(tmp_path / "flow.db")
+    try:
+        store.record_run(t_alert, {}, {}, [(key, subj, orig_text)], {(key, subj): "new"})
+        store.add_retro(t_acc1, "alert", "2026-12-25", None, None, None, None,
+                        "approved_unmerged_hours mml-m7-flickfix1-r1 ACCEPTED for 12h")
+        store.add_retro(t_acc2, "alert", "2026-12-25", None, None, None, None,
+                        "approved_unmerged_hours mml-m7-flickfix1-r1 ACCEPTED for 12h")
+        in_force = {(key, subj): t_alert}
+
+        # 1) Within 12h (00:48), with both NdNh age tick (3d3h -> 3d4h) and changed other-tip counts (3/12 -> 4/13): HELD
+        alerts = [(key, subj, later_text)]
+        acc = fr.accepted_alerts(store, alerts, {}, t_check, 6)
+        assert acc[(key, subj)][1] is True and acc[(key, subj)][2] == 12.0
+        new, kinds = fr.new_alerts(alerts, in_force, t_check, 6, accepted=acc, accepted_hours=6)
+        assert new == [] and kinds[(key, subj)] == "hold"
+
+        # 2) Nearest case: same oldest task, DIFFERENT reviewed revision -> REPEATS immediately
+        alerts_new_rev = [(key, subj, new_rev_text)]
+        acc_nr = fr.accepted_alerts(store, alerts_new_rev, {}, t_check, 6)
+        assert acc_nr[(key, subj)][1] is False
+        new_nr, kinds_nr = fr.new_alerts(alerts_new_rev, in_force, t_check, 6, accepted=acc_nr, accepted_hours=6)
+        assert len(new_nr) == 1 and kinds_nr[(key, subj)] == "repeat"
+
+        # 3) Nearest case: after 12h window expires -> REPEATS
+        acc_exp = fr.accepted_alerts(store, alerts, {}, t_after, 6)
+        new_exp, kinds_exp = fr.new_alerts(alerts, in_force, t_after, 6, accepted=acc_exp, accepted_hours=6)
+        assert len(new_exp) == 1 and kinds_exp[(key, subj)] == "repeat"
+    finally:
+        store.close()
