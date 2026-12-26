@@ -438,6 +438,8 @@ static void comparePictures(VkDev &dev, UpscaleVersion v, bool reverse) {
 
 // Same writes with and without a menu probe must give identical VRAM on every pass.
 static void menu(bool cpu) {
+    // No dispatch or history comparison here. Device-local memory need not be host visible.
+    clearTestMemory = false;
     std::mt19937 random(20261226);
     unsigned previous = 0;
     pc_option_set_running(PC_OPT_RENDERER, 1);
