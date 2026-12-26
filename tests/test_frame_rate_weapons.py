@@ -20,7 +20,7 @@ def text(at, change=lambda weapon, line: line):
     out = []
     for weapon, base in at.items():
         lines = [f"weapon: pass={base + 60} give={weapon} energy=200"]
-        for part, first, last in frw.PARTS:
+        for part, first, last in frw.parts(weapon)[1]:
             lines += [f"weapon: pass={base + p} handler={frw.HANDLERS[weapon][1]} slot={weapon} phase=2 lock={int(part == 'lock')}" for p in range(first, first + 12)]
         lines.append(f"weapon: pass={base + 85} shot={128 + weapon}")
         out += [new for line in lines if (new := change(weapon, line)) is not None]
@@ -28,20 +28,25 @@ def text(at, change=lambda weapon, line: line):
 
 
 def runs(at, change=lambda weapon, line: line, blend=True, only=None):
-    rows = [SimpleNamespace(b=n, kind="blend", took=1) for n in range(frw.START, frw.START + frw.STRETCH * len(at)) if blend]
+    rows = [SimpleNamespace(b=n, kind="blend", took=1) for n in range(frw.START, max(base + frw.play(w) for w, base in at.items())) if blend]
     return {mode: (SimpleNamespace(text=text(at, change if only in (None, mode) else lambda w, line: line)), rows, []) for mode in ("30", "60", "switched")}
 
 
 @pytest.mark.parametrize("foes", ["staged", "real"])
 def test_every_slot_of_the_equip_menu_has_a_row(foes):
-    words, presses, at = frw.plan(SLOTS, foes, 1)
+    words, presses, at, end = frw.plan(SLOTS, foes, 1)
     assert SLOTS == [0, *range(2, 14)] and sorted(at) == SLOTS
     assert sorted(int(w) for w in re.findall(r"weapon:(\d+)", words)) == SLOTS and ("foe:none" in words) == (foes == "staged")
-    assert {p["button"] for p in presses} >= {"TRIANGLE", "R2", "R2+TRIANGLE"} and frw.plan(SLOTS, foes, 1) == (words, presses, at) != frw.plan(SLOTS, foes, 2)
+    assert {p["button"] for p in presses} >= {"TRIANGLE", "R2", "R2+TRIANGLE"} and frw.plan(SLOTS, foes, 1) == (words, presses, at, end) != frw.plan(SLOTS, foes, 2)
     # nothing is pressed while the last weapon's shots end and the next one's program is read
     asked = {int(w): int(p) for p, w in re.findall(r"(\d+) weapon:(\d+)", words)}
     pressed = [int(p["spec"][5:]) for p in presses]
     assert all(not [p for p in pressed if asked[w] <= p < at[w] + 80] and at[w] - asked[w] == frw.CHANGE for w in SLOTS)
+    # every press lies in its weapon's own stretch and in the part it is counted for; the mine waits for the old ones, no other does
+    assert [w for w in SLOTS if frw.play(w) != frw.PLAY] == [11] and end == max(at[w] + frw.play(w) for w in SLOTS)
+    for p in pressed:
+        w = max((w for w in SLOTS if at[w] <= p), key=at.get)
+        assert any(first <= p - at[w] <= last for _, first, last in frw.parts(w)[1])
     problems, rows = frw.judge(at, runs(at), foes)
     assert problems == [] and len(rows) == 13 and all("tap 12, held 12, lock 12" in r for r in rows)
 
@@ -70,10 +75,11 @@ def drop(weapon, test):
     (drop(4, lambda line: "handler" in line), "weapon 4 Drill Arm: the handler was not entered: tap"),
     (drop(4, lambda line: "lock=1" in line), "weapon 4 Drill Arm: the handler was not entered: lock"),
     (swap(4, "lock=1", "lock=0"), "never entered with a target locked"),
+    (drop(11, lambda line: "lock=1" in line), "weapon 11 Splash Mine: the handler was not entered: lock"),
     (swap(13, "shot=141", "shot=130"), "weapon 13 Shining Laser: no shot of its own, only [130]"),
 ])
 def test_each_fault_is_named(change, said):
-    _, _, at = frw.plan(SLOTS, "staged", 1)
+    _, _, at, _ = frw.plan(SLOTS, "staged", 1)
     problems, rows = frw.judge(at, runs(at, change), "staged")
     print(problems)
     assert any(said in p for p in problems), problems
@@ -81,7 +87,7 @@ def test_each_fault_is_named(change, said):
 
 
 def test_runs_that_part_and_a_run_without_pictures_in_between():
-    _, _, at = frw.plan(SLOTS, "staged", 1)
+    _, _, at, _ = frw.plan(SLOTS, "staged", 1)
     assert frw.judge(at, runs(at, swap(5, "phase=2", "phase=3"), only="switched"), "staged")[0] == ["switched: other handler calls than at 30"]
     assert len([p for p in frw.judge(at, runs(at, blend=False), "staged")[0] if "only 0 pictures in between while it ran" in p]) == 13
 
