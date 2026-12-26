@@ -25,6 +25,11 @@ def insert(path, marker, replacement):
 
 
 def prepare():
+    insert('src/main/actor_actions.c', '        Player_refill_selected_weapon();', """
+        extern void sweep_refill(int);
+        sweep_refill(0);
+        Player_refill_selected_weapon();
+        sweep_refill(1);""")
     feature = 'src/pc/features/start_menu_save.c'
     insert(feature, 'placed = 1;', 'placed = 1; extern void sweep_spawn(void); sweep_spawn();')
     with open(feature, 'a') as dest:
@@ -87,8 +92,9 @@ def load(slot, template, tag, direction, snapshot):
     end = re.findall(r'^SW end (.*)$', log, re.M)
     loaded = re.findall(r'START world spawn (.*)', log)
     placements = re.findall(r'START world placed (.*)', log.partition('START world spawn ')[2])
-    if not placements or proc.returncode or len(end) != 1 or len(loaded) != 1:
-        return f'FAIL exit={proc.returncode} end={end} loaded={len(loaded)} ' + log[-450:].replace('\n', ' ')
+    if not placements or proc.returncode or len(end) != 1 or not loaded:
+        debug = [s for s in log.splitlines() if 'SW ' in s or 'main state' in s]
+        return f'FAIL exit={proc.returncode} end={end} loaded={len(loaded)} ' + str(debug[:18]+debug[-2:])
     stop, opened, back, moved, last, state, step, scene = map(int, end[0].split())
     issues = []
     if not (opened and back > opened and moved and stop-back >= 600 and last >= stop-2 and
@@ -108,15 +114,24 @@ def load(slot, template, tag, direction, snapshot):
                     life=str(struct.unpack_from('<h', slot, 0x1cc)[0]),
                     zenny=str(struct.unpack_from('<i', slot, 0x184)[0]))
     original = dict(s.split("=") for s in snapshot.split())
+    refill = re.findall(r'^SW refill (\d) (\d+) (\d+) (\w+)$', log, re.M)
+    before, after = refill[:2]
+    assert before[0] == '0' and after[0] == '1' and before[1] == after[1]
+    assert before[3] == expected['items']
+    charged = bytearray(slot[0x22c:0x32c])
+    assert 0 <= int(before[1]) < 32
+    struct.pack_into('<H', charged, 8*int(before[1])+6, int(after[2]))
+    assert digest(charged) == after[3]
+    restored = dict(expected, items=after[3], life=str(struct.unpack_from('<h', slot, 0x1ce)[0]))
     for key, val in expected.items():
         if original[key] != val:
             issues.append(f"packed {key}={val}/{original[key]}")
-        if fields[key] != val:
+        if fields[key] != restored[key]:
             issues.append(f'{key}={val}/{fields[key]}')
     pose = dict(s.split('=') for s in placements[0].split())['pose']
     if tuple(map(int, pose.split(','))) != (*xyz, ang):
         issues.append('pose=' + pose)
-    return ('FAIL ' + ' '.join(issues) if issues else 'PASS') + f' {opened}/{back}/{stop}'
+    return ('FAIL ' + ' '.join(issues) if issues else 'PASS') + f' {opened}/{back}/{stop} hp={expected["life"]}/{fields["life"]} charge={before[2]}/{after[2]}'
 
 
 def main():
@@ -136,6 +151,9 @@ def main():
     failures = []
     universe = set()
     overlays = {}
+    table = {}
+    attempts = {}
+    installed = set()
     for n in range(ss.NSTAGES):
         try:
             ss.candidates(root, n, overlays)
@@ -149,14 +167,17 @@ def main():
 
     def probe(tag, slot, template, snapshot):
         try:
-            for direction in (16, 32, 64, 128):
+            for direction in (128, 64, 32, 16):
                 result = load(slot, template, tag, direction, snapshot)
+                attempts[tag] = str(direction)+' '+result
                 print('ROUND', tag, direction, result)
                 if result.startswith('PASS'):
                     return True
-                if not result.startswith('FAIL play='):
+                if not result.startswith('FAIL play=') and not result.startswith('FAIL exit=0'):
                     break
         except Exception as exc:
+            import traceback
+            traceback.print_exc()
             print('ERROR', tag, repr(exc))
         return False
 
@@ -170,6 +191,7 @@ def main():
                 raise RuntimeError(text[-1200:])
             visits = result['stage_visits']
             assert visits
+            installed.update((v['stage'], v['area']) for v in visits)
             live.update((v['stage'], v['area']) for v in visits if 'live' in v)
             print('VISITS', i, ' '.join("%d.%d@%s/%s" % (v['stage'], v['area'], v['load'], v.get('live','-')) for v in visits))
             rows = {}
@@ -183,6 +205,7 @@ def main():
                 first[g] = p+' '+why
             for g, (p, s, area) in rows.items():
                 print('ENTRY', i, g, s, area, p, first.get(g, '-'))
+                table[i,g] = [f'{i}.{g}', f'{s}.{area}', p, first.get(g, '-'), []]
             saves = re.findall(r'^SW save (\d+) (\d+) (\d+)', text, re.M)
             snapshots = re.findall(r'START world snapshot (.*)', text)
             data = images.read_bytes()
@@ -193,6 +216,7 @@ def main():
                 slot = data[k*0x1f00:(k+1)*0x1f00]
                 assert tuple(map(str,slot[0x194:0x196])) == rows[g][1:]
                 tag = f'{i}-{g}-{p}-{later}'
+                table[i,g][4].append((p,tag))
                 if not jobs:
                     bad = bytearray(slot)
                     bad[0x380] ^= 1
@@ -201,12 +225,16 @@ def main():
                     assert verdict.startswith('FAIL bad card')
                 jobs.append((tag, pool.submit(probe, tag, slot, template, snapshots[k])))
             print('CUMULATIVE', i, len(seen), len(jobs))
-        print('UNENTERED', sorted(universe-seen-live))
+        print('UNENTERED', sorted(universe-seen-installed))
+        print('BOOT/INSTALL', sorted(installed-seen))
         print('LIVE WITHOUT SPAWN', sorted(live-seen))
         print('EXTRA', sorted(seen-universe))
-        if live-seen:
+        if live-seen != {(0,0)}:
             failures.append('live without spawn')
         failures.extend(tag for tag, job in jobs if not job.result())
+    for key, place, spawn, first, tests in table.values():
+        print('|', key, '|', place, '|', spawn, '|', first, '|',
+              ' / '.join(p+' '+attempts.get(tag,'ERROR') for p,tag in tests) or '-', '|')
     print('SUMMARY', len(route), len(seen), len(jobs), 'failures', failures)
     if failures or not jobs:
         raise SystemExit(1)

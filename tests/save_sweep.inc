@@ -9,7 +9,7 @@ static int loading;
 extern void sweep_pack(void);
 void sweep_spawn(void) {
     ++generation;
-    first = available = later = 0;
+    if (!loading) first = available = later = 0;
     fprintf(stderr, "\nSW spawn %u %u %u %u\n", generation, pass_no, entrance.b16, entrance.b17);
 }
 void sweep_gate(int start_edge) {
@@ -57,7 +57,14 @@ void sweep_gate(int start_edge) {
 unsigned sweep_pad(unsigned pass, unsigned mask) {
     pass_no = pass;
     loading = getenv("SW_LOAD") != NULL;
-    if (!loading || !first) return mask;
+    if (!loading) return mask;
+    if (pass > 5000 && pass % 1000 == 0)
+        fprintf(stderr, "\nSW debug %u %u %u %u state=%d/%d scene=%d windows=%x fade=%d kind=%d lock=%u\n",
+                pass, first, opened, returned, Game_work[0], Game_work[1], D_800C4C48,
+                D_80098A58 & 0x0F000000, Fade_timer[0], ((PL_WORK *)Player_work)->kind,
+                ((PL_WORK *)Player_work)->fBD);
+    if (pass > 5200 && !opened && pass > last_play + 100 && pass % 40 < 6) return 0x4000;
+    if (!first) return mask;
     unsigned delta = pass - first;
     if (Game_work[0] == 4 && Game_work[1] == 2 && !opened)
         opened = pass;
@@ -66,9 +73,20 @@ unsigned sweep_pad(unsigned pass, unsigned mask) {
                 moved, last_play, Game_work[0], Game_work[1], D_800C4C48);
         _exit(0);
     }
-    if ((delta >= 2 && delta < 12) || (opened && pass >= opened + 100 && pass < opened + 110))
+    if ((!opened && delta % 50 >= 2 && delta % 50 < 12) ||
+        (opened && !returned && pass >= opened + 100 && (pass-opened) % 100 < 10))
         return 8;
     if (returned && pass >= returned + 30 && pass < returned + 42)
         return atoi(getenv("SW_LOAD"));
     return 0;
+}
+void sweep_refill(int after) {
+    extern s8 D_800B5322[];
+    if (!loading) return;
+    PL_WORK *p = (PL_WORK *)Player_work;
+    unsigned char *slots = (unsigned char *)&p->f4F4;
+    unsigned slot = (u8)D_800B5322[0];
+    if (slot >= 32) abort();
+    fprintf(stderr, "\nSW refill %d %u %u %x\n", after, slot,
+            slots[8*slot+6] + 256*slots[8*slot+7], digest(slots, 256));
 }
