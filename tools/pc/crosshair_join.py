@@ -721,10 +721,14 @@ FAULTS = {
                                         "            pc_overlay_clear(&sight[0], NULL);\n            pc_crosshair_mark(&sight[0], (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0});\n"
                                         "            return &sight[0];\n        }\n    }\n    if (!pc_aim_on() ||")], "main=7"),
     "map: never opens": ("stick_map", [("src/main/game_states.c", "                if (Map_overlay_flags != 0) {", "                if (0) {")]),
-    # the save screen: the stick's second stands still wherever the pad is not read for him (START, the save screen and the passes after it), so
-    # it is still there when he is back; and the window's layer gives a mark while the save screen is up. (A clock that stood still only in the
-    # main states 4 and 6 stayed green in MJS 261226-120130-50b3e0: the way back out of the save screen alone is longer than the second.)
-    "save: the clock stops outside play": ("stick_save", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;", "    else if (used && aim_age <= STICK_TAIL) aim_age++;")]),
+    # the save screen: the stick's second starts again in the first pass that reads the pad for him after it, so the mark is there when he is
+    # back although he aimed long before; and the window's layer gives a mark while the save screen is up. (Two clocks that only stood still
+    # stayed green, MJS 261226-120130-50b3e0 and 261226-130123-759dad, with the sound game's own counts: on this way the second is over
+    # before the first pass that does not read the pad, so a clock that stands still from there shows nothing.)
+    "save: the second starts again after it": ("stick_save", [(AIM, "    if (aimed()) aim_age = 0;\n",
+                                                              "    {\n        extern s8 Game_work[];\n        static int was;\n\n        if (Game_work[0] == 6) was = 1;\n"
+                                                              "        else if (was && used) {\n            was = 0;\n            aim_age = 0;\n        }\n    }\n"
+                                                              "    if (aimed()) aim_age = 0;\n")], "main=3"),
     "save: shown in it": ("stick_save", [(FRONT, "    const PcDisplayArea *area = &shown_area;\n\n    if (!pc_aim_on() ||",
                                          "    const PcDisplayArea *area = &shown_area;\n\n    {\n        extern s8 Game_work[];\n        if (pc_aim_on() && Game_work[0] == 6) {\n"
                                          "            pc_overlay_clear(&sight[0], NULL);\n            pc_crosshair_mark(&sight[0], (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0});\n"

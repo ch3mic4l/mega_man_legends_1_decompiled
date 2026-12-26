@@ -15,12 +15,14 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from types import SimpleNamespace
 import zipfile
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+TOGETHER = [1]      # how many commands a tool starts side by side: the trap lets none stop before all are kept
 sys.path[:0] = [str(ROOT / "tools/pc/win"), str(ROOT / "tests"), str(ROOT / "tools/pc")]
 
 DIR = r"C:\MML1\mml-test"
@@ -87,6 +89,11 @@ def trap(monkeypatch, tmp_path):
 
     def stop(command, *a, **kw):
         (kept / f"{os.getpid()}-{len(list(kept.iterdir()))}.json").write_text(json.dumps([str(word) for word in command]))
+        # a tool that starts its runs side by side (backdrop_play's pool of two) ends them all at the first one stopped here: each waits for
+        # the others' commands before it stops (MJS 261226-130129-82de21 read one command of two)
+        late = time.monotonic() + 30
+        while len(list(kept.glob("*.json"))) < TOGETHER[0] and time.monotonic() < late:
+            time.sleep(0.01)
         raise Captured(command)
 
     def step(label, folder, commands, **kw):
@@ -120,6 +127,7 @@ def backdrop(case, trap, tmp_path, monkeypatch):
     import backdrop_play as bp
     import crosshair_join as join
     monkeypatch.setattr(join, "build", lambda folder, *a, **kw: folder / "pc_game")
+    monkeypatch.setitem(TOGETHER, 0, 2)       # before live() forks its two workers
     press, (source, name), *_ = bp.CASES[case]
     spec = bp.rf.load_cards(source, bp.rf.load_moments(source))["town" if name == "town-continue" else name]
     with pytest.raises(Captured):
