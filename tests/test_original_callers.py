@@ -22,7 +22,7 @@ import zipfile
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-TOGETHER = [1]      # how many commands a tool starts side by side: the trap lets none stop before all are kept
+TOGETHER = {0: 1}      # how many commands a tool starts side by side: the trap lets none stop before all are kept
 sys.path[:0] = [str(ROOT / "tools/pc/win"), str(ROOT / "tests"), str(ROOT / "tools/pc")]
 
 DIR = r"C:\MML1\mml-test"
