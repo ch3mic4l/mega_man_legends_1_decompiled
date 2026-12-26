@@ -177,6 +177,58 @@ def test_a_solid_box_of_the_target_is_a_hit():
     assert result(log(mark=(), end=("O 2 9 514", "E 2 0 1"))) == {"HIT": 1}
 
 
+@pytest.mark.parametrize("mark, end", [
+    ((), ("O 2 7 3", "O 2 9 514", "E 2 0 1")),                      # another solid object came first
+    (("B 2 8 514 1",), ("O 2 9 514", "E 2 32767 1"))])              # another object's sphere, a pass earlier
+def test_only_the_first_contact_counts(mark, end):
+    text = log(mark=mark, end=end)
+    assert result(text) == {"other aimed": 1}
+    with pytest.raises(ValueError, match="none of 1 locked shots hit the target"):
+        judged(text)
+
+
+def test_a_later_contact_does_not_take_the_hit_away():
+    assert result(log(mark=(), end=("O 2 9 514", "O 2 7 3", "E 2 0 1"))) == {"HIT": 1}
+
+
+OLD_ATTRIBUTION = [        # what the probe did before: each entry alone, from the state before any contact
+    ("            Hit_test_queue_tail[0] = PS1_A(Hit_test_queue) + QUEUE_ENTRY * n;", "            memcpy(Hit_test_queue, Hit_test_queue + QUEUE_ENTRY * (n - 1), QUEUE_ENTRY);\n            Hit_test_queue_tail[0] = PS1_A(Hit_test_queue) + QUEUE_ENTRY;"),
+    ("word(Hit_test_queue, (int)(QUEUE_ENTRY * (n - 1)))", "word(Hit_test_queue, 0)"), ("!found && n <= entries", "n <= entries")]
+
+
+@pytest.mark.parametrize("edits, good", [
+    ([], True), (OLD_ATTRIBUTION, False),
+    ([("            Hit_target_queue_tail[0] = PS1_A(Hit_target_queue) + 4 * turn;\n            __real_Contact_run_queue();\n", "")], False)],
+    ids=["as it is", "each entry alone", "without the targets before the shot"])
+def test_the_probe_names_the_first_contact_of_the_games_own_queue(tmp_path, edits, good):
+    """The game's Contact_run_queue on made-up queues, with two made-up contact tests that move the shot; tests/pc_hits_queue.c keeps the first contact of the real run."""
+    import re
+    import subprocess
+    flags = ["gcc", "-std=gnu17", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude", "-Isrc/pc", "-Isrc/pc/gte", "-Isrc/pc/runtime", "-Itests", "-funsigned-char", "-fno-strict-aliasing", "-fwrapv",
+             "-fno-inline", "-ffunction-sections", "-fdata-sections", "-fno-pie", "-O1"]
+
+    def run(*args):
+        return subprocess.run([str(a) for a in args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    probe = (ROOT / "tests/pc_hits_live.c").read_text()
+    for old, new in edits:
+        assert probe.count(old) == 1, old
+        probe = probe.replace(old, new)
+    (tmp_path / "probe.c").write_text(probe)
+    objects = [tmp_path / name for name in ("queue.o", "game.o", "ram.o")]
+    for source, obj in zip(("tests/pc_hits_queue.c", "src/main/collide_moji_hud.c", "src/pc/runtime/ps1ram.c"), objects):
+        run(*flags, f'-DPROBE="{tmp_path / "probe.c"}"', "-c", source, "-o", obj)
+    run("objcopy", "--weaken-symbol=Contact_move_target", "--weaken-symbol=Contact_test_object", objects[1])
+    symbols = dict(re.findall(r"^(\w+) = 0x(\w+);", (ROOT / "config/symbols.us.main.txt").read_text(), re.M))
+    names = set(re.findall(r" U (\w+)", run("nm", "-u", *objects)))
+    at = {n: int(symbols.get(n, n[2:] if re.fullmatch(r"D_800[0-9A-F]{5}", n) else "0"), 16) for n in names}
+    aliases = [f"-Wl,--defsym={n}=ps1ram+{a - 0x80000000}" for n, a in sorted(at.items()) if 0x80080000 <= a < 0x80200000]
+    run(*flags, "-no-pie", "-Wl,--gc-sections", "-Wl,--wrap=Contact_run_queue", *objects, *aliases, "-o", tmp_path / "queue")
+    done = subprocess.run([tmp_path / "queue"], capture_output=True, text=True)
+    print(done.stdout[-600:])
+    assert done.returncode == (0 if good else 1), done.stderr
+    assert ("0 wrong" in done.stdout) == good
+
+
 def test_one_shot_into_the_ceiling_among_hits_is_refused():
     good, bad = hits.read(log()), hits.read(log(mark=(), end=(), way=(0, -60, -80)))
     later = [(k, {**v, "n": v["n"] + 6} if k == "P" else v) for k, v in bad]

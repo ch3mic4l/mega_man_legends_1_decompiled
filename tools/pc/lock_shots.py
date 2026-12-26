@@ -132,7 +132,8 @@ def shots(log, mouse=False, old=False):
                 f = live[slot]
                 gone = slot not in seen or seen[slot][0] == 0
                 if slot in ends or gone:
-                    met = f.pop("mark") + [m for m in now_marks.get(slot, []) if m[0] == "O"]
+                    # its first contact: a sphere of the pass before, else the first solid object of this one; what it would have met after that is no hit
+                    met = f.pop("mark") or [m for m in now_marks.get(slot, []) if m[0] == "O"][:1]
                     r, solid = ends.get(slot, (0, 0))
                     f.update(end=v["n"], met=met, r=r, solid=solid, full=slot not in ends)
                     del live[slot]

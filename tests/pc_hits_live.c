@@ -1,7 +1,7 @@
 /* Appended to tests/pc_lock_live.c by tools/pc/lock_shots.py: which object the game's lock picked and what every buster shot really met. The answers are
- * the game's own: its two collision tests run as they are, then once more for one shot and one object at a time to learn which object it was (everything
+ * the game's own: its two collision tests run as they are, then again for one shot at a time to learn which object it was (everything
  * is put back). In the log of that file, the rows of a pass before its P row, in the order the game makes them:
- *     O slot id kind                    a solid object stopped the shot (Contact_run_queue)
+ *     O slot id kind                    the first solid object that stopped the shot (Contact_run_queue)
  *     E slot r solid                    the shot's own step ends it: r 0x7FFF a sphere, another number not 0 the map; solid: the mark of an O row
  *     J slot count r x y z vx vy vz     each buster shot after its step (count 0: launched in this pass), its radius, place and velocity
  *     Q id x y z r x y z r              while a shot is up: each sphere, or joined pair, of the objects a shot can meet
@@ -61,7 +61,7 @@ void __real_Contact_run_queue(void);
 void __wrap_Contact_run_queue(void) {
     static u8 before[PS1_RAM_SIZE], after[PS1_RAM_SIZE], pad_before[1024], pad_after[1024];
     PcGte gte_before = pc_gte, gte_after;
-    u32 entries = (Hit_test_queue_tail[0] - PS1_A(Hit_test_queue)) / QUEUE_ENTRY;
+    u32 entries = (Hit_test_queue_tail[0] - PS1_A(Hit_test_queue)) / QUEUE_ENTRY, targets = (Hit_target_queue_tail[0] - PS1_A(Hit_target_queue)) / 4;
     int any = 0, marked[SHOTS];
 
     for (int k = 0; k < SHOTS; k++) any |= buster(k) != NULL;
@@ -78,26 +78,32 @@ void __wrap_Contact_run_queue(void) {
     memcpy(pad_after, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(pad_after));
     gte_after = pc_gte;
     for (int k = 0; k < SHOTS; k++) {
+        u8 *q = Pool_child_effect_records + SHOT_BYTES * k;
+        u32 shot = PS1_A(q), turn = 0;
         int found = 0;
 
-        for (u32 n = 0; marked[k] && n < entries; n++) {
-            u8 *q = Pool_child_effect_records + SHOT_BYTES * k;
-            u32 shot = PS1_A(q), obj;
-
+        if (!marked[k]) continue;
+        while (turn < targets && word(before + (PS1_A(Hit_target_queue) - PS1_KSEG0_BASE), 4 * (int)turn) != shot) turn++;
+        /* The queue takes one target after the other, and each meets the entries in their order. So: the targets before this shot as they were, then the
+         * shot against the first entry, the first two, ... The entry that brings its mark is its first contact; what it would have met later is not named. */
+        for (u32 n = 1; turn < targets && !found && n <= entries; n++) {
             memcpy(ps1ram, before, sizeof(before));
             memcpy(MEMMAP_PTR(SCRATCHPAD(0)), pad_before, sizeof(pad_before));
             pc_gte = gte_before;
-            memmove(Hit_test_queue, Hit_test_queue + QUEUE_ENTRY * n, QUEUE_ENTRY);
-            Hit_test_queue_tail[0] = PS1_A(Hit_test_queue) + QUEUE_ENTRY;
+            Hit_target_queue_tail[0] = PS1_A(Hit_target_queue) + 4 * turn;
+            __real_Contact_run_queue();
             memcpy(Hit_target_queue, &shot, 4);
             Hit_target_queue_tail[0] = PS1_A(Hit_target_queue) + 4;
-            obj = word(Hit_test_queue, 0);
+            Hit_test_queue_tail[0] = PS1_A(Hit_test_queue) + QUEUE_ENTRY * n;
             __real_Contact_run_queue();
-            if (half(q, 0x7C) == 0) continue;
-            found = 1;
-            fprintf(log_file(), "O %d %d %d\n", k, PS1_P(u8, obj)[1], PS1_P(u8, obj)[2] | PS1_P(u8, obj)[3] << 8);
+            if (half(q, 0x7C) != 0) {
+                const u8 *obj = PS1_P(u8, word(Hit_test_queue, (int)(QUEUE_ENTRY * (n - 1))));
+
+                found = 1;
+                fprintf(log_file(), "O %d %d %d\n", k, obj[1], obj[2] | obj[3] << 8);
+            }
         }
-        if (marked[k] && !found) fprintf(log_file(), "U %d\n", k);
+        if (!found) fprintf(log_file(), "U %d\n", k);
     }
     memcpy(ps1ram, after, sizeof(after));
     memcpy(MEMMAP_PTR(SCRATCHPAD(0)), pad_after, sizeof(pad_after));
