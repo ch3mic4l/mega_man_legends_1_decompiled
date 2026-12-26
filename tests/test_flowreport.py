@@ -3826,6 +3826,7 @@ def _real_git_repo(tmp_path):
 
     def make_commit(branch_from, new_branch, fname, text, msg):
         g("checkout", "-q", "-B", new_branch, branch_from)
+        (repo / fname).parent.mkdir(parents=True, exist_ok=True)
         (repo / fname).write_text(text)
         g("add", fname)
         g("commit", "-m", msg)
