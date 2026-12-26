@@ -659,17 +659,17 @@ def encounter(cut, pad, new):
     return script(text, new, pad)
 
 
-RIDES = {31120, 27140, 28900, 11300, 21300}
+RIDES = {31120, 27140, 28900}
 PLACES = {
     "waves": (9, 31120, 11, 2),
     "boat": (11, 27140, 11, 2),
     "lakecraft": (11, 28900, 11, 3),
     "lake": (17, 12012, 20, 4),
-    "clozer": (26, 6640, 19, 7),
+    "clozer": (26, 6612, 19, 7),
     "air": (29, 18600, 23, 3),
     "air3": (30, 11300, 23, 3),
     "air4": (30, 21300, 23, 3),
-    "giant": (31, 20020, 25, 0),
+    "giant": (31, 19770, 25, 0),
     "street1": (33, 5550, 29, 0),
     "street2": (34, 5500, 29, 1),
     "street3": (35, 5500, 29, 2),
@@ -740,6 +740,10 @@ def observe(name, pad, new, log):
             raise ValueError("ride ended early")
         return []
     frames, effects, arena = [], [], None
+    # The target pointer survives knockback. Use the stance hook to identify
+    # actual lock, and attribute a projectile to the stance at its birth.
+    stance = {p["n"]: p["locked"] for p in rows}
+    previous, tracked = set(), set()
     for k, v in log:
         if k == "T":
             effects.append(v)
@@ -750,8 +754,16 @@ def observe(name, pad, new, log):
         elif k == "P":
             if arena is None:
                 raise ValueError("missing arena")
-            if start + 8 <= v["n"] < start + 72:
-                frames.append((v["n"], v["target"], arena, v["g108"], effects))
+            n = v["n"]
+            current = {t[0] for t in effects}
+            tracked &= current
+            if start + 8 <= n < start + 72:
+                locked = stance[n]
+                if locked:
+                    tracked |= current - previous
+                frames.append((n, v["target"], arena, (locked, v["g108"] if locked else None),
+                               [t for t in effects if t[0] in tracked]))
+            previous = current
             effects, arena = [], None
     if len(frames) != 64 or len(rows) < 500:
         raise ValueError("short encounter")
@@ -762,9 +774,9 @@ def observe(name, pad, new, log):
 
 def compare_window(mine, original):
     for a, b in zip(mine, original, strict=True):
-        if a[:3] != b[:3] or a[1] and a != b:
+        if a != b:
             raise ValueError(f"lock differs {a} vs {b}")
-    if not any(a[1] and a[4] for a in original):
+    if not any(a[3][0] and a[4] for a in original):
         raise ValueError("no targeted projectile")
 
 
