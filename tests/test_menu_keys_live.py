@@ -95,13 +95,13 @@ class Runs:
         self.route = folder / "shop.press"
         self.route.write_text("".join(line for line in ROUTE.read_text().splitlines(True) if not (m := re.match(r"pass:(\d+) ", line)) or int(m[1]) < COUNTER))
 
-    def __call__(self, name, text, scheme, *options, lost=None, card=True, route=False, shots=None):
+    def __call__(self, name, text, scheme, *options, lost=None, card=True, route=False, shots=None, defaults=False):
         args = ["--option", f"controls.scheme={'1.0' if route else scheme}", "--option", "controls.button_pictures=shapes", "--option", "game.save_anywhere=on", *options]
         if card:
             args += ["--card1", str(self.card), "--card1-scratch"]
         if route:                                       # beside a window only the recorder takes a press file
             args += ["--press-file", str(self.route), "--jev-record", "--jev-log", f"build/{name}.log"]
-        return play(self.game, self.folder / name, text, *args, shots=shots, more={"LIVE_TWIN": "1", **({"LIVE_CONFIRM": "1"} if name.startswith(("exit-key-", "exit-continue-")) else {}), **({"LIVE_DROP": lost} if lost else {})})
+        return play(self.game, self.folder / name, text, *args, shots=shots, new=defaults, more={"LIVE_TWIN": "1", **({"LIVE_CONFIRM": "1"} if name.startswith(("exit-key-", "exit-continue-")) else {}), **({"LIVE_DROP": lost} if lost else {})})
 
 
 def passes(run):
@@ -428,7 +428,7 @@ def confirmation(run):
     return out
 
 
-def compare_confirm(out, held, tap, *, key=False):
+def compare_confirm(out, held, tap, *, key=False, defaults=False):
     a, b = confirmation(held), confirmation(tap)
     assert len(a) == len(b)
     changed = {}
@@ -444,9 +444,10 @@ def compare_confirm(out, held, tap, *, key=False):
             # Fixed Cross transitions from the load trace. Space remains down
             # in gameplay. A held menu click stops feeding Cross at handoff.
             frame = int(n)
-            release = 5703 if key else 4997
+            handoff = 4996 if defaults else 4997
+            release = 5703 if key else handoff
             expected = 1011 if frame == 4800 else 999 if frame < release else 2036 if frame == release else 992
-            if key and 4997 <= frame < release:
+            if key and handoff <= frame < release:
                 expected |= 0x800
                 if frame == 5702:
                     expected &= ~1
@@ -472,19 +473,48 @@ def test_a_click_held_out_of_a_menu_does_nothing_more(runs, out, scheme):
         assert first_difference(passes(held), passes(tap)) is None
 
 
+def entry_marks(run, scheme, defaults, mask):
+    assert ok(run).marks["in"]["owner"] != "0" and run.marks["out"]["owner"] == "0"
+    for mark in ("in", "out", "end"):
+        opts = run.marks[mark]["options"]
+        assert opts[1:7] + opts[11] == ("1111111" if defaults else "0010000"), (mark, opts)
+        assert opts[7] == ("1" if scheme == "2.0" else "0"), (mark, opts)
+    assert run.marks["out"]["pad"] == mask, run.marks["out"]["pad"]
+    assert run.marks["end"]["pad"] == "0000", run.marks["end"]["pad"]
+
+
 @pytest.mark.parametrize("scheme", SCHEMES)
 @pytest.mark.parametrize("out", ["new-game", "continue"])
-def test_key_held_on_entry(runs, out, scheme):
+@pytest.mark.parametrize("defaults", [False, True])
+@pytest.mark.parametrize("pad", [False, True])
+def test_key_held_on_entry(runs, out, scheme, defaults, pad):
     reach, wait = EXITS[out]
-    key = OWN[scheme]["C"]
-    text = reach.format(**OWN[scheme]) + f"=in *key:{key}:1 .4 {{}} .{wait} =out {{}} .30"
-    held, tap = (runs(f"exit-key-{out}-{scheme}-{n}", text.format(*ups), scheme)
-                 for n, ups in enumerate([(".0", f"*key:{key}:0"), (f"*key:{key}:0", ".0")]))
-    for run in (held, tap):
-        assert ok(run).marks["in"]["owner"] != "0" and run.marks["out"]["owner"] == "0"
-        print(out, scheme, run.marks["out"])
-    compare_confirm(out, held, tap, key=True)
+    button = "*pb:0" if pad else f"*key:{OWN[scheme]['C']}"
+    # The virtual pad takes Z and Down in both schemes (pad_key).
+    text = ("*pad " if pad else "") + reach.format(**OWN["1.0" if pad else scheme])
+    text += f"=in {button}:1 .4 {{}} .{wait} =out {{}} .30"
+    held, tap = (runs(f"exit-key-{out}-{scheme}-{defaults}-{pad}-{n}", text.format(*ups), scheme, defaults=defaults)
+                 for n, ups in enumerate([(".0", f"{button}:0"), (f"{button}:0", ".0")]))
+    for run, mask in ((held, "4000"), (tap, "0000")):
+        entry_marks(run, scheme, defaults, mask)
+        for mark in ("in", "out", "end"):
+            state = run.marks[mark]
+            opts = state["options"]
+            print(out, scheme, button, mark, state["pass"], opts, state["pad"])
+    compare_confirm(out, held, tap, key=True, defaults=defaults)
     if out == "continue" and scheme == "2.0":
+        with pytest.raises(AssertionError) as failure:
+            compare_confirm(out, held, tap, key=True, defaults=not defaults)
+        print("refused wrong handoff", str(failure.value)[:140])
+        if defaults and pad:
+            for mark, field, value in [("out", "pad", "0000"), ("end", "pad", "4000")] + [
+                    ("in", "options", held.marks["in"]["options"][:i] + "0" + held.marks["in"]["options"][i+1:])
+                    for i in (1, 2, 3, 4, 5, 6, 7, 11)]:
+                broken = copy.deepcopy(held)
+                broken.marks[mark][field] = value
+                with pytest.raises(AssertionError) as failure:
+                    entry_marks(broken, scheme, defaults, "4000")
+                print("refused", mark, field, value, str(failure.value)[:80])
         # Damage one record of the actual load, keeping the independent tap.
         from test_options_live import Live
         for prefix, field, wrong in (("confirm", 1, "4997"), ("confirm", 2, None),
@@ -500,7 +530,7 @@ def test_key_held_on_entry(runs, out, scheme):
             parts[field] = wrong
             damaged = Live(held.text.replace(row, " ".join(parts)), held.errors, held.code)
             with pytest.raises(AssertionError) as failure:
-                compare_confirm(out, damaged, tap, key=True)
+                compare_confirm(out, damaged, tap, key=True, defaults=defaults)
             print("refused", prefix, field, str(failure.value)[:140])
 
 
