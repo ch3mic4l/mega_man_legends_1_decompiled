@@ -61,7 +61,7 @@ They belong to the 2.0 plan, change no PS1 bytes and land on `mml1-2.0`
 | Button-mash through text boxes | built (`src/pc/features/mash_text.c`); **on by default for players** (user, 2026-12-24) |
 | Escape and Quit game | Escape never closes the game; `Quit game` is an entry in the START menu (user, 2026-12-24; `src/pc/features/start_menu_save.c:254`) |
 | Drops last longer | built (`src/pc/features/long_drops.c`); dropped items lie twice as long; **on by default for players** (`game.long_drops`; user, 2026-12-24) |
-| Flicker in cutscenes, and when the camera moves into certain places | 2.0 work (original behaviour); F4 built (`src/pc/features/fix_flicker/`, on by default with the High resolution renderer; [flicker.md](flicker.md)) |
+| Flicker in cutscenes, and when the camera moves into certain places | 2.0 work (original behaviour); F4 built (`src/pc/features/fix_flicker/`, on by default with either renderer; [flicker.md](flicker.md)) |
 | Record types per object kind | part of the 2.0 plan; it changes no bytes and lands on `mml1-2.0`; census done ([record-census.md](record-census.md)), then on demand (FOUND-Q7) |
 
 ## Feature definitions in the user's words (2026-12-01)

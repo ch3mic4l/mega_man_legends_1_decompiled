@@ -1285,6 +1285,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | audit-20 | m7-audit20a r1: docs/release-audit-2.0.md | released |
 | audit-20 | m7-audit20afix1 r1: docs/release-audit-2.0.md | released |
 | boss-fights | m7-bosses20afix1 r1: tools/pc/turn_aim.py tests/pc_lock_live.c tests/test_turn_aim.py tools/pc/lock_live.py docs/commands/pc.md docs/playing.md (boss lock probes) | released |
+| flick-default | m7-flickdef20a r1: Fix flicker player default, local test: lane tip (orchestrator), docs/claims.md, src/pc/features/options/option_table.c, src/pc/features/options/option_table.h, src/pc/features/fix_flicker/fix_flicker.c, tools/pc/original.py, tests/test_option_table.py, tests/test_fix_flicker_screen.py, tests/test_gfx_rows_live.py, tests/test_options_menu.py, tests/test_options_live.py, docs/playing.md, docs/pc-port.md, docs/pc-options-pages.md, docs/design-2.0/README.md, docs/design-2.0/flicker.md, docs/design-2.0/renderer.md, docs/design-2.0/renderer-plan.md, docs/design-2.0/options-menu.md, docs/design-2.0/foundation.md | released |
 
 ## Coordination point: `game_80037534.c`
 

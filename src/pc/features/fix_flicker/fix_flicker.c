@@ -8,7 +8,7 @@
 static void changed(int before, int on) {
     /* Close the Vulkan journal under the old rule. At most one readback,
      * and a failed read replays the old commands before we change the flag.
-     * The failure can change the row's default, so the value is read after it. */
+     * A failure can change a developer run's default, so the value is read after it. */
     (void)before;
     (void)on;
     if (gpu_select_mode() == GPU_SELECT_VULKAN) (void)gpu_select_vram();

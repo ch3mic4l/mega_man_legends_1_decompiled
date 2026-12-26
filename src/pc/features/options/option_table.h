@@ -95,8 +95,7 @@ typedef struct {
     const PcOptionValue *values; /* a toggle's or choice's; a value is an index into it */
     int low, high;               /* a toggle or choice: 0 and its last index */
     int fallback;                /* the row's default, or PC_OPTION_FOLLOWS */
-    int player;                  /* of a PC_OPTION_FOLLOWS row: a player's default (a developer run's is `off`), or PC_OPTION_FOLLOWS: the
-                                  * renderer in force decides. Unused in the other rows */
+    int player;                  /* Player default for a PC_OPTION_FOLLOWS row. Developers use off except for Fix flicker, which tracks the renderer. */
     int off;                     /* 1.0's behaviour, what a greyed row reads as. The same as `fallback` where 1.0 has no such setting */
     int built;                   /* 0: the feature is not in this build (pc_option_shown) */
     PcOptionNeed needs;
@@ -108,10 +107,9 @@ typedef struct {
 
 const char *pc_option_page_name(PcOptionPage page);
 const PcOptionRow *pc_option_row(PcOptionId id);
-/* The row's default. A PC_OPTION_FOLLOWS row has a player's or a developer run's, or the one of the renderer in force, for as long as
- * nobody chose a value. */
+/* The default for the current kind of start, used until a value is chosen. */
 int pc_option_default(PcOptionId id);
-/* 1: a player started the program (--play, the launcher, no arguments); 0, as at first: a developer run, whose defaults are all 1.0's. */
+/* 1: a player started the program (--play, the launcher, no arguments); 0, as at first: a developer run, with the original defaults unless using High resolution. */
 void pc_option_player_start(int player);
 /* A value as the settings file or the table keeps it: PC_OPTION_FOLLOWS, which nobody chose, is the row's default of the moment. */
 int pc_option_read(PcOptionId id, int value);
