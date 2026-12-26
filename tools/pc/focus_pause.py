@@ -35,9 +35,13 @@ def instrument(seed):
     fprintf(stderr, "XID %llu\n", (unsigned long long)SDL_GetNumberProperty(
         SDL_GetWindowProperties(v->window), SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));""")
         insert("game/pc_main.c", "    on_feature_pass(ev);", r"""
-    unsigned hash = 2166136261u;
-    for (unsigned i = 0; i < PS1_RAM_SIZE; ++i) hash = (hash ^ ps1ram[i]) * 16777619u;
-    fprintf(stderr, "STATE %u %u %u %u %d %u %u %08x\n", ev->pass, ev->cd, ev->since,
+    unsigned long long hash = 14695981039346656037ull;
+    for (unsigned i = 0; i < PS1_RAM_SIZE; i += 8) {
+        unsigned long long word;
+        memcpy(&word, ps1ram + i, sizeof(word));
+        hash = (hash ^ word) * 1099511628211ull;
+    }
+    fprintf(stderr, "STATE %u %u %u %u %d %u %u %016llx\n", ev->pass, ev->cd, ev->since,
             pc_clock_vblanks(), (int)Game_stage, Game_work[0], Game_work[1], hash);
     char needle[32];
     snprintf(needle, sizeof(needle), ",%u,", ev->pass);
@@ -102,6 +106,19 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
     env = dict(os.environ, DISPLAY=screen, SDL_VIDEO_DRIVER="x11", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software")
     env["FOCUS_POINTS"] = "," + ",".join(map(str, points)) + ","
     env["FOCUS_ROUTE"] = f"config/pc_play_{route}.press"
+    if route in ("map", "items", "parts", "options", "action"):
+        # Same entry and START selections as vk_scale.sh.
+        press = folder / (route + ".press")
+        base = Path("config/pc_play_area2.press").read_text().splitlines()[:69]
+        inputs = {"map": [(1900, "SELECT")], "items": [(1980, "DOWN")],
+                  "parts": [(1980, "DOWN"), (2020, "DOWN")],
+                  "options": [(1980, "UP"), (2020, "UP")],
+                  "action": [(1900, "UP"), (1910, "SQUARE"), (1960, "L1+R1"), (2000, "R2"), (2010, "TRIANGLE")]}
+        keys = inputs[route]
+        if route not in ("map", "action"):
+            keys = [(1900, "START"), *keys, (2060, "CROSS")]
+        press.write_text("\n".join(base + [f"pass:{p} {k},6" for p, k in keys]) + "\n")
+        env["FOCUS_ROUTE"] = str(press)
     if fast:
         env["FOCUS_FAST"] = "1"
     if route == "area2":
@@ -129,14 +146,14 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
                     if mode != "control":
                         time.sleep(0.2)
                         if mode == "on":
-                            x.XResizeWindow(display, ct.c_ulong(window), 400 + switches[-1] % 80, 320)
+                            x.XResizeWindow(display, ct.c_ulong(window), 400 + 32 * (len(switches) % 2), 320)
                             x.XSync(display, 0)
                         time.sleep(0.5)
                         focus(window)
                 elif line.startswith("WAIT "):
                     print(line.strip(), flush=True)
                     waits.append(list(map(int, line.split()[1:])))
-                elif any(token in line for token in ("AT ", "saved ", "audio: output:", "error", "failed", "fatal")):
+                elif any(token in line for token in ("AT ", "saved ", "audio: output:", "error", "failed", "fatal", "repaint", "Aborted")):
                     print(line.strip()[:240], flush=True)
             if game.wait() or not window or len(states) != end or switches != points:
                 raise ValueError(f"{mode} exit={game.returncode} states={len(states)} switches={switches}")
@@ -202,15 +219,20 @@ def main():
         cases = [
             ("area2", s, points, END, []) for s in ("1.0", "2.0")
         ] + [
+            (page, "1.0", [1940, 2010, 2140], 2180, []) for page in ("items", "parts", "options", "map")
+        ] + [
+            ("action", "1.0", [1904, 1916, 1965, 2005, 2015], 2080, []),
             ("death", "1.0", [230, 400, 729, 750, 1360, 1520, 2800, 4300, 6800], 6950, []),
             ("city_northgate", "1.0", [505, 710, 1385, 3000, 11900, 13200, 15500, 19500,
                                        23500, 27800, 33000, 34600, 35600], 36800, []),
             ("citygate", "1.0", [26560], 26560, ["--save-stage", "3", "--save-entry", "1",
                 "--save-pos", "-3306,-1,1664,1024", "--save-car", "3,1"]),
-            ("savepoint", "1.0", [1050, 1500, 2500, 4400, 5700, 6500, 7400, 7900, 8200], 9000,
+            ("savepoint", "1.0", [1050, 1500, 2500, 4400, 5700, 6500, 7400, 7900, 8200, 8500, 8750, 9200, 9700], 10500,
              ["--save-card-from", f"build/pc/cards/{folder.name}-citygate-1.0-control.mcd"]),
         ]
         for route, scheme, points, end, extra in cases:
+            if os.environ.get("FOCUS_CASES") and route not in os.environ["FOCUS_CASES"].split(","):
+                continue
             print(f"CASE {route} {scheme} {end}", flush=True)
 
             def play(mode):
