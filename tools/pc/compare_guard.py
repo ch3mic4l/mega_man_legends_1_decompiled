@@ -119,12 +119,18 @@ class Guard:
 
     def only(self, label, count):
         """The tool looked at `count` of them, not at all."""
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            raise Refused(f'{label}: count must be a non-negative integer, got {count!r}')
+        if label not in self.count:
+            raise Refused(f'{label}: was not compared')
         self.count[label] = min(count, self.count[label])
 
     def done(self, labels):
         """How much was compared, for the last line; refuses when a pair of `labels` was not, or nothing of it."""
         labels = list(labels)
-        nothing = [label for label in labels if not self.count.get(label)]
+        nothing = [label for label in labels if not (isinstance(self.count.get(label), int)
+                                                     and not isinstance(self.count.get(label), bool)
+                                                     and self.count[label] > 0)]
         if nothing or not labels:
             raise Refused(f'{self.tool}: nothing was compared: ' + (', '.join(nothing) or 'no pair was asked for'))
         return f'{self.tool}: compared {sum(self.count[label] for label in labels)} {self.unit} in {len(labels)} pairs'
@@ -134,6 +140,8 @@ class Guard:
         what = f'the {s.name} side'
         if s.data is None or len(s.data) == 0:
             raise Refused(f'{what} is missing or empty')
+        if s.expect is None and s.end is None:
+            raise Refused(f'{what}: nothing says how long a whole one is')
         if s.expect is not None and len(s.data) != s.expect:
             raise Refused(f'{what} has {len(s.data)} {self.unit} of {s.expect}')
         if s.end is not None and s.end[0] != s.end[1]:
@@ -152,8 +160,6 @@ class Guard:
         if s.output is None or s.began is None:
             raise Refused(f'{what}: no output file was named, or no time its run began')
         s.began.fresh(s.name, s.output)
-        if s.expect is None and s.end is None:
-            raise Refused(f'{what}: nothing says how long a whole one is')
         if not s.log:
             raise Refused(f'{what}: no log')
         for line in s.log.splitlines():
