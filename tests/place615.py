@@ -146,24 +146,24 @@ void p6_pass(int step, int mode, int scene, int start) {     /* every pass of pl
 unsigned p6_pad(unsigned pass, unsigned mask) {
     p6_now = pass;
     static int forced;
-    extern u8 D_800C4C48[];
+    extern u8 D_800C4C48;
     int area = (u8)Game_work[0x51];
     if (Game_work[0] < 3 || (u8)Game_work[0x50] != 6) return mask;
-    if (getenv("P6_WIN") && !forced && area == 2 && D_800C4C48[0] == 0 && pass >= (unsigned)atoi(getenv("P6_WIN"))) {
+    if (getenv("P6_WIN") && !forced && area == 2 && D_800C4C48 == 0 && pass >= (unsigned)atoi(getenv("P6_WIN"))) {
         fprintf(stderr, "\nP6 FORCED flag 640 at pass %u\n", pass);
         Sce_flag_set(0x640), forced = 1;
     }
     if (getenv("P6_HAMMER")) {          /* START in 6.5 and wherever the file of the raid's end is chosen; else a text is pressed on */
         if (area == 5) return pass % 4 < 2 ? 8 : 0;
         if (Sce_flag_test(0x630)) return pass % 8 < 2 ? 8 : pass % 8 >= 4 && pass % 8 < 6 ? 0x4000 : 0;
-        if (getenv("P6_WIN") && D_800C4C48[0] != 0) return pass % 12 < 6 ? 0x4000 : 0;
+        if (getenv("P6_WIN") && D_800C4C48 != 0) return pass % 12 < 6 ? 0x4000 : 0;
     }
     return mask;
 }
 """)
     change("src/pc/game/pc_main.c", ("mask = pc_pad_script_step(ev, &changed);", 'mask = pc_pad_script_step(ev, &changed);\n        { extern unsigned p6_pad(unsigned, unsigned); unsigned was = mask; mask = p6_pad(ev->pass, mask); if (mask != was || getenv("P6_HAMMER")) changed = 1; }'))
     subprocess.run([sys.executable, "tools/pc/configure_pc.py"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
-    subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, check=True)
 
 
 CONTINUE = [x for at, key in zip((400, 700, 800, 1100, 1300, 1500), ["START", "DOWN"] + ["CROSS"] * 4) for x in ("--press", f"cd:9+{at}", key)]
