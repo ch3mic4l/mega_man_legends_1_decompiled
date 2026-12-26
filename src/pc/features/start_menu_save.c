@@ -1,4 +1,5 @@
 #include "start_menu_save.h"
+#include "save_rescue.h"
 #include "options/option_table.h"
 #include "../runtime/kernel.h"
 #include "taskrec.h"
@@ -84,6 +85,10 @@ void pc_hook_save_spawn(const void *request) {
     origin = POINT;
     if (trace && enabled())
         trace_world("spawn");
+    /* Whether Save anywhere is on now or not: the save is lost without it. */
+    int again = pc_save_rescue();
+    if (trace && again)
+        fprintf(stderr, "pc_game: save rescue: stage=%u area=%u flag %x cleared\n", entrance.b16, entrance.b17, again);
 }
 
 static const char *reason(void) {

@@ -1276,6 +1276,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | save-locks | m7-savelocks20afix1 r1: docs/claims.md (own row), tests/save_sweep.py, tests/save_sweep.inc, tests/test_save_sweep.py, tests/start_menu_save.c, tests/test_start_menu_save.py, src/pc/features/start_menu_save.c; local test: lane tip (orchestrator) | released |
 | card-limit | m7-cardlimit20a r1: tools/pc/game_run.py src/pc/game/pc_main.c tests/test_closure.py tests/test_pc_card_host.py docs/commands/pc.md (pass watchdog) | released |
 | place-615 | m7-place61520a r1: docs/claims.md (own row), tools/pc/lock_shots.py, tests/pc_hits_live.c, tests/test_lock_shots.py, tests/place615.py (temporary), docs/pc-stagecards.md, docs/commands/pc.md (own row), config/gate_pytest.tsv; docs/claims.md (own row), tests/pc_hits_queue.c | released |
+| save-rescue | m7-saverescue20a r1: docs/claims.md (own row), docs/playing.md, docs/pc-card-t9.md, src/pc/features/save_rescue.c, src/pc/features/save_rescue.h, src/pc/features/start_menu_save.c (the one call in pc_hook_save_spawn), tests/save_rescue.c, tests/test_save_rescue.py, tests/start_menu_save.c, tests/test_start_menu_save.py; local test: lane tip (orchestrator) | released |
+| save-rescue | m7-saverescue20afix1 r1: docs/claims.md (own row), tests/test_save_rescue.py; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

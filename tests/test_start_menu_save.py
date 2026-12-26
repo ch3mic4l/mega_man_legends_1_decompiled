@@ -24,7 +24,7 @@ def test_start_menu_save(tmp_path):
         objects = []
         for unit in ("src/main/collide_moji_hud", "src/main/start_menu", "src/main/memcard_save",
                      "src/main/camera", "src/main/stage_record_level",
-                     "src/pc/features/options/option_table", "src/pc/features/start_menu_save", "src/pc/runtime/ps1ram", "tests/start_menu_save"):
+                     "src/pc/features/options/option_table", "src/pc/features/start_menu_save", "src/pc/features/save_rescue", "src/pc/runtime/ps1ram", "tests/start_menu_save"):
             src = ROOT / (unit + ".c")
             obj = tmp_path / (unit.replace("/", "_") + ".o")
             if not hooks and unit.startswith("src/main"):
