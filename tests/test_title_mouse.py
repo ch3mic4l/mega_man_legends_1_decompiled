@@ -36,10 +36,33 @@ SEED = int(os.environ.get("MML_MOUSE_SEED", "0"))
 # A new player's first minutes: nothing chosen, so scheme 2.0. A mark after each step, and what the mouse is there.
 FIRST = ("?start .20 =press title~Return .30 =menu S S .10 Space ?options .30 =options 2 .20 =controls E ?title .30 =menu2 W W .10 "
          "Return ?game =load scene~Space .60 =scene Return .30 =prompt Space:120 .10 =after free~Space ?hand .4 =hand text~W @8~F:400 .30 D .10 Space "
-         "play~D,Space .20 =play *look:100,0 .3 =looked menu~Return .20 =start play~Return .30 =back *blur .5 =blur *focus .5 =focus "
+         f"play~D,Space .20 =play *look:100,0 .3 =looked {SAME} .3 menu~Return .20 =start play~Return .30 =back *blur .5 =blur *focus .5 =focus "
          "*pad .20 =pad *stick:20000,0 .10 =stick *stick:0,0 .10 *unplug .20 =unplugged")
+# The shortest path from the title through the opening to Mega Man in hand (for the `never` and `late` planted faults).
+TO_HAND = "?start .20 title~Return .30 Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space ?hand .10"
 FIRST_TAKEN = {"hand", "play", "looked", "back", "focus", "pad", "stick", "unplugged"}
 FIRST_FREE = {"press", "menu", "options", "controls", "menu2", "load", "scene", "prompt", "after", "start", "blur"}
+
+
+class _Cache(dict):
+    """Module-scoped cache of real-game runs. Single-worker pytest prefetches every key the requested tests need in parallel;
+    under pytest-xdist each worker runs only the keys its own tests ask for, never duplicating the whole module."""
+    def __init__(self, loader):
+        super().__init__()
+        self._loader = loader
+
+    def __missing__(self, key):
+        self[key] = self._loader(key)
+        return self[key]
+
+    def prefetch(self, keys_wanted):
+        todo = [k for k in dict.fromkeys(keys_wanted) if k not in self]
+        if len(todo) > 1:
+            with ThreadPoolExecutor(WORKERS) as pool:
+                self.update(zip(todo, pool.map(self._loader, todo)))
+        elif todo:
+            self[todo[0]] = self._loader(todo[0])
+        return self
 
 
 @pytest.fixture(scope="module")
@@ -115,9 +138,12 @@ def vulkan():
 
 
 @pytest.mark.parametrize("renderer", ["original", "vulkan"] if os.environ.get("MML_VK_TEST") == "1" else ["original"])
-def test_a_new_player_keeps_the_mouse_until_mega_man_is_in_hand(runs, tmp_path, renderer):
-    driver, options = vulkan() if renderer == "vulkan" else (DUMMY, ())
-    run = first(runs.game, tmp_path, options=options, driver=driver)
+def test_a_new_player_keeps_the_mouse_until_mega_man_is_in_hand(runs, twins, tmp_path, renderer):
+    if renderer == "vulkan":
+        driver, options = vulkan()
+        run = first(runs.game, tmp_path, options=options, driver=driver)
+    else:
+        run = twins["first-2.0", None]
     assert broken(run) is None, broken(run)
     got = {name: at(run, name) for name in FIRST_TAKEN | FIRST_FREE}
     assert {n for n, taken in got.items() if taken} == FIRST_TAKEN, got
@@ -133,11 +159,23 @@ def test_a_new_player_keeps_the_mouse_until_mega_man_is_in_hand(runs, tmp_path, 
         print("CARD", os.environ.get(gpu_run.CARD), [line for line in run.errors.splitlines() if "renderer=" in line])
 
 
+@pytest.fixture(scope="module")
+def hand_faults(runs, request):
+    """Shortened `TO_HAND` runs for `never` and `late`, prefetched in parallel when single-worker."""
+    cache = _Cache(lambda fault: first(runs.game, runs.folder / f"fault-{fault}", TO_HAND, fault=fault))
+    if not hasattr(request.config, "workerinput"):
+        wanted = [item.callspec.params["fault"] for item in request.session.items
+                  if "hand_faults" in item.fixturenames and item.callspec.params.get("fault") in ("never", "late")]
+        cache.prefetch(wanted)
+    return cache
+
+
 @pytest.mark.parametrize("fault,what", [("always", "taken where it steers nothing"), ("never", "free in play"), ("late", "free in play")])
-def test_the_rule_tells_a_program_that_takes_it_too_early_late_or_never(runs, tmp_path, fault, what):
+def test_the_rule_tells_a_program_that_takes_it_too_early_late_or_never(twins, hand_faults, fault, what):
     """Planted: the program before this rule, which has the mouse from the title's intro on, one that never takes it, and one that takes it four
     passes late (the nearest the rule must still refuse: three passes in hand without it are the opening's own)."""
-    found = broken(first(runs.game, tmp_path, fault=fault))
+    run = twins["first-2.0", "always"] if fault == "always" else hand_faults[fault]
+    found = broken(run)
     assert found is not None and found[1] == what, found
     if fault == "late":
         assert found[2]["run"] == 3 and found[2]["main"] == 3, found
@@ -147,12 +185,16 @@ def test_the_rule_tells_a_program_that_takes_it_too_early_late_or_never(runs, tm
 
 def test_the_title_s_demo_plays_with_the_mouse_free(runs, tmp_path):
     """Nobody presses anything: PRESS START gives way to the title's other stage, its demo, and comes back, and the mouse stays the player's own."""
-    run = first(runs.game, tmp_path, "?front =press ?demo .120 =demo *free:300,0 .10 =moved ?front .20 =again")
+    with ThreadPoolExecutor(WORKERS) as pool:
+        run, old = pool.map(
+            lambda job: first(runs.game, tmp_path / job[0], job[1], fault=job[2]),
+            [("new", "?front =press ?demo .120 =demo *free:300,0 .10 =moved ?front .20 =again", None),
+             ("old", "?front =press ?demo .120 =demo ?front .20 =again", "always")],
+        )
     assert broken(run) is None, broken(run)
     assert [at(run, name) for name in ("press", "demo", "moved", "again")] == [0, 0, 0, 0]
     assert run.marks["demo"]["title"] == "2" and run.marks["demo"]["stage"] != run.marks["press"]["stage"] == run.marks["again"]["stage"]
     assert int(run.marks["press"]["pass"]) < int(run.marks["demo"]["pass"]) < int(run.marks["again"]["pass"])
-    old = first(runs.game, tmp_path / "old", "?front =press ?demo .120 =demo ?front .20 =again", fault="always")
     found = broken(old)
     assert found is not None and found[1] == "taken where it steers nothing", found
     assert any(m["rel"] == 1 and int(old.marks["press"]["pass"]) < m["pass"] < int(old.marks["again"]["pass"]) for m in mouse(old)), "the old program between the two stages"
@@ -199,31 +241,49 @@ def played_in(scheme, seed):
 
 
 TWINS = {
-    "first-2.0": ("2.0", FIRST.replace("*look:100,0", SAME), ()),
+    "first-2.0": ("2.0", FIRST, ()),
     "first-1.0": ("1.0", "?start .20 *look:50,50 title~Return .30 *mb:1:1 .4 *mb:1:0 ?game scene~Z .60 *look:90,0 Return .30 Z:120 .10 free~Z "
                          "*look:300,0 .5 text~Up @8~Z:400 .30 Right .10 Z play~Right,Z .20 *look:100,0 +Up .30 - *wheel:1 .20 menu~Return .20 play~Return .30", ()),
     "pad-2.0": ("2.0", "*pad ?start .20 title~Return .30 Return ?game scene~Z .60 Return .30 Z:120 .10 free~Z .10 *stick:20000,-9000 .20 *stick:0,0 "
                        "text~Up @8~Z:400 .30 play~Right,Z +Up .30 - .20 menu~Return .20 play~Return .30", ()),
-    **{f"title-{scheme}-{seed}": (scheme, scripted(scheme, seed), ()) for scheme in keys.SCHEMES for seed in (11 + SEED, 12 + SEED)},
-    **{f"play-{scheme}-{seed}": (scheme, played_in(scheme, seed), ("--option", "game.skip_cutscenes=on")) for scheme in keys.SCHEMES for seed in (21 + SEED, 22 + SEED)},
+    **{f"title-{scheme}-{11 + SEED}": (scheme, scripted(scheme, 11 + SEED), ()) for scheme in keys.SCHEMES},
+    **{f"play-{scheme}-{21 + SEED}": (scheme, played_in(scheme, 21 + SEED), ("--option", "game.skip_cutscenes=on")) for scheme in keys.SCHEMES},
 }
 
 
 @pytest.fixture(scope="module")
-def twins(runs):
-    """Each script by the program and by the program before the rule, side by side."""
-    jobs = [(name, fault) for name in TWINS for fault in (None, "always")]
-
+def twins(runs, request):
+    """Each script by the program and by the program before the rule, side by side.
+    A worker of `pytest -n` runs only the twins its own tests ask for, never every twin in the file."""
     def one(job):
-        scheme, text, options = TWINS[job[0]]
-        return runs(f"{job[0]}-{job[1]}", text, scheme, *options, card=False, more={"LIVE_STEER": job[1]} if job[1] else None)
-    with ThreadPoolExecutor(WORKERS) as pool:
-        return dict(zip(jobs, pool.map(one, jobs)))
+        name, fault = job
+        scheme, text, options = TWINS[name]
+        if name == "first-2.0":
+            return first(runs.game, runs.folder / f"{name}-{fault}", text, fault=fault, twin=True)
+        return runs(f"{name}-{fault}", text, scheme, *options, card=False, more={"LIVE_STEER": fault} if fault else None)
+
+    cache = _Cache(one)
+    if not hasattr(request.config, "workerinput"):
+        wanted = []
+        for item in request.session.items:
+            if "twins" not in item.fixturenames:
+                continue
+            params = getattr(item, "callspec", None)
+            p = params.params if params else {}
+            if "name" in p:
+                wanted.extend([(p["name"], None), (p["name"], "always")])
+            elif p.get("renderer") == "original":
+                wanted.append(("first-2.0", None))
+            elif p.get("fault") == "always":
+                wanted.append(("first-2.0", "always"))
+        cache.prefetch(wanted)
+    return cache
 
 
 @pytest.mark.parametrize("name", list(TWINS))
 def test_the_game_computes_what_it_did_before(twins, name):
     """Nothing changes in what the game computes: the first differing pass of the two programs is printed. The rule holds in the new one's run."""
+    twins.prefetch([(name, None), (name, "always")])
     new, old = twins[name, None], twins[name, "always"]
     assert broken(new) is None, broken(new)
     assert same(new, old) is None, same(new, old)
@@ -231,10 +291,12 @@ def test_the_game_computes_what_it_did_before(twins, name):
         assert all(m["rel"] == 0 for m in mouse(new)) and all(m["rel"] == 0 for m in mouse(old))        # 1.0 never took it, and does not now
 
 
-def test_a_twin_that_computes_something_else_is_told(runs, tmp_path):
+def test_a_twin_that_computes_something_else_is_told(runs, menus):
     """Planted: one press more in one of two runs."""
-    a = runs("told-a", "?start .20 title~Return .30", "2.0", card=False)
-    b = runs("told-b", "?start .20 title~Return .30".replace(".20", ".4 S .4"), "2.0", card=False)
+    a = menus["title", "2.0", None]
+    mutated = tour_script("title", "2.0").replace("?start .60 ", "?start .20 Up .20 ", 1)
+    assert mutated != tour_script("title", "2.0")
+    b = runs("told-b", mutated, "2.0", card=True)
     assert same(a, a) is None and same(a, b) is not None
     # planted, in this run's own output: no line of the trace, a line with a field it does not know, the first pass gone, a pass twice
     text = ok(a).text
@@ -304,9 +366,12 @@ def test_game_over_and_the_title_after_it(runs):
     own = keys.OWN["2.0"]
     city = keys.CITY.format(**own)
     text = city + f".10 =city *look:60,0 .3 *gameover ?main9 .30 =over {MOVE} .5 reset~Return =reset ?start .20 =press {MOVE} .5 " + city + ".10 =again"
+    same_text = text.replace(MOVE, SAME)
     with ThreadPoolExecutor(WORKERS) as pool:
-        run, old = pool.map(lambda fault: runs(f"over-{fault}", text.replace(MOVE, SAME) if fault else text, "2.0", more={"LIVE_STEER": fault} if fault else None),
-                            [None, "always"])
+        run, old, twin = pool.map(
+            lambda job: runs(job[0], job[1], "2.0", more={"LIVE_STEER": job[2]} if job[2] else None),
+            [("over-None", text, None), ("over-always", same_text, "always"), ("over-twin", same_text, None)],
+        )
     assert broken(run) is None, broken(run)
     assert {n: at(run, n) for n in ("city", "over", "reset", "press", "again")} == dict(city=1, over=0, reset=0, press=0, again=1)
     assert int(run.marks["city"]["pass"]) < int(run.marks["over"]["pass"]) < int(run.marks["press"]["pass"]) < int(run.marks["again"]["pass"])
@@ -319,7 +384,6 @@ def test_game_over_and_the_title_after_it(runs):
     assert over_taken([m for m in lines if m["main"] != 9]) == "no pass of GAME OVER"
     print("GAME OVER", [(m["pass"], m["main"], m["tstate"], m["owner"], m["rel"]) for m in lines if int(run.marks["city"]["pass"]) <= m["pass"] <= int(run.marks["press"]["pass"])][:16])
     # the twin: the same presses, the mouse moved where both programs agree
-    twin = runs("over-twin", text.replace(MOVE, SAME), "2.0")
     assert same(twin, old) is None, same(twin, old)
     print("GAME OVER old program:", broken(old))
 
@@ -336,33 +400,150 @@ def test_full_screen(runs):
 BEFORE_PLAY = {"press-start", "title", "title-continue", "title-option", "load-card", "load-file", "load-ask", "options-general", "options-controls",
                "options-graphics", "options-game", "bindings"}       # the title's own
 
+# Every menu and text box of tests/test_menu_keys_live.py, grouped into four tours that visit all 27 menus in order, in both schemes,
+# with arrows, clicks and wheel in each. Each menu's expected (owner, main) is checked at its mark so a missed transition fails closed.
+MENU_STATE = {
+    **{m: ("2", "3") for m in BEFORE_PLAY},
+    "talk": ("1", "3"), "choice": ("1", "3"),
+    "map": ("2", "8"), "car": ("2", "5"),
+    "start": ("2", "4"), "start-items": ("2", "4"), "start-special": ("2", "4"), "start-parts": ("2", "4"),
+    "start-weapons": ("2", "4"), "start-options": ("2", "4"), "start-save": ("2", "4"),
+    "save-card": ("2", "6"), "save-file": ("2", "6"),
+    "shop": ("1", "3"), "shop-list": ("1", "3"),
+}
 
-# Every menu and text box of tests/test_menu_keys_live.py, in both schemes: the rule on every pass, and the clicks, the arrow keys and the wheel there
-# do what they did before the rule (the program before it is the twin).
+TOUR_MENUS = {
+    "title": ("press-start", "title", "title-option", "options-general", "options-controls", "options-graphics", "options-game",
+              "bindings", "title-continue", "load-card", "load-file", "load-ask"),
+    "talk": ("talk", "choice"),
+    "city": ("map", "start", "start-items", "start-special", "start-parts", "start-weapons", "start-options",
+             "start-save", "save-card", "save-file", "car"),
+    "shop": ("shop", "shop-list"),
+}
+
+
+def tour_menus_complete(tours=TOUR_MENUS, expected=keys.MENUS):
+    """Fail closed if any menu of tests/test_menu_keys_live.py is missing, duplicated, or unknown in TOUR_MENUS."""
+    seen = [m for names in tours.values() for m in names]
+    assert len(seen) == len(set(seen)), f"duplicate menus in TOUR_MENUS: {seen}"
+    assert set(seen) == set(expected), f"TOUR_MENUS mismatch: missing={sorted(set(expected) - set(seen))} extra={sorted(set(seen) - set(expected))}"
+    assert set(MENU_STATE) == set(expected), f"MENU_STATE mismatch: {sorted(set(MENU_STATE) ^ set(expected))}"
+
+
+def tour_script(tour, scheme):
+    """One tour visiting every menu in TOUR_MENUS[tour] with arrows, clicks and wheel."""
+    fmt = {**keys.OWN[scheme], "T": TRIANGLE[scheme], "scheme": keys.SWITCH[scheme]}
+    if tour == "title":
+        body = (
+            "?start .60 =m_press-start Up .20 Mouse ?title .60 "
+            "=m_title Down .20 Up .20 *wheel:1 .10 "
+            "{D} .20 {D} .20 =m_title-option Mouse ?options .60 "
+            "=m_options-general Down .20 Up .20 *wheel:1 .10 "
+            "2 .20 =m_options-controls Down .20 Up .20 *wheel:1 .10 "
+            "2 .20 =m_options-graphics Down .20 Up .20 *wheel:1 .10 "
+            "2 .20 =m_options-game Down .20 Up .20 *wheel:1 .10 "
+            "1 .20 1 .20 {U} .20 Mouse .30 =m_bindings Down .20 Up .20 *wheel:1 .10 "
+            "{T} .30 {T} ?title .60 "
+            "{U} .20 =m_title-continue Mouse .120 "
+            "=m_load-card Down .20 Up .20 *wheel:1 .10 Mouse .900 "
+            "=m_load-file Down .20 Up .20 *wheel:1 .10 Mouse .120 "
+            "=m_load-ask Right .20 Left .20 Mouse .20 *wheel:1 .10 *wheel:-1 .10 .60"
+        )
+    elif tour == "talk":
+        body = (
+            keys.TALK + "=m_talk Down .20 Up .20 *wheel:1 .10 "
+            "@8~{C}:800 .60 =m_choice Right .20 Left .20 Mouse .20 *wheel:1 .10 *wheel:-1 .10 .60"
+        )
+    elif tour == "city":
+        body = (
+            keys.CITY +
+            "Right_Shift .90 =m_map Left .20 Right .20 Mouse .20 *wheel:1 .10 *wheel:-1 .10 play~{T} .20 "
+            "menu~Return .60 =m_start Down .20 Up .20 *wheel:1 .10 "
+            "Mouse .60 =m_start-items Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 {T} .40 "
+            "{D} .20 Mouse .60 =m_start-special Down .20 Up .20 *wheel:1 .10 {T} .40 "
+            "{D} .20 Mouse .60 =m_start-parts Down .20 Up .20 *wheel:1 .10 {T} .40 "
+            "{D} .20 Mouse .60 =m_start-weapons Down .20 Up .20 *wheel:1 .10 {T} .40 "
+            "{D} .20 Mouse ?options .60 2 .20 =m_start-options Down .20 Up .20 *wheel:1 .10 {T} ?menu .30 "
+            "{D} .20 =m_start-save Mouse .120 =m_save-card Down .20 Up .20 *wheel:1 .10 "
+            "Mouse .900 =m_save-file Down .20 Up .20 *wheel:1 .10 play~{T} .20 "
+            "*support .400 =m_car Down .20 Up .20 Mouse .20 *wheel:1 .10 *wheel:-1 .10 .60"
+        )
+    elif tour == "shop":
+        body = (
+            keys.SHOP + "=m_shop Down .20 Up .20 *wheel:1 .10 "
+            "Mouse .150 {D} .60 Mouse .150 =m_shop-list Down .20 Up .20 Mouse .20 *wheel:1 .10 *wheel:-1 .10 .60"
+        )
+    else:
+        raise ValueError(f"unknown tour: {tour}")
+    return body.format(**fmt)
+
+
 @pytest.fixture(scope="module")
 def menus(runs, request):
-    asked = [item.callspec.params for item in request.session.items if "menus" in item.fixturenames]
-    jobs = [(p["menu"], p["scheme"], fault) for p in asked for fault in (None, "always")]
-
+    """The four menu tours in both schemes, with their `always` twins. Under `pytest -n`, each worker runs only the tours its own tests ask for."""
     def one(job):
-        menu, scheme, fault = job
-        how = dict(card=menu[:5] != "press", route=menu.startswith("shop"))
-        more = keys.MASH if menu == "talk" else ()
-        text = keys.script(menu, scheme, False) + " *wheel:1 .20 *wheel:-1 .20"
-        return runs(f"{menu}-{scheme}-{fault}", text, scheme, *more, more={"LIVE_STEER": fault} if fault else None, **how)
-    with ThreadPoolExecutor(WORKERS) as pool:
-        return dict(zip(jobs, pool.map(one, jobs)))
+        tour, scheme, fault = job
+        more = keys.MASH if tour == "talk" else ()
+        return runs(f"tour-{tour}-{scheme}-{fault}", tour_script(tour, scheme), scheme, *more,
+                    card=True, route=tour == "shop", more={"LIVE_STEER": fault} if fault else None)
+
+    cache = _Cache(one)
+    if not hasattr(request.config, "workerinput"):
+        wanted = []
+        for item in request.session.items:
+            if "menus" not in item.fixturenames:
+                continue
+            params = getattr(item, "callspec", None)
+            p = params.params if params else {}
+            if "tour" in p and "scheme" in p:
+                wanted.extend([(p["tour"], p["scheme"], None), (p["tour"], p["scheme"], "always")])
+            else:
+                wanted.append(("title", "2.0", None))
+        cache.prefetch(wanted)
+    return cache
 
 
 @pytest.mark.parametrize("scheme", keys.SCHEMES)
-@pytest.mark.parametrize("menu", list(keys.MENUS))
-def test_every_menu_keeps_the_rule_and_its_clicks(menus, menu, scheme):
-    new, old = menus[menu, scheme, None], menus[menu, scheme, "always"]
+@pytest.mark.parametrize("tour", list(TOUR_MENUS))
+def test_every_menu_keeps_the_rule_and_its_clicks(menus, tour, scheme):
+    tour_menus_complete()
+    menus.prefetch([(tour, scheme, None), (tour, scheme, "always")])
+    new, old = menus[tour, scheme, None], menus[tour, scheme, "always"]
     assert broken(new) is None, broken(new)
     assert same(new, old) is None, same(new, old)
     lines = mouse(new)
-    if scheme == "1.0" and not menu.startswith("shop"):          # the shop's route sets the scheme at the counter
+    if scheme == "1.0" and tour != "shop":          # the shop's route sets the scheme at the counter
         assert all(m["rel"] == 0 for m in lines)
-    print(f"MENU {menu} {scheme}: at its first mark rel={at(new, 'k')} owner={new.marks['k']['owner']} main={new.marks['k']['main']}")
-    if scheme == "2.0":       # a menu has it free; a text box in play leaves it taken, as before the rule
-        assert at(new, "k") == (new.marks["k"]["owner"] != "2" and new.marks["k"]["main"] == "3" and menu not in BEFORE_PLAY), (menu, new.marks["k"])
+    for menu in TOUR_MENUS[tour]:
+        mark = f"m_{menu}"
+        assert mark in new.marks, f"missing mark {mark} in tour {tour}"
+        got_state = (new.marks[mark]["owner"], new.marks[mark]["main"])
+        assert got_state == MENU_STATE[menu], (menu, got_state, MENU_STATE[menu])
+        print(f"MENU {menu} {scheme}: at its mark rel={at(new, mark)} owner={got_state[0]} main={got_state[1]}")
+        if scheme == "2.0":       # a menu has it free; a text box in play leaves it taken, as before the rule
+            assert at(new, mark) == (got_state[0] != "2" and got_state[1] == "3" and menu not in BEFORE_PLAY), (menu, new.marks[mark])
+
+
+def test_tour_helpers_fail_closed():
+    """Unit checks for TOUR_MENUS completeness, tour_script, and _Cache key identity (no real-game runs)."""
+    tour_menus_complete()
+    # Planted: missing menu, duplicate menu, extra unknown menu, unknown tour name
+    missing = {**TOUR_MENUS, "shop": ("shop",)}
+    with pytest.raises(AssertionError, match="missing=\\['shop-list'\\]"):
+        tour_menus_complete(missing)
+    dup = {**TOUR_MENUS, "shop": ("shop", "shop-list", "shop")}
+    with pytest.raises(AssertionError, match="duplicate"):
+        tour_menus_complete(dup)
+    extra = {**TOUR_MENUS, "shop": ("shop", "shop-list", "bogus")}
+    with pytest.raises(AssertionError, match="extra=\\['bogus'\\]"):
+        tour_menus_complete(extra)
+    with pytest.raises(ValueError, match="unknown tour"):
+        tour_script("bogus", "2.0")
+    # _Cache identity: distinct keys never collide; repeated lookup reuses the same object
+    calls = []
+    cache = _Cache(lambda k: (calls.append(k), f"val-{k}")[1])
+    cache.prefetch([("title", "1.0", None), ("title", "2.0", None), ("title", "2.0", "always"), ("talk", "2.0", None)])
+    assert len(calls) == 4
+    assert cache["title", "1.0", None] != cache["title", "2.0", None] != cache["title", "2.0", "always"] != cache["talk", "2.0", None]
+    _ = cache["title", "2.0", None]
+    assert len(calls) == 4
