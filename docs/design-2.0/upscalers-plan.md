@@ -327,9 +327,9 @@ At the first screen draw the renderer saves the world on that page. It keeps dra
 and mirrors surviving fragments into a second attachment. RGB stores the signed
 colour term in quarter steps about 128. Alpha stores one minus the remaining world
 weight. A half blend halves that weight, opaque sets it to zero, and additive,
-quarter-additive and subtractive draws leave it alone. The window applies the
-positive and negative terms separately. Intermediate saturation in a stack can
-differ from clamping after composition. Destination
+quarter-additive and subtractive draws leave it alone. RCAS applies the transform after sharpening.
+Where the transform misses the native result by more than half a five-bit step
+(intermediate saturation), that channel keeps the finished native value. Destination
 reads still use the original draw, including its mask and blend results. Even a stroke whose
 colour equals its background covers the filtered world. Neither attachment feeds game reads.
 

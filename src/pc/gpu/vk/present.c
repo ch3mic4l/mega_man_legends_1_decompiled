@@ -1124,27 +1124,19 @@ static int record(VkPresent *p, const Target *t) {
         push.window[1] = (s32)p->extent.height;
         push.picture[0] = (s32)shown.w;
         push.picture[1] = (s32)shown.h;
-        push.smooth = p->config.smooth;
+        push.smooth = shown.set == p->fsr.set ? p->split : p->config.smooth;
         vkCmdBindPipeline(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, shown.set == p->fsr.set ? p->fsr.sharpen : p->pipeline);
-        vkCmdBindDescriptorSets(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->layout, 0, 1, &shown.set, 0, NULL);
+        VkDescriptorSet inputs[] = {shown.set, shown.set, shown.set, shown.set};
+        if (p->split && shown.set == p->fsr.set) {
+            inputs[1] = p->ink.set;
+            inputs[2] = p->world.set;
+            inputs[3] = p->dset;
+        }
+        vkCmdBindDescriptorSets(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->layout, 0, 4, inputs, 0, NULL);
         vkCmdSetViewport(p->cmd, 0, 1, &vp);
         vkCmdSetScissor(p->cmd, 0, 1, &sc);
         vkCmdPushConstants(p->cmd, p->layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
         vkCmdDraw(p->cmd, 4, 1, 0, 0);
-        if (p->split && shown.set == p->fsr.set) {
-            push.smooth = -1;
-            push.picture[0] = (s32)p->pic_w;
-            push.picture[1] = (s32)p->pic_h;
-            vkCmdBindPipeline(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->over_pipeline);
-            vkCmdBindDescriptorSets(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->layout, 0, 1, &p->ink.set, 0, NULL);
-            vkCmdPushConstants(p->cmd, p->layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
-            vkCmdDraw(p->cmd, 4, 1, 0, 0);
-            /* The positive and negative parts are disjoint per channel. */
-            push.smooth = -2;
-            vkCmdBindPipeline(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->take_pipeline);
-            vkCmdPushConstants(p->cmd, p->layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
-            vkCmdDraw(p->cmd, 4, 1, 0, 0);
-        }
     }
     overlay_draw(p, &at);
     vkCmdEndRenderPass(p->cmd);
@@ -1434,8 +1426,9 @@ static int make_layout(VkPresent *p) {
     range.size = sizeof(Push);
     memset(&pl, 0, sizeof(pl));
     pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    pl.setLayoutCount = 1;
-    pl.pSetLayouts = &p->dsl;
+    VkDescriptorSetLayout inputs[] = {p->dsl, p->dsl, p->dsl, p->dsl};
+    pl.setLayoutCount = 4;
+    pl.pSetLayouts = inputs;
     pl.pushConstantRangeCount = 1;
     pl.pPushConstantRanges = &range;
     if (!ok(p, vkCreatePipelineLayout(d, &pl, NULL, &p->layout), "vkCreatePipelineLayout")) {
