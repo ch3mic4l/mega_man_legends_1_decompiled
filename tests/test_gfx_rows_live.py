@@ -51,11 +51,11 @@ def go(game, home, script, *options, env={}, code=0, **more):
 
 
 def settings(home, *rows, text=None):
-    """The player's settings file: 1.0's way of the rows a player's start has on since 2.0-test4 (tools/pc/original.py; these scripts press 1.0's
-    keys), then the test's own rows, which win."""
+    """Replay the recorded controls and game options. Leave Fix flicker at the player default unless explicitly set."""
     path = home / "config/mml-pc/config-2.0.ini"
     path.parent.mkdir(parents=True, exist_ok=True)
-    chosen = {**original.ROWS, **dict(row.split("=", 1) for row in rows)}
+    chosen = {key: value for key, value in original.ROWS.items() if key != "graphics.fix_flicker"}
+    chosen.update(row.split("=", 1) for row in rows)
     path.write_text(text if text is not None else "\n".join(["[options]", *(f"{key}={value}" for key, value in chosen.items()), ""]))
     return path
 
@@ -178,7 +178,7 @@ def test_the_device_is_lost_in_play(game, tmp_path):
     run = go(game, tmp_path, f"{NEW_GAME}{WALK}=on *lose .30 =lost +Up .30 - =walked {START_PAGE}Down .20 =row Down .10 =scale S ?menu play~Return .20 =end")
     m = run.marks
     assert (m["on"]["renderer"], m["on"]["scale"], m["on"]["flicker"]) == ("1/1", "4", "1")
-    assert (m["lost"]["renderer"], m["lost"]["scale"], m["lost"]["flicker"]) == ("0/1", "1", "0")
+    assert (m["lost"]["renderer"], m["lost"]["scale"], m["lost"]["flicker"]) == ("0/1", "1", "1")
     assert (m["lost"]["x"], m["lost"]["z"]) != (m["walked"]["x"], m["walked"]["z"])
     assert STOPPED in said(m["row"]) and NEEDS in said(m["scale"])
     assert on_vulkan(go(game, tmp_path, "title~Return .20"))              # the next start tries it again

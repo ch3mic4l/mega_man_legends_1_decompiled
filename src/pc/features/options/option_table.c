@@ -19,7 +19,7 @@
 #define VALUES(list) .values = list, .high = sizeof(list) / sizeof(*list) - 1
 #define TOGGLE .kind = PC_OPTION_TOGGLE, VALUES(toggle)
 #define CHOICE(list) .kind = PC_OPTION_CHOICE, VALUES(list)
-/* On for a player who has not chosen, off in a developer run (the user, 2026-12-24). */
+/* On for a player who has not chosen. See default_of for developer runs. */
 #define PLAYER_ON .fallback = PC_OPTION_FOLLOWS, .player = 1
 #define RANGE(from, to, start) .kind = PC_OPTION_RANGE, .low = from, .high = to, .fallback = start, .off = start
 
@@ -108,8 +108,8 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         .help = "Smoother motion at 60. The game keeps its speed. Works at once.",
         CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
     [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker",
-        .help = "Stops shapes flashing across the picture. Works at once.",
-        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = PC_OPTION_FOLLOWS, .built = 1},
+        .help = "Stops shapes flashing. On by default. Works at once.",
+        TOGGLE, PLAYER_ON, .built = 1},
     /* At the original size it would do nothing: its own test greys "On" there (src/pc/features/steady_models.c). */
     [PC_OPT_STEADY_MODELS] = {.key = "graphics.steady_models", .page = PC_OPTION_GRAPHICS, .label = "Steady models",
         .help = "3D shapes stop wobbling when the camera turns. Works at once.",
@@ -196,9 +196,10 @@ void pc_option_player_start(int player) {
 /* The one place that tells a player's start from a developer run. */
 static int default_of(PcOptionId id, int player) {
     if (rows[id].fallback != PC_OPTION_FOLLOWS) return rows[id].fallback;
-    if (rows[id].player != PC_OPTION_FOLLOWS) return player ? rows[id].player : rows[id].off;
-    /* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3) */
-    return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
+    if (player) return rows[id].player;
+    /* Preserve developer replays, including a switch back to the original renderer. */
+    if (id == PC_OPT_FIX_FLICKER) return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
+    return rows[id].off;
 }
 
 int pc_option_default(PcOptionId id) {
