@@ -3,39 +3,41 @@
 | What could go | Why and what we would lose | Tests | Test lines | Worker seconds per run |
 | --- | --- | ---: | ---: | ---: |
 | Old function batch runner | MJS now runs the batches. Lose simulated remote waits and fallback. | 113 | 1,063 | 521.442 |
-| Old permuter runner | MJS collects the results. Lose the old upload and cleanup protocol. | 104 | 964 | 266.703 |
+| Old permuter runner | MJS collects the results. Lose the old upload and cleanup protocol. | 111 | 1,060 | 288.298 |
 | Old PC build runner | MJS builds the game. Lose the old packing and host recovery checks. | 110 | 1,443 | 36.374 |
 | Old pytest runner | The gate uses the new client. Lose old remote setup and cleanup checks. | 14 | 159 | 20.481 |
 | Automated decompilation, walk and node setup commands | Retired commands. Lose patch delivery, walk recovery and restart checks. | 78 | 1,274 | 90.302 |
 | Remote release runner | Local replay inside MJS replaces it. Lose old capture transfer, build script and cleanup checks. | 5 | 72 | 0.556 |
 | One repeated Psy-Q check | Another test already covers touching slots. Lose the shorter second slot example. | 1 | 6 | 0.004 |
-| **Total if the old tools go too** | **Keep the shared checks below.** | **425** | **4,981** | **935.862** |
+| **Total if the old tools go too** | **Keep the shared checks below.** | **432** | **5,077** | **957.457** |
 
 **Read 47 distinct comparisons** covering 44 of 2,506 same-line groups and 46 of 195 similar-body groups. The other 2,462 and 149 respectively had no full review in this pass. Coverage of every file does not establish that all other tests are necessary.
 
-Only **one** cut stands on its own. The other 424 depend on removing obsolete code and moving shared checks first. This leaves 11,591 of 12,016 definitions across 406 files if moves stay in existing files. Nothing is deleted here. Times are the old tests' traced worker cost, about 15.6 worker minutes in total. No wall-clock saving was measured. Lines count whole deleted files and otherwise decorators through the last statement of each deleted test. Shared fixtures, replacement work and possible further cleanup in mixed files receive no credit.
+Only **one** cut stands on its own. The other 431 depend on removing obsolete code and moving shared checks first. This leaves 11,584 of 12,016 definitions across 406 files if moves stay in existing files. Nothing is deleted here. Times are the old tests' traced worker cost, about 16.0 worker minutes in total. Totals add displayed rows rounded to milliseconds. No wall-clock saving was measured. Lines count whole deleted files and otherwise decorators through the last statement of each deleted test. Shared fixtures, replacement work and possible further cleanup in mixed files receive no credit.
 
 ## What to keep before removing the old runners
 
-MJS 261225-171220-3a8170 reused the cases and times from 261225-164508-c9f2dc. Group parameter cases by file and definition, union their project hits and sum all their phases. Of 301 definitions observed inside legacy_main, move nine and retire **292** (3,005 lines, 818.449 seconds). Another 49 cover old helpers, scripts or child processes without a recorded entry hit, including test_functest_farm:1098 which starts legacy_main in a child. Together that gives **341** across the four suites (3,629 lines, 845.000 seconds). No extrapolation from a missing trace.
+MJS 261225-174402-ad744b (whole-suite timing recount) and 261225-171220-3a8170 reused the cases and times from 261225-164508-c9f2dc. Group parameter cases by file and definition, union their project hits and sum all their phases. Of 308 definitions observed inside legacy_main, move nine and retire **299** (3,101 lines, 840.044 seconds). Another 49 cover old helpers, scripts or child processes without a recorded entry hit, including test_functest_farm:1098 which starts legacy_main in a child. Together that gives **348** across the five suites (3,725 lines, 866.595 seconds). No extrapolation from a missing trace.
 
 | Suite | Entered old runner | Retire from those | Retire outside them | Keep or move from entire file | Old tool definition lines |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | functest_farm | 103 | 100 | 13 | 14 | 1,129 |
 | permute_farm | 92 | 87 | 17 | 6 | 948 |
+| permute_sweep_matrix | 7 | 7 | 0 | 9 | included above |
 | pc_farm_build | 92 | 92 | 18 | 1 | 1,145 |
 | gate_pytest_farm | 14 | 13 | 1 | 26 | 350 |
 
 Tool lines count the named definitions reachable only from the old entry in each module, including methods. The count holds back the Remote chain used by the sweep adapter, mem_bytes and FarmError, and excludes job_started referenced across modules. Remove the adapter first. This is a source estimate, excluding module constants, imports and standalone scripts.
 
-These are the **complete retention sets** in the four files by definition line. Retire the complement. Keep the assertions when moving a test, replace old transport with direct helper inputs or a fake MJS result, and strip obsolete assertions. The nine entering the old runner are named explicitly.
+These are the **complete retention sets** in the five files by definition line. Retire the complement. Keep the assertions when moving a test, replace old transport with direct helper inputs or a fake MJS result, and strip obsolete assertions. The nine entering the old runner are named explicitly.
 
 * **test_functest_farm**. Move test_completed_rerun_sample_survives_on_a_lower_first_cap (548), test_raising_first_cap_excludes_legacy_and_tagged_timeouts (571) and test_cap_times_let_a_slow_function_pass_that_the_plain_timeout_kills (1235). Feed load_farm_samples and load_farm_estimates completed, timed-out, mixed and missing data. Exercise caps_for via --cap-times. Keep 533 for a poisoned numeric estimate, 787 and 791 as default deadline and missing timing controls using current defaults, 1193 and 1208 for plan balance and limits, 1228 for floor, scaling and ceiling, 1246 for mem_bytes units, 1390,1425,2004 for build provenance and ignored Ninja locks, and 1879 for sanitizer verdict parsing. Drop the old rerun and window policy expectations.
-* **test_permute_farm**. Move test_hit_lands_in_the_prepared_folder (239), test_no_output_and_out_dir (254), test_collect_out_dir_and_a_clash_is_labelled_not_overwritten (988), test_a_local_write_failure_keeps_both_remote_run_folders (1300) and test_out_naming_a_file_keeps_the_run_folder_and_exits_2 (1319). Preserve best_of, write_results and write_results_safely, including changed bytes, empty output and write errors. Keep 550 for parse_time rejecting zero under the new CLI. permute_sweep.py:1015 also uses that parser.
+* **test_permute_farm**. Move test_hit_lands_in_the_prepared_folder (239), test_no_output_and_out_dir (254), test_collect_out_dir_and_a_clash_is_labelled_not_overwritten (988), test_a_local_write_failure_keeps_both_remote_run_folders (1300) and test_out_naming_a_file_keeps_the_run_folder_and_exits_2 (1319). Preserve best_of, write_results and write_results_safely, including changed bytes, empty output and write errors. Keep 550 for mjs_parse rejecting a zero duration under the new CLI. permute_sweep.py:1015 uses the shared parse_time helper.
+* **test_permute_sweep_matrix**. Retire only fenv tests 102, 117, 127, 146, 185, 196 and 355 (12 cases, 96 lines, 21.595 seconds). These lose submit recovery and terminal cleanup checks in the old client. Keep eight senv tests and the narrowed CITED check.
 * **test_pc_farm_build**. Move 1882 to build_rev for environment versus checkout provenance. No shared local helper between the two runners. Keep test_mjs_wire:675,696,739 onward for real worker selection, revision and hash checks.
 * **test_gate_pytest_farm**. Move test_pass_fetches_every_shard_and_deletes_the_folder (227) to a normal timing file through load_times and plan. Keep 332 and all definitions starting at or after 438 except 636,648,659,678. Those four test legacy cleanup and exceptions. Keep test_mjs_wire:549,570 for worker and aggregation evidence.
 
-Across the recorded suite only test_permute_farm:988 owns a line of a shared helper alone among the four proposed sets. It covers the label on conflict in write_results. Outside them, test_mjs_wire.py:534 test_gate_mjs_unavailable_reports_gap_without_starting_work uniquely covers a load_times path. Keep both. Other paths have multiple witnesses, which can still all disappear together. Preserve the retention sets above and the separate portable and MJS wire suites. Old Remote and FarmView also have unique witnesses at test_functest_farm:445,1913,1926. They go only with that code.
+Across the recorded suite only test_permute_farm:988 owns a line of a shared helper alone among the four client suites. It covers the label on conflict in write_results. Outside them, test_mjs_wire.py:534 test_gate_mjs_unavailable_reports_gap_without_starting_work uniquely covers a load_times path. Keep both. Other paths have multiple witnesses, which can still all disappear together. Preserve the retention sets above and the separate portable and MJS wire suites. Old Remote and FarmView also have unique witnesses at test_functest_farm:445,1913,1926. They go only with that code.
 
 ### Paid play
 
@@ -52,18 +54,68 @@ The four clients start in main. Searching tracked files for legacy_main found de
 * **PC builds.** RETIRE legacy_main, Build, BuildFailed, NoVerdict, _gitlink_blobs, _vcs, expected_members, failed_block, find_zstd, gcc_line, inventory_member, job_script, local_build, local_gcc, major_minor, make_pack, matches_checkout, no_verdict, ok_record, pack_list, pack_matches_head, say, scale_time, snapshot_prov and splat_inputs_at. Release still uses Build and packing until removed below. Keep MJS build provenance, hash verification and explicit backend.
 * **Gate.** RETIRE legacy_main, NoVerdict, Run, fast, say and shard_lists. KEEP gate_pytest.sh including its optional MML_FARM=1 classification, plans, retries, revision and result checks. It invokes the current Python entry even in that mode. mjs_checks.sh:106 normally selects 0. Keep the option tests until that separate coordinator policy changes.
 * **Whole commands.** RETIRE autodecomp_farm.py and autodecomp_job.py, walk_farm.py and farm_node_setup.sh (1,758 lines together). The first two launchers require opt-in at 783 and 582, setup at 12. No supported direct dispatch needs their patch transport, walk runner or service restart. Remove release_farm.py (196 lines) with them. Its run guard at 118 precedes the call to walk_farm.cue_text at 150. Remove release_check.py's --farm branch at 602–627 including remote --keep-captures and --callmap. Preserve refusals before setup, local capture and call-map tools, charged overlays, canonical census and local replay. In test_release_check remove only 756,790,1043,1055,1118. Rewrite 526 (keep uses_equipment),1150,3010,3031,3117,3181 to use independent YAML or local argv assertions and keep 805 and 1067 as refusal cases. Retain the integer player keys and custom versus canonical distinction even when the serializer goes.
-* **Transition.** Update config/gate_pytest.tsv, parpy_accept.py, conftest, inventory and retirement controls with the removal. Keep test_farm_gate.py's negative entry checks as refusal or absence checks including its direct release_farm import at 81. Keep farm_placement and farm_gate policy coverage. A removed command must never start work through an old spelling.
+
+### Transition
+
+Use the definition lines at da3565e097. Remove tools/permute_farm_toolchain.sh (RETIRE) with its only caller, test_toolchain_upload_archive_ships_the_absolute_extern_wrapper. No extra test savings. The other script specific to a removed launcher, tools/autodecomp_job.py, already goes with it.
+
+| File that stays | Edit at removal |
+| --- | --- |
+| tests/test_permute_sweep_matrix.py | CUT DOWN. Drop the tpf load, pf/ff bindings, fenv and its helpers, update the description. Drop CITED lines 51, 53, 58–60 with test_permute_farm definitions 1536, 1561, 1600, 1629 and 1652. Keep all 13 sweep rows and their existence check. |
+| tests/test_unit_stems.py | Drop import 17 and just the ITEM_RE side of pattern equality (41), GOOD matches (46) and BAD refusals (51). Keep pkgcheck.ITEM, both boundary lengths and all five shell comparisons (famverify, permfarm, privelf, payloadcheck, swarm). Six validators remain. |
+| tests/test_gitrec_guard.py | Drop both stale allowances, read_receipt in Build (30, one split) and test_main_writes_the_table_and_the_nearmisses (35, three). Keep strict counts everywhere else. |
+| tests/test_farm_gate.py | At 41–42, 69 and 81–84 assert absence of the removed launchers, setup script and release module. Keep offline markers and every remaining entry refusal. |
+| tests/test_functest_farm.py | Strip fake SSH and Remote machinery. Drop load_estimates and job_seconds checks at 533, rerun assertions at 791 and job_seconds at 1228. Replace bump_mem at 1246. Keep the sanitizer caller check at 1879. |
+| tests/test_permute_farm.py | Remove Env, fake upload, cross-test helper import and stale autodecomp comment. Use direct result inputs and mjs_parse as above. |
+| tests/test_pc_farm_build.py | Remove fake remote setup including import-time find_zstd and Remote subclass. Keep git_tree for 1882. |
+| tests/test_gate_pytest_farm.py | Remove fake Remote subclass and protocol fixtures. Keep shell fakes and classification checks. |
+| tests/test_release_check.py | Drop release_farm import, script and serializer references, captures_tail, captures_fixture and archived. Use the six migrations above. |
+| tests/test_permute_sweep.py | Keep custom client tests. Feed synthetic status, list and cancel replies through a fixture adapter without Remote. |
+| tests/test_permute_sweep_retry.py | Keep retry coverage on the same fixture. |
+| tests/test_conftest_env.py | Remove obsolete pfjob fake example at 17. Keep child environment isolation. |
+| tests/conftest.py | Remove the three deleted suites from fake opt-in at 17–19. |
+| config/gate_pytest.tsv | Drop rows for test_autodecomp_farm, test_farm_node_setup and test_walk_farm. |
+| tools/orch/parpy_accept.py | Drop test_autodecomp_farm from the list at 49. |
+| tools/families.py | Remove autodecomp_farm from the piece-mode examples at 24. |
+| tools/mjs/inventory.py | Keep the historical retirement notice at 80. It launches nothing. |
+| tools/permute_sweep.py | Replace Remote at 188 and q at 232 together. Keep ordinary MJS dispatch and isolate the fake client interface. |
+| tools/pc/release_check.py | Remove the copy comment at 182 and remote execution above. Refuse --farm even with opt-in. |
+| tools/pc/functest_farm.py | Remove the function batch list above and obsolete protocol comments after moving sweep and build users. |
+| tools/permute_farm.py | Remove the permuter list and obsolete upload description including toolchain_manifest. |
+| tools/pc/pc_farm_build.py | Remove the build list and legacy_main description. |
+| tools/orch/gate_pytest_farm.py | Remove the gate list and legacy_main and Remote comments. |
+| tests/test_mjs_wire.py | Keep current main entry checks. |
+| tests/test_mjs_submit.py | Keep current submission and retry checks. |
+| tests/test_functest_portable.py | Keep current main entry checks. |
+| tests/test_permute_portable.py | Keep current main entry checks. |
+| docs/commands.md | Remove obsolete rows at 214, 254–255 and 272. |
+| docs/commands/route.md | Remove walk_farm instructions and test pointer at 22. |
+| docs/commands/functions.md | Remove upload and automated decompilation recipes and test pointers at 48–49. |
+| docs/commands/orch.md | Remove node setup instructions and test pointer at 36. |
+| docs/test-audit.md | Keep this dated decision record including removed names. |
+| docs/claims.md | Keep prior claim history. |
+| docs/claims-archive.md | Keep archived claims. |
+| docs/naming-log/st13.md | Keep the historical walk test reference. |
+| docs/hard/hard-m7-farmwalk1.md | Keep historical evidence. |
+| docs/hard/hard-m7-sweep83.md | Keep historical evidence. |
+| docs/hard/hard-m7-sweep84.md | Keep historical evidence. |
+| docs/hard/hard-m7-sweep86.md | Keep historical evidence. |
+| docs/hard/hard-m7-sweep87.md | Keep historical evidence. |
+| docs/hard/hard-m7-walkstops1.md | Keep historical evidence. |
+| docs/hard/hard-m7-cgen1b.md | Keep historical evidence. |
+| docs/hard/hard-m7-q35abs1.md | Keep historical evidence. |
+| docs/hard/hard-m7-regperm3.md | Keep historical evidence. |
 
 ### Other switches and command references
 
-The search included tracked MML_FARM, farm_gate, their imports and the retirement wording in docs/commands.md and its split pages. These decisions add no speculative savings to the table.
+The search included tracked MML_FARM, farm_gate, their imports and the retirement wording in docs/commands.md and its split pages. Keep these separate switches and all their tests for this removal. Any later retirement needs its own caller migration and review. No savings counted.
 
 | Entry | Decision |
 | --- | --- |
-| Makefile 22–24,578–601, ci_local.sh:122, servbot_farmtest.sh:19 | RETIRE the executable pc-test-farm, pc-test-quick-farm, pc-san-test-farm, pc-farm-build step and old *-farm aliases. Keep rejection before prerequisites, ordinary CI steps and MJS replacements. The old names do not make legacy_main live. |
-| san_test.py:543 | RETIRE --functest-farm and associated --functest-local-in-window dispatch. Keep sanitizer MJS/local verdicts and their integration tests. |
-| swarm/permfarm.sh:65 | RETIRE FARM_REMOTE, cluster-* and remote-wipe execution with remote-only mocks. Preserve refusal, local settings safety and ledger readers. |
-| ci_remote.sh, ci_remote_run.sh, runner_setup.sh | RETIRE direct remote execution together with the configured launch at config/servbot.yaml:144 if removing the runner. Keep verdict recovery and fake-host failure tests until that caller is migrated. The configuration still names the launcher. |
+| Makefile 22–24,578–601, ci_local.sh:122, servbot_farmtest.sh:19 | Consider later retirement of the executable pc-test-farm, pc-test-quick-farm, pc-san-test-farm, pc-farm-build step and old *-farm aliases. Keep rejection before prerequisites, ordinary CI steps and MJS replacements. The old names do not make legacy_main live. |
+| san_test.py:543 | Consider later retirement of --functest-farm and associated --functest-local-in-window dispatch. Keep sanitizer MJS/local verdicts and their integration tests. |
+| swarm/permfarm.sh:65 | Consider later retirement of FARM_REMOTE, cluster-* and remote-wipe execution with remote-only mocks. Preserve refusal, local settings safety and ledger readers. |
+| ci_remote.sh, ci_remote_run.sh, runner_setup.sh | Consider later retirement of direct remote execution together with the configured launch at config/servbot.yaml:144 if removing the runner. Keep verdict recovery and fake-host failure tests until that caller is migrated. The configuration still names the launcher. |
 | checksummary.py:352, reportlint.py:4029,4561, mjs/reportlint_entry.py | KEEP historical evidence parsing, opt-in job verification and environment isolation. Old reports still use those names. |
 | win/run_remote.py:171, placement, SSH and node-copy switches in MJS clients | KEEP refusals, including the Windows --farm error. Keep inert --local-in-window compatibility while callers pass it. Keep local_window and localslot controls for nonremote use. |
 | Other retirement matches | KEEP team layout and exclusion of retired panes, forge-history lint and release manifest checks. The old coder4, mml-automater, discarded route entries and .retired marker describe history or data, not additional dispatchers. |
@@ -189,7 +241,7 @@ A launcher tells us how a tool can run. A successful job that names the command 
 | jev_play | KEEP. See the paid play split and script callers above. |
 | Four MJS clients and retired remote tools | See the retirement and migration lists above. |
 | farm_gate, farm_placement | KEEP. The Makefile and guarded commands still rely on refusal before preparation. Placement scans the actual tools tree for forbidden host selection. Neither needs a working legacy farm. |
-| permute_sweep and its matrix and retry tests | KEEP. The documented MJS sweep in `docs/commands/mjs.md:31` resumes from a ledger. Dropping the retry cases risks silently losing failed targets. |
+| permute_sweep and its matrix and retry tests | KEEP sweep and retry. CUT DOWN the matrix as above. The documented MJS sweep in `docs/commands/mjs.md:31` resumes from a ledger. Dropping the retry cases risks silently losing failed targets. |
 | protonames | KEEP for the manual naming pass in `docs/commands.md:242`. The refusal cases protect against changing the meaning of a declaration. |
 | reccensus, elemcensus, interp_census | KEEP for separate record, queued element and camera inventories. See `docs/design-2.0/record-census.md`, `docs/commands/pc.md:50` and `docs/design-2.0/interpolation.md:511`. The merge selector also names the element tests for source changes in `tools/orch/mergetests.py:108`. |
 | vk_fbcensus | KEEP for the renderer investigation in `docs/commands/pc.md:115`. Losing a framebuffer dependency can invalidate a rendering decision. |
@@ -465,7 +517,7 @@ KEEP outside the reviewed groups is a conservative default. RETIRE requires remo
 | test_permute_farm.py | Checks permuter result collection, job errors and cleanup. | tools/permute_farm.py | 110 | 1678 | 282.072 | - | CUT DOWN |
 | test_permute_portable.py | Portable permuter boundaries: invented objects/packages and fake MJS only. | tools/mjs/run.py | 32 | 679 | 0.811 | - | KEEP |
 | test_permute_sweep.py | Checks target pools and sweep execution. | tools/permute_sweep.py | 32 | 900 | 15.629 | - | KEEP |
-| test_permute_sweep_matrix.py | Checks cited review cases keep their tests. | tools/permute_sweep.py | 16 | 400 | 23.449 | - | KEEP |
+| test_permute_sweep_matrix.py | Checks cited review cases keep their tests. | tools/permute_sweep.py | 16 | 400 | 23.449 | - | CUT DOWN |
 | test_permute_sweep_retry.py | The permuter sweep's failed-job contract (m7-sweepretry1). | tools/permute_sweep.py | 17 | 281 | 14.587 | - | KEEP |
 | test_player20_run.py | tools/pc/win/player20_run.py: what it stages for the Windows step and how it judges the step's log (MJS faked). | tools/pc/win/player20_run.py | 6 | 91 | 0.701 | - | KEEP |
 | test_player_start_game.py | tests/player_start_game.py plays in a job of its own. | player start game | 3 | 37 | 0.038 | - | KEEP |

@@ -1213,7 +1213,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-h13docs20a r1: tools/reportlint.py, tests/test_reportlint_tipfail.py, docs/commands/reports.md, docs/claims.md | released |
 | test-audit | m7-testaudit20a r1: docs/test-audit.md (test suite duplicate and caller audit, no test changes) | released |
 | test-audit | m7-testaudit20afix1 r1: docs/test-audit.md (retirement and duplicate review) | released |
-| test-audit | m7-testaudit20afix2 r1: docs/test-audit.md (retirement links and trial) | live |
+| test-audit | m7-testaudit20afix2 r1: docs/test-audit.md (retirement links and trial) | released |
 
 ## Coordination point: `game_80037534.c`
 
