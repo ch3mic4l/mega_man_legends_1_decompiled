@@ -86,7 +86,7 @@ def test_sky_of_the_window_at_60(sky, t):
 
 @pytest.mark.parametrize("path,old,new", [
     ("src/pc/features/interp/backdrop.c", "    back = 1;\n", ""),
-    ("src/pc/features/interp/backdrop.c", "    fraction = t;\n    back = 1;", "    back = 1;"),
+    ("src/pc/features/interp/backdrop.c", "    fraction = t;\n    back = 1;", "    (void)t;\n    back = 1;"),
     ("src/pc/features/interp/between.c", "    pc_backdrop_replay(t);\n", ""),
 ], ids=["the sky of another pass", "the time of another picture", "the sky left out"])
 def test_fault_at_60(tmp_path, path, old, new):
