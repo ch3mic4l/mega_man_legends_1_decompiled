@@ -11,7 +11,7 @@ features:
   - option: game.fast_loading
     text: Fast loading, on unless you turn it off. The game waits less for the disc than the console did.
   - option: game.save_anywhere
-    text: 'Save anywhere, on unless you turn it off: save from the START menu outside boss fights and locked rooms. When you continue, you start at the entrance you used.'
+    text: 'Save anywhere, on unless you turn it off: save from the START menu outside boss fights, locked rooms and the robot attack on Downtown. When you continue, you start at the entrance you used.'
   - option: game.play_timer
     text: Your play time is shown in the START menu, when saving or loading, and at the end. Loading time is excluded. You can turn the display off.
   - option: game.skip_cutscenes
