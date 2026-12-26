@@ -42,6 +42,18 @@ def test_more_work_in_each_part_is_found(rows, column):
     assert judge(rows, scale=8) == []       # above 4x the card's work is not judged
 
 
+def test_only_the_copy_the_test_asks_for_is_left_out(rows):
+    def more(*columns):
+        changed = [dict(r) for r in rows]
+        for r in changed:
+            r.update({c: r[c] + 12_000_000 for c in (*columns, "interval_ns")})
+        return [p.split(" is ")[0] for p in judge(changed)]
+    assert "work p95" not in more("read_card_ns", "show_card_ns")           # the shown picture copied for --dump-shown
+    assert "work p95" in more("read_card_ns", "draw_card_ns")               # the renderer's own copy back
+    assert "work p95" in more("show_card_ns")                               # the presenter's own work
+    assert any("do not add up" in p for p in more("read_card_ns"))          # a copy that is a part of nothing
+
+
 def test_one_slow_picture_is_found_and_named_by_the_maximum(rows):
     rows[50]["draw_card_ns"] += 16_000_000
     assert [p.split(" is ")[0] for p in judge(rows)] == ["work max"]

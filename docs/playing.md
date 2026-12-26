@@ -399,7 +399,7 @@ intervals, not display intervals.
 
 With the `high` renderer the columns after `reanchors` say where a picture's time goes (all 0 without it): `draw_wait_ns` and
 `show_wait_ns` (the renderer and the presenter wait for the card), `draw_card_ns`, `copy_card_ns`, `read_card_ns`, `blit_card_ns` and
-`show_card_ns` (the card's own time; the middle three are parts of the first), `submit_ns`, `acquire_ns`, `handover_ns` (giving the finished
+`show_card_ns` (the card's own time; the middle three are parts of the first; with `--dump-shown` `read_card_ns` also holds the copy of each shown picture, a part of the last), `submit_ns`, `acquire_ns`, `handover_ns` (giving the finished
 picture to the window system), the counts `submits`, `copies`, `reads`, `lost` (steps the card's clock missed) and the window's size.
 For measuring only, `MML_VK_HANDOVER=0` in the environment leaves the hand-over out: the window stays empty.
 

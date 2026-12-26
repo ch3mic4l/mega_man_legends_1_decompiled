@@ -10,7 +10,8 @@ One run of the game per scale (default 4) in a window from power-on: title, open
 (config/pc_play_area2.press), 47 s for the 1,400 passes. The finished picture is not handed to the window (MML_VK_HANDOVER=0), because
 that is the only step whose time belongs to the window system. Judged per picture, from `pc_game --perf-log`:
 
-  work  processor time of the game's thread + the card's own time for the renderer and the presenter. No other program's load is in it.
+  work  processor time of the game's thread + the card's own time for the renderer and the presenter, without the copy of each shown
+        picture that only these runs make (test_copy). No other program's load is in it.
   idle  what is left of the time between two pictures beside work and the wait for the next 1/60 s: sleeping, or waiting for nobody
         knows what. A busy machine lengthens it now and then, so only its median counts.
 
@@ -74,8 +75,15 @@ def read_rows(path):
     return rows[1:]
 
 
+def test_copy(r):
+    """ns of the card for the copy of the shown picture that --dump-shown alone asks for (present.c's only copy to memory, a part of
+    show_card_ns); a press script needs that switch, no player has it. read_card_ns also holds the renderer's own copies back, which are
+    a part of draw_card_ns: what is left without all of that is at most the test's copy, so nothing of ours is ever taken out with it."""
+    return max(0, r["read_card_ns"] - r["draw_card_ns"])
+
+
 def work(r):
-    return (r["thread_cpu_ns"] + r["draw_card_ns"] + r["show_card_ns"]) / 1e6
+    return (r["thread_cpu_ns"] + r["draw_card_ns"] + r["show_card_ns"] - test_copy(r)) / 1e6
 
 
 def idle(r):
@@ -109,6 +117,8 @@ def judge(rows, scale, passes, window, desktop=False, before=None):
         problems.append(f"only {len(drawn)} of {len(rows)} pictures were drawn by the Vulkan renderer")
     if any(r["lost"] for r in rows) or any(r["show_card_ns"] == 0 for r in rows if r["submits"]):
         problems.append("the card's clock lost steps")
+    if any(test_copy(r) > r["show_card_ns"] for r in rows):
+        problems.append("the card's times do not add up: more copied back than all its work")
     sizes = [(r["window_w"], r["window_h"]) for r in rows]
     early = next((n for n, size in enumerate(sizes) if size != before), len(sizes)) if before else 0
     if early > FULLSCREEN_WITHIN or any(size != window for size in sizes[early:]):
@@ -132,8 +142,8 @@ def describe(rows):
     got = figures(rows)
     lines = ["  " + ", ".join(f"{k} {v:.2f}" for k, v in got.items()) + " ms"]
     steps = ("game_cpu_ns", "thread_cpu_ns", "draw_wait_ns", "draw_card_ns", "copy_card_ns", "read_card_ns", "blit_card_ns", "show_wait_ns", "show_card_ns", "submit_ns", "handover_ns")
-    lines.append(f"  mean: interval {pace(rows):.2f}, " + ", ".join(f"{k[:-3]} {sum(r[k] for r in rows) / len(rows) / 1e6:.2f}" for k in steps) + " ms")
-    lines.append("  slowest: " + ", ".join(f"pass {r['pass']} (vblank {r['vblank']}) {work(r):.1f} ms = {r['thread_cpu_ns'] / 1e6:.1f} + card {r['draw_card_ns'] / 1e6:.1f} (read {r['read_card_ns'] / 1e6:.1f}) + {r['show_card_ns'] / 1e6:.1f}, interval {r['interval_ns'] / 1e6:.1f}" for r in sorted(rows, key=work)[:-6:-1]))
+    lines.append(f"  mean: interval {pace(rows):.2f}, " + ", ".join(f"{k[:-3]} {sum(r[k] for r in rows) / len(rows) / 1e6:.2f}" for k in steps) + f", test_copy {sum(map(test_copy, rows)) / len(rows) / 1e6:.2f} ms")
+    lines.append("  slowest: " + ", ".join(f"pass {r['pass']} (vblank {r['vblank']}) {work(r):.1f} ms = {r['thread_cpu_ns'] / 1e6:.1f} + card {r['draw_card_ns'] / 1e6:.1f} (read {r['read_card_ns'] / 1e6:.1f}) + {r['show_card_ns'] / 1e6:.1f} - {test_copy(r) / 1e6:.1f}, interval {r['interval_ns'] / 1e6:.1f}" for r in sorted(rows, key=work)[:-6:-1]))
     return "\n".join(lines)
 
 
