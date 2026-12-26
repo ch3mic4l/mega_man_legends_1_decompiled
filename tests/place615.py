@@ -132,7 +132,7 @@ void p6_gate(int start) {            /* the game asks for START here, and only h
     const char *why = reason();
     if ((u8)Game_work[0x50] == 6 && (((u8)Game_work[0x51] == 5 && p6_now % 100 == 0) || start))
         fprintf(stderr, "\nP6 GATE pass %u at %u.%u start %d save: %s\n", p6_now, (u8)Game_work[0x50], (u8)Game_work[0x51], start != 0, why ? why : "yes");
-    else if ((u8)Game_work[0x50] == 6 && p6_now % 200 == 0)
+    else if ((u8)Game_work[0x50] == 6 && p6_now % 1000 == 0)
         fprintf(stderr, "\nP6 OPEN pass %u at %u.%u chapter %u save: %s\n", p6_now, (u8)Game_work[0x50], (u8)Game_work[0x51], (u8)Game_work[0x52], why ? why : "yes");
 }
 void p6_pass(int step, int mode, int scene, int start) {     /* every pass of play, after the scene's step */
@@ -145,13 +145,18 @@ void p6_pass(int step, int mode, int scene, int start) {     /* every pass of pl
 }
 unsigned p6_pad(unsigned pass, unsigned mask) {
     p6_now = pass;
-    if (getenv("P6_WIN") && (u8)Game_work[0x50] == 6 && (u8)Game_work[0x51] == 2 && pass == (unsigned)atoi(getenv("P6_WIN"))) {
+    static int forced;
+    extern u8 D_800C4C48[];
+    int area = (u8)Game_work[0x51];
+    if (Game_work[0] < 3 || (u8)Game_work[0x50] != 6) return mask;
+    if (getenv("P6_WIN") && !forced && area == 2 && D_800C4C48[0] == 0 && pass >= (unsigned)atoi(getenv("P6_WIN"))) {
         fprintf(stderr, "\nP6 FORCED flag 640 at pass %u\n", pass);
-        Sce_flag_set(0x640);
+        Sce_flag_set(0x640), forced = 1;
     }
-    if (getenv("P6_HAMMER") && Game_work[0] >= 3 && (u8)Game_work[0x50] == 6) {
-        if ((u8)Game_work[0x51] == 5) return pass % 4 < 2 ? 8 : 0;
-        if (Sce_flag_test(0x630) || (u8)Game_work[0x51] == 3) return pass % 12 < 6 ? 0x4000 : 0;
+    if (getenv("P6_HAMMER")) {          /* START in 6.5 and wherever the file of the raid's end is chosen; else a text is pressed on */
+        if (area == 5) return pass % 4 < 2 ? 8 : 0;
+        if (Sce_flag_test(0x630)) return pass % 8 < 2 ? 8 : pass % 8 >= 4 && pass % 8 < 6 ? 0x4000 : 0;
+        if (getenv("P6_WIN") && D_800C4C48[0] != 0) return pass % 12 < 6 ? 0x4000 : 0;
     }
     return mask;
 }
@@ -239,7 +244,7 @@ def player():
     # a save by the menu itself, at the last quiet pass of the fight in 6.2 that the replay above named
     open_ = [int(p) for p in re.findall(r"^P6 OPEN pass (\d+) at 6\.2 chapter 0 save: yes", (WORK / (e["id"] + ".log")).read_text(errors="replace"), re.M)]
     print("START with Save open in 6.2:", open_[:1], "to", open_[-1:], len(open_), "samples")
-    for cut in (open_[0], open_[-1]):
+    for cut in (open_[-1],):
         mine = CARDS / f"p6-{cut}.mcd"
         mine.write_bytes(start.read_bytes())
         short = WORK / f"cut-{cut}.press"
