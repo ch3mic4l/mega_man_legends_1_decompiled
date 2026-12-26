@@ -12,8 +12,8 @@ that is the only step whose time belongs to the window system. Judged per pictur
 
   work  processor time of the game's thread + the card's own time for the renderer and the presenter, without the copy of each shown
         picture that only these runs make (test_copy). No other program's load is in it.
-  idle  what is left of the time between two pictures beside work and the wait for the next 1/60 s: sleeping, or waiting for nobody
-        knows what. A busy machine lengthens it now and then, so only its median counts.
+  idle  what is left of the time between two pictures beside work, that copy and the wait for the next 1/60 s: sleeping, or waiting for
+        nobody knows what. A busy machine lengthens it now and then, so only its median counts.
 
 A picture that costs more than LIMITS fails the run; so does a clock that has lost a step, a missing row, or a run that is not whole.
 Above scale 4 the figures are printed and only the median of idle is judged: that scale is as fast as the card allows.
@@ -44,7 +44,8 @@ PACE = "pace"
 PACE_LIMIT = FRAME_MS * 1.01                                            # --desktop: mean ms between two pictures
 JUDGED_SCALE = 4
 PLANTS = {"cpu:12": "work p95", "card:200": "work p95", "wait:8": "idle p50"}  # and the limit that must catch it (card:40 is too little on an RTX 5080)
-NO_HANDOVER_NS = 20_000     # leaving the hand-over out takes 2 to 5 us, now and then 2 ms in the driver; a window system takes 900 us or more
+NO_HANDOVER_NS = 200_000    # leaving the hand-over out takes 2 to 5 us, some 20 after a pause, now and then 2 ms in the driver; a window system takes 900 or more
+HANDOVER_NS = 20_000        # --desktop: less than this in any picture is no hand-over
 DESKTOP_PLANTS = {"wait:20": PACE}
 FULLSCREEN_WITHIN = 60  # a desktop answers the wish for full screen after the window is there: so many pictures may still have the window's own size
 COLUMNS = (*perf_report.FIELDS, *perf_report.STEPS)
@@ -87,7 +88,7 @@ def work(r):
 
 
 def idle(r):
-    return (r["interval_ns"] - r["wait_ns"] - r["acquire_ns"] - r["handover_ns"]) / 1e6 - work(r)
+    return (r["interval_ns"] - r["wait_ns"] - r["acquire_ns"] - r["handover_ns"] - test_copy(r)) / 1e6 - work(r)
 
 
 def quantile(values, p):
@@ -125,7 +126,7 @@ def judge(rows, scale, passes, window, desktop=False, before=None):
         problems.append(f"not every picture was {window[0]}x{window[1]}: {sorted(set(sizes))[:4]}" + (f", {early} pictures before full screen" if before else ""))
     if not desktop and rows and quantile([r["handover_ns"] for r in rows], 90) > NO_HANDOVER_NS:
         problems.append("a picture was handed to a window: its time is in the figures")
-    if desktop and any(r["handover_ns"] < NO_HANDOVER_NS for r in rows if r["submits"]):
+    if desktop and any(r["handover_ns"] < HANDOVER_NS for r in rows if r["submits"]):
         problems.append("a picture was not handed to the desktop")
     if not rows:
         return problems
@@ -142,7 +143,7 @@ def describe(rows):
     got = figures(rows)
     lines = ["  " + ", ".join(f"{k} {v:.2f}" for k, v in got.items()) + " ms"]
     steps = ("game_cpu_ns", "thread_cpu_ns", "draw_wait_ns", "draw_card_ns", "copy_card_ns", "read_card_ns", "blit_card_ns", "show_wait_ns", "show_card_ns", "submit_ns", "handover_ns")
-    lines.append(f"  mean: interval {pace(rows):.2f}, " + ", ".join(f"{k[:-3]} {sum(r[k] for r in rows) / len(rows) / 1e6:.2f}" for k in steps) + f", test_copy {sum(map(test_copy, rows)) / len(rows) / 1e6:.2f} ms")
+    lines.append(f"  mean: interval {pace(rows):.2f}, " + ", ".join(f"{k[:-3]} {sum(r[k] for r in rows) / len(rows) / 1e6:.2f}" for k in steps) + f", test_copy {sum(map(test_copy, rows)) / len(rows) / 1e6:.2f} ms; hand-over p90 {quantile([r['handover_ns'] for r in rows], 90) / 1000:.0f} us")
     lines.append("  slowest: " + ", ".join(f"pass {r['pass']} (vblank {r['vblank']}) {work(r):.1f} ms = {r['thread_cpu_ns'] / 1e6:.1f} + card {r['draw_card_ns'] / 1e6:.1f} (read {r['read_card_ns'] / 1e6:.1f}) + {r['show_card_ns'] / 1e6:.1f} - {test_copy(r) / 1e6:.1f}, interval {r['interval_ns'] / 1e6:.1f}" for r in sorted(rows, key=work)[:-6:-1]))
     return "\n".join(lines)
 

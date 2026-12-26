@@ -52,6 +52,12 @@ def test_only_the_copy_the_test_asks_for_is_left_out(rows):
     assert "work p95" in more("read_card_ns", "draw_card_ns")               # the renderer's own copy back
     assert "work p95" in more("show_card_ns")                               # the presenter's own work
     assert any("do not add up" in p for p in more("read_card_ns"))          # a copy that is a part of nothing
+    for r in rows:                      # 4x full screen on the RTX 2080 (MJS 261225-200150-922657): 4.3 ms for that copy, waited for
+        r.update({c: r[c] + 4_300_000 for c in ("read_card_ns", "show_card_ns", "interval_ns")})
+    assert judge(rows) == []
+    for r in rows:
+        r["interval_ns"] += 4_000_000   # as long a wait for something else
+    assert [p.split(" is ")[0] for p in judge(rows)] == ["idle p50"]
 
 
 def test_one_slow_picture_is_found_and_named_by_the_maximum(rows):
@@ -132,6 +138,9 @@ def test_one_row_that_cannot_be_judged_fails_the_run(rows, change, said):
 
 def test_a_window_that_gets_the_pictures_is_found_and_a_stall_of_the_driver_is_none(rows):
     assert sum(r["handover_ns"] > 1_000_000 for r in rows) == 4      # the real log has them, and passes
+    for r in rows:
+        r["handover_ns"] = max(r["handover_ns"], 40_000)            # a processor that had slept
+    assert judge(rows) == []
     for r in rows[::5]:             # one picture in five handed over, in the shortest time a window system took (sway, 1x)
         r["handover_ns"] = 900_000
     assert any("handed to a window" in p for p in judge(rows))
