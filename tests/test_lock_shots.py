@@ -475,6 +475,17 @@ def test_a_place_in_a_chapter_has_a_card_of_that_chapter(monkeypatch):
             hits.areas(asked)
 
 
+@pytest.mark.parametrize("asked", [{6}, {"6/15"}, {"6/15", "6/15:1"}])
+def test_the_place_of_the_raids_last_scene_has_no_card_of_chapter_0(monkeypatch, asked):
+    """That card stops the game in Table_lookup_entry; no save of the game is like it."""
+    import crosshair_foes as foes
+    monkeypatch.setattr(foes, "spawn_places", lambda: ["6/14", "6/15"])
+    monkeypatch.setattr(foes, "make_card", lambda place: place.replace("/", "+") + ".mcd")
+    monkeypatch.setattr(hits, "at_chapter", lambda card, chapter: f"{card} in {chapter}")
+    got = {n: Path(args[1]).name for n, (_, args) in hits.areas(asked).items() if n.startswith("6+15")}
+    assert len(got) == len(hits.HOW) and set(got.values()) == {"6+15.mcd in 1"}
+
+
 def test_a_chapter_that_is_not_set_is_no_card(tmp_path, monkeypatch):
     """story_card.py itself refuses the card; an earlier card of that name must not stand in for it."""
     monkeypatch.setattr(hits, "ROOT", tmp_path)
