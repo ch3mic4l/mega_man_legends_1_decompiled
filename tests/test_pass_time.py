@@ -98,11 +98,17 @@ def test_the_desktop_of_the_wrapper_and_of_the_tool_go_together(monkeypatch, cap
 @pytest.mark.parametrize("change, said", [
     (lambda r: r.update(lost=1), "lost steps"),
     (lambda r: r.update(show_card_ns=0), "lost steps"),
-    (lambda r: r.update(window_w=640), "not every picture"),
-    (lambda r: r.update(handover_ns=2_000_000), "handed to a window")])
+    (lambda r: r.update(window_w=640), "not every picture")])
 def test_one_row_that_cannot_be_judged_fails_the_run(rows, change, said):
     change(next(r for r in rows[20:] if r["submits"]))
     assert any(said in p for p in judge(rows))
+
+
+def test_a_window_that_gets_the_pictures_is_found_and_a_stall_of_the_driver_is_none(rows):
+    assert sum(r["handover_ns"] > 1_000_000 for r in rows) == 4      # the real log has them, and passes
+    for r in rows[::5]:             # one picture in five handed over, in the shortest time a window system took (sway, 1x)
+        r["handover_ns"] = 900_000
+    assert any("handed to a window" in p for p in judge(rows))
 
 
 def test_a_log_without_the_renderer_or_cut_short_is_no_pass(rows):
@@ -148,6 +154,29 @@ def test_a_run_that_did_not_end_as_asked_fails(monkeypatch, capsys, tmp_path, re
         return result
     monkeypatch.setattr(pt.game_run, "run", run)
     assert pt.main([]) == 1 and said in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("desktop, line, said", [
+    (False, "", "did not leave the hand-over out"), (True, "pc_game: MML_VK_HANDOVER=0: no picture reaches the window (for measuring)\n", "left out on a desktop"),
+    (False, "pc_game: MML_VK_HANDOVER=0: no picture reaches the window (for measuring)\n", None), (True, "", None)])
+def test_the_program_says_whether_it_handed_its_pictures_over(monkeypatch, tmp_path, desktop, line, said):
+    class A:
+        fullscreen = fsr = False
+        cue = "x"
+        press_file = "config/pc_play_area2.press"
+    A.desktop = desktop
+    monkeypatch.setattr(pt, "ROOT", tmp_path)
+    monkeypatch.setenv("MML_VK_HANDOVER", "")
+    monkeypatch.setattr(pt.game_run, "disc_args", lambda cue, extra: [])
+
+    def run(program, timeout, log, args):
+        Path(log).write_text(line + "gpu_select: renderer=vulkan (card) frames=399 commands=154302 fallbacks=0\n")
+        Path(args[args.index("--perf-log") + 1]).write_text(REAL.read_text())
+        return True, "frames 600 reached"
+    monkeypatch.setattr(pt.game_run, "run", run)
+    problems, _ = pt.run(A, 4, 600)
+    found = [p for p in problems if "hand-over" in p]
+    assert (found == []) if said is None else (len(found) == 1 and said in found[0])
 
 
 def test_the_selftest_needs_each_plant_to_be_caught_by_its_own_limit(monkeypatch):

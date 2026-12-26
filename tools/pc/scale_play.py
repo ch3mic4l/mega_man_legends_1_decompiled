@@ -574,6 +574,7 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=20, help="the seed of the change runs' vblanks")
     ap.add_argument("--timeout", type=float, default=7200.0, help="wall-clock seconds per run")
     ap.add_argument("--pictures", metavar="DIR", help="the shown part's pictures side by side, as PNG (outside the checkout; game output)")
+    ap.set_defaults(game_arg=[])        # vk_shadow.probe reads it; no option of this tool
     a = ap.parse_args(argv)
     global BY_ROWS
     BY_ROWS = a.by_rows

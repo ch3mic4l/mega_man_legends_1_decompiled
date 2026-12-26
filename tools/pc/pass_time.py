@@ -42,7 +42,8 @@ LIMITS = {"work p95": 12.0, "work max": FRAME_MS, "idle p50": 3.0}      # ms; at
 PACE = "pace"
 PACE_LIMIT = FRAME_MS * 1.01                                            # --desktop: mean ms between two pictures
 JUDGED_SCALE = 4
-PLANTS = {"cpu:12": "work p95", "card:40": "work p95", "wait:8": "idle p50"}   # and the limit that must catch it
+PLANTS = {"cpu:12": "work p95", "card:200": "work p95", "wait:8": "idle p50"}  # and the limit that must catch it (card:40 is too little on an RTX 5080)
+NO_HANDOVER_NS = 20_000     # leaving the hand-over out takes 2 to 5 us, now and then 2 ms in the driver; a window system takes 900 us or more
 DESKTOP_PLANTS = {"wait:20": PACE}
 COLUMNS = (*perf_report.FIELDS, *perf_report.STEPS)
 
@@ -108,10 +109,10 @@ def judge(rows, scale, passes, window, desktop=False):
         problems.append("the card's clock lost steps")
     if any((r["window_w"], r["window_h"]) != window for r in rows):
         problems.append(f"not every picture was {window[0]}x{window[1]}: {sorted({(r['window_w'], r['window_h']) for r in rows})[:4]}")
-    if not desktop and any(r["handover_ns"] > 1e6 for r in rows):
+    if not desktop and rows and quantile([r["handover_ns"] for r in rows], 90) > NO_HANDOVER_NS:
         problems.append("a picture was handed to a window: its time is in the figures")
-    if desktop and any(r["handover_ns"] < 20_000 for r in rows if r["submits"]):
-        problems.append("a picture was not handed to the desktop")       # leaving it out takes 2 to 5 us
+    if desktop and any(r["handover_ns"] < NO_HANDOVER_NS for r in rows if r["submits"]):
+        problems.append("a picture was not handed to the desktop")
     if not rows:
         return problems
     got = figures(rows)
@@ -153,7 +154,7 @@ def run(a, scale, passes, plant=None):
     if plant:
         os.environ["MML_VK_SLOW"] = plant
     began = time.monotonic()
-    ok, message = game_run.run(ROOT / "build/pc/pc_game", 60 + passes / 10, out / f"{name}.log", args)
+    ok, message = game_run.run(ROOT / "build/pc/pc_game", 60 + passes / 10 + (180 if plant else 0), out / f"{name}.log", args)
     text = (out / f"{name}.log").read_text(errors="replace")
     print(f"{name}: {message} ({time.monotonic() - began:.0f} s)", flush=True)
     if not ok or f"frames {passes} reached" not in message:
@@ -161,6 +162,8 @@ def run(a, scale, passes, plant=None):
     problems = []
     if not re.search(r"renderer=vulkan .*fallbacks=0\b", text):
         problems.append("the run did not end on the Vulkan renderer")
+    if ("MML_VK_HANDOVER=0:" in text) == a.desktop:
+        problems.append("the hand-over was left out on a desktop" if a.desktop else "the program did not leave the hand-over out")
     if ("MML_VK_SLOW=" in text) != bool(plant):
         problems.append("a slowdown is planted that nobody asked for" if not plant else "the planted slowdown did not start")
     rows = read_rows(table)
