@@ -213,7 +213,7 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of `gpu_select_on_mode` or the listener calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-31 rows, 50 calls. A call the list does not have fails the test, and so does any listed call of a function that
+32 rows, 52 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -241,6 +241,7 @@ that draws.)
 | `src/pc/features/steady_models.c:309` | `vkback_exact_counts` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:391, 444` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:281` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
+| `src/pc/game/pc_main.c:433, 1797` | `vkback_upscaler` | state the software GPU keeps in every mode |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/classcensus.c:112` | `gpu_soft_env` | state the software GPU keeps in every mode |
 | `src/pc/gpu/classcensus.c:142, 152` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
