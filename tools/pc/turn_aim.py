@@ -657,7 +657,7 @@ def approach(here, name, e, cards):
     return ["--press-file", str(path), "--card1", str(card), "--card1-scratch", "--no-card2"]
 
 
-def boss_window(name, pad, log):
+def boss_window(name, pad, log, new):
     """Compare the held burst through the last shot before release. After
     release the look changes the heading, so judge each shot independently."""
     _, cut, stage, area = PLACES[name]
@@ -665,6 +665,11 @@ def boss_window(name, pad, log):
     rows = [p for p in lock.judge(log) if p["n"] >= start]
     if not rows or rows[0]["n"] != start or rows[-1]["n"] != start + 604:
         raise ValueError(f"{name}: incomplete encounter")
+    for i, p in enumerate(rows):
+        if p["on"] != int(new):
+            raise ValueError(f"{name}: wrong aim mode at {p['n']}")
+        if i >= 81 and p["locked"]:
+            raise ValueError(f"{name}: still locked at {p['n']}")
     frames, effects, arena = [], [], None
     for k, v in log:
         if k == "T":
@@ -692,6 +697,13 @@ def boss_window(name, pad, log):
     elif len({t for t, kind, _ in targets if kind == 3 and t}) != (1 if pad else 2):
         raise ValueError("woods: wrong target count")
     launches = [f for f in lock.flights(log) if f["n"] >= start]
+    # The effect can enter the pool one pass before the shot hook fires.
+    # Original controls bypass the 2.0 pitch override.
+    if new:
+        requests = [p["n"] for p in rows for _ in p["shots"]]
+        for f, n in zip(launches, requests, strict=True):
+            if n - f["n"] not in (0, 1):
+                raise ValueError(f"{name}: misplaced shot at {n}")
     burst = [f for f in launches if f["n"] < start + 72 and f["type"] == 129]
     if len(burst) != 4 or not any(rows[f["n"]-start]["locked"] for f in burst):
         raise ValueError(f"{name}: missing locked burst")
@@ -715,7 +727,7 @@ def bosses(game, here):
                                     (encounter(cut, pad, new), routes[name], "1.0")) for new in (True, False)]
                 logs = [job.result() for job in jobs]
             fight_options(name, 0, pad, *logs, entry=cut + 1 + 6 * pad)
-            mine, original = [boss_window(name, pad, log) for log in logs]
+            mine, original = [boss_window(name, pad, log, new) for log, new in zip(logs, (True, False), strict=True)]
             for a, b in zip(mine, original, strict=True):
                 if a != b:
                     raise ValueError(f"{name}: lock differs {a} vs {b}")
