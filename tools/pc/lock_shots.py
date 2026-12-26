@@ -2,8 +2,8 @@
 
     lock_shots.py CASE...           plays the cases and judges every shot; `all` is every case
     lock_shots.py --survey CASE...  the same runs and their table, nothing judged; a run without a lock or a locked shot says PROVES NOTHING
-    lock_shots.py [--survey] --areas STAGE...   every area of these stages the disc names a spawn point of: controller, mouse, both once more with looks up and down between the holds, and the original, each from a card of its own
-    lock_shots.py [--survey] --raids            the raids in Downtown and at City Hall and the battle in South Cardon: the recording up to it, then the same
+    lock_shots.py [--survey] --areas STAGE...   every area of these stages (3), or the one place (0/4), the disc names a spawn point of: controller, mouse, both once more with looks up and down between the holds, and the original, each from a card of its own
+    lock_shots.py [--survey] --raids [NAME...]  the raids in Downtown and at City Hall and the battle in South Cardon: the recording up to it, then the same
     lock_shots.py --fault           breaks the checkout's program, the probe and the input in turn (FAULTS): passes when each turns `first` red, and when the
                                     probe itself changes no pass of the game
 
@@ -18,6 +18,7 @@ A shot that did not hit is looked at once more, from its first place along its f
             set out from the player's own pitch and the shot goes further past the target than a level one would: the original's lock sets out level
 A shot fired with the lock button held (R2, with or without L2) and a target there, but no lock, is a `nolock` shot: `level` when the player's own pitch
 is 0, WRONG when that pitch is another one and does not go through the target. With no target there it is nothing the lock could aim (`alone`, only counted).
+A case named *_alone has no target: each shot with the button held must leave level, and one with a target or a lock in it proves nothing.
 A run fails without a lock, without a shot in the lock, with a shot the game's tests cannot explain, or with a WRONG pitch, locked or not."""
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -196,6 +197,19 @@ def table(name, log, every=True):
     return passes, locked, count
 
 
+def judge_alone(name, log):
+    """No target anywhere near, the look moved with L2 down before R2 came: each shot of the hold leaves level, as the original's do."""
+    fired = [f for f in shots(log) if f["run"] & lock_aim.R2]
+    pitches = [round(math.atan2(f["way"][1], math.hypot(f["way"][0], f["way"][2])) * UNIT) for f in fired]
+    print(f"{name}: {len(fired)} shots with R2 held, pitches {dict(Counter(pitches))}")
+    if any(f["lock"] or f["target"] for f in fired) or any(kind == "A" and v[0] == 1 for kind, v in log):
+        raise ValueError(f"{name}: a target was there")
+    if len(fired) < 5:
+        raise ValueError(f"{name}: only {len(fired)} shots with R2 held")
+    if any(pitches):
+        raise ValueError(f"{name}: {sum(map(bool, pitches))} of {len(fired)} shots without a target left with a pitch that is not level")
+
+
 def judge(name, passes, locked, count):
     wrong = sum(n for k, n in count.items() if "WRONG pitch" in k)
     if wrong:
@@ -221,12 +235,21 @@ def meet(lock, look=""):
     return s
 
 
+def l2_first(alone):
+    """L2 down, then a look, then R2 with it: the press that comes second must level his aim too. Alone: at the start of the ruin, before he walks on."""
+    s = NEW.replace("+Up .30 - .20 ", "?nolock ") if alone else NEW + "?lock "
+    for y in (32767, -32768, 32767):
+        s += f"*life:0 +1 .10 *stick:0,{y} .12 *stick:0,0 .4 {LOCK} .30 {LOCK}+A .60 - .20 " + ("" if alone else "+Up .12 - .4 ")
+    return s
+
+
 PLAYER, ORIGINAL = [], original.options()
 CASES = {
     "first": (meet(LOCK), PLAYER), "first_original": (meet(OLD_LOCK), ORIGINAL),
     "first_r2": (meet(OLD_LOCK), PLAYER),
     # he looked about with the right stick first; the pitch he left it with stays, and with a controller nothing on the screen shows it
     **{f"first_{way}{name}": (meet(lock, f"*stick:0,{y} .12 *stick:0,0 "), PLAYER) for way, y in (("down", 32767), ("up", -32768)) for name, lock in (("", LOCK), ("_r2", OLD_LOCK))},
+    "first_l2": (l2_first(False), PLAYER), "first_l2_alone": (l2_first(True), PLAYER),
     "ruin": (lock_aim.natural(True), lock_aim.DEATH + original.options() + ["--option", "controls.scheme=2.0", *lock_aim.KEEN]),
     "ruin_original": (lock_aim.natural(False), lock_aim.DEATH + original.options())}
 
@@ -251,14 +274,14 @@ def roam(how, seed):
 HOW = {"pad": PLAYER, "mouse": PLAYER, "pad_look": PLAYER, "mouse_look": PLAYER, "original": ORIGINAL}
 
 
-def areas(stages):
-    """A case for every area and each of HOW: from a card saved there, through the title's Continue."""
+def areas(asked):
+    """A case for every area and each of HOW: from a card saved there, through the title's Continue. ASKED: stages (3) and single places ("0/4")."""
     import crosshair_foes as foes
     out = {}
-    places = [p for p in foes.spawn_places() if int(p.split("/")[0]) in stages]
-    bare = stages - {int(p.split("/")[0]) for p in places}
+    places = [p for p in foes.spawn_places() if p in asked or int(p.split("/")[0]) in asked]
+    bare = asked - {int(p.split("/")[0]) for p in places} - set(places)
     if bare:
-        raise SystemExit(f"no spawn point of stage {sorted(bare)} on the disc")
+        raise SystemExit(f"no spawn point of stage {sorted(bare, key=str)} on the disc")
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         cards = list(pool.map(foes.make_card, places))
     for place, card in zip(places, cards):
@@ -271,13 +294,16 @@ def areas(stages):
 RAIDS = {"downtown": ("attack_robot1", 9180, "card-attack"), "cityhall": ("cityhall_raid", 8280, "card-attack-unforged-win"), "cardon": ("seg_cardon_battle_first", 19820, "seg_forest_chapter2_card")}
 
 
-def raids():
+def raids(names=()):
     """The recorded play up to the fight, in scheme 1.0 as it was recorded; from there on 2.0's keys, or still the original's."""
     import scheme_game
+    if set(names) - set(RAIDS):
+        raise SystemExit(f"no such raid: {sorted(set(names) - set(RAIDS))}")
+    wanted = {n: RAIDS[n] for n in names or RAIDS}
     folder, out = ROOT / "build/pc/lock-shots-cards", {}
     folder.mkdir(parents=True, exist_ok=True)
-    cards = [card.resolve() for card in scheme_game.chain_cards(folder, *(card for *_, card in RAIDS.values()))]
-    for (name, (route, cut, _)), card in zip(RAIDS.items(), cards):
+    cards = [card.resolve() for card in scheme_game.chain_cards(folder, *(card for *_, card in wanted.values()))]
+    for (name, (route, cut, _)), card in zip(wanted.items(), cards):
         short = folder / f"{name}.press"
         lines = (ROOT / f"config/pc_play_{route}.press").read_text().splitlines(True)
         # with its cd: presses, which join.route leaves out: they are the Continue
@@ -370,10 +396,10 @@ if __name__ == "__main__":
     survey = names[:1] == ["--survey"]
     names = names[survey:]
     if names[:1] == ["--areas"]:
-        CASES = areas({int(n) for n in names[1:]})
+        CASES = areas({n if "/" in n else int(n) for n in names[1:]})
         names = list(CASES)
-    elif names == ["--raids"]:
-        CASES = raids()
+    elif names[:1] == ["--raids"]:
+        CASES = raids(names[1:])
         names = list(CASES)
     elif names == ["all"]:
         names = list(CASES)
@@ -386,7 +412,12 @@ if __name__ == "__main__":
     bad = 0
     for n in names:
         try:
-            found = table(n, runs[n].result())
+            log = runs[n].result()
+            if n.endswith("_alone"):
+                judge_alone(n, log)
+                print(f"{n} PASS")
+                continue
+            found = table(n, log)
             if not survey:
                 judge(n, *found)
                 print(f"{n} PASS")

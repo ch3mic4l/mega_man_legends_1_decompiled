@@ -151,6 +151,30 @@ def test_the_players_own_pitch_with_the_lock_button_held(text, count):
         judged(text)
 
 
+def many(pitch, runs=5, held=512, target=False):
+    """RUNS times one shot without a lock, the target's row left out."""
+    out = []
+    for k in range(runs):
+        text = own(pitch, (0, -60, -80) if pitch else (0, 0, -100), held)
+        if not target:
+            text = text.replace(TARGET, "N" + " 0" * 12)
+        out += [(kind, {**v, "n": v["n"] + 6 * k} if kind == "P" else v) for kind, v in hits.read(text)]
+    return out
+
+
+def test_without_a_target_every_shot_of_the_hold_must_be_level():
+    hits.judge_alone("t", many(0))
+    for log_, says in ((many(-419), "5 of 5 shots without a target left"), (many(0, 4), "only 4 shots"), (many(0, held=0), "only 0 shots"),
+                       (many(0, target=True), "a target was there"), (many(0) + hits.read(log()), "a target was there")):
+        with pytest.raises(ValueError, match=says):
+            hits.judge_alone("t", log_)
+
+
+def test_a_raid_nobody_knows_is_refused():
+    with pytest.raises(SystemExit, match="no such raid"):
+        hits.raids(["downtwon"])
+
+
 def test_a_shot_without_the_button_is_nobodys():
     assert result(own(-419, UP, held=0)) == {}
 
@@ -169,8 +193,10 @@ def test_a_stage_without_a_place_is_refused(monkeypatch):
     monkeypatch.setattr(foes, "spawn_places", lambda: ["0/0", "3/0"])
     monkeypatch.setattr(foes, "make_card", lambda place: "card.mcd")
     assert len(hits.areas({0, 3})) == 2 * len(hits.HOW)
-    with pytest.raises(SystemExit, match=r"no spawn point of stage \[99\]"):
-        hits.areas({0, 99})
+    assert len(hits.areas({"3/0"})) == len(hits.HOW)
+    for asked, says in (({0, 99}, r"\[99\]"), ({0, "3/7"}, r"\['3/7'\]")):
+        with pytest.raises(SystemExit, match="no spawn point of stage " + says):
+            hits.areas(asked)
 
 
 def test_a_game_that_fails_or_leaves_no_log_is_no_run(tmp_path):
