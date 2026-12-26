@@ -150,10 +150,14 @@ def continued(text):
     return "\n".join(lines[:last + 1])
 
 
+# "The area's opening handler is done": the game itself clears it at every stage start (Stage_enter_selected_area), Continue or not.
+STAGE_READY = 0x1FF
+
+
 def continue_faults(now, was, life):
     """What Continue brought back (NOW) that is not the saved state (WAS) with flag 9 and the steps of the scene taken back. LIFE: what
     the same save brings back without the repair."""
-    return [name for name, wrong in (("flag 9 or other flags lost", was["flags"] - now["flags"] != {9}), ("flags added", now["flags"] - was["flags"]),
+    return [name for name, wrong in (("flag 9 or other flags lost", was["flags"] - now["flags"] != {9, STAGE_READY}), ("flags added", now["flags"] - was["flags"]),
                                      ("steps left", now["steps"]), ("items", now["items"] != was["items"]), ("zenny", now["zenny"] != was["zenny"]),
                                      ("life", now["life"] != life)) if wrong]
 
@@ -373,11 +377,16 @@ def mission_part(g, more):
 
     # What Continue brought back, before anything is played.
     unrepaired = state(continued(played["off"][0]))
+    gone = g.saved["first"]["flags"] - unrepaired["flags"]
+    print("CONTINUE without the repair: flags lost", sorted(f"{n:x}" for n in gone), flush=True)
+    if gone != {STAGE_READY}:
+        bad.append("continue off")
     for name in MOMENTS:
         now, was = state(continued(played[name][0])), g.saved[name]
         faults = continue_faults(now, was, unrepaired["life"])
         print("CONTINUE", name, faults or "as saved, flag 9 and the steps taken back", "life", was["life"], "->", now["life"], "zenny", was["zenny"],
-              "->", now["zenny"], len(was["items"]), "items", len(was["flags"]), "flags", "steps", sorted(f"{n:x}" for n in was["steps"]), flush=True)
+              "->", now["zenny"], len(was["items"]), "items", len(was["flags"]), "flags, lost", sorted(f"{n:x}" for n in was["flags"] - now["flags"]),
+              "added", sorted(f"{n:x}" for n in now["flags"] - was["flags"]), "saved steps", sorted(f"{n:x}" for n in was["steps"]), flush=True)
         if faults:
             bad.append(f"continue {name}: {faults}")
     # Planted faults: the run without the repair, and one thing at a time changed in what Continue really brought back.
