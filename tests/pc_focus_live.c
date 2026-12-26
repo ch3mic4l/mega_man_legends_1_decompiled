@@ -1,7 +1,7 @@
 /* Appended to pc_options_live.c. The script stops while the window waits,
  * so drive SDL between redraws and save each completed present there. */
 static PcVideo *paused;
-static unsigned count, step;
+static unsigned focus_count, focus_step;
 static void window_event(Uint32 type) {
     SDL_Event e = {0};
     e.type = type;
@@ -20,14 +20,14 @@ static void capture(const char *name) {
         shot[0] = 0;
     }
     /* The SDL presenter saved its picture in __wrap_SDL_RenderPresent. */
-    if (shot[0] || pc_video_presented(paused) != ++count) exit(33);
+    if (shot[0] || pc_video_presented(paused) != ++focus_count) exit(33);
     printf("redrawn %s %u\n", name, pc_video_direct(paused));
 }
 
 bool __real_SDL_WaitEventTimeout(SDL_Event *e, Sint32 ms);
 bool __wrap_SDL_WaitEventTimeout(SDL_Event *e, Sint32 ms) {
     if (!paused) return __real_SDL_WaitEventTimeout(e, ms);
-    switch (++step) {
+    switch (++focus_step) {
     case 1:
         capture("expose");
         SDL_Window **windows = SDL_GetWindows(NULL);
@@ -42,7 +42,7 @@ bool __wrap_SDL_WaitEventTimeout(SDL_Event *e, Sint32 ms) {
         window_event(SDL_EVENT_WINDOW_EXPOSED);
         break;
     case 3:
-        if (pc_video_presented(paused) != count) exit(35);
+        if (pc_video_presented(paused) != focus_count) exit(35);
         strcpy(shot, "restore");
         window_event(SDL_EVENT_WINDOW_RESTORED);
         break;
@@ -61,14 +61,40 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     if (test) {
         if (result || shot[0]) exit(37);
         printf("redrawn before %u\n", pc_video_direct(v));
-        count = pc_video_presented(v);
+        focus_count = pc_video_presented(v);
         paused = v;
         window_event(SDL_EVENT_WINDOW_FOCUS_GAINED);
         window_event(SDL_EVENT_WINDOW_FOCUS_LOST);
         window_event(SDL_EVENT_WINDOW_EXPOSED);
         strcpy(shot, "expose");
-        if (pc_video_pump(v) || !pc_video_background(v) || pc_video_wait_focus(v, err, n) || step != 4) exit(38);
+        if (pc_video_pump(v) || !pc_video_background(v) || pc_video_wait_focus(v, err, n) || focus_step != 4) exit(38);
         paused = NULL;
     }
+    return result;
+}
+
+/* The real frontend decides whether to wait. Return focus at its next
+ * event pump, while both controls are still physically held. */
+int __real_pc_video_pump(PcVideo *v);
+int __wrap_pc_video_pump(PcVideo *v) {
+    static int lost;
+    int result = __real_pc_video_pump(v);
+    if (getenv("FOCUS_PAD")) {
+        if (pc_video_background(v)) {
+            if (lost || pc_video_buttons(v)) exit(39);
+            lost = 1;
+            window_event(SDL_EVENT_WINDOW_FOCUS_GAINED);
+        } else if (lost) {
+            printf("held pump %04x\n", pc_video_buttons(v));
+            lost = 0;
+        }
+    }
+    return result;
+}
+
+int __real_pc_video_wait_focus(PcVideo *v, char *err, size_t n);
+int __wrap_pc_video_wait_focus(PcVideo *v, char *err, size_t n) {
+    int result = __real_pc_video_wait_focus(v, err, n);
+    if (getenv("FOCUS_PAD")) printf("held wait %04x\n", pc_video_buttons(v));
     return result;
 }

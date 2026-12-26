@@ -12,7 +12,7 @@ from redux_frame import read_png
 def focus_game(tmp_path_factory):
     source = "#define LIVE_OWN_PRESENT 1\n" + "\n".join(
         (ROOT / "tests" / name).read_text() for name in ("pc_options_live.c", "pc_focus_live.c"))
-    return build_game(tmp_path_factory.mktemp("focus"), source, [*WRAPS, "SDL_WaitEventTimeout"])
+    return build_game(tmp_path_factory.mktemp("focus"), source, [*WRAPS, "SDL_WaitEventTimeout", "pc_video_pump", "pc_video_wait_focus"])
 
 
 @pytest.mark.skipif("MML_CARD" not in os.environ, reason="private GPU screen required")
@@ -41,3 +41,15 @@ def test_pause_redraw(focus_game, tmp_path, scale, filter_name):
             index = next(i for i, pair in enumerate(zip(expected, after)) if pair[0] != pair[1])
             pytest.fail(f"{name}: first different pixel {index//3%width},{index//3//width} at {scale}x {filter_name}")
     assert direct == [(name, str(scale)) for name in ("before", "expose", "resize", "restore")]
+
+
+@pytest.mark.parametrize("pause", ["off", "on"])
+@pytest.mark.parametrize("axis,button,mask", [(-24000, 2, 0x8010), (31000, 1, 0x2040)])
+def test_focus_held(focus_game, tmp_path, pause, axis, button, mask):
+    script = (f"*pad .20 *left:0,{axis} *pb:{button}:1 .5 =before *blur .5 =back "
+              f"*left:0,0 *pb:{button}:0 .5 =up *pb:{button}:1 *left:0,{axis} .5 =again")
+    run = ok(play(focus_game, tmp_path, script, "--option", f"game.pause_background={pause}", more={"FOCUS_PAD": "1"}))
+    reads = re.findall(r"^held (\w+) (\w+)$", run.text, re.M)
+    print(pause, reads)
+    assert reads == ([("pump", f"{mask:04x}")] if pause == "off" else [("wait", "0000"), ("pump", "0000")])
+    assert [int(run.marks[m]["pad"], 16) for m in ("before", "back", "up", "again")] == [mask, mask if pause == "off" else 0, 0, mask]
