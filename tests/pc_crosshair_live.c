@@ -2,7 +2,7 @@
  * game, per PutDrawEnv and per picture. Nothing in it is asked of crosshair.c or of the layer's own test of when to draw:
  *     P  the pass that just closed: a hash of the game's memory, his mode, action and animation, whether the game read the pad for him in it (the
  *        hook in the game's own Player_step_input was called), what looked last, heading, the pitch of its shots (shot_pitch), muzzle, camera
- *        how far a buster shot of that pass flies (reach) and the nearest place a unit beside its way is blocked in that step (graze), whether he has a
+ *        how far a buster shot of that pass flies (reach), the nearest place a unit beside its way is blocked in that step (graze) and the last place of that step a way a unit beside it still gets to (slip), whether he has a
  *        weapon in this area (armed: the two slots Stage_enter_selected_area fills or clears), whether the right stick looked in it (stick: the
  *        test pad's own axes as SDL has them, past the dead zone of 8000, by the rule below), whether a gamepad is plugged in (pads: the script's
  *        *pad and *unplug), the option as that pass had it (scheme), and last whether the game leaves out the PutDrawEnv that follows (Frame_skip_put_env, up to the title)
@@ -67,8 +67,8 @@ static int shot_pitch(const PL_WORK *pl) {
 /* How far a buster shot launched at the top of this pass flies before the map stops it, in units along its way: the launch of Projectile_init_homing
  * (speed 100, 1/256 units), 18 steps, each tested as Contact_probe_actor tests a shot (class 0x10) from the last free place. In the stopped step the
  * first of its 100 units that is blocked. The game's points are whole units and it tests none inside a step, so a wall the way only brushes may stop a
- * point one unit beside it and not the point itself: graze is the first of the 100 units where any point up to one unit off on each axis is blocked. Written from the game's own shot; the twin run leaves it out, so what it might disturb would show there. */
-static int graze;
+ * point one unit beside it and not the point itself: graze is the first of the 100 units where any point up to one unit off on each axis is blocked, and slip the other side of the same doubt: the last unit, counted on from the stop, up to which at every unit some point up to one unit off on each axis is still free (a way that rounds its points otherwise gets that far; at a wall it meets squarely that is the stop itself or a unit or two behind it). Written from the game's own shot; the twin run leaves it out, so what it might disturb would show there. */
+static int graze, slip;
 static int reach(void) {
     SVECTOR angles = {(s16)shot_pitch((const PL_WORK *)Player_work), (s16)(((const PL_WORK *)Player_work)->rot.y & 0xFFF), 0, 0};
     s32 *box = (s32 *)Projectile_homing_contact_bounds, at[3], speed[3];
@@ -77,7 +77,7 @@ static int reach(void) {
     MATRIX turn;
     int far = 1800;
 
-    graze = -1;
+    graze = slip = -1;
     if (*(const u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) == 0) return -1; /* no map */
     memcpy(saved, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(saved));
     RotMatrixYXZ(&angles, &turn);
@@ -101,6 +101,16 @@ static int reach(void) {
                     if (unit == far || Map_probe_move_blocked((u8 *)to, (u8 *)from, box, 0x10)) graze = unit;
                 }
             }
+            slip = far;
+            for (int unit = far - step * 100 + 1, open = 1; unit <= 100 && open; unit++) {
+                open = 0;
+                for (int side = 0; side < 27 && !open; side++) {
+                    int off[3] = {side % 3 - 1, side / 3 % 3 - 1, side / 9 - 1};
+                    for (int i = 0; i < 3; i++) to[i] = (s16)(((at[i] + speed[i] * unit / 100) >> 8) + off[i]);
+                    open = !Map_probe_move_blocked((u8 *)to, (u8 *)from, box, 0x10);
+                }
+                if (open) slip = step * 100 + unit;
+            }
             for (int i = 0; i < 3; i++) to[i] = (s16)((at[i] + speed[i]) >> 8);
         }
         for (int i = 0; i < 3; i++) at[i] += speed[i];
@@ -108,6 +118,7 @@ static int reach(void) {
     }
     memcpy(MEMMAP_PTR(SCRATCHPAD(0)), saved, sizeof(saved));
     if (far == 1800 && graze < 0) graze = far;
+    if (slip < 0) slip = far; /* nothing stopped it, or the launch itself is blocked */
     return far;
 }
 
@@ -137,7 +148,7 @@ static void before_pass(void) {
             Game_stage, D_800C4C48[0], pl->kind, pl->f09, PLW_U8(0xAC), pad_read, mouse_now, pl->f174 & 0xC0, pl->rot.y & 0xFFF, shot_pitch(pl),
             pl->life, Nearobj_target[0] != 0 && (Hud_drawn_gauges[0] & 2) != 0, pl->pos.x, pl->pos.z);
     int far = Game_work[0] == 3 && pad_read && !twin() ? reach() : -1;
-    fprintf(live_log, " %d %d %d %d %d %d", far, far < 0 ? -1 : graze, armed(), stick_now, pad != NULL, scheme_now);
+    fprintf(live_log, " %d %d %d %d %d %d %d", far, far < 0 ? -1 : graze, far < 0 ? -1 : slip, armed(), stick_now, pad != NULL, scheme_now);
     fprintf(live_log, " %d %d %d", muzzle[0], muzzle[1], muzzle[2]);
     for (int i = 0; i < 9; i++) fprintf(live_log, " %d", view[i]);
     fprintf(live_log, " %d %d %d %u %d %d %d\n", move[0], move[1], move[2], pc_gte.ctrl[26] & 0xFFFFu, (s32)pc_gte.ctrl[24], (s32)pc_gte.ctrl[25],

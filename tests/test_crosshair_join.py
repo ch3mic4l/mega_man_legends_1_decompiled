@@ -32,6 +32,7 @@ def log(change=None, passes=len(YAW)):
         if change:
             change(n, p, v)
         p.setdefault("graze", p["reach"])
+        p.setdefault("slip", p["reach"])
         lines.append("P " + " ".join(str(p[k]) for k in join.P_FIELDS) + " 0 0 0 4096 0 0 0 4096 0 0 0 4096 0 0 3600 320 10485760 7864320 0")
         lines.append(f"F {n} {p.get('foe', 0)}" + "".join(f" {x}" for x in p.get("stop", ())))
         lines.append(f"D {n + 1} {256 * (n % 2)}")
@@ -251,6 +252,23 @@ def test_the_mark_may_stand_where_the_way_brushes_a_wall_and_nowhere_else():
     for at, graze in ((902, 912), (997, 912), (912, 987), (950, 987)):
         with pytest.raises(ValueError, match="7 of 8 pictures wrong"):
             seen(at, graze=graze)
+    # the other side: a way a unit beside the shot's gets to 1000, the end of the stopped step. Right from the stop to there, and counted
+    for at in (987, 1000):
+        assert max(p["off"] for p in seen(at, slip=1000)) < 0.1
+    assert [sum(p[k] for p in seen(1000, slip=1000)) for k in ("brushed", "slipped")] == [7, 7]
+    assert [sum(p[k] for p in seen(912, graze=912, slip=1000)) for k in ("brushed", "slipped")] == [7, 0]
+    assert not any(p["brushed"] for p in seen(987, slip=1000))
+    for at, slip in ((1010, 1000), (1000, 990), (997, 987), (977, 1000)):
+        with pytest.raises(ValueError, match="7 of 8 pictures wrong"):
+            seen(at, slip=slip)
+
+
+@pytest.mark.parametrize("slip, reach", [(1001, 987), (986, 987), (-1, 987), (0, 987), (1801, 1800), (1700, 1800), (1, 0), (0, -1), (301, 300)])
+def test_a_slip_outside_the_stopped_step_is_refused(slip, reach):
+    with pytest.raises(ValueError, match=f"no such slip {slip} at reach {reach}"):
+        join.read(log(lambda n, p, v: n == 4 and p.update(slip=slip, reach=reach, graze=reach)))
+    for slip, reach in ((987, 987), (1000, 987), (300, 300), (1, 1), (100, 1), (0, 0), (1800, 1800), (-1, -1)):
+        join.read(log(lambda n, p, v: n == 4 and p.update(slip=slip, reach=reach, graze=reach)))
 
 
 @pytest.mark.parametrize("graze, reach", [(901, 900), (800, 900), (-1, 900), (0, -1)])
