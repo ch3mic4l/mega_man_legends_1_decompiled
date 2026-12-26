@@ -50,6 +50,7 @@ static void drc_pull('''),
         'game/pc_main.c': [
             ('skip_window ? pc_input_ok_held() :',''),
             ('skip_window ? pc_input_ok_bits() :',''),
+            ('skip_prompt_up = up;', 'fprintf(stderr,"PROMPT %u %d\\n",pc_hooks_frames_completed()+1,up); skip_prompt_up = up;'),
             ('pc_render_scale_pass(ev->pass);',r'''extern MojiSlot Moji_work[];
     static int voice;
     int now=0;
@@ -100,20 +101,22 @@ def run(args):
     prefix='pass:235 START,6\npass:374 CROSS,4\npass:395 CROSS,4\n'
     if start:
         prefix+=f'pass:{start} START,4\npass:{start+9} CROSS,{length}\n'
-    if label.startswith('door'):
-        prefix+='pass:611 CROSS,4\npass:626 START,5\n'
+    if label.startswith('random'):
+        rng=random.Random(357)
+        for j in range(750,920,10):
+            prefix+=f'pass:{j} {rng.choice(["LEFT","RIGHT","UP","DOWN"])},4\n'
     press.write_text(prefix)
-    end=460 if label=='held' else max(940,start+330)
+    end=560 if label=='held' else 3900 if length>=100 and off!='skip_cutscenes' else max(980,start+330)
     cmd=[b/'pc_game','--play','--no-launcher','--chd','disks/us/MEGAMAN_LEGENDS.chd','--dump-shown','--trace-state','--frames',str(end),'--press-file',press,'--audio-wav',str(b/(label+'.wav'))]
     if off: cmd+=['--option','game.'+off+'=off']
     t=time.monotonic()
-    p=subprocess.run(cmd,env=dict(os.environ,SDL_VIDEO_DRIVER='dummy',SDL_AUDIO_DRIVER='dummy',SDL_RENDER_DRIVER='software',XDG_CONFIG_HOME=str(folder),TAP=str(folder/'raw'),**({'HOLD':'1'} if label=='held' else {})),capture_output=True,text=True,timeout=140)
+    p=subprocess.run(cmd,env=dict(os.environ,SDL_VIDEO_DRIVER='dummy',SDL_AUDIO_DRIVER='dummy',SDL_RENDER_DRIVER='software',XDG_CONFIG_HOME=str(folder),XDG_DATA_HOME=str(folder),TAP=str(folder/'raw'),**({'HOLD':'1'} if label=='held' else {})),capture_output=True,text=True,timeout=200)
     log=p.stdout+p.stderr
     print(label,round(time.monotonic()-t,2),p.returncode,flush=True)
     if p.returncode or 'TOTAL ' not in log:
         raise RuntimeError(log[-1400:])
     for l in log.splitlines():
-        if l.startswith(('EDGE','VOICE','TOTAL','pc_game: audio','pc_game: skip','pc_game: stage visit','pc_game: main state','pc_game: seq 0/0','pc_game: first XA','pc_game: fast wait')):
+        if l.startswith(('EDGE','VOICE','PROMPT','TOTAL','pc_game: audio','pc_game: skip','pc_game: stage visit','pc_game: seq 0/0','pc_game: fast wait')):
             print(label,l)
     z=np.fromfile(folder/'raw','<u4').reshape(-1,2)
     x=z[:,0].copy().view('<i2').reshape(-1,2)
@@ -121,13 +124,23 @@ def run(args):
     assert len(z)==int(log.split('TOTAL ')[1].split()[0]) and len(x)>44100
     assert bool(x.any())==(label!='held')
     print(label,'repeat',repeated(x),'backward',int((np.diff(pos[pos>0])<0).sum()))
-    if label=='held': return
+    if label=='held':
+        assert any((b/'held.wav').read_bytes()[44:])
+        print('held silent with nonzero source')
+        return
     for l in log.splitlines():
         if not l.startswith(('EDGE M','EDGE U')): continue
         on,pa,s,h,tail,*_=map(int,l.split()[2:])
         advance=np.flatnonzero(pos>=h+3)
         if not len(advance): raise RuntimeError('missing drain')
         k=int(advance[0])
+        if l.startswith('EDGE M'):
+            pause=np.flatnonzero(pos[max(0,s-4096):k]==0)+max(0,s-4096)
+            back=np.flatnonzero(pos[:k]==0)
+            a=int(back[-1]+1) if len(back) else 0
+            if k-a<16384:
+                stop=int(np.flatnonzero(pos[:a]>0)[-1])+1
+                print(label,'stall',stop,a,'edges',measure(x,stop),measure(x,a),'stale frames/peak',k-a,int(np.abs(x[a:k].astype(int)).max(initial=0)),'splice',peaks(x[k-5:k+6]).tolist())
         print(label,'at',pa,'edge',k,'delay',k-s,'peak/side/zero',measure(x,k),'next',measure(x,k+256),'gap',int((pos[s:k]==0).sum()),flush=True)
     if label=='normal':
         i=int(np.abs(x[44100:-44100].astype(int)).max(axis=1).argmax())+44100
@@ -139,6 +152,8 @@ def run(args):
         assert m[0]>m[1] and dup
 if __name__=='__main__':
     build()
-    cases=[('door',0,0,''),('doorOff',0,0,'fast_loading'),('fast',626,210,''),('normal',626,210,'fast_loading'),('native',626,210,'skip_cutscenes'),('held',0,0,''),('late',790,210,''),('later',920,210,''),('short',626,50,'')]
+    cases=[('fast',626,110,''),('normal',626,110,'fast_loading'),('native',626,110,'skip_cutscenes'),('held',0,0,''),('late',920,110,''),('lateOff',920,110,'skip_cutscenes'),('random',626,50,''),('randomTwin',626,50,'')]
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(run,cases))
+    assert (b/'random.wav').read_bytes()==(b/'randomTwin.wav').read_bytes()
+    print('seed 357 half hold twin source equal')
