@@ -6,8 +6,9 @@ import numpy as np
 
 b = Path('build/pc')
 def build():
+    subprocess.run(['make','all','JOBS=4'],check=True)
     subprocess.run(['.venv/bin/python','tools/pc/configure_pc.py'],check=True)
-    ninja = (b/'build.ninja').read_text()
+    ninja = (b/'build.ninja').read_text().replace('$\n','')
     for name, changes in {
         'sdl/audio.c': [
             ('#include "audio.h"', r'''#include "audio.h"
@@ -36,7 +37,8 @@ static void drc_pull('''),
         want -= n;'''),
             ('out->ring_on = 1;\n    out->device_opened','out->muted = getenv("HOLD")!=NULL; out->ring_on = 1;\n    out->device_opened'),
             ('out->unpaced = !!on;', '''mark(out,'U',!!on); out->unpaced = !!on;'''),
-            ('out->muted = on;', '''mark(out,'M',on); out->muted = on || getenv("HOLD");'''),
+            ('out->muted = on;', '''if(out->muted != on) { mark(out,'M',on); }
+        out->muted = on || getenv("HOLD");'''),
             ('put_ring(out, lr, nframes);', '''put_ring(out, lr, nframes);'''),
             ('close_device(out);', '''mark(out,'E',0); close_device(out);
     if(!tap || fclose(tap)) abort();
@@ -98,6 +100,8 @@ def run(args):
     prefix='pass:235 START,6\npass:374 CROSS,4\npass:395 CROSS,4\n'
     if start:
         prefix+=f'pass:{start} START,4\npass:{start+9} CROSS,{length}\n'
+    if label.startswith('door'):
+        prefix+='pass:611 CROSS,4\npass:626 START,5\n'
     press.write_text(prefix)
     end=460 if label=='held' else max(940,start+330)
     cmd=[b/'pc_game','--play','--no-launcher','--chd','disks/us/MEGAMAN_LEGENDS.chd','--dump-shown','--trace-state','--frames',str(end),'--press-file',press,'--audio-wav',str(b/(label+'.wav'))]
@@ -135,6 +139,6 @@ def run(args):
         assert m[0]>m[1] and dup
 if __name__=='__main__':
     build()
-    cases=[('fast',626,160,''),('normal',626,160,'fast_loading'),('native',626,160,'skip_cutscenes'),('held',0,0,''),('late',790,160,''),('later',920,160,''),('short',626,50,'')]
+    cases=[('door',0,0,''),('doorOff',0,0,'fast_loading'),('fast',626,210,''),('normal',626,210,'fast_loading'),('native',626,210,'skip_cutscenes'),('held',0,0,''),('late',790,210,''),('later',920,210,''),('short',626,50,'')]
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(run,cases))
