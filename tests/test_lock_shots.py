@@ -259,6 +259,33 @@ def test_the_originals_steered_lock_as_the_real_run_has_it():
     assert run("6+10-original_run", 0x8200) == run("6+10-pad_run", 0x8210) == {"map WRONG pitch": 1}
 
 
+def test_the_originals_next_lock_as_the_real_run_has_it():
+    """14+6-original, passes 1928 to 1939 (MJS 261226-033531-302ee4): the target up in the air dies in the hold, the pitch stays, and the next lock, at one on the ground, comes round from it."""
+    high, low = "N 2148139016 36 62 1 -6000 -1500 -2400 1 -6000 -1500 -2400 80", "N 2148136136 33 55 1 -6021 -1 -2482 1 -6025 -145 -2480 80"
+    ball, gone = "Q 33 -6025 -145 -2480 80 -6025 -145 -2480 80", "N" + " 0" * 12
+    a, b = -336 / hits.UNIT, 3328 / hits.UNIT
+    way = [round(25600 * w) for w in (math.cos(a) * -math.sin(b), math.sin(a), math.cos(a) * -math.cos(b))]
+    shot = "J 2 {} 20 -6345 -105 -2274 " + " ".join(map(str, way))
+
+    def run(name, lost=((0, -448), (0, -448)), rest=False):
+        steps = [(1, -448, high), (1, -448, high), (1, -448, gone), *((*x, gone) for x in lost[:-1]), (*lost[-1], low),
+                 *((1, y, low) for y in (-444, -436, -424, -408, -388, -364, -336, -336))]
+        if rest:
+            steps[-3:] = [(1, -336, low)] * 3
+        lines = []
+        for k, (on, pitch, there) in enumerate(steps):
+            last, end = k == len(steps) - 2, k == len(steps) - 1
+            lines += [*([] if on is None else [f"A {on} {pitch}"]), *([shot.format(0), ball] if last else ["E 2 5 0"] if end else []), there,
+                      row(1928 + k, held=0x8200, g108=pitch, yaw=3412 if rest else 2560 + 128 * k, stage=14, x=-6383, y=-1, z=-2274)]
+        return dict(hits.table(name, hits.read("\n".join(lines) + "\n"))[2])
+    assert run("14+6-original") == {"map turning": 1}
+    assert run("14+6-pad") == run("14+6-mouse") == {"map WRONG pitch": 1}                       # 2.0's lock sets out level
+    assert run("14+6-original", ((0, -448), (0, -440))) == {"map WRONG pitch": 1}               # the pitch moved without up or down
+    assert run("14+6-original", ((0, -440), (0, -448))) == {"map WRONG pitch": 1}               # and came back: no longer the lock's
+    assert run("14+6-original", ((None, -448), (0, -448))) == {"map WRONG pitch": 1}            # the button was let go in between
+    assert run("14+6-original", rest=True) == {"map WRONG pitch": 1}                            # come to rest beside the target
+
+
 def many(pitch, runs=5, held=512, target=False):
     """RUNS times one shot without a lock, the target's row left out."""
     out = []

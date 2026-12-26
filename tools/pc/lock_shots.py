@@ -22,7 +22,8 @@ A shot that did not hit is looked at once more, from its first place along its f
     WRONG   it does not, and he had come to rest: with the pitch (off up or down) or the heading at fault. A pitch is WRONG in the turn too when the lock
             set out from the player's own pitch and the shot goes further past the target than a level one would: the original's lock sets out level.
             Only in the original (a case named *original*) it may set out from the pitch the player steered to in the same hold, with up or down and
-            no target there yet: its own directions do that
+            no target there yet: its own directions do that. Nor does the original level the pitch its lock left when a target is gone: the next
+            lock of the same hold sets out from there
 A shot fired with the lock button held (R2, with or without L2) and a target there, but no lock, is a `nolock` shot: `level` when the player's own pitch
 is 0, WRONG when that pitch is another one and does not go through the target. With the mouse (a case named *-mouse*) the crosshair shows that pitch: a
 shot along the crosshair's pitch is `crosshair`, any other still WRONG; with a controller nothing shows it. With no target there it is nothing the lock could aim (`alone`, only counted).
@@ -97,13 +98,15 @@ def shots(log, mouse=False, old=False):
     lock, before, ends, now_marks = False, None, {}, {}
     stance = brought = 0        # the pitch the stance's last step left (0: no step in the last pass, its entry clears it); what a lock set out from
     steered = False             # OLD, the original: he steered that pitch with up or down since the stance began
+    kept = None                 # OLD: the pitch the hold's last lock left, as long as nothing has moved it since
     swing = 0                   # what the lock's step added to his pitch in the last pass
     stepped = was = False       # the stance took a step in this pass; the last pass's step was a lock's
     for kind, v in log:
         if kind == "A":
             lock, follow = v[0] == 1, target if v[0] == 1 else None
             if lock and not was:
-                brought = 0 if old and steered else stance
+                brought = 0 if old and (steered or stance == kept) else stance
+            kept = v[1] if lock or v[1] == kept else None
             stance, stepped = v[1], True
         elif kind == "N":
             target = dict(zip(("at", "id", "kind", "area", "x", "y", "z", "balls", "sx", "sy", "sz", "r"), v)) if v[0] else None
@@ -149,7 +152,7 @@ def shots(log, mouse=False, old=False):
             swing = v["g108"] - before[1] if before is not None and lock and before[2] else 0
             before, was, was_target = (v["yaw"], v["g108"], lock, (v["x"], v["y"], v["z"])), lock, target
             steered = stepped and (steered or not lock and bool(v["held"] & TILT))
-            stance = stance if stepped else 0
+            stance, kept = (stance, kept) if stepped else (0, None)
             lock, stepped, follow, seen, balls, ends, now_marks = False, False, None, {}, {}, {}, {}
     for f in live.values():
         f["cut"] = True         # still in the air when the run ended
@@ -286,9 +289,7 @@ CASES = {
     "first_run": (meet("+Up" + LOCK), PLAYER), "first_run_original": (meet("+Up" + OLD_LOCK), ORIGINAL),
     # he looked about with the right stick first; the pitch he left it with stays, and with a controller nothing on the screen shows it
     **{f"first_{way}{name}": (meet(lock, f"*stick:0,{y} .12 *stick:0,0 "), PLAYER) for way, y in (("down", 32767), ("up", -32768)) for name, lock in (("", LOCK), ("_r2", OLD_LOCK))},
-    "first_l2": (l2_first(False), PLAYER), "first_l2_alone": (l2_first(True), PLAYER),
-    "ruin": (lock_aim.natural(True), lock_aim.DEATH + original.options() + ["--option", "controls.scheme=2.0", *lock_aim.KEEN]),
-    "ruin_original": (lock_aim.natural(False), lock_aim.DEATH + original.options())}
+    "first_l2": (l2_first(False), PLAYER), "first_l2_alone": (l2_first(True), PLAYER)}
 
 
 def roam(how, seed):
