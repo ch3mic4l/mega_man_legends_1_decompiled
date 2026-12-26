@@ -121,6 +121,7 @@ FSR_PROGRAMS = (("pc-fsr-link-test", "tools/pc/fsr_link_test.cpp"),)     # linke
 TEST_FILES = (
     "tests/test_gfx_rows_live.py",
     "tests/test_options_live.py",
+    "tests/test_options_screen.py",
     "tests/test_pc_backdrop.py",
     "tests/test_pc_between.py",
     "tests/test_pc_flickcap.py",
