@@ -93,16 +93,17 @@ static unsigned walk_road(unsigned pass) {
         stuck = 0;
     }
     if (pass > last_play+80 || i==n) return pass%32<5 ? 0x4000 : 0;
-    while (yaw[i]<0 && abs(x[i]-pl->pos.x)<180 && abs(z[i]-pl->pos.z)<180) {
+    while (yaw[i]<0 && (stuck > 145 || (abs(x[i]-pl->pos.x)<180 && abs(z[i]-pl->pos.z)<180))) {
         if (++i==n) abort();
         stuck = 0;
     }
     int dx = x[i]-pl->pos.x, dz = z[i]-pl->pos.z;
     int target = yaw[i];
-    if (target>=0 && abs(dx)<65 && abs(dz)<65) {
+    if (target>=0 && abs(dx)<115 && abs(dz)<115) {
         int e = ((target-pl->rot.y+2048)&4095)-2048;
         if (abs(e)>80) return e>0 ? 0x800 : 0x400;
-        return pass%12<5 ? 0x2000 : 0;
+        /* Close the last step if the interaction probe is still short. */
+        return (pass%12<5 ? 0x2000 : 0) | (pass%24<3 ? 16 : 0);
     }
     double a = pl->rot.y * (6.283185307179586/4096);
     double forward = -dx*sin(a)-dz*cos(a), left = dx*cos(a)-dz*sin(a);

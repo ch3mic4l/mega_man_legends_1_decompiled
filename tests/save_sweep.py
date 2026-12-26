@@ -200,16 +200,21 @@ def main():
                 with (work/'road').open('w') as path:
                     print(10, 3008, 6400, 3072, file=path)
                     for stage, start, end, door in [(17, 28445, 29500, (768,11200,2048)),
-                                                    (16, 26964, 28200, (-8704,-5728,0))]:
+                                                    (16, 26964, 28445, (-8704,-5728,0))]:
                         way = [(x,z) for t,s,x,z,y in reversed(points) if s == stage and start <= t <= end]
                         print('PATH', stage, way[::20])
                         assert way
                         for x,z in way:
                             print(stage, x, z, -1, file=path)
                         print(stage, *door, file=path)
-                    for t,s,x,z,y in reversed(points):
-                        if s == 6 and 14000 < t < 26600:
-                            print(6, x, z, -1, file=path)
+                    # Walk around the building until south of the front steps.
+                    hall = [(x,z) for t,s,x,z,y in reversed(points) if s == 6 and 14000 < t < 26964]
+                    print('PATH', 6, hall[::40])
+                    for x,z in hall:
+                        print(6, x, z, -1, file=path)
+                        if z < 1900:
+                            break
+                    print(6, 512, 1900, -1, file=path)
                     print(6, 512, 2704, 2048, file=path)
             if i == 31:
                 wins = re.findall(r"WIN52 (\d+)",text)
@@ -244,13 +249,14 @@ def main():
                 else:
                     expected.append(tag)
                     jobs.append(pool.submit(probe, tag, slot, template, snap))
-        results = [j.result() for j in jobs]
         if road:
-            assert len(expected) == 6 and len(results) == 7, expected
-            for tag, rows in zip(expected, results):
+            assert len(expected) == 6 and len(jobs) == 7, expected
+            for tag, job in zip(expected, jobs):
+                rows = job.result()
                 print('CHALLENGE', tag, rows[0], sorted({a for row in rows for a in row[3]}))
+            jobs[-1].result()
         else:
-            finish(expected, results)
+            finish(expected, [j.result() for j in jobs])
 
 
 if __name__=='__main__':
