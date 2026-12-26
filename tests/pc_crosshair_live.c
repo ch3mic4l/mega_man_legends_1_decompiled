@@ -28,7 +28,7 @@ extern u8 Projectile_homing_contact_bounds[];
 
 static FILE *live_log;
 static int pad_read, mouse_now, moved, stick_x, stick_y, focus = 1;
-static int scheme_now;                  /* the scheme the pass that just closed ran in: a *scheme word comes between two passes, before the row is written */
+static int scheme_now;                  /* the scheme the pass that just closed ran in: taken at the top of the pass, and from a *scheme word, which comes after that and before the pass runs */
 static int stopped, stop_at[3];       /* the trace of the pass's crosshair ended at a target, and where (the game's units) */
 static int foe, row_pass = -1;         /* a target was in the way of the crosshair's trace since the last F row; the pass of the P row that waits for its F */
 static int stick_now, stick_waits;      /* the stick looked in this pass; held as the scheme changed, it looks again once it was let go */
@@ -271,6 +271,7 @@ static int extra(const char *word, int first) {
         if (pc_option_set(PC_OPT_SCHEME, n) != 0) exit(8);
         pc_option_moment(PC_OPTION_ON_CLOSE); /* as the Options screen does when it closes */
         if (pc_option(PC_OPT_SCHEME) != n) exit(8);
+        scheme_now = n != 0;        /* after_pass took it before this word: the pass that follows runs in the new one */
         mouse_now = moved = 0;
         stick_waits = stick_out();
         return 1;

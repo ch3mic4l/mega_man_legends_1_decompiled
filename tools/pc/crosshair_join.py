@@ -526,6 +526,8 @@ FAULTS = {
     "clock stops": ("stick", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;", "    else if (used && aim_age <= STICK_TAIL) aim_age++;")]),
     "scheme keeps it": ("stick_menus", [(AIM, "    player = NULL;\n    aim_age = STICK_TAIL + 1;\n", "    player = NULL;\n")]),
     "boss: stick never": ("stick_boss", [(AIM, SHOWN, "pc_input_look_mouse()")]),
+    # the pass after the scheme came on in the middle of a shot (the boss cases) is one he aimed in: its picture has the mark
+    "first pass late": ("stick_boss", [(AIM, "    if (aimed()) aim_age = 0;", "    if (in_play && aimed()) aim_age = 0;")]),
     "no gamepad": ("no_pad", [(AIM, SHOWN, "(pc_input_look_mouse() || aim_age <= STICK_TAIL)")]),
     # a mark where a target stops the shot is lost (the judge has the stop's place from the F row); the mouse turns the look while the window has it free
     "target mark lost": ("moves", [(MARK, "        hit = pc_targets_stop(pos, point, previous);\n        if (hit) break;",
