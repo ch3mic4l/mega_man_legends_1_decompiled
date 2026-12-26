@@ -101,7 +101,7 @@ class Runs:
             args += ["--card1", str(self.card), "--card1-scratch"]
         if route:                                       # beside a window only the recorder takes a press file
             args += ["--press-file", str(self.route), "--jev-record", "--jev-log", f"build/{name}.log"]
-        return play(self.game, self.folder / name, text, *args, shots=shots, more={"LIVE_TWIN": "1", **({"LIVE_DROP": lost} if lost else {})})
+        return play(self.game, self.folder / name, text, *args, shots=shots, more={"LIVE_TWIN": "1", **({"LIVE_CONFIRM": "1"} if name.startswith(("exit-key-", "exit-continue-")) else {}), **({"LIVE_DROP": lost} if lost else {})})
 
 
 def passes(run):
@@ -417,20 +417,91 @@ EXITS = {
 }
 
 
+def confirmation(run):
+    rows = passes(run)
+    fields = [line.split() for line in run.text.splitlines() if line.startswith("confirm ")]
+    assert len(fields) == len(rows), ("confirm count", len(fields), len(rows))
+    out = []
+    for (tag, n, memory, bits), row in zip(fields, rows):
+        assert n == row[0] and re.fullmatch("[0-9a-f]{16}", memory) and 0 <= int(bits) < 4096, ("confirm row", n, row[0])
+        out.append((n, memory, row[2], int(bits)))
+    return out
+
+
+def compare_confirm(out, held, tap, *, key=False):
+    a, b = confirmation(held), confirmation(tap)
+    assert len(a) == len(b)
+    changed = {}
+    for (n, x, picture, u), (_, y, other, v) in zip(a, b):
+        if u != v:
+            changed.setdefault(u ^ v, [n, n])[1] = n
+        assert (x, picture) == (y, other), (out, n, x, y, picture, other, changed)
+    print(out, "Cross differences (mask, first and last pass)", changed)
+    for n, _, _, u in a:
+        delta = u ^ b[int(n) - 1][3]
+        expected = 0
+        if out == "continue" and int(n) >= 4800:
+            # Fixed Cross transitions from the load trace. Space remains down
+            # in gameplay. A held menu click stops feeding Cross at handoff.
+            frame = int(n)
+            release = 5703 if key else 4997
+            expected = 1011 if frame == 4800 else 999 if frame < release else 2036 if frame == release else 992
+            if key and 4997 <= frame < release:
+                expected |= 0x800
+                if frame == 5702:
+                    expected &= ~1
+            assert delta == expected, (out, n, delta, expected, changed)
+        else:
+            assert delta & ~31 == 0, (out, n, delta, changed)
+
+
 @pytest.mark.parametrize("scheme", SCHEMES)
 @pytest.mark.parametrize("out", list(EXITS))
 def test_a_click_held_out_of_a_menu_does_nothing_more(runs, out, scheme):
     """One definition: the click that leaves a menu, held on, gives the same game as the same click let go at once. The next one counts again.
-    Continue is judged by its marks only (the held click presses nothing in play, the next one counts), NOT pass by pass: its load keeps the menu's
-    meaning, so the pad's record has the held click, and the card screen's copy of it (Card_screen_step) stays as it was on that screen's last pass."""
+    The card screen remembers Cross in its last copy after a load."""
     reach, wait = EXITS[out]
     text = reach.format(**OWN[scheme]) + "=in *down .4 {} .%d =out {} .20 *down .3 =again *up .30" % wait
     held, tap = (runs(f"exit-{out}-{scheme}-{n}", text.format(*ups), scheme) for n, ups in enumerate([(".0", "*up"), ("*up", ".0")]))
     for run in (held, tap):
         assert ok(run).marks["in"]["owner"] != "0" and run.marks["out"]["owner"] == "0", (run.marks["in"], run.marks["out"])
         assert run.marks["out"]["pad"] == "0000" and run.marks["again"]["pad"] == ("8000" if scheme == "2.0" else "0000"), (run.marks["out"], run.marks["again"])
-    if out != "continue":
+    if out == "continue":
+        compare_confirm(out, held, tap)
+    else:
         assert first_difference(passes(held), passes(tap)) is None
+
+
+@pytest.mark.parametrize("scheme", SCHEMES)
+@pytest.mark.parametrize("out", ["new-game", "continue"])
+def test_key_held_on_entry(runs, out, scheme):
+    reach, wait = EXITS[out]
+    key = OWN[scheme]["C"]
+    text = reach.format(**OWN[scheme]) + f"=in *key:{key}:1 .4 {{}} .{wait} =out {{}} .30"
+    held, tap = (runs(f"exit-key-{out}-{scheme}-{n}", text.format(*ups), scheme)
+                 for n, ups in enumerate([(".0", f"*key:{key}:0"), (f"*key:{key}:0", ".0")]))
+    for run in (held, tap):
+        assert ok(run).marks["in"]["owner"] != "0" and run.marks["out"]["owner"] == "0"
+        print(out, scheme, run.marks["out"])
+    compare_confirm(out, held, tap, key=True)
+    if out == "continue" and scheme == "2.0":
+        # Damage one record of the actual load, keeping the independent tap.
+        from test_options_live import Live
+        for prefix, field, wrong in (("confirm", 1, "4997"), ("confirm", 2, None),
+                                     ("confirm", 3, "4096"), ("confirm", 3, None),
+                                     ("twin", 3, None), ("confirm", 0, "missing")):
+            row, = [s for s in held.text.splitlines() if s.startswith(prefix + " 4998 ")]
+            parts = row.split()
+            if wrong is None:
+                if prefix == "confirm" and field == 3:
+                    wrong = str(int(parts[field]) ^ 64)
+                else:
+                    wrong = f"{int(parts[field], 16) ^ 1:016x}"
+            parts[field] = wrong
+            damaged = Live(held.text.replace(row, " ".join(parts)), held.errors, held.code)
+            with pytest.raises(AssertionError) as failure:
+                compare_confirm(out, damaged, tap, key=True)
+            print("refused", prefix, field, str(failure.value)[:140])
 
 
 if __name__ == "__main__":      # FOLDER [MENU...]: plays the menus and prints what each answers, with pictures; for a new row of the table

@@ -2,6 +2,7 @@
 after building pc_game.
 
     turn_aim.py CASE...          plays the cases, each in 2.0 and in scheme 1.0, and compares them; `all` is every case
+    turn_aim.py --fight SEED... boss and standing weapons, both devices and schemes
     turn_aim.py --random SEED... random moves, quick turns, holds of the lock-on button and looks, compared the same way
     turn_aim.py --acts CASE...   only what he did in the runs, in which passes: nothing is compared
     turn_aim.py --fault          breaks the program on purpose (the checkout's source): passes when the check goes red, each fault of FAULTS
@@ -30,7 +31,7 @@ REST = 24                   # so many passes without a button or a look until th
 SIDES = {0x400: "left", 0x800: "back", 0xC00: "right"}
 UP, SECONDS2 = 0x10, 60      # the pad's Up; passes in two seconds
 NEAR = 24                   # a walk's least length: the corridor's walls end some after 30 (a pass is 36), and one unit aside is then still 2 degrees
-KEYS = {"Up": "W", "Down": "S", "Left": "A", "Right": "D", "X": "Left_Shift", "1": "Q", "2": "2", "Z": "Space", "A": "F"}      # 2.0's keys for 1.0's
+KEYS = {"Up": "W", "Down": "S", "Left": "A", "Right": "D", "X": "Left_Shift", "1": "Q", "2": "2", "Z": "Space", "A": "F", "E": "E"}      # 2.0's keys for 1.0's
 SAME = ("main", "stage", "scene", "kind", "act", "off", "window")
 STILL = ("x", "y", "z", "vx", "vz", "campitch", "camaim", "g108", "life")
 
@@ -459,11 +460,111 @@ def acts(name, rows):
     print(name, {f"{a:#x}": f"{len(n)} passes from {n[0]}" for a, n in sorted(out.items())})
 
 
+DIRECTIONS = ("Left", "Down", "Right")
+
+
+def fight(seed, slot, pad, new, modes, directions):
+    """The first ruin's big actor (slot 0 here), or a single equipped weapon in the first room."""
+    rng = random.Random(seed)
+    if slot:
+        route = lock.DEATH
+        text = AT["pad" if pad else "keys"] + CALM + (f"*weapon:{slot} .90 " if slot > 1 else "")
+    else:
+        route = join.route("kattelox", 11000)
+        text = ".11000 " + ("*pad .4 " if pad else "") + "*scheme .4 "
+    mouse = new and not pad
+    fire = ("*down" if mouse else "+A") if slot <= 1 else ("+E" if mouse else "+S")
+    stop = "*up" if fire == "*down" else "-"
+    for held in modes:
+        for side in rng.sample(directions, len(directions)):
+            text += f"+{side} .{rng.randint(3, 5)} +{side}+X "
+            if slot:
+                text += "*foe:500,150,0 "
+            text += ("- *right:1 " if mouse else "- +LOCK ") + (".25 " if held else ".1 ")
+            release = "*right:0" if mouse else "-"
+            if held:
+                text += ("*down" if mouse and slot <= 1 else "+E" if mouse else "+LOCK+" + fire[1:]) + " .20 " + (stop if mouse else "+LOCK") + f" {release} "
+            else:
+                text += f"{release} .22 {fire} .20 {stop} "
+            text += ("*foe:none " if slot else "") + ".85 "
+    return script(text, new, pad), route, "2.0" if slot and new else "1.0"
+
+
+def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS):
+    """Same turn, weapon action, shot positions and velocities at every pass, including after release."""
+    for log in (mine, original):
+        lock.judge(log)
+    rows = passes(mine)
+    found = same_turns(name, rows, passes(original))
+    shots = [[(k, v if k == "T" else (v["n"], v["fire"], v["target"])) for k, v in log if k in ("T", "P")] for log in (mine, original)]
+    for i, (x, y) in enumerate(zip(*shots, strict=True)):
+        if x != y:
+            raise ValueError(f"{name}: shot record {i}: {x} vs {y}")
+
+
+    # T rows immediately precede the P row of the same pass. Count a new
+    # effect in this attack, never a projectile left over from the route.
+    previous, current, launches = set(), set(), set()
+    for k, v in mine:
+        if k == "T" and v[1] == 128 + max(1, slot):
+            current.add(v[0])
+        elif k == "P":
+            if current - previous:
+                launches.add(v["n"])
+            previous, current = current, set()
+    start = 1400 if slot else 11000
+    turns_seen = [t for t in found["turns"] if t[0] > start]
+    seen = []
+    for i, (a, b, side, _, _) in enumerate(turns_seen):
+        end = turns_seen[i+1][0] if i+1 < len(turns_seen) else rows[-1]["n"] + 1
+        during = [p for p in rows if a <= p["n"] <= b]
+        after = [p for p in rows if b < p["n"] < end]
+        held = bool(during[-1]["pad"] & lock.R2)
+        targets = {p["type"] for p in after if p["locked"]}
+        shots_at = sorted(n for n in launches if b < n < end)
+        print(name, a, side, "held", held, "targets", sorted(targets), "launch", shots_at)
+        if held:
+            if not targets or (not slot and 2 not in targets):
+                raise ValueError(f"{name}: no lock after {a}")
+        elif let_go(during) != 1:
+            raise ValueError(f"{name}: no release in turn at {a}")
+        if not shots_at or not any(p["fire"] == (128 if slot <= 1 else 64) and p["n"] <= shots_at[0] for p in after):
+            raise ValueError(f"{name}: missing fresh shot after {a}")
+        seen.append((side, held))
+    expected = [("back" if side == "Down" else side.lower(), held) for held in modes for side in directions]
+    if sorted(seen) != sorted(expected):
+        raise ValueError(f"{name}: incomplete turns {seen}, expected {expected}")
+
+
+def fights(game, here, seeds):
+    bad = 0
+    # Restart before the boss can interrupt the next turn or the earlier effects
+    # already on the ground can prevent a new launch.
+    cases = [(slot, (held,), (side,)) for slot in (0, 9, 11) for held in (False, True) for side in DIRECTIONS]
+    cases += [(slot, (False, True), DIRECTIONS) for slot in range(1, 14) if slot not in (9, 11)]
+    with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
+        for seed in seeds:
+            for slot, modes, directions in cases:
+                jobs = {}
+                for pad in (False, True):
+                    name = f"fight{seed}_{slot}_{directions[0]}_{int(modes[0])}_{'pad' if pad else 'keys'}"
+                    jobs[name] = [pool.submit(lock.play, game, here, name + str(new), fight(seed, slot, pad, new, modes, directions)) for new in (True, False)]
+                for name, pair in jobs.items():
+                    try:
+                        check_fight(name, slot, modes, *(job.result() for job in pair), directions=directions)
+                    except ValueError as exc:
+                        print(name, "FAIL", exc, flush=True)
+                        bad = 1
+    return bad
+
+
 def main(args):
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     mode = args.pop(0) if args and args[0].startswith("--") else ""
     here = ROOT / "build/pc/turn"
+    if mode == "--fight" and args:
+        return fights(join.build(here, "pc_lock_live.c", lock.WRAPS), here, list(map(int, args)))
     if mode == "--fault" and not args:
         return faults(here)
     if mode not in ("", "--random", "--acts") or not args:
