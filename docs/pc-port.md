@@ -1027,7 +1027,8 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
   they are 1.0's, a background gamepad included.
 - **Wheel:** a notch holds its button for three vblanks and lets go for three; at most four notches wait [A]. For OK the wheel is counted apart from the pad bytes: only what is turned with the focus,
   from zero after each focus change, so a part of a notch turned in the background is never part of an OK.
-- **`pc_input_look_mouse()`** says whether the mouse (1) or the right stick (0) looked last; the crosshair asks it.
+- **`pc_input_look_mouse()`** says whether the mouse (1) or the right stick (0) looked last; the crosshair asks it. **`pc_input_look_stick()`** says whether the right stick, out of its
+  dead zone, had a part in the look of this pass, and **`pc_input_stick_there()`** whether a gamepad is open: the stick's crosshair asks both (m7-padcross20a).
 
 `pc_padinput` tests it: `base_pad.c` drives random keys, gamepad and mouse input and compares port 1's bytes with a frozen copy of 1.0.1's input code; `actions.c` scripts the actions.
 
@@ -1073,8 +1074,13 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
 - **The game's own turns** (quick turn, thrown on his back, door, stage change, scene) are the original's: the 2.0 hook only adds the look, so the heading they end at stays, for body, view and crosshair.
   What can look like a quick turn that springs back is the lock-on: 2.0 has it on L2 with R2, where the original has the stance without the lock, and it turns him to the nearest target
   (`tools/pc/turn_aim.py`, case `seen`).
-- **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, and the pitch `shot_pitch` answers) and whether it is to be shown: the option is on, the mouse looked last and
-  the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
+- **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, and the pitch `shot_pitch` answers) and whether it is to be shown: the option is on,
+  the game read the pad for him in the last pass, and either the mouse looked last (always, as before) or, with a gamepad open, **he aims with it**
+  (m7-padcross20a, the user 2026-12-25; the one definition is `aim.h`'s): in the last pass or one of the 30 before it (one second, so it does not blink
+  between two moves) the game read the pad for him and the right stick was out of its dead zone, or he stood in the aim stance (action 0x0E), or a
+  weapon's action ran (+0x174 & 0xC0). Every pass of the game loop counts for the 30. While he only walks, jumps or turns with the buttons there is
+  none; a change of the scheme forgets that he aimed; without a gamepad nothing has changed. `tools/pc/crosshair_join.py` judges the rule on every
+  picture of its `stick*` and `no_pad` cases from the game's own memory, and `tools/pc/crosshair.py --stick` aims the real shots with the stick. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
   `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). The PC presenter draws the mark when the mouse is captured.
   The overlay keeps a projection per draw page and selects the displayed page at presentation. A mark goes to the window one pass after its capture (`pc_frontend_sight_pass`):

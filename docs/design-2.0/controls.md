@@ -189,7 +189,9 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
 - **Built (m7-aim20a, 2026-12-21):** hooks 1, 1b, 2 and 3 and a fifth, `player_placed` (the stage set-up reset of the 2.0 pitch), in
   `src/pc/features/aim/`; how it works and what was not measured: `docs/pc-port.md`, "2.0 aim". Open item (a) is the function test
   `Pc_aim_hooks`; (b) and (c) stay open. Hooks 2 and 3 return a value, so their lines stand inside `#ifdef VERSION_PC`. The crosshair's
-  point is computed; its drawing waits for the overlay layer. Hook 4 (run-and-shoot) is m7-runshoot20a.
+  point is computed; its drawing waits for the overlay layer. (Built since: CTL-Q1. With the mouse it shows whenever the mouse looked last. With a
+  controller it shows while he aims and one second after, not while he only walks: the right stick out of its dead zone, the aim stance, or a
+  shot; the user, 2026-12-25, m7-padcross20a. The exact rule: `src/pc/features/aim/aim.h`.) Hook 4 (run-and-shoot) is m7-runshoot20a.
 - **PS1 side effect:** none: `PC_HOOK` is empty on the PS1 build (`make check` proves it).
 - **1.0 guarantee:** each hook first tests the scheme and option and returns at once with the game's own value; with the
   1.0 scheme and run-and-shoot off, the release chain replays unchanged (the README's rule, checked on every merge).
