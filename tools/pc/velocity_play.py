@@ -90,7 +90,9 @@ HANDLERS = {0: ("nothing equipped (the kick)", W_ATTACK), 2: ("Machine Buster", 
             9: ("Blade Arm", W_LUNGE), 10: ("Grand Grenade", W_ATTACK), 11: ("Splash Mine", W_ATTACK), 12: ("Shield Arm", W_SUSTAINED),
             13: ("Shining Laser", W_SUSTAINED)}
 WRAPS = ["capture_pass", W_ATTACK, W_RECOIL, W_SUSTAINED, W_LUNGE]
-W_START, W_STRETCH, W_WAIT = 5700, 300, 60      # he plays on the street from about pass 5400; the hand is empty W_WAIT passes
+W_START, W_STRETCH, W_WAIT = 5700, 380, 60      # he plays on the street from about pass 5400; the hand is empty W_WAIT passes
+W_REST = 80     # passes with no button before the next weapon: one given 8 passes after the last press, while the old one's handler
+                # still ran, stopped BASE's game too (MJS 261225-203711-40883a: the Machine Buster in phase 4, then a wild address)
 W_CALL = re.compile(r"^weapon: pass=(\d+) handler=(\w+) slot=(-?\d+) phase=(-?\d+) lock=([01])$", re.M)
 W_GIVE = re.compile(r"^weapon: pass=(\d+) give=(\d+) energy=(-?\d+)$", re.M)
 W_SHOT = re.compile(r"^weapon: pass=(\d+) shot=(\d+)$", re.M)
@@ -234,16 +236,19 @@ def windows_of(label, moments):
     return out
 
 
-def weapon_plan(slots):
-    """(P6_WEAPONS, presses, {slot: first pass of its stretch}): tapped, held, held with the lock-on button, held in a turn."""
+def weapon_plan(slots, stretch=W_STRETCH):
+    """(P6_WEAPONS, presses, {slot: first pass of its stretch}): tapped, held, held with the lock-on button, held in a turn.
+    A ValueError when a stretch leaves fewer than W_REST passes without a button before the next weapon is given."""
     words, presses, at = [f"{W_START - 10} alive"], [], {}
     for k, slot in enumerate(slots):
-        base = W_START + k * W_STRETCH
+        base = W_START + k * stretch
         at[slot] = base
         words.append(f"{base} weapon:{slot}")
         for first, buttons, hold in ((80, "TRIANGLE", 4), (125, "TRIANGLE", 60), (195, "R2", 45), (200, "R2+TRIANGLE", 38), (245, "L1+TRIANGLE", 20),
                                      (268, "R1+TRIANGLE", 24)):
             presses.append({"spec": f"pass:{base + first}", "button": buttons, "hold": hold})
+            require(first + hold + W_REST <= stretch, f"weapon {slot}: {buttons} is let go at pass {first + hold} of a stretch of {stretch}: "
+                                                      f"fewer than {W_REST} passes of rest before the next weapon")
     return " ".join(words), presses, at
 
 
@@ -264,7 +269,8 @@ def judge_weapons(text, at):
         require(not wrong, f"weapon {slot} ({name}): entered {wrong[0][1]} with slot {wrong[0][2]} at pass {wrong[0][0]}, expected {handler}")
         flown = sorted({kind for p, kind in shots if first <= p <= last})
         lines.append(f"weapon  {slot} {name}: in his hand from pass {first}; {handler} entered in {len({c[0] for c in mine})} passes "
-                     f"(first {mine[0][0]}), {sum(c[3] for c in mine)} calls with a target locked; shot types {flown or 'none'}")
+                     f"(first {mine[0][0]}, last {mine[-1][0]}: {last - mine[-1][0]} passes before the next weapon), "
+                     f"{sum(c[3] for c in mine)} calls with a target locked; shot types {flown or 'none'}")
     return lines
 
 

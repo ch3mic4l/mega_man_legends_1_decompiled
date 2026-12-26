@@ -57,6 +57,10 @@ def test_the_weapons_plan_and_verdict():
     assert sorted(at) == [0, *range(2, 14)] and plan.startswith(f"{vp.W_START - 10} alive {vp.W_START} weapon:0 ")
     assert all(p["button"].endswith("TRIANGLE") or p["button"] == "R2" for p in presses) and len(presses) == 6 * 13
     assert len(set(vp.WRAPS)) == 5 and {h for _, h in vp.HANDLERS.values()} == set(vp.WRAPS[1:])
+    assert all(int(p["spec"].removeprefix("pass:")) + p["hold"] + vp.W_REST <= base + vp.W_STRETCH
+               for base in at.values() for p in presses if base <= int(p["spec"].removeprefix("pass:")) < base + vp.W_STRETCH)
+    with pytest.raises(ValueError, match=r"weapon 0: R1\+TRIANGLE is let go at pass 292 of a stretch of 300: fewer than 80 passes of rest"):
+        vp.weapon_plan(sorted(vp.HANDLERS), 300)     # the plan of MJS 261225-203711-40883a, which stopped BASE's game
     lines = vp.judge_weapons(weapon_log(at), at)
     assert len(lines) == 13 and lines[1].startswith("weapon  2 Machine Buster: in his hand from pass ")
     with pytest.raises(ValueError, match=r"weapon 3 \(Powered Buster\): entered Weapon_step_special_attack with slot 3"):
