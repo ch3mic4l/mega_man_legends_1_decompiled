@@ -1,10 +1,136 @@
 # Which tests can go?
 
-Keep all 409 files. One of 12,016 Python test definitions can go, leaving 12,015. That saves five lines of code plus two blank lines, or 4.33 seconds of traced worker time per run (0.072 minutes). We measured no wall-clock saving. This audit changes no tests.
+| What could go | Why and what we would lose | Tests | Test lines | Worker seconds per run |
+| --- | --- | ---: | ---: | ---: |
+| Old function batch runner | MJS now runs the batches. Lose simulated remote waits and fallback. | 113 | 1,063 | 521.442 |
+| Old permuter runner | MJS collects the results. Lose the old upload and cleanup protocol. | 104 | 964 | 266.703 |
+| Old PC build runner | MJS builds the game. Lose the old packing and host recovery checks. | 110 | 1,443 | 36.374 |
+| Old pytest runner | The gate uses the new client. Lose old remote setup and cleanup checks. | 14 | 159 | 20.481 |
+| Automated decompilation, walk and node setup commands | Retired commands. Lose patch delivery, walk recovery and restart checks. | 78 | 1,274 | 90.302 |
+| Remote release runner | Local replay inside MJS replaces it. Lose old capture transfer, build script and cleanup checks. | 5 | 72 | 0.556 |
+| One repeated Psy-Q check | Another test already covers touching slots. Lose the shorter second slot example. | 1 | 6 | 0.004 |
+| **Total if the old tools go too** | **Keep the shared checks below.** | **425** | **4,981** | **935.862** |
 
-## One cut worth making
+**Read 47 distinct comparisons** covering 44 of 2,506 same-line groups and 46 of 195 similar-body groups. The other 2,462 and 149 respectively had no full review in this pass. Coverage of every file does not establish that all other tests are necessary.
 
-In `tests/test_functest_farm.py`, remove only `test_forced_wait_inside_the_window_runs_locally` (1632–1636). Keep `test_the_local_fallback_keeps_the_local_timeout_policy` (1650). Both force the same wait inside the same window, run the same arguments, check success and call the same helper for stderr, verdict, reason and cleanup. The second also verifies the timeout and delegates through a recording wrapper to the real runner.
+Only **one** cut stands on its own. The other 424 depend on removing obsolete code and moving shared checks first. This leaves 11,591 of 12,016 definitions across 406 files if moves stay in existing files. Nothing is deleted here. Times are the old tests' traced worker cost, about 15.6 worker minutes in total. No wall-clock saving was measured. Lines count whole deleted files and otherwise decorators through the last statement of each deleted test. Shared fixtures, replacement work and possible further cleanup in mixed files receive no credit.
+
+## What to keep before removing the old runners
+
+MJS 261225-171220-3a8170 reused the cases and times from 261225-164508-c9f2dc. Group parameter cases by file and definition, union their project hits and sum all their phases. Of 301 definitions observed inside legacy_main, move nine and retire **292** (3,005 lines, 818.449 seconds). Another 49 cover old helpers, scripts or child processes without a recorded entry hit, including test_functest_farm:1098 which starts legacy_main in a child. Together that gives **341** across the four suites (3,629 lines, 845.000 seconds). No extrapolation from a missing trace.
+
+| Suite | Entered old runner | Retire from those | Retire outside them | Keep or move from entire file | Old tool definition lines |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| functest_farm | 103 | 100 | 13 | 14 | 1,129 |
+| permute_farm | 92 | 87 | 17 | 6 | 948 |
+| pc_farm_build | 92 | 92 | 18 | 1 | 1,145 |
+| gate_pytest_farm | 14 | 13 | 1 | 26 | 350 |
+
+Tool lines count the named definitions reachable only from the old entry in each module, including methods. The count holds back the Remote chain used by the sweep adapter, mem_bytes and FarmError, and excludes job_started referenced across modules. Remove the adapter first. This is a source estimate, excluding module constants, imports and standalone scripts.
+
+These are the **complete retention sets** in the four files by definition line. Retire the complement. Keep the assertions when moving a test, replace old transport with direct helper inputs or a fake MJS result, and strip obsolete assertions. The nine entering the old runner are named explicitly.
+
+* **test_functest_farm**. Move test_completed_rerun_sample_survives_on_a_lower_first_cap (548), test_raising_first_cap_excludes_legacy_and_tagged_timeouts (571) and test_cap_times_let_a_slow_function_pass_that_the_plain_timeout_kills (1235). Feed load_farm_samples and load_farm_estimates completed, timed-out, mixed and missing data. Exercise caps_for via --cap-times. Keep 533 for a poisoned numeric estimate, 787 and 791 as default deadline and missing timing controls using current defaults, 1193 and 1208 for plan balance and limits, 1228 for floor, scaling and ceiling, 1246 for mem_bytes units, 1390,1425,2004 for build provenance and ignored Ninja locks, and 1879 for sanitizer verdict parsing. Drop the old rerun and window policy expectations.
+* **test_permute_farm**. Move test_hit_lands_in_the_prepared_folder (239), test_no_output_and_out_dir (254), test_collect_out_dir_and_a_clash_is_labelled_not_overwritten (988), test_a_local_write_failure_keeps_both_remote_run_folders (1300) and test_out_naming_a_file_keeps_the_run_folder_and_exits_2 (1319). Preserve best_of, write_results and write_results_safely, including changed bytes, empty output and write errors. Keep 550 for parse_time rejecting zero under the new CLI. permute_sweep.py:1015 also uses that parser.
+* **test_pc_farm_build**. Move 1882 to build_rev for environment versus checkout provenance. No shared local helper between the two runners. Keep test_mjs_wire:675,696,739 onward for real worker selection, revision and hash checks.
+* **test_gate_pytest_farm**. Move test_pass_fetches_every_shard_and_deletes_the_folder (227) to a normal timing file through load_times and plan. Keep 332 and all definitions starting at or after 438 except 636,648,659,678. Those four test legacy cleanup and exceptions. Keep test_mjs_wire:549,570 for worker and aggregation evidence.
+
+Across the recorded suite only test_permute_farm:988 owns a line of a shared helper alone among the four proposed sets. It covers the label on conflict in write_results. Outside them, test_mjs_wire.py:534 test_gate_mjs_unavailable_reports_gap_without_starting_work uniquely covers a load_times path. Keep both. Other paths have multiple witnesses, which can still all disappear together. Preserve the retention sets above and the separate portable and MJS wire suites. Old Remote and FarmView also have unique witnesses at test_functest_farm:445,1913,1926. They go only with that code.
+
+### Paid play
+
+KEEP test_jev_play. livewalk.py:886, doorroute.py:744 and lake_damage.py:17 rely on script or press conversion (load_script_file and presses_from_acts). The former jevloop worktree is not evidence of use. Of 224 definitions, **57** (738 lines, 9.580 worker seconds) specifically test the paid client side of play, including key handling, network transport, billing, request logs and shutdown. No paid requests are needed. Keep them while that capability exists because a faulty retry can spend money or expose credentials.
+
+The 57 start at lines 86–137, 180–401, 1181, 1212, 1259, 1310–1437, 1454–1514, 1587, 1735, 1900–2099, 2292 and 2306. The remaining 167 include shared agent decisions and caps, dry runs, mixed isolation (1196), request content from a scripted agent (1133), recording, replay, input cards and backend comparison. They would still have work to do without network play.
+
+## What stays and what can be disconnected
+
+The four clients start in main. Searching tracked files for legacy_main found definitions and synthetic calls, no ordinary caller. The following lists use top-level definitions, with classes including all their methods. They describe one coordinated removal. Deleting these names piecemeal would break other retired runners that import them.
+
+* **Function batches.** RETIRE legacy_main, Cancelled, FarmFull, FarmView, Node, NodeError, Remote, Run, Signals, binary_rev, bump_mem, check_farm_wait, check_tag, env_file, gc, gc_dir, job_active, job_seconds, judge, load_estimates, make_tar, parse, pause, probe_farm, probe_node, q, read_results, rerun_caps, rerun_seconds, rq, run_local, run_prefix, servbot_tag, sha256_file, tag_room, tagged_key, timeout_evidence, wait_queued, window and with_reason. Remove job_started with the old build path. First replace the explicit custom --client fake SSH adapter in permute_sweep.py:188,1031–1037 with the existing MJS interface. It still needs Remote, q and FarmError. KEEP sweep ledger, retry and cancellation tests. Keep FarmError and mem_bytes with SIZE_RE for live error handling and resource validation in other clients.
+* **Permuter.** RETIRE legacy_main, Collector, Run, _farm_cpp_line, add_ref_cmd, collect_line, collect_main, farm_compile_sh, fetch_pkg, parse, prune_cmd, read_package, ref_path, refs_dir, sha1_file and toolchain_manifest. Leave caller_missing outside this count. Keep prepared inputs, actual workers, collection and score selection.
+* **PC builds.** RETIRE legacy_main, Build, BuildFailed, NoVerdict, _gitlink_blobs, _vcs, expected_members, failed_block, find_zstd, gcc_line, inventory_member, job_script, local_build, local_gcc, major_minor, make_pack, matches_checkout, no_verdict, ok_record, pack_list, pack_matches_head, say, scale_time, snapshot_prov and splat_inputs_at. Release still uses Build and packing until removed below. Keep MJS build provenance, hash verification and explicit backend.
+* **Gate.** RETIRE legacy_main, NoVerdict, Run, fast, say and shard_lists. KEEP gate_pytest.sh including its optional MML_FARM=1 classification, plans, retries, revision and result checks. It invokes the current Python entry even in that mode. mjs_checks.sh:106 normally selects 0. Keep the option tests until that separate coordinator policy changes.
+* **Whole commands.** RETIRE autodecomp_farm.py and autodecomp_job.py, walk_farm.py and farm_node_setup.sh (1,758 lines together). The first two launchers require opt-in at 783 and 582, setup at 12. No supported direct dispatch needs their patch transport, walk runner or service restart. Remove release_farm.py (196 lines) with them. Its run guard at 118 precedes the call to walk_farm.cue_text at 150. Remove release_check.py's --farm branch at 602–627 including remote --keep-captures and --callmap. Preserve refusals before setup, local capture and call-map tools, charged overlays, canonical census and local replay. In test_release_check remove only 756,790,1043,1055,1118. Rewrite 526 (keep uses_equipment),1150,3010,3031,3117,3181 to use independent YAML or local argv assertions and keep 805 and 1067 as refusal cases. Retain the integer player keys and custom versus canonical distinction even when the serializer goes.
+* **Transition.** Update config/gate_pytest.tsv, parpy_accept.py, conftest, inventory and retirement controls with the removal. Keep test_farm_gate.py's negative entry checks as refusal or absence checks including its direct release_farm import at 81. Keep farm_placement and farm_gate policy coverage. A removed command must never start work through an old spelling.
+
+### Other switches and command references
+
+The search included tracked MML_FARM, farm_gate, their imports and the retirement wording in docs/commands.md and its split pages. These decisions add no speculative savings to the table.
+
+| Entry | Decision |
+| --- | --- |
+| Makefile 22–24,578–601, ci_local.sh:122, servbot_farmtest.sh:19 | RETIRE the executable pc-test-farm, pc-test-quick-farm, pc-san-test-farm, pc-farm-build step and old *-farm aliases. Keep rejection before prerequisites, ordinary CI steps and MJS replacements. The old names do not make legacy_main live. |
+| san_test.py:543 | RETIRE --functest-farm and associated --functest-local-in-window dispatch. Keep sanitizer MJS/local verdicts and their integration tests. |
+| swarm/permfarm.sh:65 | RETIRE FARM_REMOTE, cluster-* and remote-wipe execution with remote-only mocks. Preserve refusal, local settings safety and ledger readers. |
+| ci_remote.sh, ci_remote_run.sh, runner_setup.sh | RETIRE direct remote execution together with the configured launch at config/servbot.yaml:144 if removing the runner. Keep verdict recovery and fake-host failure tests until that caller is migrated. The configuration still names the launcher. |
+| checksummary.py:352, reportlint.py:4029,4561, mjs/reportlint_entry.py | KEEP historical evidence parsing, opt-in job verification and environment isolation. Old reports still use those names. |
+| win/run_remote.py:171, placement, SSH and node-copy switches in MJS clients | KEEP refusals, including the Windows --farm error. Keep inert --local-in-window compatibility while callers pass it. Keep local_window and localslot controls for nonremote use. |
+| Other retirement matches | KEEP team layout and exclusion of retired panes, forge-history lint and release manifest checks. The old coder4, mml-automater, discarded route entries and .retired marker describe history or data, not additional dispatchers. |
+
+## The 47 comparisons
+
+Numbers identify lines in same.txt and near.txt, then definition lines in tests/test_NAME.py at the snapshot. KEEP means preserve both assertions and inputs, even if fixtures can be shared. A repeat across parameter cases is listed once.
+
+| Same / near | Name and lines | Decision and difference |
+| --- | --- | --- |
+| 34 / 43 | release_check 2140,2158,2212 | KEEP separate area 5, area 9 and guidance Flutter facts. |
+| 34 / 44 | release_check 2230,2194,2176 | KEEP active Flutter, generator and key 535 records. |
+| 34 / 45 | release_check 2320,2248,2266 | KEEP first air, key 534 and roof checkpoints. |
+| 34 / 170 | release_check 2086,2122 | KEEP gate and takeoff cards. Either manifest can drift alone. |
+| 34 / 171 | release_check 2284,2302 | KEEP boss and console milestones. |
+| 182 / 81 | dupes 135,142 | KEEP addiu versus load after lui. |
+| 564 / 82 | dupes 223,217 | KEEP gp arithmetic and load opcodes without a high half. |
+| 614 / 178 | reportlint_redcheck 134,162 | KEEP clean evidence and failure followed by another result. |
+| 651 / 119 | namepreflight 489,544 | KEEP malformed payload and incomplete task/tip schema. |
+| 677 / 12 | progress 170,175,180 | KEEP define, undef and octal evaluation. |
+| 780 / 88 | farm_node_setup 81,89 | RETIRE with script. Busy and unknown state are different restart hazards. |
+| 803 / 104 | keepname 56,60 | KEEP changed type with stable name and unchanged file. |
+| 837 / 125 | pc_card_host 411,420 | KEEP save entry and position switch forwarding. |
+| 869 / 8 | functest_names 191,115 | KEEP multiline registry attribution and missing body. |
+| 927 / 120 | next 556,548 | KEEP closing fence suffix and delimiter length. |
+| 940 / 21 | reportlint 3835,3769 | KEEP farm versus sanitizer waiver scope. |
+| 950 / 46 | reportlint_tipgates 348,256 | KEEP shell-local setting and explicit bash option or safe command. |
+| 1040 / 179 | reportlint_tipfail 99,104 | KEEP ruling without step and step without ruling. |
+| 1053 / 48 | trace_report 474,485 | KEEP lowercase hex and escaped control characters. |
+| 1074 / 14 | psyq 727,674,685 | KEEP destination change and both addiu and ori call targets. |
+| 1211 / 35 | pc_libdecor 62, pc_libusb 34,29 | KEEP each missing package and combined diagnostic. |
+| 1254 / 56 | closure 1226,1171 | KEEP host rand binding and separate colliding symbol. |
+| 1281 / 73 | devicelint 1746,1751 | KEEP A2 offset and nearby A1 control. |
+| 1348 / 101 | inventory 263,256 | KEEP SHL and stage address ranges. |
+| 1364 / 61 | compiler_matrix 446,439 | KEEP LOGO fixed G and overlay deduplication. |
+| 1447 / 99 | gpscan 260,248 | KEEP swl byte at word start and unaligned span. |
+| 1448 / 100 | gpscan 303,314 | KEEP addiu and ori destination propagation. |
+| 1500 / 84 | exeinfo 180,173 | KEEP double stride and zero stride. |
+| 1546 / 90 | formlint 191,215 | KEEP ordinary and PS1 macro store spellings. |
+| 1635 / 57 | commitgate 1233,1220 | KEEP byte-only change and omitted change. |
+| 1636 / 24 | compiler_matrix 102,107 | KEEP alignment and bounds failures. |
+| 1638 / 58 | compiler_matrix 263,258 | KEEP signed and unsigned compiler switches. |
+| 1693 / 108 | lint_baseline 537,529 | KEEP distinct rename allowlists for frenb1fix1 and nameglob2. |
+| 1797 / 55 | claimslint_range 458,477 | KEEP parenthetical mention and trailing tag with another task. |
+| 1863 / 181 | retro_queue 655,665 | KEEP malformed versus removed classes line. |
+| 1897 / 186 | subreclint 228,235 | KEEP opposite signedness with and without a proving load. |
+| 2028 / 195 | xdeclcheck 417,426 | KEEP globals and foreign overlay function address. |
+| 2054 / 172 | release_check 2720,2710 | KEEP life 64 and door card victory runs. |
+| 2157 / 13 | protectlint 103,122 | KEEP named data and whole function scope. |
+| 2158 / 13 | protectlint 216,228 | KEEP split delimiter statement and function scope. |
+| 2164 / 38 | psyq 67,56 | KEEP zero and nonzero generated offsets. |
+| 2165 / 145 | psyq 250,258 | CUT 258. Both test equality at the same interval boundary. |
+| 2166 / 146 | psyq 291,283 | KEEP five-byte gap and ordinary fifty-byte span against a size floor. |
+| 2172 / 148 | psyq 872,883 | KEEP address formed by addiu and ori for loads. |
+| 2450 / 124 | orch_renamemerge 423,415 | KEEP occupied destination and two sources converging. |
+| 2478 / 134 | pc_libdecor 139, pc_libusb 68 | KEEP both desktop dependencies and Windows exemptions. |
+| 2479,2480 / 135 | pc_libdecor 153, pc_libusb 82 | KEEP independent library requirements across headless and release summaries. |
+
+## The standalone duplicate
+
+In tests/test_psyq.py keep test_resolve_overlaps_accepts_non_overlapping_slots at 250. It passes B before A. Both slots are length ten. At 258 the input is A then B and B has length five. In tools/psyq_detect.py:125–136 both sort to A then B and compare B's start of ten with A's exclusive end of ten. Neither compares against a third interval. The shorter B changes no boundary under test.
+
+In MJS 261225-171738-cc3165 the extracted test and resolver definitions passed unchanged in both orders. Both tests failed in both orders on **each** of five separate faults. Treat touching as overlap, extend the stored end by one, reverse the returned order, drop the last accepted slot, or return accepted slots as rejections. This establishes the tested comparison, not equivalence for arbitrary future policies.
+
+## The earlier fallback recommendation
+
+In tests/test_functest_farm.py retire **both** test_forced_wait_inside_the_window_runs_locally (1632) and test_the_local_fallback_keeps_the_local_timeout_policy (1650) with the old runner. They are already counted. The earlier comparison below explains which one would cover more if the runner stayed. Both force the same wait, run the same arguments and check the result, reason and cleanup. The second also records the timeout while delegating to the real runner.
 
 MJS 261225-164435-2a3dcb ran the two pytest nodes in alternating orders. Both passed before the changes. Each trial changed one statement in `tools/pc/functest_farm.py:run_local` in an isolated checkout.
 
@@ -20,7 +146,7 @@ The other strict statement subset found by MJS 261225-164333-bc67a0 is unsafe. I
 
 ## Where the time goes
 
-The ten largest measurements below all stay. The first four rely on the running game. Repeated setup is a better target for separate profiling than removing their input cases.
+Keep all ten large suites below, trimming only the retired release cases. The first four rely on the running game. Repeated setup is a better target for separate profiling than removing their input cases.
 
 | File stem | Worker seconds | Coverage to preserve |
 | --- | ---: | --- |
@@ -51,7 +177,7 @@ Last command seen gives the most recent successful MJS command match for the nam
 
 For each pytest node we recorded project Python paths and line numbers during its run, including Python children that inherited the probe and current test ID. We compared nonempty sets for successful cases with matching assertion kinds (operators and assertion methods, including multiplicity). We also compared function syntax after replacing the test name, simple identifiers, arguments and literal values while retaining literal types, attributes and decorators. Both searches span files. Neither proves equivalence. Native programs, shell commands, isolated interpreters and children that lose the probe can escape tracing. Empty traces never establish a duplicate. No recommendation removes byte identity, function equivalence, game-data safeguards or unique player regression coverage.
 
-MJS 261225-164508-c9f2dc matched all 26,113 collected cases to phase records. Of those, 21,792 produced project Python hits. The 4,321 without hits remain unclassified by line coverage. There were 2,506 repeated line-and-expectation groups (9,072 cases, 2,499 groups within files and 14 crossing files) and 195 normalized syntax groups (480 definitions, 153 within files and 47 crossing files). A group can count in both columns. See the job's work/out/same.txt and near.txt for the candidate lists. Raw per-node hits and times are in the audit and rest directories of MJS 261225-115142-b5c685 and 261225-140150-fc1071 respectively. Use the first run only for the 158 matching complete files in the second run's collected records.
+MJS 261225-164508-c9f2dc matched all 26,113 collected cases to phase records. Of those, 21,792 produced project Python hits. The 4,321 without hits remain unclassified by line coverage. There were 2,506 repeated line-and-expectation groups (9,072 cases, 2,499 groups within files and 14 crossing files) and 195 normalized syntax groups (480 definitions, 153 within files and 47 crossing files). A group can count in both columns. See the job's work/out/same.txt and near.txt for the candidate lists. The measurement includes one failed call in test_callsitelint.py and 797 skips across setup and call. It is a cost sample, not a green suite. Raw per-node hits and times are in the audit and rest directories of MJS 261225-115142-b5c685 and 261225-140150-fc1071 respectively. Use the first run only for the 158 matching complete files in the second run's collected records.
 
 ## Which older tools still have callers?
 
@@ -60,11 +186,8 @@ A launcher tells us how a tool can run. A successful job that names the command 
 | Suite or family | Caller evidence at the audited revision and decision |
 | --- | --- |
 | team_sh | KEEP. The SessionStart hook in `.claude/settings.json:11` starts `tools/team.sh --background`. A scheduler search misses that path. The tests simulate pane recovery, including the risk of closing another worker’s pane. |
-| jev_play | KEEP. `tools/orch/jevloop.py:66` builds the live PC play command. The suite tests recording, validation and error handling offline. A paid play session is unnecessary for those checks. |
-| pc_farm_build | KEEP. The ordinary entry builds and collects MJS artifacts, including hash checks. The old remote lives behind `legacy_main`. Removing the entire file would lose current build coverage. |
-| functest_farm, permute_farm | Keep both clients. Cut one repeated fallback case as detailed above. See the worker dispatch in `tools/pc/functest_farm.py:1728` and the worker in `tools/permute_farm.py:1251`. Shared packaging and error handling still matter. |
-| autodecomp_farm, walk_farm | KEEP pending removal of the guarded commands. No routine direct farm caller under current lane rules. The guards at lines 783 and 582 respectively stop normal invocation. Refusal tests alone would miss broken patch validation or a lost walk result behind the guard. |
-| farm_node_setup | KEEP while the script ships. `tools/farm_node_setup.sh:12` blocks ordinary use. Its fake service tests guard the node configuration backup and refusal to restart a busy container. |
+| jev_play | KEEP. See the paid play split and script callers above. |
+| Four MJS clients and retired remote tools | See the retirement and migration lists above. |
 | farm_gate, farm_placement | KEEP. The Makefile and guarded commands still rely on refusal before preparation. Placement scans the actual tools tree for forbidden host selection. Neither needs a working legacy farm. |
 | permute_sweep and its matrix and retry tests | KEEP. The documented MJS sweep in `docs/commands/mjs.md:31` resumes from a ledger. Dropping the retry cases risks silently losing failed targets. |
 | protonames | KEEP for the manual naming pass in `docs/commands.md:242`. The refusal cases protect against changing the meaning of a declaration. |
@@ -75,12 +198,14 @@ A launcher tells us how a tool can run. A successful job that names the command 
 
 ## Inventory
 
+KEEP outside the reviewed groups is a conservative default. RETIRE requires removing its tool as well. CUT DOWN refers to the exact definition lists above.
+
 | File | What it checks | Tool or part | Tests | Lines | Seconds | Last command seen | Verdict |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- |
 | test_absrefs.py | Checks abs symbol relocations by type. | tools/absrefs.py | 73 | 1478 | 26.321 | - | KEEP |
 | test_actor_pose_matrix.py | The native pose builders must not copy host stack residue to actor RAM. | actor pose matrix | 1 | 61 | 0.564 | - | KEEP |
 | test_aim_wiring.py | Check the real tree independently of the synthetic configure_pc fixture. | tools/pc/configure_pc.py | 1 | 16 | 0.37 | 261225-092429-d55141 | KEEP |
-| test_autodecomp_farm.py | Checks claims, family selection and patch application for automated decompilation. | tools/autodecomp_farm.py | 44 | 679 | 27.987 | - | KEEP |
+| test_autodecomp_farm.py | Checks claims, family selection and patch application for automated decompilation. | tools/autodecomp_farm.py | 44 | 679 | 27.987 | - | RETIRE |
 | test_beside10.py | 2.0's settings beside an installed 1.0.1 (m7-testbuild20a): the config readers and writers of 1.0.1, compiled from its commit, and 2.0's run on the same folder, both ways. | tools/pc/beside10.py | 17 | 381 | 7.215 | 261221-220839-372b31 | KEEP |
 | test_bindings_page.py | The Key bindings page of the Options screen, played in the running game (docs/pc-options-pages.md, "Key bindings"). | Options screen | 36 | 1646 | 5255.942 | - | KEEP |
 | test_bootflow.py | Tests for tools/bootflow.py, built entirely on synthetic fixtures -- no game bytes, no real EXE or overlay data (docs/legal.md). | tools/bootflow.py | 50 | 872 | 0.503 | 261223-032539-228101 | KEEP |
@@ -146,7 +271,7 @@ A launcher tells us how a tool can run. A successful job that names the command 
 | test_families.py | Tests for tools/families.py on synthetic fixtures: C sources and asm text written here, dupes.Func pieces built by hand. | tools/families.py | 15 | 295 | 32.368 | - | KEEP |
 | test_family_apply.py | Checks find definition takes the comment above. | tools/family_apply.py | 21 | 232 | 0.958 | - | KEEP |
 | test_farm_gate.py | Retirement controls use synthetic commands only. | tools/farm_gate.py | 10 | 148 | 8.039 | - | KEEP |
-| test_farm_node_setup.py | Checks an idle node gets data root and a restart. | tools/farm_node_setup.sh | 4 | 104 | 1.065 | - | KEEP |
+| test_farm_node_setup.py | Checks an idle node gets data root and a restart. | tools/farm_node_setup.sh | 4 | 104 | 1.065 | - | RETIRE |
 | test_farm_placement.py | Keep farm job placement with the scheduler. | farm placement | 1 | 22 | 0.564 | - | KEEP |
 | test_fetch.py | Tests for tools/fetch.py's strip_top_dir archive extraction, built entirely on synthetic in-memory tar archives (no real tool downloads, no game data). | tools/fetch.py | 10 | 212 | 0.681 | - | KEEP |
 | test_fieldmacros.py | tools/fieldmacros.py (field-list macros for the lexical struct readers) and tools/recviews.py (the record-view census), m7-rectype1. | tools/fieldmacros.py | 6 | 90 | 0.145 | - | KEEP |
@@ -174,7 +299,7 @@ A launcher tells us how a tool can run. A successful job that names the command 
 | test_functriage.py | tools/functriage.py: the FUNCTIONAL census, on a throwaway tree. | tools/functriage.py | 20 | 384 | 5.796 | - | KEEP |
 | test_game_data.py | F79 producer and entry controls, invented inputs only. | tools/mjs/game_data.py | 7 | 134 | 1.027 | - | KEEP |
 | test_gate_portable.py | m7-gatefarm2: a gate's code half (tip/final and the commit gate's code-only job) is a real `--portable` MJS job. | tools/check_hygiene.py | 40 | 987 | 13.519 | 261223-001327-728ad2 | KEEP |
-| test_gate_pytest_farm.py | tools/orch/gate_pytest_farm.py against a fake Remote (no network, no farm, no pytest run there): remote shell commands run with `bash -c` here in a temporary runs folder. | tools/orch/gate_pytest_farm.py | 40 | 705 | 104.388 | - | KEEP |
+| test_gate_pytest_farm.py | tools/orch/gate_pytest_farm.py against a fake Remote (no network, no farm, no pytest run there): remote shell commands run with `bash -c` here in a temporary runs folder. | tools/orch/gate_pytest_farm.py | 40 | 705 | 104.388 | - | CUT DOWN |
 | test_gateasync.py | Synthetic scheduler controls for gate preparation retries and resumable submissions. | tools/mjs/gate.py | 5 | 159 | 0.424 | - | KEEP |
 | test_gatecode.py | m7-gatecode1: gate routing onto the code-only route and reusable split snapshots, with invented trees and no MJS job. | tools/mjs/code_entry.py | 69 | 1010 | 104.779 | - | KEEP |
 | test_gaterecords.py | Checks green gate verdict records each section pass. | tools/mjs/gate.py | 8 | 277 | 6.934 | - | KEEP |
@@ -306,7 +431,7 @@ A launcher tells us how a tool can run. A successful job that names the command 
 | test_pc_check.py | Checks same named typedef keeps the struct pointer. | tools/pc/pc_check.py | 54 | 682 | 139.51 | - | KEEP |
 | test_pc_desktop.py | The launcher's desktop entry (src/pc/launcher/desktop_install.cpp) and its installers: pc_game --install-desktop and tools/pc/install_desktop.py. | tools/pc/install_desktop.py | 13 | 237 | 2.487 | - | KEEP |
 | test_pc_dist.py | tools/pc/dist.py (the release archive's allow-list check, its determinism) and tools/pc/notices.py (the link-map classification, the notice cutting) on synthetic inputs. | tools/pc/dist.py | 72 | 1243 | 52.586 | 261225-084655-d64ba2 | KEEP |
-| test_pc_farm_build.py | tools/pc/pc_farm_build.py against a fake Remote (no network, no farm, no build): the remote shell commands run with `bash -c` on this machine in a temporary runs folder. | tools/pc/pc_farm_build.py | 111 | 2257 | 36.474 | - | KEEP |
+| test_pc_farm_build.py | tools/pc/pc_farm_build.py against a fake Remote (no network, no farm, no build): the remote shell commands run with `bash -c` on this machine in a temporary runs folder. | tools/pc/pc_farm_build.py | 111 | 2257 | 36.474 | - | CUT DOWN |
 | test_pc_fast_loading.py | Exercise the load boundary and presentation policy with synthetic drive and audio events. | tools/pc/fast_loading.py | 1 | 83 | 0.112 | 261224-093055-6ab522 | KEEP |
 | test_pc_flickcap.py | The flicker capture (src/pc/features/flickcap/, pc_game --flicker-log, tools/pc/flicker_report.py). | tools/pc/flicker_report.py | 18 | 340 | 105.562 | 261221-171312-85a7e5 | KEEP |
 | test_pc_frame.py | Checks frame capture arguments and process failures. | tools/pc/redux_frame.py | 164 | 2438 | 46.157 | - | KEEP |
@@ -337,7 +462,7 @@ A launcher tells us how a tool can run. A successful job that names the command 
 | test_pc_video_fallback.py | Verify startup retry order and exhaustion against SDL's headless dummy backend. | pc video fallback | 1 | 39 | 0.841 | - | KEEP |
 | test_pc_vkpresent.py | The Vulkan presenter (src/pc/gpu/vk/present.c, src/pc/sdl/video_vk.c) through the game's window code on SDL's offscreen driver. | tools/pc/gpu_run.py | 15 | 308 | 0.939 | 261225-104855-2c28cd | KEEP |
 | test_permute.py | Checks default jobs is low and an explicit j wins. | tools/permute.py | 75 | 1223 | 125.807 | - | KEEP |
-| test_permute_farm.py | Checks permuter result collection, job errors and cleanup. | tools/permute_farm.py | 110 | 1678 | 282.072 | - | KEEP |
+| test_permute_farm.py | Checks permuter result collection, job errors and cleanup. | tools/permute_farm.py | 110 | 1678 | 282.072 | - | CUT DOWN |
 | test_permute_portable.py | Portable permuter boundaries: invented objects/packages and fake MJS only. | tools/mjs/run.py | 32 | 679 | 0.811 | - | KEEP |
 | test_permute_sweep.py | Checks target pools and sweep execution. | tools/permute_sweep.py | 32 | 900 | 15.629 | - | KEEP |
 | test_permute_sweep_matrix.py | Checks cited review cases keep their tests. | tools/permute_sweep.py | 16 | 400 | 23.449 | - | KEEP |
@@ -358,7 +483,7 @@ A launcher tells us how a tool can run. A successful job that names the command 
 | test_ps1exact.py | Checks the marker in the else arm beside the clean c is accepted. | tools/fakematch.py | 15 | 224 | 4.688 | 261222-010625-31766b | KEEP |
 | test_ps1ops_pc.py | Checks pc expansions store the ps1 bytes. | ps1ops pc | 6 | 352 | 0.874 | - | KEEP |
 | test_psxexe.py | tools/psxexe.py: header layout, sector padding, ELF input and the CLI. | tools/psxexe.py | 13 | 138 | 0.067 | - | KEEP |
-| test_psyq.py | Tests for tools/psyq_sigs.py and tools/psyq_detect.py, built entirely on synthetic fixtures -- no game bytes, no real lab313ru/psx_psyq_signatures data (docs/legal.md). | tools/psyq_sigs.py | 109 | 1413 | 0.466 | - | KEEP |
+| test_psyq.py | Tests for tools/psyq_sigs.py and tools/psyq_detect.py, built entirely on synthetic fixtures -- no game bytes, no real lab313ru/psx_psyq_signatures data (docs/legal.md). | tools/psyq_sigs.py | 109 | 1413 | 0.466 | - | CUT DOWN |
 | test_r4_alloc_input.py | Invented allocator controls. | tools/pc/r4_alloc_input.py | 4 | 89 | 0.111 | - | KEEP |
 | test_r4_attrib.py | Known component reconstruction and conservative attribution, without game data. | tools/pc/r4_attrib.py | 4 | 54 | 0.029 | - | KEEP |
 | test_r4_dry.py | Diagnostic integrity: exact voice sums and signed, unfitted correlation. | tools/pc/r4_dry.py | 5 | 66 | 0.023 | - | KEEP |
@@ -396,7 +521,7 @@ A launcher tells us how a tool can run. A successful job that names the command 
 | test_redux_spu_tap.py | Execute the patched Redux writer/mixer on known frames without Redux or game data. | redux spu tap | 7 | 239 | 2.352 | - | KEEP |
 | test_redux_vram.py | tools/pc/redux_vram.py and the guest it drives (tools/pc/redux/gpu_player.S): the scene pack, the EXE, the comparison and the images, with no Redux. | tools/pc/redux_vram.py | 43 | 1112 | 170.139 | - | KEEP |
 | test_redux_vsync_rotate.py | redux/vsync_rotate.lua, run for real under libluajit with a mocked event bus that leaks the way Redux's does (m7-jevtools, item 4). | redux vsync rotate | 4 | 135 | 0.018 | - | KEEP |
-| test_release_check.py | Release manifest/press agreement, false-PASS mutations, isolation, timeout and farm cleanup. | tools/pc/release_check.py | 154 | 3224 | 3669.921 | 261224-215334-3fcade | KEEP |
+| test_release_check.py | Release manifest/press agreement, false-PASS mutations, isolation, timeout and farm cleanup. | tools/pc/release_check.py | 154 | 3224 | 3669.921 | 261224-215334-3fcade | CUT DOWN |
 | test_release_replay.py | Manifest subsets, capture provenance and ownership of the native replay timeout. | tools/pc/win/release_replay.py | 7 | 132 | 79.726 | 261223-143733-a05bfc | KEEP |
 | test_relmerge.py | Exercise the automatic manifest resolvers in temporary Git merges. | tools/orch/relmerge.py | 5 | 191 | 10.655 | - | KEEP |
 | test_rename.py | tools/rename.py: function / global / file renames through every consumer (a made-up tree in tmp_path, not the repository). | tools/rename.py | 98 | 1355 | 284.982 | 261219-011817-d543c1 | KEEP |
@@ -475,7 +600,7 @@ A launcher tells us how a tool can run. A successful job that names the command 
 | test_vk_run.py | tools/pc/win/vk_run.py: what it stages for the Windows steps and how it judges their logs (MJS faked), and its PowerShell scripts' text. | tools/pc/win/vk_run.py | 14 | 168 | 0.658 | - | KEEP |
 | test_vk_sdk.py | Checks lock pins the vulkan entries and fetch py skips them. | tools/pc/vk_sdk.py | 11 | 257 | 0.503 | 261225-104930-9af670 | KEEP |
 | test_vk_shadow.py | tools/pc/vk_shadow.py (the game on the Vulkan renderer and in shadow mode): its judgements on made-up logs, chains and pictures. | tools/pc/vk_shadow.py | 8 | 96 | 0.063 | 261223-104451-dbd1ad | KEEP |
-| test_walk_farm.py | Checks walk job reports and recovery of results. | tools/pc/walk_farm.py | 30 | 491 | 61.25 | - | KEEP |
+| test_walk_farm.py | Checks walk job reports and recovery of results. | tools/pc/walk_farm.py | 30 | 491 | 61.25 | - | RETIRE |
 | test_walkgen.py | Checks reproducible generation of walking inputs. | tools/pc/walkgen.py | 6 | 56 | 0.486 | - | KEEP |
 | test_wet_compare.py | tools/pc/wet_compare.py (D9 S20, R4's comparison) on synthetic WAVs: no recording. | tools/pc/wet_compare.py | 27 | 400 | 541.368 | - | KEEP |
 | test_win_check.py | tools/pc/win/win_check.sh: the folder on the PC (WIN_DIR) becomes the programs' root with its drive (m7-win20a). | tools/pc/win/win_check.sh | 18 | 202 | 2.697 | - | KEEP |
