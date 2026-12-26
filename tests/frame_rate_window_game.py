@@ -1,8 +1,8 @@
 """60 FPS in a window that changes, loses the focus and is paused, and over a skipped scene, for an MJS game-data job, outside pytest
-(`.venv/bin/python tests/frame_rate_window_game.py`; m7-pace60x20a, docs/design-2.0/interpolation.md, "N5 and N6 as built").
+(`.venv/bin/python tests/frame_rate_window_game.py [window] [skip] [quit] [keys]`, all four without a name; m7-pace60x20a, docs/design-2.0/interpolation.md, "N5 and N6 as built").
 
 The game runs in a window (SDL's offscreen driver, the `high` renderer at 2x) under gdb, which at the top of named passes gives the window
-another size, presses F11 (full screen on and off), takes and gives the focus and holds the OK key. Three parts:
+another size, presses F11 (full screen on and off), takes and gives the focus and holds the OK key. Four parts:
 
   window   the way into the first ruin and a walk (a press script), then two sizes, full screen on and off, START (the pause) with a change of
            size in it, the focus lost and back. Every picture at 60 is held to three runs at 30, one in each size from the start.
@@ -10,6 +10,7 @@ another size, presses F11 (full screen on and off), takes and gives the focus an
            The prompt comes, and its ring fills while OK is held, by the time and not by the pass: a finished pass at 60 has the prompt of its
            own vertical blank, one before 30 shows that pass. A run at 30 whose START and OK come one pass later has just that prompt over
            that pass; it is asked only about the passes from START to the last of the hold.
+  quit     START, "Quit game", No; a walk; START, "Quit game", Yes: the program ends, its log whole. Every picture up to there.
   keys     no press script: real key events, so that the focus really takes the pad away (tests/steady_window_game.py's run and its judge of
            the walk, the standing still and the pause). Pads, states, positions and RAM at 60 are 30's. No hashes of the window there.
 
@@ -48,8 +49,9 @@ def walk():
     return sorted([*rows, f"pass:{PAUSE} START,6", f"pass:{RESUME} START,6"], key=lambda row: int(row[5:].split()[0]))
 
 
-def game(work, name, rate, presses, plan, end, options=(), more=None):
-    """One run: (rows and passes of its pace log, output, RAM hash file, sound, trace lines, faults)."""
+def game(work, name, rate, presses, plan, end, options=(), more=None, closed=None):
+    """One run: (rows and passes of its pace log, output, RAM hash file, sound, trace lines, faults).
+    `closed`: the pass at which the player quits; the run ends there, before `end`, and leaves no RAM hash file."""
     import frame_rate_play as frp
     import game_run
     from vk_shadow import MAX_CHECKPOINTS     # fewer would end the run at the last one
@@ -66,20 +68,20 @@ def game(work, name, rate, presses, plan, end, options=(), more=None):
         env.pop(gone, None)
     p = subprocess.run(["gdb-multiarch", "-nx", "-batch", "-x", __file__, "--args", *command], env=env, capture_output=True, text=True, timeout=3000)
     text = p.stdout + p.stderr
-    assert p.returncode == 0 and f"frames {end} reached" in text, (name, p.returncode, p.stdout[-1500:], p.stderr[-1500:])
+    assert p.returncode == 0 and ("pc_game: window closed" if closed else f"frames {end} reached") in text, (name, p.returncode, p.stdout[-1500:], p.stderr[-1500:])
     assert (home / "plan.done").is_file(), (name, "not every event was sent", p.stdout[-1500:], p.stderr[-1500:])
     rows, walks, bad, nothing = frp.read(files["pace.log"].read_text(), name)
     print("\n".join(frp.told(name, rows, walks, nothing)))
     import scale_play as sp
     passes, _, wrong = sp.pass_rows(text)
-    assert len(passes) > end - 10, (name, len(passes))
-    return dict(name=name, rows=rows, walks=walks, nothing=nothing, text=text, ram=files["ramhash.json"].read_bytes(), sound=files["sound.wav"].read_bytes(),
+    assert (closed - 5 < len(passes) < closed + 20) if closed else len(passes) > end - 10, (name, len(passes))
+    return dict(name=name, rows=rows, walks=walks, nothing=nothing, text=text, ram=b"" if closed else files["ramhash.json"].read_bytes(), sound=files["sound.wav"].read_bytes(),
                 passes=passes, bad=bad + wrong)
 
 
-def same_game(low, high):
+def same_game(low, high, compared=("passes", "ram", "sound")):
     faults = low["bad"] + high["bad"]
-    for what in ("passes", "ram", "sound"):
+    for what in compared:
         equal = low[what] == high[what]
         print(f"{high['name']}: {what} {'equal' if equal else 'DIFFERENT'} to {low['name']}'s ({len(low[what])})")
         if not equal or not low[what]:
@@ -170,6 +172,29 @@ def part_skip(work):
     return faults
 
 
+def part_quit(work):
+    import frame_rate_play as frp
+    # one UP from the top of the START page is its last line, Quit game
+    ask = lambda at: [f"pass:{at} START,6", f"pass:{at + 40} UP,6", f"pass:{at + 60} CROSS,6"]     # noqa: E731
+    presses = [*way(WALK), *ask(760), "pass:860 START,6", *(f"pass:{at} {where},12" for at, where in ((900, "DOWN"), (915, "UP"), (930, "LEFT"), (945, "RIGHT"))), *ask(980)]
+    no, yes = [("Space", 1), ("Space", 0)], [("Right", 1), ("Right", 0), ("Space", 1)]
+    plan = [(2, "focus", "gained"), (2, "answer", [*no, *yes])]
+    low, high = (game(work, f"{rate} quit", rate, presses, plan, 1300, ["--option", "controls.scheme=2.0"], closed=1040) for rate in (30, 60))
+    faults = same_game(low, high, ("passes", "sound"))
+    wrong = frp.judge(low["rows"], high["rows"], "60 quit")
+    faults += wrong[:12]
+    after = [r for r in high["rows"] if r.kind == "blend" and r.b > 860]
+    print(f"quit: {len(high['rows'])} pictures, {len(wrong)} wrong; {len(after)} in between after the question was answered No")
+    if len(after) < 60:
+        faults.append(f"60 quit: only {len(after)} pictures in between after No")
+    kept, after[30].window = after[30].kind, low["rows"][0].window
+    after[30].kind = "full"
+    if not frp.judge(low["rows"], high["rows"], "planted"):
+        faults.append("planted fault not found: another picture for a finished pass after No")
+    after[30].kind = kept
+    return faults
+
+
 def part_keys(work):
     import frame_rate_play as frp
     import steady_window_game as sw
@@ -194,16 +219,18 @@ def part_keys(work):
 def main():
     here = Path(__file__).resolve().parent
     sys.path[:0] = [str(here), str(here.parent / "tools/pc"), str(here.parent / "tools")]
+    known = {f.__name__.removeprefix("part_"): f for f in (part_window, part_skip, part_quit, part_keys)}
+    parts = [known[name] for name in sys.argv[1:] or known]         # an unknown name ends here
     faults = []
     with tempfile.TemporaryDirectory(dir="build") as folder:
         work = Path(folder).resolve()
-        for part in (part_window, part_skip, part_keys):
+        for part in parts:
             got = part(work)
             print(f"{part.__name__}: {len(got)} faults", *got, sep="\n  ", flush=True)
             faults += got
     for f in faults:
         print("FAIL", f)
-    print("frame_rate_window_game:", "FAIL" if faults else "PASS")
+    print("frame_rate_window_game:", "FAIL" if faults else "PASS", *(f.__name__ for f in parts))
     return 1 if faults else 0
 
 
@@ -218,8 +245,15 @@ def under_gdb():
     top = gdb.Breakpoint("pc_hook_frame")
     gdb.execute("run")
     at, memory, done = 0, None, 0
+    question, answered, answers = None, 0, []              # while the question is up no pass begins: its answers go out one at each reading of the keys
     while gdb.selected_inferior().pid != 0:
-        if top.hit_count != at + 1:                        # stopped by something else
+        if question is not None and question.hit_count != answered:
+            if answered < len(answers):
+                push(key(*answers[answered]))
+            answered += 1
+            gdb.execute("continue")
+            continue
+        if not top.enabled or top.hit_count != at + 1:                        # stopped by something else
             gdb.execute("bt 8")
             gdb.execute("quit 1")
         at += 1
@@ -229,6 +263,13 @@ def under_gdb():
         def push(event):
             gdb.selected_inferior().write_memory(memory, event.ljust(128, b"\0"))
             assert number(f"((_Bool (*)(void *))SDL_PushEvent)((void *){memory})") == 1
+
+        def key(name, down):
+            code = number(f'((int (*)(const char *))SDL_GetScancodeFromName)("{name}")')
+            assert code > 0, name
+            what = number("(int)SDL_EVENT_KEY_DOWN" if down else "(int)SDL_EVENT_KEY_UP")
+            # SDL_KeyboardEvent: type, reserved, timestamp, windowID, which, scancode, key, mod, raw, down, repeat
+            return what.to_bytes(4, "little") + bytes(20) + code.to_bytes(4, "little") + bytes(8) + bytes([down, 0])
 
         for moment, kind, how in plan:
             if moment != at:
@@ -240,20 +281,17 @@ def under_gdb():
                 assert number(f"((_Bool (*)(void *, int, int))SDL_SetWindowSize)((void *){window}, {how[0]}, {how[1]})") == 1
             elif kind == "focus":
                 push(number(f"(int)SDL_EVENT_WINDOW_FOCUS_{how.upper()}").to_bytes(4, "little"))
+            elif kind == "answer":
+                question, answers = gdb.Breakpoint("pc_video_question_buttons"), how
             else:
-                name, down = how
-                code = number(f'((int (*)(const char *))SDL_GetScancodeFromName)("{name}")')
-                assert code > 0, name
-                what = number("(int)SDL_EVENT_KEY_DOWN" if down else "(int)SDL_EVENT_KEY_UP")
-                # SDL_KeyboardEvent: type, reserved, timestamp, windowID, which, scancode, key, mod, raw, down, repeat
-                push(what.to_bytes(4, "little") + bytes(20) + code.to_bytes(4, "little") + bytes(8) + bytes([down, 0]))
+                push(key(*how))
             done += 1
         if done == len(plan) and top.enabled and at > max(m for m, *_ in plan):
             top.enabled = False         # nothing more to send: the rest at full speed
             Path(os.environ["FRAME_RATE_PLAN"]).with_suffix(".done").write_text("all\n")
         gdb.execute("continue")
-        if not top.enabled:
-            break
+    if answered < len(answers):
+        gdb.execute("quit 1")
     gdb.execute(f"quit {int(gdb.convenience_variable('_exitcode') or 0)}")
 
 
