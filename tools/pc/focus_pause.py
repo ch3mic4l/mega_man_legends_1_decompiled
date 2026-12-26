@@ -34,6 +34,25 @@ def instrument(seed):
     if (getenv("FOCUS_FAST")) v->pace = 0;
     fprintf(stderr, "XID %llu\n", (unsigned long long)SDL_GetNumberProperty(
         SDL_GetWindowProperties(v->window), SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));""")
+        insert("sdl/video.c", "    while (pc_video_background(v)) {", r"""
+    SDL_Event noise = {0};
+    noise.type = SDL_EVENT_KEY_DOWN;
+    noise.key.down = true;
+    noise.key.scancode = SDL_SCANCODE_ESCAPE;
+    if (!SDL_PushEvent(&noise)) abort();
+    noise.key.scancode = SDL_SCANCODE_Z;
+    if (!SDL_PushEvent(&noise)) abort();
+    if (getenv("FOCUS_CLOSE")) {
+        SDL_Event close = {0};
+        close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+        fprintf(stderr, "CLOSE in background\n");
+        if (!SDL_PushEvent(&close)) abort();
+    }""")
+        insert("sdl/video.c", "    background_ms += SDL_GetTicks() - start;", r"""
+    if (v->escape || pc_video_buttons(v)) {
+        fprintf(stderr, "stray background input\n");
+        abort();
+    }""")
         insert("game/pc_main.c", "    on_feature_pass(ev);", r"""
     unsigned long long hash = 14695981039346656037ull;
     for (unsigned i = 0; i < PS1_RAM_SIZE; i += 8) {
@@ -52,13 +71,19 @@ def instrument(seed):
         fprintf(stderr, "SWITCH %u\n", ev->pass);
         if (getchar() != 'y') abort();
     }
-    if (ev->pass == 1) {
+    if (ev->pass == 1 && !getenv("FOCUS_NATIVE")) {
         char why[256];
         pc_pad_set_source(NULL);
         if (pc_pad_script_add_file(getenv("FOCUS_ROUTE"), why, sizeof(why)) <= 0) abort();
     }
 """)
+        insert("game/pc_main.c", "    return skip_window ? pc_input_ok_held()", """
+    if (getenv("FOCUS_HOLD")) return pc_pad_mask() & PC_PAD_CROSS;""")
         insert("game/pc_main.c", "        if (changed && mask) pc_glyph_script_pad();", """
+            if (getenv("FOCUS_HOLD") && ev->pass >= 635 && ev->pass <= 659) {
+                mask = ev->pass < 659 ? PC_PAD_CROSS : 0;
+                changed = 1;
+            }
             static unsigned rng = SEED;
             rng = rng * 1664525u + 1013904223u;
             if (ev->pass > 830 && getenv("FOCUS_RANDOM")) {
@@ -106,6 +131,9 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
     env = dict(os.environ, DISPLAY=screen, SDL_VIDEO_DRIVER="x11", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software")
     env["FOCUS_POINTS"] = "," + ",".join(map(str, points)) + ","
     env["FOCUS_ROUTE"] = f"config/pc_play_{route}.press"
+    if route == "skip":
+        env["FOCUS_ROUTE"] = "config/pc_play_area2.press"
+        env["FOCUS_HOLD"] = "1"
     if route in ("map", "items", "parts", "options", "action"):
         # Same entry and START selections as vk_scale.sh.
         press = folder / (route + ".press")
@@ -124,6 +152,9 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
     if route == "area2":
         env["FOCUS_RANDOM"] = "1"
     states, switches, waits = [], [], []
+    if mode == "close":
+        env["FOCUS_CLOSE"] = "1"
+    closed = entered = held = False
     window = None
     with subprocess.Popen(cmd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as game:
         try:
@@ -133,6 +164,13 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
                     if not window:
                         raise ValueError("no X11 window")
                     focus(window)
+                elif line.startswith("CLOSE in background"):
+                    entered = True
+                elif line.startswith("pc_game: window closed"):
+                    closed = True
+                elif line.startswith("AT ") and route == "skip":
+                    print(line.strip(), flush=True)
+                    held |= "skip=1/" in line and float(line.split("/")[-1]) > 0
                 elif line.startswith("STATE "):
                     if int(line.split()[1]) != len(states) + 1:
                         raise ValueError("missing pass " + line)
@@ -143,7 +181,7 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
                         focus(0)  # None, even with the pointer inside
                     game.stdin.write("y")
                     game.stdin.flush()
-                    if mode != "control":
+                    if mode not in ("control", "close"):
                         time.sleep(0.2)
                         if mode == "on":
                             x.XResizeWindow(display, ct.c_ulong(window), 400 + 32 * (len(switches) % 2), 320)
@@ -153,8 +191,15 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
                 elif line.startswith("WAIT "):
                     print(line.strip(), flush=True)
                     waits.append(list(map(int, line.split()[1:])))
-                elif any(token in line for token in ("AT ", "saved ", "audio: output:", "error", "failed", "fatal", "repaint", "Aborted")):
+                elif any(token in line for token in ("AT ", "saved ", "audio: output:", "error", "failed", "fatal", "repaint", "Aborted", "stray")):
                     print(line.strip()[:240], flush=True)
+            if mode == "close":
+                if game.wait() or not entered or not closed or switches != points or len(states) != points[0]:
+                    raise ValueError("did not close in background")
+                print("PASS close while paused", flush=True)
+                return
+            if route == "skip" and not held:
+                raise ValueError("never reached held skip prompt")
             if game.wait() or not window or len(states) != end or switches != points:
                 raise ValueError(f"{mode} exit={game.returncode} states={len(states)} switches={switches}")
         finally:
@@ -221,6 +266,7 @@ def main():
         ] + [
             (page, "1.0", [1940, 2010, 2140], 2180, []) for page in ("items", "parts", "options", "map")
         ] + [
+            ("skip", "1.0", [658], 720, ["--skip-cutscene"]),
             ("action", "1.0", [1904, 1916, 1965, 2005, 2015], 2080, []),
             ("death", "1.0", [230, 400, 729, 750, 1360, 1520, 2800, 4300, 6800], 6950, []),
             ("city_northgate", "1.0", [505, 710, 1385, 3000, 11900, 13200, 15500, 19500,
@@ -238,6 +284,19 @@ def main():
             def play(mode):
                 return run(folder, screen, mode, scheme, points, route, end, extra=extra, fast=route != "area2")
 
+            if route == "area2" and scheme == "1.0":
+                run(folder, screen, "close", scheme, [90], route, END)
+                automated = run(folder, screen, "auto", scheme, [90, 180], route, 260,
+                                extra=["--frames", "300"])
+                if automated[1]:
+                    raise ValueError("automated window paused")
+                env = dict(os.environ, FOCUS_NATIVE="1", FOCUS_POINTS=",")
+                headless = subprocess.run([GAME, "--chd", "disks/us/MEGAMAN_LEGENDS.chd",
+                                           "--option", "game.pause_background=on", "--frames", "260"],
+                                          env=env, text=True, capture_output=True, timeout=60, check=True)
+                if "frames 260 reached" not in headless.stdout or "WAIT " in headless.stderr:
+                    raise ValueError("headless run did not advance")
+                print("PASS automated and headless", flush=True)
             control = play("control")
             if control[1]:
                 raise ValueError("unexpected pause")
