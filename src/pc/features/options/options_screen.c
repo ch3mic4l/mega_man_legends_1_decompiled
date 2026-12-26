@@ -213,6 +213,9 @@ static int on_walk(void) {
     list->count = 0;
     if (!text_shown()) s.left_page = 0;
     if (s.left_page) return 1;
+    /* General's packets can be visible before input starts and through
+     * the title fade. Keep filtering the Options message during both. */
+    if (page == 0 && text_shown() && (!s.open || !is_open() || !takes_buttons())) return 1;
     if (!s.open || !is_open()) return 0;
     /* the game's page may already be closing under a new page, which keeps the places it had */
     if ((!takes_buttons() || !read_layout(&layout)) && page == 0) return 0;
@@ -221,7 +224,7 @@ static int on_walk(void) {
     if (!s.font.from_game) return 0;
     pc_overlay_clear(list, &s.font);
     pc_options_menu_draw(list, &layout, icons());
-    if (page == 0) return 1; /* General keeps its own lettering and frame. */
+    if (page == 0) return text_shown(); /* General keeps its own lettering and frame. */
     return page != 0;
 }
 

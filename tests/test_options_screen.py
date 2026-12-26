@@ -137,7 +137,9 @@ def test_the_pages_place_covers_no_letter_of_the_games_page(title):
 
 
 def check_styles(*runs):
-    """Keep each game's tint over a completely cleared background."""
+    """Keep the game's tint over a completely cleared background."""
+    for run in runs:
+        assert [s["page"] for s in run.styles] == [p["page"] for p in run.pictures] != []
     seen = [s for run in runs for s in run.styles if s["page"] != "0"]
     assert seen
     for s in seen:
