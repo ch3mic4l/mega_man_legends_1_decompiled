@@ -1,4 +1,5 @@
 """The judge of tools/pc/lock_shots.py on logs made up here: a miss must never count as a hit, nor a run without a lock or a shot as good. No game, no disc."""
+import math
 from pathlib import Path
 import sys
 
@@ -228,14 +229,34 @@ def test_only_a_mouse_shot_along_the_crosshair_is_the_players_own():
 def test_only_the_originals_lock_may_set_out_from_a_steered_pitch():
     def count(name, held, lock=True):
         return dict(hits.table(name, hits.read(own(-419, UP, lock=lock).replace(row(1), row(1, held=held))))[2])
-    up, down = 0x1200, 0x4200
+    up, down = 0x8210, 0x8240            # R2, the shot's button and the direction, as the log of 6+10-original_run has them (passes 6166 to 6169)
     assert count("6+10-original_run", up) == count("6+10-original_run", down) == {"range turning": 1}
     assert count("6+10-pad_run", up) == {"range WRONG pitch": 1}                         # 2.0's lock sets out level
-    assert count("6+10-original_run", 0x2200) == {"range WRONG pitch": 1}                # left or right steers no pitch
+    assert count("6+10-original_run", 0x8220) == count("6+10-original_run", 0x8280) == {"range WRONG pitch": 1}  # right or left steers no pitch
+    assert count("6+10-original_run", 0x8200) == count("6+10-original_run", 0xD200) == {"range WRONG pitch": 1}     # nor do the other buttons
     assert count("6+10-original_run", up, lock=False) == {"nolock range WRONG pitch": 1}  # a target there and no lock
     # come to rest beside the target: steered or not, it is wrong
     still = log(lambda p: (p.insert(1, ["A 0 -419", TARGET, row(1, held=up)]), [p[k].__setitem__(-1, row(k)) for k in range(2, 7)]), way=UP, mark=(), end=())
     assert dict(hits.table("6+10-original_run", hits.read(still))[2]) == {"range WRONG pitch": 1}
+
+
+def test_the_originals_steered_lock_as_the_real_run_has_it():
+    """6+10-original_run, passes 6165 to 6170 (MJS 261226-015514-1b2281): Up in the hold, the pitch grows, a target comes, the shot leaves in the lock's first pass."""
+    there = "N 2148135176 32 35 2 -2441 -1152 -3904 1 -2450 -1519 -3913 128"
+    ball = "Q 32 -2450 -1519 -3913 128 -2450 -1519 -3913 128"
+    him = dict(stage=6, x=-3135, y=-1, z=-4641)
+    way = [round(256 * 100 * w) for w in (math.cos(112 / hits.UNIT) * -math.sin(2639 / hits.UNIT), math.sin(112 / hits.UNIT), math.cos(112 / hits.UNIT) * -math.cos(2639 / hits.UNIT))]
+    shot = "J 2 {} 20 -3116 -105 -4608 " + " ".join(map(str, way))
+
+    def run(name, held):
+        lines = [row(6165, held=0x210, yaw=2638, **him)]
+        for n, pitch in zip(range(6166, 6170), (26, 54, 84, 116)):
+            lines += [f"A 0 {pitch}", *([there] if n == 6169 else []), row(n, held=held, g108=pitch, yaw=2638, **him)]
+        lines += ["A 1 112", shot.format(0), ball, there, row(6170, held=held, g108=112, yaw=2540, **him)]
+        lines += ["A 1 104", "E 2 5 0", ball, there, row(6171, held=held, g108=104, yaw=2540, **him)]
+        return dict(hits.table(name, hits.read("\n".join(lines) + "\n"))[2])
+    assert run("6+10-original_run", 0x8210) == {"map turning": 1}
+    assert run("6+10-original_run", 0x8200) == run("6+10-pad_run", 0x8210) == {"map WRONG pitch": 1}
 
 
 def many(pitch, runs=5, held=512, target=False):

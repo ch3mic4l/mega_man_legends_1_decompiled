@@ -50,7 +50,7 @@ UNIT = 4096 / math.tau
 SPEED = 256             # a shot's velocity in the log is in 1/256 of the unit of its place
 STEEPEST = 0x1C0        # Actor_action_aim_target's bound of a locked pitch (src/main/actor_actions.c), and the least it adds to its step in a pass
 LEAST = 4
-TILT = 0x5000           # up or down in the record's held word: what steers the pitch of the original's stance without a target
+TILT = 0x0050           # up or down in the record's held word (R2 is 0x0200 there, src/pc/runtime/pad.h): what steers the pitch of the original's stance without a target
 REST = 8        # his heading and pitch moved no more than this in the last pass: the lock has brought him round
 
 
