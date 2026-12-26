@@ -45,7 +45,7 @@ with ThreadPoolExecutor(3) as pool, rc.gr.smoke.terminate_guard() as guard:
         t = time.monotonic(); got = rc.run_one(e, a, work, cards, guard)
         print("LINK", e["id"], "PASS" if got["pass"] else "FAIL", got["detail"], round(time.monotonic() - t), flush=True)
         assert got["pass"]
-        if e["id"] in ready.values(): shutil.copyfile(cards[e["id"]], out / (e["id"] + ".mcd"))
+        if e["id"] in cards: shutil.copyfile(cards[e["id"]], out / (e["id"] + ".mcd"))
         jobs += [pool.submit(save, *w) for w in wants if ready[w[0]] == e["id"]]
     for j in jobs: j.result()
 print("saves.py: end", flush=True)
