@@ -197,9 +197,9 @@ and `Tested: <full sha of HEAD> (make check, make pc-check; local test: lane tip
 - [C28] **Park on every MJS job you wait on** (orchestrator 2026-12-09, m7-lanerules1: four in-pane waits in one day). Your own
   `make pc-san-test` runs in MJS on the committed HEAD (`make pc-san-test-mjs`, or `tools/mjs/run.py`; no local fallback), and so does
   every other job. In a Claude pane, EVERY MJS job whose result you wait for (tip gate, final gate, a commit gate you stop to collect,
-  trial, objdump, debug job, suite) parks the task on its waiter: `servbot job launch --kind local --task ID -- python3
-  /home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py MJS_ID`, then `servbot park ID --job jN` with the returned job
-  id, and end your turn. Submit the jobs you need together and batch them into as few parks as possible. Never a foreground
+  trial, objdump, debug job, suite) parks the task on ONE waiter for all its jobs so it wakes at the first failure: `servbot job launch --kind local --task ID -- python3
+  tools/mjs/parkwait.py MJS_ID...`, then `servbot park ID --job jN` with the returned job
+  id, and end your turn (never separate waiters per job: Servbot wakes only when all finish). Never a foreground
   `mjswake`/`mjs wait`, a `run_in_background` wait shell, or a `sleep`/`mjs ls` loop on an MJS job. A commit gate you keep working
   past ([C1]) is not a wait. Codex panes keep their present rule: their own `make pc-san-test` and a brief's final tests ([C24]) park as
   above, the launch run outside the sandbox; any other MJS job they wait on in the foreground until the sandbox launch fix lands. Servbot keeps the waiter's log at `<Servbot data dir>/jobs/jN/out.log` and its exit file at

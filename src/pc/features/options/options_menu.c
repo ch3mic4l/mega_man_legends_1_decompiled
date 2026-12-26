@@ -369,6 +369,14 @@ void pc_options_draw_picture(PcOverlay *o, float x, float y, PcOverlayColor colo
     picture(o, x, y, color, p);
 }
 
+void pc_options_draw_text_sized(PcOverlay *o, float x, float y, float size, PcOverlayColor color, const char *s) {
+    if (*s != 0) pc_overlay_text(o, at(x, y, width(o, s) * size / LINE, size), size * PC_OVERLAY_GAME_PIXEL, color, s);
+}
+
+void pc_options_draw_picture_sized(PcOverlay *o, float x, float y, float size, PcOverlayColor color, const PcOverlayPicture *p) {
+    if (p->rgba != NULL) pc_overlay_picture(o, at(x, y, size, size), size * PC_OVERLAY_GAME_PIXEL, size * PC_OVERLAY_GAME_PIXEL, p, color);
+}
+
 void pc_options_draw_window(PcOverlay *o, const PcOptionsWindow *w) {
     window(o, w);
 }
