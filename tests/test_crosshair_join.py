@@ -387,7 +387,7 @@ def map_run(first, last, again=None):
         if first <= n <= last:
             p.update(pad=0, main=7)
             v.update(main=7)
-        tail = any(a is not None and a < n <= a + 31 for a in (2, again))
+        tail = any(a is not None and a < n <= a + 30 for a in (2, again))
         v.update(bars=4 if tail and not first <= n <= last + 1 else 0)
     return change
 
@@ -408,7 +408,7 @@ def test_the_map_case_needs_the_map_open_and_both_ways_back_from_it():
 
 
 def test_a_crosshair_over_the_map_or_one_kept_after_a_long_look_at_it_is_refused():
-    with pytest.raises(ValueError, match="pictures wrong, first at pass 7 .*main=7.* 4 bars .* expected 0"):
+    with pytest.raises(ValueError, match="1 of 60 pictures wrong, first at pass 7 .* 4 bars .* expected 0 .*main=7"):
         judged(lambda n, p, v: (map_run(5, 9)(n, p, v), n == 7 and v.update(bars=4)), 60)
     with pytest.raises(ValueError, match="pictures wrong, first at pass 42 .* 4 bars .* expected 0"):       # the clock stood still in the map
         judged(lambda n, p, v: (map_run(5, 40)(n, p, v), n >= 42 and n <= 60 and v.update(bars=4)), 90)
@@ -417,9 +417,9 @@ def test_a_crosshair_over_the_map_or_one_kept_after_a_long_look_at_it_is_refused
 
 
 def test_the_lists_and_the_demo_are_read_from_the_pictures_rows():
-    pics = judged(lambda n, p, v: (n in (3, 4) and v.update(list=0x8E, window=1, bars=0), n == 4 and p.update(pad=0), n == 6 and v.update(demo=1)))
-    assert [p["list"] for p in pics[3:5]] == [0x8E, 0x8E] and pics[6]["demo"] is True and pics[5]["demo"] is False
-    assert sorted(join.CASES) >= ["stick_continue", "stick_demo", "stick_map", "stick_save", "stick_shop"] and set(join.CARD) <= set(join.CASES)
+    pics = judged(lambda n, p, v: (n in (3, 4) and v.update(list=0x8E, window=1, bars=0), n in (2, 3) and p.update(pad=0), n == 6 and v.update(demo=1)))
+    assert [p["list"] for p in pics[3:5]] == [0x8E, 0x8E] and pics[6]["demo"] == 1 and pics[5]["demo"] == 0
+    assert {"stick_continue", "stick_demo", "stick_map", "stick_save", "stick_shop"} <= set(join.CASES) and set(join.CARD) <= set(join.CASES)
     assert all(case in join.CASES for case, *_ in join.FAULTS.values()) and set(join.NAVIGATION) <= set(join.FAULTS)
 
 

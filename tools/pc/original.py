@@ -46,7 +46,7 @@ def draws(command):
             if value not in ROW_DRAWS or i == 0 or words[i - 1] != "--option":
                 raise ValueError(f"{word!r}: not --option {RENDERER}=original|high")
             named.add(ROW_DRAWS[value])
-        elif word.startswith(("--renderer", RENDERER)):
+        elif "--renderer" in word or RENDERER in word:       # --renderer=vulkan, --option=graphics.renderer=high, the row without a value
             raise ValueError(f"{word!r}: a word about the renderer that pc_game does not have")
     if len(named) > 1:
         raise ValueError(f"the command names two renderers: {sorted(named)}")

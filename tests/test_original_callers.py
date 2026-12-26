@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -92,6 +93,15 @@ def trap(monkeypatch, tmp_path):
     monkeypatch.setattr(mjs_win, "step", step)
     monkeypatch.setenv("GAME_WORK", str(tmp_path / "work"))
     return kept
+
+
+@pytest.fixture
+def inside(tmp_path):
+    """A folder of the test's own inside the checkout: the tools name their logs and scripts from its root, as their real runs under build/ do."""
+    folder = ROOT / "build/pc/test-original-callers" / tmp_path.name
+    folder.mkdir(parents=True)
+    yield folder
+    shutil.rmtree(folder)
 
 
 def caught(call, *args, **kw):
@@ -204,8 +214,8 @@ CALLS = {
 
 
 @pytest.mark.parametrize("caller", sorted(EXPECT))
-def test_the_command_names_fix_flicker_as_it_was_with_its_renderer(caller, trap, tmp_path, monkeypatch):
-    commands = CALLS[caller](trap, tmp_path, monkeypatch)
+def test_the_command_names_fix_flicker_as_it_was_with_its_renderer(caller, trap, inside, monkeypatch):
+    commands = CALLS[caller](trap, inside, monkeypatch)
     assert commands, caller
     for command in commands:
         assert reading(command) == EXPECT[caller], f"{caller}: {' '.join(map(str, command))}"
