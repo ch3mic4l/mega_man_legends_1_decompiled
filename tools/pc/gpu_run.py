@@ -44,7 +44,7 @@ ICDS = ("/etc/vulkan/icd.d/nvidia_icd.json", "/usr/share/vulkan/icd.d/nvidia_icd
 DRI = Path("/dev/dri")
 PLANTS = {"cpu-presenter": "shows on", "no-surface": "fell back"}   # and what the judge must say of each
 STOPPED = 75
-SCREEN_LOOK = 10.0      # the last seconds of a run that does not end in time, in which screen_busy() watches the hidden screen
+SCREEN_LOOK = 10.0      # the last seconds of a run that does not end in time, in which game_run.run looks at the hidden screen's processor time (no_end)
 SCREEN_BUSY = 0.02      # of one processor: a screen that gets no picture takes none
 
 START_RE = re.compile(r"pc_game: renderer=(?:vulkan|original, shadowed by vulkan) \((.+)\)")

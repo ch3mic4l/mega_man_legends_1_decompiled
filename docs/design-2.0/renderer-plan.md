@@ -101,6 +101,9 @@ RTX 2080, 1,206 pictures of the title and the opening film on Xvfb, 1920x1080, m
   and writes it through the X socket (`xcb_put_image`, in the game's own thread). 1x is as slow as 8x when both fill the screen.
 - An earlier reading, "2x full screen is fast and 4x full screen is slow", compared two sizes: without a window manager SDL's full
   screen stays at 640x480 and 1280x960.
+- **Full screen on a 3840x2160 Xvfb (`gpu_run.py` today) looks like a hang and is none:** 406 ms go into the hand-over of each picture, the
+  1,007 pictures of 500 passes took 425 s and the run ended by itself. Without the hand-over it took 18 s, and so it did on a real compositor,
+  v2.0-test5.1 too (RTX 5080, 4x; MJS 261226-050453-ef3628). `game_run.py` calls such a run slow, not hung (`gpu_run.no_end`).
 - **Of our own work** the card's part grows with the scale: 0.6, 0.9, 1.6 and 3.2 ms a picture on average at 1x, 2x, 4x and 8x, plus 0.3 ms
   for the copy back to memory. FSR 1 adds 2.8 ms at 1920x1080.
 - **One slow picture was ours:** the renderer moved to the window's device with the game's first own picture, 60 to 140 ms in the
