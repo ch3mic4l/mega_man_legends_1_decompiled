@@ -30,5 +30,8 @@ int gpu_vk_move(const VkDev *onto, char *err, size_t err_size);
  * the renderer does not run. */
 int gpu_vk_picture(VkImageView *view, u32 *scale, u32 *made);
 
+/* Ask immediately after gpu_vk_picture. Views share its lifetime and layout. */
+int gpu_vk_layers_at(u32 x, u32 y, u32 w, u32 h, VkImageView *world, VkImageView *ink);
+
 #endif /* MML_VK */
 #endif /* PC_GPU_VK_SHARE_H */

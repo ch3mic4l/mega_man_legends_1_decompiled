@@ -127,7 +127,17 @@ typedef struct {
     u32 w, h;
 } Fsr;
 
+typedef struct {
+    VkDescriptorSet source, set;
+    VkImage image;
+    VkImageView view;
+    VkFramebuffer fb;
+    VkDeviceMemory mem;
+} Layer;
+
 struct VkPresent {
+    Layer world, ink;
+    int split;
     VkDev dev;
     Fsr fsr;
     int fsr_warned;
@@ -310,7 +320,19 @@ static void drop_staging(VkPresent *p) {
     p->buf_w = p->buf_h = 0;
 }
 
+static void drop_layer(VkPresent *p, Layer *layer) {
+    VkDevice d = p->dev.device;
+    vkDestroyFramebuffer(d, layer->fb, NULL);
+    vkDestroyImageView(d, layer->view, NULL);
+    vkDestroyImage(d, layer->image, NULL);
+    vkFreeMemory(d, layer->mem, NULL);
+    *layer = (Layer){.source = layer->source, .set = layer->set};
+}
+
 static void drop_picture(VkPresent *p) {
+    drop_layer(p, &p->world);
+    drop_layer(p, &p->ink);
+    p->split = 0;
     VkDevice d = p->dev.device;
 
     vkDestroyFramebuffer(d, p->pic_fb, NULL);
@@ -651,6 +673,7 @@ int vkpresent_draw(VkPresent *p, const u8 *rgb, u32 w, u32 h, u32 window_w, u32 
     if (!gpu_vk_running() || gpu_vk_shrink() == 1) {    /* the option went: its picture's memory too */
         drop_small(p);
     }
+    p->split = 0;
     p->direct = 0;
     p->log_w = w;
     p->log_h = h;
@@ -711,6 +734,22 @@ static void draw_into(VkPresent *p, VkFramebuffer fb, u32 w, u32 h, VkPipeline p
     vkCmdEndRenderPass(p->cmd);
 }
 
+/* Preserve both inputs until show(), even if the game starts the next
+ * frame in the meantime. Keep the original picture too for filter fallback. */
+static int layer_ready(VkPresent *p, Layer *layer, VkImageView source) {
+    if (!layer->fb) {
+        if (!make_image(p, PICTURE_FORMAT, p->pic_w, p->pic_h, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+                        &layer->image, &layer->mem, &layer->view)
+            || !make_frame(p, p->pic_w, p->pic_h, layer->view, &layer->fb)) {
+            drop_layer(p, layer);
+            return 0;
+        }
+        bind_picture(p, layer->set, layer->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    }
+    bind_picture(p, layer->source, source, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    return 1;
+}
+
 /* The display area (x, y: its first word in VRAM) drawn into `pic`, which has its size in samples, and finished: the Vulkan
  * GPU may draw on as soon as this returns. */
 static int from_vram(VkPresent *p, u32 x, u32 y, u32 scale) {
@@ -731,6 +770,11 @@ static int from_vram(VkPresent *p, u32 x, u32 y, u32 scale) {
     push.picture[1] = (s32)(y * scale);
     push.smooth = (s32)scale;
     draw_into(p, p->pic_fb, p->pic_w, p->pic_h, p->vram_pipeline, p->vram_set, &push);
+    if (p->split) {
+        draw_into(p, p->world.fb, p->pic_w, p->pic_h, p->vram_pipeline, p->world.source, &push);
+        push.smooth = -(s32)scale;  /* carry coverage instead of forcing opaque alpha */
+        draw_into(p, p->ink.fb, p->pic_w, p->pic_h, p->vram_pipeline, p->ink.source, &push);
+    }
     memset(&si, 0, sizeof(si));
     si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
     si.commandBufferCount = 1;
@@ -787,6 +831,9 @@ int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 x, u32 y, u32 w, u32 h,
         bind_picture(p, p->vram_set, view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         p->vram_made = made;
     }
+    VkImageView world, ink;
+    p->split = pc_fsr1_on() && gpu_vk_layers_at(x, y, w, h, &world, &ink)
+               && layer_ready(p, &p->world, world) && layer_ready(p, &p->ink, ink);
     if (!from_vram(p, x, y, scale)) {
         return -1;
     }
@@ -1000,9 +1047,17 @@ static Shown enlarge(VkPresent *p, Shown in, const VkPresentRect *at);
 static Shown picture_filters(VkPresent *p, const VkPresentRect *at) {
     Shown out = {p->dset, p->pic_w, p->pic_h};
 
+    if (p->split && pc_fsr1_on() && at->w > (s32)(out.w / p->shrink) && at->h > (s32)(out.h / p->shrink)) {
+        Shown world = {p->world.set, out.w, out.h};
+        if (p->shrink > 1) world = shrink_picture(p, &world);
+        Shown filtered = enlarge(p, world, at);
+        if (filtered.set == p->fsr.set) return filtered;
+        /* Allocation failed. Use the unsplit picture and ordinary filter. */
+    }
     if (p->direct && p->shrink > 1) {
         out = shrink_picture(p, &out);
     }
+    if (p->split && pc_fsr1_on()) return out;
     return enlarge(p, out, at);
 }
 
@@ -1069,9 +1124,15 @@ static int record(VkPresent *p, const Target *t) {
         push.window[1] = (s32)p->extent.height;
         push.picture[0] = (s32)shown.w;
         push.picture[1] = (s32)shown.h;
-        push.smooth = p->config.smooth;
+        push.smooth = shown.set == p->fsr.set ? p->split : p->config.smooth;
         vkCmdBindPipeline(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, shown.set == p->fsr.set ? p->fsr.sharpen : p->pipeline);
-        vkCmdBindDescriptorSets(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->layout, 0, 1, &shown.set, 0, NULL);
+        VkDescriptorSet inputs[] = {shown.set, shown.set, shown.set, shown.set};
+        if (p->split && shown.set == p->fsr.set) {
+            inputs[1] = p->ink.set;
+            inputs[2] = p->world.set;
+            inputs[3] = p->dset;
+        }
+        vkCmdBindDescriptorSets(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->layout, 0, 4, inputs, 0, NULL);
         vkCmdSetViewport(p->cmd, 0, 1, &vp);
         vkCmdSetScissor(p->cmd, 0, 1, &sc);
         vkCmdPushConstants(p->cmd, p->layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
@@ -1365,8 +1426,9 @@ static int make_layout(VkPresent *p) {
     range.size = sizeof(Push);
     memset(&pl, 0, sizeof(pl));
     pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    pl.setLayoutCount = 1;
-    pl.pSetLayouts = &p->dsl;
+    VkDescriptorSetLayout inputs[] = {p->dsl, p->dsl, p->dsl, p->dsl};
+    pl.setLayoutCount = 4;
+    pl.pSetLayouts = inputs;
     pl.pushConstantRangeCount = 1;
     pl.pPushConstantRanges = &range;
     if (!ok(p, vkCreatePipelineLayout(d, &pl, NULL, &p->layout), "vkCreatePipelineLayout")) {
@@ -1374,10 +1436,10 @@ static int make_layout(VkPresent *p) {
         return 0;
     }
     psize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    psize.descriptorCount = 3u + PC_OVERLAY_MAX_ITEMS;      /* the picture, the Vulkan GPU's image, the shrunk picture, an overlay item each */
+    psize.descriptorCount = 7u + PC_OVERLAY_MAX_ITEMS; /* three pictures, two pairs for layers, overlay slots */
     memset(&dp, 0, sizeof(dp));
     dp.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    dp.maxSets = 3u + PC_OVERLAY_MAX_ITEMS;
+    dp.maxSets = psize.descriptorCount;
     dp.poolSizeCount = 1;
     dp.pPoolSizes = &psize;
     if (!ok(p, vkCreateDescriptorPool(d, &dp, NULL, &p->dpool), "vkCreateDescriptorPool")) {
@@ -1391,6 +1453,10 @@ static int make_layout(VkPresent *p) {
     da.pSetLayouts = &p->dsl;
     return ok(p, vkAllocateDescriptorSets(d, &da, &p->dset), "vkAllocateDescriptorSets")
            && ok(p, vkAllocateDescriptorSets(d, &da, &p->vram_set), "vkAllocateDescriptorSets")
+           && ok(p, vkAllocateDescriptorSets(d, &da, &p->world.source), "world source")
+           && ok(p, vkAllocateDescriptorSets(d, &da, &p->ink.source), "ink source")
+           && ok(p, vkAllocateDescriptorSets(d, &da, &p->world.set), "world picture")
+           && ok(p, vkAllocateDescriptorSets(d, &da, &p->ink.set), "ink picture")
            && ok(p, vkAllocateDescriptorSets(d, &da, &p->small_set), "vkAllocateDescriptorSets");
 }
 

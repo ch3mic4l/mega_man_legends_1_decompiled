@@ -81,6 +81,10 @@ def run(program, *case, check=True, timeout=3000):
     return p
 
 
+def test_letters(program):
+    run(program, "letters")
+
+
 def quiet(p):
     """No renderer and no presenter stopped, started again or could not start."""
     return not re.search(r"stopped|cannot start|started again|does not fit", p.stderr)
