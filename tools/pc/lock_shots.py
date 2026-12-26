@@ -2,6 +2,8 @@
 
     lock_shots.py CASE...           plays the cases and judges every shot; `all` is every case
     lock_shots.py --survey CASE...  the same runs and their table, nothing judged
+    lock_shots.py [--survey] --areas STAGE...   every area of these stages the disc names a spawn point of: controller, mouse and the original, each from a card of its own
+    lock_shots.py [--survey] --raids            the raids in Downtown and at City Hall and the battle in South Cardon: the recording up to it, then the same
 
 The game's own collision tests say what a shot met (tests/pc_hits_live.c); nothing here is asked of aim.c. A shot counts when it left with the lock on: the
 aim stance's step followed a target in the pass it was fired in. What became of it:
@@ -17,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 import math
 import os
 from pathlib import Path
+import random
 import subprocess
 import sys
 
@@ -189,6 +192,57 @@ CASES = {
     "ruin_original": (lock_aim.natural(False), lock_aim.DEATH + original.options())}
 
 
+def roam(how, seed):
+    """Walks about at random and holds the lock wherever he is: far and near, standing, running, after a jump. The same walk for every device."""
+    rng = random.Random(seed)
+    lock, fire, off = {"pad": (LOCK, f"{LOCK}+A", ""), "mouse": ("*right:1 -", "*down", "*up *right:0 "), "original": (OLD_LOCK, f"{OLD_LOCK}+A", "")}[how]
+    s = ""
+    for _ in range(45):
+        s += f"*life:0 +{rng.choice(('Up', 'Up', 'Up', 'Up+Left', 'Up+Right', 'Down', 'Left', 'Right'))} .{rng.randrange(6, 40)} "
+        s += rng.choice(("", "- .8 ", "+Z .6 "))
+        s += f"{lock} .{rng.randrange(1, 30)} {fire} .{rng.randrange(16, 40)} {off}- .{rng.randrange(6, 14)} "
+    return s + "- .60"
+
+
+HOW = {"pad": PLAYER, "mouse": PLAYER, "original": ORIGINAL}
+
+
+def areas(stages):
+    """Three cases for every area: from a card saved there, through the title's Continue."""
+    import crosshair_foes as foes
+    out = {}
+    places = [p for p in foes.spawn_places() if int(p.split("/")[0]) in stages]
+    with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
+        cards = list(pool.map(foes.make_card, places))
+    for place, card in zip(places, cards):
+        for how, args in HOW.items():
+            start = "*pad title~Return .30 +Down .4 - .20 free~Z .10 play~Right,Z .10 "
+            out[f"{place}-{how}".replace("/", "+")] = (start + roam(how, 1), ["--card1", str(ROOT / "build/pc/cards" / card), "--card1-scratch", *args])
+    return out
+
+
+RAIDS = {"downtown": ("attack_robot1", 9180, "card-attack"), "cityhall": ("cityhall_raid", 8280, "card-attack-unforged-win"), "cardon": ("seg_cardon_battle_first", 19820, "seg_forest_chapter2_card")}
+
+
+def raids():
+    """The recorded play up to the fight, in scheme 1.0 as it was recorded; from there on 2.0's keys, or still the original's."""
+    import scheme_game
+    folder, out = ROOT / "build/pc/lock-shots-cards", {}
+    folder.mkdir(parents=True, exist_ok=True)
+    cards = [card.resolve() for card in scheme_game.chain_cards(folder, *(card for *_, card in RAIDS.values()))]
+    for (name, (route, cut, _)), card in zip(RAIDS.items(), cards):
+        short = folder / f"{name}.press"
+        lines = (ROOT / f"config/pc_play_{route}.press").read_text().splitlines(True)
+        # with its cd: presses, which join.route leaves out: they are the Continue
+        short.write_text("".join(x for x in lines if x.startswith("cd:") or x.startswith("pass:") and int(x[5:].split()[0]) < cut))
+        for how in HOW:
+            args = ["--press-file", str(short), "--card1", str(card), "--card1-scratch", *ORIGINAL]
+            if how != "original":
+                args += lock_aim.KEEN       # run and shoot, as a player has it
+            out[f"{name}-{how}"] = (f"*pad .{cut} {'' if how == 'original' else '*scheme:1 '}.4 " + roam(how, 1), args)
+    return out
+
+
 def play(game, folder, name, case):
     from test_options_live import DISC, DUMMY
     script, args = case
@@ -216,11 +270,19 @@ def program(folder):
 if __name__ == "__main__":
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
-    survey = sys.argv[1:2] == ["--survey"]
-    names = sys.argv[1 + survey:]
+    names = sys.argv[1:]
+    survey = names[:1] == ["--survey"]
+    names = names[survey:]
+    if names[:1] == ["--areas"]:
+        CASES = areas({int(n) for n in names[1:]})
+        names = list(CASES)
+    elif names == ["--raids"]:
+        CASES = raids()
+        names = list(CASES)
+    elif names == ["all"]:
+        names = list(CASES)
     if not names or names[0].startswith("--"):
         raise SystemExit(__doc__)
-    names = list(CASES) if names == ["all"] else names
     here = ROOT / "build/pc/lock-shots"
     game = program(here)
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
