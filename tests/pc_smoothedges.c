@@ -443,7 +443,7 @@ static void smooth_sequence(const char *what, int once, char *line, size_t line_
     u32 i;
 
     fresh();
-    (void)gpu_select_set_mode(GPU_SELECT_VULKAN, 1, why, sizeof(why));
+    (void)start_mode(GPU_SELECT_VULKAN, why, sizeof(why));
     for (i = 0; i < SDL_arraysize(steps); i++) {
         size_t at = strlen(list);
 
