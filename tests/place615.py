@@ -130,7 +130,7 @@ def build():
 static unsigned p6_now, p6_there, p6_edges, p6_idle;
 void p6_gate(int start) {            /* the game asks for START here, and only here */
     const char *why = reason();
-    if ((u8)Game_work[0x50] == 6 && ((u8)Game_work[0x51] == 5 || start))
+    if ((u8)Game_work[0x50] == 6 && (((u8)Game_work[0x51] == 5 && p6_now % 100 == 0) || start))
         fprintf(stderr, "\nP6 GATE pass %u at %u.%u start %d save: %s\n", p6_now, (u8)Game_work[0x50], (u8)Game_work[0x51], start != 0, why ? why : "yes");
     else if ((u8)Game_work[0x50] == 6 && p6_now % 200 == 0)
         fprintf(stderr, "\nP6 OPEN pass %u at %u.%u chapter %u save: %s\n", p6_now, (u8)Game_work[0x50], (u8)Game_work[0x51], (u8)Game_work[0x52], why ? why : "yes");
@@ -189,10 +189,29 @@ def card():
     import crosshair_foes as foes
     import lock_shots as shots
     name = foes.make_card("6/15")
-    for card in (name, shots.at_chapter(name, "1"), shots.at_chapter(name, "2")):
-        _, log = run(card.removesuffix(".mcd").replace("+", "-"), "--card1", CARDS / card, "--card1-scratch", "--no-card2", "--frames", 7500, *CONTINUE)
+    for card in (name,):
+        _, log = run(card.removesuffix(".mcd").replace("+", "-"), "--card1", CARDS / card, "--card1-scratch", "--no-card2", "--frames", 12000, *CONTINUE)
         rows(log, "ps1_to_host", "pc-game")
         places(log)
+
+
+def crash():
+    """The run that lock_shots.py itself reported, with its own program, keys and card; the whole of what the program says."""
+    change("tools/pc/lock_shots.py", ("done.stderr[-800:]", "done.stderr[-20000:]"))
+    import lock_shots as shots
+    here = WORK / "shots"
+    game = shots.program(here)
+    cases = shots.areas({"6/15"})
+    for name in [n for n in cases if n.endswith(("-pad", "-original"))]:
+        print("\n==", name)
+        try:
+            shots.play(game, here, name, cases[name])
+            print("no abort")
+        except ValueError as exc:
+            log = str(exc)
+            rows(log, "ps1_to_host", "PS1 RAM", "exit ")
+            stack = re.findall(r"\[(0x[0-9a-f]+)\]", log)
+            print(subprocess.run(["addr2line", "-f", "-s", "-e", str(game), *stack], capture_output=True, text=True).stdout)
 
 
 def player():
@@ -240,4 +259,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "build":
         build()
     else:
-        {"scan": scan, "card": card, "player": player}[sys.argv[1]]()
+        {"scan": scan, "card": card, "crash": crash, "player": player}[sys.argv[1]]()
