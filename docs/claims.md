@@ -1273,7 +1273,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-h | m7-neonsmall20hfix1 r1: m7-neonsmall20hfix1 r1: tools/mjs/run.py, tests/test_mjs_contract.py | released |
 | title-trim | m7-titletrim20a r1: tests/test_title_mouse.py, tests/pc_options_live.c, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | title-trim | m7-titletrim20afix1 r1: tests/test_title_mouse.py | released (local test: lane tip, orchestrator) |
-| fsr-option | m7-fsroption20afix2 r1: Drawing call inventory and option fixtures: tests/test_sink_wiring.py tests/test_fix_flicker_screen.py docs/design-2.0/renderer-plan.md src/pc/features/options/options_menu.c tests/test_options_menu.py | released |
+| fsr-option | m7-fsroption20afix2 r1: Drawing call inventory and option fixtures: tests/test_sink_wiring.py tests/test_fix_flicker_screen.py docs/design-2.0/renderer-plan.md src/pc/features/options/options_menu.c tests/test_options_menu.py | live |
 
 ## Coordination point: `game_80037534.c`
 
