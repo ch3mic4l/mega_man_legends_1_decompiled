@@ -1972,11 +1972,16 @@ static u32 list_shrink;
 static int motion_only;
 static int split_start[2];
 static GpuBetweenFn between_fn;
+static GpuBetweenSpriteFn between_sprite;
 static int between_ready;
 
 void gpu_select_between(GpuBetweenFn blend) {
     between_fn = blend;
     between_ready = 0;
+}
+
+void gpu_select_between_sprites(GpuBetweenSpriteFn move) {
+    between_sprite = move;
 }
 
 int gpu_select_between_ready(void) {
@@ -2002,7 +2007,8 @@ static int draw_between(void) {
         const FrameListEntry *e = framelist_entry(1, i);
         if (e->kind != FRAMELIST_DRAW && e->kind != FRAMELIST_FILL) continue;
         const u32 *words = framelist_words(1, e);
-        u32 copy[12];
+        u32 copy[12], more = 0;
+        const u32 (*extra)[4] = NULL;
         GpuVkCorner at[4];
         u32 env[6];
         u32 count = framelist_env_delta(sent, e, words, env);
@@ -2021,9 +2027,18 @@ static int draw_between(void) {
             between_fn(copy, e->record, e->exact ? at : NULL);
             if (e->exact) vkback_exact(e->vertices, at);
             words = copy;
+        } else if ((e->code & 0xfc) == 0x64 && e->count == 4 && between_sprite) {
+            memcpy(copy, words, sizeof *extra);
+            more = between_sprite(e->source, copy, &extra);
+            words = copy;
         }
         gpu_soft_set_unseen(0);
         ok = vkback_gp0(words, e->count) == 1;
+        if (ok && more) {       /* the backend counts the list's own drawing to place the uploads between it */
+            vkback_between_extra(1);
+            for (u32 k = 0; ok && k < more; ++k) ok = vkback_gp0(extra[k], 4) == 1;
+            vkback_between_extra(0);
+        }
     }
     unseen_place();
     return vkback_between_end() && ok && drew;

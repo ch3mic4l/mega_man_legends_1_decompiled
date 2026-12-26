@@ -172,7 +172,7 @@ typedef struct {
 static struct Between {
     Alternate colour, native, finished;
     Alternate depth, finished_depth;    /* the same for the depth picture, when there is one */
-    int seeded, active, valid, overflow;
+    int seeded, active, valid, overflow, extra;
     int aside;                          /* a list check draws into `depth` (gpu_vk_depth_aside) */
     u32 env[6];
     int port_valid;
@@ -1291,7 +1291,7 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
         }
         if (cmd == 2 || (cmd >= 0x20 && cmd < 0x80)) {
             if (between.seeded) between.draws++;
-            if (between.active) {
+            if (between.active && !between.extra) {
                 replay_writes();
                 between.replayed++;
             }
@@ -2071,6 +2071,10 @@ int gpu_vk_between_begin(void) {
     dirty_add((Rect){0, 0, VRAM_W, VRAM_H});
     between.active = 1;
     return 1;
+}
+
+void gpu_vk_between_extra(int on) {
+    between.extra = on;
 }
 
 int gpu_vk_between_end(void) {

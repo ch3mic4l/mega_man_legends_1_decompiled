@@ -5,6 +5,12 @@ extern int pc_between_recording;
 void pc_between_event(unsigned event);
 void pc_between_sample(int x, int y, int z);
 void pc_between_target(int active, int x, int y, int z, int dx, int dy, int dz);
+/* N10 (src/pc/features/interp/backdrop.c): backdrop layer n's record after its scroll step and before the wrap, and its finished chain
+ * (from its DR_MODE to behind its last sprite). Read only. */
+void pc_backdrop_move(unsigned n, const void *record);
+void pc_backdrop_chain(unsigned n, const void *record, const void *chain, const void *end);
+#define pc_hook_backdrop_move(...) ((void)(pc_between_recording && (pc_backdrop_move(__VA_ARGS__), 1)))
+#define pc_hook_backdrop_chain(...) ((void)(pc_between_recording && (pc_backdrop_chain(__VA_ARGS__), 1)))
 #define pc_hook_interp_event(n) ((void)(pc_between_recording && (pc_between_event(n), 1)))
 #define pc_hook_interp_sample(...) ((void)(pc_between_recording && (pc_between_sample(__VA_ARGS__), 1)))
 #define pc_hook_interp_target(...) ((void)(pc_between_recording && (pc_between_target(__VA_ARGS__), 1)))

@@ -1,6 +1,7 @@
 /* The pass being constructed, the OT being walked, and the display flip
  * run one pass apart. Freeze the answer before either history rotates. */
 #include "between.h"
+#include "backdrop.h"
 #include "keys.h"
 #include "../precise/lookup.h"
 #include "../steady_models.h"
@@ -43,6 +44,7 @@ static unsigned long long completed, moved_corners, pending_corners;
 
 void pc_between_report(void) {
     fprintf(stderr, "between: completed=%llu moved-corners=%llu\n", completed, moved_corners);
+    pc_backdrop_report();
 }
 int pc_between_recording;
 static struct {
@@ -263,6 +265,7 @@ bool pc_between_enable(double t) {
     pc_between_recording = 1;
     pc_interp_keys_enable(true);
     gpu_select_motion_lists();
+    pc_backdrop_enable(t);
     pc_history_observe(observe);
     pc_history_begin();
     return true;
@@ -275,6 +278,7 @@ void pc_between_frame(PcInterpPass pass) {
         moved_corners += pending_corners;
     }
     pending_corners = 0;
+    pc_backdrop_frame(gpu_select_between_ready());
     const PcHistory *now = pc_history_finish(pass), *old = pc_history_old();
     if (!now || now->views != 1 || !old || old->pass.stage != pass.stage || old->pass.area != pass.area)
         follow = (PcFollowHistory){0};
