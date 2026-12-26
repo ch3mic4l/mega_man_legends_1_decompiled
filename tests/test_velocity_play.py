@@ -124,3 +124,21 @@ def test_a_window_in_which_the_route_fires_needs_its_handler_its_slot_and_a_shot
         vp.judge_fired(text.replace("pass=5938 handler=Weapon_step_special_attack", "pass=5938 handler=Weapon_step_special_recoil"), "special-weapon", first, last, slot, handler)
     with pytest.raises(ValueError, match="no shot of a special weapon came to life in the passes 5936..6420"):
         vp.judge_fired(text.replace("pass=5938 shot", "pass=5935 shot"), "special-weapon", first, last, slot, handler)
+
+
+def test_the_window_runs_events_are_scheme_1_0s_keys_at_the_helpers_passes(monkeypatch):
+    """The group `window` starts tests/steady_window_game.py's events() and game(): the keys must be those of the settings game()
+    writes (tools/pc/original.py: scheme 1.0). The expected names are written out here, not taken from the helper's table (that
+    table became one per scheme in mml1-2.0 and events() raised KeyError START: MJS 261225-221631-5661ef)."""
+    import original
+    import steady_window_game as swg
+    monkeypatch.chdir(ROOT)
+    assert "controls.scheme=1.0\n" in original.CONFIG
+    got = swg.events()
+    keys = {name for _, kind, name, _ in got if kind == "key"}
+    assert {"Return", "Up"} <= keys <= {"Return", "Z", "X", "Up"}, keys
+    assert [(at, down) for at, kind, name, down in got if kind == "key" and name == "Return" and at >= swg.PAUSE] == [
+        (swg.PAUSE, 1), (swg.PAUSE + 6, 0), (swg.RESUME, 1), (swg.RESUME + 6, 0)]
+    assert [(at, name) for at, kind, name, _ in got if kind == "focus"] == [(swg.LOST, "lost"), (swg.BACK, "gained")]
+    assert not [e for e in swg.events(lose_focus=False) if e[1] == "focus"]
+    assert (swg.WALK, "key", "Up", 1) in got and got == sorted(got)
