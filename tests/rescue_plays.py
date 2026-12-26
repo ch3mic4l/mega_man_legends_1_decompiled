@@ -55,6 +55,9 @@ marker = "mask = pc_pad_script_step(ev, &changed);"
 swaps["src/pc/game/pc_main.c"] = [(marker, marker + '\n        { extern unsigned rp_pad(unsigned, unsigned); unsigned was = mask; mask = rp_pad(ev->pass, mask); if (mask != was || getenv("RP_WALK")) changed = 1; }')]
 t.SWAPS = swaps
 programs = t.build_programs(ROOT, work)
+if part == "build":
+    print("both programs built", sorted(programs))
+    sys.exit(0)
 E_ = {e["id"]: e for e in rc.load(charged=True)[0]["milestones"]}
 CONTINUE = [x for at, key in zip((400, 700, 800, 1100, 1300, 1500), ["START", "DOWN"] + ["CROSS"] * 4) for x in ("--press", f"cd:9+{at}", key)]
 
@@ -120,5 +123,14 @@ def woods():
                 "off": pool.submit(run, "woods-off", cards / "woods-first.mcd", 9000, RESCUE_OFF="1")}
         for k, j in jobs.items(): x = j.result(); print("TRY", k, flags(x, *F), "life", life(x), flush=True)
 
-{"raid": raid, "woods": woods}[part]()
+def uptown():
+    F = (0x34, 0x52, 0x53, 0x54)
+    link = "card-lake-earned-mb-uptown-win"
+    with ThreadPoolExecutor(4) as pool:
+        jobs = {"recorded": pool.submit(run, "recorded-uptown", cards / "card-lake-earned-mb-city-gauge.mcd", 32012, script(link, 0, 0), RP_TRACK="1"),
+                **{n: pool.submit(run, n, cards / f"{n}.mcd", 9000, RP_TRACK="1") for n in ("uptown-first", "uptown-late") if (cards / f"{n}.mcd").is_file()},
+                "off": pool.submit(run, "uptown-off", cards / "uptown-first.mcd", 9000, RP_TRACK="1", RESCUE_OFF="1")}
+        for k, j in jobs.items(): x = j.result(); print("TRY", k, flags(x, *F), "life", life(x), flush=True)
+
+{"raid": raid, "woods": woods, "uptown": uptown}[part]()
 print("rescue_plays.py: end", flush=True)
