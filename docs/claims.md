@@ -1225,6 +1225,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | vk-suites-card | m7-vksuites20a r1: m7-vksuites20a r1: docs/claims.md (own row), tests/test_pc_smoothedges.py, tests/test_pc_scaleplay.py, tests/test_renderall.py, tests/test_pc_steady.py, tests/test_pc_vkpresent.py, tests/test_gfx_rows_live.py, docs/commands/pc.md; local test: lane tip (orchestrator) | released |
 | turn-stays | m7-turnstays20a r1: m7-turnstays20a r1: `docs/claims.md` (own row), `src/pc/features/start_menu_save.c`, `src/pc/game/frontend.c` (menu_sample), `tools/pc/turn_aim.py`, `tests/escape_game.py` (new), `tests/test_escape_game.py` (new), `tests/pc_lock_live.c`, `tests/pc_options_live.c` (mark fields), `tests/test_turn_aim.py`, `config/gate_pytest.tsv`, `docs/playing.md`, `docs/pc-port.md`, `docs/commands/pc.md`, `docs/notes-2.0-test4.md`; local test: lane tip (orchestrator) | released |
 | drop-tip | m7-droptip20a r1: tools/orch_automerge.py, tools/orch/merge_dispatch.py, tools/flowreport.py, tests/test_orch_automerge.py, tests/test_orch_batchmerge.py, tests/test_merge_parts.py, tests/test_flowreport.py, tests/test_orch_mergefail.py, tests/test_orch_mjs.py | released |
+| test-audit | m7-testaudit20a r1: docs/test-audit.md (test suite duplicate and caller audit, no test changes) | released |
+| test-audit | m7-testaudit20afix1 r1: docs/test-audit.md (retirement and duplicate review) | released |
+| test-audit | m7-testaudit20afix2 r1: docs/test-audit.md (retirement links and trial) | released |
 
 ## Coordination point: `game_80037534.c`
 
