@@ -19,7 +19,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/pc'))
 import ready_clock
 import release_check as rc
-import release_farm as rf
 
 
 def test_release_check_requires_launcher_smoke_and_notice():
@@ -29,7 +28,6 @@ def test_release_check_requires_launcher_smoke_and_notice():
                 "cmp tools/imgui/LICENSE.txt build/pc/LICENSE.imgui.txt", "tools/pc/release_check.py")
     positions = [recipe.index(step) for step in expected]
     assert positions == sorted(positions)
-
 
 
 @pytest.fixture(autouse=True)
@@ -754,55 +752,6 @@ def test_results_bind_each_entry_to_its_start_card_and_its_own_card(isolated):
     assert r['start_card_sha256'] is None
 
 
-def test_farm_script_keeps_captures_only_when_asked():
-    a = args(ROOT / 'build/pc/pc_game')
-    assert 'captures' not in rf.script(a, '--chd')
-    text = rf.script(a, '--chd', captures=True)
-    assert 'build/pc/release-check/run-* "${cards[@]}"' in text and '"$D/captures.sha256"' in text
-    assert text.index('captures.tar.zst') < text.index('> "$D/status"\nexit')
-    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
-
-
-def captures_tail(text, rc_value):
-    """The farm script from the replay's exit on, with the replay's status fixed (m7-e7retire1fix2)."""
-    tail = text[text.index('rc=$?\n') + len('rc=$?\n'):]
-    return 'set -uo pipefail\nD=$(pwd -P)\nrc=%d\ncd tree\n' % rc_value + tail
-
-
-def captures_fixture(tmp_path, cards):
-    run = tmp_path / 'tree/build/pc/release-check/run-1'
-    (run / 'logs').mkdir(parents=True)
-    (run / 'logs/card-a.log').write_text('leg log\n')
-    (run / 'results.json').write_text('{"pass": true}\n')
-    (tmp_path / 'tree/build/pc/cards').mkdir(parents=True)
-    for name in cards:
-        (tmp_path / 'tree/build/pc/cards' / name).write_bytes(b'card')
-    (tmp_path / 'release.log').write_text('release-check: PASS\n')
-    return tmp_path
-
-
-def archived(tmp_path):
-    out = subprocess.run(f'zstd -dc {tmp_path}/captures.tar.zst | tar -tf -', shell=True, capture_output=True, text=True, check=True)
-    return set(out.stdout.split())
-
-
-@pytest.mark.parametrize('rc_value', [0, 1])
-@pytest.mark.parametrize('cards', [[], ['release-run-a.mcd']])
-def test_farm_captures_archive_the_run_without_cards_and_keep_the_replay_status(tmp_path, rc_value, cards):
-    # m7-e7retire1fix2: a run with no card (a route-only config, or a replay failing before its first save) once passed the literal
-    # glob to tar, which exited 2 and overwrote the replay's status; the client then dropped the result JSON
-    d = captures_fixture(tmp_path, cards)
-    text = rf.script(args(ROOT / 'build/pc/pc_game'), '--chd', captures=True)
-    p = subprocess.run(['bash', '-c', captures_tail(text, rc_value)], cwd=d, capture_output=True, text=True)
-    assert p.returncode == rc_value and (d / 'status').read_text() == f'{rc_value}\n'
-    assert (d / 'results.json').read_text() == '{"pass": true}\n'
-    names = archived(d)
-    assert {'build/pc/release-check/run-1/logs/card-a.log', 'build/pc/release-check/run-1/results.json'} <= names
-    assert ('build/pc/cards/release-run-a.mcd' in names) == bool(cards)
-    assert 'captures archive failed' not in (d / 'release.log').read_text()
-    assert subprocess.run(['sha256sum', '-c', 'captures.sha256'], cwd=d, capture_output=True).returncode == 0
-
-
 def test_keep_captures_needs_farm(capsys):
     with pytest.raises(SystemExit):
         rc.main(['--keep-captures'])
@@ -1041,30 +990,6 @@ def test_card_seal_and_file_count_mutants(tmp_path):
     assert 'invalid save seal' in rc.card_error(p, 1)
 
 
-def test_farm_script_builds_only_game_and_one_runner():
-    a = args(ROOT / 'build/pc/pc_game')
-    text = rf.script(a, '--chd')
-    assert 'ninja -f build/pc/build.ninja -j8 build/pc/pc_game' in text
-    assert text.count('tools/pc/release_check.py') == 1
-    assert '--no-build' in text and '--jobs 2' in text
-    assert '--cd-timing off' in text and 'pc-san' not in text
-    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
-    a.cd_timing = 'cpu'
-    assert '--cd-timing cpu' in rf.script(a, '--cue')
-
-
-def test_farm_script_callmap_builds_the_callmap_tree_and_merges():
-    # m7-callmap1: the call-map tree replays the manifest, each leg's table goes to legs/, the merge writes callmap.tsv in the run folder
-    a = args(ROOT / 'build/pc/pc_game')
-    text = rf.script(a, '--chd', callmap=True)
-    assert 'configure_pc.py --repo-root "$PWD" --callmap' in text
-    assert 'ninja -f build/pc-callmap/build.ninja -j8 build/pc-callmap/pc_game' in text and 'build/pc/pc_game' not in text
-    assert 'PC_CALLMAP_DIR=$PWD/build/pc-callmap/legs .venv/bin/python tools/pc/release_check.py' in text
-    assert '--program build/pc-callmap/pc_game' in text and 'callmap.py merge' in text and '"$D/callmap.tsv"' in text
-    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
-    assert 'callmap' not in rf.script(a, '--chd')
-
-
 def test_callmap_needs_farm(capsys):
     import pytest
     with pytest.raises(SystemExit):
@@ -1113,39 +1038,6 @@ def test_a_failed_build_is_told_and_lets_the_next_one_in(tmp_path, monkeypatch, 
         with pytest.raises(subprocess.CalledProcessError):
             rc.build()
         assert len(seen) == ran
-
-
-@pytest.mark.parametrize('failed_upload, contradictory, expected', [(True, False, 2), (False, True, 2), (False, False, 0)])
-def test_farm_cleanup_on_failure_and_success(tmp_path, monkeypatch, failed_upload, contradictory, expected):
-    doc = dict(version=1, milestones=[entry()])
-    class Build:
-        rev = 'a' * 40
-        dir = '/owned'
-        job = 'abc123'
-        cleaned = False
-        def __init__(self, *args): pass
-        def prepare(self): pass
-        def stage(self, *args): pass
-        def submit(self, post=None): return self.job
-        def wait(self, *args): pass
-        def status(self): return {'state': 'done', 'exit': 0, 'node': 'test'}
-        def read(self, name):
-            return {'status': '0', 'release.log': 'release-check: PASS\n',
-                    'results.json': json.dumps({'revision': self.rev, 'results': [{'id': 'first', 'pass': not contradictory}]})}.get(name, '')
-        def finish(self, verified):
-            Build.cleaned = True
-            assert verified == (expected == 0)
-    monkeypatch.setattr(rf.pb, 'Build', Build)
-    monkeypatch.setattr(rf.pb, 'find_zstd', lambda: 'zstd')
-    monkeypatch.setattr(rf.pb, 'make_pack', lambda root, p, z: p.write_bytes(b'pack'))
-    monkeypatch.setattr(rf.gr, 'ROOT', tmp_path)
-    monkeypatch.setattr(rf.gr, 'disc_args', lambda *args: ['--chd', 'disc.chd'])
-    def upload(*args):
-        if failed_upload: raise rf.ff.FarmError('injected upload failure')
-    monkeypatch.setattr(rf, 'upload', upload)
-    assert rf.run(args(tmp_path / 'build/pc/pc_game'), copy.deepcopy(doc)) == expected
-    assert Build.cleaned
-
 
 
 def test_farm_config_keeps_integer_player_bytes(tmp_path):
@@ -1211,7 +1103,6 @@ def test_invalid_survey_loadout(tmp_path, fields):
     e['card'] = dict(generate=True, at=20, files=1, **fields)
     with pytest.raises(ValueError):
         rc.load(manifest(tmp_path, [e]), tmp_path)
-
 
 
 @pytest.mark.parametrize('fields', [dict(equipment='jump-springs'), dict(player_bytes={0x16B: 1})])
@@ -1520,7 +1411,6 @@ def test_input_earned_woods_replaces_only_own_survey_and_preserves_history():
     end = finish['checks'][-1]['facts']
     assert (end['x'], end['y'], end['z'], end['yaw']) == (656, -481, 2848, 3052)
     assert (end['chapter'], end['pending_chapter'], end['flag608']) == (3, 4, 1)
-
 
 
 def test_chained_clozer_generator_coexists_with_recipe():
@@ -2009,7 +1899,6 @@ def test_earned_interception_cards_preserve_both_wins_and_ruins_handoff():
         changed[key] += 1
         line = "S pass=" + str(card["checks"][0]["pass"]) + " " + " ".join(f"{k}={v}" for k, v in changed.items())
         assert key in rc.wrong_fact(card["checks"], line)
-
 
 
 def test_lake_life_key_chain_checks_every_recorded_fact_without_overrides():
@@ -2869,7 +2758,6 @@ def test_segroute110_machine_buster_to_the_title_in_one_run():
             changed[key] += 1
             line = 'S pass=' + str(check['pass']) + ' ' + ' '.join(f'{k}={v}' for k, v in changed.items())
             assert key in rc.wrong_fact([check], line)
-
 
 
 def test_segroute105_machine_buster_to_the_title_in_one_run():

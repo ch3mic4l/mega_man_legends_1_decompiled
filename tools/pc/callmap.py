@@ -2,8 +2,8 @@
 """The call map (m7-callmap1): when and from where each main C function runs over the release chain.
 
 The call-map build of pc_game (`tools/pc/configure_pc.py --callmap`, build/pc-callmap; hooks in src/pc/callmap/callmap.c) writes one
-table per leg, `<milestone id>.callmap.tsv`, when PC_CALLMAP_DIR is set. `release_check.py --farm --callmap` replays the manifest with
-that build and runs `merge` in the farm job; the merged table comes back as callmap.tsv beside results.json.
+table per leg, `<milestone id>.callmap.tsv`, when PC_CALLMAP_DIR is set. Replay the manifest with that build
+(`release_check.py --no-build --program build/pc-callmap/pc_game`), then run `merge`; the old `release_check.py --farm --callmap` is retired.
 
   callmap.py merge --program PC_GAME | --nm NM.txt --config MANIFEST --legs DIR --out TABLE.tsv
       names every entered function and every call site from the program's symbol table (`nm -n -l --defined-only`) and merges the

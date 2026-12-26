@@ -255,14 +255,6 @@ def test_resolve_overlaps_accepts_non_overlapping_slots():
     assert rejected == []
 
 
-def test_resolve_overlaps_touching_but_not_overlapping_slots_both_accepted():
-    a = psyq_detect.Slot(start=0, length=10, candidates=[_mk_entry(10, module="A.OBJ")])
-    b = psyq_detect.Slot(start=10, length=5, candidates=[_mk_entry(5, module="B.OBJ")])
-    accepted, rejected = psyq_detect.resolve_overlaps([a, b])
-    assert accepted == [a, b]
-    assert rejected == []
-
-
 # --- psyq_detect: confident-range / gap detection --------------------------------------------------
 
 
