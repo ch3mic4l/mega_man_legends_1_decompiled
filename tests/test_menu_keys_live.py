@@ -298,6 +298,28 @@ def test_the_card_is_made_once_whoever_asks_first(tmp_path):
     assert [a.result() for a in asked if a not in failed] == ["card"] * 3 and len(made) == 2
 
 
+def test_a_run_is_shared_only_when_all_that_the_game_is_given_is_the_same():
+    """Runs.once: each input by itself, everything else the same. Its name is no input."""
+    class Counted(Runs):
+        def __init__(self, intro=False, game="a"):
+            self.intro, self.game, self.kept, self.played = intro, game, {}, 0
+
+        def __call__(self, *args, **how):
+            self.played += 1
+            return self.played
+
+    play = Counted()
+    base = (("a", "text", "1.0", "--option", "x=on"), dict(card=True, route=False))
+    assert play.once(*base[0], **base[1]) == play.once("b", *base[0][1:], **base[1]) == 1
+    hows = [dict(base[1], **{k: v}) for k, v in dict(card=False, route=True, lost="2", shots="s", defaults=True, confirm=True, intro=True, more={"A": "1"}).items()]
+    others = [(("a", "text ", "1.0", "--option", "x=on"), base[1]), (("a", "text", "2.0", "--option", "x=on"), base[1]), (("a", "text", "1.0", "--option", "x=off"), base[1]),
+              (("a", "text", "1.0"), base[1]), *((base[0], how) for how in hows)]
+    assert [play.once(*args, **how) for args, how in others] == list(range(2, len(others) + 2))
+    for field, now in (("intro", True), ("game", "b")):
+        setattr(play, field, now)
+        assert play.once(*base[0], **base[1]) == play.played and play.played == len(others) + (2 if field == "intro" else 3), field
+
+
 @pytest.fixture(scope="module")
 def runs(tmp_path_factory):
     return Runs(tmp_path_factory.mktemp("menus"), intro=False)
@@ -359,6 +381,11 @@ def test_a_press_a_menu_or_a_scheme_that_is_left_out_is_told():
     assert ("missing", "title-option", "Left", "2.0") in undelivered(menus=wider)
     with pytest.raises(AssertionError, match="not one press"):
         delivered("=s_shop_D .0 .1 .30 =k_shop_D")
+    with pytest.raises(AssertionError, match="not one press"):
+        delivered("=s_shop_D +Down .1 - .30 =k_shop_U")
+    for cut in ("=s_shop_D +Down .1 - .30", "=s_shop_D +Down =s_shop_U +Up =k_shop_U"):
+        with pytest.raises(AssertionError, match="without its end"):
+            delivered(cut)
 
 
 def group(name):
