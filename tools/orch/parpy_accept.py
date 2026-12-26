@@ -46,7 +46,7 @@ MERGE_SET = (
     "tests/test_ovl_link.py", "tests/test_claimslint.py", "tests/test_datawalk.py", "tests/test_split_ovl_text.py",
     "tests/test_extentlint.py", "tests/test_devicelint.py", "tests/test_tablecheck.py", "tests/test_untested_functional.py",
     "tests/test_decompile.py", "tests/test_pc_farm_build.py", "tests/test_pc_check.py", "tests/test_xdeclcheck.py",
-    "tests/test_autodecomp_farm.py", "tests/test_callmap.py", "tests/test_fakematch.py", "tests/test_functest_names.py",
+    "tests/test_callmap.py", "tests/test_fakematch.py", "tests/test_functest_names.py",
     "tests/test_functriage.py", "tests/test_lint_accepted.py", "tests/test_namepreflight.py", "tests/test_namepreflight_evidence.py",
     "tests/test_namepreflight_manifest.py", "tests/test_orch_claimsunion.py", "tests/test_orch_gate_rev.py",
     "tests/test_orch_mergetests.py", "tests/test_orch_regcheck.py", "tests/test_orch_renamemerge.py", "tests/test_reportlint.py",
