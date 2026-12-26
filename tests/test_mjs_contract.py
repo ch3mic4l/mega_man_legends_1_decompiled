@@ -202,6 +202,24 @@ def test_pin_unreadable_object_refused(pin, tagged, mode):
         assert git(target, "tag") == ""
 
 
+def test_pin_body_truncated_blob_refused_before_tagging(pin):
+    """A large blob truncated in its body (header intact) is caught by full inflate before creating a tag."""
+    source, target, _ = pin
+    (source / "large").write_bytes(bytes(range(256)) * 64)
+    git(source, "add", "large")
+    git(source, "commit", "-qm", "large")
+    sha = git(source, "rev-parse", "HEAD")
+    git(source, "clone", "-q", "--bare", "--no-hardlinks", source, target)
+    blob = git(target, "rev-parse", "HEAD:large")
+    obj = target / "objects" / blob[:2] / blob[2:]
+    obj.chmod(0o644)
+    raw = obj.read_bytes()
+    obj.write_bytes(raw[:len(raw) // 2])
+    with pytest.raises(subprocess.CalledProcessError):
+        runner.publish_all([(source, target, sha)], "refs/mjs/bodycut")
+    assert git(target, "tag") == ""
+
+
 @pytest.mark.parametrize("partial", ["empty_dir", "no_head"])
 def test_pin_partial_init_repaired(pin, partial):
     """A mirror folder left without HEAD by a killed git init is re-initialized under the lock (m7-pinref20a finding 2)."""

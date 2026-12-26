@@ -67,22 +67,26 @@ def pin_objects(mirror, sha, *, full=False, check=False):
         if check:
             walk.check_returncode()
         return False
-    oids = '\n'.join(line.split(None, 1)[0] for line in walk.stdout.splitlines() if line)
-    if not oids:
+    oid_list = [line.split(None, 1)[0] for line in walk.stdout.splitlines() if line]
+    if not oid_list:
         if check:
             raise ValueError(f'{mirror[-1]}: no objects reachable from {sha}')
         return False
-    flag = '--batch' if full else '--batch-check=%(objecttype)'
-    read = subprocess.run([*mirror, 'cat-file', flag], input=(oids + '\n').encode(),
-                          stdout=subprocess.DEVNULL if full else subprocess.PIPE, stderr=subprocess.PIPE)
-    if read.returncode != 0:
+    payload = ('\n'.join(oid_list) + '\n').encode()
+    hdr = subprocess.run([*mirror, 'cat-file', '--batch-check=%(objecttype)'], input=payload, capture_output=True)
+    lines = hdr.stdout.splitlines()
+    if (hdr.returncode != 0 or hdr.stderr or len(lines) != len(oid_list)
+            or any(line not in (b'commit', b'tree', b'blob', b'tag') for line in lines)):
         if check:
-            read.check_returncode()
+            raise subprocess.CalledProcessError(hdr.returncode or 1, hdr.args, hdr.stdout, hdr.stderr)
         return False
-    if not full and any(line not in (b'commit', b'tree', b'blob', b'tag') for line in read.stdout.splitlines()):
-        if check:
-            raise ValueError(f'{mirror[-1]}: unreadable or missing object in {sha}')
-        return False
+    if full:
+        read = subprocess.run([*mirror, 'cat-file', '--batch'], input=payload,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        if read.returncode != 0 or read.stderr:
+            if check:
+                raise subprocess.CalledProcessError(read.returncode or 1, read.args, stderr=read.stderr)
+            return False
     return True
 
 
@@ -116,7 +120,8 @@ def publish_pin(source, target, sha, *, locked=False):
             subprocess.run([*mirror, 'config', 'receive.shallowUpdate', 'true'], check=True)
             subprocess.run(['git', '-C', str(source), 'push', '--no-follow-tags', str(target), f'{sha}:{tag}'], check=True)
             present = True
-    pin_objects(mirror, sha, full=True, check=True)
+    else:
+        pin_objects(mirror, sha, full=True, check=True)
     if not present:
         subprocess.run([*mirror, 'update-ref', '--no-deref', tag, sha, ''], check=True)
     if not pin_present(mirror, tag, sha):
