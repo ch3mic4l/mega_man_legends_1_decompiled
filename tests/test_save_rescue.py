@@ -55,7 +55,7 @@ def test_planted_fault(tmp_path, name):
 
 
 # ---- The real game. A person or a brief's MJS job starts this with --play PART, in a checkout
-# it may change, after make pc. The parts need nothing from each other: picture (one Continue, timed), mission, twins.
+# it may change, after make pc. The parts need nothing from each other: picture (one Continue, timed), mission, more, twins.
 
 # Every pass: the attack's flags, what the player owns and what changed. RESCUE_* in the environment takes one thing out.
 OBSERVER = r"""
@@ -148,6 +148,14 @@ def continued(text):
     first = next(x.split()[1] for x in lines if x.startswith("FLAG ") and x.split()[2] == "5.1")
     last = max(i for i, x in enumerate(lines) if x.split()[1:2] == [first] and x.split()[0] in ("FLAG", "ITEM", "LIST", "LIFE", "ZENNY"))
     return "\n".join(lines[:last + 1])
+
+
+def continue_faults(now, was, life):
+    """What Continue brought back (NOW) that is not the saved state (WAS) with flag 9 and the steps of the scene taken back. LIFE: what
+    the same save brings back without the repair."""
+    return [name for name, wrong in (("flag 9 or other flags lost", was["flags"] - now["flags"] != {9}), ("flags added", now["flags"] - was["flags"]),
+                                     ("steps left", now["steps"]), ("items", now["items"] != was["items"]), ("zenny", now["zenny"] != was["zenny"]),
+                                     ("life", now["life"] != life)) if wrong]
 
 
 def changes(text, *numbers):
@@ -301,16 +309,17 @@ def play(part):
         shutil.copy(picture, out)
         print("picture in", out, flush=True)
         return
-    if part == "mission":
-        mission_part(SimpleNamespace(**locals()))
+    if part in ("mission", "more"):
+        mission_part(SimpleNamespace(**locals()), part == "more")
     else:
         twins_part(SimpleNamespace(**locals()))
 
 
-def mission_part(g):
-    """Continue each save made in the attack, play the recorded mission to its end, then walk on through the opened doors."""
+def mission_part(g, more):
+    """Continue saves made in the attack and play the recorded mission to its end. The first part takes the three saves START made and
+    walks on through the opened doors; the other part (MORE) takes saves of other passes and places."""
     bad = []
-    made = g.pool({**{m: (lambda m=m: g.kept_save(m)) for m in MOMENTS}, "won": g.won_play})
+    made = g.pool({**{m: (lambda m=m: g.kept_save(m)) for m in (("first",) if more else MOMENTS)}, "won": g.won_play})
     recorded, why = made.pop("won")
     late = made
     original = state(recorded)
@@ -318,36 +327,32 @@ def mission_part(g):
     print("the recorded mission:", changes(recorded, *STEPS), "life", original["life"], "zenny", original["zenny"], flush=True)
 
     def mission(name, card, **k):
-        return g.run(name, "card-attack-unforged-win", {"card-attack": card}, **k)
+        return g.run("again-" + name, "card-attack-unforged-win", {"card-attack": card}, **k)
 
-    # The state of other passes of the attack, saved at other places of the area: the opening scene must not depend on either.
-    rng = g.random.Random(1226)
-    others = {f"pass{at}": (at, pos) for at, pos in zip(sorted(rng.sample(range(9196, 31960), 4)), PLACES * 2)}
-    late.update(g.pool({name: (lambda name=name, at=at, pos=pos: g.forged(name, 5, 1, pos, cut=at)) for name, (at, pos) in others.items()}))
-    print("other saves (pass, place):", others, flush=True)
-    good = (*MOMENTS, *others, "any")
-    played = g.pool({**{m: (lambda m=m: mission("again-" + m, late[m])) for m in (*MOMENTS, *others)},
-                   "any": lambda: mission("again-any", late["first"], extra=["--save-anywhere"]),
-                   "gift": lambda: mission("again-gift", late["first"], env={"RESCUE_GIFT": "1"}),
-                   "plain": lambda: mission("again-plain", late["first"], program="plain"),
-                   "off": lambda: mission("again-off", late["first"], env={"RESCUE_OFF": "1"}),
-                   "keep": lambda: mission("again-keep", late["boss"], env={"RESCUE_KEEP_STEPS": "1"})})
+    if more:
+        # The state of other passes of the attack, saved at other places of the area: the opening scene must not depend on either.
+        rng = g.random.Random(1226)
+        others = {f"pass{at}": (at, pos) for at, pos in zip(sorted(rng.sample(range(9196, 31960), 4)), PLACES * 2)}
+        late.update(g.pool({name: (lambda name=name, at=at, pos=pos: g.forged(name, 5, 1, pos, cut=at)) for name, (at, pos) in others.items()}))
+        print("other saves (pass, place):", others, flush=True)
+        good, lost = (*others, "any"), ()
+        runs = {"any": lambda: mission("any", late["first"], extra=["--save-anywhere"]),
+                "gift": lambda: mission("gift", late["first"], env={"RESCUE_GIFT": "1"}),
+                **{m: (lambda m=m: mission(m, late[m])) for m in others}}
+    else:
+        good, lost = tuple(MOMENTS), ("off", "keep")
+        runs = {"plain": lambda: mission("plain", late["first"], program="plain"),
+                "off": lambda: mission("off", late["first"], env={"RESCUE_OFF": "1"}),
+                "keep": lambda: mission("keep", late["boss"], env={"RESCUE_KEEP_STEPS": "1"}),
+                **{m: (lambda m=m: mission(m, late[m])) for m in MOMENTS}}
+    played = g.pool(runs)
     for name, (text, why) in played.items():
         card = g.cards / f"again-{name}.mcd"
         won = g.flag(card, 0x59) and g.flag(card, 0x660)
         print("MISSION", name, "WON" if won else "NOT WON", "rescued" if "save rescue: stage=5 area=1 flag 9 cleared" in text else "not rescued",
               changes(text, *STEPS) if name != "plain" else "", flush=True)
-        if (name in ("off", "keep")) == bool(won):
+        if (name in lost) == bool(won):
             bad.append(name)
-        if name in MOMENTS:
-            now, was = state(continued(text)), g.saved[name]
-            taken, added = was["flags"] | was["steps"], now["flags"] | now["steps"]
-            taken, added = taken - added, added - taken
-            print("   after Continue: life", was["life"], "->", now["life"], "zenny", was["zenny"], "->", now["zenny"], "items",
-                  "as saved" if now["items"] == was["items"] else (was["items"], now["items"]), "flags taken back", sorted(f"{n:x}" for n in taken),
-                  "added", sorted(f"{n:x}" for n in added), flush=True)
-            if {n for n in taken if n < 0x600} != {9} or added or (now["items"], now["zenny"]) != (was["items"], was["zenny"]):
-                bad.append("continue " + name)
         if name in (*good, "gift"):
             now = state(text)
             # Nothing given twice, nothing lost.
@@ -360,12 +365,35 @@ def mission_part(g):
                       f" recorded {original[key] if key in ('life', 'zenny') else ''}")
             if now["texts"] != original["texts"]:
                 print("   texts", now["texts"], original["texts"])
-    # Life after Continue is what the same save brings back without the repair.
-    lives = [state(continued(played[name][0]))["life"] for name in ("first", "off")]
-    print("life after Continue, repaired and not:", lives, flush=True)
-    if lives[0] != lives[1]:
-        bad.append("continue life")
-    print("not as wanted:", bad, flush=True)
+    if more:
+        print("not as wanted:", bad, flush=True)
+        assert not bad, bad
+        print("save rescue: saves of other passes and places can be finished", flush=True)
+        return
+
+    # What Continue brought back, before anything is played.
+    unrepaired = state(continued(played["off"][0]))
+    for name in MOMENTS:
+        now, was = state(continued(played[name][0])), g.saved[name]
+        faults = continue_faults(now, was, unrepaired["life"])
+        print("CONTINUE", name, faults or "as saved, flag 9 and the steps taken back", "life", was["life"], "->", now["life"], "zenny", was["zenny"],
+              "->", now["zenny"], len(was["items"]), "items", len(was["flags"]), "flags", "steps", sorted(f"{n:x}" for n in was["steps"]), flush=True)
+        if faults:
+            bad.append(f"continue {name}: {faults}")
+    # Planted faults: the run without the repair, and one thing at a time changed in what Continue really brought back.
+    now, was = state(continued(played["first"][0])), g.saved["first"]
+    item = next(iter(was["items"]))
+    planted = {"no repair": (unrepaired, "flag 9 or other flags lost"),
+               "a flag lost": (dict(now, flags=now["flags"] - {min(now["flags"])}), "flag 9 or other flags lost"),
+               "a flag added": (dict(now, flags=now["flags"] | {0x59}), "flags added"), "a step left": (dict(now, steps={0x611}), "steps left"),
+               "an item lost": (dict(now, items={i: v for i, v in now["items"].items() if i != item}), "items"),
+               "an item twice": (dict(now, items=now["items"] | {item: now["items"].get(item, 0) + 1}), "items"),
+               "zenny": (dict(now, zenny=(now["zenny"] or 0) + 1), "zenny"), "life": (dict(now, life=now["life"] - 1), "life")}
+    for name, (fault, want) in planted.items():
+        found = continue_faults(fault, was, unrepaired["life"])
+        print("PLANTED", name, "->", found, flush=True)
+        if want not in found or (name != "no repair" and found != [want]):
+            bad.append("planted " + name)
 
     # 4. The doors open: the recorded play goes on from the won card into City Hall.
     def city_hall(name, card):
@@ -374,12 +402,12 @@ def mission_part(g):
 
     doors = g.pool({m: (lambda m=m: city_hall("hall-" + m, g.cards / f"again-{m}.mcd")) for m in (*MOMENTS, "off")})
     print("places visited after the win:", doors, flush=True)
-
     for m, (visits, _) in doors.items():
         if ((6, 2) in visits) == (m == "off"):
             bad.append("doors " + m)
+    print("not as wanted:", bad, flush=True)
     assert not bad, bad
-    print("save rescue: every save can be finished", flush=True)
+    print("save rescue: every save START made can be finished", flush=True)
 
 
 def twins_part(g):
@@ -424,5 +452,5 @@ def twins_part(g):
 
 if __name__ == "__main__":
     import sys
-    assert len(sys.argv) == 3 and sys.argv[1] == "--play" and sys.argv[2] in ("picture", "mission", "twins"), __doc__
+    assert len(sys.argv) == 3 and sys.argv[1] == "--play" and sys.argv[2] in ("picture", "mission", "more", "twins"), __doc__
     play(sys.argv[2])
