@@ -92,6 +92,26 @@ def scan():
         print("6/%d: area %d %s" % (k, c["area"], c["source"]))
 
 
+def doors():
+    """Every door record that leads into an area whose Continue finds no table of its own, and what stands in its spawn list."""
+    import stage_spawns as ss
+    bare = {(3, 3), (3, 4), (3, 5), (3, 8), (11, 0), (11, 1), (11, 2), (11, 3), (11, 4), (11, 5), (11, 6), (11, 7), (19, 10), (19, 13), (27, 3), (27, 4), (27, 5), (27, 8)} | {(26, a) for a in (10, 11, 12, 13, 14, 16)}
+    into = {}
+    for stage in range(ss.NSTAGES):
+        ov = ss.Overlay.load(ROOT, stage)
+        for area, k, flags, b6, b7, pos, to in ov.entries():
+            into.setdefault((b6, b7), []).append(f"{stage}.{area}#{k}/{flags:#x}")
+        for area, p in enumerate(ov.table(ov.spawn_table)):
+            if (stage, area) in bare:
+                kinds = []
+                while ov.inside(p, 1) and ov.word(p, "<b")[0] != -1:
+                    kinds.append("%02x/%02x" % struct.unpack_from("<BB", ov.data, p - ss.BASE + 1))
+                    p += ss.SPAWN_SIZE
+                print(f"BARE {stage}.{area} spawns {kinds}")
+    for place in sorted(bare | {(6, 5), (6, 2)}):
+        print(f"DOORS INTO {place[0]}.{place[1]}: {into.get(place, 'none')}")
+
+
 def change(path, *edits):
     text = (ROOT / path).read_text()
     for old, new in edits:
@@ -264,4 +284,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "build":
         build()
     else:
-        {"scan": scan, "card": card, "crash": crash, "player": player}[sys.argv[1]]()
+        {"doors": doors, "scan": scan, "card": card, "crash": crash, "player": player}[sys.argv[1]]()
