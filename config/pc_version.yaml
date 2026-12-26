@@ -30,6 +30,8 @@ features:
     text: Smooth edges, off unless you turn it on. With the new renderer, at up to four times the size, the scene is drawn larger and shrunk, so edges look smoother.
   - option: graphics.steady_models
     text: Steady models, off unless you turn it on. With the new renderer at 2x or more, the corners of 3D models no longer snap to whole pixels of the original picture, so edges and textures stop shaking as the camera moves.
+  - option: graphics.frame_rate
+    text: Frame rate, 30 unless you choose 60. With the new renderer, 60 shows a picture in between each two of the game's own, so motion looks smoother. The game itself stays at 30 steps a second, so its speed and sound do not change.
   - option: controls.button_pictures
     text: Show button prompts as shapes or letters, or let the game choose for your controller. Using the keyboard or mouse shows your assigned keys or buttons.
   - text: The game's own Options screen has new pages for the 2.0 settings. L2 and R2 turn the pages, on the title and in the START menu.

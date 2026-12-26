@@ -2031,7 +2031,7 @@ static int make_alternate(Alternate *a, u32 scale) {
         a->fb = VK_NULL_HANDLE;
         return 0;
     }
-    a->made = 0x80000000u | ++alternates_made;
+    a->made = 1u << 31 | ++alternates_made;
     return 1;
 }
 
