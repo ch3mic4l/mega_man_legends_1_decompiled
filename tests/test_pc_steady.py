@@ -53,13 +53,13 @@ MUTANTS = {
     "the range of a word around its record is one pixel too wide below": (
         STEADY, "#define WORD_BELOW 1.0", "#define WORD_BELOW 2.0", ("corner",), False),
     "a saturated corner is given a place": (
-        STEADY, "        return PC_STEADY_SATURATED;\n    }\n    if (v->h != 0", "    }\n    if (v->h != 0", ("corner",), False),
+        STEADY, "        return PC_STEADY_SATURATED;\n    }\n    return pc_steady_place", "    }\n    return pc_steady_place", ("corner",), False),
     "the range of a word around its record is one pixel too wide": (
         STEADY, "#define WORD_ABOVE 2.0", "#define WORD_ABOVE 3.0", ("corner",), False),
     "H is not put into the record": (
         RECORD, "    v->h = (uint16_t)ctrl[26];", "    v->h = 0;", ("draw", "on"), True),
     "the y of the exact place is the whole pixel's": (
-        STEADY, "    out->y = (float)(y - HALF_PIXEL);", "    out->y = (float)sy;", ("draw", "on"), True),
+        STEADY, "    out->y = (float)(y - HALF_PIXEL);", "    out->y = (float)floor(y);", ("draw", "on"), True),
     "the option on with the original renderer switches the lookup on": (
         STEADY, "    int can = gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() * gpu_select_shrink() > 1;", "    int can = 1;", ("off",), False),
     "at scale 1 the lookup runs": (

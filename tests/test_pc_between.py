@@ -157,11 +157,11 @@ def test_ahead_fault(tmp_path, src, old, new, diagnostic):
 
 
 @pytest.mark.parametrize("old,new,case", [
-    ("gpu_select_between_fill(fill);", "", "edge"),                                                     # the bare strip
+    ("gpu_select_between_fill(fill);", "gpu_select_between_fill(fraction < 9 ? NULL : fill);", "edge"),                                                     # the bare strip
     ("fraction*e->depth[0] + (1 - fraction)*e->depth[1] < depth", "0", "edge"),                         # all of them under the far tile
     ("filling.last = i;", "filling.last = framelist_info(which)->entries - 1;", "edge"),                # over the gauge
     ("move(&e->corner[i], 1 - fraction,", "move(&e->corner[i], 1,", "edge"),                            # where it was a pass before
-    ("if (!beside(there, n, &s) || beside(here, n, &s)) return;", "", "edge-inside"),                    # a tile that went for another reason
+    ("if (!beside(there, n, &s) || beside(here, n, &s)) return;", "if ((!beside(there, n, &s) || beside(here, n, &s)) && 0) return;", "edge-inside"),                    # a tile that went for another reason
 ])
 @pytest.mark.parametrize("scale", [1, 4])
 def test_edge_fault(tmp_path, old, new, case, scale):

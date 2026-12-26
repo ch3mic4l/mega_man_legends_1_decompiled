@@ -288,7 +288,7 @@ static void world_quad(u32 *p, int x0, int width, int top, int height, int z, in
         int64_t view[] = {4096LL*(wx + camera), 4096LL*wy, 4096LL*z}, input[] = {wx, wy, z};
         const double n = 65536*256.0/z;
         p[i+1] = (u32)y << 16 | (u32)(x & 0xffff);
-        pc_hook_precise_project(view, (u32)n, (wx + camera)*256.0/z, wy*256.0/z, ctrl, p[i+1], input, 1);
+        pc_hook_precise_project(view, (u32)n, wx + camera, wy, ctrl, p[i+1], input, 1);
         pc_hook_precise_store(14, p+i+1, p[i+1]);
     }
 }
