@@ -4490,9 +4490,17 @@ def test_approved_unmerged_rule1_mml10_cherry_pick_patch_id_claim_and_own_range(
     g("commit", "-q", "-m", "[docs] m7-claimplus20a r1: claim plus doc")
     c_claim_plus = g("rev-parse", "HEAD")
 
-    # 8) Planted fault: [tools] touching only docs/claims.md -> MUST stay unmerged
+    # 8) Non-[docs] commit touching ONLY docs/claims.md -> NOT unmerged work (m7-neonsmall20g);
+    #    nearest case that still counts: touching docs/claims.md AND another file
     c_tools_claim = make_commit(base, "br-tools-claim", "docs/claims.md", "| t | s | live |\n",
-                                "[tools] m7-toolsclaim20a r1: not docs prefix")
+                                "[claims] m7-toolsclaim20a r1: claim-only without docs prefix")
+    g("checkout", "-q", "-B", "br-tools-claim-plus", base)
+    (repo / "docs").mkdir(exist_ok=True)
+    (repo / "docs" / "claims.md").write_text("| t | s | live |\n")
+    (repo / "extra.txt").write_text("code\n")
+    g("add", "docs/claims.md", "extra.txt")
+    g("commit", "-q", "-m", "[tools] m7-toolsclaimplus20a r1: claim plus code")
+    c_tools_claim_plus = g("rev-parse", "HEAD")
 
     # 9) Stacked inner (unmerged) + outer (cherry-picked): outer being picked MUST NOT hide inner!
     c_stack_in = make_commit(base, "br-stack-hide", "in.txt", "inner\n", "[tools] m7-stackin20a r1: inner unmerged")
@@ -4519,6 +4527,7 @@ def test_approved_unmerged_rule1_mml10_cherry_pick_patch_id_claim_and_own_range(
         mk_rev("mml-m7-claim20a-r1", c_below, c_claim2),
         mk_rev("mml-m7-claimplus20a-r1", base, c_claim_plus),
         mk_rev("mml-m7-toolsclaim20a-r1", base, c_tools_claim),
+        mk_rev("mml-m7-toolsclaimplus20a-r1", base, c_tools_claim_plus),
         mk_rev("mml-m7-stackin20a-r1", base, c_stack_in),
         mk_rev("mml-m7-stackout20a-r1", c_stack_in, c_stack_out),
     ]
@@ -4530,7 +4539,7 @@ def test_approved_unmerged_rule1_mml10_cherry_pick_patch_id_claim_and_own_range(
         "mml-m7-dp20a-r1",
         "mml-m7-ds20a-r1",
         "mml-m7-claimplus20a-r1",
-        "mml-m7-toolsclaim20a-r1",
+        "mml-m7-toolsclaimplus20a-r1",
         "mml-m7-stackin20a-r1",
     }
     assert all(x["commits"] == 1 for x in au["outer"])
@@ -5266,6 +5275,43 @@ def test_approved_unmerged_conflict_resolution_content_fallback(tmp_path, monkey
         assert [x["task"] for x in au6["outer"]] == [f"mml-m7-cf6-{sub}-r1"]
         assert au6["outer"][0]["commits"] == 1
 
+    # 7) Carried P3 (flowpicked20afix2 12-25 21:36): lost resolution at the original place, plus an identical
+    #    resolved block (the full -U3 hunk) added elsewhere by a later hand-made edit -> MUST stay REPORTED.
+    r7, g7, _, mc7, mk7 = _new_repo("moved_block")
+    base7 = [f"pre{i}" for i in range(10)] + ["base_slot"] + [f"post{i}" for i in range(10)]
+    (r7 / "moved.txt").write_text("\n".join(base7) + "\n")
+    g7("add", "moved.txt")
+    g7("commit", "-q", "-m", "[tools] seed moved.txt")
+    seed7 = g7("rev-parse", "HEAD")
+    s7a = list(base7)
+    s7a[10] = "side1_slot"
+    s7b = list(base7)
+    s7b[10] = "side2_slot"
+    c7a = mc7(seed7, "b1", "moved.txt", "\n".join(s7a) + "\n", "[tools] m7-cf7a-r1: side1")
+    c7b = mc7(seed7, "b2", "moved.txt", "\n".join(s7b) + "\n", "[tools] m7-cf7b-r1: side2")
+    g7("checkout", "-q", "b1")
+    res7 = _REAL_SUBPROCESS_RUN(["git", "merge", "--no-ff", "b2"], cwd=str(r7), capture_output=True, text=True)
+    assert res7.returncode != 0
+    resolved7 = list(base7)
+    resolved7[10] = "approved resolution"
+    (r7 / "moved.txt").write_text("\n".join(resolved7) + "\n")
+    g7("add", "moved.txt")
+    g7("commit", "-q", "-m", "[tools] m7-cf7-r1: resolve moved conflict")
+    m7 = g7("rev-parse", "HEAD")
+    g7("checkout", "-q", "mml1-2.0")
+    g7("cherry-pick", "-x", c7a)
+    g7("cherry-pick", "-x", "-X", "theirs", c7b)
+    # Conflict site has unrelated_slot (resolution lost), but the exact -U3 resolved hunk (pre7..post2) is appended at EOF:
+    forged7 = list(base7)
+    forged7[10] = "unrelated_slot"
+    forged7.extend(resolved7[7:14])
+    (r7 / "moved.txt").write_text("\n".join(forged7) + "\n")
+    g7("add", "moved.txt")
+    g7("commit", "-q", "-m", "[tools] m7-cf7-r1: resolve moved conflict")
+    au7, _ = fr.collect_approved_unmerged(str(r7), "mml1-2.0", [mk7("mml-m7-cf7-r1", seed7, m7)], [])
+    assert [x["task"] for x in au7["outer"]] == ["mml-m7-cf7-r1"]
+    assert au7["outer"][0]["commits"] == 1
+
 
 @pytest.mark.parametrize("failing_child", [
     "remerge-show", "ls-tree", "merge-base", "log-raw", "cat-file",
@@ -5358,3 +5404,52 @@ def test_approved_unmerged_content_fallback_parsers_and_identity(tmp_path, monke
     au, _ = fr.collect_approved_unmerged(str(r), "mml1-2.0", tasks, [])
     assert [x["task"] for x in au["outer"]] == ["mml-m7-id-r1"]
     assert au["outer"][0]["commits"] == 1
+
+
+def test_approved_unmerged_accepted_for_12h_holds_across_age_tick_and_other_tips(tmp_path):
+    """m7-neonsmall20g: real retro_log rows (12-25 23:31:33 and 23:46:07,
+    'approved_unmerged_hours mml-m7-flickfix1-r1 ACCEPTED for 12h') must hold at 00:48 when the elapsed
+    age ticks (3d3h -> 3d4h) and other approved tips change the total counts; must still repeat after 12h
+    or when the oldest tip's reviewed revision changes."""
+    t_alert = 1798268400.0  # 2026-12-25 23:00:00
+    t_acc1 = t_alert + 31 * 60 + 33   # 23:31:33
+    t_acc2 = t_alert + 46 * 60 + 7    # 23:46:07
+    t_check = t_alert + 108 * 60      # 00:48:00 (within 12h)
+    t_after = t_acc2 + 12 * 3600 + 60  # past 12h
+    key = "approved_unmerged_hours"
+    subj = "mml-m7-flickfix1-r1"
+    orig_text = "3 approved tip(s) unmerged (12 commit(s)), oldest mml-m7-flickfix1-r1 (f57a022a2) approved 3d3h ago (limit 6h)"
+    later_text = "4 approved tip(s) unmerged (13 commit(s)), oldest mml-m7-flickfix1-r1 (f57a022a2) approved 3d4h ago (limit 6h)"
+    new_rev_text = "4 approved tip(s) unmerged (13 commit(s)), oldest mml-m7-flickfix1-r1 (999999999) approved 3d4h ago (limit 6h)"
+
+    store = fr.flowstore.FlowStore.open_rw(tmp_path / "flow.db")
+    try:
+        with store.transaction():
+            store.stage_run(t_alert, 6, "{}", {}, [(key, subj, orig_text)],
+                            lambda _inf: ([(key, subj, orig_text)], {(key, subj): "new"}), 30)
+            store.add_retro_row(t_acc1, "2026-12-25", "alert", None, "", "", "",
+                                "approved_unmerged_hours mml-m7-flickfix1-r1 ACCEPTED for 12h")
+            store.add_retro_row(t_acc2, "2026-12-25", "alert", None, "", "", "",
+                                "approved_unmerged_hours mml-m7-flickfix1-r1 ACCEPTED for 12h")
+        in_force = {(key, subj): t_alert}
+
+        # 1) Within 12h (00:48), with both NdNh age tick (3d3h -> 3d4h) and changed other-tip counts (3/12 -> 4/13): HELD
+        alerts = [(key, subj, later_text)]
+        acc = fr.accepted_alerts(store, alerts, {}, t_check, 6)
+        assert acc[(key, subj)][1] is True and acc[(key, subj)][2] == 12.0
+        new, kinds = fr.new_alerts(alerts, in_force, t_check, 6, accepted=acc, accepted_hours=6)
+        assert new == [] and kinds[(key, subj)] == "hold"
+
+        # 2) Nearest case: same oldest task, DIFFERENT reviewed revision -> REPEATS immediately
+        alerts_new_rev = [(key, subj, new_rev_text)]
+        acc_nr = fr.accepted_alerts(store, alerts_new_rev, {}, t_check, 6)
+        assert acc_nr[(key, subj)][1] is False
+        new_nr, kinds_nr = fr.new_alerts(alerts_new_rev, in_force, t_check, 6, accepted=acc_nr, accepted_hours=6)
+        assert len(new_nr) == 1 and kinds_nr[(key, subj)] == "repeat"
+
+        # 3) Nearest case: after 12h window expires -> REPEATS
+        acc_exp = fr.accepted_alerts(store, alerts, {}, t_after, 6)
+        new_exp, kinds_exp = fr.new_alerts(alerts, in_force, t_after, 6, accepted=acc_exp, accepted_hours=6)
+        assert len(new_exp) == 1 and kinds_exp[(key, subj)] == "repeat"
+    finally:
+        store.close()
