@@ -271,6 +271,8 @@ int main(int argc, char **argv) {
         Game_work[0x64] = Game_work[0x65] = 1;
         roundtrip(4, 0);
         roundtrip(0xE, 1);
+        /* Stage zero is a real entrance in the opening ruin. */
+        roundtrip(0, 1);
         enter(0x1A, 15);
         assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
         assert(choose(8, 5, 0x1000, 1) == 8 && !Game_work[0x81]);

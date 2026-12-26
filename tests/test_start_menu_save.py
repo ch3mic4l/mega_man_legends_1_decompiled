@@ -49,6 +49,7 @@ def test_start_menu_save(tmp_path):
             run(exe, "on")
             feature = ROOT / "src/pc/features/start_menu_save.c"
             for store, failure in [
+                    ("if (origin == MENU_SCREEN) {", "Stage_request->dst[0] == -99"),
                     ("idx[0].node = node;", "idx[0].node == 0"),
                     ("memcpy(Stage_choice_words, choices, sizeof choices);", "memcmp(choices,"),
                     ("memcpy(Game_work + 0x28, totals, sizeof totals);", "memcmp(totals,"),
@@ -58,7 +59,12 @@ def test_start_menu_save(tmp_path):
                 assert source.count(store) == 1
                 mutant = tmp_path / feature.name
                 missing_quit = store.startswith("quit_row")
-                mutant.write_text(source.replace(store, "if (!enabled()) return; quit_row = 6;" if missing_quit else ""))
+                replacement = ""
+                if missing_quit:
+                    replacement = "if (!enabled()) return; quit_row = 6;"
+                elif store.startswith("if (origin"):
+                    replacement = "if (origin == MENU_SCREEN && entrance.b16) {"
+                mutant.write_text(source.replace(store, replacement))
                 run(*flags, "-iquote", feature.parent, "-c", mutant,
                     "-o", tmp_path / "src_pc_features_start_menu_save.o")
                 run(*flags, "-Wl,--gc-sections", *objects, *aliases, "-o", exe)
