@@ -847,6 +847,12 @@ not for N-1's. It draws them among N's own by depth, under the HUD, moved like a
 reason (a door that opened) lies inside N's picture and is not drawn. There is room for 1,024 a pass; `between:
 edge-polygons=... left-out=...` at the end of a run counts them.
 
+**An object without a sure place in the pass before** (new, jumped past the limits of the N8 contract, or of a kind that
+table does not list) is drawn in its newest pose, standing where it is in the world: only the camera's own movement is
+taken back. Until 2026-12-26 it kept its place in the picture instead, and a door tore off its wall by some six pixels
+whenever the camera turned. Its own movement therefore still comes 30 times a second. Not for squares, sprites and
+shadows, nor for an object drawn at another scale than the camera's (`stand` in `between.c`).
+
 **When it is late or odd** the window shows the game's own display, the picture
 of 30 FPS, and never an older pass than it showed before:
 

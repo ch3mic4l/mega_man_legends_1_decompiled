@@ -18,6 +18,7 @@ typedef struct {
     PcInterpKey key;
     int16_t root[3];
     unsigned group, shift, corner;
+    unsigned scale;             /* the draw scale its corners were projected with */
     PcInterpPoint origin;
     unsigned next;
 } Part;
@@ -129,6 +130,7 @@ static void observe(size_t index) {
     bool interior = key->site == PC_KEY_PLACED && id >= 32 && !(id >= 96 && id < 128);
     part->key = *key;
     part->group = id & (id < 32 ? 0xf0 : 0xe0);
+    part->scale = g_scratch[0x74] & 31;
     part->shift = key->site == PC_KEY_AIR || key->site == PC_KEY_JOINT ? g_scratch[0x74] & 31 : 0;
     if (key->site < PC_KEY_BILLBOARD)
         memcpy(part->root, owner + (interior ? 56 : 20), sizeof part->root);
@@ -194,6 +196,18 @@ static void settle(Answer *a, const PcVertex *v, unsigned h) {
     (void)pc_steady_place(&from, &a->previous);
 }
 
+/* AN OBJECT WITHOUT A SURE PLACE IN THE PASS BEFORE (new, jumped, or of a kind nobody measured) is shown in its newest pose where it
+ * stands in the world: only the camera moves. Left where it is in the picture, a door tore off its wall when the camera turned. */
+static void stand(const PcHistory *now, const PcHistory *old, unsigned index) {
+    const Part *part = &building->parts[index];
+    Answer *a = &building->answers[index];
+    if ((part->key.site >= PC_KEY_BILLBOARD && part->key.site != PC_KEY_STAGE) || part->scale != (now->camera.shift & 31u)) return;
+    a->motion = pc_history_resolve(index, SIZE_MAX, PC_SCALED_WORLD).motion;
+    if (a->motion.rule == PC_INTERP_NONE) return;
+    a->motion.rule = PC_INTERP_KEY;     /* no part of the ground: fill() sorts by that */
+    settle(a, &now->sample[index].point, old->matrix[0].h);
+}
+
 static void resolve(const PcHistory *now, const PcHistory *old, unsigned index) {
     const PcSample *s = &now->sample[index];
     const PcVertex *v = &s->point;
@@ -207,10 +221,19 @@ static void resolve(const PcHistory *now, const PcHistory *old, unsigned index) 
     if (part->key.object) {
         const PcInterpTransform *prior = pc_interp_key_previous(&part->key, NULL);
         const Part *q = prior ? previous_part(part) : NULL;
-        if (!q || !pc_interp_key_kept(&part->key)) return;
+        if (!q || !pc_interp_key_kept(&part->key)) {
+            stand(now, old, index);
+            return;
+        }
         if (part->key.site >= PC_KEY_BILLBOARD) {
-            if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return;
-        } else if (!continuous(q, part)) return;
+            if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) {
+                stand(now, old, index);
+                return;
+            }
+        } else if (!continuous(q, part)) {
+            stand(now, old, index);
+            return;
+        }
         const PcSample *last = &old->sample[q - display->parts];
         const PcProjection *lens = &old->matrix[last->point.number - 1];
         if (!lens->normal || last->wrapped) return;

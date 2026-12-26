@@ -47,7 +47,8 @@ def test_a_run_on_another_device_is_refused(between, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
-                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside"])
+                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside",
+                                  "stood-kind", "stood-jump", "stood-new", "stood-scale"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_between(between, case, scale, depth):
@@ -116,6 +117,10 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     ("start", STARTS, STARTS.replace("= t", "= t*0 + 0.5"), "!memcmp(result,"),
     ("end", STARTS, STARTS.replace("= t", "= t*0 + 0.5"), "!memcmp(result,"),
     ("jump", "!continuous(q, part)", "(!continuous(q, part) && 0)", "!memcmp(result,"),
+    ("stood-kind", "        } else if (!continuous(q, part)) {\n            stand(now, old, index);", "        } else if (!continuous(q, part)) {", "!memcmp(result,"),
+    ("stood-jump", "        } else if (!continuous(q, part)) {\n            stand(now, old, index);", "        } else if (!continuous(q, part)) {", "!memcmp(result,"),
+    ("stood-new", "pc_interp_key_kept(&part->key)) {\n            stand(now, old, index);", "pc_interp_key_kept(&part->key)) {", "!memcmp(result,"),
+    ("stood-scale", "part->scale != (now->camera.shift & 31u)", "0", "!memcmp(result,"),
     ("root-limit", "fabs((double)root) >", "fabs((double)root) >=", "!memcmp(result,"),
     ("offset-over", "fabs(step - root) >", "fabs(step - root) > 1 +", "!memcmp(result,"),
     ("placed", "pass.camera_reset |= shot.reset;", "pass.camera_reset |= 0;", "!gpu_select_between_ready()"),

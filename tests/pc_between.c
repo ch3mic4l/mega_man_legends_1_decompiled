@@ -40,6 +40,9 @@ static void build(unsigned bank) {
         left = drawn_left[bank];
         deep = drawn_deep[bank];
     }
+    /* stood-*: the camera alone moves the picture by 32; the object's own way (jumped, unknown kind, new) is not to be used */
+    if (!strncmp(scenario, "stood-", 6)) ctrl[5] = 32*bank;
+    if (CASE("stood-kind")) player[1] = 0x40;
     g_scratch[0] = bank;
     memcpy(g_scratch + 8, ctrl, 32);
     pc_hook_interp_camera();
@@ -59,7 +62,7 @@ static void build(unsigned bank) {
     int from = CASE("clipped") && !bank ? 2000 : left;
     ctrl[5] = from * deep;
     ctrl[7] = 256 * (deep - 1);
-    short root = bank && CASE("jump") ? 500 : left;
+    short root = bank && (CASE("jump") || CASE("stood-jump") || CASE("stood-scale")) ? 500 : left;
     short origin = left;
     if (bank && (CASE("root-limit") || CASE("root-over")))
         root = origin = 16 + 216 + CASE("root-over");
@@ -67,7 +70,8 @@ static void build(unsigned bank) {
         origin = root + 192 + CASE("offset-over");
     memcpy(player + 20, &root, 2);
     memcpy(player + 936, &origin, 2);
-    if (bank && CASE("reuse")) pc_hook_key_take(player, 0);
+    if (CASE("stood-scale")) g_scratch[0x74] = 1;      /* drawn at another scale than the camera's: its place in the world is not known */
+    if (bank && (CASE("reuse") || CASE("stood-new"))) pc_hook_key_take(player, 0);
     pc_hook_key_draw(PC_KEY_PLAYER, player, bank && CASE("part"), 0, bank && CASE("model") ? 43 : 42, ctrl);
     if (pc_between_recording) assert(pc_interp_key_current());
     p[0] = 0x28f8f8f8;
@@ -80,6 +84,7 @@ static void build(unsigned bank) {
         if (pc_precise_enabled) pc_hook_precise_store(14, p+i+1, p[i+1]);
     }
     pc_hook_key_end();
+    if (CASE("stood-scale")) g_scratch[0x74] = 0;
 }
 
 static void flip(PcInterpPass pass) {
@@ -623,7 +628,8 @@ int main(int argc, char **argv) {
         assert(!result[(size_t)12*scale*1024*scale + 52*scale]);
         return 0;
     }
-    if (CASE("half") || CASE("track") || CASE("reverse") || CASE("root-limit") || CASE("offset-limit")) {
+    if (CASE("half") || CASE("track") || CASE("reverse") || CASE("root-limit") || CASE("offset-limit") ||
+        CASE("stood-kind") || CASE("stood-jump") || CASE("stood-new")) {
         unsigned x = CASE("reverse") ? 16 : 48;
         for (unsigned y = 8*scale; y < 16*scale; ++y) {
             u32 *row = live + y*1024*scale;
