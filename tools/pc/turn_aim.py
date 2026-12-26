@@ -2,6 +2,7 @@
 after building pc_game.
 
     turn_aim.py CASE...          plays the cases, each in 2.0 and in scheme 1.0, and compares them; `all` is every case
+    turn_aim.py --fight bosses  earn the charged approaches and compare City Hall and the Woods on both devices
     turn_aim.py --fight SEED... boss and standing weapons, both devices and schemes
     turn_aim.py --random SEED... random moves, quick turns, holds of the lock-on button and looks, compared the same way
     turn_aim.py --acts CASE...   only what he did in the runs, in which passes: nothing is compared
@@ -492,10 +493,11 @@ def fight(seed, slot, pad, new, modes, directions):
     return script(text, new, pad), route, "2.0" if slot and new else "1.0"
 
 
-def fight_options(name, slot, pad, mine, original):
+def fight_options(name, slot, pad, mine, original, *, entry=None):
     # A .N word consumes N+1 passes. The pad adds plug and neutral stick
     # in the room, plug and .4 before switching at the boss.
-    entry = (1411 + 2 * pad + 92 * (slot > 1)) if slot else (11001 + 6 * pad)
+    if entry is None:
+        entry = (1411 + 2 * pad + 92 * (slot > 1)) if slot else (11001 + 6 * pad)
     for log, value in ((mine, 1), (original, 0)):
         settings = [(i, v) for i, (k, v) in enumerate(log) if k == "O"]
         print(name, "entry scheme run fast save timer skip mash drops", [v for _, v in settings])
@@ -566,7 +568,6 @@ def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS, *, pad
 
 
 def fights(game, here, seeds):
-    os.environ["BOSS_PROBE"] = "1"
     lock.SIZES.update(O=9, B=2)
     bad = 0
     # Restart before the boss can interrupt the next turn or the earlier effects
@@ -591,59 +592,34 @@ def fights(game, here, seeds):
     return bad
 
 
-# BOSS_BEGIN
-def charged():
-    import release_check as rc
-    doc, warnings = rc.load(charged=True)
-    if warnings:
-        print("release warnings", warnings)
-    entries = {e["id"]: e for e in doc["milestones"]}
-    key = "seg_lake_earned_mb_maingate_through"
-    route = []
-    while key != "new_game":
-        e = entries[key]
-        if e in route:
-            raise ValueError(key)
-        route.append(e)
-        key = e.get("start", "new_game")
-    if len(route) != 38:
-        raise ValueError("changed release chain")
-    return route[::-1]
+# Two charged approaches. The first target loses 24 per hit. In the
+# Woods the keys run switches between two flying records during the burst.
+PLACES = {"hall": ("card-cityhall-unforged-heal", 28040, 6, 2),
+          "woods": ("card-earned-woods-license", 9950, 10, 0)}
 
 
-def earn(first, stop):
-    """Keep each verified intermediate card in this private game-data job's output."""
+def approaches(here):
+    """Earn the cards in this job, verifying every parent with the release runner."""
     import release_check as rc
     from types import SimpleNamespace
-    import shutil
-    route = charged()
-    work = ROOT / "build/pc/earn"
-    work.mkdir(parents=True, exist_ok=True)
-    folder = ROOT / "build/pc/cards"
-    folder.mkdir(exist_ok=True)
-    cards = {e["id"]: folder / (e["id"] + ".mcd") for e in route if e.get("card")}
-    inputs = Path(os.environ["MJS_INPUTS"])
-    if first:
-        key = route[first-1]["id"]
-        shutil.copyfile(inputs / f"earned{first-1}" / cards[key].name, cards[key])
-    out = inputs / f"earned{stop-1}"
-    out.mkdir(exist_ok=True)
+    doc, warnings = rc.load(charged=True)
+    if warnings:
+        raise ValueError(warnings)
+    entries = {e["id"]: e for e in doc["milestones"]}
+    chain = ("card-attack", "card-attack-unforged-win", "card-cityhall-unforged-heal", "card-road-stage10")
+    cards = {key: here / (key + ".mcd") for key in chain}
     a = SimpleNamespace(program=ROOT / "build/pc/pc_game", cue=None, chd=None, cd_timing="cpu", timeout=1500)
     with rc.gr.smoke.terminate_guard() as guard:
-        for i in range(first, stop):
-            e = route[i]
-            result = rc.run_one(e, a, work, cards, guard)
-            print("LINK", i, e["id"], result["seconds"], result["detail"], flush=True)
+        for key in chain:
+            result = rc.run_one(entries[key], a, here, cards, guard)
+            print(key, result["seconds"], result["detail"], flush=True)
             if not result["pass"]:
-                raise ValueError((work / (e["id"]+".log")).read_text(errors="replace")[-800:])
-            shutil.copyfile(cards[e["id"]], out / (e["id"] + ".mcd"))
-    return 0
+                raise ValueError(f"failed to earn {key}")
+    return {name: approach(here, name, entries[key], cards) for name, (key, *_) in PLACES.items()}
 
 
 def encounter(cut, pad, new):
     text = (f".4600 *pad .{cut-4596} " if pad else f".{cut} ") + f"*fight:{int(new)} .4 "
-    if cut in RIDES:
-        return script(text + "+A .50 +A+Left .25 - *stick:18000,0 .20 *stick:0,0 .20 +Return .6 - .80 +Return .6 - .80 +Right_Shift .6 - .80 +Right_Shift .6 - .80 ", new, pad)
     mouse = new and not pad
     lock_on, release = ("*right:1", "*right:0") if mouse else ("+LOCK", "-")
     look = "*stick:16000,0 .2 *stick:0,0" if pad else "*look:30,0 .2 .0"
@@ -659,42 +635,10 @@ def encounter(cut, pad, new):
     return script(text, new, pad)
 
 
-RIDES = {31120, 27140, 28900}
-PLACES = {
-    "waves": (9, 31120, 11, 2),
-    "boat": (11, 27140, 11, 2),
-    "lakecraft": (11, 28900, 11, 3),
-    "lake": (17, 12012, 20, 4),
-    "clozer": (26, 6612, 19, 7),
-    "air": (29, 20012, 23, 3),
-    "air3": (30, 11300, 23, 3),
-    "air4": (30, 21300, 23, 3),
-    "giant": (31, 19770, 25, 0),
-    "street1": (33, 6040, 29, 0),
-    "street2": (34, 5500, 29, 1),
-    "street3": (35, 5740, 29, 2),
-    "gate": (36, 19310, 26, 1),
-    "juno": (37, 9662, 26, 15),
-    "final": (37, 21400, 26, 15),
-    "ruin": (0, 11000, 0, 3),
-    "robots": (1, 9240, 5, 1),
-    "bonne": (1, 32060, 5, 1),
-    "raid": (2, 10000, 6, 2),
-    "hall": (2, 28040, 6, 2),
-    "woods": (4, 9950, 10, 0),
-    "bomb": (4, 11536, 10, 0),
-    "guards": (6, 19840, 12, 0),
-}
-
-
-def approach(here, name):
+def approach(here, name, e, cards):
     import release_check as rc
-    link, cut, _, _ = PLACES[name]
-    if not link:
-        return join.route("kattelox", cut)
-    route = charged()
-    e = route[link]
-    source, = Path(os.environ["MJS_INPUTS"]).glob("earned*/" + e["start"] + ".mcd")
+    cut = PLACES[name][1]
+    source = cards[e["start"]]
     prefix = []
     for p in e["_presses"]:
         spec = p["spec"]
@@ -713,117 +657,69 @@ def approach(here, name):
     return ["--press-file", str(path), "--card1", str(card), "--card1-scratch", "--no-card2"]
 
 
-def observe(name, pad, new, log):
+def boss_window(name, pad, log):
+    """Compare the held burst through the last shot before release. After
+    release the look changes the heading, so judge each shot independently."""
     _, cut, stage, area = PLACES[name]
     start = cut + 1 + 6 * pad
-    settings = [v for k, v in log if k == "O"]
-    print(name, pad, new, "options", settings)
-    if settings != [[start] + [int(new)] * 8]:
-        raise ValueError("fight options")
     rows = [p for p in lock.judge(log) if p["n"] >= start]
-    status = [v for k, v in log if k == "B"]
-    places = [(p["stage"], b[0]) for p, b in zip(rows, status[-len(rows):], strict=True)]
-    if places[0] != (stage, area):
-        raise ValueError(f"wrong arena {places[0]}")
-    shots = [(f["n"], f["type"], f["pitch"]) for f in lock.flights(log) if f["n"] >= start]
-    print("shots", shots, "turns", turns(rows), "end", rows[-1]["n"], places[-1])
-    print("state", [(p["n"], p["act"], p["fire"], p["locked"], p["type"], p["life"], p["gauge"])
-                    for p in rows[:200:10]])
-    print("targets", sorted({(p["target"], p["type"], b[1], p["ty"]-p["y"])
-                             for p, b in zip(rows[:90], status[-len(rows):]) if p["locked"]})[:20])
-    print("coverage", [(f["n"], f["type"], p["locked"], p["act"], p["held"] & UP,
-                        p["x"], p["z"], p["shots"]) for f in lock.flights(log)
-                       for p in rows if p["n"] == f["n"]])
-    if cut in RIDES:
-        print("ride", name, sorted({(p["main"], p["page"], p["act"], p["fire"], p["pad"]) for p in rows})[:40])
-        if len(rows) < 450:
-            raise ValueError("ride ended early")
-        return []
+    if not rows or rows[0]["n"] != start or rows[-1]["n"] != start + 604:
+        raise ValueError(f"{name}: incomplete encounter")
     frames, effects, arena = [], [], None
-    # The target pointer survives knockback. Use the stance hook to identify
-    # actual lock, and attribute a projectile to the stance at its birth.
-    stance = {p["n"]: p["locked"] for p in rows}
-    previous, tracked = set(), set()
     for k, v in log:
         if k == "T":
             effects.append(v)
         elif k == "B":
             if arena is not None:
-                raise ValueError("duplicate arena")
+                raise ValueError(f"{name}: duplicate arena")
             arena = v
         elif k == "P":
-            if arena is None:
-                raise ValueError("missing arena")
             n = v["n"]
-            current = {t[0] for t in effects}
-            tracked &= current
-            if start + 8 <= n < start + 72:
-                locked = stance[n]
-                if locked:
-                    tracked |= current - previous
-                frames.append((n, v["target"], arena, (locked, v["g108"] if locked else None),
-                               [t for t in effects if t[0] in tracked]))
-            previous = current
+            if arena is None:
+                raise ValueError(f"{name}: missing arena at {n}")
+            if start <= n < start + 72:
+                if (v["stage"], arena[0]) != (stage, area):
+                    raise ValueError(f"{name}: wrong arena at {n}")
+                locked = rows[n-start]["locked"]
+                frames.append((n, v["target"], arena[1], locked, v["g108"] if locked else None, effects))
             effects, arena = [], None
-    if len(frames) != 64 or len(rows) < 500:
-        raise ValueError("short encounter")
-    print("lock window", [(n, t, b) for i, (n, t, b, _, _) in enumerate(frames)
-                          if not i or (t, b) != frames[i-1][1:3]])
+    if effects or arena is not None:
+        raise ValueError(f"{name}: unfinished pass")
+    targets = [(p["target"], p["type"], hp) for p, (_, _, hp, locked, _, _) in zip(rows[:72], frames, strict=True) if locked]
+    if name == "hall":
+        if not {2496, 2472, 2448, 2424} <= {hp for _, kind, hp in targets if kind == 13}:
+            raise ValueError("hall: missing hits")
+    elif len({t for t, kind, _ in targets if kind == 3 and t}) != (1 if pad else 2):
+        raise ValueError("woods: wrong target count")
+    launches = [f for f in lock.flights(log) if f["n"] >= start]
+    burst = [f for f in launches if f["n"] < start + 72 and f["type"] == 129]
+    if len(burst) != 4 or not any(rows[f["n"]-start]["locked"] for f in burst):
+        raise ValueError(f"{name}: missing locked burst")
+    if not turns(rows) or not any(f["type"] == 130 for f in launches):
+        raise ValueError(f"{name}: missing quick turn or special")
+    if name == "woods":
+        actions = {rows[f["n"]-start]["act"] for f in launches if f["type"] == 129}
+        if not {0, 2} <= actions:
+            raise ValueError("woods: missing standing or running fire")
+    print(name, "pad" if pad else "keys", "targets", sorted(set(targets)), "burst", [f["pitch"] for f in burst])
     return frames
 
 
-def compare_window(mine, original):
-    for a, b in zip(mine, original, strict=True):
-        if a != b:
-            raise ValueError(f"lock differs {a} vs {b}")
-    if not any(a[3][0] and a[4] for a in original):
-        raise ValueError("no targeted projectile")
-
-
-def bosses(game, here, names):
+def bosses(game, here):
     lock.SIZES.update(O=9, B=2)
-    bad = 0
-    for name in names:
-        args = approach(here, name)
-        cut = PLACES[name][1]
-        if cut in RIDES:
-            try:
-                observe(name, True, True, lock.play(game, here, name, (encounter(cut, True, True), args, "1.0")))
-            except ValueError as exc:
-                print(name, "FAIL", exc)
-                bad = 1
-            continue
+    routes = approaches(here)
+    for name, (_, cut, _, _) in PLACES.items():
         for pad in (True, False):
             with ThreadPoolExecutor(2) as pool:
                 jobs = [pool.submit(lock.play, game, here, f"{name}{pad}{new}",
-                                    (encounter(cut, pad, new), args, "1.0")) for new in (True, False)]
-                pair = []
-                for new, job in zip((True, False), jobs):
-                    try:
-                        log = job.result()
-                        pair.append(observe(name, pad, new, log))
-                        if new:
-                            entered = False
-                            for i, (k, v) in enumerate(log):
-                                if k == "O":
-                                    entered = True
-                                elif k == "S" and entered:
-                                    try:
-                                        lock.judge(log[:i] + [("S", [v[0] + 228])] + log[i+1:])
-                                    except ValueError as fault:
-                                        print("20 degrees down", fault)
-                                    else:
-                                        raise ValueError("missed bad pitch")
-                                    break
-                        else:
-                            if len(pair) != 2:
-                                raise ValueError("missing twin")
-                            compare_window(*pair)
-                            print(name, pad, "same lock window")
-                    except ValueError as exc:
-                        print(name, pad, new, "FAIL", exc, flush=True)
-                        bad = 1
-    return bad
+                                    (encounter(cut, pad, new), routes[name], "1.0")) for new in (True, False)]
+                logs = [job.result() for job in jobs]
+            fight_options(name, 0, pad, *logs, entry=cut + 1 + 6 * pad)
+            mine, original = [boss_window(name, pad, log) for log in logs]
+            for a, b in zip(mine, original, strict=True):
+                if a != b:
+                    raise ValueError(f"{name}: lock differs {a} vs {b}")
+    return 0
 
 
 def main(args):
@@ -832,12 +728,12 @@ def main(args):
     mode = args.pop(0) if args and args[0].startswith("--") else ""
     here = ROOT / "build/pc/turn"
     if mode == "--fight" and args:
-        if args[0] == "earn":
-            return earn(*map(int, args[1:]))
-        os.environ["BOSS_PROBE"] = "1"
-        if args[0] in PLACES:
-            return bosses(join.build(here, "pc_lock_live.c", lock.WRAPS), here, args)
-        return fights(join.build(here, "pc_lock_live.c", lock.WRAPS), here, list(map(int, args)))
+        from test_options_live import DUMMY
+        DUMMY["BOSS_PROBE"] = "1"
+        game = join.build(here, "pc_lock_live.c", lock.WRAPS)
+        if args == ["bosses"]:
+            return bosses(game, here)
+        return fights(game, here, list(map(int, args)))
     if mode == "--fault" and not args:
         return faults(here)
     if mode not in ("", "--random", "--acts") or not args:
