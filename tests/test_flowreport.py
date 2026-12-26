@@ -4431,14 +4431,17 @@ def test_approved_unmerged_rule1_mml10_cherry_pick_patch_id_claim_and_own_range(
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     repo, g, base, make_commit = _real_git_repo(tmp_path)
 
-    # 1) Commit only in mml1-1.0 (not in mml1-2.0) -> merged
+    # 1) Commit only in mml1-1.0 (not in mml1-2.0) -> merged; commit in higher version mml1-3.0 -> stays unmerged
     c_10 = make_commit(base, "mml1-1.0", "f10.txt", "1.0\n", "[tools] m7-in10-r1: in 1.0")
+    c_30 = make_commit(base, "mml1-3.0", "f30.txt", "3.0\n", "[tools] m7-in30-r1: in 3.0")
     g("checkout", "-q", "mml1-2.0")
 
-    # 2) Cherry-picked commit (-x line in mml1-2.0) -> merged
+    # 2) Cherry-picked commit (-x line in mml1-2.0, conflict-resolved patch so only -x matches, not patch-id) -> merged
     c_cp_src = make_commit(base, "br-cp", "cp.txt", "cp\n", "[tools] m7-cp20a r1: picked work")
     g("checkout", "-q", "mml1-2.0")
-    g("cherry-pick", "-x", c_cp_src)
+    (repo / "cp.txt").write_text("cp resolved\n")
+    g("add", "cp.txt")
+    g("commit", "-q", "-m", f"[tools] m7-cp20a r1: picked work\n\n(cherry picked from commit {c_cp_src})")
 
     # 3) Same subject + same patch-id (re-applied without -x) -> merged
     c_pid_src = make_commit(base, "br-pid", "pid.txt", "pid\n", "[tools] m7-pid20a r1: same patch")
@@ -4507,6 +4510,7 @@ def test_approved_unmerged_rule1_mml10_cherry_pick_patch_id_claim_and_own_range(
 
     tasks = [
         mk_rev("mml-m7-in10-r1", base, c_10),
+        mk_rev("mml-m7-in30-r1", base, c_30),
         mk_rev("mml-m7-cp20a-r1", base, c_cp_src),
         mk_rev("mml-m7-pid20a-r1", base, c_pid_src),
         mk_rev("mml-m7-pidclaim20a-r1", base, c_pid_claim),
@@ -4522,6 +4526,7 @@ def test_approved_unmerged_rule1_mml10_cherry_pick_patch_id_claim_and_own_range(
     au, _ = fr.collect_approved_unmerged(str(repo), "mml1-2.0", tasks, [])
     found = {x["task"] for x in au["outer"]}
     assert found == {
+        "mml-m7-in30-r1",
         "mml-m7-dp20a-r1",
         "mml-m7-ds20a-r1",
         "mml-m7-claimplus20a-r1",
@@ -4529,7 +4534,7 @@ def test_approved_unmerged_rule1_mml10_cherry_pick_patch_id_claim_and_own_range(
         "mml-m7-stackin20a-r1",
     }
     assert all(x["commits"] == 1 for x in au["outer"])
-    assert au["commits"] == 5
+    assert au["commits"] == 6
 
 
 def test_approved_unmerged_rule2_rebuild_map_and_ack(tmp_path, monkeypatch):

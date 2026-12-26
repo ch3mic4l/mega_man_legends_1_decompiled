@@ -1453,7 +1453,23 @@ LIVE_BRIEF_BRANCH_RE = re.compile(
     r"\*\*Step 0:\*\*[^\n]*?\bon (?:the new local |its EXISTING |the )?branch\s+([A-Za-z0-9][A-Za-z0-9._/-]*)",
     re.I,
 )
-LEGACY_INTEGRATION_BRANCH = "mml1-1.0"
+VERSIONED_BRANCH_RE = re.compile(r"^(.+)-(\d+)\.(\d+)$")
+
+
+def _legacy_integration_branches(branch, local_refs):
+    """Return earlier versioned sibling branches (e.g. `<prefix>-1.0` when `branch` is `<prefix>-2.0`) in `local_refs`."""
+    m = VERSIONED_BRANCH_RE.match(branch or "")
+    if not m:
+        return []
+    prefix, cur = m.group(1), (int(m.group(2)), int(m.group(3)))
+    out = []
+    for ref in sorted(local_refs):
+        if ref == branch:
+            continue
+        rm = VERSIONED_BRANCH_RE.match(ref)
+        if rm and rm.group(1) == prefix and (int(rm.group(2)), int(rm.group(3))) < cur:
+            out.append(ref)
+    return out
 PATCH_ID_LINE_RE = re.compile(r"^([0-9a-f]{40})\s+([0-9a-f]{40})$")
 ZERO_PATCH_ID = "0" * 40
 
@@ -1799,8 +1815,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
 
     local_refs = _git_local_branches(repo)
     base_refs = [branch]
-    if LEGACY_INTEGRATION_BRANCH != branch and LEGACY_INTEGRATION_BRANCH in local_refs:
-        base_refs.append(LEGACY_INTEGRATION_BRANCH)
+    base_refs.extend(_legacy_integration_branches(branch, local_refs))
     exclude_branches = set(base_refs)
     live_branch_tasks = _live_task_branches(tasks, lanes, wt_branches, exclude_branches)
     live_branch_heads = {br: local_refs[br] for br in live_branch_tasks if br in local_refs}
