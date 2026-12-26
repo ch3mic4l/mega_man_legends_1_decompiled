@@ -9,6 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/pc/win"))
 import configure_win  # noqa: E402
+import vk_sdk  # noqa: E402
 
 cp = configure_win.cp
 
@@ -64,7 +65,9 @@ def test_shader_headers(platform, monkeypatch):
 
     monkeypatch.setattr(writer, "rule", record_rule)
     monkeypatch.setattr(writer, "build", record_build)
-    monkeypatch.setattr(cp, "vk_build", lambda root: {"sdk": "/sdk", "glslang": "/sdk/bin/glslang"})
+    monkeypatch.setenv("MML_VK", "1")
+    monkeypatch.setenv("MML_VK_SDK", "/sdk")
+    monkeypatch.setattr(vk_sdk, "missing", lambda sdk, entries: [])
     monkeypatch.delenv("MML_FSR", raising=False)
     args = (lambda rel: [], "build/us/main.elf", io.StringIO())
     if platform == "pc":
