@@ -1271,6 +1271,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-h | m7-neonsmall20hfix1 r1: m7-neonsmall20hfix1 r1: tools/mjs/run.py, tests/test_mjs_contract.py | released |
 | title-trim | m7-titletrim20a r1: tests/test_title_mouse.py, tests/pc_options_live.c, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | title-trim | m7-titletrim20afix1 r1: tests/test_title_mouse.py | released (local test: lane tip, orchestrator) |
+| skip-seen | m7-skipseen20a r1: docs/claims.md (own row), src/pc/features/skip/skip.c, src/pc/features/skip/skip.h, src/pc/features/skip/skip_scenes.c, tests/pc_skip.c, tests/test_pc_skip.py, tools/pc/skip_probe.c, tools/pc/skip_compare.py, docs/pc-skip.md, docs/playing.md, docs/commands/release.md, docs/design-2.0/cutscene-skip.md; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
