@@ -19,7 +19,9 @@ def row(n, **change):
 
 def log(change=None, way=(0, 0, -100), end=("E 2 32767 0",), mark=("B 2 9 514 1",), yaw=(0, 0, 0)):
     """By hand: the lock follows object 9, a shot leaves in pass 2 with it on, and in pass 4 the game ends it at that object."""
-    ball, at = "Q 9 0 0 -1000 100 0 0 -1000 100", [tuple(w * k for w in way) for k in range(3)]
+    ball, at = "Q 9 0 0 -1000 100 0 0 -1000 100", [(0, 0, 0), tuple(round(w * 8.9) for w in way)]
+    if mark and mark[0].startswith("B 2 8"):
+        mark = (ball.replace("Q 9", "Q 8"), *mark)
     passes = [[TARGET, row(0, yaw=yaw[0])], ["A 1 0", TARGET, row(1, yaw=yaw[1])],
               ["A 1 0", "J 2 0 20 %d %d %d %d %d %d" % (*at[0], *way), ball, TARGET, row(2, yaw=yaw[2])],
               ["A 1 0", "J 2 1 20 %d %d %d %d %d %d" % (*at[1], *way), ball, *mark, TARGET, row(3)], ["A 1 0", *end, TARGET, row(4)], [TARGET, row(5)]]
@@ -56,6 +58,18 @@ def test_a_miss_is_never_a_hit(change, count):
     assert result(text) == {count: 1}
     with pytest.raises(ValueError, match="WRONG|pitch that does not go|none of 1 locked shots hit"):
         judged(text)
+
+
+@pytest.mark.parametrize("change, says", [
+    (lambda p: p[3].__setitem__(1, p[3][1].replace("-890", "-600")), "no sphere of that is near it"),      # said to be hit from 300 away
+    (lambda p: p[3].remove("Q 9 0 0 -1000 100 0 0 -1000 100"), "no sphere of that is near it"),             # or an object that is not in the list
+    (lambda p: p[3].__setitem__(1, p[3][1].replace("-890", "-790")), None)])                               # the step that reaches it still counts
+def test_a_hit_must_be_near_a_sphere_of_what_it_hit(change, says):
+    if says:
+        with pytest.raises(ValueError, match=says):
+            judged(log(change))
+    else:
+        judged(log(change))
 
 
 def test_a_solid_box_of_the_target_is_a_hit():

@@ -4,6 +4,8 @@
     lock_shots.py --survey CASE...  the same runs and their table, nothing judged; a run without a lock or a locked shot says PROVES NOTHING
     lock_shots.py [--survey] --areas STAGE...   every area of these stages the disc names a spawn point of: controller, mouse, both once more with looks up and down between the holds, and the original, each from a card of its own
     lock_shots.py [--survey] --raids            the raids in Downtown and at City Hall and the battle in South Cardon: the recording up to it, then the same
+    lock_shots.py --fault           breaks the checkout's program, the probe and the input in turn (FAULTS): passes when each turns `first` red, and when the
+                                    probe itself changes no pass of the game
 
 The game's own collision tests say what a shot met (tests/pc_hits_live.c); nothing here is asked of aim.c. A shot counts when it left with the lock on: the
 aim stance's step followed a target in the pass it was fired in. What became of it:
@@ -33,6 +35,7 @@ import lock_aim  # noqa: E402
 import original  # noqa: E402
 
 WRAPS = (*lock_aim.WRAPS, "Contact_probe_and_damage", "Contact_run_queue", "Nearobj_collide_pairs")
+AIM, PROBE = "src/pc/features/aim/aim.c", "tests/pc_hits_live.c"
 SIZES = {"O": 3, "E": 3, "J": 9, "Q": 9, "B": 4, "U": 1, "N": 12}
 UNIT = 4096 / math.tau
 REST = 8        # his heading and pitch moved no more than this in the last pass: the lock has brought him round
@@ -62,6 +65,17 @@ def off(place, way, balls, radius):
     return best
 
 
+def beside(at, way, balls):
+    """How far a shot at `at` passes the nearest of the balls within the step before and the step after: by the contact list, not by the game's test."""
+    gaps = []
+    for *a, ra, bx, by, bz, rb in balls:
+        for k in range(9):
+            ball = [(p * (8 - k) + q * k) / 8 - s for p, q, s in zip(a, (bx, by, bz), at)]
+            t = max(-1, min(1, sum(p * w for p, w in zip(ball, way)) / max(1, sum(w * w for w in way))))
+            gaps.append(math.dist(ball, [t * w for w in way]) - (ra * (8 - k) + rb * k) / 8)
+    return min(gaps, default=math.inf)
+
+
 def shots(log):
     """Every buster shot from its launch to its end, with the target the aim stance followed when it left."""
     live, out, seen, balls, fired = {}, [], {}, {}, []
@@ -88,6 +102,12 @@ def shots(log):
         elif kind == "Q":
             balls.setdefault(v[0], []).append(v[1:])
         elif kind == "P":
+            for slot, ident in [(s, m[1]) for s, ms in now_marks.items() for m in ms if m[0] == "B"]:
+                if slot not in seen:
+                    raise ValueError(f"pass {v['n']}: a shot in slot {slot} met something and is not in the log")
+                count, radius, *at = seen[slot]
+                if beside(at[:3], at[3:], balls.get(ident, [])) > radius:
+                    raise ValueError(f"pass {v['n']}: the shot in slot {slot} is said to have met {ident:#x}, and no sphere of that is near it")
             for slot in list(live):
                 f = live[slot]
                 gone = slot not in seen or seen[slot][0] == 0
@@ -294,10 +314,59 @@ def program(folder):
     return join.build(folder, probe, WRAPS)
 
 
+# name -> (edits (file, old, new), the script of `first` or None, what the judge must say); each breaks one thing the judge or the probe answers for
+FAULTS = {
+    "none": ([], None, None),
+    "the locked shots rise": ([(AIM, "        locked = 1;\n", "        REC16(rec, REC_AIM_PITCH) = -300;\n        locked = 1;\n")], None, "left with a pitch that does not go through"),
+    "the button locks nothing": ([(AIM, "    *manual = (", "    if (used) return *manual = 1;\n    *manual = (")], None, "never followed a target"),
+    "every shot is said to have met the target": ([(PROBE, " || word(q, 0xC4) >> 24 == 0) continue;", ") continue;"),
+                                                   (PROBE, "    hit = word(mine, 0) >> 24 != 0;", "    hit = Nearobj_table[row].link >> 24 == Nearobj_selected_id;")], None, "no sphere of that is near it"),
+    "a sphere met is not named": ([(PROBE, "    hit = word(mine, 0) >> 24 != 0;", "    hit = 0;")], None, "no object explains"),
+    "the probe keeps the damage": ([(PROBE, "    memcpy(its, kept_its, 16);\n    memcpy(mine", "    memset(its, 0, 16);\n    memcpy(mine")], None, "the probe changes the game"),
+    "the player holds no lock button": ([], meet(""), "never followed a target"),
+    "the player does not fire": ([], meet(LOCK).replace("+A", ""), "no shot left with the lock on")}
+
+
+def faults(folder):
+    plain = play(join.build(folder / "plain", "pc_lock_live.c", lock_aim.WRAPS), folder / "plain", "first", CASES["first"])
+    kept = {name: (ROOT / name).read_text() for name in (AIM, PROBE)}
+    bad = 0
+    for name, (edits, script, says) in FAULTS.items():
+        here = folder / name.replace(" ", "-")
+        try:
+            for file, old, new in edits:
+                text = (ROOT / file).read_text()
+                if text.count(old) != 1:
+                    raise RuntimeError(f"fault {name}: {text.count(old)} sites in {file}")
+                (ROOT / file).write_text(text.replace(old, new))
+            join.make(name)
+            log = play(program(here), here, "first", (script or CASES["first"][0], PLAYER))
+        finally:
+            for file, text in kept.items():
+                (ROOT / file).write_text(text)
+        said = "green"
+        try:
+            judge(name, *table(name, log, False))
+            if script is None and AIM not in [e[0] for e in edits]:
+                ours = [e for e in log if e[0] not in SIZES]
+                first = next((k for k, (a, b) in enumerate(zip(ours, plain)) if a != b), min(len(ours), len(plain)))
+                if ours != plain:
+                    raise ValueError(f"the probe changes the game: line {first} of {len(plain)} differs")
+                print(f"{len(plain)} lines of the log without the probe: the same with it")
+        except ValueError as exc:
+            said = str(exc)
+        good = said == "green" if says is None else says in said
+        bad |= not good
+        print(f"fault {name}: {'as it must be' if good else 'NOT CAUGHT'}: {said}", flush=True)
+    return bad
+
+
 if __name__ == "__main__":
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     names = sys.argv[1:]
+    if names == ["--fault"]:
+        raise SystemExit(faults(ROOT / "build/pc/lock-shots-faults"))
     survey = names[:1] == ["--survey"]
     names = names[survey:]
     if names[:1] == ["--areas"]:
