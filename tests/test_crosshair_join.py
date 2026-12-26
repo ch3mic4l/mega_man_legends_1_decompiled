@@ -532,6 +532,36 @@ def test_a_target_in_the_way_excuses_the_place_of_that_picture_and_nothing_else(
         judged(foe(4, lambda n, p, v: (at_yaw(60, {})(n, p, v), n == 4 and p.update(pad=0))))
 
 
+def test_a_target_before_a_place_outside_the_picture_excuses_the_count_of_that_picture_and_nothing_else():
+    """He looks so far left that the map's place is 8 pixels and more outside the picture (by hand, spot()): no mark is due. One on picture 5 is
+    refused; with a target in pass 4's trace it is accepted and counted, and so is none; a broken mark is still refused, and the target of
+    another pass excuses nothing."""
+    out = next(y for y in range(1, 900) if spot(y)[0] < -8)
+    assert spot(out - 1)[0] >= -8 and spot(out)[0] > -9
+
+    def run(foe, bars, spread=0):
+        def change(n, p, v):
+            p.update(yaw=out)
+            v.update(bars=0, cx=0, cy=0)
+            if n == foe:
+                p.update(foe=1)
+            if n == 5:
+                v.update(bars=bars, cx=-9000 if bars else 0, spread=spread)
+        return change
+    judged(run(None, 0))
+    with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5: 4 bars .* expected 0"):
+        judged(run(None, 4))
+    for bars in (4, 0):
+        pics = judged(run(4, bars))
+        assert [p["unsure"] for p in pics] == [False] * 5 + [True] + [False] * 2 and pics[5]["foe"] and pics[5]["want"] == 4
+    for other in (3, 5):
+        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5"):
+            judged(run(other, 4))
+    for bars, spread in ((3, 0), (4, 1), (8, 0)):
+        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5"):
+            judged(run(4, bars, spread))
+
+
 def test_the_last_pass_of_a_run_may_end_before_its_f_row_and_no_other():
     lines = log().splitlines()
     assert lines[-3].startswith("F 7 ")

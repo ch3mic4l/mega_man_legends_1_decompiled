@@ -9,7 +9,8 @@ The definition, picture by picture (judge): the crosshair is on the picture when
 the mouse looked last or he aims with the stick (below), he has a weapon in this area and his action lets him shoot sooner or later (ACTIONS), and nothing has hidden it since; it stands where a buster shot of that
 pass would end: at the first thing of the map in its way, else at its full range; where a target (an enemy, an object) stops or bends the shot before
 that (the F row: the game's two target tests as src/pc/features/aim/targets.c traces them said so), the mark must be there and its place is not judged
-here but by tools/pc/crosshair.py against real shots (counted and printed)
+here but by tools/pc/crosshair.py against real shots (counted and printed); where the map's own place is then outside the picture or within EDGE of its border, the target may
+be inside or outside: neither count is refused (counted and printed)
 (where the way only brushes a wall, anywhere from the first place blocked one unit beside it, GRAZE; counted). Hidden: outside play, with Options or the Skip prompt open, without the window's focus, in scheme 1.0. Exceptions, each counted
 and printed: a picture that is black all over, and a place within EDGE pixels of the picture's border.
 THE STICK (m7-padcross20a; the user, 2026-12-25: "while aiming only"): while the mouse did not look last and a gamepad is plugged in, he aims in a pass in which
@@ -192,6 +193,8 @@ def judge(log):
             if spot is not None and not row["deep"] and (row["w"], row["h"]) == (320, 240):
                 border = min(spot[0], 320 - spot[0], spot[1], 240 - spot[1])
                 want, unsure = 4 * (border > 0), abs(border) <= EDGE or bool(row["black"])
+                if source["foe"] and border <= EDGE:      # the mark stands at the target, before the place the map gives: that place outside the picture says nothing of it
+                    want, unsure = 4, True
             got = (row["cx"] / 100 + 160, row["cy"] / 100 + 120)
             foe = bool(spot and source["foe"])      # a target in the trace's way: the mark must be there; where, the map does not say
             off = math.dist(got, spot) if row["bars"] and spot and not foe else 0.0
@@ -454,7 +457,7 @@ def stick_dice(seed):
             elif roll < .59:
                 s += f"*focus:0 .{rng.randrange(1, 9)} *focus:1 "
             elif roll < .62:
-                s += f"menu~Return .{rng.randrange(4, 50)} play~Return "
+                s += f"play~Z menu~Return .{rng.randrange(4, 50)} play~Return "      # a text he walked into is read to its end first: START does not open over it
         return s, route("death", 1395), {
             "by the stick": shown(src(stick_due)), "only walking: none": bare(src(walks_only)),
             "the tail's last pass and the first after it": lambda pics: {TAIL, TAIL + 1} <= {p["source"]["age"] for p in pics if src(lambda s: s["pads"] and not s["mouse"])(p)},
@@ -587,7 +590,8 @@ def verdict(case, logs, twins=True):
     print(f"{case}: {len(pics)} pictures judged, crosshair on {len(bars)}, largest error {max((p['off'] for p in bars), default=0):.2f} px, "
           f"brushing a wall {sum(p['brushed'] for p in bars)}, unsure {sum(p['unsure'] for p in pics)} (black {sum(p['unsure'] and p['black'] for p in pics)})")
     print(f"  a target in the shot's way (the mark is there; its place is crosshair.py's to judge, not the map's): {sum(p['foe'] for p in pics)} pictures, "
-          f"with crosshair {sum(drawn(p) for p in pics if p['foe'])}")
+          f"with crosshair {sum(drawn(p) for p in pics if p['foe'])}; the map's place outside the picture or at its border, so the mark may be missing: "
+          f"{sum(p['foe'] and p['unsure'] and not p['black'] for p in pics)}")
     table = {}
     for p in pics:
         if p["main"] == 3 and p["scheme"] and p["armed"] and not p["scene"]:
@@ -670,7 +674,7 @@ if __name__ == "__main__":
         here = ROOT / "build/pc/join"
         program = build(here)
         bad = []
-        for each in sys.argv[1:]:
+        for each in (list(CASES) if sys.argv[1:] == ["all"] else sys.argv[1:]):
             try:
                 test(program, here, each)
             except ValueError as exc:
