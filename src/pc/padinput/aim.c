@@ -420,6 +420,40 @@ static void test_pad_lock(VPad *pad) {
     game_pass(PLAY, 0);
 }
 
+/* The look does not turn him in a pass whose lock follows a target, with either device's button and however fast it is; without the lock it does,
+ * from the heading the lock left. A heading outside 0..0xFFF comes back as the game wrote it. */
+static void test_lock_heading(VPad *pad) {
+    int heading = rec.rot.y, held, v;
+
+    for (held = LOCK; held <= STANCE; held += STANCE - LOCK) {
+        if (held == STANCE) vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
+        rec.rot.y = -0x80;
+        motion(300, 0);
+        game_pass(PLAY, held | STANCE);
+        CHECK(rec.rot.y == 300 - 0x80);
+        CHECK(pc_aim_manual(&rec, &v) == 1 && v == 0 && rec.rot.y == -0x80);
+        pc_aim_stance_pitch(&rec, 1);
+        CHECK(rec.rot.y == -0x80);
+        /* the lock turned him: a pass without a look leaves that, asked twice too */
+        rec.rot.y = 0x0340;
+        game_pass(PLAY, held | STANCE);
+        CHECK(pc_aim_manual(&rec, &v) == 1 && v == 0 && pc_aim_manual(&rec, &v) == 1 && rec.rot.y == 0x0340);
+        /* no target: the game does not ask, the look turns him */
+        motion(300, 0);
+        game_pass(PLAY, held | STANCE);
+        pc_aim_stance_pitch(&rec, 0);
+        CHECK(rec.rot.y == 0x0340 + 300);
+        if (held == STANCE) vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0);
+        game_pass(PLAY, 0);
+    }
+    /* the keyboard's stance alone follows nothing */
+    motion(-300, 0);
+    game_pass(PLAY, STANCE);
+    CHECK(pc_aim_manual(&rec, &v) == 1 && v == 1 && rec.rot.y == 0x0340);
+    game_pass(PLAY, 0);
+    rec.rot.y = (s16)heading;
+}
+
 /* the two buttons as the game's word has them: from the bytes the game reads (psx-spx: byte 3, bit 0 is L2, bit 1 is R2, 0 is held) */
 static int port_word(void) {
     return ((port1[3] & 1) ? 0 : LOCK) | ((port1[3] & 2) ? 0 : STANCE);
@@ -563,6 +597,7 @@ void test_aim(VPad *pad) {
     test_ignored();
     test_fraction();
     test_pad_lock(pad);
+    test_lock_heading(pad);
     test_key_and_pad();
     test_stick(pad);
 
