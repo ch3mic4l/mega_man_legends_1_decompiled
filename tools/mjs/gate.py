@@ -262,6 +262,34 @@ FUNCTEST_STEP = ("functest objects", f"{PY} tools/pc/functest_mjs.py --prepare-c
 # its shaders and every C program of its tests with the test's own build function; it runs nothing and leaves build/pc as the
 # ordinary build (tools/pc/vk_compile.py). Only for a range that touches what it compiles; a tree that cannot be read: it runs.
 VK_STEP = ("vk compile", "make pc-vk-compile 2>&1 | tail -n 60")
+VK_TARGET = "pc-vk-compile"
+
+
+def has_vk_target(rev, show=None):
+    """True when REV's Makefile defines the pc-vk-compile target, or when Makefile cannot be read (fail closed:
+    an unreadable Makefile is no reason to leave the step out). Mirrors has_guard(rev) / has_mergeloss(rev)."""
+    text = (show or (lambda r: git("show", f"{r}:Makefile", check=False)))(rev)
+    if text is None:
+        print(f"gate: vk compile: cannot read {rev[:10]}'s Makefile; the step runs", file=sys.stderr)
+        return True
+    unfolded = re.sub(r"\\\r?\n[ \t]*", " ", text)
+    for raw in unfolded.splitlines():
+        if not raw or raw[0] in "\t#":
+            continue
+        line = raw.split("#", 1)[0]
+        colon = line.find(":")
+        if colon <= 0 or line[colon:colon + 2] == ":=" or line[colon:colon + 3] == "::=":
+            continue
+        before = line[:colon]
+        if "=" in before:
+            continue
+        if VK_TARGET in before.split():
+            return True
+    return False
+
+
+def vk_omitted_note(rev):
+    return f"gate: note: vk compile left out ({rev[:10]}'s Makefile has no {VK_TARGET} target)"
 # the kept kits the script names (`VAR=NAME ... make pc-vk-compile`) and the options of run.py that stage them
 KIT_OPTIONS = (("--vk-kit", re.compile(r"\bMML_VK_KIT_NAME=(tools-vkkit-[0-9a-f]{16}) ")),
                ("--fsr-kit", re.compile(r"\bMML_FSR_KIT_NAME=(tools-fsrkit-[0-9a-f]{16}) ")))
@@ -320,7 +348,7 @@ def vk_needed(files, base, rev, touched=None):
         return True
 
 
-def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
+def steps(kind, task, base, rev, files, tips, also, gone=(), side=None, notes=None):
     """[(check name, shell command)] for KIND at REV, quick checks first and the long suites last. FILES: the range's changed
     paths (deletions too); GONE: those deleted at REV (out of the pytest selection, still a mergetests trigger)."""
     out = [("make check", MAKE_CHECK)]
@@ -354,7 +382,13 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
     if kind == "tip" and any(FUNCTEST_INPUTS.fullmatch(p) for p in files):      # a final gate runs the whole pc-test
         out.append(FUNCTEST_STEP)
     if vk_needed(files, base, rev):                                             # tip and final: no suite builds with MML_VK=1
-        out.append(vk_step(rev))
+        if has_vk_target(rev):
+            out.append(vk_step(rev))
+        else:
+            note = vk_omitted_note(rev)
+            print(note, file=sys.stderr)
+            if notes is not None:
+                notes.append(note)
     if any(p.startswith(("config/", "tests/")) for p in files):
         # This bounds a hung lane check within the tip job. A timeout fails
         # make and therefore the gate, even with no earlier failed test.
@@ -436,10 +470,10 @@ def saved_size(half, argv):
     return out
 
 
-def script(checks, head=None, *, legacy=False):
+def script(checks, head=None, *, legacy=False, notes=()):
     """One bash script: every check runs (pipefail), one verdict line each, a summary line, exit 1 if any failed. HEAD: the
-    plan's `gate: plan ...` line (gateplan.header), printed first."""
-    lines = ([f"echo {shlex.quote(head)}"] if head else []) + ["fail=0; n=0",
+    plan's `gate: plan ...` line (gateplan.header), printed first. NOTES: diagnostic lines printed in the job's log right after HEAD."""
+    lines = ([f"echo {shlex.quote(head)}"] if head else []) + [f"echo {shlex.quote(n)}" for n in notes] + ["fail=0; n=0",
              'run() { n=$((n+1)); echo "gate: >>> $1"; if bash -o pipefail -c "$2"; then echo "gate: $1: PASS"; '
              'else e=$?; echo "gate: $1: FAIL (exit $e)"; fail=$((fail+1)); fi; }']
     # Only the two policy-aware checks send a verdict on fd 3. stdout stays live.
@@ -980,15 +1014,18 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
     return halves, f"gate: route: {'split' if home else 'code'} (code half on the {found[2]} snapshot {found[0]})"
 
 
-def build_plan(task, kind, sha, halves, why, priority=None, refs=(), rerun=False, size=None):
+def build_plan(task, kind, sha, halves, why, priority=None, refs=(), rerun=False, size=None, notes=()):
     """(plan record, [(half, checks, run.py argv)]): every half's script carries the plan's header line; the plan names each
     half's key. A one-job home gate is the explicit half `single`."""
     import gateplan
     named = [(half or "single", expected_first(part)) for half, part in halves]
-    pid = gateplan.plan_id(task, kind, sha, [(h, script(part)) for h, part in named])
+    note_half = next((h for h, _p in named if h in ("single", "home")), named[0][0] if named else None)
+    def half_notes(h):
+        return tuple(notes) if notes and h == note_half else ()
+    pid = gateplan.plan_id(task, kind, sha, [(h, script(part, notes=half_notes(h))) for h, part in named])
     out = []
     for h, part in named:
-        body = script(part, gateplan.header(pid, task, kind, sha, h))
+        body = script(part, gateplan.header(pid, task, kind, sha, h), notes=half_notes(h))
         argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority, refs if h == "code" else (), rerun, size)
         out.append((h, part, argv))
     rec = gateplan.new(task, kind, sha, why, [(h, argv[argv.index("--key") + 1], [n for n, _c in part], False)
@@ -1216,7 +1253,8 @@ def main(argv=None):
     side = rangebase.integration_parent(ROOT, base, sha) if base else None
     if not has_mergeloss(sha):
         print(f"gate: note: {sha[:10]} has no {MERGELOSS}: its merges are not read for lost lines", file=sys.stderr)
-    checks = steps(a.kind, a.task, base, sha, files, tips, also, gone, side)
+    job_notes = []
+    checks = steps(a.kind, a.task, base, sha, files, tips, also, gone, side, notes=job_notes)
     halves, why = plan(a.kind, checks, sha, "auto" if a.route == "split" else a.route)
     print(why)
     size = None
@@ -1224,7 +1262,8 @@ def main(argv=None):
         size, line = tip_size(checks, base, sha)
         print(line)
     import gateplan
-    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips], a.rerun_failed, size)
+    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips], a.rerun_failed, size,
+                            notes=job_notes)
     if a.dry_run:
         print(f"gate: dry run, nothing submitted (plan {rec['plan']})")
         for half, part, argv_run in argvs:

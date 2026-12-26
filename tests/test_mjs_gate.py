@@ -966,3 +966,85 @@ def test_mergetests_step_keeps_every_traceback_line_and_make_s_status(tmp_path, 
     out = r.stdout.splitlines()
     assert r.returncode == rc and out[:len(tb)] == tb and out[-1] == "mergetests: verdict", r.stdout[-500:]
     assert out[len(tb):] == [f"noise {i}" for i in range(71, 100)] + ["mergetests: verdict"]
+
+
+@pytest.mark.parametrize("makefile,want", [
+    ("pc-vk-compile:\n\ttrue\n", True),
+    ("pc-vk-compile: dep1 dep2\n\ttrue\n", True),
+    ("pc-vk-compile :: dep\n\ttrue\n", True),
+    ("other pc-vk-compile: dep\n\ttrue\n", True),
+    ("other \\\n  pc-vk-compile: dep\n\ttrue\n", True),
+    (None, True),                                                      # unreadable Makefile: fail closed (keep the step)
+    ("", False),
+    ("all:\n\ttrue\n", False),
+    (".PHONY: pc-vk-compile\n", False),                                # phony declaration without a rule
+    ("# pc-vk-compile:\n", False),
+    ("\tpc-vk-compile:\n", False),
+    ("pc-vk-compile := 1\n", False),
+    ("pc-vk-compile ::= 1\n", False),
+    ("pc-vk-compile = a:b\n", False),
+    ("other: pc-vk-compile\n", False),
+    ("pc-vk-compile-extra:\n", False),
+])
+def test_has_vk_target_parses_rules_and_fails_closed_on_unreadable(makefile, want, capsys):
+    assert gate.has_vk_target(R, show=lambda _r: makefile) is want
+    err = capsys.readouterr().err
+    if makefile is None:
+        assert "cannot read" in err and "the step runs" in err
+    else:
+        assert err == ""
+
+
+def test_vk_compile_omitted_on_old_makefile_and_kept_when_present_or_unreadable(tmp_path, monkeypatch, capsys):
+    """m7-neonsmall20g: a gate at a revision whose Makefile lacks pc-vk-compile leaves the step out and prints
+    one note on stderr and in the job script; a revision that has the target or whose Makefile is unreadable keeps it."""
+    def git(cwd, *args):
+        return subprocess.run(["git", "-C", str(cwd), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+    git(tmp_path, "init", "-q", "-b", "mml1-2.0")
+    (tmp_path / "Makefile").write_text("all:\n\ttrue\n")
+    git(tmp_path, "add", "Makefile")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    base = git(tmp_path, "rev-parse", "HEAD")
+    (tmp_path / "Makefile").write_text("all:\n\techo v2\n")
+    git(tmp_path, "add", "Makefile")
+    git(tmp_path, "commit", "-q", "-m", "no-vk-target")
+    rev_old = git(tmp_path, "rev-parse", "HEAD")
+    (tmp_path / "Makefile").write_text("all:\n\techo v2\npc-vk-compile:\n\ttrue\n")
+    git(tmp_path, "add", "Makefile")
+    git(tmp_path, "commit", "-q", "-m", "has-vk-target")
+    rev_new = git(tmp_path, "rev-parse", "HEAD")
+
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    monkeypatch.setattr(gate, "vk_kit", lambda _r: None)
+    monkeypatch.setattr(gate, "fsr_kit", lambda _r: None)
+    monkeypatch.setattr(gate, "other_tips", lambda _cur: [])
+
+    # 1) Old revision without pc-vk-compile: step left out, note on stderr and in job script/log
+    assert gate.main(["--task", "mml-m7-x-r1", "--kind", "final", "--base", base, "--rev", rev_old, "--dry-run"]) == 0
+    captured = capsys.readouterr()
+    note = gate.vk_omitted_note(rev_old)
+    assert note in captured.err
+    assert "gate: check vk compile" not in captured.out
+    assert note in captured.out
+    # Running script() with notes prints the note in the job log right after the plan line
+    body = gate.script([("ok", "true")], head="gate: plan aaaaaaaaaaaa task m7-x-r1 kind final rev " + rev_old + " half single",
+                       notes=[note])
+    r = subprocess.run(["bash", "-c", body], capture_output=True, text=True, cwd=tmp_path)
+    assert r.returncode == 0
+    log_lines = r.stdout.splitlines()
+    assert log_lines[0].startswith("gate: plan ") and log_lines[1] == note and log_lines[-1] == "gate: 1/1 passed"
+
+    # 2) Nearest case that must still include the step: revision WITH pc-vk-compile
+    assert gate.main(["--task", "mml-m7-x-r1", "--kind", "final", "--base", base, "--rev", rev_new, "--dry-run"]) == 0
+    captured2 = capsys.readouterr()
+    assert "vk compile left out" not in captured2.err
+    assert "gate: check vk compile" in captured2.out
+
+    # 3) Unreadable Makefile (git show fails): fail closed, step STILL included
+    orig_git = gate.git
+    monkeypatch.setattr(gate, "git", lambda *a, **k: None if a[:1] == ("show",) and a[1].endswith(":Makefile") else orig_git(*a, **k))
+    notes = []
+    names = [n for n, _c in gate.steps("final", "mml-m7-x-r1", base, rev_old, ["Makefile"], [], [], notes=notes)]
+    assert "vk compile" in names and notes == []
+    assert "cannot read" in capsys.readouterr().err
