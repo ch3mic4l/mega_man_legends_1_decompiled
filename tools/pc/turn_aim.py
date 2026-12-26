@@ -460,7 +460,10 @@ def acts(name, rows):
     print(name, {f"{a:#x}": f"{len(n)} passes from {n[0]}" for a, n in sorted(out.items())})
 
 
-def fight(seed, slot, pad, new, modes):
+DIRECTIONS = ("Left", "Down", "Right")
+
+
+def fight(seed, slot, pad, new, modes, directions):
     """The first ruin's big actor (slot 0 here), or a single equipped weapon in the first room."""
     rng = random.Random(seed)
     if slot:
@@ -473,7 +476,7 @@ def fight(seed, slot, pad, new, modes):
     fire = ("*down" if mouse else "+A") if slot <= 1 else ("+E" if mouse else "+S")
     stop = "*up" if fire == "*down" else "-"
     for held in modes:
-        for side in rng.sample(["Left", "Down", "Right"], 3):
+        for side in rng.sample(directions, len(directions)):
             text += f"+{side} .{rng.randint(3, 5)} +{side}+X "
             if slot:
                 text += "*foe:500,150,0 "
@@ -487,7 +490,7 @@ def fight(seed, slot, pad, new, modes):
     return script(text, new, pad), route, "2.0" if slot and new else "1.0"
 
 
-def check_fight(name, slot, modes, mine, original):
+def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS):
     """Same turn, weapon action, shot positions and velocities at every pass, including after release."""
     for log in (mine, original):
         lock.judge(log)
@@ -528,25 +531,27 @@ def check_fight(name, slot, modes, mine, original):
         if not shots_at or not any(p["fire"] == (128 if slot <= 1 else 64) and p["n"] <= shots_at[0] for p in after):
             raise ValueError(f"{name}: missing fresh shot after {a}")
         seen.append((side, held))
-    expected = [(side, held) for held in modes for side in SIDES.values()]
+    expected = [("back" if side == "Down" else side.lower(), held) for held in modes for side in directions]
     if sorted(seen) != sorted(expected):
         raise ValueError(f"{name}: incomplete turns {seen}, expected {expected}")
 
 
 def fights(game, here, seeds):
     bad = 0
-    # Restart the boss fight before its next attack interrupts the turns.
-    cases = [(0, (False,)), (0, (True,))] + [(slot, (False, True)) for slot in range(1, 14)]
+    # Restart before the boss can interrupt the next turn or the mines
+    # already on the ground can prevent a new launch.
+    cases = [(slot, (held,), (side,)) for slot in (0, 11) for held in (False, True) for side in DIRECTIONS]
+    cases += [(slot, (False, True), DIRECTIONS) for slot in range(1, 14) if slot != 11]
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         for seed in seeds:
-            for slot, modes in cases:
+            for slot, modes, directions in cases:
                 jobs = {}
                 for pad in (False, True):
-                    name = f"fight{seed}_{slot}_{int(modes[0])}_{'pad' if pad else 'keys'}"
-                    jobs[name] = [pool.submit(lock.play, game, here, name + str(new), fight(seed, slot, pad, new, modes)) for new in (True, False)]
+                    name = f"fight{seed}_{slot}_{directions[0]}_{int(modes[0])}_{'pad' if pad else 'keys'}"
+                    jobs[name] = [pool.submit(lock.play, game, here, name + str(new), fight(seed, slot, pad, new, modes, directions)) for new in (True, False)]
                 for name, pair in jobs.items():
                     try:
-                        check_fight(name, slot, modes, *(job.result() for job in pair))
+                        check_fight(name, slot, modes, *(job.result() for job in pair), directions=directions)
                     except ValueError as exc:
                         print(name, "FAIL", exc, flush=True)
                         bad = 1

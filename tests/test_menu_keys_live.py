@@ -423,7 +423,7 @@ def confirmation(run):
     assert len(fields) == len(rows), ("confirm count", len(fields), len(rows))
     out = []
     for (tag, n, memory, bits), row in zip(fields, rows):
-        assert n == row[0] and re.fullmatch("[0-9a-f]{16}", memory) and 0 <= int(bits) < 1024, ("confirm row", n, row[0])
+        assert n == row[0] and re.fullmatch("[0-9a-f]{16}", memory) and 0 <= int(bits) < 2048, ("confirm row", n, row[0])
         out.append((n, memory, row[2], int(bits)))
     return out
 
@@ -437,11 +437,12 @@ def compare_confirm(out, held, tap):
             changed.setdefault(u ^ v, [n, n])[1] = n
         assert (x, picture) == (y, other), (out, n, x, y, picture, other, changed)
     print(out, "Cross differences (mask, first and last pass)", changed)
-    if out == "continue":
-        for index in (4998 - 1, -1):
-            assert a[index][3] ^ b[index][3] == 0x3E0, (index, changed)
-    else:
-        assert not any(k & 0x3E0 for k in changed)
+    for n, _, _, u in a:
+        delta = u ^ b[int(n) - 1][3]
+        expected = 0
+        if out == "continue" and int(n) >= 4800:
+            expected = 0x3E0 | (0x400 if n == "4997" else 0)
+        assert delta & ~31 == expected, (out, n, delta, expected, changed)
 
 
 @pytest.mark.parametrize("scheme", SCHEMES)
@@ -477,7 +478,7 @@ def test_key_held_on_entry(runs, out, scheme):
         # Damage one record of the actual load, keeping the independent tap.
         from test_options_live import Live
         for prefix, field, wrong in (("confirm", 1, "4997"), ("confirm", 2, None),
-                                     ("confirm", 3, "1024"), ("confirm", 3, None),
+                                     ("confirm", 3, "2048"), ("confirm", 3, None),
                                      ("twin", 3, None), ("confirm", 0, "missing")):
             row, = [s for s in held.text.splitlines() if s.startswith(prefix + " 4998 ")]
             parts = row.split()
