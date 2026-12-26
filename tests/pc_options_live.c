@@ -797,6 +797,21 @@ void __wrap_pc_hook_frame(void) {
         printf("twin %u %016llx %016llx %08x %016llx %016llx\n", pc_hooks_frames_completed() + 1,
                checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1),
                checksum(games_own, record) ^ checksum(games_own + after, 2 * 1024 * 1024 - after), checksum(games_own, 2 * 1024 * 1024));
+        if (getenv("LIVE_CONFIRM")) {
+            /* Only Cross, including its active-low raw bit, and the card screen's
+             * last copy. Keep the edge word, every other button and every sprite. */
+            static u8 copy[sizeof(games)];
+            static const size_t fields[] = {3, 0x27, 0x29, 0x2B, 0x2D};
+            unsigned bits = 0;
+            size_t k;
+            memcpy(copy, ps1ram, sizeof(copy));
+            for (k = 0; k <= SDL_arraysize(fields); ++k) {
+                size_t pos = k == SDL_arraysize(fields) ? 0x98919 : record + fields[k];
+                bits |= ((copy[pos] >> 6) & 1u) << k;
+                copy[pos] &= ~0x40;
+            }
+            printf("confirm %u %016llx %u\n", pc_hooks_frames_completed() + 1, checksum(copy, sizeof(copy)), bits);
+        }
     }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;
