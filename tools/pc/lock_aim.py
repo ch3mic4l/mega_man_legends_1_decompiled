@@ -485,6 +485,7 @@ HOLD_FAULT = "lock steps unlike the original's"
 TURN_FAULT = "lock turns him unlike the original's"
 HEADING_FAULT = "heading rewritten without a look"
 SIDE_FAULT = "the look turns him out of the lock"
+COMPARED = (HOLD_FAULT, TURN_FAULT, HEADING_FAULT, SIDE_FAULT)     # the judge does not see these: a run beside the original's does
 FAULTS = {
     "pitch left where the lock put it": [("        locked = 1;\n", "        locked = 1;\n        aim_pitch = REC16(rec, REC_AIM_PITCH);\n")],
     "look lost during the lock": [("    used = 1;\n    locked = 0;", "    int was = locked;\n    used = 1;\n    locked = 0;"),
@@ -572,9 +573,11 @@ def plays_alike(name, mine, original):
 
 
 def faults(folder):
-    """Each fault, built and played in turn, must turn the judge of `devices` red (HOLD_FAULT: the comparison of `geometry1` with the original;
-    TURN_FAULT and HEADING_FAULT: random holds against the original's; SIDE_FAULT: the look sideways in the lock, stick and mouse, against the original's);
-    the program without them is green first."""
+    """Each fault, built and played in turn, must turn the judge red in `devices` (a gamepad's lock, which levels his own pitch in every pass) or in `dice1` (random
+    play with the lock-on key, which leaves it to him); HOLD_FAULT: the comparison of `geometry1` with the original;
+    TURN_FAULT and HEADING_FAULT: random holds against the original's; SIDE_FAULT: the look sideways in the lock, stick and mouse, against the original's;
+    the program without them is green first. All are played before a fault that stayed green ends it."""
+    cases, green = {**CASES, "dice1": (dice(1, True), DEATH + KEEN, "2.0")}, []
     source = (ROOT / AIM).read_text()
     try:
         for name, edits in {"none": [], **FAULTS}.items():
@@ -587,12 +590,17 @@ def faults(folder):
             join.make(name)
             here = folder / name.replace(" ", "-").replace("'", "")
             game = join.build(here, "pc_lock_live.c", WRAPS)
-            wanted = ["devices"] + ["geometry1", "original1"] * (name in ("none", HOLD_FAULT)) + ["held2", "held2_original"] * (name in ("none", TURN_FAULT, HEADING_FAULT))
+            wanted = ["devices", "dice1"] * (name not in COMPARED) + ["geometry1", "original1"] * (name in ("none", HOLD_FAULT))
+            wanted += ["held2", "held2_original"] * (name in ("none", TURN_FAULT, HEADING_FAULT))
             wanted += ["side1stick", "side1mouse", "side1_original"] * (name in ("none", SIDE_FAULT))
-            logs = {n: play(game, here, n, CASES[n]) for n in wanted}
+            logs = {n: play(game, here, n, cases[n]) for n in wanted}
             try:
-                if name not in (HOLD_FAULT, TURN_FAULT, HEADING_FAULT, SIDE_FAULT):
-                    judge(logs["devices"])
+                for n in ("devices", "dice1"):
+                    if n in logs:
+                        try:
+                            judge(logs[n])
+                        except ValueError as exc:
+                            raise ValueError(f"{n}: {exc}") from exc
                 if "held2" in logs:
                     same_play(name, logs["held2"], logs["held2_original"])
                 red = [n for n in ("side1stick", "side1mouse") if n in logs and not plays_alike(n, logs[n], logs["side1_original"])]
@@ -606,10 +614,12 @@ def faults(folder):
                 print(f"fault {name}: RED: {exc}")
             else:
                 if edits:
-                    raise RuntimeError(f"fault {name}: the check stayed green")
-                print("without a fault: green")
+                    green.append(name)
+                print(f"fault {name}: NOT RED" if edits else "without a fault: green")
     finally:
         (ROOT / AIM).write_text(source)
+    if green:
+        raise RuntimeError(f"the check stayed green with {len(green)} faults: {'; '.join(green)}")
 
 
 def play(game, folder, name, case):
