@@ -32,6 +32,45 @@ def test_a_run_on_the_card():
     assert cr.judge(shadow, ["--renderer", "shadow:5"], CARD) == []
 
 
+def test_a_run_with_perf_log_is_a_run_on_the_card():
+    start, window, *rest = log().splitlines()
+    perf = "pc_game: perf video=x11 renderer=vulkan vsync=0 target=60Hz"      # src/pc/sdl/video.c, pc_video_measure
+    assert cr.judge("\n".join([start, window, perf, *rest]), WINDOW, CARD) == []
+
+
+def test_a_window_goes_to_the_desktop_only_when_there_is_one():
+    env = {cr.CARD: CARD, cr.SCREEN: ":7", "DISPLAY": ":0", "WAYLAND_DISPLAY": "wayland-0"}
+    x11 = cr.child_env(env, WINDOW)
+    assert (x11["SDL_VIDEO_DRIVER"], x11["DISPLAY"]) == ("x11", ":7") and "WAYLAND_DISPLAY" not in x11
+    way = cr.child_env({**env, cr.DESKTOP: "wayland-1"}, WINDOW)
+    assert (way["SDL_VIDEO_DRIVER"], way["WAYLAND_DISPLAY"]) == ("wayland", "wayland-1") and "DISPLAY" not in way
+
+
+@pytest.mark.parametrize("text, says", [
+    (f"[INFO] [wlr] [render/gles2/renderer.c:845] GL renderer: {CARD}/PCIe/SSE2\n", None),
+    (f"[INFO] GL renderer: {CPU}\n", "draws on llvmpipe"), (f"[INFO] GL renderer: {CARD} Ti/PCIe/SSE2\n", "Ti"),
+    ("[INFO] Creating pixman renderer\n", "0 lines"), ("", "0 lines")])
+def test_the_desktop_must_draw_on_the_card(text, says):
+    why = cr.sway_problem(text, CARD)
+    assert why is None if says is None else says in why
+
+
+def test_a_desktop_that_cannot_be_fetched_is_no_run(tmp_path, monkeypatch):
+    calls = []
+
+    def run(command, **_):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 100 if command[-1] == fails else 0, "", "E: no network")
+    monkeypatch.setattr(cr.subprocess, "run", run)
+    monkeypatch.setattr(cr.shutil, "copy", lambda a, b: None)
+    for n, fails in enumerate(("update", "sway", None)):
+        folder = tmp_path / str(n)
+        folder.mkdir()
+        with pytest.raises(cr.CardError, match="cannot be fetched"):
+            cr.fetch_sway(folder)
+    assert len(calls) == 1 + 2 + 2
+
+
 @pytest.mark.parametrize("args, asks", [
     (["--renderer", "vulkan"], True), (["--renderer", "shadow"], True), (["--renderer", "shadow:15"], True),
     (["--option", "graphics.renderer=high"], True), (["--option", "graphics.renderer=original"], False),
@@ -84,6 +123,9 @@ def test_the_original_renderer_is_not_counted():
     (log() + f"pc_game: Vulkan: device lost; started again on {CPU}\n", WINDOW, "started again on llvmpipe"),
     (log() + "pc_game: renderer=something new\n", WINDOW, "cannot be read"),
     (log() + f"pc_game: upscaler on {CPU}\n", WINDOW, "a CPU driver is named"),
+    (log() + "pc_game: perf video=x11 renderer=opengl vsync=0 target=60Hz\n", WINDOW, "cannot be read"),
+    (log() + "pc_game: perf video=x11 renderer=vulkan vsync=0 target=60Hz on llvmpipe\n", WINDOW, "cannot be read"),
+    (log(window=False) + "pc_game: perf video=x11 renderer=vulkan vsync=0 target=60Hz\n", WINDOW, "0 lines of the window's device"),
     (log().replace("gpu_select:", "gpu_sel"), WINDOW, "0 lines of the end"),
     (log() + log(), WINDOW, "2 lines of the start"),
     ("", HEADLESS, "0 lines of the start"),

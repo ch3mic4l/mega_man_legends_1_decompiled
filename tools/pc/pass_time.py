@@ -4,6 +4,7 @@ docs/design-2.0/renderer-plan.md, "Where the time of a picture goes").
 
     .venv/bin/python tools/mjs/run.py REV --gpu ... -- bash -c 'make && make pc-vk-sdk && make pc-vk-passtime'
     tools/pc/gpu_run.py -- .venv/bin/python tools/pc/pass_time.py [--scale N ...] [--passes N] [--fullscreen] [--fsr] [--selftest]
+    tools/pc/gpu_run.py --desktop -- .venv/bin/python tools/pc/pass_time.py --desktop [the same options]
 
 One run of the game per scale (default 4) in a window from power-on: title, opening film, New Game and the first fights
 (config/pc_play_area2.press), 47 s for the 1,400 passes. The finished picture is not handed to the window (MML_VK_HANDOVER=0), because
@@ -15,6 +16,9 @@ that is the only step whose time belongs to the window system. Judged per pictur
 
 A picture that costs more than LIMITS fails the run; so does a clock that has lost a step, a missing row, or a run that is not whole.
 Above scale 4 the figures are printed and only the median of idle is judged: that scale is as fast as the card allows.
+
+--desktop: what a player's desktop would give: the picture IS handed over, to a compositor that draws on the same card. Judged as above, and
+the pace as well (at 4x and below): the mean time between two pictures must be that of 60 a second.
 
 --selftest: a run each with a slowdown planted in processor time, in the card's time and as sleep (MML_VK_SLOW); each must be refused for
 its own reason. Exit status: 0 pass, 1 too slow or no whole run, 2 set-up."""
@@ -35,8 +39,11 @@ import perf_report  # noqa: E402
 
 FRAME_MS = 1000 / 60
 LIMITS = {"work p95": 12.0, "work max": FRAME_MS, "idle p50": 3.0}      # ms; at 4x and below, on the slower card of the two (RTX 2080)
+PACE = "pace"
+PACE_LIMIT = FRAME_MS * 1.01                                            # --desktop: mean ms between two pictures
 JUDGED_SCALE = 4
 PLANTS = {"cpu:12": "work p95", "card:40": "work p95", "wait:8": "idle p50"}   # and the limit that must catch it
+DESKTOP_PLANTS = {"wait:20": PACE}
 COLUMNS = (*perf_report.FIELDS, *perf_report.STEPS)
 
 
@@ -83,7 +90,11 @@ def figures(rows):
             for what, p in (("p50", 50), ("p95", 95), ("max", 100))}
 
 
-def judge(rows, scale, passes, window):
+def pace(rows):
+    return sum(r["interval_ns"] for r in rows) / len(rows) / 1e6
+
+
+def judge(rows, scale, passes, window, desktop=False):
     """The problems of one run. `passes` and `window` come from the caller's own request, never from the log."""
     problems = []
     if rows and rows[-1]["pass"] < passes - 1:
@@ -97,41 +108,47 @@ def judge(rows, scale, passes, window):
         problems.append("the card's clock lost steps")
     if any((r["window_w"], r["window_h"]) != window for r in rows):
         problems.append(f"not every picture was {window[0]}x{window[1]}: {sorted({(r['window_w'], r['window_h']) for r in rows})[:4]}")
-    if any(r["handover_ns"] > 1e6 for r in rows):
+    if not desktop and any(r["handover_ns"] > 1e6 for r in rows):
         problems.append("a picture was handed to a window: its time is in the figures")
+    if desktop and any(r["handover_ns"] < 20_000 for r in rows if r["submits"]):
+        problems.append("a picture was not handed to the desktop")       # leaving it out takes 2 to 5 us
     if not rows:
         return problems
     got = figures(rows)
     for name, limit in LIMITS.items():
         if (scale <= JUDGED_SCALE or name.startswith("idle")) and got[name] > limit:
             problems.append(f"{name} is {got[name]:.1f} ms, more than {limit:.1f}")
+    if desktop and scale <= JUDGED_SCALE and pace(rows) > PACE_LIMIT:
+        problems.append(f"{PACE} is {pace(rows):.2f} ms between two pictures, more than {PACE_LIMIT:.2f}")
     return problems
 
 
 def describe(rows):
     got = figures(rows)
     lines = ["  " + ", ".join(f"{k} {v:.2f}" for k, v in got.items()) + " ms"]
-    steps = ("game_cpu_ns", "thread_cpu_ns", "draw_wait_ns", "draw_card_ns", "copy_card_ns", "read_card_ns", "blit_card_ns", "show_wait_ns", "show_card_ns", "submit_ns")
-    lines.append("  mean: " + ", ".join(f"{k[:-3]} {sum(r[k] for r in rows) / len(rows) / 1e6:.2f}" for k in steps) + " ms")
+    steps = ("game_cpu_ns", "thread_cpu_ns", "draw_wait_ns", "draw_card_ns", "copy_card_ns", "read_card_ns", "blit_card_ns", "show_wait_ns", "show_card_ns", "submit_ns", "handover_ns")
+    lines.append(f"  mean: interval {pace(rows):.2f}, " + ", ".join(f"{k[:-3]} {sum(r[k] for r in rows) / len(rows) / 1e6:.2f}" for k in steps) + " ms")
     lines.append("  slowest: " + ", ".join(f"pass {r['pass']} (vblank {r['vblank']}) {work(r):.1f} ms" for r in sorted(rows, key=work)[:-6:-1]))
     return "\n".join(lines)
 
 
 def window_of(scale, fullscreen):
-    return (1920, 1080) if fullscreen else (320 * scale, 240 * scale)
+    return (3840, 2160) if fullscreen else (320 * scale, 240 * scale)
 
 
 def run(a, scale, passes, plant=None):
     """(problems, rows) of one run of the game."""
     out = ROOT / "build/pc/perf"
     out.mkdir(parents=True, exist_ok=True)
-    name = f"pass-time-{scale}x{'-full' if a.fullscreen else ''}{'-fsr' if a.fsr else ''}{'-' + plant.replace(':', '') if plant else ''}"
+    name = f"pass-time-{scale}x{'-desktop' if a.desktop else ''}{'-full' if a.fullscreen else ''}{'-fsr' if a.fsr else ''}{'-' + plant.replace(':', '') if plant else ''}"
     table = out / f"{name}.csv"
     table.unlink(missing_ok=True)
     args = ["--window", *(["--fullscreen"] if a.fullscreen else []), "--dump-shown", "--renderer", "vulkan", "--scale", str(scale), "--no-audio",
             *(["--option", "graphics.upscaler=fsr1"] if a.fsr else []), "--frames", str(passes), "--perf-log", str(table), "--no-card1",
             "--press-file", str(ROOT / a.press_file), *game_run.disc_args(a.cue, [])]
-    os.environ["MML_VK_HANDOVER"] = "0"
+    os.environ.pop("MML_VK_HANDOVER", None)
+    if not a.desktop:
+        os.environ["MML_VK_HANDOVER"] = "0"
     os.environ.pop("MML_VK_SLOW", None)
     if plant:
         os.environ["MML_VK_SLOW"] = plant
@@ -148,14 +165,14 @@ def run(a, scale, passes, plant=None):
         problems.append("a slowdown is planted that nobody asked for" if not plant else "the planted slowdown did not start")
     rows = read_rows(table)
     print(describe(rows), flush=True)
-    return problems + judge(rows, scale, passes, window_of(scale, a.fullscreen)), rows
+    return problems + judge(rows, scale, passes, window_of(scale, a.fullscreen), a.desktop), rows
 
 
 def selftest(a):
     wrong = []
-    for plant, must in PLANTS.items():
+    for plant, must in (DESKTOP_PLANTS if a.desktop else PLANTS).items():
         problems, _ = run(a, JUDGED_SCALE, a.plant_passes, plant)
-        right = bool(problems) and all(any(p.startswith(n) for n in LIMITS) for p in problems) and any(p.startswith(must) for p in problems)
+        right = bool(problems) and all(any(p.startswith(n) for n in (*LIMITS, PACE)) for p in problems) and any(p.startswith(must) for p in problems)
         print(f"  planted {plant}: {'refused, as it must be' if right else 'WRONG'}: {'; '.join(problems) or 'no problem found'}", flush=True)
         if not right:
             wrong.append(f"the planted {plant} was not found by {must}")
@@ -171,10 +188,14 @@ def main(argv=None):
     ap.add_argument("--cue", default=game_run.DEFAULT_CUE)
     ap.add_argument("--fullscreen", action="store_true")
     ap.add_argument("--fsr", action="store_true")
+    ap.add_argument("--desktop", action="store_true")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if gpu_run.CARD not in os.environ:
         print("pass-time: error: only under tools/pc/gpu_run.py (docs/mjs.md, \"GPU jobs\"): no other run names its card", file=sys.stderr)
+        return 2
+    if a.desktop != (gpu_run.DESKTOP in os.environ):
+        print("pass-time: error: --desktop goes with gpu_run.py --desktop, and neither without the other", file=sys.stderr)
         return 2
     wrong = []
     try:
