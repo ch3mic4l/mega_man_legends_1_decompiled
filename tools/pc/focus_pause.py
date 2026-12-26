@@ -86,6 +86,7 @@ def instrument(seed):
     }
     snprintf(needle, sizeof(needle), ",%u,", ev->pass);
     if (strstr(getenv("FOCUS_POINTS"), needle)) {
+        if (getenv("FOCUS_OPTIONS") && ev->pass == 2140 && !pc_options_screen_up()) abort();
         fprintf(stderr, "AT %u cd=%u+%u stage=%d main=%d/%d title=%d screen=%d skip=%d/%.3f\n",
                 ev->pass, ev->cd, ev->since, (int)Game_stage, Game_work[0], Game_work[1],
                 Title_task_rec.b.state, input_screen(), pc_skip_state().show, pc_skip_state().progress);
@@ -112,6 +113,19 @@ def instrument(seed):
                 if (rng & 0x40000) mask |= (rng & 0x80000) ? PC_PAD_LEFT : PC_PAD_RIGHT;
             }
 """.replace("SEED", str(seed)))
+        # Quit holds the pass loop. Use a separate switch marker inside the question,
+        # then dismiss it with No after pumping the window in all three twins.
+        insert("game/frontend.c", "        pump_window(f);\n        u16 held", r"""
+        if (getenv("FOCUS_QUIT")) {
+            fprintf(stderr, "SWITCH 0\n");
+            if (getchar() != 'y') abort();
+            pump_window(f);
+            if (getenv("FOCUS_ADVANCE")) {
+                fprintf(stderr, "REFOCUS\n");
+                if (getchar() != 'y') abort();
+            }
+            break;
+        }""")
         insert("game/frontend.c", "        int result = pc_video_wait_focus", r"""
         PcAudioStats before = pc_audio_stats(f->audio);
         unsigned presented = pc_video_presented(f->video);
@@ -121,7 +135,7 @@ def instrument(seed):
         insert("game/frontend.c", "        pc_audio_pause(f->audio, 0);", r"""
         PcAudioStats after = pc_audio_stats(f->audio);
         if (pc_video_presented(f->video) == presented) ps1_fatal("no background repaint");
-        fprintf(stderr, "WAIT %u %u %u %u %llu %llu %llu %llu %llu %d\n", pass + 1,
+        fprintf(stderr, "WAIT %u %u %u %u %llu %llu %llu %llu %llu %d\n", getenv("FOCUS_QUIT") ? 0 : pass + 1,
                 pc_hooks_frames_completed() - pass, pc_clock_vblanks() - field,
                 (unsigned)(pc_video_ticks_ms() - start), (unsigned long long)(after.frames_device - before.frames_device),
                 (unsigned long long)(after.frames_in - before.frames_in),
@@ -171,13 +185,19 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
     if route == "skip":
         env["FOCUS_ROUTE"] = "config/pc_play_area2.press"
         env["FOCUS_HOLD"] = "1"
-    if route in ("map", "items", "parts", "options", "action"):
-        # Same entry and START selections as vk_scale.sh.
+    if route in ("map", "items", "parts", "options", "action", "quit"):
+        # vk_scale.sh entry, with the extra Quit row from test_options_live.py.
+        if route == "quit":
+            env["FOCUS_QUIT"] = "1"
+            env["FOCUS_POINTS"] = ","
+        if route == "options":
+            env["FOCUS_OPTIONS"] = "1"
         press = folder / (route + ".press")
         base = Path("config/pc_play_area2.press").read_text().splitlines()[:69]
         inputs = {"map": [(1900, "SELECT")], "items": [(1980, "DOWN")],
                   "parts": [(1980, "DOWN"), (2020, "DOWN")],
-                  "options": [(1980, "UP"), (2020, "UP")],
+                  "quit": [(1980, "UP"), (2020, "UP")],
+                  "options": [(1980, "UP"), (2000, "UP"), (2020, "UP")],
                   "action": [(1900, "UP"), (1910, "SQUARE"), (1960, "L1+R1"), (2000, "R2"), (2010, "TRIANGLE")]}
         keys = inputs[route]
         if route not in ("map", "action"):
@@ -225,7 +245,12 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
                     game.stdin.write("y")
                     game.stdin.flush()
                     if mode == "on":
+                        if route == "action":
+                            x.XUnmapWindow(display, ct.c_ulong(window))
+                            x.XSync(display, 0)
                         time.sleep(0.2)
+                        if route == "action":
+                            x.XMapWindow(display, ct.c_ulong(window))
                         x.XResizeWindow(display, ct.c_ulong(window), 400 + 32 * (len(switches) % 2), 320)
                         x.XSync(display, 0)
                         time.sleep(0.5)
@@ -296,7 +321,7 @@ def faults(control, trial, points):
 def main():
     if not os.environ.get("MJS_CPUS"):
         raise RuntimeError("use a disposable MJS job")
-    seed = 251225
+    seed = int(os.environ.get("FOCUS_SEED", "251225"))
     rng = random.Random(seed)
     points = [rng.randrange(a, b) for a, b in [(50, 100), (320, 350), (490, 590), (770, 810), (850, 930)]] + [END]
     print(f"seed={seed} focus passes={points}", flush=True)
@@ -320,6 +345,7 @@ def main():
             ("market", "1.0", [8000], 8000, ["--save-stage", "4", "--save-entry", "1", "--save-pos", "-52,-1,317,0"]),
             ("shop", "1.0", [5308, 5500, 5950, 6250], 6410, ["--save-card-from", str(folder / "shop.mcd")]),
             ("skip", "1.0", [658], 720, ["--skip-cutscene"]),
+            ("quit", "1.0", [0], 2180, []),
             ("action", "1.0", [1904, 1916, 1965, 2005, 2015], 2080, []),
             ("death", "1.0", [230, 400, 729, 750, 1360, 1520, 2800, 4300, 6800], 6950, []),
             ("city_northgate", "1.0", [505, 710, 1385, 3000, 11900, 13200, 15500, 19500,
@@ -329,8 +355,12 @@ def main():
             ("savepoint", "1.0", [1050, 1500, 2500, 4400, 5700, 6500, 7400, 7900, 8200, 8500, 8750, 9200, 9700, 10550, 10930, 11005, 11030, 11570], 11700,
              ["--save-card-from", f"build/pc/cards/{folder.name}-citygate-1.0-control.mcd"]),
         ]
+        routes = {case[0] for case in cases}
+        selected = set(os.environ["FOCUS_CASES"].split(",")) if "FOCUS_CASES" in os.environ else routes
+        if selected - routes or not selected - {"market", "citygate"}:
+            raise ValueError(f"invalid focus cases {selected}")
         for route, scheme, points, end, extra in cases:
-            if os.environ.get("FOCUS_CASES") and route not in os.environ["FOCUS_CASES"].split(","):
+            if route not in selected:
                 continue
             print(f"CASE {route} {scheme} {end}", flush=True)
 
