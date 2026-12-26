@@ -108,10 +108,31 @@ RTX 2080, 1,206 pictures of the title and the opening film on Xvfb, 1920x1080, m
   for the copy back to memory. FSR 1 adds 2.8 ms at 1920x1080.
 - **One slow picture was ours:** the renderer moved to the window's device with the game's first own picture, 60 to 140 ms in the
   middle of the start, at every scale. It now goes there with the first picture shown (`bring_renderer`, `present.c`).
+  That changed four vblanks on purpose; see "The first two pictures after the film" below.
 - **So was a second one:** the picture in which a prompt appears over the game. `overlay.c` averaged every pixel of its text from the
   font's texels, also where one clear or opaque texel covers the pixel whole. In full screen at 3840x2160 the slowest picture took 17.7 to
   18.2 ms on an RTX 2080 (MJS 261225-200150-922657). Now such a texel is taken as it is, the same pixels: the text's 3.2 to 4.3 ms are
   0.8 to 1.2 on an RTX 5080, about 1 ms more is the driver's memory for it (MJS 261226-013921-663ad8).
+
+**The first two pictures after the film are not the ones they were, on purpose** (accepted by the orchestrator, 2026-12-26). They are the first two the
+game draws itself, on show at vblanks 430 to 433 from power-on.
+
+- *What changed, above 1x only* (of all 52 pictures compared in each run, four different inputs; MJS 261225-195342-ca2bb1):
+
+  | Scale | pixels in the picture | changed at 430 and 431 | changed at 432 and 433 |
+  | --- | --- | --- | --- |
+  | 1x | 76,800 | 0 | 0 |
+  | 2x | 307,200 | 2 | 26 |
+  | 4x | 1,228,800 | 12 | 135 |
+
+- *Why:* the move carries VRAM as original pixels. The game had already drawn part of these pictures when the renderer moved with the first of
+  them, so that part was shown as original pixels enlarged: the old value of every changed pixel is exactly that. Now the renderer is on the
+  window's device before the game draws, and the whole picture is drawn at the scale. A third program that moves at another moment (the
+  40th picture shown) gives the new pictures pixel for pixel. The old ones were the wrong ones: do not bring them back.
+- *Nothing else may differ,* in any picture at any scale.
+- *What keeps it so:* the case `opening` of `make pc-vk-scaleplay-test` (`tests/pc_scaleplay.c`), at 2x and 4x: a film, then the game's own pictures,
+  the first ones drawn while the film is still shown. The renderer moves with the first film picture, with the last one, before the film, or never
+  (no window). All must be equal pixel for pixel and finer than original pixels. With the old late move planted it is red.
 
 **To measure:** `make pc-vk-passtime` (`tools/pc/pass_time.py`, in a `--gpu` job) judges our own work for one picture at 4x and is
 red when that is too much; three planted slowdowns prove it each time. Wall time on a hidden screen is no measure of speed.

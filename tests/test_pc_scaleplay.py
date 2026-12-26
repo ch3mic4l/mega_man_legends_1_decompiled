@@ -131,6 +131,24 @@ def test_a_change_shows_the_old_picture_enlarged(program):
     assert "edge: 5 changes" in p.stdout and quiet(p), p.stdout + p.stderr
 
 
+OPENING_SEEDS = 6
+
+
+@pytest.mark.parametrize("scale", [2, 4])
+def test_the_first_pictures_after_the_film(program, scale):
+    """The game's first own pictures do not depend on when the renderer came to the window's device, and are drawn at the scale."""
+    p = run(program, "opening", scale, 0, OPENING_SEEDS)
+    m = re.search(r"^opening: scale (\d+), (\d+) seeds, (\d+) pairs of pictures equal, at least (\d+) original pixels with finer detail in each$", p.stdout, re.M)
+    # 5 pictures of the game a play, one play against three others
+    assert m and [int(g) for g in m.groups()[:3]] == [scale, OPENING_SEEDS, OPENING_SEEDS * 5 * 3] and int(m.group(4)) > 0, p.stdout
+    assert quiet(p), p.stderr
+
+
+def test_the_first_pictures_need_finer_detail(program):
+    """At the original size no picture can show a late move: the case refuses to compare there."""
+    assert "nothing finer than an original pixel" in caught(program, ("opening", 1, 0, 1), "scale 1 seed 0 picture 0")
+
+
 @pytest.mark.parametrize("shard", range(SHARDS))
 def test_a_change_against_the_scale_from_the_start(program, shard):
     p = run(program, "change", shard * SEEDS, SEEDS)
@@ -290,6 +308,8 @@ def test_what_is_read_back_lies_in_cached_memory(program):
 REBUILD = "            write_region(0, 0, VRAM_W, VRAM_H, words, VRAM_W);\n            tex_sync();\n            submit_wait();\n            if (!g.failed) {"
 LOSE = "            if (%s) {\n                memset(words + 50 * VRAM_W, 0, 320 * sizeof(words[0]));\n            }\n"
 
+LATE_MOVE = "    bring_renderer(p);\n"
+
 # name: (file, the text, what replaces it, the case that must fail, a part of what it prints: None for a crash)
 MUTANTS = {
     # the display area's corner not scaled: the wrong part of the image is shown from the second picture on (page 1)
@@ -312,6 +332,14 @@ MUTANTS = {
     "change-loses-vram-seeded": ("src/pc/gpu/vk/gpu_vk.c", REBUILD, LOSE % "!move" + REBUILD, ("change", 0, 2), "the change lost VRAM"),
     # the same line lost when the renderer moves onto the window's device
     "move-loses-vram": ("src/pc/gpu/vk/gpu_vk.c", REBUILD, LOSE % "move" + REBUILD, ("edge",), "the picture's way to the window lost VRAM"),
+    # the move left to the game's first own picture, as before m7-speed4x20a: what was drawn before it is enlarged original pixels
+    "late-move": ("src/pc/gpu/vk/present.c", LATE_MOVE + "    if (!make_picture(p, w, h)", "    if (!make_picture(p, w, h)", ("opening", 2, 0, 1),
+                  "a move with the first film picture and with a game picture before the film"),
+    "late-move-4": ("src/pc/gpu/vk/present.c", LATE_MOVE + "    if (!make_picture(p, w, h)", "    if (!make_picture(p, w, h)", ("opening", 4, 1, 1),
+                    "a move with the first film picture and with a game picture before the film"),
+    # the window shows the wrong part of the image, alike in every play that has one: only the renderer that never moved shows it
+    "window-wrong-alike": ("src/pc/gpu/vk/present.c", "    push.picture[1] = (s32)(y * scale);", "    push.picture[1] = (s32)y;", ("opening", 2, 0, 1),
+                           "and never (no window)"),
     # and when it moves back to a device of its own (the presenter lost its device, or went)
     "move-back-loses-vram": ("src/pc/gpu/vk/gpu_vk.c", REBUILD, LOSE % "move && onto == NULL" + REBUILD, ("lost",), "VRAM changed"),
     # the inside of a message window mixed with a colour 12 of 255 off: 6 of 255 in the window, one more than a blend may differ
