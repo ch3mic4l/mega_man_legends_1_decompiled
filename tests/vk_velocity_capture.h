@@ -27,6 +27,7 @@ void capture_semi(s32 x0, s32 y0, s32 x1, s32 y1) {
     semi_now.box[semi_now.count++] = (Rect){x0, y0, x1, y1};
 }
 
+#ifdef CAPTURE_VELOCITY     /* BASE's build dumps nothing: the function unused would stop it (-Werror) */
 /* 1 for every pixel of the display area (x, y, w, h in PS1 pixels, shown at scale n) under a box of the two lists */
 static void semi_veil(unsigned char *veil, unsigned n, s32 x, s32 y, s32 w, s32 h) {
     memset(veil, 0, (size_t)n*n*(size_t)w*(size_t)h);
@@ -45,6 +46,7 @@ static void semi_veil(unsigned char *veil, unsigned n, s32 x, s32 y, s32 w, s32 
         }
     }
 }
+#endif
 
 static void capture_body(u32 pass);
 void capture_pass(u32 pass);
