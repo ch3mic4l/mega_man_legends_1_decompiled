@@ -52,7 +52,7 @@ scale, word for word what scale 1 has; the scaled image is a second view that on
 | Films | none exist in this game ([renderer-plan.md](renderer-plan.md), "The sink switch": no call of the MDEC library; the opening is drawn in real time) | read |
 | The 24-bit display mode | the original size from VRAM words (`frontend.c`: an area with `depth24` is never handed over as the renderer's picture) | read; no moment of the replays uses the mode |
 | Backgrounds the game copies inside VRAM (save screen, menus: GP0 80h) | the copy works in words; each written word fills its block of the scaled image (enlarged pixels, as at scale 1) | renderer-scale.md's tests; `pc_scaleplay change` (copies in the random frames) |
-| The frame list (m7-framelist20a) | not in this base; it keeps commands, not pixels, so the scale does not reach it | read |
+| The frame list (m7-framelist20a) | built (`src/pc/gpu/vk/framelist.c`); it keeps commands, not pixels, so the scale does not reach it | read |
 | The game's own VRAM reads (GP0 C0h) | words | renderer-scale.md's tests; `scale_play.py` (RAM equal on every pass) |
 | The software GPU as state keeper (`gpu_select_vram`, GPUSTAT, the display area) | words; the overlay's font, the capture tools (`gpucap.c`, `flickcap.c`) and the frontend read through it | `pc_scaleplay` (every case compares `gpu_select_vram`) |
 | The fall back when Vulkan fails in play | the software GPU gets the VRAM words and draws on; the scale is 1 from then on and the window shows the original size | `pc_scaleplay alloc` (each failure that ends there), `pc_gpuselect fallback` |

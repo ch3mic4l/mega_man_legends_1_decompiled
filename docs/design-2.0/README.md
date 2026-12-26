@@ -21,9 +21,9 @@ anything new `mml2` (it reads as the sequel, Mega Man Legends 2). New names use 
 - A task that finishes a feature adds its line to `config/pc_version.yaml`, the one list of what the build holds: the packaged readme shows it,
   and `tests/test_version20.py` fails while a built option has no line. The file also holds the version that a new test archive raises.
 - The PS1 build's bytes never change on any branch (`make check`). 2.0 code lives in `src/pc/` and at `PC_HOOK()` sites.
-- The options live inside the game's own menus. The launcher keeps only what must be set before the game starts.
+- The options live inside the game's own Options screen (user, 2026-12-21; `Display`, `Scaling` and `Filter` in both Options and the launcher). The launcher keeps only what must be set before the game starts.
 - Vendor kits (AMD's) stay out of the repository; their licences are checked against `docs/legal.md`.
-- No 2.0 code before the 1.0 tag. Design studies (documents only) may run now on idle coders.
+- 1.0 and 1.0.1 are tagged; 2.0 implementation is underway on `mml1-2.0` (`config/pc_version.yaml`).
 
 Record types per object kind are source work with no player-visible switch.
 They belong to the 2.0 plan, change no PS1 bytes and land on `mml1-2.0`
@@ -44,23 +44,25 @@ They belong to the 2.0 plan, change no PS1 bytes and land on `mml1-2.0`
 
 | Feature | Decided |
 |---|---|
-| Options menu | inside the game's menus |
-| Keyboard and mouse: aim the buster and look with the mouse, map buttons to the mouse | as listed; design study first |
-| Right thumb stick in the mouse's place; invert option; mouse sensitivity option | as listed; design study first |
-| Switch between the 1.0 and 2.0 control schemes | as listed |
-| Controller scheme (PlayStation, Xbox, Switch) changes the buttons shown in text boxes; keyboard shows the bound key | as listed; new glyph art must be our own |
-| Full screen or windowed; game resolution | resolution through a GPU renderer that draws at the display's true resolution; Vulkan is the likely API (the study confirms) |
-| Upscalers | one option listing every version the game carries; a version the player's system cannot run is greyed out with the reason, never hidden; quality level is a second setting |
-| FSR | FSR 1 first, then FSR 2.3 and FSR 3.1. FSR 4 is out (Radeon only). FSR 3.1 built from source for Linux is still to be proved |
+| Options menu | inside the game's own Options screen on the title and START menus, using the game's font and window style (user, 2026-12-21; [options-menu.md](options-menu.md)) |
+| Keyboard and mouse: aim the buster and look with the mouse, map buttons to the mouse | built (`src/pc/features/input/`, `src/pc/features/aim/`, Key bindings page) |
+| Right thumb stick in the mouse's place; invert option; mouse sensitivity option | built |
+| Switch between the 1.0 and 2.0 control schemes | built; **control scheme 2.0 is on by default for players** (developer runs keep 1.0; user, 2026-12-24) |
+| Controller scheme changes the buttons shown in text boxes; keyboard shows the bound key | built (`src/pc/features/glyphs.c`, `key_names.c`); no brand names shown (`△○×□`, `YBAX`, `XABY`, `Auto`; `Auto` default for players, written key names adopted 2026-12-24; [glyphs.md](glyphs.md)) |
+| Full screen or windowed; game resolution | built (`src/pc/gpu/vk/`, `src/pc/features/render_scale.c`); Vulkan renderer at display resolution (`Display`, `Scaling`, `Filter` in both Options and the launcher) |
+| Upscalers | one option listing every version the game carries; a version the player's system cannot run is greyed out with the reason (unbuilt rows hidden for players, `option_table.c:190`); quality level is a second setting |
+| FSR | FSR 1 built; FSR 2.3 and FSR 3.1 built from AMD's source for Linux and MinGW and proven on lavapipe and the RTX 5080 ([upscalers-plan.md](upscalers-plan.md)). FSR 4 is out (Radeon only) |
 | DLSS | dropped by the user on 2026-12-06: it needs NVIDIA's written approval ([renderer.md](renderer.md), U3). Frame generation, ray reconstruction and Neural Rendering are out too |
-| Run and shoot | as listed; design study first |
-| Fast loading | as listed (`--cd-timing off` exists) |
-| Save anywhere | saves progress at any point; a load starts at the entrance of the area, not the exact spot; disabled in boss fights and cutscenes; a save entry in the main menu when the option is on; 2.0 keeps its own save files and can import a 1.0 save; a 1.0 save is never altered |
-| Play timer | kept in the save file; on screen bottom right as HH:MM:SS, as an option; shown in the load menu when the player selects a save; shown on a screen after the last cutscene |
-| Skip cutscene | as listed (Start shows "Skip Cutscene" and the OK button; hold 3 seconds with a circular bar); the skip must still apply everything the scene does |
-| Button-mash through text boxes | as listed |
-| Flicker in cutscenes, and when the camera moves into certain places | 2.0 work: it is the original's behaviour (the emulator shows it), not a 1.0 bug |
-| Record types per object kind | part of the 2.0 plan; it changes no bytes and lands on `mml1-2.0`; census first, then on demand (FOUND-Q7) |
+| Run and shoot | built (`src/pc/features/run_shoot.c`); buster only, works in both schemes; **on by default for players** (user, 2026-12-24) |
+| Fast loading | built (`src/pc/features/fast_loading.c`); **on by default for players** (user, 2026-12-24) |
+| Save anywhere | built (`src/pc/features/start_menu_save.c`); **on by default for players** (user, 2026-12-24); ordinary `Save` entry in the START menu (user, 2026-12-21); loads at the area entrance; disabled in boss fights and cutscenes; 2.0 keeps its own save files and can import a 1.0 save without altering it |
+| Play timer | built (`src/pc/features/play_timer.c`, `timer_display.c`); **on by default for players**; kept in the 2.0 save; shown **in the START menu only** (and in the save and load lists, and on the ending clear-time screen), **never during normal play** (user, 2026-12-24) |
+| Skip cutscene | built (`src/pc/features/skip/`); **on by default for players** (user, 2026-12-24); Start shows "Skip Cutscene" and OK, hold 3 seconds with a circular bar; keeps all story effects |
+| Button-mash through text boxes | built (`src/pc/features/mash_text.c`); **on by default for players** (user, 2026-12-24) |
+| Escape and Quit game | Escape never closes the game; `Quit game` is an entry in the START menu (user, 2026-12-24; `src/pc/features/start_menu_save.c:254`) |
+| Drops last longer | built (`src/pc/features/long_drops.c`); dropped items lie twice as long; **on by default for players** (`game.long_drops`; user, 2026-12-24) |
+| Flicker in cutscenes, and when the camera moves into certain places | 2.0 work (original behaviour); F4 built (`src/pc/features/fix_flicker/`, on by default with the High resolution renderer; [flicker.md](flicker.md)) |
+| Record types per object kind | part of the 2.0 plan; it changes no bytes and lands on `mml1-2.0`; census done ([record-census.md](record-census.md)), then on demand (FOUND-Q7) |
 
 ## Feature definitions in the user's words (2026-12-01)
 
@@ -99,9 +101,8 @@ The decisions in the table above refine these feature definitions.
 
 ## Design studies
 
-Documents only before the tag. Each study's approved note lands beside this
-README on `mml1-2.0`; the studies do not approve implementation or settle the
-remaining technical feasibility questions by themselves.
+Each study's approved note lives beside this README on `mml1-2.0`, updated as
+decisions and implementation land.
 
 - **controls** (`controls.md`): keyboard and mouse aiming, right stick, bindings, sensitivity, inversion, scheme switching, button glyphs and run-and-shoot.
 - **skip** (`cutscene-skip.md`): cutscene skipping and text mashing, including every state effect of a skipped scene.

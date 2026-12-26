@@ -218,6 +218,10 @@ void gpu_select_motion_lists(void);
  * A NULL callback disarms replay. Pixels are for the test reader only. */
 typedef void (*GpuBetweenFn)(u32 *words, const u32 record[4], GpuVkCorner *exact);
 void gpu_select_between(GpuBetweenFn blend);
+/* The same for a textured sprite of any size (GP0 64h..67h, four words) of an armed replay: may move it, and returns how
+ * many more sprites of four words to draw right behind it, under the same state (0: none). Stays set until the next reset. */
+typedef u32 (*GpuBetweenSpriteFn)(const u32 *source, u32 *words, const u32 (**extra)[4]);
+void gpu_select_between_sprites(GpuBetweenSpriteFn move);
 int gpu_select_between_ready(void);
 int gpu_select_between_pixels(u32 *out, int live);
 /* Discard the previous presentation and notify the exact-corner recorder. */

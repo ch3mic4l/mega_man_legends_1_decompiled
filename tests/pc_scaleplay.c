@@ -24,6 +24,7 @@
 #include "../src/pc/gpu/gpu_select.h"
 #include "../src/pc/gpu/vk/gpu_vk.h"
 #include "../src/pc/gpu/vk/present.h"
+#include "../src/pc/gpu/vk/vk_backend.h"
 #include "../src/pc/gpu/vk/vk_device.h"
 
 #include <SDL3/SDL.h>
@@ -129,10 +130,46 @@ static void frame(u32 k, u32 seed, u32 count, int exact) {
     gpu_select_gp1(0x05000000u | (py << 10));
 }
 
+/* The exit report loses the device when a case switches back to software.
+ * Keep one copy per name across renderer shutdowns, including allocation trials. */
+static int start_mode(GpuSelectMode mode, char *why, size_t size) {
+    struct Device {
+        struct Device *next;
+        char name[VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
+    };
+    static struct Device *seen;
+    struct Device *d;
+    const char *name;
+    int result = gpu_select_set_mode(mode, 1, why, size);
+
+    if (result != 0 || gpu_select_mode() != mode || (mode != GPU_SELECT_VULKAN && mode != GPU_SELECT_SHADOW)) {
+        return result;
+    }
+    name = vkback_device();
+    /* A repeated v after injected device loss can keep the selected mode
+     * without a live backend. Treat it as a failed start, never as evidence. */
+    if (!name || !*name) {
+        snprintf(why, size, "no live Vulkan device");
+        return -1;
+    }
+    for (d = seen; d; d = d->next) {
+        if (strcmp(d->name, name) == 0) {
+            return result;
+        }
+    }
+    d = malloc(sizeof(*d));
+    CHECK(d, "remembering the Vulkan device");
+    snprintf(d->name, sizeof(d->name), "%s", name);
+    d->next = seen;
+    seen = d;
+    fprintf(stderr, "scaleplay: renderer=vulkan (%s)\n", name);
+    return result;
+}
+
 static void to_mode(GpuSelectMode mode) {
     char why[256] = "";
 
-    CHECK(gpu_select_set_mode(mode, 1, why, sizeof(why)) == 0 && gpu_select_mode() == mode, "mode %d refused: %s", (int)mode, why);
+    CHECK(start_mode(mode, why, sizeof(why)) == 0 && gpu_select_mode() == mode, "mode %d refused: %s", (int)mode, why);
 }
 
 static void to_scale(u32 scale) {
@@ -769,7 +806,7 @@ static void sequence(const char *what, char *line, size_t line_size) {
     int started;
 
     fresh();
-    started = gpu_select_set_mode(GPU_SELECT_VULKAN, 1, why, sizeof(why)) == 0;
+    started = start_mode(GPU_SELECT_VULKAN, why, sizeof(why)) == 0;
     CHECK(started || gpu_select_mode() == GPU_SELECT_SOFT, "%s: a refused start left mode %d", what, (int)gpu_select_mode());
     (void)gpu_select_set_scale(3, why, sizeof(why));
     scales[0] = gpu_select_scale();
@@ -1170,7 +1207,7 @@ static void case_order(const char *ops, u32 scale) {
                 pc_video_set_picture(v, (PcUserFit)fit, (PcUserFilter)filter);
             }
             break;
-        case 'v': (void)gpu_select_set_mode(GPU_SELECT_VULKAN, 1, why, sizeof(why)); break;
+        case 'v': (void)start_mode(GPU_SELECT_VULKAN, why, sizeof(why)); break;
         case 'w': to_mode(GPU_SELECT_SOFT); break;
         case 'x': case 'd': case 't':
             loss = op == 'x' ? LOSS_ONCE : op == 'd' ? LOSS_DEVICE : LOSS_WAIT;

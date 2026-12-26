@@ -21,6 +21,7 @@ import flowreport as fr  # noqa: E402
 import flowstore as fs  # noqa: E402
 
 NOW = 1_800_000_000.0
+_REAL_SUBPROCESS_RUN = subprocess.run
 
 
 @pytest.fixture(autouse=True)
@@ -1179,7 +1180,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(fr, "collect", lambda a, now, cfg: state["data"])
     monkeypatch.setattr(fr, "main_checkout", lambda: str(tmp_path))
     calls = []
-    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (calls.append(cmd), (0, "", ""))[1])
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (calls.append(cmd), (0, "", ""))[1])
     cfgp = tmp_path / "flowreport.yaml"
     cfgp.write_text("thresholds:\n  origin_behind_hours: 8\nrealert_hours: 6\n")
     argv = ["--repo", str(tmp_path), "--orch-dir", str(orch), "--config", str(cfgp), "--now", str(NOW)]
@@ -1287,7 +1288,7 @@ def test_report_write_failure_exits_2_with_nothing_in_the_database_and_the_alert
     assert cap.out == ""  # nothing printed
     assert rows(env, "SELECT count(*) FROM sqlite_master") == [(0,)]  # rolled back, whatever was staged: not even the schema
     assert rows(env, "PRAGMA user_version") == [(0,)]  # the file is as new
-    assert env["calls"] == []  # and nobody was told
+    assert "ALERT flow_failed" in env["calls"][0][4] and "disk full" in env["calls"][0][4]
     monkeypatch.setattr(fr, "atomic_write", real)
     assert fr.main(at(env, NOW + H)) == 1  # the next run reports the same alert as new
     assert capsys.readouterr().out.count("ALERT origin_behind_hours master") == 1
@@ -1314,7 +1315,7 @@ def test_a_crash_between_the_report_write_and_the_commit_leaves_nothing_in_the_d
     assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
     assert capsys.readouterr().err.startswith("flowreport: internal error: RuntimeError: bug")
     assert (env["orch"] / "flow-report.md").exists()  # the report is written, the database is not
-    assert rows(env, "PRAGMA user_version") == [(0,)] and env["calls"] == []
+    assert rows(env, "PRAGMA user_version") == [(0,)] and "ALERT flow_failed" in env["calls"][0][4]
     assert not [p for p in env["orch"].iterdir() if p.name.startswith(".") or p.name.endswith("-journal")]
     monkeypatch.setattr(fr, "atomic_write", real)
     assert fr.main(at(env, NOW + H)) == 1  # reported again
@@ -1330,7 +1331,7 @@ def test_a_failing_commit_is_exit_2_and_nothing_is_recorded(env, monkeypatch, ca
     assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
     cap = capsys.readouterr()
     assert cap.err.startswith("flowreport: error: database ") and "disk I/O error" in cap.err and len(cap.err.splitlines()) == 1
-    assert cap.out == "" and env["calls"] == []
+    assert cap.out == "" and "ALERT flow_failed" in env["calls"][0][4]
     assert rows(env, "PRAGMA user_version") == [(0,)]
     monkeypatch.setattr(fs.FlowStore, "_commit", real)
     assert fr.main(at(env, NOW + H)) == 1
@@ -1393,6 +1394,7 @@ def test_notify_called_once_with_new_alerts(env):
     cmd = env["calls"][0]
     assert cmd[:4] == ["herdr", "agent", "prompt", "fable"]
     assert "ALERT origin_behind_hours master" in cmd[4] and str(env["orch"] / "flow-report.md") in cmd[4]
+    os.utime(env["orch"] / "flow-report.md", (NOW + H, NOW + H))
     # not again while the alert is not new
     assert fr.main(env["argv"][:-1] + [str(NOW + H), "--notify-agent", "fable"]) == 0
     assert len(env["calls"]) == 1
@@ -1402,6 +1404,7 @@ def test_notify_not_called_without_option_or_without_alerts(env):
     env["state"]["data"] = behind()
     fr.main(env["argv"])
     assert env["calls"] == []
+    os.utime(env["orch"] / "flow-report.md", (NOW, NOW))
     env["state"]["data"] = data()
     assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 0
     assert env["calls"] == []
@@ -1410,7 +1413,7 @@ def test_notify_not_called_without_option_or_without_alerts(env):
 def test_notify_caps_at_six_lines():
     calls = []
     orig = fr._run
-    fr._run = lambda cmd, cwd=None: (calls.append(cmd), (0, "", ""))[1]
+    fr._run = lambda cmd, cwd=None, **kw: (calls.append(cmd), (0, "", ""))[1]
     try:
         fr.notify("fable", [f"ALERT k s{i}: t" for i in range(9)], "/x/flow-report.md")
     finally:
@@ -1421,7 +1424,7 @@ def test_notify_caps_at_six_lines():
 
 def test_notify_failure_is_only_a_warning(env, monkeypatch, capsys):
     env["state"]["data"] = behind()
-    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (1, "", "no such agent"))
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (1, "", "no such agent"))
     assert fr.main(env["argv"] + ["--notify-agent", "nobody"]) == 1  # exit code unchanged
     assert "warning" in capsys.readouterr().err
 
@@ -1486,14 +1489,18 @@ def test_missing_executable_is_exit_2_not_a_traceback(tmp_path, monkeypatch, cap
                 raise FileNotFoundError(2, "No such file or directory", cmd[0])
             if cmd[0] == "servbot":
                 return subprocess.CompletedProcess(cmd, 0, "[]", "")
-            raise AssertionError(f"unexpected command {cmd!r}")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
         return f
     for missing in ("servbot", "git"):
         monkeypatch.setattr(fr.subprocess, "run", fake_run(missing))
         monkeypatch.setattr(fr, "main_checkout", lambda: str(repo))
         rc = fr.main(["--repo", str(repo), "--config", str(tmp_path / "none.yaml"), "--now", str(NOW)])
         err = capsys.readouterr().err
-        assert rc == 2 and err.startswith(f"flowreport: error: cannot run {missing}") and len(err.strip().splitlines()) == 1
+        if missing == "servbot":
+            md = (repo / ".team/orch/flow-report.md").read_text()
+            assert rc == 1 and "cannot run servbot" in md and "## 6. Push and gate" in md
+        else:
+            assert rc == 2 and err.startswith("flowreport: error: cannot run git") and len(err.strip().splitlines()) == 1
     # no --repo: main_checkout itself needs git (the real main_checkout, so undo the replacement above)
     monkeypatch.undo()
     monkeypatch.setattr(fr.subprocess, "run", fake_run("git"))
@@ -1501,11 +1508,16 @@ def test_missing_executable_is_exit_2_not_a_traceback(tmp_path, monkeypatch, cap
     assert "cannot run git" in capsys.readouterr().err
 
 
-def test_servbot_output_of_the_wrong_shape_is_exit_2(env, monkeypatch, capsys):
-    monkeypatch.undo()  # the real collect, with faked commands
-    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (0, '{"not": "a list"}', ""))
-    assert fr.main(env["argv"][:-2] + ["--now", str(NOW)]) == 2
-    assert "not a JSON list" in capsys.readouterr().err
+@pytest.mark.parametrize("bad", ['{"not": "a list"}', '[1]', '[{}]', '[{"id":"t1","state":"odd"}]', '[', ''])
+def test_servbot_unread_input(env, monkeypatch, capsys, bad):
+    monkeypatch.undo()
+    repo = Path(env["argv"][1])
+    (repo / "config").mkdir()
+    (repo / "config/servbot.yaml").write_text("panes: {}")
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (0, bad if cmd[0] == "servbot" else "", ""))
+    assert fr.main(env["argv"]) == 1
+    md = (env["orch"] / "flow-report.md").read_text()
+    assert "## 6. Push and gate" in md and md.count("ALERT servbot_unread") == 3
 
 
 def test_idle_section_leads_with_the_current_state_and_labels_paused_time():
@@ -2765,7 +2777,7 @@ def test_starved_fires_for_a_free_coder_with_nothing_queued_for_its_model(minute
     if alerts:
         text = next(t for k, _, t in a if k == "coder_starved_minutes")
         assert text == (f"opus coder free for {minutes}m and no ready opus task is queued for it (limit 10m): queue from .team/orch/backlog.md; "
-                        f"no disposition logged since {time.strftime('%H:%M', time.localtime(NOW - 6 * H))}")
+                        f"MJS: unread; no disposition logged since {time.strftime('%H:%M', time.localtime(NOW - 6 * H))}")
     assert "- starved coder mml-coder2 (opus): no ready task of its model, free for" in fr.render_md(f, a, NOW)
 
 
@@ -3623,7 +3635,7 @@ def test_watchdog_is_silent_without_notify_agent_and_writes_nothing_in_a_dry_run
 
 def test_watchdog_herdr_unavailable_never_fails_the_run(env, monkeypatch, capsys):
     env["state"]["data"] = stalled_tip()
-    def no_herdr(cmd, cwd=None):
+    def no_herdr(cmd, cwd=None, **kw):
         raise fr.CollectError(f"cannot run {cmd[0]}: [Errno 2] No such file or directory")
     monkeypatch.setattr(fr, "_run", no_herdr)
     assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 1  # the run's own result (a new alert), not 2
@@ -3759,3 +3771,740 @@ def test_until_changed_after_an_aside_naming_another_pane_holds(env, capsys):
 def test_accepted_clause_keeps_the_time_after_an_aside(text, subject, hours):
     clause = fr.accepted_clause(text, "coder_starved_minutes", subject)
     assert clause is not None and fr.acceptance_hours(clause) == hours
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# m7-flowunmerged20a: approved unmerged reviews, hand merges in latency, MJS load beside coder_starved_minutes, carried bullets
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+REAL_MJS_HOSTS = """\
+HOST             STATE    RUNTIME                    SLOTS           MEM        LOAD  NOTE
+chris-ubuntu     online   docker                      0/16         0/48G      1.9/32  gpu on; wired
+chris-compiler   online   podman                      0/23         0/60G      0.1/24  gpu on; nfs-server
+chris-lap-win11  online   wsl:Ubuntu-24.04:podman      0/8         0/24G       0.4/8  linux: may use the whole pool
+chris-lap-native online   native                       0/8         0/24G       0.4/8  windows: first claim on the pool
+farm             online   farm                      44/160     68G/1024G           -  farm: 3 of 3 taking jobs, off-peak
+
+kept in the cache of farm (farm_cache_keep): 1, 10M
+  disc-abc 10M 2026-12-12 10:51
+"""
+
+REAL_MERGE_LOG_LINES = [
+    "2026-12-24 10:07:08 merged lane4 4fd2f716ed17c46f81032a60899fe9c638c36c39 as f0d5203333 (make check + pc-check + pc + mergetests; push at the next full gate) (MJS 261224-094859-96836b)",
+    "2026-12-24 12:09:10 merged lane8 c3ba5338167ab18d585e8c6aeee9e53531201550 as 636107f950 (batch of 3 at 711034946e; make check + pc-check + pc + mergetests; push at the next full gate) (MJS 261224-114221-7462bc)",
+    "2026-12-24 12:09:10 merged lane3 64b12f39b9f92bdbe8842ccfdbf0552e5c6c1065 as afba9c2107 (batch of 3 at 711034946e; make check + pc-check + pc + mergetests; push at the next full gate) (MJS 261224-114221-7462bc)",
+    "2026-12-08 18:37:25 PUSHED 4846f270cf gate 318 (t873)",
+]
+
+REAL_REVIEW_LONGEST_HEADER = (
+    "# Review m7-distcap20a r1\n\n"
+    "Reviewed `904a8f44881fe12777f0915f647c83c060791360..a240327a8b96402acf2a5dc5ac4edb7d7201b06d` "
+    "in `/home/chris/.cache/mml-tmp/distcap/wt` (`dist-cap`) against the assigned brief. No actionable findings.\n"
+)
+REAL_REVIEW_HALF_FINISHED = "# m7-agykind1 r1 review\n\nNo actionable findings.\n\n## Checks\n"
+
+
+def _real_git_repo(tmp_path):
+    """Create a tiny real git repo (with real git subprocesses) for approved-unmerged and hand-merge tests."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def g(*args):
+        r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True)
+        return r.stdout.strip()
+
+    g("init", "-b", "mml1-2.0")
+    g("config", "user.name", "Test")
+    g("config", "user.email", "test@example.com")
+    (repo / "a.txt").write_text("base\n")
+    g("add", "a.txt")
+    g("commit", "-m", "base commit")
+    base = g("rev-parse", "HEAD")
+
+    def make_commit(branch_from, new_branch, fname, text, msg):
+        g("checkout", "-q", "-B", new_branch, branch_from)
+        (repo / fname).write_text(text)
+        g("add", fname)
+        g("commit", "-m", msg)
+        return g("rev-parse", "HEAD")
+
+    return repo, g, base, make_commit
+
+
+@pytest.mark.parametrize("text, expected_kind, expected_tip", [
+    (REAL_REVIEW_LONGEST_HEADER, "ranges", "a240327a8b96402acf2a5dc5ac4edb7d7201b06d"),
+    ("Reviewed `/wt`, branch `first-fix`, range `6ade2bc0f7..4256ade3b8`, against brief.", "ranges", "4256ade3b8"),
+    ("Reviewed /wt, branch quick-turn, range 4b0ee23f20..c853ea028f against task.", "ranges", "c853ea028f"),
+    ("Range 635f1af96a..42a71b8eb0 (merge-all, `/wt`).", "ranges", "42a71b8eb0"),
+    ("Worktree /wt, branch key-names. Range 66f2ad2317..6cd58ed17b.", "ranges", "6cd58ed17b"),
+    ("Range: BASE c9b8e96a47 (mml1-1.0 merge) .. tip cbf90a5a5f, 4 commits", "ranges", "cbf90a5a5f"),
+    ("Reviewed `/home/chris/.cache/mml-tmp/test4/wt`, branch `test4-join`, at `8cdece2e19577cd48a46a1d5624acdc75ea821b2`, against BASE `a3604c26a30272b702f4d0f8b8b46f762b2f9667`.", "ranges", "8cdece2e19577cd48a46a1d5624acdc75ea821b2"),
+    ("- MML1 range 1519b52ce3..46dd536885 in ~/MML1-lane8.", "ranges", "46dd536885"),
+    ("Review range: none (report only)", "empty", None),
+    ("Range: `aaaaaaa..aaaaaaa` (empty: report only)", "ranges", "aaaaaaa"),
+    (REAL_REVIEW_HALF_FINISHED, "unreadable", None),
+    ("Reviewed the known-good comparison aaaaaaa..bbbbbbb in /wt.", "unreadable", None),
+    ("Reviewed `aaaaaaa..bbbbbbb` for comparison with mml1-2.0.", "unreadable", None),
+    ("Reviewed `abc123..def456` (6 hex chars, too short)", "unreadable", None),
+    ("Reviewed `0123456789abcdef0123456789abcdef012345678..0123456789abcdef0123456789abcdef012345679` (41 hex)", "unreadable", None),
+    ("", "unreadable", None),
+])
+def test_parse_review_range_accepted_and_refused_forms(text, expected_kind, expected_tip):
+    kind, payload = fr.parse_review_range(text)
+    assert kind == expected_kind
+    if expected_kind == "ranges":
+        assert payload[0][1] == expected_tip
+
+
+def test_approved_unmerged_real_git_merged_contained_empty_and_unreadable(tmp_path, monkeypatch):
+    """Planted-fault & real-git test: approved+merged not counted, contained tip counted once under outer,
+    empty-range review not counted, unreadable/half-finished/missing-SHA listed as unreadable."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, g, base, make_commit = _real_git_repo(tmp_path)
+
+    # 1) Merged branch -> ancestor of mml1-2.0
+    c_merged = make_commit(base, "br-merged", "m.txt", "m\n", "[tools] m7-merged20a r1: merged work")
+    g("checkout", "-q", "mml1-2.0")
+    g("merge", "--no-ff", "-q", "-m", "Merge br-merged", c_merged)
+
+    # 2) Stacked unmerged branch: inner C1 (approved 10h ago) contained in outer C2 (approved 2h ago)
+    c_inner = make_commit(base, "br-stack", "s1.txt", "s1\n", "[tools] m7-inner20a r1: inner")
+    c_outer = make_commit(c_inner, "br-stack", "s2.txt", "s2\n", "[tools] m7-outer20a r1: outer")
+
+    # 3) Independent unmerged branch C3 (approved 4h ago)
+    c_other = make_commit(base, "br-other", "o.txt", "o\n", "[tools] m7-other20a r1: other")
+    g("checkout", "-q", "mml1-2.0")
+
+    rdir = tmp_path / "reviews"
+    rdir.mkdir()
+    p_merged = rdir / "m7-merged20a-r1-review.md"
+    p_merged.write_text(f"# Review\n\nReviewed `{base}..{c_merged}`.\nVERDICT: APPROVE\n")
+    p_inner = rdir / "m7-inner20a-r1-review.md"
+    p_inner.write_text(f"# Review\n\nReviewed `{base}..{c_inner}`.\nVERDICT: APPROVE\n")
+    p_outer = rdir / "m7-outer20a-r1-review.md"
+    p_outer.write_text(f"# Review\n\nReviewed `{c_inner}..{c_outer}`.\nVERDICT: APPROVE\n")
+    p_other = rdir / "m7-other20a-r1-review.md"
+    p_other.write_text(f"# Review\n\nReviewed `{base}..{c_other}`.\nVERDICT: APPROVE\n")
+    p_empty = rdir / "m7-empty20a-r1-review.md"
+    p_empty.write_text(f"# Review\n\nReviewed `{c_other}..{c_other}` (empty: report only).\nVERDICT: APPROVE\n")
+    p_half = rdir / "m7-half20a-r1-review.md"
+    p_half.write_text(REAL_REVIEW_HALF_FINISHED)
+    p_badsha = rdir / "m7-badsha20a-r1-review.md"
+    p_badsha.write_text(f"# Review\n\nReviewed `{base}..deadbeef1234567890abcdef1234567890abcdef`.\nVERDICT: APPROVE\n")
+
+    tasks = [
+        review("rev-merged", "mml-m7-merged20a-r1", "approve", NOW - 12 * H, report=str(p_merged))[0],
+        review("rev-inner", "mml-m7-inner20a-r1", "approve", NOW - 10 * H, report=str(p_inner))[0],
+        review("rev-outer", "mml-m7-outer20a-r1", "approve", NOW - 2 * H, report=str(p_outer))[0],
+        review("rev-other", "mml-m7-other20a-r1", "approve", NOW - 4 * H, report=str(p_other))[0],
+        review("rev-empty", "mml-m7-empty20a-r1", "approve", NOW - 8 * H, report=str(p_empty))[0],
+        review("rev-half", "mml-m7-half20a-r1", "approve", NOW - 3 * H, report=str(p_half))[0],
+        review("rev-badsha", "mml-m7-badsha20a-r1", "approve", NOW - 3 * H, report=str(p_badsha))[0],
+        review("rev-missing", "mml-m7-missing20a-r1", "approve", NOW - 3 * H, report=str(rdir / "nope.md"))[0],
+    ]
+
+    au, tip_map = fr.collect_approved_unmerged(str(repo), "mml1-2.0", tasks, [])
+    assert len(au["outer"]) == 2
+    by_task = {x["task"]: x for x in au["outer"]}
+    assert set(by_task) == {"mml-m7-outer20a-r1", "mml-m7-other20a-r1"}
+    assert by_task["mml-m7-outer20a-r1"]["contained"] == ["mml-m7-inner20a-r1"]
+    assert by_task["mml-m7-outer20a-r1"]["since"] == NOW - 10 * H
+    assert by_task["mml-m7-outer20a-r1"]["commits"] == 2
+    assert by_task["mml-m7-other20a-r1"]["commits"] == 1
+    assert au["commits"] == 3
+    assert au["unmerged_commits_total"] == 3
+    assert {u["review"] for u in au["unreadable"]} == {"rev-half", "rev-badsha", "rev-missing"}
+    assert tip_map["rev-merged"] == c_merged
+
+    f, alerts = run(data(tasks=tasks, approved_unmerged=au))
+    assert f["approved_unmerged"]["count"] == 2
+    assert f["approved_unmerged"]["oldest_task"] == "mml-m7-outer20a-r1"
+    assert f["approved_unmerged"]["oldest_age"] == 10 * H
+    assert f["approved_unmerged"]["unreadable_n"] == 3
+    assert f["summary"]["unmerged_total"] == 3
+    au_alerts = [a for a in alerts if a[0] == "approved_unmerged_hours"]
+    assert len(au_alerts) == 1 and au_alerts[0][1] == "mml-m7-outer20a-r1"
+    md = fr.render_md(f, alerts, NOW)
+    assert "approved, unmerged: 2 tip(s), 3 commit(s), oldest mml-m7-outer20a-r1 (10h00m ago)" in md
+    assert "contains mml-m7-inner20a-r1" in md
+    assert "GAP: approved review rev-half" in md
+    assert "GAP: approved review rev-badsha" in md
+    assert "GAP: approved review rev-missing" in md
+
+
+@pytest.mark.parametrize("age_h, limit_h, fires", [(6.0, 6, False), (6.01, 6, True), (5.0, 4, True)])
+def test_approved_unmerged_threshold_boundary(age_h, limit_h, fires):
+    au = {"outer": [{"review": "r1", "task": "mml-m7-foo-r1", "rev": "123456789", "full_rev": "1" * 40,
+                     "finished": NOW - age_h * H, "since": NOW - age_h * H, "commits": 2, "contained": []}],
+          "unreadable": [], "commits": 2, "unmerged_commits_total": 2}
+    _, alerts = run(data(approved_unmerged=au), approved_unmerged_hours=limit_h)
+    assert any(k == "approved_unmerged_hours" for k, _, _ in alerts) is fires
+
+
+def test_approved_unmerged_git_child_failures_fail_closed(tmp_path, monkeypatch):
+    rdir = tmp_path / "r"
+    rdir.mkdir()
+    rp = rdir / "r.md"
+    rp.write_text("Reviewed `aaaaaaa..bbbbbbb`.\n")
+    tasks = [review("r1", "mml-m7-x-r1", "approve", NOW - H, report=str(rp))[0]]
+
+    def bad_rev_list(cmd, **kw):
+        if "cat-file" in cmd:
+            return 0, f"{'a' * 40} commit\n{'b' * 40} commit\n", ""
+        if "rev-list" in cmd:
+            return 128, "", "fatal"
+        return 0, "", ""
+
+    monkeypatch.setattr(fr, "_run", bad_rev_list)
+    with pytest.raises(fr.CollectError, match="git rev-list"):
+        fr.collect_approved_unmerged(str(tmp_path), "mml1-2.0", tasks, [])
+
+    def bad_cat(cmd, **kw):
+        if "rev-list" in cmd:
+            return 0, "", ""
+        if "cat-file" in cmd:
+            return 1, "", "corrupt"
+        return 0, "", ""
+
+    monkeypatch.setattr(fr, "_run", bad_cat)
+    with pytest.raises(fr.CollectError, match="git cat-file"):
+        fr.collect_approved_unmerged(str(tmp_path), "mml1-2.0", tasks, [])
+
+
+def test_parse_merge_log_real_lines_and_malformed():
+    old_bad = "2026-10-31 01:58:19 merged lane4 d37f44d1c m7-stageasm37-r1 -> 5d2dc24a2 (old)"
+    bad = "2026-12-24 12:09:10 merged lane8 NOTASHA"
+    bad_ts = "2026-13-99 99:99:99 merged lane8 c3ba533816 as 636107f950 (MJS x)"
+    entries, unparsed = fr.parse_merge_log("\n".join(REAL_MERGE_LOG_LINES + [old_bad, bad, bad_ts]))
+    assert len(entries) == 3
+    assert entries[0]["lane"] == "lane4" and entries[0]["merged_as"] == "f0d5203333"
+    assert entries[1]["lane"] == "lane8" and entries[1]["merged_as"] == "636107f950"
+    assert entries[2]["lane"] == "lane3" and entries[2]["merged_as"] == "afba9c2107"
+    assert len(unparsed) == 3
+    # With win0 set to 2026-12-24 00:00:00, pre-window legacy lines are skipped while in-window malformed & invalid timestamps fail closed
+    win0 = time.mktime(time.strptime("2026-12-24 00:00:00", "%Y-%m-%d %H:%M:%S"))
+    _, unparsed_win = fr.parse_merge_log("\n".join(REAL_MERGE_LOG_LINES + [old_bad, bad, bad_ts]), win0=win0)
+    assert len(unparsed_win) == 2
+
+
+def test_hand_merges_count_in_latency_without_doubling_service_tips(tmp_path, monkeypatch):
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, g, base, make_commit = _real_git_repo(tmp_path)
+    orch = tmp_path / "orch"
+    orch.mkdir()
+
+    # Service-merged tip
+    c_svc = make_commit(base, "br-svc", "svc.txt", "svc\n", "[tools] m7-svc20a r1: svc")
+    g("checkout", "-q", "mml1-2.0")
+    g("merge", "--no-ff", "-q", "-m", "Merge lane4 at " + c_svc, c_svc)
+    m_svc = g("rev-parse", "HEAD")
+
+    # Hand-merged tip (no Servbot tip)
+    c_hand = make_commit(base, "br-hand", "hand.txt", "hand\n", "[tools] m7-hand20a r1: hand")
+    g("checkout", "-q", "mml1-2.0")
+    g("merge", "--no-ff", "-q", "-m", "Merge lane8 at " + c_hand, c_hand)
+    m_hand = g("rev-parse", "HEAD")
+
+    t_svc_ts = NOW - 4 * H
+    t_hand_ts = NOW - 2 * H
+    svc_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t_svc_ts))
+    hand_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t_hand_ts))
+    (orch / "merge.log").write_text(
+        f"{svc_str} merged lane4 {c_svc} as {m_svc[:10]} (make check + pc-check; push at next gate) (MJS 261224-1)\n"
+        f"{hand_str} merged lane8 {c_hand} as {m_hand[:10]} (batch of 2 at {m_hand[:10]}; make check) (MJS 261224-2)\n"
+        f"{hand_str} merged lane9 BROKEN_LINE\n"
+    )
+
+    tasks = [
+        task("mml-m7-svc20a-r1", lane="lane4", finished=t_svc_ts - 1800),
+        task("mml-m7-hand20a-r1", lane="lane8", finished=t_hand_ts - 3600),
+    ]
+    tips = [{"id": "t1301", "lane": "lane4", "state": "merged", "rev": c_svc, "merged_as": m_svc[:10],
+             "closed": t_svc_ts, "tasks": ["mml-m7-svc20a-r1"], "fixes": []}]
+
+    hand, unparsed, err = fr.collect_hand_merges(str(repo), orch, tasks, tips, {}, NOW - 24 * H)
+    assert err is None
+    assert len(hand) == 1 and hand[0]["lane"] == "lane8" and hand[0]["tasks"] == ["mml-m7-hand20a-r1"]
+    assert len(unparsed) == 1
+
+    f, _ = run(data(tasks=tasks, tips=tips, tip_merge_ts={"t1301": t_svc_ts},
+                    hand_merges=hand, merge_log_unparsed=unparsed))
+    assert len(f["latency"]["tips"]) == 2
+    assert f["latency"]["median"] == pytest.approx(2700.0, abs=1.0)
+    assert f["latency"]["worst"] == pytest.approx(3600.0, abs=1.0)
+    assert f["latency"]["complete"] is False  # malformed line recorded as unknown GAP
+    assert any("merge.log:3" in u["tip"] for u in f["latency"]["unknown"])
+
+
+def test_parse_mjs_hosts_and_waits_valid_and_refused():
+    hosts = fr.parse_mjs_hosts(REAL_MJS_HOSTS)
+    assert hosts == {"free": 163, "used": 44, "total": 207}
+    # Offline/draining hosts are accepted states that contribute 0 free slots
+    mixed = "HOST STATE RUNTIME SLOTS MEM\nh1 online docker 2/8 0/1G\nh2 offline docker 0/8 0/1G\nh3 draining podman 1/4 0/1G\n"
+    assert fr.parse_mjs_hosts(mixed) == {"free": 6, "used": 2, "total": 8}
+    for bad in ("", "no header here\n", "HOST STATE RUNTIME SLOTS\n",
+                "HOST STATE RUNTIME SLOTS\nh1 mystery docker 0/8\n",
+                "HOST STATE RUNTIME SLOTS\nh1 online docker 9/8\n",
+                "HOST STATE RUNTIME SLOTS\nh1 online docker bad\n"):
+        assert fr.parse_mjs_hosts(bad) is None
+
+    waits_json = json.dumps([
+        {"id": "j1", "state": "done", "submitted": 100.0, "started": 160.0},
+        {"id": "j2", "state": "running", "submitted": 200.0, "started": 320.0},
+        {"id": "j3", "state": "queued", "submitted": 300.0, "started": None},
+    ])
+    assert fr.parse_mjs_waits(waits_json) == {"wait_median": 90.0, "jobs": 2, "queued": 1}
+    for bad_j in ("", "not json", "{}", "[123]", json.dumps([{"submitted": 200, "started": 100}]),
+                  json.dumps([{"submitted": True, "started": 10}])):
+        assert fr.parse_mjs_waits(bad_j) is None
+
+
+def test_mjs_load_beside_starved_coder_and_unread_on_failure(monkeypatch):
+    def fake_ok(cmd, **kw):
+        if cmd[:2] == ["mjs", "hosts"]:
+            return 0, REAL_MJS_HOSTS, ""
+        if cmd[:2] == ["mjs", "ls"]:
+            return 0, json.dumps([{"state": "done", "submitted": 100.0, "started": 160.0}]), ""
+        return 1, "", "unexpected"
+
+    monkeypatch.setattr(fr, "_run", fake_ok)
+    mjs = fr.collect_mjs_load()
+    assert fr.fmt_mjs_load(mjs) == "MJS: wait median 1m (1 jobs), 163/207 slots free"
+
+    f, alerts = run(data(coders=CODERS[:1], mjs_load=mjs))
+    text = next(t for k, _, t in alerts if k == "coder_starved_minutes")
+    assert "MJS: wait median 1m (1 jobs), 163/207 slots free" in text
+    assert "MJS: wait median 1m (1 jobs), 163/207 slots free" in fr.render_md(f, alerts, NOW)
+
+    # MJS completely down / raising CollectError -> report still runs, prints MJS: unread
+    def fake_down(cmd, **kw):
+        raise fr.CollectError("cannot run mjs: not found")
+
+    monkeypatch.setattr(fr, "_run", fake_down)
+    unread = fr.collect_mjs_load()
+    assert fr.fmt_mjs_load(unread) == "MJS: unread (cannot run mjs: not found)"
+    _, alerts_unread = run(data(coders=CODERS[:1], mjs_load=unread))
+    text_u = next(t for k, _, t in alerts_unread if k == "coder_starved_minutes")
+    assert "MJS: unread (cannot run mjs: not found)" in text_u
+
+
+@pytest.mark.parametrize("age", [1200, 1201, None])
+def test_previous_report_age_before_collection(env, monkeypatch, age):
+    assert fr.main(env["argv"]) == 0
+    path = env["orch"] / "flow-report.md"
+    if age is None:
+        path.unlink()
+    else:
+        os.utime(path, (NOW - age, NOW - age))
+
+    def fail(*args):
+        raise fr.CollectError("git unavailable")
+
+    monkeypatch.setattr(fr, "collect", fail)
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
+    prompts = [c[4] for c in env["calls"]]
+    assert len(prompts) == (1 if age == 1200 else 2)
+    assert "ALERT flow_failed" in prompts[-1] and "git unavailable" in prompts[-1]
+    if age != 1200:
+        assert "ALERT flow_stale" in prompts[0]
+
+
+def test_unread_preserves_episodes_until_recovery(env, capsys):
+    env["state"]["data"] = behind()
+    assert fr.main(env["argv"]) == 1
+    before = (env["orch"] / "flow.db").read_bytes()
+    env["state"]["data"] = data(unread={"tasks": "servbot ls failed (7)"})
+    assert fr.main(at(env, NOW + H)) == 1
+    assert (env["orch"] / "flow.db").read_bytes() == before
+    env["state"]["data"] = behind()
+    assert fr.main(at(env, NOW + 2*H)) == 0
+    env["state"]["data"] = data()
+    assert fr.main(at(env, NOW + 3*H)) == 0
+    assert rows(env, "SELECT kind, time FROM alert_events ORDER BY id") == [("new", NOW), ("cleared", NOW + 3*H)]
+
+
+def _pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def _write_fake_bin(bindir, name, body):
+    p = bindir / name
+    p.write_text(body)
+    p.chmod(0o755)
+    return p
+
+
+def test_mjs_load_delayed_answers_within_shared_2s_budget(tmp_path, monkeypatch):
+    """Reviewer's 1.2 s probe: two delayed MJS queries run side by side under ONE 2.0 s budget and both succeed."""
+    assert fr.MJS_TIMEOUT_S == 2.0
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    waits_json = json.dumps([{"state": "done", "submitted": 100.0, "started": 160.0}])
+    _write_fake_bin(
+        bindir,
+        "mjs",
+        "#!/usr/bin/env python3\n"
+        "import sys, time\n"
+        "time.sleep(1.2)\n"
+        "if len(sys.argv) > 1 and sys.argv[1] == 'hosts':\n"
+        f"    sys.stdout.write({REAL_MJS_HOSTS!r})\n"
+        "elif len(sys.argv) > 1 and sys.argv[1] == 'ls':\n"
+        f"    sys.stdout.write({waits_json!r})\n"
+        "else:\n"
+        "    sys.exit(1)\n",
+    )
+    monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
+    t0 = time.monotonic()
+    mjs = fr.collect_mjs_load()
+    elapsed = time.monotonic() - t0
+    assert elapsed < 2.0, f"expected < 2.0s, took {elapsed:.3f}s"
+    assert mjs["slots"] == {"free": 163, "used": 44, "total": 207}
+    assert mjs["wait_median"] == 60.0 and mjs["jobs"] == 1
+    assert "slots_error" not in mjs and "waits_error" not in mjs
+    assert fr.fmt_mjs_load(mjs) == "MJS: wait median 1m (1 jobs), 163/207 slots free"
+
+
+@pytest.mark.parametrize("mode", ["hosts_only", "ls_only", "both_dead"])
+def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode):
+    """Silent MJS child (including a grandchild sleep) is bounded by the shared deadline, reported with reason, and killed."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    pids_file = tmp_path / "pids.txt"
+    waits_json = json.dumps([{"state": "done", "submitted": 100.0, "started": 160.0}])
+    _write_fake_bin(
+        bindir,
+        "mjs",
+        "#!/usr/bin/env python3\n"
+        "import os, subprocess, sys, time\n"
+        "sub = sys.argv[1] if len(sys.argv) > 1 else ''\n"
+        f"mode = {mode!r}\n"
+        "def hang():\n"
+        "    child = subprocess.Popen(['sleep', '30'])\n"
+        f"    with open({str(pids_file)!r}, 'a') as fh:\n"
+        "        fh.write(f'{os.getpid()}\\n{child.pid}\\n')\n"
+        "        fh.flush()\n"
+        "    time.sleep(30)\n"
+        "if sub == 'hosts':\n"
+        "    if mode == 'hosts_only':\n"
+        f"        sys.stdout.write({REAL_MJS_HOSTS!r})\n"
+        "    else:\n"
+        "        hang()\n"
+        "elif sub == 'ls':\n"
+        "    if mode == 'ls_only':\n"
+        f"        sys.stdout.write({waits_json!r})\n"
+        "    else:\n"
+        "        hang()\n"
+        "else:\n"
+        "    sys.exit(1)\n",
+    )
+    monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
+    t0 = time.monotonic()
+    mjs = fr.collect_mjs_load(timeout=0.4)
+    elapsed = time.monotonic() - t0
+    assert elapsed < 1.5, f"expected bounded completion, took {elapsed:.3f}s"
+
+    pids = [int(x) for x in pids_file.read_text().split() if x.strip()]
+    assert pids, "expected sleeping child PIDs to be recorded"
+    for pid in pids:
+        assert not _pid_alive(pid), f"child pid {pid} survived timeout"
+
+    if mode == "hosts_only":
+        assert mjs["slots"] == {"free": 163, "used": 44, "total": 207}
+        assert mjs["jobs"] is None and mjs["waits_error"] == "timed out"
+        assert fr.fmt_mjs_load(mjs) == "MJS: wait median unread (timed out), 163/207 slots free"
+    elif mode == "ls_only":
+        assert mjs["slots"] is None and mjs["slots_error"] == "timed out"
+        assert mjs["jobs"] == 1 and mjs["wait_median"] == 60.0
+        assert fr.fmt_mjs_load(mjs) == "MJS: wait median 1m (1 jobs), slots unread (timed out)"
+    else:
+        assert mjs["slots"] is None and mjs["jobs"] is None
+        assert mjs["slots_error"] == "timed out" and mjs["waits_error"] == "timed out"
+        assert fr.fmt_mjs_load(mjs) == "MJS: unread (timed out)"
+        # Report still renders as usual with the unread reason
+        f, alerts = run(data(coders=CODERS[:1], mjs_load=mjs))
+        assert "MJS: unread (timed out)" in fr.render_md(f, alerts, NOW)
+
+
+@pytest.mark.parametrize("hang_on", ["ls", "tip", "job"])
+@pytest.mark.parametrize("failure", ["timeout", "exit"])
+def test_servbot_gap_through_main_and_child_reaped(tmp_path, monkeypatch, capsys, hang_on, failure):
+    """Real Popen, timeout and process-group cleanup. Only the chosen query fails."""
+    assert fr.SERVBOT_TIMEOUT_S == {"tasks": 20, "tips": 180, "jobs": 20}
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    name = {"ls": "tasks", "tip": "tips", "job": "jobs"}[hang_on]
+    monkeypatch.setitem(fr.SERVBOT_TIMEOUT_S, name, 0.6)
+    repo, orch = tmp_path / "repo", tmp_path / "orch"
+    repo.mkdir()
+    orch.mkdir()
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    (repo / "config").mkdir()
+    (repo / "config/servbot.yaml").write_text("panes: {}")
+    for binary in ("git", "mjs"):
+        _write_fake_bin(bindir, binary, "#!/bin/sh\nexit 0\n")
+    prompts = tmp_path / "prompts"
+    _write_fake_bin(bindir, "herdr", f'#!/bin/sh\necho "$@" >> "{prompts}"\n')
+    (orch / "gate1.log").write_text("GATE60 FAILED")
+    (orch / "gate2.log").write_text("GATE60 FAILED")
+    pids_file = tmp_path / "servbot_pids.txt"
+    _write_fake_bin(
+        bindir,
+        "servbot",
+        "#!/usr/bin/env python3\n"
+        "import os, subprocess, sys, time\n"
+        "sub = sys.argv[1] if len(sys.argv) > 1 else ''\n"
+        f"if sub == {hang_on!r}:\n"
+        f"    if {failure!r} == 'exit': sys.exit(7)\n"
+        "    child = subprocess.Popen(['sleep', '30'])\n"
+        f"    with open({str(pids_file)!r}, 'a') as fh:\n"
+        "        fh.write(f'{os.getpid()}\\n{child.pid}\\n')\n"
+        "        fh.flush()\n"
+        "    time.sleep(30)\n"
+        "sys.stdout.write('[]\\n')\n",
+    )
+    monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
+    t0 = time.monotonic()
+    rc = fr.main(["--repo", str(repo), "--orch-dir", str(orch), "--notify-agent", "fable", "--now", str(NOW)])
+    elapsed = time.monotonic() - t0
+    assert rc == 1, capsys.readouterr()
+    assert elapsed < 5, f"expected bounded completion, took {elapsed:.3f}s"
+    md = (orch / "flow-report.md").read_text()
+    assert f"{name} unread" in md and "## 6. Push and gate" in md
+    assert ("timed out" if failure == "timeout" else "failed (7)") in md
+    assert md.count("ALERT servbot_unread") == 1
+    sent = prompts.read_text()
+    assert "agent prompt fable" in sent and f"ALERT servbot_unread {name}" in sent
+    assert "ALERT gates_failed_in_a_row gate" in sent
+    if failure == "exit":
+        return
+    pids = [int(x) for x in pids_file.read_text().split() if x.strip()]
+    assert len(pids) == 2
+    for pid in pids:
+        assert not _pid_alive(pid), f"servbot pid {pid} survived timeout"
+
+
+def test_all_other_external_commands_have_finite_timeouts(tmp_path, monkeypatch, capsys):
+    """Every outside program flowreport invokes (git, herdr, watchdog, bare _run) has a finite timeout and kills silent children."""
+    assert fr.GIT_TIMEOUT_S > 0 and fr.HERDR_TIMEOUT_S > 0 and fr.DEFAULT_CMD_TIMEOUT_S > 0
+    seen = []
+
+    def spy_run(cmd, **kw):
+        seen.append((list(cmd), kw.get("timeout")))
+        if cmd[:2] == ["git", "worktree"]:
+            return subprocess.CompletedProcess(cmd, 0, f"worktree {tmp_path}\n", "")
+        return subprocess.CompletedProcess(cmd, 0, "[]", "")
+
+    monkeypatch.setattr(fr.subprocess, "run", spy_run)
+    fr._run(["echo", "hi"])
+    fr._json_cmd(["servbot", "ls"], "servbot ls")
+    fr._git(tmp_path, "status")
+    fr._git_stdin(tmp_path, "abc\n", "cat-file", "--batch-check")
+    fr.main_checkout()
+    fr.notify("mml-orchestrator", ["ALERT test"], tmp_path / "flow-report.md")
+    assert all(isinstance(t, (int, float)) and t > 0 for _, t in seen), f"missing timeout in {seen!r}"
+
+    # Real silent child tests for git (main_checkout) and herdr (notify)
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    monkeypatch.setattr(fr, "GIT_TIMEOUT_S", 0.3)
+    monkeypatch.setattr(fr, "HERDR_TIMEOUT_S", 0.3)
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    pids_file = tmp_path / "other_pids.txt"
+    for prog in ("git", "herdr"):
+        _write_fake_bin(
+            bindir,
+            prog,
+            "#!/usr/bin/env python3\n"
+            "import os, sys, time\n"
+            f"with open({str(pids_file)!r}, 'a') as fh:\n"
+            "    fh.write(f'{os.getpid()}\\n')\n"
+            "    fh.flush()\n"
+            "time.sleep(30)\n",
+        )
+    monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
+
+    with pytest.raises(fr.CollectError, match=r"git worktree list.*timed out"):
+        fr.main_checkout()
+    fr.notify("mml-orchestrator", ["ALERT test"], tmp_path / "flow-report.md")
+    assert "herdr agent prompt mml-orchestrator failed" in capsys.readouterr().err
+
+    pids = [int(x) for x in pids_file.read_text().split() if x.strip()]
+    assert len(pids) == 2
+    for pid in pids:
+        assert not _pid_alive(pid), f"pid {pid} survived timeout"
+
+
+def test_carried_findings_bullet_ruling_clears_review_changes_unhandled():
+    """Real line 652 from .team/orch/carried-findings.md clears stepnames20a-r2; negations, wrong attempts and pre-review
+    timestamps must not clear."""
+    # 2026-12-24 09:50 local -> review finished; 12-24 10:02 local -> bullet ruling
+    rev_fin = time.mktime(time.strptime("2026-12-24 09:50", "%Y-%m-%d %H:%M"))
+    now_t = rev_fin + 12 * H
+    r_step = review("mml-m7-stepnames20a-r2-review", "mml-m7-stepnames20a-r2", "changes", rev_fin)[0]
+    r_step1 = review("mml-m7-stepnames20a-r1-review", "mml-m7-stepnames20a-r1", "changes", rev_fin)[0]
+    r_gate = review("mml-m7-gatesteps20a-r1-review", "mml-m7-gatesteps20a-r1", "changes", rev_fin - 5 * H)[0]
+    r_neg = review("mml-m7-open20a-r1-review", "mml-m7-open20a-r1", "changes", rev_fin)[0]
+    r_early = review("mml-m7-early20a-r1-review", "mml-m7-early20a-r1", "changes", rev_fin + 2 * H)[0]
+    line_652 = (
+        "- 12-24 10:02 stepnames20a-r2 CHANGES, ruled by the orchestrator: CARRY AND MERGE "
+        "(tip 64b12f39b9f92bdbe8842ccfdbf0552e5c6c1065). P2: tools/checksummary.py:849...\n"
+        "- 12-24 05:28 gatesteps20a CHANGES (1 P2, own tools, found by reading), RULED a carry\n"
+        "- 12-24 10:02 open20a CHANGES, not carried, needs fix round\n"
+        "- 12-24 10:02 early20a CHANGES, ruled by the orchestrator: CARRY AND MERGE\n"
+    )
+    tasks = [r_step, r_step1, r_gate, r_neg, r_early]
+    carried = fr.carried_reviews(tasks, line_652, {})
+    assert carried == {"mml-m7-stepnames20a-r2-review", "mml-m7-gatesteps20a-r1-review"}
+    unhandled = fr.unhandled_reviews(tasks, [], now_t, 20, 24, carried)
+    assert {r["id"] for r in unhandled} == {"mml-m7-stepnames20a-r1-review", "mml-m7-open20a-r1-review", "mml-m7-early20a-r1-review"}
+
+
+def test_approved_unmerged_short_sha_branch_merges_skips_git(tmp_path, monkeypatch):
+    """Servbot stores 9-char `merged_as`/`rev` SHAs; prefix matching against full 40-char `branch_merges` (merge commits
+    and their parents) skips already-merged tips without invoking git."""
+    m1 = "a" * 40
+    p2 = "b" * 40
+    tasks = [
+        {"id": "rev-1", "role": "review", "state": "done", "of": "t1", "note": "VERDICT: APPROVE",
+         "finished": NOW - 2 * H, "report": str(tmp_path / "missing1.md")},
+        {"id": "rev-2", "role": "review", "state": "done", "of": "t2", "note": "VERDICT: APPROVE",
+         "finished": NOW - H, "report": str(tmp_path / "missing2.md")},
+    ]
+    tips = [
+        {"id": "tip1", "state": "merged", "merged_as": m1[:9], "rev": "c" * 9,
+         "reviews": [{"review": "rev-1"}], "contained_reviews": []},
+        {"id": "tip2", "state": "merged", "merged_as": None, "rev": p2[:9],
+         "reviews": [{"review": "rev-2"}], "contained_reviews": []},
+    ]
+    calls = []
+    monkeypatch.setattr(fr, "_git_stdin", lambda *a, **kw: (calls.append(a), (0, ""))[1])
+    au, _ = fr.collect_approved_unmerged(str(tmp_path), "mml1-2.0", tasks, tips, branch_merges={m1, p2})
+    assert au == {"outer": [], "unreadable": [], "commits": 0, "unmerged_commits_total": 0}
+    assert calls == []
+
+
+def test_unread_twins():
+    """Remove random subsets of the three histories. Push and gate must agree on every pass."""
+    import random
+    rng = random.Random(1227)
+    for n in range(80):
+        d = stalled_tip()
+        d.update(ahead=rng.randrange(5), last_push=NOW - rng.randrange(24) * H,
+                 gates=[{"n": i, "mtime": NOW - i, "last": rng.choice(["GATE60 FAILED", "GATE60 GREEN"])}
+                        for i in range(3)])
+        full, alerts = run(d)
+        gaps = {k: "failed" for k in ("tasks", "tips", "jobs") if rng.randrange(2)}
+        degraded = dict(d, unread=gaps, **{k: [] for k in gaps})
+        f, a = run(degraded)
+        assert f["push_gate"] == full["push_gate"], (n, gaps)
+        independent = {"origin_behind_hours", "gates_failed_in_a_row"}
+        assert [x for x in a if x[0] in independent] == [x for x in alerts if x[0] in independent], (n, gaps)
+        assert {s for k, s, _ in a if k == "servbot_unread"} == set(gaps), (n, gaps)
+        assert any(k == "tip_ready_minutes" for k, _, _ in a) == (not gaps), (n, gaps)
+
+
+def test_parked_starvation_needs_jobs():
+    d = data(coders=CODERS[:1], agent_states={"mml-coder2": agent_rec(CODERS[0])},
+             unread={"jobs": "timeout"})
+    assert starved(run(d)[1]) == [("coder_starved_minutes", "mml-coder2")]
+    d["tasks"] = [coder_task("p", lane="decomp", state="parked", started=NOW - 3 * H)]
+    assert not starved(run(d)[1])
+
+
+# ---- m7-droptip20a: tip_ready_minutes suppressed while actively merging (up to 180m) -------------------------------------------
+
+def test_tip_ready_merging_suppresses_alert_up_to_180m_and_renders_hhmm():
+    rev = "288f2a5287ffb01d790bfd31e8ce69028f986b3c"
+    def ready_data(ready_age_min, active_merge=None):
+        t = open_tip(1, status="ready")
+        t["tips"][0]["rev"] = rev
+        t["tips"][0]["job"] = "j1"
+        t["tips"][0]["reviews"] = [{"review": "r1"}]
+        return data(tasks=[task("r1", role="review", finished=NOW - (ready_age_min + 5) * M)],
+                    jobs=[{"id": "j1", "finished": NOW - ready_age_min * M}],
+                    active_merge=active_merge, **t)
+    # Without active_merge: 60m ready -> alerts (>30m).
+    assert "tip_ready_minutes" in keys(run(ready_data(60, None))[1])
+    # Actively merging for 60m (<=180m): no alert, rendered as "merging since HH:MM".
+    since_merge = NOW - 60 * M
+    f, alerts = run(ready_data(75, {"since": since_merge, "revs": [rev]}))
+    assert "tip_ready_minutes" not in keys(alerts)
+    hhmm = fr.time.strftime("%H:%M", fr.time.localtime(since_merge))
+    assert f"merging since {hhmm}" in fr.render_md(f, alerts, NOW)
+    # Exact 180m boundary: no alert (strict >).
+    assert "tip_ready_minutes" not in keys(run(ready_data(190, {"since": NOW - 180 * M, "revs": [rev]}))[1])
+    # 181m (old record): alerts with limit 180m.
+    _, alerts_old = run(ready_data(190, {"since": NOW - 181 * M, "revs": [rev]}))
+    assert any(k == "tip_ready_minutes" and "180m" in msg for k, _, msg in alerts_old)
+    # Different rev merging: this tip still alerts as now.
+    assert "tip_ready_minutes" in keys(run(ready_data(60, {"since": NOW - 10 * M, "revs": ["a" * 40]}))[1])
+    # Future/bogus merging_since: ignored, alerts as now.
+    assert "tip_ready_minutes" in keys(run(ready_data(60, {"since": NOW + 60, "revs": [rev]}))[1])
+
+
+def test_active_merge_reads_real_mergetip_lock_and_log(tmp_path):
+    """Real lock + real mergetip.log lines from 2026-12-25 15:28-15:51: lock held vs dead service, batch, dropped, finished."""
+    import fcntl
+    orch = tmp_path / "orch"
+    orch.mkdir()
+    r1 = "288f2a5287ffb01d790bfd31e8ce69028f986b3c"
+    r2 = "3d3c546d282ada4041d12028283a60048083bf0d"
+    # No files -> None.
+    assert fr.active_merge(orch) is None
+    (orch / "mergetip.lock").write_text("")
+    (orch / "mergetip.log").write_text(f"=== 2026-12-25 15:28:41 lane6 {r1}\n2026-12-25 15:29:42 watching 261225-152941-13a4a5\n")
+    # Lock not held (dead service) -> None.
+    assert fr.active_merge(orch) is None
+    # Hold lock in a child process so flock is genuinely held across open file descriptions.
+    holder = subprocess.Popen(
+        [sys.executable, "-c",
+         "import fcntl, sys, time; f = open(sys.argv[1], 'ab'); fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); print('locked', flush=True); time.sleep(60)",
+         str(orch / "mergetip.lock")],
+        stdout=subprocess.PIPE, text=True,
+    )
+    try:
+        assert holder.stdout.readline().strip() == "locked"
+        # Single active merge, even if later log output contains a stray "=== " line.
+        (orch / "mergetip.log").write_text(
+            f"=== 2026-12-25 15:28:41 lane6 {r1}\n=== stray log marker ===\n2026-12-25 15:29:42 watching 261225-152941-13a4a5\n"
+        )
+        got = fr.active_merge(orch)
+        assert got is not None and got["revs"] == [r1]
+        assert fr.time.strftime("%H:%M", fr.time.localtime(got["since"])) == "15:28"
+        # Real batch line with 2 tips.
+        (orch / "mergetip.log").write_text(
+            f"=== 2026-12-25 14:36:09 batch of 2: lane6 {r1}; lane4 {r2}; \n"
+            f"BATCH build on 1c51765d42f0ca1fe516ba5b8f66bbbf502b6245 (earlier BATCH records are void)\n"
+        )
+        got = fr.active_merge(orch)
+        assert got is not None and got["revs"] == sorted([r1, r2])
+        # Batch with one tip dropped -> only the remaining tip is merging.
+        (orch / "mergetip.log").write_text(
+            f"=== 2026-12-25 14:36:09 batch of 2: lane6 {r1}; lane4 {r2}; \n"
+            f"BATCH build on 1c51765d42f0ca1fe516ba5b8f66bbbf502b6245 (earlier BATCH records are void)\n"
+            f"BATCH dropped lane4 {r2}: MERGE CONFLICT\n"
+        )
+        assert fr.active_merge(orch)["revs"] == [r1]
+        # Terminal CHECK FAILED line -> finished, not actively merging.
+        (orch / "mergetip.log").write_text(
+            f"=== 2026-12-25 15:28:41 lane6 {r1}\n"
+            f"CHECK FAILED (MJS: cancelled; no worker verdict) in lane6 (nothing merged; MJS 261225-152941-13a4a5; see L)\n"
+        )
+        assert fr.active_merge(orch) is None
+        # Unparseable header -> None (fail closed).
+        (orch / "mergetip.log").write_text("=== 2026-12-25 15:28:41 batch of 2: bad\n")
+        assert fr.active_merge(orch) is None
+    finally:
+        holder.terminate()
+        holder.wait(timeout=5)
+    # After holder exits (dead service): lock released -> None.
+    (orch / "mergetip.log").write_text(f"=== 2026-12-25 15:28:41 lane6 {r1}\n")
+    assert fr.active_merge(orch) is None

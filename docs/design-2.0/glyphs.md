@@ -18,8 +18,8 @@ letters. Changing device or binding rebuilds the strips. Returning to a pad clea
 | Width available per strip | Text used by key_names.c |
 | --- | --- |
 | 116 pixels | SDL key name (Enter for Return), Left click, Middle click, Right click, Side 1/2, Mouse 6..32 or Wheel up/down |
-| 76 pixels | Short legends from key_name and mouse_name in input/glyph_input.c, including L Shift, KP Enter, PgDn and R-click. Unlisted names retain their spelling. |
-| 48 pixels | Tight legends such as LShft, KPEnt, RMB or M10 |
+| 76 pixels | Brief names (`pc_bind_names` in input/input.c, which the Key bindings page shows too), including L Shift, KP Enter, PgDn, R-click and Whl up/down. Unlisted names retain their spelling. |
+| 48 pixels | Tight names such as LShft, KPEnt, RMB, M10 or Whl up/dn |
 
 Each width includes a pixel on either side. An overlong legend leaves its strip empty.
 Try the next shorter spelling before narrowing any ordinary letters. Only the fourth
@@ -46,9 +46,9 @@ The US fixture decodes the 25 messages with buttons and tests their 35 rows agai
    screen. Each use is a button prompt. These counts are for distinct stored texts, independent of call frequency.
 3. **Only two font files overlap the page** in 1,982 uploads from 205 archives. Restrict swaps to the known
    KAIFONT page. The prerequisite audit below separates what we can prove from the remaining coverage gaps.
-4. **Recommended:** swap the eight cells in the font page from the PC layer (controls option G1, here option A): no line of
-   game C changes, the text layout stays the game's, and the △○×□ pictures need no art of ours. Keyboard keys show
-   as short key caps. Full-width key names (option B) are a later, optional step. About 5 to 7 coder-days plus the art.
+4. **Initially recommended:** swap the eight cells in the font page from the PC layer (controls option G1, here option A): no line of
+   game C changes, the text layout stays the game's, and the △○×□ pictures need no art of ours. Keyboard keys showed
+   as short key caps; **superseded on 2026-12-24** by option B (written key names, "Decision of 24 December 2026" above).
 5. **Art** uses original plain shapes and letters without vendor logos or colour schemes.
 
 ## How it works today
@@ -247,7 +247,7 @@ The layout entries are **YBAX**, **XABY**, **△○×□** and **Auto**, in the 
 game's own Options screen. Read each four-symbol label clockwise
 from the top button. Auto follows the connected pad type. After a rebind show the actual bound input.
 The first implementation used 12×12 key caps, superseded by the December decision above.
-Keep Start, Select and directional wording unchanged. The default is △○×□, the original pictures.
+Keep Start, Select and directional wording unchanged. The default for players is **Auto** (changed from △○×□ on 2026-12-24; developer runs keep △○×□, `src/pc/features/options/option_table.c:79-80`).
 
 ## Prerequisites before implementation
 

@@ -3,7 +3,7 @@
 Plan row P2 ([renderer-plan.md](renderer-plan.md), "R2: precise vertices and depth"). The game rounds every corner of
 a 3D shape to a whole pixel. P1 ([gte-record.md](gte-record.md)) keeps the exact place of a projected corner under the
 address the game stored the rounded one at. P2 brings that exact place to the renderer, counts what it finds, and
-draws nothing differently. P3 (a later task) draws with it.
+draws nothing differently. P3 ([steady-models.md](steady-models.md), built in `m7-steady20a`) draws with it.
 
 Code: `src/pc/features/precise/lookup.{c,h}`, the watcher in `src/pc/gpu/gpu_select.{c,h}`, the developer switch in
 `src/pc/features/renderer_opt.c`. Tests: `tests/pc_precise.c` (run by `tests/test_pc_precise.py`),
@@ -111,7 +111,7 @@ measured by m7-precise20a with the original renderer, where nobody owns a record
 
 ## The developer switch
 
-No option row, no menu. P3 will turn the lookup on with its own option.
+No option row of its own; P3 (`graphics.steady_models`, [steady-models.md](steady-models.md)) turns the lookup on with its option.
 
 - `pc_game --precise off|on|count`: `on` keeps the GTE record and looks every polygon up, whichever renderer draws;
   `count` also prints the counts at exit on stderr (lines `precise: ...`): per stage the polygons by class, the

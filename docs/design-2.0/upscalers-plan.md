@@ -13,7 +13,7 @@ day. Task `m7-fsrkit20a`, 2026-12-21. Nothing here is used by the game yet.
 | Both versions build from AMD's published source on Linux (g++) | **Proven** | `make pc-fsr-sdk` in an MJS job, "Measured" below |
 | Both build with the project's MinGW for Windows | **Proven for compile and link** (a static `fsrtest.exe`) | `make pc-fsr-sdk FSR_TARGET=windows`, same job |
 | Both upscale frames through Vulkan on Linux | **Proven on Mesa's CPU driver** (lavapipe): 4 checks per version | `make pc-fsr-test FSR_SWDRIVER=1`, same job |
-| The same on a real graphics card | **Not run** (the card's driver on the build machine needs a restart): one command is ready, "The run on a real card" | - |
+| The same on a real graphics card | **Proven on RTX 5080** (2026-12-23, 320x240 to 640x480 colour comparison: "U2-3. Display colours" below); `make pc-fsr-gpu` at 960x720 still open | `rtx-16.log`, `rtx-32.log` |
 | A run on Windows | **Not run** (`MJS GAP (Windows)`): the test program is built; running it needs a Windows machine with a Vulkan driver | - |
 | The 16-bit-float and wave-64 shader variants | **Not built**: they need Microsoft's shader compiler (DXC); the plain 32-bit variants stand in for them | "Build ground", item 3 |
 
@@ -159,11 +159,11 @@ Per device the kit needs Vulkan with compute shaders, storage-image support for 
 
 | Need | Plan row | State |
 |---|---|---|
-| Precise positions and depth per vertex | P3 | planned |
+| Precise positions and depth per vertex | P3 | **built** (`m7-steady20a`, [steady-models.md](steady-models.md)) |
 | Depth image | **P4** (`src/pc/gpu/vk/depth.c`) | planned |
 | Motion-vector image | **P6** (`src/pc/gpu/vk/velocity.c`; needs P4 and V10, the frame list) | planned |
-| 3D picture separate from the 2D layer | V9 (the 2D / 3D tag per primitive) | planned |
-| An output image that is not VRAM | V7 (the presenter) | planned |
+| 3D picture separate from the 2D layer | V9 (the 2D / 3D tag per primitive) | **built** (`m7-vkscale20a`, `m7-scaleplay20a`, [renderer-scale.md](renderer-scale.md), [scale-play.md](scale-play.md)) |
+| An output image that is not VRAM | V7 (the presenter) | **built** (`m7-vkpresent20a`, `src/pc/gpu/vk/present.c`) |
 | Device, queue and images handed to the kit | `VkDev` (plan item 7) | there |
 | Jitter, reset, camera numbers, the option | U2 (below) | this plan |
 
@@ -225,9 +225,9 @@ Each needs P4 and P6 unless it says otherwise. Order as listed.
 
 | Task | Work | Files | Done when |
 |---|---|---|---|
-| U2-1 | The library in the PC build: `MML_FSR=1` in `tools/pc/configure_pc.py` (as `MML_VK`), link `libmml_ffx_fsr_vk.a`; the loader question of "Build ground" item 7: a small C file of ours that defines the instance-level Vulkan functions the backend calls and forwards each to the loader our renderer opened (the list is the one `fsr_sdk.py` already extracts for the Windows import library); `notices.py` sections. Needs neither P4 nor P6 | `configure_pc.py`, `src/pc/gpu/vk/ffx_loader.c` (new), `tools/pc/notices.py` | `make pc-vk` with `MML_FSR=1` links on Linux and MinGW; the release check lists both notices |
-| U2-2 | The upscaler module: context per version and size, the dispatch, depth mapping (`SZ` to 0..1) and the camera numbers from the GTE's `H` | `src/pc/features/upscale/` (new), `src/pc/gpu/vk/` hook | a unit test dispatches on synthetic images through our `VkDev` on the CPU driver |
-| U2-3 | Colour: the non-linear flags tried against the linear path on the test's frames with a gamma-encoded picture; the better one kept | `fsrtest.cpp`, the module | a table of both scores in this note |
+| U2-1 (**built**) | The library in the PC build: `MML_FSR=1` in `tools/pc/configure_pc.py` (as `MML_VK`), link `libmml_ffx_fsr_vk.a`; the loader question of "Build ground" item 7: a small C file of ours that defines the instance-level Vulkan functions the backend calls and forwards each to the loader our renderer opened (the list is the one `fsr_sdk.py` already extracts for the Windows import library); `notices.py` sections. Needs neither P4 nor P6 | `configure_pc.py`, `src/pc/gpu/vk/ffx_loader.c` (new), `tools/pc/notices.py` | `make pc-vk` with `MML_FSR=1` links on Linux and MinGW; the release check lists both notices |
+| U2-2 (**built**) | The upscaler module: context per version and size, the dispatch, depth mapping (`SZ` to 0..1) and the camera numbers from the GTE's `H` | `src/pc/features/upscale/` (new), `src/pc/gpu/vk/` hook | a unit test dispatches on synthetic images through our `VkDev` on the CPU driver |
+| U2-3 (**done**, "U2-3. Display colours" below) | Colour: the non-linear flags tried against the linear path on the test's frames with a gamma-encoded picture; the better one kept | `fsrtest.cpp`, the module | a table of both scores in this note |
 | U2-4 | Jitter in the push constants (3D primitives only) and the phase counter; reset on cuts (camera jump, scene change, movie, menu) | `src/pc/gpu/vk/gpu_vk.c`, `shaders/prim.*`, the module | a captured stage frame sequence upscaled without smear across a cut (home job: game graphics) |
 | U2-5 | The option: versions from the kit's list, the probe, greyed reasons, quality level; registered in the option table | `src/pc/features/upscale/`, `options-menu.md` table | the menu shows both versions; on the CPU driver both are offered; with the software renderer both are grey with the reason |
 | U2-6 | Reactive mask from semi-transparent primitives and primitives without an R2 record | `velocity.c`, the module | ghosting of a semi-transparent effect measured with and without the mask |
@@ -236,7 +236,7 @@ Each needs P4 and P6 unless it says otherwise. Order as listed.
 
 ## Open points
 
-- **The real card.** Not run (see "The run on a real card"): every time above is the CPU driver's.
+- **The real card.** 320x240 to 640x480 colour comparison ran on the RTX 5080 on 2026-12-23 ("U2-3. Display colours" below); `make pc-fsr-gpu` at 960x720 and timing on game scenes are still open (U2-8).
 - **Windows.** The library and `fsrtest.exe` compile and link with MinGW; no frame was upscaled on Windows
   (`MJS GAP (Windows)`: an MJS Windows job with a Vulkan driver, running the static `fsrtest.exe`, is what it needs).
 - **Version name.** The pinned kit calls its FSR 3 upscaler 3.1.6, not 3.1.5. The menu takes the name from the kit, so
