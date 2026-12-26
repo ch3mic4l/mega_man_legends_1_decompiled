@@ -587,9 +587,13 @@ def test_a_target_that_stops_the_shot_outside_the_picture_excuses_a_missing_mark
             judged(run(out, 4))
     for bars in (0, 4):
         assert judged(run((0, 1030, -900), bars))[5]["unsure"]
-    for other in (3, 5):       # picture 5 has the map's place of pass 4 then: no mark there is refused
-        with pytest.raises(ValueError, match="pictures wrong, first at pass 5 vblank 5: 0 bars"):
-            judged(run((0, 1100, -900), 0, at=other))
+    for other in (3, 5):       # picture 5 has the map's place of pass 4 then: no mark there is refused (the other pass's own picture, rightly bare, is not)
+        def bare(n, p, v, change=run((0, 1100, -900), 0, at=other), own=other + 1):
+            change(n, p, v)
+            if n == own:
+                v.update(bars=0, cx=0, cy=0)
+        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5 vblank 5: 0 bars .* expected 4"):
+            judged(bare)
     assert [p["stop"] for p in judged(run((0, 0, -900), 4))] == [False] * 5 + [True] + [False] * 2
 
 
