@@ -1271,6 +1271,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-h | m7-neonsmall20hfix1 r1: m7-neonsmall20hfix1 r1: tools/mjs/run.py, tests/test_mjs_contract.py | released |
 | title-trim | m7-titletrim20a r1: tests/test_title_mouse.py, tests/pc_options_live.c, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | title-trim | m7-titletrim20afix1 r1: tests/test_title_mouse.py | released (local test: lane tip, orchestrator) |
+| rel-prep52 | m7-relprep52a r1: docs/playing.md, tools/pc/dist.py (README-FIRST.txt text only), test5.2 rehearsal | live |
 
 ## Coordination point: `game_80037534.c`
 
