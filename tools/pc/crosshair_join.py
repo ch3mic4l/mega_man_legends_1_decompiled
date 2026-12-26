@@ -721,16 +721,16 @@ FAULTS = {
                                         "            pc_overlay_clear(&sight[0], NULL);\n            pc_crosshair_mark(&sight[0], (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0});\n"
                                         "            return &sight[0];\n        }\n    }\n    if (!pc_aim_on() ||")], "main=7"),
     "map: never opens": ("stick_map", [("src/main/game_states.c", "                if (Map_overlay_flags != 0) {", "                if (0) {")]),
-    # the save screen: in the first pass that reads the pad for him after a long time without (150 passes: the save screen's visit, no START or
-    # map of this case is so long), late in the run (the routes' own scenes and loads come before pass 1400, where the case takes the pad), the stick's second starts again, so the
-    # mark is there when he is back although he aimed long before; and the window's layer gives a mark while the save screen is up. (Three faults
-    # that read the game's main state 6 in pc_aim_pass stayed green with the sound game's own counts, MJS 261226-120130-50b3e0,
-    # 261226-130123-759dad and 261226-143040-b21739: this one reads the passes alone.)
-    "save: the second starts again after it": ("stick_save", [(AIM, "    if (aimed()) aim_age = 0;\n",
-                                                              "    {\n        extern u32 pc_hooks_frames_completed(void);\n        static u32 last;\n\n        if (used) {\n"
-                                                              "            if (last > 1400 && pc_hooks_frames_completed() - last > 150) aim_age = 0;\n"
-                                                              "            last = pc_hooks_frames_completed();\n        }\n    }\n"
-                                                              "    if (aimed()) aim_age = 0;\n")], "main=3"),
+    # the save screen: for 250 passes of play (main state 3) after the game's main state 6 the stick's second does not run out, so the mark is
+    # there when he is back in play although he aimed long before; and the window's layer gives a mark while the save screen is up. (He comes back from the save screen
+    # into START, where the second runs out with the sound game's own counts: four faults that only stopped or restarted the clock at the save
+    # screen stayed green, MJS 261226-120130-50b3e0, 261226-130123-759dad, 261226-143040-b21739, 261226-145532-743a07; the trace of the last,
+    # 261226-154228-9704b2, has the restart at pass 1661 and the age past the second at 1730, before the case's mark `back` in play at 1788. This one lasts into play.)
+    "save: the second is held after it": ("stick_save", [(AIM, "    if (aimed()) aim_age = 0;\n",
+                                                         "    {\n        extern s8 Game_work[];\n        static int held;\n\n"
+                                                         "        if (Game_work[0] == 6) held = 250;\n        else if (held && Game_work[0] == 3) {\n"
+                                                         "            held--;\n            aim_age = 0;\n        }\n    }\n"
+                                                         "    if (aimed()) aim_age = 0;\n")], "main=3"),
     "save: shown in it": ("stick_save", [(FRONT, "    const PcDisplayArea *area = &shown_area;\n\n    if (!pc_aim_on() ||",
                                          "    const PcDisplayArea *area = &shown_area;\n\n    {\n        extern s8 Game_work[];\n        if (pc_aim_on() && Game_work[0] == 6) {\n"
                                          "            pc_overlay_clear(&sight[0], NULL);\n            pc_crosshair_mark(&sight[0], (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0});\n"
