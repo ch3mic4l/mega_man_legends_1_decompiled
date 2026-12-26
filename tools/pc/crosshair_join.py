@@ -901,9 +901,17 @@ def verdict(case, logs, twins=True):
           f"{sum(p['source']['by'] == 'stick' and not p['source']['aimed'] for p in by)}), a gamepad and not aiming {len(idle)} (crosshair {sum(map(drawn, idle))})")
     town = [p for p in pics if unarmed(p) and p["scheme"] and not p["scene"]]
     print(f"  without a weapon (a town): {len(town)} pictures, with crosshair {sum(map(drawn, town))}")
-    missing = [name for name, seen in CASES[case](True)[2].items() if not seen(pics)]
+    states = {}
+    for p in pics:
+        n = states.setdefault(p["main"], [0, 0])
+        n[0] += 1
+        n[1] += drawn(p)
+    print("  the game's main state: pictures, with crosshair:", " ".join(f"{k}:{n},{m}" for k, (n, m) in sorted(states.items())))
+    needs = CASES[case](True)[2]
+    missing = [name for name, seen in needs.items() if not seen(pics)]
     if missing:
         raise ValueError(f"{case}: not gone through: {missing}")
+    print(f"  gone through ({len(needs)}): {'; '.join(needs)}")
     if twins:
         twin(log, logs[1])
         off = logs[2]
