@@ -131,6 +131,8 @@ def run(program, *case, check=True):
         gpu_run.check_device(device, "steady " + " ".join(map(str, case)))      # in a card run: the card
     if check:
         assert p.returncode == 0 and f"steady: PASS {case[0]}" in p.stdout and "FAIL" not in p.stdout, p.stdout + p.stderr
+    if case[:1] == ("draw",) or "renderer=" in p.stderr:
+        gpu_run.check_program(p.stderr, f"steady {' '.join(map(str, case))}")
     return p
 
 

@@ -88,6 +88,7 @@ int gpu_vk_between_ready(u32 step);
 /* 0 once a set did not fit at this scale */
 int gpu_vk_between_room(void);
 int gpu_vk_between_begin(void);
+void gpu_vk_between_extra(int on);         /* the commands until the next call are not the list's: not counted */
 int gpu_vk_between_end(void);
 int gpu_vk_between_pixels(u32 *out);
 /* The depth that belongs to the private picture, by gpu_vk_read_depth's rules; live depth never sees a private draw. */

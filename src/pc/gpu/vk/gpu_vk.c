@@ -181,7 +181,7 @@ static struct Between {
     Set set[GPU_VK_BETWEEN_MAX];
     u32 first, taken;                   /* the seeds of the last flip begin at set `first`; replays begun since */
     Set *now, *last;                    /* the replay under way, and the one that ended last */
-    int seeded, active, overflow;       /* seeded: sets that still wait for their replay */
+    int seeded, active, overflow, extra;    /* seeded: sets that still wait for their replay */
     int no_room;                        /* the device had no memory for a set at this scale: none is asked for again */
     Alternate *aside;                   /* a list check draws into it (gpu_vk_depth_aside) */
     u32 env[6];
@@ -1309,7 +1309,7 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
         }
         if (cmd == 2 || (cmd >= 0x20 && cmd < 0x80)) {
             if (between.seeded && !between.active) between.draws++;
-            if (between.active) {
+            if (between.active && !between.extra) {
                 replay_writes();
                 between.replayed++;
             }
@@ -2158,6 +2158,10 @@ int gpu_vk_between_begin(void) {
     dirty_add((Rect){0, 0, VRAM_W, VRAM_H});
     between.active = 1;
     return 1;
+}
+
+void gpu_vk_between_extra(int on) {
+    between.extra = on;
 }
 
 int gpu_vk_between_end(void) {

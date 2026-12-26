@@ -11,13 +11,20 @@
 #include "pad_sdl.h"
 #include "runtime.h"
 #include "features/options/bindings.h"
+#include "features/options/option_table.h"
 #include "features/overlay/overlay.h"
 #include "features/skip/skip.h"
 #include "gpu_soft.h"
 #include <SDL3/SDL.h>
+#include <dirent.h>
+#include <fcntl.h>
 #include <math.h>
+#include <poll.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 void __real_pc_hook_frame(void);
 extern MojiSlot Moji_work[];
@@ -40,6 +47,8 @@ static u32 pictures;                /* the lines handed to the trace */
 static unsigned began;          /* the vblank the scene began at; 0 before */
 static int waits;               /* the skip is to come on with the first walk (1) or with the scene (2) */
 static const char *shot;
+static PcVideo *anew;           /* a run's own window, opened at the scene; NULL: the one the game start opened */
+static SDL_Window *old_window;
 
 static const char *text(const char *key, const char *other) {
     const char *v = getenv(key);
@@ -221,6 +230,7 @@ void __wrap_pc_overlay_layer_set(PcOverlayLayer slot, PcOverlayLayerFn fn) {
 }
 
 void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
+    if (anew != NULL) v = anew;
     whole = o;
     __real_pc_video_set_overlay(v, o);
 }
@@ -281,9 +291,13 @@ static void widest(const PcOverlayFont *font) {
     printf("WIDEST %d %.1f %s\n", count, (double)widest, most);
 }
 
-/* Says how many lines the trace has to have; a trace that could not be written whole (a full disk) ends the run as failed. */
+/* Says how many lines the trace has to have; a trace that could not be written whole (a full disk) ends the run as failed. A run of a shared
+ * game start counts the way to the scene too, as its rows do; it has the parent's atexit entry beside its own, so a second call says nothing. */
 static void trace_ends(void) {
-    if (fflush(trace) != 0 || ferror(trace)) {
+    static int said;
+
+    if (said++) return;
+    if (trace == NULL || fflush(trace) != 0 || ferror(trace)) {
         fprintf(stderr, "PROMPT the trace could not be written\n");
         _Exit(1);
     }
@@ -298,6 +312,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     PcSkipState state = pc_skip_state();
     int i, status = 0;
 
+    if (anew != NULL) v = anew;
     if (trace == NULL) {
         trace = fopen(text("PROMPT_TRACE", "/dev/null"), "w");
         if (trace == NULL || atexit(trace_ends) != 0) abort();
@@ -337,9 +352,12 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
         int ww, wh, count;
         SDL_Window **windows = SDL_GetWindows(&count);
 
-        if (sscanf(text("PROMPT_SIZE", ""), "%dx%d", &ww, &wh) == 2 && count == 1) {
-            SDL_SetWindowSize(windows[0], ww, wh);
-            SDL_SyncWindow(windows[0]);
+        if (sscanf(text("PROMPT_SIZE", ""), "%dx%d", &ww, &wh) == 2) {
+            SDL_Window *mine = windows[count == 2 && windows[0] == old_window ? 1 : 0];
+
+            if (count != (anew != NULL ? 2 : 1)) abort();
+            SDL_SetWindowSize(mine, ww, wh);
+            SDL_SyncWindow(mine);
         }
         SDL_free(windows);
         __real_pc_video_set_overlay(v, NULL);
@@ -361,11 +379,172 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     return status;
 }
 
+/* --- one game start for many runs of a scene (class Served in skip_prompt_shots.py) --- */
+
+static void stop(const char *why) {
+    printf("SERVE %s\n", why);
+    fflush(stdout);
+    _Exit(4);
+}
+
+/* The place of the parent's file `fd`; -1 where it cannot be read. */
+static long long parents_place(int fd) {
+    char path[64];
+    long long at = -1;
+    FILE *f;
+
+    snprintf(path, sizeof(path), "/proc/%d/fdinfo/%d", (int)getppid(), fd);
+    if ((f = fopen(path, "r")) == NULL) return -1;
+    if (fscanf(f, "pos: %lld", &at) != 1) at = -1;
+    fclose(f);
+    return at;
+}
+
+/* A forked process shares the place in each open file with its parent and the other children: open them anew, at the same place. A file open for
+ * writing cannot be shared, so there may be none. A shared place would show only where two runs read at the same moment, so each run moves its own
+ * once and looks that the parent's, which never reads again, stays. */
+static void own_files(void) {
+    struct stat st;
+    char path[64];
+
+    for (int fd = 3; fd < 1024; fd++) {
+        int flags = fcntl(fd, F_GETFL), now;
+        off_t at;
+
+        if (flags < 0 || fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+        snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
+        if ((flags & O_ACCMODE) != O_RDONLY) {
+            char name[256] = "";
+
+            if (readlink(path, name, sizeof(name) - 1) < 0) name[0] = 0;
+            printf("SERVE open for writing: %s\n", name);
+            stop("a file is open for writing");
+        }
+        at = lseek(fd, 0, SEEK_CUR);
+        now = open(path, O_RDONLY);
+        if (now < 0 || lseek(now, at, SEEK_SET) != at || dup2(now, fd) != fd) stop("a file does not open again");
+        close(now);
+        if (lseek(fd, at + 1, SEEK_SET) != at + 1 || parents_place(fd) != (long long)at || lseek(fd, at, SEEK_SET) != at) stop("a file's place is shared");
+    }
+}
+
+static void one_thread(void) {
+    int threads = 0;
+    DIR *all = opendir("/proc/self/task");
+
+    for (struct dirent *e; all != NULL && (e = readdir(all)) != NULL;) {
+        char path[64], name[64] = "?\n";
+        FILE *f;
+
+        if (e->d_name[0] == '.') continue;
+        threads++;
+        snprintf(path, sizeof(path), "/proc/self/task/%.20s/comm", e->d_name);
+        f = fopen(path, "r");
+        if (f != NULL && fgets(name, sizeof(name), f) == NULL) name[0] = 0;
+        if (f != NULL) fclose(f);
+        printf("SERVE thread %s", name);
+    }
+    if (all != NULL) closedir(all);
+    if (threads != 1) stop("the game has other threads: a fork would lose them");
+}
+
+/* A run that asks for another window than the game start's gets it here, opened and set up as pc_frontend_start does it; the old one is left alone. */
+static void own_window(void) {
+    static PcUserConfig config;
+    const char *option = text("PROMPT_OPTION", "");
+    char why[256];
+    int count = 0;
+    SDL_Window **windows;
+
+    if (*option == 0 && *text("PROMPT_SCALE", "") == 0 && *text("PROMPT_FULL", "") == 0) return;
+    if (*option != 0 && pc_option_command(option, why, sizeof(why)) < 0) stop(why);
+    windows = SDL_GetWindows(&count);
+    if (count != 1) stop("not one window");
+    old_window = windows[0];
+    SDL_free(windows);
+    pc_user_config_init(&config);
+    anew = pc_video_open_player(atoi(text("PROMPT_SCALE", "1")), 1, &config, atoi(text("PROMPT_FULL", "0")), why, sizeof(why));
+    if (anew == NULL) stop(why);
+    pc_video_set_picture(anew, (PcUserFit)pc_option(PC_OPT_SCALING), (PcUserFilter)pc_option(PC_OPT_FILTER));
+}
+
+/* The game stands at the first pass of the scene. A line "NUMBER<tab>OUTPUT<tab>NAME=VALUE<tab>..." starts a run from here, with PROMPT_NAME set and its
+ * output in OUTPUT; "DONE NUMBER STATUS" says that it ended. The parent never plays on: it ends with its input. */
+static void serve(void) {
+    static struct { pid_t pid; int number; } child[256];
+    static char line[16384];
+    size_t used = 0;
+    int open_ = 1, running = 0, i, status;
+    pid_t pid;
+
+    if (trace != NULL && (ferror(trace) || fclose(trace) != 0)) stop("the trace could not be written");  /* what came before the scene, the same for all */
+    trace = NULL;
+    one_thread();
+    printf("SERVE ready\n");
+    while (open_ || running > 0) {
+        struct pollfd in = {open_ ? 0 : -1, POLLIN, 0};
+        char *end;
+
+        fflush(NULL);
+        if (poll(&in, 1, 20) > 0) {
+            ssize_t n = read(0, line + used, sizeof(line) - 1 - used);
+
+            if (n <= 0) open_ = 0;
+            else used += (size_t)n;
+            line[used] = 0;
+            if (used == sizeof(line) - 1 && strchr(line, '\n') == NULL) stop("a line is too long");
+        }
+        while ((end = strchr(line, '\n')) != NULL) {
+            char *word[64];
+            int words = 0;
+
+            *end = 0;
+            for (char *p = strtok(line, "\t"); p != NULL; p = strtok(NULL, "\t")) {
+                if (words == 64) stop("too many words");
+                word[words++] = p;
+            }
+            if (words < 2 || running == 256) stop("a line that is no run, or too many runs");
+            pid = fork();
+            if (pid < 0) stop("no fork");
+            if (pid == 0) {
+                int fd = open(word[1], O_WRONLY | O_CREAT | O_EXCL, 0666);
+
+                if (fd < 0 || dup2(fd, 1) != 1 || dup2(fd, 2) != 2) _Exit(5);
+                close(fd);
+                own_files();
+                for (i = 2; i < words; i++) {
+                    char *value = strchr(word[i], '='), name[64];
+
+                    if (value == NULL) stop("a word without a value");
+                    *value = 0;
+                    snprintf(name, sizeof(name), "PROMPT_%s", word[i]);
+                    if (setenv(name, value + 1, 1) != 0) stop("no environment");
+                }
+                own_window();
+                return;
+            }
+            child[running].pid = pid;
+            child[running++].number = atoi(word[0]);
+            used -= (size_t)(end + 1 - line);
+            memmove(line, end + 1, used + 1);
+        }
+        while (running > 0 && (pid = waitpid(-1, &status, WNOHANG)) > 0) {
+            for (i = 0; i < running && child[i].pid != pid; i++) {}
+            if (i == running) stop("a child nobody knows");
+            printf("DONE %d %d\n", child[i].number, WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status));
+            child[i] = child[--running];
+        }
+    }
+    fflush(stdout);
+    _Exit(0);
+}
+
 void __wrap_pc_hook_frame(void) {
     unsigned stage, mode;
 
     if (began == 0 && sscanf(text("PROMPT_SCENE", ""), "%x/%x", &stage, &mode) == 2 && D_800C4C48[0] && D_800C4C48[1] == mode &&
         Game_work[0x50] == stage && Game_work[0] == 3) {
+        if (*text("PROMPT_SERVE", "") != 0) serve();        /* returns in a child only */
         began = pc_clock_vblanks();
         gpu_soft_set_observer(watch_gpu, NULL);
         (void)pc_pad_set_source(held);

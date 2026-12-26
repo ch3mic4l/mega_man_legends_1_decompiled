@@ -293,7 +293,7 @@ static int build(u16 *table, const u8 *menu, const u32 *help, const char *why) {
             memcpy(p, close + 14, 3);
             p = letters(p + 3, more);
         }
-        memcpy(p, close + 29, 4);
+        memcpy(p, close + 29, 4); /* PS1-layout */
         p += 4;
     }
     return 1;
@@ -361,15 +361,34 @@ int pc_menu_title_quit(void) {
            (Title_task_rec.b.state == 2 || Title_task_rec.b.state == 4);
 }
 
-/* Game_play_state, case 2. Never send Start to a movie or a question. */
+/* A menu waits in play (a shop, a question) that the game itself lets Triangle leave: a choice with the script's cancel bit (Triangle takes its last
+ * entry), a scrolling list of goods, the entry of a sum. At any other question Triangle does nothing, and Escape gives no answer either. */
+static int menu_goes_back(void) {
+    enum { CHOICE = 0x97, CHOICE_ITEM = 0xE8, CHOICE_SORT = 0xEA, SUM = 0xE9 }; /* Moji_cmd_97_choice_select (three), Moji_cmd_E9_number_entry */
+    enum { CANCEL = 0x8000, SCROLLS = 0x2000 };    /* the window's flags: set by the choice itself; by its rows, Moji_cmd_B7_read_scroll_choice */
+
+    for (int i = 0; i < 5; ++i) {
+        const MojiSlot *slot = &Moji_work[i];
+        int op = slot->flags >> 31 && slot->w6C ? MOJI_SCRIPT_CMD(slot)->op : 0;
+
+        if (op == SUM || ((op == CHOICE || op == CHOICE_ITEM || op == CHOICE_SORT) && slot->flags & (CANCEL | SCROLLS))) return 1;
+    }
+    return 0;
+}
+
+/* The button Escape is now, 0: none. In play it is Start where Game_play_state, case 2, takes it, never in a movie, a scene or a question. On the
+ * screens it is Triangle, which leaves each of them or goes back one step: START, SUPPORT, the card screens, the local map, the island map. */
 int pc_menu_escape_button(void) {
+    enum { PLAY = 3, START_MENU = 4, ISLAND_MAP = 8 };
     PL_WORK *pl = (PL_WORK *)Player_work;
     if (pc_kernel_has_entry(Title_run_task)) {
         /* Continue and Options use the game's normal Triangle handling. */
         return Title_task_rec.b.state == 5 || Title_task_rec.b.state == 6 ? 0x1000 : 0;
     }
-    if (Game_work[0] == 4) return 0x1000;
-    if (Game_work[0] == 3 && Game_work[1] == 2 && !Stage_request->mode &&
+    if (Game_work[0] >= START_MENU && Game_work[0] <= ISLAND_MAP) return 0x1000;
+    if (Game_work[0] != PLAY) return 0;
+    if (menu_goes_back()) return 0x1000;
+    if (Game_work[1] == 2 && !Stage_request->mode &&
         !D_800C4C48 && !Fade_timer[0] && !(D_80098A58 & 0x0F000000) &&
         pl->life >= 0 && !pl->fBD && pl->kind == 1)
         return 8;

@@ -128,7 +128,9 @@ and the row `Key bindings` is live.
   `pc_bindings_label`. Then two lines of the page's own, `Reset all` and `Back`. 19 lines do not fit one window: show 8 and
   scroll with the cursor, `Reset all` and `Back` always in sight below them.
 - **Columns:** `Keyboard`, `Mouse`, `Controller`. The text of a cell is `pc_bindings_cell(row, column).text`; empty shows as `-`. The longest
-  default is `Return, Keypad Enter`: cut it off at the column, and show the whole text of the cursor's cell in the help line.
+  default is `Enter, Keypad Enter`. As built (m7-bindnames20a): no name is cut; the columns follow their widest names, brief names
+  (`KP Enter`) stand where the whole ones have no room, two names of a cell one under the other, and the help line has the whole text
+  of the cursor's cell ([pc-options-pages.md](../pc-options-pages.md), "Key bindings", "Names").
 - **A cell that is not the default** (`is_default` 0) is in the colour of a changed value. `follows` is OK without an input of its own: its
   text is Cross's, shaded, and its `normal` is Cross's present input too.
 - **Buttons on a cell** (nothing reaches the game while the sub-page is open): Cross or OK `pc_bindings_change`, Square `pc_bindings_clear`,

@@ -16,6 +16,7 @@ int vkback_between_seeds(u32 count);
 int vkback_between_ready(u32 step);
 int vkback_between_room(void);
 int vkback_between_begin(void);
+void vkback_between_extra(int on);
 int vkback_between_end(void);
 int vkback_between_pixels(u32 *out);
 int vkback_depth_aside(int on);     /* gpu_vk_depth_aside */

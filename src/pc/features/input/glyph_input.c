@@ -32,98 +32,22 @@ static void number(Glyph *g, char prefix, int n) {
     g->label[1] = '0' + n % 10;
 }
 
-/* Prefer the name used by bindings. Tight lines use the legends found on keys, keeping
- * keypad, side and direction distinctions even for the unusual SDL names. */
-static void key_name(Glyph *g, int key) {
-    static const struct { const char *name, *shorter; } forms[] = {
-        {"Backspace","Bksp"}, {"PrintScreen","PrtSc"}, {"PageUp","PgUp"}, {"PageDown","PgDn"},
-        {"ScrollLock","ScrLk"}, {"CapsLock","Caps"}, {"Numlock","NumLk"}, {"Insert","Ins"}, {"Delete","Del"},
-        {"NonUSBackslash","ISO \\"}, {"Application","App"}, {"VolumeUp","Vol+"}, {"VolumeDown","Vol-"},
-        {"Keypad = (AS400)","AS400 ="}, {"Keypad Backspace","KP Bksp"}, {"Keypad MemStore","KP MS"},
-        {"Keypad MemRecall","KP MR"}, {"Keypad MemClear","KP MC"}, {"Keypad MemAdd","KP M+"},
-        {"Keypad MemSubtract","KP M-"}, {"Keypad MemMultiply","KP M*"}, {"Keypad MemDivide","KP M/"},
-        {"Keypad ClearEntry","KP CE"}, {"Keypad Binary","KP Bin"}, {"Keypad Octal","KP Oct"},
-        {"Keypad Decimal","KP Dec"}, {"Keypad Hexadecimal","KP Hex"}, {"Clear / Again","Clr/Again"},
-        {"ThousandsSeparator","1000 sep"}, {"DecimalSeparator","Dec sep"}, {"CurrencyUnit","Curr unit"},
-        {"CurrencySubUnit","Curr sub"}, {"ChannelUp","Ch+"}, {"ChannelDown","Ch-"},
-        {"MediaPlay","Play"}, {"MediaPause","AV Pause"}, {"MediaRecord","Record"}, {"MediaFastForward","Fast fwd"},
-        {"MediaRewind","Rewind"}, {"MediaTrackNext","Next trk"}, {"MediaTrackPrevious","Prev trk"},
-        {"MediaStop","AV Stop"}, {"MediaPlayPause","Play/Pause"}, {"MediaSelect","AV Select"},
-        {"AC Properties","AC Props"}, {"AC Bookmarks","AC Marks"}, {"AC Forward","AC Fwd"}, {"AC Refresh","AC Reload"}
-    };
-    static const struct { const char *prefix, *abbr; } prefixes[] = {
-        {"Left ","L "}, {"Right ","R "}, {"International ","Intl "}, {"Language ","Lang "}, {"Keypad ","KP "}
-    };
-    const char *name = key == SDL_SCANCODE_UNKNOWN ? "Unbound" : key == SDL_SCANCODE_RETURN ? "Enter" :
-                       SDL_GetScancodeName((SDL_Scancode)key);
-    snprintf(g->name, sizeof(g->name), "%s", name);
-    for (size_t i = 0; i < SDL_arraysize(forms); i++) {
-        if (!strcmp(name, forms[i].name)) {
-            snprintf(g->compact, sizeof(g->compact), "%s", forms[i].shorter);
-            return;
-        }
-    }
-    for (size_t i = 0; i < SDL_arraysize(prefixes); i++) {
-        size_t n = strlen(prefixes[i].prefix);
-        if (!strncmp(name, prefixes[i].prefix, n)) {
-            snprintf(g->compact, sizeof(g->compact), "%s%s", prefixes[i].abbr, name + n);
-            return;
-        }
-    }
-    snprintf(g->compact, sizeof(g->compact), "%s", name);
+/* The names are the input layer's (bind.h, pc_bind_names): a key or a mouse input has the same ones wherever it is shown. */
+static void names(Glyph *g, PcBindColumn column, int input) {
+    PcBindNames n;
+
+    pc_bind_names(column, input, &n);
+    snprintf(g->name, sizeof(g->name), "%s", n.whole);
+    snprintf(g->compact, sizeof(g->compact), "%s", n.brief);
+    snprintf(g->tight, sizeof(g->tight), "%s", n.tight);
 }
 
-/* The last strip has 46 pixels of ink. Keep an ordinary legend when it
- * fits, and distinguish keypad, media, browser and mouse sources. */
 static void key_with_tight_form(Glyph *g, int key) {
-    static const struct { const char *legend, *tight; } forms[] = {
-        {"Space","Spc"}, {"Unbound","None"}, {"L Shift","LShft"}, {"R Shift","RShft"},
-        {"Execute","Exec"}, {"AltErase","AltEr"}, {"Separator","Sep"}, {"Clr/Again","ClrAg"},
-        {"1000 sep","1kSp"}, {"Dec sep","DSep"}, {"Curr unit","Curr"}, {"Curr sub","C sub"},
-        {"AS400 =","AS4="}, {"KP 000","K000"}, {"KP Enter","KPEnt"}, {"KP Bksp","KPBk"},
-        {"KP Tab","KTab"}, {"KP Space","KPSp"}, {"KP XOR","KXor"}, {"KP +/-","KP+-"},
-        {"KP Clear","KPClr"}, {"KP Oct","KOct"}, {"KP Dec","KDec"}, {"KP Hex","KHex"},
-        {"ModeSwitch","Mode"}, {"AV Pause","AV II"}, {"Fast fwd","Fast"}, {"Next trk","Next"},
-        {"Prev trk","Prev"}, {"AV Stop","AV St"}, {"Play/Pause","PlayII"}, {"AV Select","AVSl"},
-        {"AC New","New"}, {"AC Open","Open"}, {"AC Close","Close"}, {"AC Exit","Exit"},
-        {"AC Save","Save"}, {"AC Print","Print"}, {"AC Props","Props"}, {"AC Search","Srch"},
-        {"AC Home","WebH"}, {"AC Back","Back"}, {"AC Fwd","Fwd"}, {"AC Stop","WebS"},
-        {"AC Reload","Rld"}, {"AC Marks","Fav"}, {"SoftLeft","Sft L"}, {"SoftRight","Sft R"},
-        {"EndCall","Hang"}
-    };
-    key_name(g, key);
-    const char *shortest = g->compact;
-    if (key == SDL_SCANCODE_RETURN2) shortest = "Ret2";
-    else if (!strncmp(shortest, "Lang ", 5)) {
-        snprintf(g->tight, sizeof(g->tight), "Lng%c", shortest[5]);
-        return;
-    } else {
-        for (size_t i = 0; i < SDL_arraysize(forms); i++)
-            if (!strcmp(shortest, forms[i].legend)) {
-                shortest = forms[i].tight;
-                break;
-            }
-    }
-    snprintf(g->tight, sizeof(g->tight), "%s", shortest);
+    names(g, PC_BIND_KEYBOARD, key);
 }
 
 static void mouse_name(Glyph *g, int mouse) {
-    static const char *const names[] = {"", "Left click", "Middle click", "Right click", "Side 1", "Side 2"};
-    static const char *const brief[] = {"", "L-click", "Mid-click", "R-click", "Side 1", "Side 2"};
-    static const char *const tight[] = {"", "LMB", "MMB", "RMB", "Side1", "Side2"};
-    if (mouse <= 5) {
-        snprintf(g->tight, sizeof(g->tight), "%s", tight[mouse]);
-        snprintf(g->name, sizeof(g->name), "%s", names[mouse]);
-        snprintf(g->compact, sizeof(g->compact), "%s", brief[mouse]);
-    } else if (mouse > PC_INPUT_MOUSE_BUTTONS) {
-        snprintf(g->tight, sizeof(g->tight), "Wh%s", mouse == 33 ? "up" : "dn");
-        snprintf(g->name, sizeof(g->name), "Wheel %s", mouse == 33 ? "up" : "down");
-        snprintf(g->compact, sizeof(g->compact), "Wheel %s", mouse == 33 ? "up" : "dn");
-    } else {
-        snprintf(g->tight, sizeof(g->tight), "M%d", mouse);
-        snprintf(g->name, sizeof(g->name), "Mouse %d", mouse);
-        snprintf(g->compact, sizeof(g->compact), "Mouse %d", mouse);
-    }
+    names(g, PC_BIND_MOUSE, mouse);
 }
 
 static void keycap(Glyph *g, int key) {

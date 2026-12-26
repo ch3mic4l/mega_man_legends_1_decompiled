@@ -21,6 +21,7 @@ import math
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 import sys
 import threading
@@ -384,6 +385,47 @@ def build(folder, live="pc_crosshair_live.c",
 
 RENDERER = []      # --renderer vulkan
 
+VK_START_RE = re.compile(r"pc_game: renderer=vulkan \((.+)\)")
+VK_WINDOW_RE = re.compile(r"pc_game: video=\S+ renderer=vulkan \((.+)\)")
+VK_SDL_RE = re.compile(r"pc_game: video=\S+ renderer=(\S+) startup=\S+")
+VK_END_RE = re.compile(r"gpu_select: renderer=vulkan \((.+)\) frames=(\d+) commands=(\d+) fallbacks=(\d+)")
+VK_FALLBACK_RE = re.compile(
+    r"Vulkan (?:cannot start|stopped)|using the (?:standard|original) renderer|not shown through Vulkan|pc_game: Vulkan: .+; started again on "
+)
+
+
+def judge_renderer(text):
+    """For `--renderer vulkan`: checks that both drawing and window presentation started and stayed on Vulkan without falling back.
+    Returns (problems, summary_line)."""
+    problems, starts, windows, ends, order = [], [], [], [], []
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        for kind, regex, to in (("start", VK_START_RE, starts), ("window", VK_WINDOW_RE, windows), ("end", VK_END_RE, ends)):
+            m = regex.fullmatch(line)
+            if m:
+                to.append((line, m))
+                order.append(kind)
+                break
+        else:
+            if VK_SDL_RE.fullmatch(line):
+                problems.append(f"window fell back to non-Vulkan renderer: {line}")
+            elif re.search(r"(?:pc_game: |gpu_select: |video=\S+ )renderer=", line):
+                problems.append(f"unexpected renderer line: {line[:160]}")
+        if VK_FALLBACK_RE.search(line):
+            problems.append(f"fell back: {line[:200]}")
+    for what, found in (("start of drawing", starts), ("window presenter", windows), ("end of drawing", ends)):
+        if len(found) != 1:
+            problems.append(f"{len(found)} lines for {what}, not 1")
+    if len(starts) == 1 and len(windows) == 1 and len(ends) == 1 and order != ["start", "window", "end"]:
+        problems.append(f"renderer lines out of order: {' -> '.join(order)}, not start -> window -> end")
+    for _, m in ends:
+        if int(m[2]) == 0 or int(m[3]) == 0:
+            problems.append("no frame was drawn on Vulkan")
+        if m[4] != "0":
+            problems.append(f"{m[4]} fallbacks to the original renderer")
+    summary = starts[0][0] if starts else ""
+    return problems, summary
+
 
 def record(game, folder, case, on=True, mark=True):
     """One run: its log, read."""
@@ -408,11 +450,10 @@ def record(game, folder, case, on=True, mark=True):
         lines = [x[:240] for x in run.text.splitlines() if x.startswith(("mark", "stuck", "state"))][-6:]
         raise ValueError(f"{name}: exit {run.code}\n" + "\n".join(lines) + "\n" + run.errors[-600:])
     if RENDERER:
-        from vk_shadow import judge_switch, switch_lines
-        said = switch_lines(run.text + "\n" + run.errors)
-        if judge_switch("vulkan", said):
-            raise ValueError(f"{name}: {judge_switch('vulkan', said)}: {said[-6:]}")
-        print(" ", name, said[0])
+        problems, summary = judge_renderer(run.text + "\n" + run.errors)
+        if problems:
+            raise ValueError(f"{name}: {problems}")
+        print(" ", name, summary)
     for line in run.text.splitlines():
         if line.startswith("mark ") and on and mark:
             print(" ", line.split(" options=")[0][:150], " ".join(x for x in line.split() if x.startswith(("yaw", "pitch", "act"))))

@@ -533,6 +533,117 @@ const char *pc_bind_name(PcBindColumn column, int input) {
     return pc_pad_sdl_source_name(column == PC_BIND_GAMEPAD, input - (column == PC_BIND_GAMEPAD));
 }
 
+/* --- the names a player reads (bind.h, pc_bind_names) --- */
+
+/* Prefer the name used by bindings. Narrow places use the legends found on keys, keeping
+ * keypad, side and direction distinctions even for the unusual SDL names. */
+static void key_names(PcBindNames *n, int key) {
+    static const struct { const char *name, *shorter; } forms[] = {
+        {"Backspace","Bksp"}, {"PrintScreen","PrtSc"}, {"PageUp","PgUp"}, {"PageDown","PgDn"},
+        {"ScrollLock","ScrLk"}, {"CapsLock","Caps"}, {"Numlock","NumLk"}, {"Insert","Ins"}, {"Delete","Del"},
+        {"NonUSBackslash","ISO \\"}, {"Application","App"}, {"VolumeUp","Vol+"}, {"VolumeDown","Vol-"},
+        {"Keypad = (AS400)","AS400 ="}, {"Keypad Backspace","KP Bksp"}, {"Keypad MemStore","KP MS"},
+        {"Keypad MemRecall","KP MR"}, {"Keypad MemClear","KP MC"}, {"Keypad MemAdd","KP M+"},
+        {"Keypad MemSubtract","KP M-"}, {"Keypad MemMultiply","KP M*"}, {"Keypad MemDivide","KP M/"},
+        {"Keypad ClearEntry","KP CE"}, {"Keypad Binary","KP Bin"}, {"Keypad Octal","KP Oct"},
+        {"Keypad Decimal","KP Dec"}, {"Keypad Hexadecimal","KP Hex"}, {"Clear / Again","Clr/Again"},
+        {"ThousandsSeparator","1000 sep"}, {"DecimalSeparator","Dec sep"}, {"CurrencyUnit","Curr unit"},
+        {"CurrencySubUnit","Curr sub"}, {"ChannelUp","Ch+"}, {"ChannelDown","Ch-"},
+        {"MediaPlay","Play"}, {"MediaPause","AV Pause"}, {"MediaRecord","Record"}, {"MediaFastForward","Fast fwd"},
+        {"MediaRewind","Rewind"}, {"MediaTrackNext","Next trk"}, {"MediaTrackPrevious","Prev trk"},
+        {"MediaStop","AV Stop"}, {"MediaPlayPause","Play/Pause"}, {"MediaSelect","AV Select"},
+        {"AC Properties","AC Props"}, {"AC Bookmarks","AC Marks"}, {"AC Forward","AC Fwd"}, {"AC Refresh","AC Reload"}
+    };
+    static const struct { const char *prefix, *abbr; } prefixes[] = {
+        {"Left ","L "}, {"Right ","R "}, {"International ","Intl "}, {"Language ","Lang "}, {"Keypad ","KP "}
+    };
+    const char *name = key == SDL_SCANCODE_UNKNOWN ? "Unbound" : key == SDL_SCANCODE_RETURN ? "Enter" :
+                       SDL_GetScancodeName((SDL_Scancode)key);
+    snprintf(n->whole, sizeof(n->whole), "%s", name);
+    for (size_t i = 0; i < SDL_arraysize(forms); i++) {
+        if (!strcmp(name, forms[i].name)) {
+            snprintf(n->brief, sizeof(n->brief), "%s", forms[i].shorter);
+            return;
+        }
+    }
+    for (size_t i = 0; i < SDL_arraysize(prefixes); i++) {
+        size_t len = strlen(prefixes[i].prefix);
+        if (!strncmp(name, prefixes[i].prefix, len)) {
+            snprintf(n->brief, sizeof(n->brief), "%s%s", prefixes[i].abbr, name + len);
+            return;
+        }
+    }
+    snprintf(n->brief, sizeof(n->brief), "%s", name);
+}
+
+/* The last strip of a text line has 46 pixels of ink (../key_names.c). Keep an ordinary legend when it
+ * fits, and distinguish keypad, media, browser and mouse sources. */
+static void key_tight(PcBindNames *n, int key) {
+    static const struct { const char *legend, *tight; } forms[] = {
+        {"Space","Spc"}, {"Unbound","None"}, {"L Shift","LShft"}, {"R Shift","RShft"},
+        {"Execute","Exec"}, {"AltErase","AltEr"}, {"Separator","Sep"}, {"Clr/Again","ClrAg"},
+        {"1000 sep","1kSp"}, {"Dec sep","DSep"}, {"Curr unit","Curr"}, {"Curr sub","C sub"},
+        {"AS400 =","AS4="}, {"KP 00","K00"}, {"KP 000","K000"}, {"KP Enter","KPEnt"}, {"KP Bksp","KPBk"},
+        {"KP Tab","KTab"}, {"KP Space","KPSp"}, {"KP XOR","KXor"}, {"KP +/-","KP+-"},
+        {"KP Clear","KPClr"}, {"KP Oct","KOct"}, {"KP Dec","KDec"}, {"KP Hex","KHex"},
+        {"ModeSwitch","Mode"}, {"AV Pause","AV II"}, {"Fast fwd","Fast"}, {"Next trk","Next"},
+        {"Prev trk","Prev"}, {"AV Stop","AV St"}, {"Play/Pause","PlayII"}, {"AV Select","AVSl"},
+        {"AC New","New"}, {"AC Open","Open"}, {"AC Close","Close"}, {"AC Exit","Exit"},
+        {"AC Save","Save"}, {"AC Print","Print"}, {"AC Props","Props"}, {"AC Search","Srch"},
+        {"AC Home","WebH"}, {"AC Back","Back"}, {"AC Fwd","Fwd"}, {"AC Stop","WebS"},
+        {"AC Reload","Rld"}, {"AC Marks","Fav"}, {"SoftLeft","Sft L"}, {"SoftRight","Sft R"},
+        {"EndCall","Hang"}
+    };
+    const char *shortest = n->brief;
+    if (key == SDL_SCANCODE_RETURN2) shortest = "Ret2";
+    else if (!strncmp(shortest, "Lang ", 5)) {
+        snprintf(n->tight, sizeof(n->tight), "Lng%c", shortest[5]);
+        return;
+    } else {
+        for (size_t i = 0; i < SDL_arraysize(forms); i++)
+            if (!strcmp(shortest, forms[i].legend)) {
+                shortest = forms[i].tight;
+                break;
+            }
+    }
+    snprintf(n->tight, sizeof(n->tight), "%s", shortest);
+}
+
+static void mouse_names(PcBindNames *n, int mouse) {
+    static const char *const names[] = {"", "Left click", "Middle click", "Right click", "Side 1", "Side 2"};
+    static const char *const brief[] = {"", "L-click", "Mid-click", "R-click", "Side 1", "Side 2"};
+    static const char *const tight[] = {"", "LMB", "MMB", "RMB", "Side1", "Side2"};
+    if (mouse == MOUSE_NONE) {
+        snprintf(n->whole, sizeof(n->whole), "Unbound");
+        snprintf(n->brief, sizeof(n->brief), "Unbound");
+        snprintf(n->tight, sizeof(n->tight), "None");
+    } else if (mouse <= SDL_BUTTON_X2) {
+        snprintf(n->tight, sizeof(n->tight), "%s", tight[mouse]);
+        snprintf(n->whole, sizeof(n->whole), "%s", names[mouse]);
+        snprintf(n->brief, sizeof(n->brief), "%s", brief[mouse]);
+    } else if (mouse > MOUSE_BUTTONS) {
+        /* `Whup` and `Whdn` were hard to read: the wheel and its direction are two words in every form. The last strip of a text line
+         * (46 pixels) has no room for `down` beside any other letter, so only there it is `dn` */
+        snprintf(n->tight, sizeof(n->tight), "Whl %s", mouse == WHEEL_UP ? "up" : "dn");
+        snprintf(n->whole, sizeof(n->whole), "Wheel %s", mouse == WHEEL_UP ? "up" : "down");
+        snprintf(n->brief, sizeof(n->brief), "Whl %s", mouse == WHEEL_UP ? "up" : "down");
+    } else {
+        snprintf(n->tight, sizeof(n->tight), "M%d", mouse);
+        snprintf(n->whole, sizeof(n->whole), "Mouse %d", mouse);
+        snprintf(n->brief, sizeof(n->brief), "Mouse %d", mouse);
+    }
+}
+
+void pc_bind_names(PcBindColumn column, int input, PcBindNames *out) {
+    memset(out, 0, sizeof(*out));
+    if (column == PC_BIND_KEYBOARD) {
+        key_names(out, input);
+        key_tight(out, input);
+    } else if (column == PC_BIND_MOUSE) {
+        mouse_names(out, input);
+    }
+}
+
 const char *pc_bind_refused(PcBindColumn column, int input) {
     if (column == PC_BIND_KEYBOARD && input == SDL_SCANCODE_ESCAPE) return "This key opens the menu.";
     if (column == PC_BIND_KEYBOARD && input == SDL_SCANCODE_F11) return "This key turns full screen on and off.";

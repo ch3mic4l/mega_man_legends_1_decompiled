@@ -18,8 +18,8 @@ letters. Changing device or binding rebuilds the strips. Returning to a pad clea
 | Width available per strip | Text used by key_names.c |
 | --- | --- |
 | 116 pixels | SDL key name (Enter for Return), Left click, Middle click, Right click, Side 1/2, Mouse 6..32 or Wheel up/down |
-| 76 pixels | Short legends from key_name and mouse_name in input/glyph_input.c, including L Shift, KP Enter, PgDn and R-click. Unlisted names retain their spelling. |
-| 48 pixels | Tight legends such as LShft, KPEnt, RMB or M10 |
+| 76 pixels | Brief names (`pc_bind_names` in input/input.c, which the Key bindings page shows too), including L Shift, KP Enter, PgDn, R-click and Whl up/down. Unlisted names retain their spelling. |
+| 48 pixels | Tight names such as LShft, KPEnt, RMB, M10 or Whl up/dn |
 
 Each width includes a pixel on either side. An overlong legend leaves its strip empty.
 Try the next shorter spelling before narrowing any ordinary letters. Only the fourth

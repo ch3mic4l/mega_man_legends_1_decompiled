@@ -52,6 +52,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import gpu_run  # noqa: E402
 import scale_play as sp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -676,19 +677,55 @@ def play(a):
     return problems, f"play: {' '.join(names)}, {DUMPS} windows and {SWITCHES} switches a group"
 
 
+COST_TIMEOUT = 150
+COST_DEVICE_RE = re.compile(r"^cost: scale \d+ smooth edges (?:on|off) on (.+): [0-9.]+ ms a frame over all captures$", re.M)
+
+
+def cost_env(base_env=None):
+    """Environment for `cost`: inside gpu_run.py use its hidden X11 screen; in a --gpu job outside gpu_run.py refuse;
+    otherwise keep the caller's display driver instead of forcing SDL_VIDEO_DRIVER=offscreen."""
+    src = os.environ if base_env is None else base_env
+    env = {x: y for x, y in src.items() if x != "MML_VK_PRESENT"}
+    if gpu_run.CARD in env:
+        for k in ("WAYLAND_DISPLAY", "SDL_VIDEODRIVER"):
+            env.pop(k, None)
+        env.update(gpu_run.program_screen(env))
+    elif env.get("MJS_GPU") == "1":
+        raise Problem("cost in a --gpu job must run through tools/pc/gpu_run.py")
+    elif not any(env.get(k) for k in ("SDL_VIDEO_DRIVER", "SDL_VIDEODRIVER", "DISPLAY", "WAYLAND_DISPLAY")):
+        env["SDL_VIDEO_DRIVER"] = "offscreen"
+    env["SDL_AUDIO_DRIVER"] = "dummy"
+    return env
+
+
 def cost(a):
     files = capture_files(a.captures)
+    env = cost_env()
     tip = compile_harness(OUT / "tip")
-    env = {x: y for x, y in os.environ.items() if x != "MML_VK_PRESENT"}
-    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy")
     problems = []
     for n in SCALES:
         for k in (1, 2):
-            p = subprocess.run([str(tip), "cost", str(n), str(k), str(a.passes), *map(str, files)], env=env, capture_output=True, text=True, timeout=1800)
+            label = f"scale {n} drawn {k} times larger"
+            try:
+                p = subprocess.run([str(tip), "cost", str(n), str(k), str(a.passes), *map(str, files)], env=env,
+                                   capture_output=True, text=True, timeout=COST_TIMEOUT)
+            except subprocess.TimeoutExpired:
+                problems.append(f"{label}: timed out after {COST_TIMEOUT} s")
+                continue
             rows = re.findall(r"^cost: .*$", p.stdout, re.M)
             print("\n".join(rows))
             if p.returncode or len(rows) != len(files) + 1:
-                problems.append(f"scale {n} drawn {k} times larger: exit status {p.returncode}, {len(rows)} rows\n{(p.stdout + p.stderr)[-1000:]}")
+                problems.append(f"{label}: exit status {p.returncode}, {len(rows)} rows\n{(p.stdout + p.stderr)[-1000:]}")
+            if gpu_run.CARD in env:
+                try:
+                    gpu_run.check_program(p.stderr, f"smooth_edges cost {label}", env)
+                    m = COST_DEVICE_RE.search(p.stdout)
+                    if m is None:
+                        gpu_run.note(f"smooth_edges cost draw {label}", ["no drawing device line in cost output"], env)
+                        raise gpu_run.CardError(f"smooth_edges cost draw {label}: no drawing device line")
+                    gpu_run.check_device(m[1], f"smooth_edges cost draw {label}", env)
+                except gpu_run.CardError as e:
+                    problems.append(f"{label}: {e}")
     return problems, f"cost: {len(files)} captures, {a.passes} frames each"
 
 

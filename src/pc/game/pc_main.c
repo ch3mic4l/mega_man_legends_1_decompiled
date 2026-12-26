@@ -217,6 +217,7 @@
 #include "../features/precise/lookup.h"
 #include "../features/interp/between.h"
 #include "../features/interp/frame_rate.h"
+#include "../features/interp/backdrop.h"
 #include "../features/steady_models.h"
 #include "../features/options/option_table.h"
 #include "../features/options/options_screen.h"
@@ -773,6 +774,7 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 /* Interactive play needs load boundaries and glyph updates even without a script. */
 static int between_draw;
 static int between_trace;
+static int between_backdrop;
 
 static void on_feature_pass(const PcPassEvent *ev) {
     if (between_trace && !pc_between_trace(ev->pass)) {
@@ -1201,6 +1203,8 @@ int main(int argc, char **argv) {
             pace_log = argv[++i];
         } else if (strcmp(argv[i], "--frame-rate-at") == 0 && i + 1 < argc) {
             if (!pc_frame_rate_add_change(argv[++i])) return usage("--frame-rate-at takes PASS:30 or PASS:60, passes growing, at most 64");
+        } else if (strcmp(argv[i], "--between-backdrop") == 0) {
+            between_backdrop = 1;
         } else if (strcmp(argv[i], "--between-trace") == 0) {
             between_trace = 1;
         } else if (strcmp(argv[i], "--between-capture") == 0 && i + 2 < argc) {
@@ -1928,6 +1932,8 @@ int main(int argc, char **argv) {
     for (int k = 0; k < nouts; k++) {
         out_option[k] = "--ramhash/--ramlines";
     }
+    if (between_backdrop && !between_draw) return usage("--between-backdrop needs --between-draw");
+    pc_backdrop_log(between_backdrop);
     if (between_path) {
         if (!between_draw || fe_opts.exit_after_dumps)
             return usage("--between-capture needs --between-draw and no --exit-after-dumps");
