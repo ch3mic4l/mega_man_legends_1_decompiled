@@ -30,7 +30,7 @@ def prepare():
     with open(feature, 'a') as dest:
         dest.write(Path('tests/save_sweep.inc').read_text())
     marker = 'if ((Pad_state_port1_edge & 8) || D_800C0C24 == 0xFF)'
-    insert('src/main/game_states.c', marker, 'extern void sweep_gate(void); sweep_gate(); ' + marker)
+    insert('src/main/game_states.c', marker, 'extern void sweep_gate(int); sweep_gate(Pad_state_port1_edge & 8); ' + marker)
     main = 'src/pc/game/pc_main.c'
     marker = 'mask = pc_pad_script_step(ev, &changed);'
     insert(main, marker, marker + """
@@ -212,5 +212,42 @@ def main():
         raise SystemExit(1)
 
 
+def menus():
+    import savesum_check
+    from test_start_menu_save import disc_walk
+    work.mkdir(parents=True)
+    os.environ['SW_MENU'] = '1'
+    images = work/'images'
+    # Save_image_build stores time separately from the game payload. The
+    # header shows the time too. Compare the data the loader consumes.
+    ranges = [(0x100, 0x101), (0x128, 0x134), (0x184, 0x19b), (0x19c, 0x1a0),
+              (0x1c0, 0x1ca), (0x1cc, 0x1d7), (0x1d8, 0x1dd), (0x1de, 0x1e4), (0x200, 0x202),
+              (0x204, 0x32c), (0x380, 0x1d00), (0x1d00, 0x1d20), (0x1d40, 0x1e30)]
+
+    def compare(a, b):
+        assert len(a) == len(b) == 0x1f00
+        assert not savesum_check.wrong_words(a) and not savesum_check.wrong_words(b)
+        return [hex(i) for lo, hi in ranges for i in range(lo, hi) if a[i] != b[i]]
+
+    failed = []
+    for stage in (4, 14):
+        images.write_bytes(b'')
+        disc_walk(stage)
+        data = images.read_bytes()
+        assert len(data) == 3 * 0x1f00, len(data)
+        direct = data[-0x1f00:]
+        menu = (carddir/f'saveany-{stage}-2.0.mcd').read_bytes()[0x2000:0x3f00]
+        assert direct[0x194] == stage
+        fault = bytearray(menu)
+        fault[0x1c0] ^= 1
+        assert compare(menu, savesum_check.seal(fault)) == ['0x1c0']
+        print('MENU planted entrance mismatch caught at 0x1c0')
+        differences = compare(direct, menu)
+        print('MENU', stage, 'different offsets', differences)
+        if differences:
+            failed.append(stage)
+    assert not failed, failed
+
+
 if __name__ == '__main__':
-    prepare() if sys.argv[1] == 'prepare' else main()
+    {'prepare': prepare, 'chain': main, 'menus': menus}[sys.argv[1]]()

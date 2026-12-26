@@ -12,7 +12,7 @@ void sweep_spawn(void) {
     first = available = later = 0;
     fprintf(stderr, "\nSW spawn %u %u %u %u\n", generation, pass_no, entrance.b16, entrance.b17);
 }
-void sweep_gate(void) {
+void sweep_gate(int start_edge) {
     PL_WORK *p = (PL_WORK *)Player_work;
     const char *why = reason();
     if (!first) {
@@ -35,6 +35,7 @@ void sweep_gate(void) {
             moved = 1;
         return;
     }
+    if (getenv("SW_MENU") && (!start_edge || available)) return;
     if (why || (available && (later || pass_no < first + 900)))
         return;
     if (available)
