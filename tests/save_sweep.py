@@ -9,6 +9,9 @@ from types import SimpleNamespace
 sys.path.insert(0, 'tools/pc')
 import release_check as rc
 
+if not __debug__:
+    raise RuntimeError('GAP sweep requires assertions')
+
 root = Path.cwd()
 work = root / 'build/pc/sweep'
 carddir = root / 'build/pc/cards'
@@ -118,6 +121,12 @@ def events(log):
             continue
         data, flags, why = line.split(' /')
         _, gen, p, loc, *actors = data.split()
+        if (not re.fullmatch(r'\d+\.\d+\.\d+', loc) or not why
+                or any(not re.fullmatch('[BF][0-9a-f]{2}', a) for a in actors)
+                or any(not re.fullmatch('[0-9a-f]+', f) for f in flags.split())
+                or int(gen) < 1 or int(p) < 1
+                or rows and (int(gen) < int(rows[-1][0]) or int(p) <= rows[-1][1])):
+            raise ValueError('GAP invalid or unordered mission record')
         rows.append((gen,int(p),loc,actors,flags.split(),why))
     return rows
 
@@ -155,7 +164,8 @@ def finish(expected, results):
     print('LOADS', len(results), 'UNJUDGED', len(empty), 'MISMATCH', missed)
     if empty or missed or any(type(r) is not int or r <= 0 for _, _, r in results):
         raise ValueError('GAP unresolved actor comparisons')
-    print('ACTOR COMPARISONS COMPLETE', len(results))
+    print('MATCHED', len(results))
+
 
 def main():
     work.mkdir(parents=True)
