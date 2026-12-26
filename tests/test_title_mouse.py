@@ -49,7 +49,11 @@ def runs(tmp_path_factory):
 
 def mouse(run):
     """The `mouse` lines of a run that came to its end. One that has none, or a line this cannot read, is no clean run."""
-    lines = [line for line in ok(run).text.splitlines() if line.startswith("mouse ")]
+    return traced(ok(run).text)
+
+
+def traced(text):
+    lines = [line for line in text.splitlines() if line.startswith("mouse ")]
     assert lines, "the run has no `mouse` line"
     got = [{k: int(v) for k, v in re.findall(r"(\w+)=(-?\d+)", line)} for line in lines]
     for line, fields in zip(lines, got):
@@ -232,6 +236,16 @@ def test_a_twin_that_computes_something_else_is_told(runs, tmp_path):
     a = runs("told-a", "?start .20 title~Return .30", "2.0", card=False)
     b = runs("told-b", "?start .20 title~Return .30".replace(".20", ".4 S .4"), "2.0", card=False)
     assert same(a, a) is None and same(a, b) is not None
+    # planted, in this run's own output: no line of the trace, a line with a field it does not know, the first pass gone, a pass twice
+    text = ok(a).text
+    head = next(line for line in text.splitlines() if line.startswith("mouse "))
+    assert len(traced(text)) >= 2
+    for bad, said in [("\n".join(line for line in text.splitlines() if not line.startswith("mouse ")), "no `mouse` line"),
+                      (text.replace(head, head.replace(" rel=", " rle="), 1), "unparsed"),
+                      (text.replace(head + "\n", "", 1), "the first pass is not there"),
+                      (text + "\n" + head + "\n", "passes out of order")]:
+        with pytest.raises(AssertionError, match=said):
+            traced(bad)
 
 
 # What is left of item 2: the scheme chosen on the title and in START, a loaded game, back to the title, Quit game.
