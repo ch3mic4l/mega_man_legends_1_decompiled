@@ -193,7 +193,9 @@ static Scene random_scene(u32 seed) {
         "random 20", "random 21", "random 22", "random 23", "random 24", "random 25", "random 26", "random 27", "random 28", "random 29",
         "random 30", "random 31", "random 32", "random 33", "random 34", "random 35", "random 36", "random 37", "random 38", "random 39",
         "random 40", "random 41", "random 42", "random 43", "random 44", "random 45", "random 46", "random 47", "random 48", "random 49",
-        "random 50", "random 51", "random 52", "random 53", "random 54", "random 55", "random 56", "random 57", "random 58", "random 59"};
+        "random 50", "random 51", "random 52", "random 53", "random 54", "random 55", "random 56", "random 57", "random 58", "random 59",
+        "random 60", "random 61", "random 62", "random 63", "random 64", "random 65", "random 66", "random 67", "random 68", "random 69",
+        "random 70", "random 71", "random 72", "random 73", "random 74", "random 75", "random 76", "random 77", "random 78", "random 79"};
     u32 r = seed*7919 + 17;
     auto pick = [&r](int n) { r = r*1664525 + 1013904223; return int((r >> 16) % u32(n)); };
     const int kind = int(seed % 5);
@@ -215,7 +217,7 @@ static Scene random_scene(u32 seed) {
 
 static std::vector<Scene> all_scenes() {
     auto all = named;
-    for (u32 seed = 0; seed < 60; ++seed) all.push_back(random_scene(seed));
+    for (u32 seed = 0; seed < 80; ++seed) all.push_back(random_scene(seed));
     return all;
 }
 
@@ -501,7 +503,7 @@ static void edges(Ground &ground, const std::string &only) {
 // took .17 and .49 away, and the old rule refused every mask there, the whole one and the one in use too). A library that takes
 // no mask at all has `full` equal to `none` in every scene; `check` refuses that by the whole mask, which must do harm elsewhere.
 // The limits were set on the seeds 0 to 29. The nearest that must be refused there, the last picture's mask: .34 or 3.2 left at the
-// front, .75 behind. The seeds 30 to 39 were added after that, 40 to 59 after the mix. Elsewhere no more error, and no less sharp than both the scene without a mask and its twin: what
+// front, .75 behind. The seeds 30 to 39 were added after that, 40 to 59 after the mix, 60 to 79 after every rule and limit here (no rule was changed for them). Elsewhere no more error, and no less sharp than both the scene without a mask and its twin: what
 // `none` has over its twin is old edges.
 constexpr double GHOST = 2, STAYS = .7, FRONT_PART = .3, FRONT_MOST = 2.5, SLOW_PART = .5, NOTHING = .5;
 static bool stays(double none, double twin, double e) {
