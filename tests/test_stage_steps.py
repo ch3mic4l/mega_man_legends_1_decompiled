@@ -1,0 +1,133 @@
+"""tools/pc/stage_steps.py: what it reads, what it refuses, what its table may not leave out."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import stage_steps as ss  # noqa: E402
+
+ROW = ("row stage=5 result={result} command=1 site={site} group=20 kind=03 handler={handler} why=0 caller=1 primitives={n} outside={outside} "
+       "corners=12 area={area} own=2.50 passes=3 first=70 last=90\n")
+STAGE = "stage 5 passes=10 pairs=8 areas=5 projected=100 drawn=60 moved=40 usable={usable} reused=1 cut first=1 stage=1\n"
+
+
+def log(rows="", usable=30, tail="heard=900 commands=900 lost=0 banks=0\nend\n", mode="answers"):
+    return (f"steps 1 mode={mode}\n" + STAGE.format(usable=usable) + rows + "handler stage=5 group=20 kind=03 handler=8010e418 passes=9\ncaller 1 10 20\n" + tail)
+
+
+def row(result="jump", site=3, handler="8010e418", n=4, outside=0, area=768):
+    return ROW.format(result=result, site=site, handler=handler, n=n, outside=outside, area=area)
+
+
+def write(folder, name, text):
+    folder.mkdir(exist_ok=True)
+    doc = {"entry": name, "revision": "r", "dirty": [], **ss.named(ss.read(text), ss.Names())}
+    (folder / f"{name}.json").write_text(json.dumps(doc))
+
+
+@pytest.mark.parametrize("text, why", [
+    ("", "not a --steps-log"),
+    (log().replace("steps 1", "steps 2"), "not a --steps-log"),
+    (log(tail="heard=900 commands=900 lost=0 banks=0\n"), "no end"),
+    (log()[:-1], "no end"),
+    (log(tail="heard=899 commands=900 lost=0 banks=0\nend\n"), "commands were lost"),
+    (log(tail="heard=900 commands=900 lost=1 banks=0\nend\n"), "commands were lost"),
+    (log(tail="heard=0 commands=0 lost=0 banks=0\nend\n"), "none came"),
+    (log(usable=41), "do not add up"),
+    (log().replace("pairs=8", "pairs=9"), "do not add up"),
+    (log(row(result="odd")), "unknown result"),
+    (log(row().replace("stage=5", "stage=6")), "a row of no stage"),
+    (log(row().replace("caller=1", "caller=2")), "no caller"),
+    (log("other 5\n"), "unknown line"),
+])
+def test_a_table_that_is_not_whole_is_refused(text, why):
+    with pytest.raises(ss.LogError, match=why):
+        ss.read(text)
+
+
+def test_the_handler_has_the_name_of_its_stage():
+    names = ss.Names()
+    assert names.handler(5, "8010e418") == "Stg_turn_step"
+    assert names.handler(5, "00000000") == ""
+    assert names.handler(5, "80100001") == "func_80100001"
+
+
+def test_every_result_that_steps_is_in_the_table_and_no_other(tmp_path, capsys):
+    rows = "".join(row(result=r, handler=f"8010{i:04x}") for i, r in enumerate(ss.RESULTS))
+    write(tmp_path / "a", "one", log(rows))
+    assert ss.main(["table", str(tmp_path / "a")]) == 0
+    out = capsys.readouterr().out
+    for i, result in enumerate(ss.RESULTS):
+        assert (f"func_8010{i:04X}" in out) == (result in ss.STEPS), result
+    assert f"{len(ss.STEPS)} things step" in out
+
+
+def test_what_is_cut_from_the_list_is_said(tmp_path, capsys):
+    write(tmp_path / "a", "one", log("".join(row(handler=f"8010{i:04x}", area=i) for i in range(1, 4))))
+    assert ss.main(["table", str(tmp_path / "a"), "--objects", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "3 things step, 1 shown" in out and "func_80100003" in out
+
+
+def test_what_nobody_sees_is_not_listed(tmp_path, capsys):
+    write(tmp_path / "a", "one", log(row(n=4, outside=4, area=0)))
+    ss.main(["table", str(tmp_path / "a")])
+    assert "0 things step" in capsys.readouterr().out
+
+
+def test_stages_no_route_reached_are_named(tmp_path, capsys):
+    write(tmp_path / "a", "one", log(row()))
+    ss.main(["table", str(tmp_path / "a")])
+    out = capsys.readouterr().out
+    assert "not covered: " + ", ".join(str(n) for n in range(31) if n != 5) in out
+    assert "| 5 | 0, 2 | 10 | 80.0 % | 40 | 75.00 % | 60.0 % | 1 | 1 | jump 4 |" in out
+
+
+def test_routes_are_added_up_and_one_is_not_counted_twice(tmp_path, capsys):
+    write(tmp_path / "a", "one", log(row()))
+    write(tmp_path / "b", "two", log(row()))
+    ss.main(["table", str(tmp_path / "a"), str(tmp_path / "b")])
+    assert "| 5 | 0, 2 | 20 | 80.0 % | 80 |" in capsys.readouterr().out
+    write(tmp_path / "b", "one", log(row()))
+    assert ss.main(["table", str(tmp_path / "a"), str(tmp_path / "b")]) == 1
+    assert "one is there twice" in capsys.readouterr().out
+    (tmp_path / "empty").mkdir()
+    assert ss.main(["table", str(tmp_path / "empty")]) == 1
+
+
+def test_two_runs_with_other_numbers_differ(tmp_path, capsys):
+    write(tmp_path / "a", "one", log(row()))
+    write(tmp_path / "b", "one", log(row(), mode="pictures"))
+    assert ss.main(["same", str(tmp_path / "a"), str(tmp_path / "b")]) == 0
+    assert "the same numbers" in capsys.readouterr().out
+    for text in (log(row(n=5)), log(row(), usable=29), log()):
+        write(tmp_path / "b", "one", text)
+        assert ss.main(["same", str(tmp_path / "a"), str(tmp_path / "b")]) == 1
+    (tmp_path / "b/one.json").unlink()
+    write(tmp_path / "b", "two", log(row()))
+    assert ss.main(["same", str(tmp_path / "a"), str(tmp_path / "b")]) == 1
+    assert "only one side has one" in capsys.readouterr().out
+
+
+def test_a_route_brings_the_cards_it_starts_from():
+    entries = [{"id": "a"}, {"id": "b", "start": "a"}, {"id": "c"}, {"id": "d", "start": "b"}]
+    assert [e["id"] for e in ss.closure(entries, ["d"])] == ["a", "b", "d"]
+    with pytest.raises(ValueError, match="no route of that name: x"):
+        ss.closure(entries, ["x"])
+
+
+def test_the_default_routes_are_in_the_manifest():
+    import release_check
+    doc, _ = release_check.load(charged=True)
+    assert len(ss.closure(doc["milestones"], ss.COVER)) > len(ss.COVER)
+
+
+@pytest.mark.parametrize("name, is_queue", [
+    ("pend", True), ("pc_keys_prim", True), ("Effect_take_sprite_primitive", True), ("Shadow_queue_actor", True), ("on_queued", True),
+    ("st05_Stg_hoverer_run", False), ("Stg_spark_write_a", False), ("Stg_append", False),
+])
+def test_the_queue_itself_is_not_named_as_the_caller(name, is_queue):
+    assert bool(ss.QUEUES.fullmatch(name)) == is_queue
