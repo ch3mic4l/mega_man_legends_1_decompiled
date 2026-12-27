@@ -321,6 +321,20 @@ def entries():
     return {e["id"]: e for e in rc.load(charged=True)[0]["milestones"]}
 
 
+def played(rows, place):
+    """What the HASH lines ROWS show of the save Continue loads in PLACE: the index of the first pass there, the passes in play from then on and
+    how many of them in PLACE, and why it is no such play (None: it is). The title is played too, in 1.0, and New Game begins in 0.0:
+    nothing there counts, nor anything after the player is back there."""
+    title = "0.0", "1.0"
+    first = next((r for r in rows if r[2].startswith("3/") and r[1] != "1.0"), None)
+    if first is None or first[1] != place:
+        return None, 0, 0, f"Continue did not reach {place}: " + (f"play begins in {first[1]}" if first else "never in play after the title")
+    start = next(i for i, r in enumerate(rows) if r[1] == place)
+    end = next((i for i in range(start, len(rows)) if rows[i][1] in title), len(rows))
+    play = [r[1] for r in rows[start:end] if r[2].startswith("3/")]
+    return start, len(play), play.count(place), None
+
+
 class Plays:
     """Plays of release check entries by PROGRAMS, with their cards in CARDS and their scripts in WORK."""
     limit = 1500  # seconds for one play
@@ -408,25 +422,30 @@ class Plays:
         assert why is None, f"the recorded play: {why}"
         return text
 
-    def twin(self, name, card, seed):
-        """Whether the same random presses give the same passes with and without the repair."""
+    def twin(self, name, card, seed, place, until=8300):
+        """Whether the same random presses, up to pass UNTIL, give the same passes with and without the repair. Both sides have to play the
+        save, which stands in PLACE."""
         rng = random.Random(seed)
         keys = "UP DOWN LEFT RIGHT CROSS SQUARE CIRCLE TRIANGLE START L1 R1".split()
         at, moves = 5300, []
-        while at < 8300:
+        while at < until:
             moves += ["--press", f"pass:{at}", rng.choice(keys)]
             at += rng.randrange(20, 90)
         rows = []
         for off in (False, True):
             env = {"RESCUE_HASH": "1", **({"RESCUE_OFF": "1"} if off else {})}
             text, _ = self.run(f"twin-{name}-{seed}-{'off' if off else 'on'}", "card-attack-unforged-win", {"card-attack": card}, env=env, cut=0,
-                               frames=8500, without=("card", "checks"), extra=[*moves, "--save-anywhere"])
+                               frames=until + 200, without=("card", "checks"), extra=[*moves, "--save-anywhere"])
             rows.append([x.split()[1:] for x in text.splitlines() if x.startswith("HASH ")])
-        in_play = min(([r for r in side if r[2].startswith("3/")] for side in rows), key=len)
         assert len(rows[0]) == len(rows[1]), f"twin {name} {seed}: {len(rows[0])} and {len(rows[1])} passes"
-        assert len(in_play) > 2000, f"twin {name} {seed}: only {len(in_play)} passes in play"
+        plays = [played(side, place) for side in rows]
+        for which, (_, count, there, why) in zip(("on", "off"), plays):
+            assert not why, f"twin {name} {seed} {which}: {why}"
+            assert count > 2000, f"twin {name} {seed} {which}: only {count} passes in play after Continue"
+            assert there > 500, f"twin {name} {seed} {which}: only {there} passes in play in {place}"
         first = next((i for i, (a, b) in enumerate(zip(*rows)) if a != b), None)
-        print("TWIN", name, "seed", seed, "passes", len(rows[0]), len(rows[1]), "in play", len(in_play), "at", sorted({r[1] for r in in_play}),
+        assert first is None or first >= plays[0][0], f"twin {name} {seed}: different before Continue: {rows[0][first]} {rows[1][first]}"
+        print("TWIN", name, "seed", seed, "passes", len(rows[0]), len(rows[1]), "in play after Continue (on, off)", [p[1] for p in plays], "in", place, [p[2] for p in plays],
               "equal" if first is None else f"first different {rows[0][first]} {rows[1][first]}", flush=True)
         return first is None
 
@@ -441,6 +460,7 @@ class Plays:
 # SAVES: name -> (pass of START, presses up to it when they are not the recorded ones, presses of the win).
 # WON: the flags the player reaches. BACK and GIVEN: the flags below 600 Continue takes back and sets. OTHER: what may differ from the
 # recorded play at the end, because it hangs on how the player fights: shots left and flag 2E1 (it follows step 629 of the raid).
+# BEFORE: the place of the recorded save before the fight.
 # GOAL and STUCK: where the control must be seen when the repaired run has won, and the flags of the fight it must still have there.
 # MISSED: what the recorded play has and the repaired save has not. In the Woods these are two scenes the player does not see: the talk
 # after the fight (395) and the Bonnes' scene on the way to City Hall (19, 396). The fight's own visit alone starts them.
@@ -450,12 +470,12 @@ SHOTS = {0xE, 0x5E}
 # and has shot it empty. Only here: at the end its shots are held to the recorded play.
 REFILLED = SHOTS | {0x46}
 FIGHTS = {
-    "raid": dict(link="route-cityhall_raid", place=(6, 2), says="flag 626 cleared", have=(0x626,), won=(0x640, 0x641, 0x630, 0x2C), back=set(), given=set(),
+    "raid": dict(link="route-cityhall_raid", before="5.1", place=(6, 2), says="flag 626 cleared", have=(0x626,), won=(0x640, 0x641, 0x630, 0x2C), back=set(), given=set(),
                  keep_steps=False, other={0x2E1}, missed=set(), goal="6.2", stuck=(0x626,), saves={"lost": (20959, "raid-to-save", "raid-lost"), "late": (30456, None, "raid-late")},
                  open={"late"}),
-    "woods": dict(link="card-earned-woods-license", place=(10, 0), says="flag 10 set", have=(0x26, 0x604), won=(0x10, 0x13), back=set(), given={0x10},
+    "woods": dict(link="card-earned-woods-license", before="10.0", place=(10, 0), says="flag 10 set", have=(0x26, 0x604), won=(0x10, 0x13), back=set(), given={0x10},
                   keep_steps=True, other=set(), missed={0x19, 0x395, 0x396}, goal="6.4", stuck=(0x26,), saves={"kill": (34404, None, "woods")}),
-    "uptown": dict(link="card-lake-earned-mb-uptown-win", place=(25, 0), says="flag 34 cleared", have=(0x34,), won=(0x34, 0x52), back={0x34}, given=set(),
+    "uptown": dict(link="card-lake-earned-mb-uptown-win", before="25.3", place=(25, 0), says="flag 34 cleared", have=(0x34,), won=(0x34, 0x52), back={0x34}, given=set(),
                    keep_steps=False, other=set(), missed=set(), goal="25.0", stuck=(0x34,), saves={"first": (29716, None, "uptown"), "late": (29825, None, "uptown")}),
 }
 
@@ -566,7 +586,8 @@ def seeds(g, last):
 
 
 def fight_part(g, fight):
-    """Continue, win and compare each old save of FIGHT; the control without the repair never wins; a twin on the save before the fight."""
+    """Continue, win and compare each old save of FIGHT, and a twin on the save before the fight. The control without the repair never
+    wins, but for the raid's late save: that one is not stuck, and its control has to win (open_control)."""
     bad, fights = [], {fight: FIGHTS[fight]}
     seeds(g, g.entries[FIGHTS[fight]["link"]]["start"])
     seed = {k: g.cards / (g.entries[f["link"]]["start"] + ".mcd") for k, f in fights.items()}
@@ -638,8 +659,8 @@ def fight_part(g, fight):
         if why:
             bad.append(f"next uptown {m}: {why}")
 
-    twins = {**{f"{k}-before": seed[k] for k in fights}, **{f"{k}-{m}": made[k, m][0] for k, m in names}}
-    same = g.pool({name: (lambda name=name, card=card: g.twin(name, card, 1)) for name, card in twins.items()})
+    twins = {**{f"{k}-before": (seed[k], f["before"]) for k, f in fights.items()}, **{f"{k}-{m}": (made[k, m][0], "{}.{}".format(*FIGHTS[k]["place"])) for k, m in names}}
+    same = g.pool({name: (lambda name=name, card=card, place=place: g.twin(name, card, 1, place)) for name, (card, place) in twins.items()})
     bad += [f"twin {name}" for name, equal in same.items() if equal != name.endswith("-before")]
     print("not as wanted:", bad, flush=True)
     assert not bad, bad
@@ -847,17 +868,21 @@ def mission_part(g, part):
     print("save rescue: every save START made can be finished:", *moments, flush=True)
 
 
+# The pairs of the part "twins": (save, seed) -> (the place Continue has to load, the last pass of the presses). Three pairs open START so
+# often that they have to go on longer to be in play for 2000 passes after Continue. In 6.1 the first seed walks through a door into 15.2.
+TWINS = {("before", 1): ("5.1", 8300), ("before", 2): ("5.1", 8300), ("won", 1): ("5.1", 8300), ("won", 2): ("5.1", 10300),
+         ("other-area", 1): ("5.0", 8300), ("other-area", 2): ("5.0", 10300), ("other-stage", 1): ("6.1", 8300), ("other-stage", 2): ("6.1", 10300),
+         ("rescued", 1): ("5.1", 8300)}
+
+
 def twins_part(g):
     """The same random presses with and without the repair, compared on every pass."""
     bad = []
     made = g.pool({"first": lambda: g.kept_save("first"), "won": g.won_play,
                    "other-area": lambda: g.forged("other-area", 5, 0, "5654,-1,-1408,2048"),
                    "other-stage": lambda: g.forged("other-stage", 6, 1, "0,-1,-140,0")})
-
-    twins = g.pool({(name, s): (lambda name=name, card=card, s=s: g.twin(name, card, s))
-                  for name, card in (("before", g.seed), ("won", g.cards / "won.mcd"), ("other-area", g.cards / "other-area.mcd"),
-                                     ("other-stage", g.cards / "other-stage.mcd"), ("rescued", made["first"]))
-                  for s in ((1, 2) if name != "rescued" else (1,))})
+    cards = {"before": g.seed, "rescued": made["first"], **{name: g.cards / f"{name}.mcd" for name in ("won", "other-area", "other-stage")}}
+    twins = g.pool({(name, s): (lambda name=name, s=s, how=how: g.twin(name, cards[name], s, *how)) for (name, s), how in TWINS.items()})
     for (name, s), same in twins.items():
         if same == (name == "rescued"):
             bad.append(f"twin {name} {s}")
@@ -1070,7 +1095,7 @@ PLAYS = {
     "card-attack": lambda g: g.attack_card(),
     "won": lambda g: g.won_play(),
     "forged": lambda g: g.forged("forged", 5, 1, PLACES[0]),
-    "twin-won-1-on": lambda g: g.twin("won", g.seed, 1),
+    "twin-won-1-on": lambda g: g.twin("won", g.seed, 1, "5.1"),
 }
 
 
@@ -1105,19 +1130,52 @@ def test_game_hangs(g):
         g.won_play()
 
 
+def hashes(*runs):
+    """HASH lines of made-up passes: (place, state, how many) one after the other."""
+    passes = [(place, main) for place, main, count in runs for _ in range(count)]
+    return [f"HASH {i} {place} {main} {i:016x} 0\n" for i, (place, main) in enumerate(passes, 1)]
+
+
+# As the real logs go: the title's scene, a pass between, the loading, play and START's menu.
+TITLE = ("1.0", "3/2", 3133), ("0.0", "0/0", 1)
+LOADED = *TITLE, ("5.1", "2/1", 2)
+FULL = hashes(*LOADED, ("5.1", "3/2", 2001), ("5.1", "4/2", 700))
+TWIN_FAULTS = {
+    "both stay on the title": (hashes(("1.0", "3/2", 5837)),) * 2 + ("made 1 on: Continue did not reach 5.1: never in play after the title",),
+    "off stays on the title": (FULL, hashes(("1.0", "3/2", 5837)), "made 1 off: Continue did not reach 5.1: never in play after the title"),
+    "off plays too little": (FULL, hashes(*LOADED, ("5.1", "3/2", 2000), ("5.1", "4/2", 701)), "made 1 off: only 2000 passes in play after Continue"),
+    "on plays too little": (hashes(*LOADED, ("5.1", "3/2", 2000), ("5.1", "4/2", 701)), FULL, "made 1 on: only 2000 passes in play after Continue"),
+    "both play too little": (hashes(*LOADED, ("5.1", "3/2", 2000), ("5.1", "4/2", 700)),) * 2 + ("made 1 on: only 2000 passes in play after Continue",),
+    "loaded, never in play": (hashes(*LOADED, ("5.1", "4/2", 2701)),) * 2 + ("made 1 on: Continue did not reach 5.1: never in play after the title",),
+    "New Game": (hashes(*TITLE, ("0.0", "3/2", 2703)),) * 2 + ("made 1 on: Continue did not reach 5.1: play begins in 0.0",),
+    "another place": (hashes(*TITLE, ("5.0", "3/2", 700), ("5.1", "3/2", 2003)),) * 2 + ("made 1 on: Continue did not reach 5.1: play begins in 5.0",),
+    "dead, then the title": (hashes(*LOADED, ("5.1", "3/2", 1500), ("1.0", "3/2", 1201)),) * 2 + ("made 1 on: only 1500 passes in play after Continue",),
+    "dead, then New Game": (hashes(*LOADED, ("5.1", "3/2", 1500), ("0.0", "3/2", 1201)),) * 2 + ("made 1 on: only 1500 passes in play after Continue",),
+    "gone at once": (hashes(*LOADED, ("5.1", "3/2", 500), ("6.2", "3/2", 2201)),) * 2 + ("made 1 on: only 500 passes in play in 5.1",),
+    "different on the title": (FULL, ["HASH 1 1.0 3/2 0 0\n", *FULL[1:]], "made 1: different before Continue"),
+    "off ends early": (FULL, FULL[:-1], "5837 and 5836 passes"),
+    "nothing": ([], [], "made 1 on: Continue did not reach 5.1: never in play after the title"),
+    "off says nothing": (FULL, [], "5837 and 0 passes"),
+}
+
+
 def test_twin(g):
-    rows = [f"HASH {i} 5.1 {'3/1' if i > 9 else '1/0'} {i:016x} 0\n" for i in range(2011)]
-    text = "".join(rows)
+    text = "".join(FULL)
     g.make(text, off=text)
-    assert g.twin("made", g.seed, 1)
-    g.make(text, off=text.replace(rows[1500], "HASH 1500 5.1 3/1 0 0\n"))
-    assert not g.twin("made", g.seed, 1)
-    for on, off, why in ((rows[:-1], rows[:-1], "only 2000 passes in play"), ([], [], "only 0 passes in play"),
-                         (rows, rows[:-1], "2011 and 2010 passes"), (rows, [], "2011 and 0 passes")):
-        g.make("".join(on), off="".join(off))
-        with pytest.raises(AssertionError, match=why) as stop:
-            g.twin("made", g.seed, 1)
-        print("twin ->", stop.value)
+    assert g.twin("made", g.seed, 1, "5.1")
+    for i in (3134, len(FULL) - 1):  # the first pass Continue loads, and the last
+        g.make(text, off="".join([*FULL[:i], FULL[i].replace(" 0\n", " 1\n"), *FULL[i + 1:]]))
+        assert not g.twin("made", g.seed, 1, "5.1")
+
+
+@pytest.mark.parametrize("name", TWIN_FAULTS)
+def test_twin_unplayed(g, name):
+    """A pair shows nothing when one side has not played the loaded save, though every pass is the same."""
+    on, off, why = TWIN_FAULTS[name]
+    g.make("".join(on), off="".join(off))
+    with pytest.raises(AssertionError, match=re.escape(why)) as stop:
+        g.twin("made", g.seed, 1, "5.1")
+    print(name, "->", str(stop.value).splitlines()[0])
 
 
 def test_build_programs(tmp_path, monkeypatch):
@@ -1184,7 +1242,7 @@ class MadeUp(Plays):
     def won_play(self):
         return self.run("won")[0]
 
-    def twin(self, name, card, seed):
+    def twin(self, name, card, seed, place, until=8300):
         return (name != "rescued") != (self.wrong == (name, seed))
 
 
@@ -1231,7 +1289,7 @@ class MadeFights(MadeUp):
         assert seed.name == SEEDS[fight] + ".mcd"
         return self.cards / f"old-{fight}-{moment}.mcd", state(made_log((1, "5.1", dict(SAVED, flags=OLD[fight]))))
 
-    def twin(self, name, card, seed):
+    def twin(self, name, card, seed, place, until=8300):
         return name.endswith("-before") != (self.wrong == (name, seed))
 
 
@@ -1356,10 +1414,11 @@ BLIND = {
     "early end": lambda text: on_pass(text, "3139", "3140"),
     "early death": lambda text: on_pass(text, "3139", "3140") + "HERE 5880 5.1 0\n" + on_pass(text, "9000"),
     "new game": reset,
+    "missing HERE": lambda text: "".join(x for x in text.splitlines(True) if not x.startswith("HERE ")),
     "other state": lambda text: text.replace("ZENNY 3140 20", "ZENNY 3140 21").replace("HAVE 3140 ZENNY 20", "HAVE 3140 ZENNY 21"),
 }
 BLIND_SAYS = {"empty log": "never in the attack's area", "missing Continue": "never in the attack's area", "early end": "not seen in ", "early death": "dead in 5.1 at pass 5880",
-              "new game": "gone in 0.0 at pass 5906", "other state": "another state after Continue: ['zenny']"}
+              "new game": "gone in 0.0 at pass 5906", "missing HERE": "not seen in ", "other state": "another state after Continue: ['zenny']"}
 OPEN_SAYS = {**BLIND_SAYS, "early end": "it never won", "new game": "it never won"}
 CONTROLS = {**{f"win-{f}-{m}-off": (f, f"{f} {m}") for f in FIGHTS for m in FIGHTS[f]["saves"]},
             **{f"again-{n}-off": ("again", f"again {n}") for n, row in AGAIN.items() if not row[1]},
