@@ -652,8 +652,8 @@ static void wall_check(const u32 *picture, unsigned scale, u32 want) {
             other += is != want && is != picture[319*scale];
         }
     if (!seen || other) fprintf(stderr, "wall: %zu pixels as they must be, %zu others\n", seen, other);
-    assert(seen > 1000*(size_t)scale*scale);
     assert(!other);
+    assert(seen > 1000*(size_t)scale*scale);
 }
 
 static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *result) {
