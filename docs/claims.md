@@ -920,6 +920,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-ovlnames1fix2 r1: `docs/claims.md` (own row), tools/gen_ovl_yaml.py, tests/test_ovl_segment_names.py, tests/test_rename.py; local test: lane tip (orchestrator) | released |
 | rel-1.0.4 | m7-rel104a r1: src/pc/game/user_config.c tests/test_pc_user.py | released |
 | rel-1.0.4 | rel104 r1: tests/test_frametrace.py | released |
+| rel-1.0.5 | m7-rel105a r1: src/pc/cd/cd_image.c src/pc/cd/cd_image.h src/pc/cd/cd_exe.c src/pc/cdtest/cdtest.c src/pc/game/pc_main.c src/pc/launcher/launcher.cpp tests/test_chd_input.py tests/test_pc_user.py docs/building-from-your-disc.md docs/pc-cd.md README.md tools/pc/dist.py | live |
 
 ## Coordination point: `game_80037534.c`
 
