@@ -100,6 +100,26 @@ PLAYS_OR_SAYS = {"head: plays, or says that the other copy has the card", "head2
 NO_OTHER_LINE = {"head: no other line sends the player to a file", "head2: no other line sends the player to a file"}
 
 
+# What the copy that came second said and wrote in the first Windows run (MJS 261227-004305-acc0db, the same folder): in the kept run both
+# copies played, so the refusal is put back from that run, and must pass as it is before a fault is planted in it.
+WINDOWS_IN_USE = "the card is already in use. Close the other copy of the game first"
+LINUX_IN_USE = "the card is in use by another instance (it holds the lock on the card's .lock file)"
+REFUSED_ERR = "pc_game: setup error: --card1: C:/MML1/mml-inimsg20a/sc20/two.two/data/mml-pc/card1-2.0.mcd: " + WINDOWS_IN_USE + "\r\n"
+
+
+def second_copy_refused(result):
+    r = run_of(result, "two.two", "head2")
+    assert r["exit"] == 0 and "frames 3 reached" in r["out"]
+    r.update(exit=2, err=REFUSED_ERR, out=r["out"].split("pc_game: fast loading: on\r\n")[0] + "pc_game: fast loading: on\r\n")
+    assert red(result) == [], red(result)
+
+
+def test_a_second_copy_that_windows_refused_passes_with_windows_words():
+    result = load("windows.json")
+    second_copy_refused(result)
+    assert WINDOWS_IN_USE in run_of(result, "two.two", "head2")["err"] and WINDOWS_IN_USE in sc.IN_USE["windows"]
+
+
 def twice(result):
     r = run_of(result, "binary.game", "auto1")
     line = next(line for line in r["err"].splitlines() if "could not be read" in line)
@@ -226,9 +246,7 @@ WINDOWS_FAULTS = {
         edit("folder-is-file.game", "auto1", "err", "pc_game: setup error: launcher", "pc_game: The settings cannot be saved (x). The game starts with the default settings.\npc_game: setup error: launcher"),
         "folder-is-file.game", "the first start says exactly this, once"),
     "the 1.0 file was written": (end("from-1.0.game", "cfg/mml-pc/config.ini", sha="0" * 64), "from-1.0.game", "the 1.0 file is as it was"),
-    "the second copy says Linux's words": (lambda r: [edit("two.two", n, "err", "the card is already in use. Close the other copy of the game first",
-                                                           "the card is in use by another instance (it holds the lock on the card's .lock file)")(r)
-                                                      for n in ("head", "head2") if run_of(r, "two.two", n)["exit"] == 2],
+    "the second copy says Linux's words": (lambda r: (second_copy_refused(r), edit("two.two", "head2", "err", WINDOWS_IN_USE, LINUX_IN_USE)(r)),
                                            "two.two", PLAYS_OR_SAYS | NO_OTHER_LINE),
 }
 
@@ -342,8 +360,8 @@ def test_the_plan_holds_every_case_of_its_system_and_windows_gets_no_launcher_sc
     linux, windows = sc.plan("linux")["steps"], sc.plan("windows")["steps"]
     names = lambda steps: [s["name"] for s in steps if s["op"] == "case"]       # noqa: E731
     assert len(names(linux)) == len(set(names(linux))) and len(names(windows)) == len(set(names(windows)))
-    assert {n.split(".")[0] for n in names(linux)} == {c["id"] for c in sc.cases() if "linux" in c["systems"]}
-    assert {n.split(".")[0] for n in names(windows)} == {c["id"] for c in sc.cases() if "windows" in c["systems"]}
+    assert {n.rsplit(".", 1)[0] for n in names(linux)} == {c["id"] for c in sc.cases() if "linux" in c["systems"]}
+    assert {n.rsplit(".", 1)[0] for n in names(windows)} == {c["id"] for c in sc.cases() if "windows" in c["systems"]}
     assert not any(n.endswith(".launcher") for n in names(windows)) and any(n.endswith(".launcher") for n in names(linux))
     programs = {run["program"] for s in windows if s["op"] == "run" for run in s["runs"]}
     assert "demo" not in programs

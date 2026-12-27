@@ -8,6 +8,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -439,9 +440,9 @@ static char *from_utf16(const unsigned char *in, size_t size, size_t *out_size) 
         return NULL;
     }
     for (size_t i = 2; i < size; i += 2) {
-        unsigned long c = big ? (unsigned long)in[i] << 8 | in[i + 1] : (unsigned long)in[i + 1] << 8 | in[i];
+        uint32_t c = big ? (uint32_t)in[i] << 8 | in[i + 1] : (uint32_t)in[i + 1] << 8 | in[i];
         if (c >= 0xD800 && c <= 0xDBFF && i + 3 < size) {
-            unsigned long low = big ? (unsigned long)in[i + 2] << 8 | in[i + 3] : (unsigned long)in[i + 3] << 8 | in[i + 2];
+            uint32_t low = big ? (uint32_t)in[i + 2] << 8 | in[i + 3] : (uint32_t)in[i + 3] << 8 | in[i + 2];
             if (low >= 0xDC00 && low <= 0xDFFF) {
                 c = 0x10000 + ((c - 0xD800) << 10) + (low - 0xDC00);
                 i += 2;
