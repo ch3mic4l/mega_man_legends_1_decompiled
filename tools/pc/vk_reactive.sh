@@ -5,22 +5,29 @@
 set -euo pipefail
 sdk=$(.venv/bin/python tools/pc/vk_sdk.py path)
 icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
-export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=4
+export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=1
 src=src/pc/gpu/vk
 # vk_compile.py (the gate's step `vk compile`) takes this function and gives it $sdk only.
 build_reactive() {
     cc -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie \
         -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk -Ibuild/pc/vk -isystem "$sdk/include" \
-        tests/vk_reactive.c "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkreactive
+        tests/vk_reactive.c "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o "${out:-build/pc/pc_vkreactive}"
 }
 build_reactive
-stdbuf -oL build/pc/pc_vkreactive
-refused=0
-# fault NAME EXPECTED FILE SED: FILE (under src/pc/gpu/vk) with SED applied, in a folder whose headers come first
+rm -f build/reactive-right
+{ stdbuf -oL build/pc/pc_vkreactive && touch build/reactive-right; } &
+names=()
+# fault NAME EXPECTED FILE SED: FILE (under src/pc/gpu/vk) with SED applied, in a folder of its own whose headers come first.
+# The faults do not depend on each other: as many at a time as the job has processors; each leaves its verdict in its folder.
 fault() {
+    while (( $(jobs -rp | wc -l) >= ${MJS_CPUS:-4} )); do wait -n || true; done
+    names+=("$1")
+    rm -rf "build/reactive-$1"
+    mkdir -p "build/reactive-$1"
+    one_fault "$@" >"build/reactive-$1/verdict" 2>&1 &
+}
+one_fault() {
     local name=$1 expected=$2 file=$3 edit=$4 dir=build/reactive-$1 rc=0
-    rm -rf "$dir"
-    mkdir -p "$dir"
     cp "$src/gpu_vk.c" "$src/reactive.c" "$src/shaders/prim.frag" "$src/shaders/reactive.frag" "$dir/"
     sed -i "$edit" "$dir/$file"
     if cmp -s "$dir/$file" "$src/$file" || cmp -s "$dir/$file" "$src/shaders/$file"; then
@@ -29,15 +36,15 @@ fault() {
     fi
     "$sdk/bin/glslang" -V --quiet -DREACTIVE_PICTURE --vn reactive_prim_frag_spv -o "$dir/reactive_prim_frag.spv.h" "$dir/prim.frag"
     "$sdk/bin/glslang" -V --quiet --vn reactive_frag_spv -o "$dir/reactive_frag.spv.h" "$dir/reactive.frag"
-    build_reactive "-I$dir" "$dir/gpu_vk.c" "$dir/reactive.c"
-    build/pc/pc_vkreactive >"$dir/log" 2>&1 || rc=$?
+    out=$dir/program build_reactive "-I$dir" "$dir/gpu_vk.c" "$dir/reactive.c"
+    "$dir/program" >"$dir/log" 2>&1 || rc=$?
     if [[ $rc != 1 ]] || ! grep -q "^FAIL $expected" "$dir/log"; then
         tail -5 "$dir/log"
         echo "vk_reactive: the planted fault '$name' was not refused at '$expected' (exit $rc)" >&2
         exit 1
     fi
     echo "vk_reactive: planted fault '$name' refused: $(grep -m1 '^FAIL' "$dir/log")"
-    refused=$((refused + 1))
+    touch "$dir/refused"
 }
 fault empty   'by hand'  reactive.frag 's/o_reactive = mix(value.x, value.y, changed);/o_reactive = 0.0;/'
 fault full    'by hand'  reactive.frag 's/o_transparency = mix(value.z, value.w, changed);/o_transparency = 1.0;/'
@@ -52,4 +59,15 @@ fault cover   'cover'    gpu_vk.c      's/g.batch_semi |= (t->mode \& MODE_SEMI)
 fault over    'cover'    prim.frag     's/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0);/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);/'
 fault fresh   'random'   gpu_vk.c      's/^    if (fresh) r->kept = 0;//'
 fault always  'line'     gpu_vk.c      's/if (g.velocity.image \&\& vk_reactive_requested()) {/if (g.velocity.image) {/'
-echo "vk_reactive: $refused planted faults refused"
+wait
+rc=0
+[[ -e build/reactive-right ]] || rc=1
+for name in "${names[@]}"; do
+    cat "build/reactive-$name/verdict"
+    [[ -e build/reactive-$name/refused ]] || rc=1
+done
+if (( rc )); then
+    echo "vk_reactive: FAIL (the right build failed, or a planted fault was not refused)" >&2
+    exit 1
+fi
+echo "vk_reactive: ${#names[@]} planted faults refused"
