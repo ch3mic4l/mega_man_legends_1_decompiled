@@ -1305,6 +1305,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-quiet | m7-flowquiet20afix1 r1: tools/flowreport.py, tests/test_flowreport.py, docs/team.md | released |
 | pass-cost | m7-passcost20a r1: tests/pc_options_live.c tests/test_menu_keys_live.py tests/test_title_mouse.py tests/test_options_live.py (profile and remove unused pass work) | released |
 | small-player | m7-smallplayer20afix2 r1: tests/escape_game.py | released |
+| ini-errno | m7-inierr20a r1: m7-inierr20a r1: `docs/claims.md` (own row), `src/pc/game/user_config.c` (the reason of a missing settings file), `src/pc/launcher/launcher.cpp` (test hook), `src/pc/launcher/demo.cpp`, `tools/pc/configure_pc.py` (pc_launcher_demo), `tools/pc/win/configure_win.py` (pc_winpathstest), `src/pc/win/paths_test_win.c`, `tests/test_pc_user.py`, `docs/pc-windows.md` | live |
 
 ## Coordination point: `game_80037534.c`
 
