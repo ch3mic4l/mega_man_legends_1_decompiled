@@ -2,7 +2,8 @@
 
     crosshair_join.py CASE...            each case with the option on, and its twins ("all": every named case; randomN, stick_randomN: any seed)
     crosshair_join.py --renderer vulkan CASE...   the same with the Vulkan renderer (a build with MML_VK=1), which must run to the end
-    crosshair_join.py --fault NAME...    breaks the program on purpose (the checkout's source): passes when the check goes red
+    crosshair_join.py --fault NAME...    breaks the program, the recorded walk or the case's own script on purpose (the checkout's files): passes
+                                         when the check goes red, and red where the fault's row says (FAULTS, AT, NAVIGATION)
     crosshair_join.py --judge DIR CASE   the checks again on the logs of an earlier run ($GAME_WORK/logs of its job): needs no game
 
 The definition, picture by picture (judge): the crosshair is on the picture when that picture shows a pass in which the game read the pad for him,
@@ -171,6 +172,14 @@ def told(source):
 
 def judge(log):
     """Judges every picture; returns the pictures with what was expected. Raises on the first wrong one, with how many there are."""
+    out, wrong = judged(log)
+    if wrong:
+        raise ValueError(told_wrong(out, wrong))
+    return out
+
+
+def judged(log):
+    """Every picture with what was expected, and the wrong ones among them."""
     page, sent, hidden, wrong, out = {}, None, -1, [], []
     fire, old_act = 0, None
     age = TAIL + 1      # passes since he last aimed; TAIL + 1: longer ago than the stick's crosshair stays, or never
@@ -218,16 +227,18 @@ def judge(log):
             out.append(seen)
             if row["spread"] or row["bars"] not in (0, 4) or (row["bars"] != want and not unsure) or off > TOLERANCE:
                 wrong.append(seen)
-    if wrong:
-        w = wrong[0]
-        spot = "none" if w["spot"] is None else "(%.1f, %.1f)" % w["spot"]
-        where = {}
-        for x in wrong:
-            where[f"{x['kind']}/{x['act']:#x}"] = where.get(f"{x['kind']}/{x['act']:#x}", 0) + 1
-        raise ValueError(f"{len(wrong)} of {len(out)} pictures wrong, first at pass {w['n']} vblank {w['vblank']}: {w['bars']} bars at "
-                         f"({w['at'][0]:.1f}, {w['at'][1]:.1f}), expected {w['want']} at {spot}; main={w['main']} kind={w['kind']} "
-                         f"act={w['act']:#x} anim={w['anim']:#x}; all by mode/action: {where}; its pass: {told(w['source'])}")
-    return out
+    return out, wrong
+
+
+def told_wrong(out, wrong):
+    w = wrong[0]
+    spot = "none" if w["spot"] is None else "(%.1f, %.1f)" % w["spot"]
+    where = {}
+    for x in wrong:
+        where[f"{x['kind']}/{x['act']:#x}"] = where.get(f"{x['kind']}/{x['act']:#x}", 0) + 1
+    return (f"{len(wrong)} of {len(out)} pictures wrong, first at pass {w['n']} vblank {w['vblank']}: {w['bars']} bars at "
+            f"({w['at'][0]:.1f}, {w['at'][1]:.1f}), expected {w['want']} at {spot}; main={w['main']} kind={w['kind']} "
+            f"act={w['act']:#x} anim={w['anim']:#x}; all by mode/action: {where}; its pass: {told(w['source'])}")
 
 
 def twin(a, b):
@@ -627,17 +638,54 @@ def said(pics):
     return len(ops) > 0
 
 
+SPOIL = {}      # case: a planted fault of the case's own script (FAULTS, SCRIPT), for the run that must go red
+IN_TEXT = lambda p: p["main"] == 3 and p["window"]       # noqa: E731
+
+
+def live_entry(pics):
+    """A text opened while the stick's second was running (m7-padcross20afix2): the last picture before the text has the crosshair by the stick,
+    the pass the text's first picture shows is no more than TAIL passes after the last one he aimed in, and that first picture has no crosshair.
+    Every opening of a text is printed; not one such opening is a failure, and so is a crosshair on the first picture of one."""
+    live = []
+    for before, first in zip(pics, pics[1:]):
+        if not IN_TEXT(first) or IN_TEXT(before):
+            continue
+        was, now = before["source"], first["source"]
+        marked = drawn(before) and src(stick_due)(before)
+        running = now is not None and bool(now["pads"] and now["scheme"]) and not now["mouse"] and now["age"] <= TAIL
+        print(f"  a text opens at vblank {first['vblank']}: the picture before it (pass {was['n'] if was else 'none'}) has "
+              f"{'the crosshair by the stick' if marked else 'no crosshair by the stick'} ({before['bars']} bars); the text's first picture shows pass "
+              f"{now['n'] if now else 'none'}, {now['age'] if now else 'no'} passes after the last one he aimed in (the second: {TAIL}), with {first['bars']} bars; "
+              f"he stands at x={now['x'] if now else '?'} z={now['z'] if now else '?'} yaw={now['yaw'] if now else '?'}")
+        if marked and running:
+            live.append(first)
+    print(f"  texts opened with the stick's second running: {len(live)}, of these with a crosshair on the first picture: {sum(map(drawn, live))}")
+    return len(live) > 0 and not any(map(drawn, live))
+
+
 def shop(on):
-    """Continue, the recorded walk into the Junk Shop (scheme 1.0, as it was recorded), and there, with scheme 2.0 and the buster in his hand: the
-    stick held as the shopkeeper's text comes up, through the lists of the shop (what to do, what to buy, the questions) and START's pages
-    (the recording equips what it bought), and still held when he is in hand again."""
+    """Continue, the recorded walk into the Junk Shop (scheme 1.0, as it was recorded). In the shop, in hand, before the recording's step to the
+    counter (UP at pass 7500) and its word to the shopkeeper (CIRCLE at 7512): scheme 2.0, the buster in his hand and the right stick pushed up
+    and let go, so the stick's second is running as the first text comes up. The stick goes up, not sideways: a look to the side turns him
+    (src/pc/features/aim/aim.c pc_aim_player_input adds it to his heading), a look up moves the pitch of his shots alone, and of the pad's
+    buttons scheme 2.0 takes only the two turn buttons away, which the recording does not press there: UP and CIRCLE walk him to the counter and
+    speak as in 1.0. Then, as in m7-padcross20afix1: the stick moved inside the open text and held through the lists of the shop (what to do,
+    what to buy, the questions) and START's pages (the recording equips what it bought), and still held when he is in hand again."""
     two = "*scheme:1 .2 " if on else ""
-    s = (f"*pad ?game ?play =in ?text {two}*arm:1 *stick:20000,0 .6 =text !text ?choice .10 =choice !choice ?main4 .30 =start !start ?play *arm:1 .12 =back !back "
+    fault = SPOIL.get("stick_shop")
+    aim = "*stick:0,-20000 .8 =aim !aim *stick:0,0 ?text =opened .3 "
+    if fault == "the stick only in the open text":      # m7-padcross20afix1's order, which its review refused: 2.0 and the stick once a text is open
+        aim, two = "?text " + two, ""
+    s = (f"*pad .7478 ?play =shop {two}*arm:1 {aim}*stick:20000,0 .6 =text !text ?choice .10 =choice !choice ?main4 .30 =start !start ?play *arm:1 .12 =back !back "
          "*stick:0,0 .50 =gone *stick:0,20000 .10 *stick:0,0 .40 =end")
-    talk = lambda p: p["main"] == 3 and p["window"] and not p["list"]
+    if fault == "the mouse looks":
+        s += " *look:3,0 .6 =mouse"
+    talk = lambda p: IN_TEXT(p) and not p["list"]
     answers = lambda p: p["main"] == 3 and p["list"] != 0
     return s, city(10740), {
-        "a text up: none": opened(talk, 30), "a list of answers up (the shop's, a question's): none": opened(answers, 30), "which lists": said,
+        "a text up: none": opened(talk, 30),
+        "into the text with the stick's second running: shown before it, none on its first picture": live_entry,
+        "a list of answers up (the shop's, a question's): none": lambda pics: said(pics) and opened(answers, 30)(pics),
         "START after the shop: none": opened(lambda p: p["main"] == 4, 30),
         "back in hand after the shop, the stick held: shown": lambda pics: any(
             drawn(p) and src(stick_due)(p) for p in pics[max((i for i, p in enumerate(pics) if p["main"] == 4 or answers(p)), default=len(pics)):]),
@@ -648,22 +696,33 @@ def resume(on):
     """Continue: the stick held from the title on, through the card's list and the load; shown from the first pass that reads the pad for him
     with a weapon (in the town the buster is put into his hand: *arm), none before."""
     s = "*pad *stick:0,-8300 ?game =game ?play .30 =in !in *arm:1 .40 =armed !armed +Up .30 - *stick:0,0 .50 =gone =end"
+    if SPOIL.get("stick_continue") == "the mouse looks":
+        s += " *look:3,0 .6 =mouse"
     return s, city(0), {
         "in hand after Continue, no weapon yet: none": bare(lambda p: unarmed(p) and src(lambda s: s["pad"] and s["stick"])(p)),
         "with the buster: shown": shown(src(lambda s: stick_due(s) and s["stick"] and s["armed"])),
         "never by the mouse": lambda pics: not any(src(lambda s: s["mouse"])(p) for p in pics)}
 
 
+DEMO_STAGE = 7      # STAGE_ATTRACT_DEMO, the stage Title_toggle_stage (src/main/game.c) chooses beside the title's own, 1
+
+
 def demo(on):
-    """The title's demo: nobody presses anything, the stick is held from the start; PRESS START gives way to the demo and comes back. Whatever the
-    rule gives for each picture is judged like everywhere; the count of the demo's pictures with a crosshair is printed."""
+    """The title's demo: nobody presses anything, the stick is held from the start; PRESS START gives way to the demo and comes back. The demo's
+    pictures are those the title shows in its other stage's turn while the game plays the demo's stage (the P row's stage, 7): at least 200,
+    and none with a crosshair. Whatever the rule gives for each picture is judged like everywhere."""
+    def mine(pics):
+        return [p for p in pics if p["demo"] and p["main"] == 3 and p["source"] is not None and p["source"]["stage"] == DEMO_STAGE]
+
     def played(pics):
-        mine = [p for p in pics if p["demo"] and p["main"] == 3]
-        print(f"  the title's demo: {len(mine)} pictures in play, the pad read for him in {sum(src(lambda s: s['pad'])(p) for p in mine)}, "
-              f"the stick looking in {sum(src(lambda s: s['stick'])(p) for p in mine)}, with crosshair {sum(map(drawn, mine))}; "
+        turn = [p for p in pics if p["demo"] and p["main"] == 3]
+        print(f"  the title's demo: {len(mine(pics))} pictures in play in stage {DEMO_STAGE} (the title's other turn: {len(turn)} pictures, in the stages "
+              f"{sorted({p['source']['stage'] for p in turn if p['source'] is not None})}), the pad read for him in {sum(src(lambda s: s['pad'])(p) for p in mine(pics))}, "
+              f"the stick looking in {sum(src(lambda s: s['stick'])(p) for p in mine(pics))}, with crosshair {sum(map(drawn, mine(pics)))}; "
               f"24-bit pictures (a film) in the whole run: {sum(p['deep'] for p in pics)}")
-        return len(mine) >= 200
-    return "*pad *stick:0,-8300 ?front =press ?demo .300 =demo !demo ?front .20 =again", [], {"the demo played": played}
+        return len(mine(pics)) >= 200
+    return "*pad *stick:0,-8300 ?front =press ?demo .300 =demo !demo ?front .20 =again", [], {
+        "the demo played": played, "the demo's pictures: none": lambda pics: not any(map(drawn, mine(pics)))}
 
 
 class Cases(dict):
@@ -696,6 +755,21 @@ CLEAR = "void pc_crosshair_clear(void) {\n    memset(marks, 0, sizeof(marks));"
 LOST = "    if (!aim.shown) {\n        memset(marks, 0, sizeof(marks));"
 AIM, INPUT = "src/pc/features/aim/aim.c", "src/pc/features/input/input.c"
 SHOWN = "(pc_input_look_mouse() || (pc_input_stick_there() && aim_age <= STICK_TAIL))"
+# The planted faults of the shop, Continue and the demo (m7-padcross20afix2). SCRIPT: not a file but the case's own script (SPOIL).
+SCRIPT = "the case's script"
+WALK = "config/pc_play_road_stage10_shop.press"
+# the recording's presses from the first one after its word to the shopkeeper (CIRCLE at pass 7512) to the cut of the case's walk (city(10740))
+AFTER_TALK = "".join(x for x in (ROOT / WALK).read_text().splitlines(True) if x.startswith("pass:") and 7512 < int(x[5:].split()[0]) < 10740)
+LAYER = "static const PcOverlay *crosshair_layer(void) {\n    const PcDisplayArea *area = &shown_area;\n\n"
+# what is up, by the game's text windows: 0 none, 1 a text, 2 a text command that waits for an answer (the list of src/pc/features/skip)
+WINDOWS = ('#include "mojislot.h"\n#include "ps1ptr.h"\nextern MojiSlot Moji_work[];\nstatic int fault_window(void) {\n    int up = 0;\n\n'
+           "    for (int i = 0; i < 5; i++) {\n        int op;\n\n        if (!(Moji_work[i].flags >> 31)) continue;\n        if (up == 0) up = 1;\n"
+           "        op = Moji_work[i].w6C != 0 ? *PS1_P(u8, Moji_work[i].w6C) : 0;\n        for (int k = 0; k < pc_skip_wait_count; k++) {\n"
+           "            if (op != 0 && pc_skip_waits[k].press && pc_skip_waits[k].op == op) up = 2;\n        }\n    }\n    return up;\n}\n\n")
+# the window's layer gives a mark in the middle of the picture while the condition holds ({0}: sets `since`, {1}: the condition)
+MARK_IF = ("    {{\n        extern s8 Game_work[];\n        static int since;\n\n        {0}\n        if ({1}) {{\n"
+           "            pc_overlay_clear(&sight[0], NULL);\n            pc_crosshair_mark(&sight[0], (PcOverlayPlace){{PC_OVERLAY_CENTRE, 0, 0}});\n"
+           "            return &sight[0];\n        }}\n    }}\n")
 FAULTS = {
     # the right stick's crosshair: each breaks one word of its rule
     "stick always": ("stick", [(AIM, SHOWN, "(pc_input_look_mouse() || pc_input_stick_there())")]),
@@ -735,6 +809,29 @@ FAULTS = {
                                          "    const PcDisplayArea *area = &shown_area;\n\n    {\n        extern s8 Game_work[];\n        if (pc_aim_on() && Game_work[0] == 6) {\n"
                                          "            pc_overlay_clear(&sight[0], NULL);\n            pc_crosshair_mark(&sight[0], (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0});\n"
                                          "            return &sight[0];\n        }\n    }\n    if (!pc_aim_on() ||")], "main=6"),
+    # --- the shop, Continue and the demo (m7-padcross20afix2): one fault for each check of the three cases; where each must be red: AT, NAVIGATION ---
+    # the recording never speaks to the shopkeeper: the player waits for the text (and no list comes either). Or it presses nothing once it has
+    # spoken: the greeting's list comes by itself and stays, and the player waits for START
+    "shop: he never speaks": ("stick_shop", [(WALK, "pass:7512 CIRCLE,4\n", "")]),
+    "shop: START never comes": ("stick_shop", [(WALK, AFTER_TALK, "")]),
+    "shop: the stick only in the open text": ("stick_shop", [(SCRIPT, "stick_shop", "the stick only in the open text")]),
+    "shop: the second is over at the text": ("stick_shop", [(AIM, "#define STICK_TAIL 30 ", "#define STICK_TAIL 10 ")]),
+    "shop: shown as the text opens": ("stick_shop", [(FRONT, LAYER, WINDOWS + LAYER + MARK_IF.format("since = pc_aim_on() && Game_work[0] == 3 && fault_window() == 1 ? since + 1 : 0;", "since >= 1 && since <= 2"))]),
+    "shop: shown in the text": ("stick_shop", [(FRONT, LAYER, WINDOWS + LAYER + MARK_IF.format("since = pc_aim_on() && Game_work[0] == 3 && fault_window() == 1 ? since + 1 : 0;", "since > 8"))]),
+    "shop: shown over a list": ("stick_shop", [(FRONT, LAYER, WINDOWS + LAYER + MARK_IF.format("since = pc_aim_on() && Game_work[0] == 3 && fault_window() == 2;", "since"))]),
+    "shop: shown in START": ("stick_shop", [(FRONT, LAYER, LAYER + MARK_IF.format("since = pc_aim_on() && Game_work[0] == 4;", "since"))]),
+    # once START has been open he never aims again by the program's word
+    "shop: never again after START": ("stick_shop", [(AIM, "    out->shown = aim_on() && in_play && player != NULL &&\n",
+                                                      "    extern s8 Game_work[];\n    static int dead;\n\n    if (Game_work[0] == 4) dead = 1;\n"
+                                                      "    out->shown = !dead && aim_on() && in_play && player != NULL &&\n")]),
+    "shop: the mouse looks": ("stick_shop", [(SCRIPT, "stick_shop", "the mouse looks")]),
+    "continue: shown without a weapon": ("stick_continue", [(FRONT, "    if (pl->f170 == 0 && pl->f171 == 0) return 1;", "    if (0) return 1;")]),
+    "continue: never by the stick": ("stick_continue", [(AIM, SHOWN, "pc_input_look_mouse()")]),
+    "continue: the mouse looks": ("stick_continue", [(SCRIPT, "stick_continue", "the mouse looks")]),
+    # the title's other turn plays the title's own stage again: no demo
+    "demo: never comes": ("stick_demo", [("src/main/game.c", "        Game_stage[0] = STAGE_ATTRACT_DEMO;\n", "        Game_stage[0] = STAGE_TITLE;\n")]),
+    "demo: shown in it": ("stick_demo", [(FRONT, LAYER, '#include "taskrec.h"\n' + LAYER + MARK_IF.format(
+        "since = pc_aim_on() && Game_work[0] == 3 && Title_task_rec.b.state == 2 && Title_task_rec.b.stage_toggle == 0;", "since"))]),
     "no gamepad": ("no_pad", [(AIM, SHOWN, "(pc_input_look_mouse() || aim_age <= STICK_TAIL)")]),
     # a mark where a target stops the shot is lost (the judge has the stop's place from the F row); the mouse turns the look while the window has it free
     "target mark lost": ("moves", [(MARK, "        hit = pc_targets_stop(pos, point, previous);\n        if (hit) break;",
@@ -761,7 +858,25 @@ FAULTS = {
 
 
 # faults that are red because the player never got to the place: what the run's error must say (its exit code and the state it waited for)
-NAVIGATION = {"map: never opens": ("exit 7", "stuck", "main7")}
+NAVIGATION = {"map: never opens": ("exit 7", "stuck", "main7"), "shop: he never speaks": ("exit 7", "stuck ?text"),
+              "shop: START never comes": ("exit 7", "stuck ?main4")}
+# faults that must be red at a check of their case's own (the names of CASES[case]'s needs that fail, all of them and no other), and whether the
+# rule of the pictures (judge) is red with it: the run is played to its end and both are looked at
+TEXT_NONE, ENTRY, LIST_NONE = "a text up: none", "into the text with the stick's second running: shown before it, none on its first picture", "a list of answers up (the shop's, a question's): none"
+AT = {
+    "shop: the stick only in the open text": ([ENTRY], False),
+    "shop: the second is over at the text": ([ENTRY], True),
+    "shop: shown as the text opens": ([TEXT_NONE, ENTRY], True),
+    "shop: shown in the text": ([TEXT_NONE], True),
+    "shop: shown over a list": ([LIST_NONE], True),
+    "shop: shown in START": (["START after the shop: none"], True),
+    "shop: never again after START": (["back in hand after the shop, the stick held: shown"], True),
+    "shop: the mouse looks": (["never by the mouse"], False),
+    "continue: shown without a weapon": (["in hand after Continue, no weapon yet: none"], True),
+    "continue: never by the stick": (["with the buster: shown"], True),
+    "continue: the mouse looks": (["never by the mouse"], False),
+    "demo: never comes": (["the demo played"], False),
+    "demo: shown in it": (["the demo's pictures: none"], True)}
 
 
 def build(folder, live="pc_crosshair_live.c",
@@ -909,8 +1024,7 @@ def verdict(case, logs, twins=True):
         n[0] += 1
         n[1] += drawn(p)
     print("  the game's main state: pictures, with crosshair:", " ".join(f"{k}:{n},{m}" for k, (n, m) in sorted(states.items())))
-    needs = CASES[case](True)[2]
-    missing = [name for name, seen in needs.items() if not seen(pics)]
+    missing, needs = missed(case, pics)
     if missing:
         raise ValueError(f"{case}: not gone through: {missing}")
     print(f"  gone through ({len(needs)}): {'; '.join(needs)}")
@@ -924,6 +1038,12 @@ def verdict(case, logs, twins=True):
     print(f"{case} PASS")
 
 
+def missed(case, pics):
+    """The names of the case's needs that these pictures do not meet, and the needs."""
+    needs = CASES[case](True)[2]
+    return [name for name, seen in needs.items() if not seen(pics)], needs
+
+
 def make(name):
     """The game's objects as the source is now."""
     made = subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, capture_output=True, text=True)
@@ -931,15 +1051,27 @@ def make(name):
         raise RuntimeError(f"fault {name} does not build:\n{made.stdout[-2000:]}")
 
 
+SOUND = set()       # the cases this process has played green with the sound program (which every fault leaves behind, rebuilt)
+
+
 def fault(name):
-    """The case must be green, then breaks the source, rebuilds, and wants it red for the crosshair's sake."""
+    """The case must be green, then breaks the source, the walk or the script, rebuilds, and wants it red where the fault's row says."""
     case, edits, *names = FAULTS[name]
-    folder = ROOT / "build/pc/join" / ("fault-" + name.replace(" ", "-"))
+    if sum(name in table for table in (AT, NAVIGATION)) > 1 or (name in AT and names):
+        raise RuntimeError(f"fault {name}: more than one row says where it must be red")
+    folder = ROOT / "build/pc/join" / ("fault-" + name.replace(" ", "-").replace(":", ""))
     make(name)
-    try:
-        test(build(folder / "sound"), folder / "sound", case, twins=False)
-    except ValueError as exc:
-        raise RuntimeError(f"fault {name} proves nothing, the program is red without it: {exc}") from exc
+    if case in CARD and not CITY:
+        import lock_aim
+        CITY.append(lock_aim.city_card())
+    if case not in SOUND:
+        try:
+            test(build(folder / "sound"), folder / "sound", case, twins=False)
+        except ValueError as exc:
+            raise RuntimeError(f"fault {name} proves nothing, the program is red without it: {exc}") from exc
+        SOUND.add(case)
+    spoiled = {key: value for path, key, value in edits if path == SCRIPT}
+    edits = [edit for edit in edits if edit[0] != SCRIPT]
     kept = {path: (ROOT / path).read_text() for path, _, _ in edits}
     try:
         for path, old, new in edits:
@@ -947,7 +1079,26 @@ def fault(name):
             if text.count(old) != 1:
                 raise RuntimeError(f"fault {name}: {text.count(old)} sites in {path}")
             (ROOT / path).write_text(text.replace(old, new))
+        if set(spoiled) - {case} or any(SPOIL.get(key) for key in spoiled):
+            raise RuntimeError(f"fault {name}: its script fault is another case's, or one is already set: {spoiled} {SPOIL}")
+        SPOIL.update(spoiled)
         make(name)
+        if name in AT:
+            # played to its end: which of the case's own checks refuse it, and whether the rule of the pictures does
+            want, red = AT[name]
+            try:
+                log = record(build(folder), folder, case)
+            except ValueError as exc:
+                raise RuntimeError(f"fault {name}: red, but before the case's checks {want} were asked: {exc}") from exc
+            pics, wrong = judged(log)
+            gone, needs = missed(case, pics)
+            if set(want) - set(needs):
+                raise RuntimeError(f"fault {name}: {case} has no check {sorted(set(want) - set(needs))}")
+            rule = told_wrong(pics, wrong) if wrong else "green"
+            if gone != [need for need in needs if need in want] or bool(wrong) != red:
+                raise RuntimeError(f"fault {name}: not red at {want} alone with the pictures' rule {'red' if red else 'green'}: not gone through: {gone}; the pictures' rule: {rule}")
+            print(f"fault {name}: RED: {case}: not gone through: {gone}; the pictures' rule: {rule}")
+            return
         try:
             test(build(folder), folder, case, twins=False)
         except ValueError as exc:
@@ -962,6 +1113,8 @@ def fault(name):
         else:
             raise RuntimeError(f"fault {name}: the check stayed green")
     finally:
+        for key in spoiled:
+            SPOIL.pop(key, None)
         for path, text in kept.items():
             (ROOT / path).write_text(text)
         make(name)      # the program too: a case run after the faults must not play the last fault's (MJS 261226-120130-50b3e0 did)

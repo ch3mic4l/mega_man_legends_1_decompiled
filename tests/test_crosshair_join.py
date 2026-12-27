@@ -474,14 +474,15 @@ def test_a_fault_starts_from_the_sound_game_not_from_the_fault_before_it(monkeyp
         if game.read_text() != "sound" and case != "deaf":
             raise ValueError("1 of 8 pictures wrong")
     monkeypatch.setattr(join, "ROOT", tmp_path)
+    monkeypatch.setattr(join, "SOUND", set())
     monkeypatch.setattr(join.subprocess, "run", ninja)
     monkeypatch.setattr(join, "build", lambda folder: folder)
     monkeypatch.setattr(join, "test", test)
     monkeypatch.setattr(join, "FAULTS", {"one": ("case", [("source.c", "sound", "broken")]), "blind": ("case", [("source.c", "sound", "sound")]),
                                          "unseen": ("deaf", [("source.c", "sound", "broken")])})
     join.fault("one")
-    assert source.read_text() == "sound" and game.read_text() == "sound"
-    join.fault("one")
+    assert source.read_text() == "sound" and game.read_text() == "sound" and join.SOUND == {"case"}
+    join.fault("one")       # the sound run of its case is not played again in this process: the fault before left the sound game, rebuilt
     with pytest.raises(RuntimeError, match="the check stayed green"):
         join.fault("blind")
     with pytest.raises(RuntimeError, match="the check stayed green"):       # its case did not see it: the game is sound again all the same
@@ -553,6 +554,7 @@ def test_a_planted_fault_counts_only_when_the_check_goes_red_for_it(tmp_path, mo
         if result:
             raise result
     monkeypatch.setattr(join, "ROOT", tmp_path)
+    monkeypatch.setattr(join, "SOUND", set())
     monkeypatch.setitem(join.FAULTS, "x", ("menus", [("a.c", "old", "new")], *names))
     monkeypatch.setattr(join, "build", lambda folder: None)
     monkeypatch.setattr(join, "test", run)
@@ -565,6 +567,184 @@ def test_a_planted_fault_counts_only_when_the_check_goes_red_for_it(tmp_path, mo
         join.fault("x")
         assert "fault x: RED" in capsys.readouterr().out and seen == ["old", "new"]
     assert (tmp_path / "a.c").read_text() == source and len(seen) == len(runs)
+
+
+# --- the shop, Continue and the demo (m7-padcross20afix2): a text opened with the stick's second running, and a fault for each of their checks ---
+def text_run(first, last, aimed=2, mark_first=False, **every):
+    """Aimed with the stick in pass `aimed`, a text up in the passes first..last (they read no pad; their pictures say `window`)."""
+    def change(n, p, v):
+        p.update(mouse=0, pads=1)
+        p.update(every)
+        if n == aimed:
+            p.update(stick=1)
+        if first <= n <= last:
+            p.update(pad=0)
+            v.update(window=1)
+        tail = aimed < n <= aimed + 30 and not every.get("mouse")
+        v.update(bars=4 if (tail and not first <= n <= last + 1) or (mark_first and n == first) or (every.get("mouse") and n and not first <= n <= last + 1) else 0)
+    return change
+
+
+def pictures(change, passes=60):
+    return join.judged(join.read(log(change, passes)))[0]
+
+
+@pytest.mark.parametrize("change, live, what", [
+    (text_run(10, 20), True, "the picture before it (pass 8) has the crosshair by the stick (4 bars); the text's first picture shows pass 9, 7 passes after"),
+    # by hand: aimed in pass 2, the last mark is on picture 32, which shows pass 31; the text's first picture 33 shows pass 32, the 30th after it
+    (text_run(33, 40), True, "shows pass 32, 30 passes after the last one he aimed in (the second: 30), with 0 bars"),
+    (text_run(34, 40), False, "the picture before it (pass 32) has no crosshair by the stick (0 bars)"),       # one pass later: the second is over
+    (text_run(45, 50), False, "has no crosshair by the stick"),                             # long after: m7-padcross20afix1's shop
+    (text_run(10, 20, mark_first=True), False, "of these with a crosshair on the first picture: 1"),
+    (text_run(10, 20, mouse=1), False, "has no crosshair by the stick (4 bars)"),           # the mouse's crosshair is not the stick's second
+    (text_run(70, 80), False, "texts opened with the stick's second running: 0")])          # no text at all in these 60 passes
+def test_a_text_must_open_while_the_sticks_second_runs(capsys, change, live, what):
+    assert join.live_entry(pictures(change)) is live
+    assert what in capsys.readouterr().out
+
+
+def test_one_text_opened_in_the_second_is_enough_and_each_opening_is_printed(capsys):
+    def change(n, p, v):
+        text_run(10, 14)(n, p, v)
+        if 50 <= n <= 55:
+            p.update(pad=0)
+            v.update(window=1, bars=0)
+    assert join.live_entry(pictures(change, 70))
+    out = capsys.readouterr().out
+    assert out.count("a text opens at vblank") == 2 and "texts opened with the stick's second running: 1, of these with a crosshair on the first picture: 0" in out
+
+
+NEW_CASES = ("stick_shop", "stick_continue", "stick_demo")
+
+
+def test_every_check_of_the_shop_continue_and_the_demo_has_its_fault(monkeypatch):
+    """The needs are read from the cases themselves and compared with the fault table by name: a check without a fault is red here, and so is a
+    fault that names a check its case does not have."""
+    monkeypatch.setattr(join, "CITY", ["card"])
+    for case in NEW_CASES:
+        needs = set(join.CASES[case](True)[2])
+        named = [need for name, (wants, _) in join.AT.items() if join.FAULTS[name][0] == case for need in wants]
+        assert set(named) == needs, (case, needs ^ set(named))
+    assert {join.FAULTS[name][0] for name in join.AT} == set(NEW_CASES) and set(join.AT) <= set(join.FAULTS)
+    assert not set(join.AT) & set(join.NAVIGATION) and all(len(join.FAULTS[name]) == 2 for name in join.AT)
+    assert len([name for name in join.FAULTS if join.FAULTS[name][0] in NEW_CASES]) == 15 and len(join.AT) == 13
+    assert {name: join.NAVIGATION[name] for name in join.NAVIGATION if join.FAULTS[name][0] in NEW_CASES} == {
+        "shop: he never speaks": ("exit 7", "stuck ?text"), "shop: START never comes": ("exit 7", "stuck ?main4")}
+
+
+def test_every_fault_has_its_one_site_in_the_real_source():
+    """Each planted fault's place, read from the checkout's own files: there once (fault() refuses it otherwise, after the sound run)."""
+    count = 0
+    for name, (case, edits, *_) in join.FAULTS.items():
+        for path, old, new in edits:
+            if path == join.SCRIPT:
+                assert old == case and new, name
+                continue
+            assert (ROOT / path).read_text().count(old) == 1 and old != new, (name, path)
+            count += 1
+    assert count >= 40
+
+
+def test_the_walks_faults_cut_the_recording_where_he_speaks():
+    """From the press file itself: he speaks with CIRCLE at pass 7512, steps to the counter at 7500 and presses nothing between the shop's door
+    (7174) and that; what follows his word runs from 7700 to the case's cut."""
+    walk = (ROOT / join.WALK).read_text()
+    presses = [int(x[5:].split()[0]) for x in walk.splitlines() if x.startswith("pass:")]
+    assert [n for n in presses if 7174 < n <= 7512] == [7500, 7512] and "pass:7500 UP,4\npass:7512 CIRCLE,4\npass:7700 CROSS,4\n" in walk
+    assert join.AFTER_TALK.startswith("pass:7700 CROSS,4\n") and join.AFTER_TALK.endswith("pass:10736 START,4\n") and walk.count(join.AFTER_TALK) == 1
+    assert len(join.AFTER_TALK.splitlines()) == len([n for n in presses if 7512 < n < 10740])
+
+
+def test_the_shop_aims_in_play_before_the_text_and_its_script_faults_do_not(monkeypatch):
+    monkeypatch.setattr(join, "CITY", ["card"])
+    on, off = (join.CASES["stick_shop"](x)[0] for x in (True, False))
+    # scheme 2.0, the buster and the stick up (never sideways before he speaks: that would turn him), let go, and only then the text; then the stick in the open text
+    assert on.startswith("*pad .7478 ?play =shop *scheme:1 .2 *arm:1 *stick:0,-20000 .8 =aim !aim *stick:0,0 ?text =opened .3 *stick:20000,0 .6 =text !text ?choice ")
+    assert off == on.replace("*scheme:1 .2 ", "") and "*look" not in on
+    monkeypatch.setitem(join.SPOIL, "stick_shop", "the stick only in the open text")
+    late = join.CASES["stick_shop"](True)[0]
+    assert late.startswith("*pad .7478 ?play =shop *arm:1 ?text *scheme:1 .2 *stick:20000,0 .6 =text ") and "*stick:0,-20000" not in late
+    monkeypatch.setitem(join.SPOIL, "stick_shop", "the mouse looks")
+    assert join.CASES["stick_shop"](True)[0] == on + " *look:3,0 .6 =mouse"
+    plain = join.CASES["stick_continue"](True)[0]
+    monkeypatch.setitem(join.SPOIL, "stick_continue", "the mouse looks")
+    assert join.CASES["stick_continue"](True)[0] == plain + " *look:3,0 .6 =mouse" and "*look" not in plain
+
+
+def test_the_demo_is_the_demos_stage_and_has_no_crosshair(capsys):
+    played, none = join.CASES["stick_demo"](True)[2].values()
+    row = lambda stage, bars=0, demo=1: dict(demo=demo, main=3, bars=bars, deep=0, source=dict(stage=stage, main=3, pad=0, stick=0))        # noqa: E731
+    assert played([row(7)] * 200) and none([row(7)] * 200)
+    assert not played([row(7)] * 199) and not played([row(1)] * 300)        # the title's own stage in the demo's turn is no demo
+    assert "0 pictures in play in stage 7 (the title's other turn: 300 pictures, in the stages [1])" in capsys.readouterr().out
+    assert not played([row(7, demo=0)] * 300)
+    assert not none([row(7)] * 200 + [row(7, bars=4)]) and none([row(1, bars=4)] * 3)
+
+
+AT_RUNS = [      # what the faulty run's pictures do, the fault's row, what comes of it
+    (dict(), (["second"], False), "RED: made: not gone through: ['second']; the pictures' rule: green"),
+    (dict(), (["first"], False), "not red at"),                              # another check than the one named
+    (dict(), (["first", "second"], False), "not red at"),                    # one of the two named stayed green
+    (dict(third=False), (["second"], False), "not red at"),                  # a check beside the named one is red too
+    (dict(), (["second"], True), "not red at"),                              # the pictures' rule was to be red with it
+    (dict(wrong=True), (["second"], False), "not red at"),                   # and is red where it was to stay green
+    (dict(wrong=True), (["second"], True), "RED: made: not gone through: ['second']; the pictures' rule: 1 of 8 pictures wrong, first at pass 5"),
+    (dict(second=True), (["second"], False), "not red at"),                  # the check stayed green
+    (dict(), (["fourth"], False), "has no check"),
+    (dict(stuck=True), (["second"], False), "red, but before the case's checks")]
+
+
+@pytest.mark.parametrize("run, row, what", AT_RUNS)
+def test_a_fault_of_a_named_check_is_red_at_that_check_alone(tmp_path, monkeypatch, capsys, run, row, what):
+    """fault() with a row in AT: the faulty run is played to its end; the checks that refuse it must be the named ones, all and no other, and
+    the pictures' rule red or green as the row says. The script's fault is set for that run alone."""
+    (tmp_path / "a.c").write_text("old")
+    seen = []
+
+    def record(game, folder, case):
+        seen.append(((tmp_path / "a.c").read_text(), dict(join.SPOIL)))
+        if run.get("stuck"):
+            raise ValueError("made-on: exit 7\nstuck ?text pass=9")
+        return join.read(log((lambda n, p, v: n == 5 and v.update(bars=0)) if run.get("wrong") else None))
+    needs = {"first": lambda pics: True, "second": lambda pics: run.get("second", False), "third": lambda pics: run.get("third", True)}
+    monkeypatch.setattr(join, "ROOT", tmp_path)
+    monkeypatch.setattr(join, "SOUND", set())
+    monkeypatch.setitem(join.CASES, "made", lambda on: ("", [], needs))
+    monkeypatch.setitem(join.FAULTS, "x", ("made", [("a.c", "old", "new"), (join.SCRIPT, "made", "spoiled")]))
+    monkeypatch.setitem(join.AT, "x", row)
+    monkeypatch.setattr(join, "build", lambda folder: None)
+    monkeypatch.setattr(join, "test", lambda *a, **kw: seen.append(("sound", (tmp_path / "a.c").read_text(), dict(join.SPOIL))))
+    monkeypatch.setattr(join, "record", record)
+    monkeypatch.setattr(join.subprocess, "run", lambda *_, **__: join.subprocess.CompletedProcess([], 0, "", ""))
+    if what.startswith("RED"):
+        join.fault("x")
+        assert f"fault x: {what}" in capsys.readouterr().out
+    else:
+        with pytest.raises(RuntimeError, match=what):
+            join.fault("x")
+    # the sound run had neither fault; the faulty run both; nothing is left of either
+    assert seen == [("sound", "old", {}), ("new", {"made": "spoiled"})] and (tmp_path / "a.c").read_text() == "old" and join.SPOIL == {}
+
+
+def test_a_fault_with_two_rows_or_anothers_script_is_refused(tmp_path, monkeypatch):
+    (tmp_path / "a.c").write_text("old")
+    monkeypatch.setattr(join, "ROOT", tmp_path)
+    monkeypatch.setattr(join, "SOUND", {"menus"})
+    monkeypatch.setattr(join, "build", lambda folder: None)
+    monkeypatch.setattr(join.subprocess, "run", lambda *_, **__: join.subprocess.CompletedProcess([], 0, "", ""))
+    monkeypatch.setitem(join.FAULTS, "x", ("menus", [("a.c", "old", "new")]))
+    monkeypatch.setitem(join.AT, "x", (["Options open: none"], True))
+    monkeypatch.setitem(join.NAVIGATION, "x", ("exit 7",))
+    with pytest.raises(RuntimeError, match="more than one row"):
+        join.fault("x")
+    monkeypatch.delitem(join.NAVIGATION, "x")
+    monkeypatch.setitem(join.FAULTS, "x", ("menus", [("a.c", "old", "new")], "'1/0xb'"))
+    with pytest.raises(RuntimeError, match="more than one row"):
+        join.fault("x")
+    monkeypatch.setitem(join.FAULTS, "x", ("menus", [(join.SCRIPT, "stick_shop", "the mouse looks")]))
+    with pytest.raises(RuntimeError, match="another case's"):
+        join.fault("x")
+    assert join.SPOIL == {} and (tmp_path / "a.c").read_text() == "old"
 
 
 @pytest.mark.parametrize("spoil", ["", "static char *words[8000]; static char *words[8000];"])
