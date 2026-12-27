@@ -50,7 +50,7 @@ Values of 60 seconds or more retain their wall-clock meaning.
 One command tests a merge of options: `make pc-options-test` on the merged revision (`--game-data -c 8 -m 12G`; it builds the program itself). Green is exit 0 and
 the last line `optionpairs: PASS: ...`; read its `not covered:` lines too. A new option adds one row alone, and often one or two for its pairs.
 
-The whole set (63 rows over 10 routes with `VK=1`, 2026-12-26: everything off, the defaults, 49 values alone, 12 rows for the other pairs; 51 rows without `VK=1`) is
+The whole set (62 rows over 10 routes with `VK=1`, 2026-12-26: everything off, the defaults, 49 values alone, 11 rows for the other pairs; 50 rows without `VK=1`; the count and the rows of the other pairs change when a player default changes: `graphics.fix_flicker` became one on 2026-12-26 and the 12 rows became 11 other ones, so a row number names a row only at one revision) is
 sent **by row**, as independent jobs at one revision (`OPTIONS_ARGS="--only ROW ROW ..."`, the rows as `--list` prints them, joined by commas; `''` is everything off).
 Measured, 8 CPUs, build not counted (m7-pairsdist20a):
 
