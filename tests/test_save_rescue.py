@@ -1312,7 +1312,7 @@ def on_pass(text, *numbers):
 def reset(text):
     begun = on_pass(text, "3139", "3140")
     now = state(begun)
-    return begun + "".join(f"FLAG 5906 0.0 {n:x}=0 life=80 zenny=20\n" for n in sorted(now["flags"] | now["steps"])) + "HERE 5906 0.0 80\nHERE 9000 0.0 80\n"
+    return begun + "".join(f"FLAG 5906 0.0 {n:x}=0 life=80 zenny=20\n" for n in sorted(now["flags"] | now["steps"])) + "HAVE 5906 FLAG 0\nHERE 5906 0.0 80\nHERE 9000 0.0 80\n"
 
 
 BLIND = {
