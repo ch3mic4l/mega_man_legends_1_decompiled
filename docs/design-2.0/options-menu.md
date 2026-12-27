@@ -257,7 +257,7 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 | `label`, `help` | the text as shown, and the explanation line under the page (may be empty) |
 | `kind` | toggle (Off / On), choice (a list of value texts), range (low, high, step; shown as a bar and a number) or action (opens a sub-page, e.g. the bindings) |
 | `values` | for a choice: per value its config name (`fsr1`) and its text as shown (`FSR 1`); a toggle's names are `off` and `on` |
-| `fallback`, `player` | the row's own default, as listed under "The pages": the user's answer where there is one, else the same as `off`. Ten rows have a player default that differs from an Original developer run: nine on-by-default rows and `Button pictures` (`Auto` for a player, `△○×□` in a developer run; the user, 2026-12-24; `option_table.c:62, 79, 118-137`) |
+| `fallback`, `player` | The row's default follows the user's answer where there is one and otherwise matches `off`. The table in `option_table.c` gives separate player defaults (the user, 2026-12-24 and 2026-12-25): the rows marked `PLAYER_ON`, `Drops last longer`, and `Auto` for Button pictures (△○×□ in a developer run). |
 | `off` | the value that gives the 1.0 behaviour (`off`, `original`, `30`, ...); for a row with no such value (the sensitivities, `Upscaler quality`) the same as `fallback`, since the row acts only while another option is on |
 | `disabled()` | NULL, or a function that returns NULL when the entry can be changed, else the reason as a short text; the entry is then drawn grey and its reason shown on the help line ("greyed out with the reason", never hidden) |
 | `value_disabled(v)` | the same per value of a choice (an upscaler version this system cannot run) |
@@ -269,11 +269,14 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
   setting anywhere else (foundation.md, option C, rule 1).
 - **A disabled entry reads as its `off` value** (not its default) whatever is stored, so a stored "FSR 3.1" on a system
   that cannot run it behaves as Off and is shown grey with the reason; the stored value is kept for the day it can run.
-- **Eight rows are on for a player and off for every developer start by default** (the user, 2026-12-24): `Control scheme` 2.0, `Run and shoot`, `Fast loading`, `Save anywhere`, `Play
-  timer`, `Skip cutscenes`, `Mash through text` and `Drops last longer` (plus `Button pictures` defaults to `Auto` for a player). A developer run reads them as their `off` value (`pc_option_default` decides, in one place).
+- **Player defaults** include Control scheme 2.0, Fix flicker and all Game toggles (`Run and shoot`, `Fast loading`, `Save anywhere`,
+  `Pause in background`, `Play timer`, `Skip cutscenes`, `Mash through text` and `Drops last longer`), plus `Auto` for `Button pictures`.
+  In developer runs `pc_option_default` uses the original controls and turns those Game toggles off (it decides, in one place).
   Until the player chooses, the settings file has no key of them; a choice, 1.0's way too, is written and holds.
-- **Fix flicker** defaults to On for players with either renderer (FLICKER-Q1, 2026-12-25). A saved choice holds across
-  restarts and renderer changes. Developer runs keep Off with Original and On with High resolution for replay compatibility.
+- **`Fix flicker` is on for a player with either renderer until they set it** (the user, 2026-12-25; m7-padcross20a), and a
+  saved Off stays Off. It can be used with both (m7-flickfix1). In a developer run it is the one feature row whose default
+  follows another row (GPU-Q3): until set it reads On once High resolution is in force and Off with Original
+  (`pc_option_default`); a value that was set holds with both.
 - **Config keys.** A new section `[options]` in the existing INI, one line per row, the key without quotes and the
   value by name: `game.run_and_shoot = on`, `graphics.upscaler = fsr1`, `controls.mouse_sensitivity = 5`. Names, not
   numbers, so a list can be reordered. `user_config.c` gets the section as one generic field kind that asks the
@@ -284,14 +287,14 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 - **Command line, for tests.** `--option KEY=VALUE`, repeatable, the same keys and value names; an unknown key or
   value is a usage error (exit 2), a disabled one is accepted and reads as its `off` value with one warning line.
   `--list-options` prints the table (key, values, default, page, label), for tests and for the documentation.
-  Developer runs do not read the player's file; they start from the listed defaults, the eight on-by-default rows above and `Button pictures` from their `off` value, unless `--option` says otherwise.
+  Developer runs do not read the player's file; they start from the listed defaults, the on-by-default rows above and `Button pictures` from their `off` value (`Fix flicker` follows the renderer), unless `--option` says otherwise.
   With those, every feature reads as its `off` value (`Fix flicker` too, since `Renderer` is Original), which keeps the
   release replay on 1.0 behaviour now that the separate "1.0 mode" switch is dropped. `--option` is each feature's
   test handle.
 - **Self-tests** (no disc): keys unique and well formed; every `fallback` and `off` value valid; **every row's default
   equals the one listed in the tables below** (the test holds its own copy of the list with a player's and a developer run's default of
-  every row, so changing a default means changing both); with a developer run's defaults in force every feature row reads as its `off` value; in developer runs `Fix flicker` reads On with
-  `graphics.renderer` at High resolution and Off with Original while nobody set it, and as set with both once it is; `controls.button_pictures` takes all four values, `auto` included; every label, value and reason fits the
+  every row, so changing a default means changing both); with a developer run's defaults in force every feature row reads as its `off` value; in a developer run `Fix flicker` reads On with
+  `graphics.renderer` at High resolution and Off with Original while nobody set it, for a player On with both, and as set with both once it is; `controls.button_pictures` takes all four values, `auto` included; every label, value and reason fits the
   page's width in the game's font widths; a lint over every text a player can see (labels, values, help, reasons, the
   prompt line) that refuses the brand words Sony, PlayStation, Microsoft, Xbox, Nintendo and Switch and the name
   `mml2`; the INI round trip of every row; `--option` for every row.
@@ -306,7 +309,7 @@ The other three pages come from the table.
 
  "Key" is the row's key. "Default" is the row's own
 default: off (the 1.0 behaviour) unless a user answer, named in the cell, says otherwise. Each row was checked against
-parts 5a and 5b of the user's answers: FLICKER-Q1 turns Fix flicker on with either renderer; on 2026-12-24 the user added the eight marked **bold** below
+parts 5a and 5b of the user's answers: FLICKER-Q1 turns Fix flicker on with either renderer; on 2026-12-24 the user added the ones marked **bold** below, which `Pause in background` joined
 (plus `Button pictures` = `Auto`; a player's default; a developer run has the other value).
 
 **Controls**
@@ -350,8 +353,8 @@ The game's own layout, pitch swap and lock-on settings stay on the `General` pag
 | `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `Off` | `graphics.upscaler` | now | FSR 1 can report `Not supported by this graphics device`. For 2.3 and 3.1 the second line gives the reason once when shared. Possible reasons are `Not included in this build` (also without Vulkan), `Needs the High resolution renderer`, `Not supported by this graphics card` and `Needs depth and motion data`. The first line keeps the selected value's help. |
 | `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | Off gives `Needs an upscaler` and FSR 1 gives `Needs FSR 2.3 or 3.1` |
 | `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `Smoother motion at 60. The game keeps its speed. Works at once.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
-| `Fix flicker` | `Off` / `On` | **`On`** with either renderer (FLICKER-Q1) | `graphics.fix_flicker` | now | |
-| `Steady models` | `Off` / `On`; help line: `3D shapes stop wobbling when the camera turns. Works at once.` | `Off` | `graphics.steady_models` | now | renderer is Original: `Needs the High resolution renderer`; the value On, while the scene is drawn at the original size (Resolution is Original and Smooth edges is off): `Needs a resolution above the original` (m7-steady20a; `steady-models.md`). Its help in a window without the larger picture: `This window can only show the original size.` |
+| `Fix flicker` | `Off` / `On` | **`On`** with both renderers until set (the user, 2026-12-25); a developer run's follows the renderer until set: Original `Off`, High resolution `On` (GPU-Q3) | `graphics.fix_flicker` | now | |
+| `Steady models` | `Off` / `On`; help line: `Less wobble at 2x or higher or with Smooth edges. Works at once.` | `Off` | `graphics.steady_models` | now | renderer is Original: `Needs the High resolution renderer`; the value On, while the scene is drawn at the original size (Resolution is Original and Smooth edges is off): `Needs a resolution above the original` (m7-steady20a; `steady-models.md`). Its help in a window without the larger picture: `This window can only show the original size.` |
 | `Scaling` | `4:3` / `Whole multiples` / `Stretch` | `4:3` (1.0's) | `[display] fit` (existing) | now | |
 | `Filter` | `Sharp` / `Smooth` | `Sharp` (1.0's) | `[display] filter` (existing) | now | |
 
@@ -371,13 +374,14 @@ window dimensions change only the scale that `Display` selects (`pc_render_scale
 | `Play timer` | `Off` / `On` | **`On`** | `game.play_timer` | now | |
 | `Skip cutscenes` | `Off` / `On`; help line: `In a cutscene press Start, then hold OK 3 seconds. Works at once.` | **`On`** | `game.skip_cutscenes` | now | |
 | `Mash through text` | `Off` / `On` | **`On`** | `game.mash_text` | now | |
-| `Drops last longer` | `Off` / `On`; help line: `Dropped items stay twice as long before they vanish. Works at once.` | **`On`** | `game.long_drops` | now | |
+| `Drops last longer` | `Off` / `On`; help line: `Drops can last twice as long after landing. Works at once.` | **`On`** | `game.long_drops` | now | |
+| `Pause in background` | `Off` / `On` | **`On`** | `game.pause_background` | now | |
 
 `Run and shoot` is on the Game page because the user's list puts it under Game Options ([controls.md](controls.md) had
 it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen only
 (in the START menu, in the save and load lists and at the ending; never during play, the user 2026-12-24): the time is always kept in the 2.0 save (SAVE-Q1). While `Save anywhere` is on, the START menu has the entry `Save`,
 greyed with its reason where saving is refused (SAVE-Q7).
-`Drops last longer` (the user, 2026-12-24) is, like the six rows above it, on for a player who has not chosen (`--play`, the
+`Drops last longer` (the user, 2026-12-24) is, like every other row of this page, on for a player who has not chosen (`--play`, the
 launcher, no arguments) and off in a developer run, so that a developer run stays the unchanged game: the row's `player` cell in
 `option_table.c` says so, and `--list-options` prints a player's default. Switched while a drop lies, it counts for each step that drop
 has not yet reached (its second wait, its blink): [pc-port.md](../pc-port.md), "Drops last longer".

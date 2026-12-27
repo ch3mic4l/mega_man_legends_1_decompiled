@@ -114,7 +114,7 @@ PCGAME_DIR = "src/pc/game/"
 FUNCTEST_DIR = "src/pc/functest/"
 CARDTEST_DIR = "src/pc/cardtest/"
 SDL_SRC_DIR = "src/pc/sdl/"
-VERSION_DIR = "src/pc/features/version/"         # the version text: only pc_game and its launcher have it, so a new commit relinks no test
+VERSION_DIR = "src/pc/features/version/"         # the version label compiled into pc_game
 INPUT_FEATURE_DIR = "src/pc/features/input/"     # the 2.0 input layer: pad_sdl.c calls it, so it is in libpcsdl.a too
 AIM_FEATURE_DIR = "src/pc/features/aim/"         # 2.0 mouse and stick aim: it reads the input layer, so it is in libpcsdl.a with it
 WIN_DIR = "src/pc/win/"       # the Windows build's stand-ins (tools/pc/win/configure_win.py, docs/pc-windows.md): never in a Linux tree
@@ -869,8 +869,14 @@ def split_overlays(game):
     return main, overlays
 
 
+def title_flags(b, rel):
+    if rel in ("src/pc/game/pc_main.c", "src/pc/sdl/video.c", "src/pc/launcher/launcher.cpp"):
+        return [f"-I{b}/gen", "-DPC_CONFIGURED_TITLE"]
+    return []
+
+
 def version_include(b, rel):
-    """The include path of the generated pc_build_version.h (tools/pc/version20.py), for the one source that reads it."""
+    """The include path of the generated pc_build_version.h (tools/pc/version20.py), for version.c."""
     return [f"-I{b}/gen"] if rel.startswith(VERSION_DIR) else []
 
 
@@ -1129,7 +1135,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     xac_objs = objects(xacheck, lambda rel: rt_flags + [root_define])
     xap_objs = objects(xaplay, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     pdt_objs = objects(padtest, lambda rel: rt_flags)
-    sdlin_objs = objects(sdl_src, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
+    sdlin_objs = objects(sdl_src, lambda rel: rt_flags + title_flags(b, rel) + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     pdi_objs = objects(padinput, lambda rel: rt_flags + [f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     dtt_objs = objects(datatest, lambda rel: rt_flags)
     dtc_objs = objects(datacheck, lambda rel: rt_flags)
@@ -1137,13 +1143,13 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     tht_objs = objects(threadtest, lambda rel: rt_flags)
     launcher = "src/pc/launcher"
     with_launcher = not callmap and (root / launcher / "launcher.cpp").is_file()
-    pcg_objs = objects(pcgame, lambda rel: rt_flags + (version_include(b, rel) or [root_define]) +
+    pcg_objs = objects(pcgame, lambda rel: rt_flags + title_flags(b, rel) + (version_include(b, rel) or [root_define]) +
                        (["-DPC_GAME_LAUNCHER"] if with_launcher else []))
     release_objs = []
     if pcgame and not sanitize and not callmap:
         # PCGAME_RELEASE's own objects: no root define, -DPC_RELEASE (pc_main.c finds its root at start-up through SDL_GetBasePath)
         for rel in pcgame:
-            fl = rt_flags + ["-DPC_RELEASE", f"-I{sdl_install}/include"] + version_include(b, rel) + (["-DPC_GAME_LAUNCHER"] if with_launcher else [])
+            fl = rt_flags + title_flags(b, rel) + ["-DPC_RELEASE", f"-I{sdl_install}/include"] + version_include(b, rel) + (["-DPC_GAME_LAUNCHER"] if with_launcher else [])
             release_objs.append(edge(f"{b}/obj-release/{rel[:-2]}.o", "cc", rel, variables={"cflags": " ".join(unique(fl))},
                                      order_only=sdl_stamp[1]))
     if callmap:     # the hooks, in pc_game's link only (the call-map tree)
@@ -1255,7 +1261,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
 
         def launcher_object(source, target, extra_flags):
             return edge(f"{b}/obj/{target}.o", "cxx", f"{source}.cpp", order_only=sdl_stamp[1],
-                        variables={"cxxflags": " ".join([*cpp_flags, *extra_flags])})
+                        variables={"cxxflags": " ".join([*cpp_flags, *extra_flags, *title_flags(b, source + '.cpp')])})
 
         imgui_objects = [launcher_object(rel, rel, []) for rel in upstream]
         libimgui = edge(f"{b}/libimgui.a", "ar", imgui_objects)
@@ -1276,8 +1282,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         config_test = edge(f"{b}/obj/src/pc/game/user_config_test.o", "cc", "src/pc/game/user_config.c",
                            variables={"cflags": " ".join(unique(rt_flags + ["-DPC_OLD_PATH_TEST"]))})
         config_objects = ([config_test, f"{b}/obj/src/pc/game/user_paths.o"] +
-                          [f"{b}/obj/src/pc/features/settings/{name}.o" for name in ("settings_import", "settings_open")] +
-                          [f"{b}/obj/{VERSION_DIR}version.o"])
+                          [f"{b}/obj/src/pc/features/settings/{name}.o" for name in ("settings_import", "settings_open")])
         progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, desktop_object, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))

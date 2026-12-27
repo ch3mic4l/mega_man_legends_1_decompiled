@@ -1193,7 +1193,7 @@ int main(int argc, char **argv) {
         silent |= strcmp(argv[a], "--list-options") == 0;
         version_only |= argc == 2 && strcmp(argv[a], "--version") == 0;
     }
-    if (!silent) printf("%s %s\n", PC_APP_TITLE, pc_version());
+    if (!silent) printf("%s %s\n", PC_APP_PREFIX, pc_version());
     if (version_only) return 0;
 #ifdef _WIN32
     /* Resolve before defaults or any output option is processed. Explicit --data-root overrides
@@ -1907,10 +1907,10 @@ int main(int argc, char **argv) {
             if (user_config.disc[0] == 0) {
 #ifdef PC_GAME_LAUNCHER
                 fprintf(stderr, "pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, "
-                                "or give --chd FILE or --cue FILE. See %s.\n",
+                                "or give --chd FILE (.chd or .pbp) or --cue FILE. See %s.\n",
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
 #else
-                fprintf(stderr, "pc_game: No disc chosen yet. Give --chd FILE or --cue FILE. See %s.\n", PLAYING_GUIDE);
+                fprintf(stderr, "pc_game: No disc chosen yet. Give --chd FILE (.chd or .pbp) or --cue FILE. See %s.\n", PLAYING_GUIDE);
 #endif
 #ifdef _WIN32
                 pc_win_hold_console();
@@ -2158,6 +2158,9 @@ int main(int argc, char **argv) {
         return setup_error("--flicker-log", PC_FLICKCAP_NEEDS_ORIGINAL);
     }
     if (pc_frontend_wanted(&fe_opts)) {
+        fe_opts.automated = frame_limit || have_jev || pc_pad_script_count() || ramhash_file || audio_wav ||
+                            flicker_log || spu_snap_dir || drop_trace || fe_opts.perf_file ||
+                            fe_opts.ndumps || fe_opts.nlate || fe_opts.overlay_test_card || pc_render_scale_dump_shown();
         frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, out_name, navoid, err, sizeof(err));
         if (frontend == NULL) {
             return setup_error("the picture", err);

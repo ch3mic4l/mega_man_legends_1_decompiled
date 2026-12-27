@@ -27,7 +27,7 @@ KEYS = {"2.0": {"START": "Return", "CROSS": "Space", "CIRCLE": "Left Shift", "UP
         "1.0": {"START": "Return", "CROSS": "Z", "CIRCLE": "X", "UP": "Up"}}
 CHOSEN = {"2.0": "", "1.0": "[options]\ncontrols.scheme=1.0\n"}
 # the recorded way counts passes: the game's own options as they were
-GAME_OPTIONS = original.options()[2:]       # the scheme is the first
+GAME_OPTIONS = original.options(renderer="original")[2:]       # the scheme is the first
 SETTINGS = {
     "one-key-given": "[keyboard]\ncross=X\nstart=Tab\nup=I\n",                                   # Circle has no line: it gets Cross's key
     "one-key-twice": "[keyboard]\ncross=K\nsquare=K\ncircle=nothing-like-it\nup=Up\n[mouse]\nl2=none-such\n",
@@ -65,8 +65,8 @@ def game(work, name, settings, args, keys):
     (home / "mml-pc/config-2.0.ini").write_text(settings)
     log, plan = home / "pads.jev", home / "plan.json"
     plan.write_text(json.dumps(dict(keys=keys, states=str(home / "states.json"))))
-    command = ["build/pc/pc_game", "--play", "--chd", DISC, "--no-audio", "--no-card1", "--no-card2", "--frames", str(END),
-               "--jev-log", str(log), "--jev-record", *GAME_OPTIONS, *args]
+    command = original.checked(["build/pc/pc_game", "--play", "--chd", DISC, "--no-audio", "--no-card1", "--no-card2", "--frames", str(END),
+                                "--jev-log", str(log), "--jev-record", *GAME_OPTIONS, *args])
     env = {**os.environ, "XDG_CONFIG_HOME": str(home), "XDG_DATA_HOME": str(home), "SDL_VIDEODRIVER": "dummy", "SDL_RENDER_DRIVER": "software",
            "BINDINGS_GAME_PLAN": str(plan)}
     p = subprocess.run(["gdb-multiarch", "-nx", "-batch", "-x", __file__, "--args", *command], env=env, capture_output=True, text=True, timeout=600)

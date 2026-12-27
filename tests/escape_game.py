@@ -1,4 +1,4 @@
-"""Escape on the screens of the game (docs/playing.md): it does what Triangle does in the maps, the menus and the questions Triangle leaves, and never closes the game.
+"""Escape on the screens of the game (docs/playing.md): it does what Triangle does in the maps, the menus, the questions Triangle leaves and a high score's name entry, and never closes the game.
 
 Run in a disposable MJS --game-data checkout after `make` and `make pc`, outside pytest (the judge's own tests: tests/test_escape_game.py):
     .venv/bin/python tests/escape_game.py FOLDER [NAME...]      every place, or those named
@@ -6,7 +6,8 @@ Run in a disposable MJS --game-data checkout after `make` and `make pc`, outside
     .venv/bin/python tests/escape_game.py FOLDER --fault        breaks the checkout's source on purpose: passes when each fault turns its place red
     .venv/bin/python tests/escape_game.py FOLDER --show [NAME...]  only prints the marks: nothing is judged
 
-Each script is played twice: with BACK as Escape, and with BACK as Triangle, which is the original's way back. WANT says what each mark must show, written from
+Each script is played twice: with BACK as Escape, and with BACK as Triangle, which is the original's way back (`words`, `kick` and `mandatory`, in ALONE, with
+Escape only). WANT says what each mark must show, written from
 the pictures of the Triangle runs; and up to the first mark named start... both runs must be in the same state at every mark, but for one thing: Triangle is
 also the special weapon's button, and still down when play goes on it makes an unarmed Mega Man kick, which moves him (place `kick`). Escape must leave him where he stood. The cards are
 player_start_game.py's; tests/pc_options_live.c plays the scripts. Exit 0: all passed."""

@@ -3,14 +3,19 @@
 The small integration tests use the user's read-only disc when a built game is available.
 """
 import errno
+import gzip
 import os
 from pathlib import Path
 import shlex
+import re
+import struct
 import subprocess
 import tempfile
 import time
 
 import pytest
+
+from test_chd_input import frames as pbp_frames, pbp_image
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRAM = ROOT / "build/pc/pc_game"
@@ -530,7 +535,29 @@ def disc_check(tmp_path_factory):
     source.write_text(r'''
 #include "user_config.h"
 #include "cd_image.h"
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/types.h>
+/* MML_TEST_FAIL_CALL="NAME N": the N-th call of that libc function fails, as on a full memory or a failing drive. */
+static int fails(const char *name) {
+    static int calls;
+    const char *want = getenv("MML_TEST_FAIL_CALL");
+    size_t n = strlen(name);
+    return want && !strncmp(want, name, n) && want[n] == ' ' && ++calls == atoi(want + n);
+}
+void *__real_calloc(size_t, size_t);
+void *__wrap_calloc(size_t n, size_t size) { return fails("calloc") ? NULL : __real_calloc(n, size); }
+FILE *__real_fopen64(const char *, const char *);
+FILE *__wrap_fopen64(const char *path, const char *mode) { return fails("fopen") ? NULL : __real_fopen64(path, mode); }
+int __real_fseeko64(FILE *, off_t, int);
+int __wrap_fseeko64(FILE *f, off_t at, int from) { return fails("fseeko") ? -1 : __real_fseeko64(f, at, from); }
+size_t __real_fread(void *, size_t, size_t, FILE *);
+size_t __wrap_fread(void *to, size_t size, size_t n, FILE *f) { return fails("fread") ? 0 : __real_fread(to, size, n, f); }
+size_t __real___fread_chk(void *, size_t, size_t, size_t, FILE *); /* what a fortified build calls */
+size_t __wrap___fread_chk(void *to, size_t room, size_t size, size_t n, FILE *f) {
+    return fails("fread") ? 0 : __real___fread_chk(to, room, size, n, f);
+}
 int __real_pc_cd_image_read(PcCdImage *, s32, u8 *, char *, size_t);
 int __wrap_pc_cd_image_read(PcCdImage *image, s32 lba, u8 *out, char *err, size_t size) {
     if (lba == 18 && getenv("MML_TEST_FAIL_EXE_READ")) {
@@ -551,6 +578,7 @@ int main(int argc, char **argv) {
     deps = sorted((build / "chdr/deps").glob("*/*.a"))
     p = run(["gcc", "-m64", "-std=c17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-no-pie", "-Wl,--gc-sections",
              "-Isrc/pc/game", "-Isrc/pc/cd", "-Iinclude", "-Isrc/pc/runtime", "-Wl,--wrap=pc_cd_image_read",
+             "-Wl,--wrap=calloc,--wrap=fopen64,--wrap=fseeko64,--wrap=fread,--wrap=__fread_chk",
              source, archive, chdr, *deps, "-lm", "-o", program], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     return program
@@ -570,7 +598,7 @@ def test_disc_check_rejects_bad_inputs(disc_check, tmp_path):
     cue = tmp_path / "test.cue"
     cue.write_text('FILE "track.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
     cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "line 1: unknown command"),
-             (cue, 'Cannot open BIN "track.bin"'), (tmp_path, "not a folder")]
+             (cue, 'Cannot open BIN:'), (tmp_path, "not a folder")]
     for path, expected in cases:
         p = run([disc_check, path], cwd=tmp_path)
         assert p.returncode == 1 and expected in p.stdout and not p.stderr, p
@@ -584,31 +612,180 @@ START = b"INDEX 01 00:00:00\n"
 
 
 @pytest.mark.parametrize("data,reason", [
+    pytest.param((SHEET + START).decode().encode("utf-16-le"), "Looks like UTF-16. Save a copy as UTF-8.", id="little"),
+    pytest.param(("\tREM café\r\n" + (SHEET + START).decode()).encode("utf-16-be"),
+                 "Looks like UTF-16. Save a copy as UTF-8.", id="big"),
+    pytest.param(gzip.compress(SHEET + START), "Looks like gzip. Extract it, then choose the .cue, .chd or .pbp.", id="gzip"),
+    pytest.param(b"F\0I\0\x01\0" + bytes(20), "Binary file. Choose the original .cue, .chd or .pbp, not a BIN or ISO.", id="binary"),
+])
+def test_cue_file_advice(disc_check, tmp_path, data, reason):
+    cue = tmp_path / "sheet.cue"
+    cue.write_bytes(data)
+    p = run([disc_check, cue])
+    assert p.returncode == 1 and not p.stderr and p.stdout == reason + "\n", p
+    print(p.stdout.strip())
+
+
+@pytest.mark.parametrize("directory", [False, True], ids=["missing", "directory"])
+@pytest.mark.parametrize("name,shown", [
+    ("a" * 44 + ".bin", "a" * 44 + ".bin"),
+    ("a" * 45 + ".bin", "a" * 45 + ".bin"),
+    ("é" * 40 + ".bin", "é" * 40 + ".bin"),
+    ("é" * 88 + ".bin", None),
+    ("a" * 44 + "界é.bin", "a" * 44 + "界é.bin"),
+    ("a" * 43 + "🎵.bin", "a" * 43 + "🎵.bin"),
+], ids=["exact", "over", "accent", "omitted", "three", "four"])
+def test_bin_error_shows_whole_characters(disc_check, tmp_path, directory, name, shown):
+    cue = tmp_path / "sheet.cue"
+    cue.write_bytes(SHEET.replace(b"track.bin", f'"{name}"'.encode()) + START)
+    if directory:
+        (tmp_path / name).mkdir()
+    p = run([disc_check, cue])
+    expected = "BIN is not a regular file." if directory else "Cannot open BIN:"
+    assert p.stdout.splitlines()[1:] == ([shown] if shown else [])
+    assert p.returncode == 1 and not p.stderr and p.stdout.startswith(expected), p
+    print(p.stdout.strip())
+
+
+@pytest.mark.parametrize("data,reason", [
     (b"", "Empty file"), (b"PK\x03\x04" + bytes(66000), "Extract it"),
     ("FILE x".encode("utf-16"), "UTF-16"), (bytes(2352), "Binary file"),
-    (b"x" * 65537, "64 KiB"), (SHEET + b"UNEXPECTED " + b"X" * 180, "[UNEXPECTED "),
-    (SHEET + b"TRACK 02 AUDIO", "second TRACK"), (SHEET + b"FILE other.bin BINARY", "second FILE"),
+    (b"x" * 65537, "64 KiB"), (SHEET + b"UNEXPECTED " + b"X" * 180, "unknown command"),
+    (SHEET + b"TRACK 02 AUDIO", "missing INDEX 01"), (SHEET + b"FILE other.bin BINARY", "missing INDEX 01"),
     (SHEET.replace(b"MODE2/2352", b"AUDIO"), "use MODE2/2352, not AUDIO"),
-    (SHEET + b"INDEX 00 00:00:00\nINDEX 01 00:00:01", "00:00:01 is not supported"),
-    (SHEET + b"INDEX 00 00:00:01\n" + START, "only INDEX 01"),
+    (SHEET + b"INDEX 00 00:00:00\nINDEX 01 00:00:01", "BIN size 2353 bytes"),
+    (SHEET + b"INDEX 00 00:00:01\n" + START, "earlier than INDEX 00"),
     (SHEET + START + START, "second INDEX"), (SHEET + START + b"INDEX 00 00:00:00", "second INDEX"),
     (SHEET + b"PREGAP 00:02:01\n" + START, "invalid or misplaced"),
     (SHEET + START + b"POSTGAP 00:00:75", "invalid or misplaced"),
     (SHEET + b"POSTGAP 00:00:00\n" + START, "invalid or misplaced"),
-    (SHEET + b"TITLE X\rINDEX 01 00:00:01\r" + START, "line 4: INDEX 01"),
+    (SHEET + b"TITLE X\rINDEX 01 00:00:01\r" + START, "line 5: second INDEX"),
     (SHEET + b"FLAGSX DCP\n" + START, "line 3: unknown command"),
-    (SHEET + START, "BIN size 2353 bytes"),
+    (SHEET + START + b'FILE "Mega Man Legends (USA) (Track 2).bin" MP3', "MP3"),
+    (SHEET + START + b'FILE "audio.wav" WAVE', "WAVE"),
+    (SHEET + START + b"TRACK 02 MODE2/2352", "only AUDIO"),
+    (SHEET + START + b"TRACK 02 AUDIO\n" + START, "times must increase"),
+    (SHEET + START + b"TRACK 03 AUDIO", "expected TRACK 02"),
+    (SHEET + START + b"FILE audio.bin BINARY\nTRACK 02 AUDIO", "missing INDEX 01"),
+    (SHEET + b"INDEX 02 00:00:00", "only INDEX 00"),
+    (SHEET + b"INDEX 00 00:00:00\n" * 2, "duplicate INDEX"),
+    (SHEET + START, 'BIN size 2353 bytes is invalid.\ntrack.bin'),
 ], ids=lambda value: f"input-{len(value)}" if isinstance(value, bytes) else None)
 def test_disc_reason_matches_player_cli(disc_check, tmp_path, player_env, data, reason):
     cue = tmp_path / "image.cue"
     cue.write_bytes(data)
     (tmp_path / "track.bin").write_bytes(bytes(2353))
     p = run([disc_check, cue], cwd=tmp_path)
-    assert p.returncode == 1 and reason in p.stdout and len(p.stdout) < 140, p
+    assert p.returncode == 1 and reason in p.stdout and len(p.stdout) < 140 and "[" not in p.stdout, p
     print(p.stdout.strip())
     if PROGRAM.is_file():
         cli = run([PROGRAM, "--play", "--cue", cue], cwd=tmp_path, env=player_env)
         assert cli.returncode == 2 and p.stdout in cli.stderr, cli
+
+
+PBP_ENCRYPTED = "This game cannot read encrypted PBP files. Use a CHD or CUE instead."
+PBP_BLOCK = ("This PBP uses compression the game cannot read or has a damaged compressed block. "
+             "Use a CHD or CUE instead.")
+PBP_TRACK = "expected one data track starting at 00:02:00"
+
+
+def pbp_refusals():
+    """(name, file bytes, failing libc call, the whole text a player reads after "PBP: "). Written by hand, never taken from the reader."""
+    raw = pbp_frames(33)
+    good, psar = pbp_image(raw), 80
+    toc, index, data = psar + 2048, psar + 16384, psar + 1048576
+
+    def patch(*edits, image=good):
+        image = image.copy()
+        for at, value in edits:
+            image[at:at + len(value)] = value
+        return image
+
+    title = good.copy()
+    title[psar:psar] = bytes(0x8000)
+    title[psar:psar + 16] = b"PSTITLEIMG000000"
+    slots = psar + 0x200
+    title[slots:slots + 4] = struct.pack("<I", 0x8000)
+    deflated = pbp_image(raw, stored=None)
+    second = data + struct.unpack_from("<I", deflated, index + 32)[0]
+    return [
+        ("empty file", b"", None, "missing or incomplete header"),
+        ("zip renamed", b"PK\3\4" + bytes(66000), None, "missing or incomplete header"),
+        ("section order", patch((8, b"\0")), None, "invalid section offsets"),
+        ("cut at the disc section", good[:81], None, "missing disc section"),
+        ("disc list cut", title[:slots + 19], None, "incomplete disc list"),
+        ("encrypted title", patch((slots, b"\0PGD"), image=title), None, PBP_ENCRYPTED),
+        ("encrypted section", patch((psar, b"\0PGD")), None, PBP_ENCRYPTED),
+        ("encrypted information", patch((psar + 1024, b"\0PGD")), None, PBP_ENCRYPTED),
+        ("two discs", patch((slots + 4, b"\0\0\x18"), image=title), None, "multiple discs are unsupported. Use a single-disc image."),
+        ("disc offset", patch((slots, b"\x13\2\0\0"), image=title), None, "invalid disc offset"),
+        ("other section", patch((psar, b"X")), None, "unrecognized disc section"),
+        ("cut before the data", good[:data - 1], None, "incomplete disc header or index"),
+        ("two tracks", patch((toc + 17, b"\2")), None, PBP_TRACK),
+        ("lead-out digits", patch((toc + 28, b"\x60")), None, "invalid lead-out time"),
+        ("gap in the index", patch((index + 32, bytes(32))), None, "invalid block offset or size"),
+        ("cut in the data", good[:-1], None, "invalid block offset or size"),
+        ("no blocks", patch((index, bytes(96))), None, "empty block index"),
+        ("missing last block", patch((index + 64, bytes(32))), None, "The lead-out extends beyond the indexed disc data."),
+        ("first block damaged", patch((data, b"\xff")), None, PBP_BLOCK),
+        ("second block damaged", patch((second, b"\xff"), image=deflated), None, PBP_BLOCK),
+        ("memory, image", good, "calloc 1", "out of memory"),
+        ("memory, reader", good, "calloc 2", "out of memory"),
+        ("open denied", good, "fopen 2", "cannot open file"),
+        ("seek to the end", good, "fseeko 1", "cannot seek to the end of the file"),
+        ("seek to the index", good, "fseeko 6", "cannot seek to the block index"),
+        ("index read fails", good, "fread 6", "incomplete block index"),
+        ("first block read fails", good, f"fread {5 + 32256 + 1}", "short block read"),
+        ("second block read fails", good, f"fread {5 + 32256 + 2}", "short block read"),
+    ]
+
+
+def test_every_pbp_refusal_reaches_the_player_whole(disc_check, tmp_path, player_env):
+    path = tmp_path / "game.pbp"
+    seen = set()
+    for name, data, fault, text in pbp_refusals():
+        path.write_bytes(data)
+        p = run([disc_check, path], env={**os.environ, "MML_TEST_FAIL_CALL": fault or ""})
+        print(f"{name} | {p.stdout.strip()}")
+        assert (p.returncode, p.stdout, p.stderr) == (1, f"PBP: {text}\n", ""), (name, p)
+        if fault is None and PROGRAM.is_file():
+            cli = run([PROGRAM, "--play", "--chd", path], cwd=tmp_path, env=player_env)
+            assert cli.returncode == 2 and f"pc_game: {path}: PBP: {text}\n" in cli.stderr, (name, cli)
+        seen.add(text)
+    # Each sentence of the reader has its row above: a new refusal without one fails here.
+    source = re.sub(r"/\*.*?\*/", "", (ROOT / "src/pc/cd/cd_pbp.c").read_text(), flags=re.S)
+    source = re.sub(r"(?m)^#.*$", "", source)
+    said = {s for s in re.findall(r'"((?:[^"\\]|\\.)*)"', source) if " " in s and "%" not in s}
+    assert said == seen, said ^ seen
+
+
+def test_good_pbp_passes_to_the_disc_check(disc_check, tmp_path):
+    path = tmp_path / "game.pbp"
+    for stored in (1, None):
+        path.write_bytes(pbp_image(pbp_frames(33), stored))
+        p = run([disc_check, path])  # it opens; an invented disc is then not the game
+        assert p.returncode == 1 and p.stdout == "Cannot verify this disc. Choose Mega Man Legends (USA).\n", p
+
+
+def test_short_data_track_names_both_reasons(disc_check, tmp_path):
+    """A sheet with audio whose data track is too short is another game or a cut copy; the length is the US disc's."""
+    data, audio = tmp_path / "Game (Track 1).bin", tmp_path / "Game (Track 2).bin"
+    audio.write_bytes(bytes(2352 * 400))
+    one = f'FILE "{data.name}" BINARY\nTRACK 01 MODE2/2352\n'.encode() + START
+    two = one + f'FILE "{audio.name}" BINARY\nTRACK 02 AUDIO\n'.encode() + START
+    cue = tmp_path / "game.cue"
+    short = ("Track 1 BIN is too short for Mega Man Legends (USA). Choose that game, or check your copy.\n"
+             "Game (Track 1).bin\n")
+    other = "Cannot verify this disc. Choose Mega Man Legends (USA).\n"
+    # At the US length the reader takes the disc for the US one and also names the short audio track on stderr.
+    audio_note = "CD: audio track in Game (Track 2).bin is shorter than the US disc\n"
+    for sheet, sectors, expected, note in ((two, 20, short, ""), (two, 207144, short, ""), (two, 207145, other, audio_note),
+                                           (one, 20, other, "")):
+        cue.write_bytes(sheet)
+        with data.open("wb") as f:
+            f.truncate(sectors * 2352)  # sparse
+        p = run([disc_check, cue])
+        assert (p.returncode, p.stdout, p.stderr) == (1, expected, note), (sectors, p)
 
 
 def test_picked_binary_or_denied_sheet(disc_check, tmp_path):
@@ -700,6 +877,17 @@ def test_game_uses_launcher_entry_rules(player_env, tmp_path):
         p = run([PROGRAM, *args], cwd=tmp_path, env=player_env)
         assert p.returncode == 2 and "missing.chd" in p.stderr and "launcher:" not in p.stderr
 
+
+
+@pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
+def test_first_run_guide_quotes_the_player(player_env, tmp_path):
+    p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)
+    assert p.returncode == 2 and len(p.stderr.splitlines()) == 1, p
+    line = p.stderr.strip().replace(player_env["XDG_CONFIG_HOME"], "…").replace(str(ROOT), "…")
+    guide = (ROOT / "docs/building-from-your-disc.md").read_text()
+    rows = [row for row in guide.splitlines() if row.startswith("| First run |")]
+    assert len(rows) == 1 and f"`{line}`" in rows[0], (line, rows)
+    print(line)
 
 
 def test_first_run_line_compiles_with_a_percent_in_the_root(tmp_path):

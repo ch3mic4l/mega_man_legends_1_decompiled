@@ -106,13 +106,18 @@ static int take(PcVideoVk *vk, const u8 *rgb, u32 w, u32 h, const PcVideoArea *a
                         : vkpresent_draw(vk->present, rgb, w, h, ww, wh);
 }
 
-int pc_video_vk_draw(PcVideoVk *vk, const u8 *rgb, u32 w, u32 h, const PcVideoArea *area, char *err, size_t err_size) {
+int pc_video_vk_draw(PcVideoVk *vk, const u8 *rgb, u32 w, u32 h, const PcVideoArea *area, int redraw, char *err, size_t err_size) {
     int ww = 0, wh = 0;
 
     if (!SDL_GetWindowSizeInPixels(vk->window, &ww, &wh) || (SDL_GetWindowFlags(vk->window) & SDL_WINDOW_MINIMIZED) != 0) {
         ww = wh = 0;
     }
-    if (take(vk, rgb, w, h, area, (u32)ww, (u32)wh) == 0) {
+    /* A new presenter has no direct picture. After a restart take the
+     * saved RGB at original size, even if the game has queued another area. */
+    if (redraw) area = NULL;
+    if ((redraw && vkpresent_direct(vk->present)
+             ? vkpresent_redraw(vk->present, (u32)ww, (u32)wh)
+             : take(vk, rgb, w, h, area, (u32)ww, (u32)wh)) == 0) {
         return 0;
     }
     if (restart(vk, err, err_size) != 0) {
@@ -140,7 +145,7 @@ const u8 *pc_video_vk_shown(PcVideoVk *vk, u32 *w, u32 *h) {
 int pc_video_vk_show(PcVideoVk *vk, char *err, size_t err_size) {
     vkpresent_overlay(vk->present, vk->overlay);    /* each time: a restart made a new presenter */
     if (vkpresent_show(vk->present) < 0) {
-        return restart(vk, err, err_size);
+        return restart(vk, err, err_size) == 0 ? 1 : -1;
     }
     if (vk->steady < PC_VIDEO_VK_STEADY) {
         vk->steady++;

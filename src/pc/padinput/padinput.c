@@ -638,6 +638,7 @@ int main(int argc, char **argv) {
     CHECK(pc_pad_sdl_gamepad_count() == 0);
 
     test_keyboard();
+    test_aim_no_pad();
     if (attach_gamepad(&pa, "padinput virtual gamepad", 1) != 0) {
         printf("pc-padinput: FAIL (the virtual gamepad could not be attached)\n");
         pc_pad_sdl_quit();
