@@ -10,6 +10,7 @@ int pc_user_renderer_available(const char *name) { return strcmp(name, "auto") =
 
 static void changed(int before, int now) { printf("changed %d %d\n", before, now); }
 static const char *never(int value) { (void)value; return "no such thing"; }
+static const char *absent(int value) { (void)value; return "Not included in this build"; }
 static const char *own_help(void) { return "as things stand"; }
 static const char *no_fsr1(int value) { return value == 1 ? "Not supported by this graphics device" : NULL; }
 
@@ -38,13 +39,36 @@ static void print_texts(void) {
     }
 }
 
+struct VkDev { int fail; };
+static const char *answer(struct VkDev *dev, UpscaleVersion v, int inputs, char *name) {
+    if (!inputs) abort();
+    if (dev->fail == (int)v) return "failed";
+    strcpy(name, v == UPSCALE_23 ? "2.3.7" : "3.1.8");
+    return NULL;
+}
+
 int main(int argc, char **argv) {
     char text[256];
 
     for (int i = 1; i < argc; i++) {
         const char *step = argv[i];
 
-        if (strcmp(step, "list") == 0) {
+        if (strcmp(step, "norenderer") == 0) {
+            pc_option_set_check(PC_OPT_RENDERER, absent);
+        } else if (strcmp(step, "preview") == 0) {
+            pc_option_before_device(atoi(argv[++i]));
+            int renderer = atoi(argv[++i]);
+            for (int v = 0; v < 4; ++v) {
+                const char *why = pc_option_upscaler_preview(renderer, v);
+                puts(why ? why : "-");
+            }
+        } else if (strcmp(step, "probe") == 0) {
+            struct VkDev dev = {atoi(argv[++i])};
+            pc_option_probe(dev.fail == 2 ? NULL : &dev, answer);
+            pc_option_output(1280, 960);
+            const PcOptionValue *values = pc_option_row(PC_OPT_UPSCALER)->values;
+            printf("%s / %s\n", values[2].text, values[3].text);
+        } else if (strcmp(step, "list") == 0) {
             pc_option_list(stdout);
         } else if (strcmp(step, "texts") == 0) {
             print_texts();

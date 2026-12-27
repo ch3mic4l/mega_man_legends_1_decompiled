@@ -1,4 +1,5 @@
 #include "start_menu_save.h"
+#include "save_rescue.h"
 #include "options/option_table.h"
 #include "../runtime/kernel.h"
 #include "taskrec.h"
@@ -84,6 +85,10 @@ void pc_hook_save_spawn(const void *request) {
     origin = POINT;
     if (trace && enabled())
         trace_world("spawn");
+    /* Whether Save anywhere is on now or not: the save is lost without it. */
+    int again = pc_save_rescue();
+    if (trace && again)
+        fprintf(stderr, "pc_game: save rescue: stage=%u area=%u flag %x cleared\n", entrance.b16, entrance.b17, again);
 }
 
 static const char *reason(void) {
@@ -113,6 +118,19 @@ static const char *reason(void) {
         (stage == 0x14 && area == 4 && Sce_flag_test(0x41) && !Sce_flag_test(0x50)) ||
         (stage == 0x13 && area == 7 && !Sce_flag_test(0x53)) ||
         (stage == 0x1A && area == 15 && !Sce_flag_test(0x6C)))
+        return "Boss battle in progress";
+    /* Woods boss death (0x604) precedes the exit cue. With 0x26 set,
+     * re-entry skips the cue that supplies story flag 0x10. */
+    if (stage == 0xA && area == 0 && Sce_flag_test(0x26) && !Sce_flag_test(0x10))
+        return "Boss battle in progress";
+    /* Uptown scene 0x41 creates the boss. Continue restores the lock
+     * but cannot replay the scene that supplies the writer of 0x52. */
+    if (stage == 0x19 && area == 0 && Sce_flag_test(0x34) && !Sce_flag_test(0x52))
+        return "Boss battle in progress";
+    /* City Hall raid: 626 starts the last machine's phase, 640 follows its
+     * fall. The battle display is gone before that, and with 622, 625 and
+     * 626 set nothing starts the phase again (Stg_step_raid_progress_cues). */
+    if (stage == 6 && area == 2 && Sce_flag_test(0x626) && !Sce_flag_test(0x640))
         return "Boss battle in progress";
     return NULL;
 }

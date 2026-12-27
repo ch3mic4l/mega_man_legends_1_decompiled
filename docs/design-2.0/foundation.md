@@ -168,7 +168,7 @@ Two things the records show and the design must allow for:
 ### What "all off" is: options
 
 - **A. The option file's defaults.** A fresh install is 1.0. Refused: defaults are already decided that are not 1.0
-  ("Fix flicker" on with the GPU renderer, GPU-Q3; the 2.0 scheme is meant to be used), and a later change of a default
+  ("Fix flicker" on with either renderer, FLICKER-Q1; the 2.0 scheme is meant to be used), and a later change of a default
   would silently change what the check proves.
 - **B. A player's "1.0 mode" setting** stored in the option file, overriding the others. It works for the check, but
   it adds a second layer of state for the player (an option can show "on" and be off), and the user's list has no such
