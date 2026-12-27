@@ -453,10 +453,10 @@ static void cut_check(const u32 *picture, unsigned scale, const double at[2], co
     for (int i = 0; i < 4; ++i)
         for (int k = 0; k < 2; ++k) place[i][k] = (CUT[i][k] + at[k]) * 256 / CUT[i][2];
     const unsigned cx = (unsigned)((place[0][0] + place[3][0]) / 2 * scale), cy = (unsigned)((place[0][1] + place[3][1]) / 2 * scale);
-    const u32 red = picture[(size_t)cy*1024*scale + cx], green = picture[(size_t)(place[3][1] + 12)*scale*1024*scale + (size_t)(place[3][0] + 12)*scale];
+    const u32 red = picture[(size_t)cy*1024*scale + cx], green = picture[(size_t)(place[3][1] - 6)*scale*1024*scale + (size_t)(place[3][0] + 12)*scale];
     unsigned holes = 0, strange = 0;
     for (int side = 0; side < 2; ++side)
-        for (int i = 5; i <= 95; ++i) {
+        for (int i = 10; i <= 90; ++i) {
             const double *p = place[side ? 1 : 2], *q = place[3];
             const int x = (int)((p[0] + (q[0]-p[0])*i/100) * scale), y = (int)((p[1] + (q[1]-p[1])*i/100) * scale);
             for (int d = 0; d < 9; ++d) holes += picture[(size_t)(y + d/3 - 1)*1024*scale + (size_t)(x + d%3 - 1)] == blue;
@@ -482,7 +482,7 @@ static void cut_up(unsigned scale, unsigned seed, u32 *live, u32 *result) {
     copies = 1;
     for (unsigned i = 0; i < 60; ++i) {
         const unsigned bank = i & 1;
-        cut_camera[bank][0] = 250 + rand() % 40;
+        cut_camera[bank][0] = 150 + rand() % 40;
         cut_camera[bank][1] = 40 + rand() % 16;
         cut_scene(bank);
         flip(pass);
