@@ -143,11 +143,12 @@ static int rule(const char *what, const char *path) {
     snprintf(text, sizeof(text), "icacls %s %s /L >nul", path, what);
     return system(text);
 }
-static int turn_alias(const char *target) {
+static int turn_alias(const char *target) { /* "closed" is opened for the change: below it even icacls may not look */
+    if (rule("/remove:d *S-1-1-0", "closed")) return -1;
     if (GetFileAttributesA("closed/alias") != INVALID_FILE_ATTRIBUTES || GetLastError() == ERROR_ACCESS_DENIED) {
         if (rule("/remove:d *S-1-1-0", "closed\\alias") || !RemoveDirectoryA("closed/alias")) return -1;
     }
-    return make_junction(target, "closed/alias") || rule("/deny *S-1-1-0:(RA)", "closed\\alias") ? -1 : 0;
+    return make_junction(target, "closed/alias") || rule("/deny *S-1-1-0:(RA)", "closed\\alias") || rule("/deny *S-1-1-0:(RD)", "closed") ? -1 : 0;
 }
 static void drop_privilege(const char *name) { /* an administrator's "backup" rights look past every rule */
     TOKEN_PRIVILEGES p = {1, {{{0, 0}, 0}}};
@@ -162,7 +163,7 @@ static void closed_folders(void) {
     char text[MAX_PATH];
     for (int i = 0; i < 5; i++) CHECK(CreateDirectoryA(dirs[i], NULL));
     CHECK(write_img("closed/up/loose.mcd", changed) == 0 && write_img("closed/up/app/card.mcd", changed) == 0 && write_img("closed/up2/app/card.mcd", changed) == 0);
-    CHECK(turn_alias("closed/up") == 0 && rule("/deny *S-1-1-0:(RA)", "closed\\up") == 0 && rule("/deny *S-1-1-0:(RD)", "closed") == 0);
+    CHECK(turn_alias("closed/up") == 0 && rule("/deny *S-1-1-0:(RA)", "closed\\up") == 0);
     drop_privilege("SeBackupPrivilege"); drop_privilege("SeRestorePrivilege");
     CHECK(closed_to_us("closed/up") && closed_to_us("closed/alias") && !closed_to_us("closed/up/app")); /* the scene is what it should be */
     app_container = 0; /* an ordinary program: refused, as ever */

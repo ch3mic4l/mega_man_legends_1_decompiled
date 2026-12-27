@@ -113,5 +113,6 @@ int wmain(int argc, wchar_t **argv) {
         printf("pc-applaunch: ended from outside\n");
     }
     if (!GetExitCodeProcess(pi.hProcess, &code)) return fail("GetExitCodeProcess", (long)GetLastError(), 124);
+    if (code != 0) printf("pc-applaunch: exit code %lu (%#lx)\n", code, code);
     return (int)code;
 }
