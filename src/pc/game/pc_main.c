@@ -1851,6 +1851,8 @@ int main(int argc, char **argv) {
             const char *saved = disc_option ? cue : user_config.disc;
             disc_checked = *saved && !pc_user_path_no_folder(saved) && pc_user_disc_check(saved, err, sizeof(err)) == 0;
             open_launcher = !disc_checked;
+            /* what the start has to say about the settings is read in the launcher: a window's start has no terminal */
+            if (*settings_notice) open_launcher = 1;
         }
         if (open_launcher) {
             int result;

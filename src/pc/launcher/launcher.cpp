@@ -455,10 +455,12 @@ public:
         const float unit = ImGui::GetFontSize();
         // The line above Start may wrap (a settings notice names a path): the pages give way to all of it, so Start stays in view.
         // What the start had to say about the settings stays above Start; a refusal of this window comes under it.
+        // While the built-in file list is open it has the room: under two or three lines of text it would have no row left to click.
         float said_height = 0;
+        const bool say = !browser.shown;
         const std::string *const start_lines[] = {&notice, &save_error};
         for (const std::string *line : start_lines)
-            if (!line->empty())
+            if (say && !line->empty())
                 said_height += ImGui::CalcTextSize(line->c_str(), nullptr, false, ImGui::GetContentRegionAvail().x).y +
                                3 * ImGui::GetStyle().ItemSpacing.y;
         const auto footer = ImGui::GetFrameHeightWithSpacing() + 2 * ImGui::GetStyle().ItemSpacing.y + said_height;
@@ -491,13 +493,13 @@ public:
         ImGui::EndChild();
 
         ImGui::Separator();
-        if (!notice.empty()) {
+        if (say && !notice.empty()) {
             text_wrapped(notice.c_str());
 #ifdef PC_LAUNCHER_TEST
             SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_NOTICE", notice.c_str(), true);
 #endif
         }
-        if (!save_error.empty())
+        if (say && !save_error.empty())
             text_wrapped(save_error.c_str());
 #ifdef PC_LAUNCHER_TEST
         SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_DISC_STATUS",

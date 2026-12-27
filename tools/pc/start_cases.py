@@ -9,7 +9,8 @@ are started there the way a player starts them, and the rules below judge what c
             Browse, a disc and Start); tools/pc/win/start_cases.ps1 is the Windows side (the game only: that build has no scripted launcher)
   judge     one row per check; every expected text and value is written in this file, none comes from the program
 
-  .venv/bin/python tools/pc/start_cases.py run --disc CHD --out DIR [--case ID]...         plan + linux + judge (an MJS job)
+  .venv/bin/python tools/pc/start_cases.py run --disc CHD --out DIR [--case ID]... [--pictures DIR]
+                                                                                           plan + linux + judge (an MJS job)
   .venv/bin/python tools/pc/start_cases.py windows --dir 'C:\\MML1\\mml-<task>' [--exe build/win/pc_game.exe] [--case ID]... [--rerun]
                                                                                            one native Windows MJS job, then judge
   .venv/bin/python tools/pc/start_cases.py judge RESULT.json                               judge a kept result again
@@ -56,6 +57,9 @@ STUCK = ('The settings file could not be read ({}) and could not be moved aside 
          'save them.')
 UNSAVED = 'The settings cannot be saved ({}). The game starts with the default settings.'
 PRESS_AGAIN = 'These settings could not be saved ({}). Press Start again to play without saving them.'
+NO_FOLDER = 'cannot open config @/cfg/mml-pc/config-2.0.ini: Not a directory'
+LINKED = ('The settings file could not be read (it is a link to the 1.0 settings file). The game starts with the 1.0 settings. '
+          'The old file is kept as @/cfg/mml-pc/config-2.0.ini.damaged')
 NO_DISC = ('pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, or give --chd FILE or '
            '--cue FILE. See ')
 
@@ -67,11 +71,11 @@ def write(path, text=None, encoding='utf-8', raw=None):
 
 
 def case(ident, title, setup=(), *, notice='', again='', kept_file=None, kept_bytes=None, disc_in_file=False, flows=('game', 'launcher'),
-         script='browse-start', result='Start', unsaved='', shown_again='', systems=('linux', 'windows'), direct=False, warns=False,
+         script='browse-start', result='Start', unsaved='', shown_again='', systems=('linux', 'windows'), direct=(), warns=False,
          head_args=(), extra=None, disc_status=None, plays=True, refusal=None, launcher_disc=True, cwd=None, program=None, values=None):
     return dict(id=ident, title=title, setup=list(setup), notice=notice, again=again, kept_file=kept_file, kept_bytes=kept_bytes,
                 disc_in_file=disc_in_file, flows=list(flows), script=script, result=result, unsaved=unsaved, shown_again=shown_again,
-                systems=list(systems), direct=direct, warns=warns, head_args=list(head_args), extra=extra, disc_status=disc_status, plays=plays,
+                systems=list(systems), direct=list(direct), warns=warns, head_args=list(head_args), extra=extra, disc_status=disc_status, plays=plays,
                 refusal=refusal, launcher_disc=launcher_disc, cwd=cwd, program=program, values=values or {})
 
 
@@ -122,12 +126,18 @@ def cases():
              notice=STUCK.format('Permission denied', 'Permission denied'), again=STUCK.format('Permission denied', 'Permission denied'),
              script='quit', result='Quit', shown_again=STUCK.format('Permission denied', 'Permission denied'), launcher_disc=False),
         case('folder-is-file', 'the settings folder\'s place is a file', d + [write('cfg/mml-pc', 'keep')],
-             script='quit', result='Quit', launcher_disc=False, kept_file='cfg/mml-pc', kept_bytes=b'keep',
-             extra='head-notice:' + UNSAVED.format('cannot create player directory @/cfg/mml-pc: File exists')),
+             notice=UNSAVED.format(NO_FOLDER), again=UNSAVED.format(NO_FOLDER), shown_again=UNSAVED.format(NO_FOLDER),
+             script='quit', result='Quit', launcher_disc=False, kept_file='cfg/mml-pc', kept_bytes=b'keep'),
         case('link-to-1.0', 'the 2.0 file is a link to the 1.0 file', d + [write(INI10, good()), {'op': 'link', 'to': INI, 'target': 'config.ini'}],
-             notice=('The settings file could not be read (it is a link to the 1.0 settings file). The game starts with the 1.0 settings. '
-                     'The old file is kept as @/' + KEPT), kept_file=KEPT, kept_bytes='link', disc_in_file=True, script='start',
+             notice=LINKED, kept_file=KEPT, kept_bytes='link', disc_in_file=True, script='start',
              values={'volume': '35'}, systems=('linux',)),
+        # the launcher is switched off, and still the first start opens it: a window's start has no terminal to say the notice on
+        case('link-skip', 'the same link, the launcher switched off in the 1.0 settings',
+             d + [write(INI10, good(extra='[launcher]\nskip=1\n')), {'op': 'link', 'to': INI, 'target': 'config.ini'}],
+             notice=LINKED, kept_file=KEPT, kept_bytes='link', disc_in_file=True, flows=('game',), direct=('auto2',), systems=('linux',)),
+        # the nearest start that must not open it: the same settings, nothing to say
+        case('good-skip', 'settings with a disc, the launcher switched off', d + [write(INI, good(extra='[launcher]\nskip=1\n'))],
+             disc_in_file=True, flows=('game',), direct=('auto1', 'auto2')),
         case('disc-gone', 'the disc was moved or deleted since', [write(INI, good())], script='quit', result='Quit', plays=False,
              disc_status='*', refusal='pc_game: @/disc/MML.chd: ', launcher_disc=False),
         case('skip-disc-gone', 'the launcher switched off in its own page, the disc moved or deleted since',
@@ -181,7 +191,9 @@ def plan(system, only=None):
             head = ['--headless', *c['head_args'], *([] if c['disc_in_file'] or not c['plays'] else ['--chd', '@/' + DISC])]
             kw = dict(cwd=c['cwd'], program=c['program'], env=env)
             if flow == 'game':
-                runs = [[game('auto1', video=NO_VIDEO, **kw)], [game('auto2', video=NO_VIDEO, **kw)], [game('head', *head, **kw)]]
+                # a start that has to go straight to the game gets a video driver that can show it; one that opened the launcher there
+                # would wait for a click until the limit
+                runs = [[game(r, video='dummy' if r in c['direct'] else NO_VIDEO, **kw)] for r in ('auto1', 'auto2')] + [[game('head', *head, **kw)]]
             elif flow == 'launcher':
                 runs = [[demo('launch', c['script'], cwd=c['cwd'])], [game('head', '--headless', **kw)], [demo('again', 'quit', cwd=c['cwd'])],
                         [demo('shot', 'quit', '@/launcher.bmp', cwd=c['cwd'])]]
@@ -232,7 +244,7 @@ def keep(root):
     return rows
 
 
-def linux(steps, disc, out, programs=None):
+def linux(steps, disc, out, programs=None, pictures=None):
     programs = programs or {'game': GAME, 'demo': DEMO}
     for name, path in programs.items():
         if not Path(path).is_file():
@@ -310,6 +322,10 @@ def linux(steps, disc, out, programs=None):
         except (OSError, KeyError, SetupError) as error:
             entry['errors'].append(f'{op} {step.get("to", "")}: {error}')
     unlock(work)
+    if pictures is not None:        # the launcher as each case's player saw it
+        pictures.mkdir(parents=True, exist_ok=True)
+        for shot in sorted(work.glob('*/launcher.bmp')):
+            shutil.copyfile(shot, pictures / f'{shot.parent.name}.bmp')
     shutil.rmtree(work)
     return result
 
@@ -329,6 +345,7 @@ def unlock(work):
 
 # --- the rules ---------------------------------------------------------------------------------------------------------------------------
 
+IN_USE = ": the card is in use by another instance (it holds the lock on the card's .lock file)"
 SAID = ('pc_game: The settings', 'pc_game: The 1.0 settings')
 
 
@@ -367,6 +384,9 @@ def about_files(run, root, allowed):
             continue
         if line.startswith('pc_game: config ') and ': invalid ' in line and line.endswith('; using default'):
             continue
+        # the card's own news, of a file the program made: nothing for the player to do
+        if line.startswith('pc_game: card ') and ': there is no 1.0 card ' in line and line.endswith(': made a new, empty 2.0 card beside that name'):
+            continue
         bad.append(line)
     return bad
 
@@ -403,17 +423,21 @@ def judge(result, only=None):
             if missing or first is None or end is None:
                 continue
             allowed = {t for t in (notice, again, ex(c['shown_again'])) if t}
-            if (c['extra'] or '').startswith('head-notice:'):
-                allowed.add(ex(c['extra'][12:]))
+            if flow == 'two':
+                allowed.add(ex(kept('it is not a text file')))
             for r in wanted:
                 bad = about_files(runs[r], root, allowed)
+                if flow == 'two':       # the copy that came second may not have the card the first one holds
+                    bad = [line for line in bad if line != 'pc_game: setup error: the memory cards: ' + ex('@/' + CARD) + IN_USE]
                 rows.add(name, f'{r}: no other line sends the player to a file', not bad, bad[:2])
             if flow == 'game':
                 a1, a2, head = runs['auto1'], runs['auto2'], runs['head']
-                sign = 'SDL_Init' if c['direct'] else 'launcher: SDL_Init'
                 for r, a in (('auto1', a1), ('auto2', a2)):
-                    rows.add(name, f'{r}: the start reaches the launcher, not a refusal',
-                             a['exit'] == 2 and sign in a['err'] and 'setup error: player settings' not in a['err'], a['err'][-200:])
+                    if r in c['direct']:
+                        rows.add(name, f'{r}: the start goes straight to the game', played(a), a['out'][-100:] + a['err'][-200:])
+                    else:
+                        rows.add(name, f'{r}: the start reaches the launcher, not a refusal',
+                                 a['exit'] == 2 and 'launcher: SDL_Init' in a['err'] and 'setup error: player settings' not in a['err'], a['err'][-200:])
                 rows.add(name, 'the first start says exactly this, once', said(a1) == ([notice] if notice else []), said(a1))
                 rows.add(name, 'the second start says', said(a2) == ([again] if again else []), said(a2))
                 check_head(rows, name, c, head, end, ex)
@@ -443,7 +467,8 @@ def judge(result, only=None):
                              head['exit'] == 2 and ex(NO_DISC) in head['err'] and said(head) == [ex(c['shown_again'])], head['err'][-300:])
             elif flow == 'two':
                 for r in wanted:
-                    rows.add(name, f'{r}: plays', played(runs[r]) or 'memory card' in runs[r]['err'], runs[r]['err'][-300:])
+                    rows.add(name, f'{r}: plays, or says that the other copy has the card',
+                             played(runs[r]) or (runs[r]['exit'] == 2 and IN_USE in runs[r]['err']), runs[r]['err'][-300:])
                 rows.add(name, 'at least one copy plays', any(played(runs[r]) for r in wanted), [runs[r]['exit'] for r in wanted])
                 rows.add(name, 'one of them says the notice', sum(said(runs[r]) == [ex(kept('it is not a text file'))] for r in wanted) >= 1,
                          [said(runs[r]) for r in wanted])
@@ -471,8 +496,8 @@ def judge(result, only=None):
 
 
 def check_head(rows, name, c, head, end, ex):
-    if (c['extra'] or '').startswith('head-notice:'):
-        rows.add(name, 'the start that needs a file says', said(head) == [ex(c['extra'][12:])], said(head))
+    again = ex(c['again'])
+    rows.add(name, 'the third start says', said(head) == ([again] if again else []), said(head))
     if c['plays']:
         rows.add(name, 'the game plays', played(head), (head['out'][-150:] + head['err'][-300:]))
         rows.add(name, 'the player\'s card was made', end.get(CARD, {}).get('size') == 131072, end.get(CARD))
@@ -539,6 +564,7 @@ def main(argv=None):
     r = sub.add_parser('run')
     r.add_argument('--disc', type=Path, required=True)
     r.add_argument('--out', type=Path, required=True)
+    r.add_argument('--pictures', type=Path, help='keep each case\'s picture of the launcher there (CASE.launcher.bmp)')
     w = sub.add_parser('windows')
     w.add_argument('--dir', required=True)
     w.add_argument('--exe', type=Path, default=ROOT / 'build/win/pc_game.exe')
@@ -560,7 +586,7 @@ def main(argv=None):
             if not args.disc.is_file():
                 raise SetupError(f'{args.disc}: no disc image')
             args.out.mkdir(parents=True, exist_ok=True)
-            result = linux(plan('linux', args.case)['steps'], args.disc.resolve(), args.out.resolve())
+            result = linux(plan('linux', args.case)['steps'], args.disc.resolve(), args.out.resolve(), pictures=args.pictures)
             (args.out / 'result.json').write_text(json.dumps(result))
         elif args.command == 'windows':
             result = windows(args)

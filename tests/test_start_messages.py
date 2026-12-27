@@ -70,12 +70,18 @@ NEW = ["-DNEW", f"-I{GAME}", f"-I{ROOT}/src/pc/features/settings", GAME / "user_
        ROOT / "src/pc/features/settings/settings_open.c"]
 # The revisions of the published programs: the tags, and for the four test archives without one the last first-parent commit that
 # carried the version (`git log --first-parent -- config/pc_version.yaml`: the parent of the commit that set the next one).
-RELEASES = {"1.0.3": "0fc211e26b", "2.0-test1": "e911ab49d2^", "2.0-test2": "636107f950^", "2.0-test3": "b7dbaa1462^",
-            "2.0-test4": "12f5a3e175^", "2.0-test5": "7f768d8436", "2.0-test5.1": "dd04005c41", "2.0-test5.2": "bb4759b321"}
+# Two published programs are not in the history of a 2.0 branch (a job's clone has only that), so each is stood for by the commit before
+# it whose settings code is the same, byte for byte: 1.0.3 (0fc211e26b, tag v1.0.3-linux) by 1.0.2 (1ad3b362e2), 2.0-test5.1 (dd04005c41)
+# by 2.0-test5 (7f768d8436). `git diff A B -- src/pc/game/user_config.c src/pc/game/user_config.h src/pc/game/user_paths.c
+# src/pc/game/user_paths.h src/pc/game/old_path.h src/pc/features/options/option_table.c src/pc/path.h src/pc/card/card20.h` is empty
+# for both pairs (2026-12-27).
+RELEASES = {"1.0": "65e4041ccf", "1.0.1": "97e53dafcd", "1.0.3": "1ad3b362e2", "2.0-test1": "e911ab49d2^", "2.0-test2": "636107f950^",
+            "2.0-test3": "b7dbaa1462^", "2.0-test4": "12f5a3e175^", "2.0-test5": "7f768d8436", "2.0-test5.1": "7f768d8436",
+            "2.0-test5.2": "bb4759b321"}
 
 
-def compile_probe(work, args, name):
-    r = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", *map(str, args), str(work / "probe.c"), "-o", str(work / name)],
+def compile_probe(work, args, name, strict=("-Wall", "-Wextra", "-Werror")):
+    r = subprocess.run(["gcc", "-std=gnu17", *strict, *map(str, args), str(work / "probe.c"), "-o", str(work / name)],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     return work / name
@@ -156,7 +162,7 @@ def test_a_save_writes_an_editors_file_back_as_plain_text_with_every_value(probe
     text = path.read_bytes()
     assert not text.startswith((b"\xef\xbb\xbf", b"\xff\xfe", b"\xfe\xff")) and b"\0" not in text
     text.decode("utf-8")
-    assert "# my" in text.decode("utf-8") and b"volume=60" in text       # the player's other lines stay
+    assert "cross=K" in text.decode("utf-8") and b"volume=60" in text    # the player's other lines stay
     got, _ = run(probes / "new", home, "open")
     assert subset(got, WANT) == {**WANT, "volume": "60"} and got["notice"] == ""
 
@@ -195,11 +201,17 @@ def test_a_damaged_file_is_kept_under_another_name_and_said_once(probes, home, n
     assert saved["save"] == "ok" and saved["notice"] == "" and b"volume=60" in path.read_bytes()
 
 
+def cut(at, keep):
+    """GOOD as bytes up to `keep` bytes into its line `at`."""
+    data = GOOD.encode("utf-8")
+    return data[:data.index(at) + keep]
+
+
 NOT_DAMAGED = {
     "empty": b"",
     "only comments": b"# nothing yet\n; nor here\n\n",
-    "cut in the middle of a line": GOOD.encode("utf-8")[:GOOD.index("scale=3") + 4],
-    "cut in the middle of a value": GOOD.encode("utf-8")[:GOOD.index("volume=35") + 8],
+    "cut in the middle of a line": cut(b"scale=3", 4),
+    "cut in the middle of a value": cut(b"volume=35", 8),
     "one good line among bad ones": b"hello\nvolume=1\n[audio]\nvolume=40\n???\n",
     "every value out of range": b"scale=99\nfullscreen=perhaps\n[audio]\nvolume=900\n",
     "a known section and nothing else": b"[audio]\n",
@@ -217,7 +229,7 @@ def test_a_file_with_something_of_ours_in_it_is_read_and_never_moved(probes, hom
 
 
 def test_the_values_of_a_cut_file_are_those_before_the_cut(probes, home):
-    (home / "config-2.0.ini").write_bytes(GOOD.encode("utf-8")[:GOOD.index("volume=35") + 8])       # "volume=3"
+    (home / "config-2.0.ini").write_bytes(cut(b"volume=35", 8))          # the file ends with "volume=3"
     got, err = run(probes / "new", home, "create")
     assert subset(got, WANT) == {**WANT, "volume": "3", "cross": "", "skip": "0"} and got["notice"] == ""
 
@@ -311,7 +323,7 @@ def test_a_folder_that_takes_no_file_starts_the_game_on_defaults_and_says_so(pro
         elif state == "the folder's place is a file":
             shutil.rmtree(home)
             home.write_text("keep")
-            notice = f"The settings cannot be saved (cannot create player directory {home}: File exists). The game starts with the default settings."
+            notice = f"The settings cannot be saved (cannot open config {path}: Not a directory). The game starts with the default settings."
         else:
             shutil.rmtree(home)
             home.parent.chmod(0o555)
@@ -377,15 +389,15 @@ def test_a_2_0_file_that_is_the_1_0_file_is_set_aside_and_the_1_0_file_stays(pro
     old, new, kept = home / "config.ini", home / "config-2.0.ini", home / "config-2.0.ini.damaged"
     old.write_text(GOOD)
     new.symlink_to("config.ini") if kind == "link" else os.link(old, new)
-    got, said = run(probes / "new", home, mode)
+    got, _ = run(probes / "new", home, mode)
     notice = ("The settings file could not be read (it is a link to the 1.0 settings file). The game starts with the 1.0 settings. "
               f"The old file is kept as {kept}")
-    assert got["notice"] == notice and said.count(notice) == 1 and subset(got, WANT) == WANT
+    assert got["notice"] == notice and got["unsaved"] == "0" and subset(got, WANT) == WANT
     assert (kept.is_symlink() if kind == "link" else kept.samefile(old)) and not new.is_symlink() and not new.samefile(old)
     run(probes / "new", home, "save", "60")
     assert old.read_text() == GOOD and "volume=60" in new.read_text()
-    again, said = run(probes / "new", home, mode)
-    assert again["notice"] == "" and again["volume"] == "60" and "could not be read" not in said
+    again, _ = run(probes / "new", home, mode)
+    assert again["notice"] == "" and again["volume"] == "60" and old.read_text() == GOOD
 
 
 def test_two_starts_at_once_keep_one_damaged_file_and_both_start(probes, home):
@@ -411,12 +423,71 @@ def test_two_starts_at_once_keep_one_damaged_file_and_both_start(probes, home):
         assert (home / "config-2.0.ini").is_file()
 
 
+def any_file(rng):
+    """Some file a player may end up with: a good one in any encoding, damaged in one of the ways files get damaged, or plain noise."""
+    data = bytearray(rng.choice(sorted(ENCODINGS.values())))
+    how = rng.randrange(7)
+    if how == 0:
+        del data[rng.randrange(len(data) + 1):]                         # cut
+    elif how == 1:
+        for _ in range(rng.randrange(1, 9)):                            # some bytes changed
+            data[rng.randrange(len(data))] = rng.randrange(256)
+    elif how == 2:
+        at = rng.randrange(len(data) + 1)                               # something else written into it
+        data[at:at] = rng.randbytes(rng.randrange(1, 40))
+    elif how == 3:
+        data = bytearray(rng.randbytes(rng.randrange(0, 300)))          # noise
+    elif how == 4:
+        data = bytearray(rng.choice([b"hello\n", b"\n\n", b"=\n", b"[", b"\xff\xfe", b"\xef\xbb\xbf", b"[audio", b"volume", b"x" * 5000]))
+        data *= rng.randrange(1, 4)
+    elif how == 5:
+        at = rng.randrange(len(data) + 1)                               # the end overwritten with zeros (a write that did not finish)
+        data[at:] = bytes(len(data) - at)
+    return bytes(data)
+
+
+def test_twin_any_file_starts_the_game_and_is_either_read_in_place_or_kept_whole(probes, home, tmp_path):
+    """The definition (m7-inimsg20a): whatever bytes the settings file holds, the start ends well and can save, and either the file is
+    read where it is and nothing in the folder changes, or the start is the start of a player with no file at all (its twin: every
+    value, and the new file byte for byte) plus the old file whole under the other name and one notice that names it. No third outcome.
+    Fixed seeds; the first file that breaks it is printed."""
+    import random
+    twin_home = tmp_path / "twin/config/mml-pc"
+    twin_home.mkdir(parents=True)
+    (tmp_path / "twin").chmod(0o755)
+    twin, _ = run(probes / "new", twin_home, "create")
+    template = (twin_home / "config-2.0.ini").read_bytes()
+    assert twin["notice"] == "" and twin["created"] == "1" and subset(twin, DEFAULTS) == DEFAULTS
+    path, kept = home / "config-2.0.ini", home / "config-2.0.ini.damaged"
+    reasons = {"it is not a text file", "nothing in it is a setting"}
+    read = moved = 0
+    for seed in range(400):
+        rng = random.Random(seed)
+        data = any_file(rng)
+        for old in home.iterdir():
+            old.unlink()
+        path.write_bytes(data)
+        got, _ = run(probes / "new", home, "create")
+        names = sorted(p.name for p in home.iterdir())
+        where = f"seed {seed}: {data[:80]!r}... ({len(data)} bytes): {got['notice']!r}, files {names}"
+        assert got["unsaved"] == "0", where
+        if got["notice"] == "":
+            assert names == ["config-2.0.ini"] and path.read_bytes() == data and got["created"] == "0", where
+            read += 1
+        else:
+            assert got["notice"] in {kept_notice(why, kept) for why in reasons}, where
+            assert names == ["config-2.0.ini", "config-2.0.ini.damaged"] and kept.read_bytes() == data, where
+            assert path.read_bytes() == template and {**got, "notice": ""} == twin, where
+            moved += 1
+    assert read >= 40 and moved >= 40, (read, moved)        # both outcomes were really met, many times
+
+
 @pytest.fixture(scope="module")
 def old_writers(tmp_path_factory):
     """The settings writer of each published program, from its commit."""
     work = tmp_path_factory.mktemp("old-writers")
     (work / "probe.c").write_text(PROBE)
-    built = {}
+    built, failed = {}, []
     for version, rev in RELEASES.items():
         tree = work / version
         tree.mkdir()
@@ -430,7 +501,11 @@ def old_writers(tmp_path_factory):
         game = tree / "src/pc/game"
         sources = [game / "user_config.c", game / "user_paths.c", *tree.glob("src/pc/features/options/option_table.c")]
         (tree / "probe.c").write_text(PROBE)
-        built[version] = compile_probe(tree, [f"-I{game}", *sources], "old")
+        try:        # an older program's code is compiled as it was, its warnings left alone
+            built[version] = compile_probe(tree, [f"-I{game}", *sources], "old", strict=("-w",))
+        except AssertionError as error:
+            failed.append(f"{version} ({rev}): {str(error)[-600:]}")
+    assert not failed, "\n".join(failed)
     return built
 
 
