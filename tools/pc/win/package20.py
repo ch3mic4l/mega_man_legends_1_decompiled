@@ -29,12 +29,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.append(str(ROOT / 'tools/pc'))
+sys.path.append(str(Path(__file__).resolve().parent))
+import newstart20  # noqa: E402
 import original  # noqa: E402
 import savesum_check  # noqa: E402
 
-CASES = ('up10', 'up20', 'paths', 'two', 'route', 'far')
+CASES = ('new', 'up10', 'up20', 'paths', 'two', 'route', 'far')
 CONFIG, DATA = '.config/mml-pc', '.local/share/mml-pc'
 INI10, INI20 = f'{CONFIG}/config.ini', f'{CONFIG}/config-2.0.ini'
+OWN = {True: 'AppData/Roaming/mml-pc', False: CONFIG}         # a person's settings folder on Windows (True) and on Linux: no HOME is set there
 CARD10, CARD20 = f'{DATA}/card1.mcd', f'{DATA}/card1-2.0.mcd'
 DISC = 'MEGAMAN_LEGENDS.chd'
 SAVE = 'BASLUS-00603-DASH00'
@@ -112,6 +115,10 @@ class Plan:
         """RUNS at the same time. A run with a window needs the Windows side."""
         self.add('run', runs=list(runs))
 
+    def person(self, run, cwd=None):
+        """One start through the launcher. CWD: the folder it is started in, the program's own without it (Linux: its list shows that folder)."""
+        self.add('person', runs=[{**run, 'cwd': cwd or folder_of(run['program'])}])
+
     def dumps(self):
         return json.dumps({'steps': self.steps}, indent=0)      # ASCII: other letters as \\u escapes
 
@@ -125,6 +132,12 @@ def start(ident, exe, home, frames, *args, lines=(), keys=(), window=False, limi
         base += ['--press', moment, button]
     return {'id': ident, 'program': exe, 'home': home, 'args': [*base, *args], 'frames': frames, 'window': window, 'limit': limit,
             'xdg': xdg, 'keys': [[p + (0 if down else 8), *KEYS[k], down] for p, k in keys for down in (1, 0)]}
+
+
+def person(ident, exe, home, do, args=(), limit=90):
+    """EXE as somebody starts it, launcher and all, with the actions DO (newstart20.py). `real`: the system's own way to the user folder."""
+    return {'id': ident, 'program': exe, 'home': home, 'args': list(args), 'window': True, 'limit': limit, 'xdg': False, 'keys': [], 'real': True,
+            'do': [{'do': 'launcher'}, *do]}
 
 
 # What the player changed. 1.0 has bindings, display and sound settings; the options came with 2.0.
@@ -174,6 +187,52 @@ def seed(p, exe, home, ident):
 def ramhash(ident):
     """The RAM's hash at every loaded file up to the saved area's own: a file under the program's own build folder."""
     return ['--ramhash', f'build/{ident}.hash', '--checkpoints', str(LAST)]
+
+
+FIRST = 240            # passes of a new player's start: 8 s of the intro
+SHORT = 30
+
+
+def case_new(p):
+    """Nobody's folder, the shipped program, its launcher: a disc is chosen, Start is pressed. Then the other states a first time can have."""
+    exe, own = p.unpack('new', 'new/program'), OWN[p.windows]
+    # every start has a folder of its own with `disc` and `home` in it: the launcher's own list on Linux opens in the settings folder once
+    # there is one, and three times Up shows these two, the disc's folder first
+    trace = lambda frames: ('--play', '--frames', str(frames), '--trace-state', '--trace-passes')           # noqa: E731
+    choose = lambda file, up=0: [{'do': 'browse', 'file': file, 'up': up}, {'do': 'start'}]                 # noqa: E731
+    disc = lambda name, at='disc': f'new/{name}/{at}/{DISC}'                                                # noqa: E731
+
+    def home(name):
+        p.add('disc', to=disc(name), file=DISC)
+        p.add('folder', to=f'new/{name}/home/{own.rpartition("/")[0]}')
+        if p.windows:
+            for folder in ('AppData/Local', 'Desktop', 'Documents'):        # without a Desktop the system's file picker complains in a window of its own
+                p.add('folder', to=f'new/{name}/home/{folder}')
+        return f'new/{name}/home'
+    first = home('first')
+    p.keep('new-before', first)
+    p.person(person('new-first', exe, first, choose(disc('first')), trace(FIRST)), cwd='new/first/disc')
+    p.keep('new-first', first)
+    p.person(person('new-second', exe, first, [{'do': 'start'}], trace(FIRST)))
+    p.keep('new-second', first)
+    p.run(start('new-plain', exe, 'new/plain', FIRST, '--chd', '@' + disc('first')))         # the same passes without launcher, window and user folder
+    # a double click gives no argument at all: the game runs until its window is closed
+    bare = home('bare')
+    p.keep('new-bare-before', bare)
+    p.person(person('new-bare', exe, bare, [*choose(disc('bare')), {'do': 'close', 'after': 3}]), cwd='new/bare/disc')
+    p.keep('new-bare', bare)
+    for name, make in (('folder', {'op': 'folder', 'to': f'new/folder/home/{own}'}), ('file', {'op': 'write', 'to': f'new/file/home/{own}/config-2.0.ini', 'text': ''})):
+        there = home(name)
+        p.add(**make)
+        p.keep(f'new-{name}-before', there)
+        p.person(person(f'new-{name}', exe, there, choose(disc(name), 3), trace(SHORT)))
+        p.keep(f'new-{name}', there)
+    p.add('move', **{'from': 'new/first/disc'}, to='new/first/again')
+    p.person(person('new-moved', exe, first, [{'do': 'read', 'head': GONE}, *choose(disc('first', 'again'), 3)], trace(SHORT)))
+    p.keep('new-moved', first)
+
+
+GONE = 'file not found'          # so begins what the launcher says of a disc file that is not there
 
 
 def case_up10(p):
@@ -360,20 +419,40 @@ def plan(programs, windows, cases=CASES, cue=False, route_frames=ROUTE, faults=(
 
 # --- the Linux side ---------------------------------------------------------------------------------------------------------------------
 
-def own_run(run, root, back):
-    env = {k: v for k, v in os.environ.items() if not k.startswith('XDG_') and k not in ('DISPLAY', 'WAYLAND_DISPLAY')}
-    env.update(HOME=str(root / run['home']), SDL_VIDEO_DRIVER='dummy', SDL_AUDIO_DRIVER='dummy')
+def own_run(run, root, back, display=None):
+    """Start RUN; with DISPLAY as a person does: no driver is named, so SDL finds the screen and the sound (or none) itself."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('XDG_', 'SDL_')) and k not in ('DISPLAY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS')}
+    env.update({'HOME': str(root / run['home'])}, **{'DISPLAY': display} if display else {'SDL_VIDEO_DRIVER': 'dummy', 'SDL_AUDIO_DRIVER': 'dummy'})
     if run['xdg']:
         env.update(XDG_CONFIG_HOME=str(root / run['home'] / '.config'), XDG_DATA_HOME=str(root / run['home'] / '.local/share'))
     exe = root / run['program']
     args = [str(root / a[1:]) if a.startswith('@') else a for a in run['args']]
     began = time.monotonic()
     with open(back / f"{run['id']}.out", 'wb') as out, open(back / f"{run['id']}.err", 'wb') as err:
-        proc = subprocess.Popen([str(exe), *args], cwd=exe.parent, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+        proc = subprocess.Popen([str(exe), *args], cwd=root / run['cwd'] if 'cwd' in run else exe.parent, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
     return proc, began
 
 
-def end_run(run, proc, began, back):
+def person_run(run, root, back, screens):
+    """One start through the launcher on a hidden screen of its own."""
+    folder = back.parent / 'screen'
+    folder.mkdir(exist_ok=True)
+    with screens(folder) as (display, _):
+        screen = newstart20.Screen(display)
+        try:
+            proc, began = own_run(run, root, back, display)
+            try:
+                got = newstart20.drive(run, proc, screen, back, lambda p: root / p)
+            except BaseException:
+                proc.kill()
+                proc.wait()
+                raise
+            end_run(run, proc, began, back, **got)
+        finally:
+            screen.close()
+
+
+def end_run(run, proc, began, back, **more):
     why = ''
     try:
         proc.wait(timeout=max(1, run['limit'] - (time.monotonic() - began)))
@@ -382,7 +461,7 @@ def end_run(run, proc, began, back):
         proc.wait()
         why = 'limit'
     (back / f"{run['id']}.json").write_text(json.dumps(
-        {'exit': proc.returncode, 'why': why, 'seconds': round(time.monotonic() - began, 1), 'sent': 0, 'refused': 0}))
+        {'exit': proc.returncode, 'why': why, 'seconds': round(time.monotonic() - began, 1), 'sent': 0, 'refused': 0, **more}))
 
 
 def keep_files(top, folder):
@@ -398,7 +477,7 @@ def keep_files(top, folder):
 
 
 def linux(plan_file, zips, disc, out):
-    """Carry the plan's steps out here. A step only Windows can do (a window, a junction, Windows access rights) is not in a Linux plan."""
+    """Carry the plan's steps out here. A step only Windows can do (keys in a window, a junction, Windows access rights) is not in a Linux plan."""
     steps = json.loads(plan_file.read_text())['steps']
     with tempfile.TemporaryDirectory(dir=os.environ.get('MML_TMPDIR')) as tmp:
         root, back = Path(tmp) / 'p20', Path(tmp) / 'p20out'
@@ -424,13 +503,22 @@ def linux(plan_file, zips, disc, out):
                 to.symlink_to(disc)
             elif op == 'keep':
                 keep_files(root / step['from'], back / f"keep-{step['name']}")
+            elif op == 'move':
+                (root / step['from']).rename(to)
+            elif op == 'deny':
+                to.chmod(0o555)
+                if os.access(to, os.W_OK):
+                    raise SetupError(f'{to} is still writable: this user may write everywhere')
+            elif op == 'person':
+                import gpu_run
+                person_run(step['runs'][0], root, back, gpu_run.hidden_screen)
             elif op == 'run':
                 started = [(run, *own_run(run, root, back)) for run in step['runs']]
                 for run, proc, began in started:
                     end_run(run, proc, began, back)
             else:
                 raise SetupError(f'the Linux side has no step {op}')
-        (back / 'side.json').write_text(json.dumps({'side': 'linux', 'steps': len(steps), 'notes': [], 'own_before': 'none', 'own_after': 'none',
+        (back / 'side.json').write_text(json.dumps({'side': 'linux', 'root': str(root), 'steps': len(steps), 'notes': [], 'own_before': 'none', 'own_after': 'none',
                                                     'plan': hashlib.sha256(plan_file.read_bytes()).hexdigest()}))
         with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
             for path in sorted(back.rglob('*')):
@@ -594,6 +682,73 @@ def keyed(c, name, side, ident, frames, saved):
            side.json(f'{ident}.json').get('refused') == 0, side.json(f'{ident}.json'))
     c.same(f'{name}: the changed key chose Continue', continued(lines), saved)
     return lines
+
+
+def picked(side, path):
+    """The place of the plan's PATH on that side, as a settings file may write it."""
+    return f"{side.side.get('root', '')}/{path}".replace('\\', '/')
+
+
+def pressed(c, name, side, ident):
+    """The published program's launcher opened, the actions of the plan were done, and Start closed it."""
+    got = side.json(f'{ident}.json')
+    did = [x[0] for x in got.get('did', [])]
+    c.true(name, 'start' in did and not got.get('stuck') and newstart20.TITLE.fullmatch(got.get('title', '')),
+           f"{got.get('title')}: {', '.join(did)}" + (f"; stuck at {got.get('stuck')}; it says {got.get('said')}" if got.get('stuck') else ''))
+    return got
+
+
+def written(c, name, side, keep, path):
+    """The settings file is there with the disc PATH in it."""
+    data = side.data(keep, f"{OWN[side.side.get('side') == 'windows']}/config-2.0.ini")
+    c.same(name, settings(data).get('game.disc', 'no settings file' if not data else 'no disc').replace('\\', '/'), picked(side, path))
+
+
+def new_side(c, name, side):
+    """One system's first starts. The disc's place comes from the plan, the passes from a run without launcher, window or user folder."""
+    disc = lambda name, at='disc': f'new/{name}/{at}/{DISC}'                # noqa: E731
+    first = f"{OWN[side.side.get('side') == 'windows']}/config-2.0.ini"
+    for home in ('', '-bare', '-folder'):
+        c.true(f'new {name}{home}: the user folder is empty before it', 'files' in side.json(f'keep-new{home}-before/index.json') and
+               not side.kept(f'new{home}-before'), sorted(side.kept(f'new{home}-before')) or 'no file')
+    before = side.kept('new-file-before')
+    c.true(f'new {name}-file: only the empty settings file is there before it', list(before) == [first] and before[first][1] == b'', sorted(before))
+    pressed(c, f'new {name}: a disc is chosen and Start is pressed', side, 'new-first')
+    written(c, f'new {name}: the settings file has the disc', side, 'new-first', disc('first'))
+    plain = passes(ran(c, f'new {name}: the comparison run without a launcher', side, 'new-plain', FIRST))
+    for ident, what in (('first', 'the game'), ('second', 'the second start')):
+        if ident == 'second':
+            pressed(c, f'new {name}: the second start knows the disc', side, 'new-second')
+            written(c, f'new {name}: and keeps it', side, 'new-second', disc('first'))
+        lines = ran(c, f'new {name}: {what} runs', side, f'new-{ident}', FIRST)
+        c.true(f'new {name}: {what} has a window', found(lines, r'^pc_game: video=(?!dummy|offscreen)\S+ renderer='), (found(lines, r'^pc_game: video=.*') or ['none'])[0])
+        c.same(f'new {name}: {what} plays the same passes', rams(passes(lines)), rams(plain))
+    pressed(c, f'new {name}-bare: started without an argument', side, 'new-bare')
+    written(c, f'new {name}-bare: the settings file has the disc', side, 'new-bare', disc('bare'))
+    did = [x[0] for x in side.json('new-bare.json').get('did', [])]
+    c.true(f'new {name}-bare: the game runs until its window is closed', side.exit('new-bare') == 0 and did[-1:] == ['close'],
+           f"exit {side.exit('new-bare')}; {', '.join(did)}")
+    for ident in ('folder', 'file'):
+        pressed(c, f'new {name}-{ident}: a disc is chosen and Start is pressed', side, f'new-{ident}')
+        written(c, f'new {name}-{ident}: the settings file has the disc', side, f'new-{ident}', disc(ident))
+        ran(c, f'new {name}-{ident}: the game runs', side, f'new-{ident}', SHORT)
+    got = pressed(c, f'new {name}-moved: the disc is chosen again', side, 'new-moved')
+    c.true(f'new {name}-moved: the launcher says that the file is gone', 'file not found. Choose it again.' in got.get('said', []), got.get('said'))
+    written(c, f'new {name}-moved: the settings file has the new place', side, 'new-moved', disc('first', 'again'))
+    ran(c, f'new {name}-moved: the game runs', side, 'new-moved', SHORT)
+
+
+def rams(rows):
+    """Pass and RAM of each pass; how large it is drawn is the window's affair."""
+    return digest([row[:2] for row in rows])
+
+
+def judge_new(c, win, lin):
+    new_side(c, 'windows', win)
+    new_side(c, 'linux', lin)
+    ours, theirs = (passes(side.lines('new-first')) for side in (win, lin))
+    c.same('new: the first start plays the same passes on both systems', rams(ours), rams(theirs))
+    c.true('new: and they are all there', len(ours) >= FIRST, f'{len(ours)} passes')
 
 
 def judge_up10(c, win, lin):
@@ -763,7 +918,7 @@ class Fault:
                 if self.edit:
                     self.edit(next(r for r in step['runs'] if r['id'] == self.name))
                 else:
-                    p.steps.insert(n + self.behind, {**self.step, 'case': step['case']})
+                    p.steps.insert(n + self.behind, {**(self.step(p) if callable(self.step) else self.step), 'case': step['case']})
                 return
         raise SetupError(f'no step {self.name} in this plan')
 
@@ -779,7 +934,19 @@ def other_press(run):
     del run['args'][n:n + 2]
 
 
+def on_both(*names):
+    return [f'new {side}{name}' for side in ('windows', 'linux') for name in names]
+
+
 FAULTS = {
+    # the folder takes no new file: the shape of the fault every new Windows player of 2.0-test5.2 met, whose own package is the other control
+    'new-refused': Fault('new-first', on_both(': a disc is chosen', ': the settings file has', ': the game', ': the second start', ': and keeps', '-moved') +
+                         ['new: the first start', 'new: and they'], lambda p: {'op': 'deny', 'to': f'new/first/home/{OWN[p.windows].rpartition("/")[0]}'}),
+    'new-left': Fault('new-before', on_both(': the user folder is empty'), lambda p: {
+        'op': 'write', 'to': f'new/first/home/{OWN[p.windows]}/config-2.0.ini', 'text': ini('@new/first/disc/' + DISC, {})}),
+    'new-forgotten': Fault('new-second', on_both(': the second start', ': and keeps', '-moved'),
+                           lambda p: {'op': 'write', 'to': f'new/first/home/{OWN[p.windows]}/config-2.0.ini', 'text': ''}),
+    'new-not-moved': Fault('new-moved', on_both('-moved'), {'op': 'disc', 'to': 'new/first/disc/' + DISC, 'file': DISC}),
     'up10-card': Fault('u10-first', ['up10: Continue has', 'up10: 1.0.3 runs on', 'up10: the new version runs on', 'up10: the loaded game', 'up10: the 1.0 settings and card', 'up10: the 2.0 card', 'up10 window: the changed key'], damaged(f'u10/home/{CARD10}')),
     'up10-settings': Fault('u10-first', ['up10: every changed setting', 'up10: the 1.0 settings and card', 'up10 window: the changed key'],
                            {'op': 'write', 'to': f'u10/home/{INI10}', 'text': ini('@u10/disc/' + DISC, {'keyboard': {'cross': 'Z'}})}),
@@ -807,13 +974,16 @@ FAULTS = {
 
 # --- the commands -----------------------------------------------------------------------------------------------------------------------
 
-def judge(cases, win, lin, cue=False, route_frames=ROUTE):
+def judge(cases, win, lin, cue=False, route_frames=ROUTE, new=None):
+    """LIN: the Linux side of the routes; NEW: that of the case `new`, which needs a hidden screen and is a job of its own."""
     c = Checks()
     c.true('every step of the plan was carried out', win.same_plan and win.side.get('steps') and not win.side.get('notes'), win.side.get('notes') or win.side.get('steps'))
     c.same('the Windows user\'s own player folder', win.side.get('own_after'), win.side.get('own_before'))
+    if new:
+        c.true('every step of the Linux plan was carried out', new.same_plan and new.side.get('steps') and not new.side.get('notes'), new.side.get('steps'))
     for case in cases:
         extra = {'paths': (cue,), 'route': (route_frames,), 'far': (route_frames,)}.get(case, ())
-        globals()[f'judge_{case}'](c, win, lin, *extra)
+        globals()[f'judge_{case}'](c, win, new if case == 'new' else lin, *extra)
     return c.rows
 
 
