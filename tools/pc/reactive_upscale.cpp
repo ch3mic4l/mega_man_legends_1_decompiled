@@ -330,7 +330,7 @@ struct Ground {     // one device for the renderer and the upscaler, as in the g
 enum Mask { WITHOUT, MASK, LAST };          // LAST: the mask of the picture before, the planted mix-up
 // front: the part of "on it" it did not cover a picture before; sharp: the mean step from a pixel to its right neighbour, in the rest
 // (a ghost has edges of its own, so where one is, less of them is no loss)
-struct Errors { double on = 0, behind = 0, rest = 0, front = 0, sharp = 0, all = 0; Bytes last; };
+struct Errors { double on = 0, behind = 0, rest = 0, front = 0, sharp = 0, all = 0, known = 0; size_t known_count = 0; Bytes last; };
 
 static double gap(const Bytes &a, const Bytes &b, size_t i) {
     return (std::abs(a[4*i] - b[4*i]) + std::abs(a[4*i+1] - b[4*i+1]) + std::abs(a[4*i+2] - b[4*i+2])) / 3.0;
@@ -715,10 +715,28 @@ static bool remade_fault(const char *name) {
     return fault && !std::strcmp(fault, name);
 }
 
-// `exact`, if asked for: each byte's value before it was rounded, in byte steps.
-static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &p, int image, int t, uint32_t w, uint32_t h, std::vector<float> *exact = nullptr) {
+// The byte of a value given in byte steps. A tie takes the game's byte: the value lies half way between two bytes (within TIE of
+// a step), the game's byte is one of the two, and this pixel's "changed" is the game's own (`own`). 2.3's "still" 0.1 is 25.5
+// steps: the renderer's mix of 0.1 with 0.1 under a veil gives a float bit less or more, so the card writes 25 for an unmarked
+// pixel under a veil and 26 for one without, and the library tells the two apart (the scripted scene's figure stretch: the rest
+// 5.606 with 26 everywhere against 5.678, MJS 261227-114513-c11afa). Anything else is rounded. Planted faults (REACTIVE_FAULT):
+// `tie` never takes the game's byte; `step` takes it whenever it is one step from the rounded one.
+constexpr float TIE = .01f;
+static uint8_t byte_of(float steps, uint8_t game, bool own, bool *tied = nullptr) {
+    const float low = std::floor(steps);
+    const uint8_t rounded = uint8_t(std::floor(steps + .5f));
+    bool tie = own && std::abs(steps - low - .5f) <= TIE && (game == low || game == low + 1);
+    if (remade_fault("tie")) tie = false;
+    if (remade_fault("step")) tie = own && std::abs(int(game) - int(rounded)) == 1;
+    if (tied) *tied = tie && game != rounded;
+    return tie ? game : rounded;
+}
+
+// `ties`, if asked for: how many bytes took the game's byte at a tie instead of the rounded one (added to).
+static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &p, int image, int t, uint32_t w, uint32_t h, size_t *ties = nullptr) {
     const size_t n = size_t(w)*h;
     std::vector<float> still(n), moved(n), changed(n), narrow;
+    std::vector<uint8_t> own(n);    // "changed" is the one read from the game's bytes: no variant altered it, no narrowing here
     const bool judged = t >= FRAMES - JUDGED;
     const auto is = [what](const char *name) { return !std::strcmp(what, name); };
     for (size_t at = 0; at < n; ++at) {
@@ -742,6 +760,7 @@ static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &
             c = std::max(c, std::clamp((p.mask[i][at]/255.f - a)/(b - a), 0.f, 1.f));
         }
         if (!remade_fault("max")) c = lo <= hi ? (lo + hi)/2 : most;
+        const float read = c;
         if (is("marks in the judged passes alone") && !judged) c = 0;
         if (is("marks before them alone") && judged) c = 0;
         if (is("no marks where it begins anew") && (!t || p.shift[2] != 0)) c = 0;
@@ -754,6 +773,7 @@ static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &
         if (is("no marks on lost pixels") && kind == REACTIVE_LOST) c = 0;
         if (is("no marks under a veil") && veil > 0) c = 0;
         changed[at] = c;
+        own[at] = c == read;
     }
     const float mode = is("marks a pixel narrower everywhere") ? 1 : table.narrow;
     if (mode != 0 && image == 0 && !is("marks as wide as the change")) {
@@ -779,17 +799,18 @@ static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &
                 }
             narrow = kept;
         }
+        for (size_t at = 0; at < n; ++at) own[at] = own[at] && narrow[at] == changed[at];
         changed = narrow;
     }
     Bytes out(n);
-    if (exact) exact->resize(n);
     for (uint32_t y = 0; y < h; ++y) {
         for (uint32_t x = 0; x < w; ++x) {
             const size_t at = size_t(y)*w + x;
             float c = changed[at];
             const float steps = (still[at] + (moved[at] - still[at])*c)*255;
-            out[at] = uint8_t(std::floor(steps + .5f));
-            if (exact) (*exact)[at] = steps;
+            bool tied = false;
+            out[at] = byte_of(steps, p.mask[image][at], own[at], &tied);
+            if (ties) *ties += tied;
         }
     }
     return out;
@@ -797,25 +818,29 @@ static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &
 
 // How many bytes of `made` are other than the game's own mask: "marks as they are" must give it back, or the variants beside it
 // say nothing. With `narrow` the first picture is narrowed again by this file's working-out, so only the second is held to it.
-// A tie is not "other": the value lies half way between two bytes (within TIE of a step) and the game's byte is the neighbour on
-// its other side. 2.3's "still" 0.1 is 25.5 steps: the renderer's mix of 0.1 with 0.1 under a veil gives a float bit less or
-// more, so the card writes 25 or 26 for the same unmarked pixel. Any other difference of one step counts as other (the planted
-// fault `max` is one step off, at 0.56). REACTIVE_FAULT=step is the planted fault of this rule: every one-step difference a tie.
-struct Others { size_t other = 0, ties = 0, step = 0, more = 0; };
-constexpr float TIE = .01f;
+// Every difference counts (a tie has taken the game's byte in `byte_of` already); `step`: one step off, `more`: further.
+struct Others { size_t other = 0, step = 0, more = 0; };
 
-static Others other_bytes(const Bytes &made, const Bytes &game, const std::vector<float> &exact) {
-    REQUIRE(made.size() == game.size() && exact.size() == game.size() && !game.empty());
+static Others other_bytes(const Bytes &made, const Bytes &game) {
+    REQUIRE(made.size() == game.size() && !game.empty());
     Others o;
     for (size_t i = 0; i < game.size(); ++i) {
-        const int d = int(made[i]) - int(game[i]);
-        if (!d) continue;
-        const float low = std::floor(exact[i]);
-        const bool tie = std::abs(exact[i] - low - .5f) <= TIE && (game[i] == low || game[i] == low + 1);
-        if (std::abs(d) == 1 && (tie || remade_fault("step"))) ++o.ties;
-        else ++o.other, ++(std::abs(d) == 1 ? o.step : o.more);
+        const int d = std::abs(int(made[i]) - int(game[i]));
+        if (d) ++o.other, ++(d == 1 ? o.step : o.more);
     }
     return o;
+}
+
+// The shift the library is told is the picture's own: told the shift of the pass before or after, the picture is further off
+// WHERE THE LIBRARY KNOWS WHERE THE PAST BELONGS: pixels at rest with a known vector. A pixel without a vector is taken as
+// standing; in a scripted scene it is not (the wall scrolls), its past lies beside it by the scroll, and a neighbour's shift moves
+// that by a part of a pixel either way (the figure stretch, MJS 261227-114513-c11afa: the whole picture 6.418 with its own shift,
+// 6.414 with the one before, 6.428 after; none of its pixels has a vector). So the rule asks only where it has ground: at least a
+// hundredth of the picture at rest with a known vector, a pass. 0: no ground, 1: the own shift is the best, 2: it is not.
+// REACTIVE_FAULT=ground is the planted fault: any count is ground.
+static int shift_rule(size_t known, size_t picture, double own, double before, double after) {
+    if (known*100 < picture && !remade_fault("ground")) return 0;
+    return before > own && after > own ? 1 : 2;
 }
 
 // `remade` on masks worked out here from the definition (reactive.h, `value`), no renderer and no library: every class, veils,
@@ -848,36 +873,56 @@ static void remade_check() {
             }
             if (!seed && !version) REQUIRE(p.mask[0][0] == 0 && p.mask[1][0] == 26);    // 2.3 by hand: 0 and 0.1
             for (int i = 0; i < 2; ++i) {
-                std::vector<float> exact, exact_none;
-                const Bytes made = remade("marks as they are", table, p, i, FRAMES - 1, rw, rh, &exact);
+                size_t ties = 0;
+                const Bytes made = remade("marks as they are", table, p, i, FRAMES - 1, rw, rh, &ties);
                 if (!seed) REQUIRE(made[0] == p.mask[i][0]);        // the unmarked pixel without a vector stays unmarked
                 // with `narrow` and marks, the first picture is narrowed from readings that differ a little from pixel to pixel
                 const bool held = i == 1 || table.narrow == 0 || !(seed & 1);
-                const Others same = other_bytes(made, p.mask[i], exact);
-                if (held) REQUIRE(same.other == 0 && same.ties == 0);
-                const Bytes none = remade("marks in the judged passes alone", table, p, i, 0, rw, rh, &exact_none);     // altered: really other bytes
-                if (seed & 1 || table.narrow == 0) REQUIRE(other_bytes(none, p.mask[i], exact_none).other > n/8);
+                const Others same = other_bytes(made, p.mask[i]);
+                if (held) REQUIRE(same.other == 0 && ties == 0);
+                const Bytes none = remade("marks in the judged passes alone", table, p, i, 0, rw, rh);     // altered: really other bytes
+                if (seed & 1 || table.narrow == 0) REQUIRE(other_bytes(none, p.mask[i]).other > n/8);
                 pictures += held;
             }
             if (!seed && !version) {
-                // The tie by hand, as the card writes it: the same unmarked pixel with 25 for 0.1 (25.5 steps). Made again it is 26,
-                // a tie and not another byte; and the pixel stays unmarked in the first picture.
+                // The tie by hand, as the card writes it: the same unmarked pixel with 25 for 0.1 (25.5 steps). Made again it is
+                // the game's 25, counted as a tie; with its marks taken away by a variant that alters nothing on it, 25 too; and
+                // the pixel stays unmarked in the first picture.
                 p.mask[1][0] = 25;
-                std::vector<float> exact;
-                const Bytes second = remade("marks as they are", table, p, 1, FRAMES - 1, rw, rh, &exact);
-                REQUIRE(second[0] == 26 && std::abs(exact[0] - 25.5f) < 1e-3f);
-                const Others tied = other_bytes(second, p.mask[1], exact);
-                REQUIRE(tied.other == 0 && tied.ties == 1);
+                size_t ties = 0;
+                const Bytes second = remade("marks as they are", table, p, 1, FRAMES - 1, rw, rh, &ties);
+                REQUIRE(second[0] == 25 && ties == 1);
+                REQUIRE(other_bytes(second, p.mask[1]).other == 0);
+                REQUIRE(remade("half the marks", table, p, 1, FRAMES - 1, rw, rh)[0] == 25);
                 REQUIRE(remade("marks as they are", table, p, 0, FRAMES - 1, rw, rh)[0] == 0);
                 p.mask[1][0] = 26;
             }
         }
     }
-    // The rule itself by hand: a tie; one step off away from a tie (the fault `max`: 0.556); two steps; one step at 25.8; a
-    // tie's value with the game's byte two away.
-    const Others hand = other_bytes({26, 1, 27, 26, 26}, {25, 0, 25, 25, 24}, {25.5f, .556f, 26.6f, 25.8f, 25.5f});
-    REQUIRE(hand.other == 4 && hand.ties == 1 && hand.step == 2 && hand.more == 2);
-    std::printf("remade: %zu masks given back byte for byte, each another one with its marks taken away; a tie by hand is no other byte, four that are not ties are\n", pictures);
+    // The byte's rule by hand: a tie takes the game's byte, either neighbour; not a byte two away; not away from a tie (25.8;
+    // the fault `max` is one step off at 0.556); not where a variant altered the pixel's "changed".
+    bool tied = false;
+    REQUIRE(byte_of(25.5f, 25, true, &tied) == 25 && tied);
+    REQUIRE(byte_of(25.5f, 26, true, &tied) == 26 && !tied);
+    REQUIRE(byte_of(25.5f, 24, true, &tied) == 26 && !tied);
+    REQUIRE(byte_of(25.8f, 25, true, &tied) == 26 && !tied);
+    REQUIRE(byte_of(.556f, 0, true, &tied) == 1 && !tied);
+    REQUIRE(byte_of(25.5f, 25, false, &tied) == 26 && !tied);
+    const Others hand = other_bytes({26, 1, 27, 26, 26}, {26, 0, 25, 25, 24});
+    REQUIRE(hand.other == 4 && hand.step == 2 && hand.more == 2);
+    // The shift's rule on the card run's own figures (MJS 261227-114513-c11afa; pixels a pass at rest with a known vector, how
+    // far they are off with the own shift, the one before, the one after): the boss's two stretches have ground and the own
+    // shift is the best, with 2.3 and 3.1; the scripted scene's two have none (no pixel with a vector), whatever its figures say.
+    const size_t whole = size_t(2*w)*(2*h);
+    REQUIRE(shift_rule(176678, whole, .835, 1.141, 1.152) == 1 && shift_rule(176678, whole, .856, 1.038, 1.091) == 1);
+    REQUIRE(shift_rule(32539, whole, 4.170, 5.203, 4.769) == 1 && shift_rule(32539, whole, 4.170, 4.779, 4.750) == 1);
+    REQUIRE(shift_rule(0, whole, 6.418, 6.414, 6.428) == 0);
+    REQUIRE(shift_rule(0, whole, 5.981, 5.873, 6.268) == 0);
+    // with ground a neighbour's shift that is as good or better is refused, each side; just under a hundredth is no ground
+    REQUIRE(shift_rule(32539, whole, 4.170, 4.170, 4.750) == 2 && shift_rule(32539, whole, 4.170, 4.779, 4.169) == 2);
+    REQUIRE(shift_rule(whole/100, whole, 2, 1, 3) == 2 && shift_rule(whole/100 - 1, whole, 2, 1, 3) == 0);
+    std::printf("remade: %zu masks given back byte for byte, each another one with its marks taken away; a tie by hand takes the game's byte, five that are not ties do not;"
+                " the shift's rule holds on the card run's eight rows\n", pictures);
 }
 
 // A picture to look at, the last pass: above, the pass drawn at 4x, upscaled without a mask, upscaled with it; below, where each
@@ -970,7 +1015,7 @@ static void replay(const char *name, bool jittered, char **files) {
             if ((told || again) && !jittered) continue;
             Errors e;
             double sum[3]{};
-            size_t count[3]{}, bytes = 0;
+            size_t count[3]{}, bytes = 0, ties = 0;
             Others back;
             Part part[PARTS];
             Bytes shown;
@@ -983,11 +1028,10 @@ static void replay(const char *name, bool jittered, char **files) {
                         Bytes used = low[version][!std::strcmp(what, "last") && t ? t-1 : t].mask[i];
                         if (!std::strcmp(what, "empty")) std::fill(used.begin(), used.end(), 0);
                         if (!std::strcmp(what, "full")) std::fill(used.begin(), used.end(), 255);
-                        std::vector<float> exact;
-                        if (again) used = remade(what, vk_reactive_tables[version], p, i, t, w, h, &exact);
+                        if (again) used = remade(what, vk_reactive_tables[version], p, i, t, w, h, &ties);
                         if (!std::strcmp(what, "marks as they are") && (i == 1 || vk_reactive_tables[version].narrow == 0)) {
-                            const Others o = other_bytes(used, p.mask[i], exact);
-                            back.other += o.other, back.ties += o.ties, back.step += o.step, back.more += o.more, bytes += used.size();
+                            const Others o = other_bytes(used, p.mask[i]);
+                            back.other += o.other, back.step += o.step, back.more += o.more, bytes += used.size();
                         }
                         // one of a version's two images holds "changed" as it is, the other has the small values too (vk_reactive_tables)
                         for (size_t at = 0; at < used.size(); ++at) {
@@ -1043,6 +1087,7 @@ static void replay(const char *name, bool jittered, char **files) {
                             part[k].off/double(std::max<size_t>(part[k].count, 1)), part[k].step/double(std::max<size_t>(part[k].count, 1)));
             e.on = sum[0]/double(count[0]), e.behind = count[1] ? sum[1]/double(count[1]) : 0, e.rest = sum[2]/double(count[2]);
             e.all = (sum[0] + sum[1] + sum[2])/double(count[0] + count[1] + count[2]);
+            e.known_count = part[0].count/JUDGED, e.known = part[0].off/double(std::max<size_t>(part[0].count, 1));
             e.last = std::move(shown);
             print(name, version, what, e);
             std::printf("%-12s %s %-18s the whole picture %7.3f: on %zu pixels a pass, behind %zu, rest %zu\n", name, name_of(version), what, e.all,
@@ -1052,7 +1097,7 @@ static void replay(const char *name, bool jittered, char **files) {
                 // not the end of the run: the judged figures below do not pass through `remade`, and are printed whatever this says
                 const bool given_back = bytes >= size_t(FRAMES)*w*h && back.other*1000 <= bytes;
                 std::printf("%-12s %s the marks made again: %zu of %zu bytes other than the game's mask (%zu one step off, %zu more; limit one in a thousand);"
-                            " %zu more at a tie between two bytes, not counted: %s\n", name, name_of(version), back.other, bytes, back.step, back.more, back.ties,
+                            " %zu ties between two bytes took the game's byte: %s\n", name, name_of(version), back.other, bytes, back.step, back.more, ties,
                             given_back ? "given back" : "NOT given back");
                 wrong += !given_back;
             }
@@ -1069,12 +1114,15 @@ static void replay(const char *name, bool jittered, char **files) {
             std::printf("%-12s %s still: %s, shown and not judged\n", name, name_of(version), good ? "inside the limits" : "outside the limits");
             continue;
         }
-        // The shift the library is told is the picture's own: told a neighbour's, the picture as a whole is further off. (Every pixel
-        // is drawn with the shift, so every pixel is asked; the rest alone may be a hundredth of the picture and none of it standing.)
-        const bool own = got[7].all > got[0].all && got[8].all > got[0].all;
-        std::printf("%-12s %s moving: the rest with the mask %.3f of %.3f without (limit 1.01); the whole picture %.3f, with the shift of the pass before %.3f, after %.3f"
-                    " (the rest alone %.3f, %.3f, %.3f): %s\n", name, name_of(version), got[1].rest/got[0].rest, got[0].rest, got[0].all, got[7].all, got[8].all,
-                    got[0].rest, got[7].rest, got[8].rest, own ? "the picture's own shift is the best" : "NOT the picture's own shift");
+        // The shift the library is told is the picture's own (shift_rule): asked where the stretch has ground, and said aloud where
+        // it has none; tools/pc/reactive_play.py holds which stretches are asked to its own list.
+        const int shift = shift_rule(got[0].known_count, size_t(2*w)*(2*h), got[0].known, got[7].known, got[8].known);
+        const bool own = shift != 2;
+        std::printf("%-12s %s moving: the rest with the mask %.3f of %.3f without (limit 1.01); at rest with a known vector %zu pixels a pass, off %.3f, with the shift of"
+                    " the pass before %.3f, after %.3f (the whole picture %.3f, %.3f, %.3f): %s\n", name, name_of(version), got[1].rest/got[0].rest, got[0].rest,
+                    got[0].known_count, got[0].known, got[7].known, got[8].known, got[0].all, got[7].all, got[8].all,
+                    shift == 1 ? "the picture's own shift is the best" : shift ? "NOT the picture's own shift" : "no ground for the shift, not asked");
+        std::printf("%-12s %s shift: %s\n", name, name_of(version), shift ? "asked" : "no ground");
         if (const char *folder = std::getenv("REACTIVE_SHEET")) sheet(folder, name, version, wide(high[FRAMES-1].colour), got[0].last, got[1].last, moving, low[version], 2*w, 2*h);
         std::printf("%-12s %s %s\n", name, name_of(version), good && own ? "right" : "WRONG");
         std::fflush(stdout);

@@ -40,13 +40,20 @@ if [[ $1 == remade ]]; then
     fi
     cat build/pc/remade-fault.log
     grep -q '^FAIL line [0-9]*: made\[0\] == p.mask\[i\]\[0\]$' build/pc/remade-fault.log || { echo "reactive_unit: FAIL remade: the planted fault was refused elsewhere" >&2; exit 1; }
-    # the planted fault of the tie rule: every one-step difference counted as a tie; refused at the rule's by-hand bytes
-    if REACTIVE_FAULT=step build/pc/pc_reactive_upscale remade >build/pc/remade-fault.log 2>&1; then
-        echo "reactive_unit: FAIL remade: the planted fault step passed" >&2; exit 1
-    fi
-    cat build/pc/remade-fault.log
-    grep -q '^FAIL line [0-9]*: hand.other == 4 && hand.ties == 1 && hand.step == 2 && hand.more == 2$' build/pc/remade-fault.log || { echo "reactive_unit: FAIL remade: the planted fault step was refused elsewhere" >&2; exit 1; }
-    echo "reactive_unit: remade: 2 planted faults refused"
+    # the planted faults of the byte's rule (a tie never takes the game's byte; any byte one step off does) and of the shift's
+    # rule (any count of pixels is ground): each refused at its by-hand line
+    refused() {     # refused FAULT EXPRESSION
+        if REACTIVE_FAULT=$1 build/pc/pc_reactive_upscale remade >build/pc/remade-fault.log 2>&1; then
+            echo "reactive_unit: FAIL remade: the planted fault $1 passed" >&2; exit 1
+        fi
+        cat build/pc/remade-fault.log
+        grep -qxF "FAIL line $(grep -nF "REQUIRE($2);" tools/pc/reactive_upscale.cpp | cut -d: -f1): $2" build/pc/remade-fault.log \
+            || { echo "reactive_unit: FAIL remade: the planted fault $1 was refused elsewhere" >&2; exit 1; }
+    }
+    refused tie 'second[0] == 25 && ties == 1'
+    refused step 'byte_of(25.8f, 25, true, &tied) == 26 && !tied'
+    refused ground 'shift_rule(0, whole, 6.418, 6.414, 6.428) == 0'
+    echo "reactive_unit: remade: 4 planted faults refused"
     exit 0
 fi
 # the runs (a scene with a version) do not depend on each other: one process each, as many at a time as the job has processors;

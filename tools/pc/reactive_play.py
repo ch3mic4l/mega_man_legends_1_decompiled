@@ -19,6 +19,7 @@ for the player must leave the ground and come back (jitter_play.jump). Quitting:
 apart. A movie: no pass of any run shows a 24-bit picture (the game has no movie: its only one is the logo program's, which the
 PC game does not run), and the column is checked on every run."""
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -374,11 +375,30 @@ def one_group(name):
               + f"; known and marked {s['marked']/max(1, s['known']):.2%} of the known")
 
 
+# Which replayed stretches the replay asks its shift rule in (reactive_upscale.cpp, shift_rule: pixels at rest with a known vector
+# are its ground). Written down from the card run MJS 261227-114513-c11afa, not taken from the replay: the boss's stretches have
+# 176,678 and 32,539 such pixels a pass, the scripted scene's none. A stretch that answers otherwise fails its group.
+GROUND = {("scene", "effect"): "no ground", ("scene", "figure"): "no ground", ("boss", "effect"): "asked", ("boss", "figure"): "asked"}
+SHIFT_LINE = re.compile(r"^(\w+)-(effect|figure) +(2\.3|3\.1) shift: (.+)$", re.M)
+
+
+def shifts_asked(name, text):
+    """The replay's `shift:` lines of one group against GROUND: one for each version of each stretch, each with the listed answer."""
+    got = {}
+    for label, what, version, answer in SHIFT_LINE.findall(text):
+        require((label, what, version) not in got, f"{label} {what} {version}: two shift lines")
+        got[label, what, version] = answer
+    want = {(label, what, version): answer for (label, what), answer in GROUND.items() if label == name for version in ("2.3", "3.1")}
+    require(got == want, f"{name}: the shift rule answered {sorted(got.items())}, expected {sorted(want.items())}")
+
+
 def verdict(asked, everything, ended):
-    """ended: group -> (exit status, its text). Every group asked for ended well with its own last line, and all of them together
-    replayed a stretch of each kind."""
+    """ended: group -> (exit status, its text). Every group asked for ended well with its own last line, its replays asked the
+    shift rule where GROUND says, and all of them together replayed a stretch of each kind."""
     bad = [name for name in asked if name not in ended or ended[name][0] or f"\ngroup {name}: PASS\n" not in "\n" + ended[name][1]]
     require(not bad, f"failed groups {bad}")
+    for name in asked:
+        shifts_asked(name, ended[name][1])
     if everything:
         lines = [line for _, text in ended.values() for line in text.splitlines()]
         require(all(f"replayed {what}" in lines for what in ("effect", "figure")), "no replayed stretch of each kind")

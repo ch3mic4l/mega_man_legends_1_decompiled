@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # In a disposable MJS --gpu checkout: the game of BASE and of the tip with a capture at the pass boundary
-# (tests/vk_reactive_capture.h), then tools/pc/reactive_play.py on the card. `compile-only` stops after the builds (a farm job).
+# (tests/vk_reactive_capture.h), then tools/pc/reactive_play.py on the card. `compile-only` stops after the builds (a farm job);
+# `cpu --stretch ...` replays one stretch on the CPU driver in a job without a card (shown, no verdict on a group).
 set -euo pipefail
 : "${MJS_JOB_ID:?}"
 py=.venv/bin/python
@@ -53,5 +54,12 @@ git checkout -q HEAD -- src
 ninja -f build/pc/build.ninja -j"$jobs" build/pc/libpcrt.a build/pc/fsr/libmml_ffx_fsr_vk.a >build/pc/clean.log || { tail -40 build/pc/clean.log; exit 1; }
 make pc-fsr-reactive
 if [[ ${1:-} == compile-only ]]; then exit 0; fi
+if [[ ${1:-} == cpu ]]; then    # cpu --stretch GROUP effect|figure FIRST LAST: that stretch alone on the CPU driver, in a job without a card
+    shift
+    [[ ${1:-} == --stretch ]] || { echo "reactive_play: cpu takes --stretch GROUP effect|figure FIRST LAST only" >&2; exit 1; }
+    icd=$("$py" tools/pc/vk_sdk.py swdriver)
+    export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS="$jobs"
+    exec "$py" -u tools/pc/reactive_play.py "$@"
+fi
 test "${MJS_GPU:?}" = 1
 "$py" tools/pc/gpu_run.py -- "$py" -u tools/pc/reactive_play.py "$@"
