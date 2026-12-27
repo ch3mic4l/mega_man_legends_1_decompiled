@@ -344,3 +344,35 @@ selects the finished in-between image, it must also select the world and ink
 captured during that same replay. The live page pair describes a different
 instant. Until replay owns a pair, presenting the whole in-between picture can
 alternate filtered and sharp letters.
+
+## U2-4. Sampling a picture and starting a new history
+
+The caller keeps one zeroed `UpscaleSequence` per renderer. With the depth and
+velocity pictures enabled, sample `upscale_game_view` just after
+`pc_between_pass` and before drawing the incoming ordering table. Pass an
+identity for the active settings that changes when a setting changes. Call
+`upscale_begin` once, keep its `UpscaleFrame` with that draw page through
+the flip and fill in its images, time, projection and command buffer for
+`upscale_run`. A negative return means skip dispatch. Call `upscale_stop`
+if abandoning the picture or switching off. With the choice closed the game
+does none of this. The disposable replay exercises the interface.
+
+The phase starts at zero after a reset. The SDK supplies both the period
+and the two signed render-pixel offsets. The vertex shader adds them after
+scaling for corners with recorded positive depth, even whole-pixel ones.
+The native draw used by game reads, the screen layer, unrecorded geometry
+and private draws retain their old positions. The scaled colour, depth and
+velocity passes agree on coverage. Velocity values remain differences of
+unjittered positions. A lost projection record therefore leaves a world
+polygon unshifted, just as it leaves a hole in the depth picture.
+
+The first picture, recreated renderer, changed dimensions or settings,
+stage or area, active scene or mode, main screen, title, START, support, card or Options page,
+movie or load boundary, start of a fade, or an N7 camera cut drops history.
+For camera cuts use the placement and follow decisions and wrapped distance
+and angle thresholds in interp/eligible.h. A long interval alone leaves
+history intact. Pass logs count missed and extra resets against these events.
+They cannot recognize an artistic cut that has no corresponding event or
+camera jump. The replay changes the preceding colours while holding the
+cut picture fixed, then counts differing output pixels with and without
+the reset for each version. The input pictures stay in the job.
