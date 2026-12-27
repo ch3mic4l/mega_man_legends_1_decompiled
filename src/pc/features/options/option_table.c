@@ -132,7 +132,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, PLAYER_ON, .built = 1},
     /* At the original size it would do nothing: its own test greys "On" there (src/pc/features/steady_models.c). */
     [PC_OPT_STEADY_MODELS] = {.key = "graphics.steady_models", .page = PC_OPTION_GRAPHICS, .label = "Steady models",
-        .help = "3D shapes stop wobbling when the camera turns. Works at once.",
+        .help = "Less wobble at 2x or higher or with Smooth edges. Works at once.",
         TOGGLE, .needs = NEEDS_RENDERER, .built = 1},
     [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
         CHOICE(scalings), .setting = "[display] fit", .built = 1},
@@ -146,6 +146,9 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, PLAYER_ON, .applies = PC_OPTION_NEXT_LOAD, .built = 1},
     [PC_OPT_SAVE_ANYWHERE] = {.key = "game.save_anywhere", .page = PC_OPTION_GAME, .label = "Save anywhere", .help = "Adds Save to the START menu. Works when you leave Options.",
         TOGGLE, PLAYER_ON, .applies = PC_OPTION_ON_CLOSE, .built = 1},
+    [PC_OPT_PAUSE_BACKGROUND] = {.key = "game.pause_background", .page = PC_OPTION_GAME, .label = "Pause in background",
+        .help = "Pause the game and sound when you leave the window. Works at once.",
+        TOGGLE, PLAYER_ON, .built = 1},
     [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Your play time in START and the save lists. Works at once.",
         TOGGLE, PLAYER_ON, .built = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
@@ -155,7 +158,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, PLAYER_ON, .built = 1},
     /* on for a player who has not chosen, off in a developer run (the user, 2026-12-24) */
     [PC_OPT_LONG_DROPS] = {.key = "game.long_drops", .page = PC_OPTION_GAME, .label = "Drops last longer",
-        .help = "Dropped items stay twice as long before they vanish. Works at once.",
+        .help = "Drops can last twice as long after landing. Works at once.",
         TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = 1, .built = 1},
 };
 

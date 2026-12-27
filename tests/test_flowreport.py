@@ -4178,6 +4178,16 @@ def _pid_alive(pid):
         os.close(fd)
 
 
+def test_pid_alive_distinguishes_exit_before_reaping():
+    with subprocess.Popen(["true"]) as child:
+        # Observe exit without reaping. The old signal-zero probe still
+        # finds this PID even though the process cannot execute any more.
+        os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT)
+        os.kill(child.pid, 0)
+        assert not _pid_alive(child.pid)
+    assert child.returncode == 0
+
+
 def test_pid_alive_rejects_survivor():
     with subprocess.Popen(["sleep", "30"]) as child:
         try:
@@ -4267,7 +4277,9 @@ def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode
     assert elapsed < 1.5, f"expected bounded completion, took {elapsed:.3f}s"
 
     pids = [int(x) for x in pids_file.read_text().split() if x.strip()]
-    assert pids, "expected sleeping child PIDs to be recorded"
+    # Each stalled query must have started both the client and its sleep.
+    expected = 4 if mode == "both_dead" else 2
+    assert len(pids) == len(set(pids)) == expected, (mode, pids)
     for pid in pids:
         assert not _pid_alive(pid), f"child pid {pid} survived timeout"
 

@@ -2,6 +2,7 @@
 #include "launcher.h"
 #include "../features/options/bindings_launcher.h"
 #include "../sdl/app_identity.h"
+#include "imgui.h"
 
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -15,6 +16,42 @@
 #include <string>
 #include <sys/stat.h>
 #include <vector>
+
+// Windows' part of the settings file, as old_path.h declares it there (configure_pc.py compiles this program's user_config.c with
+// PC_OLD_PATH_TEST). Its real pc_old_page() calls the system, which may leave any errno behind: this one leaves `left_errno`.
+extern "C" {
+#define PC_OLD_PATH_TEST
+#include "../game/old_path.h"
+static int left_errno = -1; // -1: errno stays as it was
+static int old_page_calls;
+static unsigned old_page = PC_PAGE_NONE;
+
+unsigned pc_old_page(void)
+{
+    old_page_calls++;
+    if (left_errno >= 0)
+        errno = left_errno;
+    return old_page;
+}
+int pc_old_name(unsigned, const char *, char *, size_t) { return -1; }
+PcPathThere pc_path_there(const char *) { return PC_PATH_UNKNOWN; }
+}
+
+// Only the demo links this observer. A successful click on the centre does not prove the whole button fits.
+struct ButtonRect {
+    std::string label;
+    ImVec2 min, max, window;
+    float text_width, font;
+    int frame;
+};
+static std::vector<ButtonRect> footer;
+
+void pc_launcher_test_button(const char *label)
+{
+    if (SDL_getenv("MML_LAUNCHER_PREVIEW_MIN"))
+        footer.push_back({label, ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), ImGui::GetIO().DisplaySize,
+                          ImGui::CalcTextSize(label).x, ImGui::GetFontSize(), ImGui::GetFrameCount()});
+}
 
 namespace {
 namespace fs = std::filesystem;
@@ -423,6 +460,96 @@ bool test_banner_width(const std::string &heading)
     return false;
 }
 
+// A new Windows player: no settings folder and no file. Browse, the disc, Start: the file is written and the game starts, whatever
+// errno the system's calls leave behind (m7-inierr20a: "cannot open config ...: No error" kept such players out).
+bool test_first_start(const fs::path &directory, const fs::path &disc)
+{
+    const fs::path before = fs::current_path();
+    bool ok = true;
+    if (!set_environment("MML_LAUNCHER_TEST", "browse-start") || !set_environment("MML_LAUNCHER_FALLBACK", "0") ||
+        !set_environment("MML_LAUNCHER_TEST_DISC", disc.c_str()) || !set_environment("MML_LAUNCHER_TEST_WINDOWS", "") ||
+        !set_environment("MML_LAUNCHER_TEST_BANNER", ""))
+        return false;
+    fs::current_path(directory); // without a settings folder the launcher browses from here
+    old_page = 1252;
+    for (const int left : {-1, 0, EACCES, EEXIST, ENOENT}) {
+        const fs::path root = directory / ("first-start" + std::to_string(left));
+        const fs::path file = root / "mml-pc/config-2.0.ini";
+        PcUserConfig config, saved;
+        char err[512]{};
+        int result = -1;
+        bool written = false;
+        ok = ok && set_environment("MML_LAUNCHER_TEST_SAVE_ERROR", "");
+        if (!fs::exists(root) && pc_user_config_load(file.c_str(), &config, nullptr, err, sizeof(err)) == 0 && !fs::exists(root)) {
+            old_page_calls = 0;
+            left_errno = left;
+            result = pc_launcher_run(&config, file.c_str(), 3, err, sizeof(err));
+            left_errno = -1;
+            written = old_page_calls > 0 && fs::is_regular_file(file) &&
+                      std::distance(fs::directory_iterator(file.parent_path()), fs::directory_iterator()) == 1 &&
+                      pc_user_config_load(file.c_str(), &saved, nullptr, err, sizeof(err)) == 0 && saved.disc == disc &&
+                      saved.recent[0] == disc;
+        }
+        fs::remove_all(root); // the file browser lists folders first: old ones would push the disc out of its view
+        if (result == PC_LAUNCHER_START && written)
+            continue;
+        const char *shown = SDL_getenv("MML_LAUNCHER_TEST_SAVE_ERROR");
+        std::fprintf(stderr, "pc-launcher-demo: first Start, errno %d left behind: result=%d, file %s, shown \"%s\" %s\n", left, result,
+                     written ? "written" : "not written", shown ? shown : "", err);
+        ok = false;
+    }
+    old_page = PC_PAGE_NONE;
+    fs::current_path(before);
+    return ok;
+}
+
+bool test_refusal_footer(const fs::path &directory)
+{
+    const auto unknown = directory / "unknown.cue";
+    const auto missing_bin = directory / "missing-bin.cue";
+    const auto wrapped = directory / "wrapped.cue";
+    // A name with several long words wraps onto more lines than one long word.
+    const char *track = "\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n";
+    if (!(std::ofstream(unknown) << "UNKNOWN command with a long line to show in the refusal\n" << std::flush) ||
+        !(std::ofstream(missing_bin) << "FILE \"" << std::string(60, 'W') << ".bin" << track << std::flush) ||
+        !(std::ofstream(wrapped) << "FILE \"0123456789abcde 0123456789abcde 0123456789abcde.bin" << track << std::flush) ||
+        !set_environment("MML_LAUNCHER_TEST", "bad-disc") || !set_environment("MML_LAUNCHER_PREVIEW_MIN", "1"))
+        return false;
+    bool ok = true;
+    for (int scale : {1, 2}) {
+        if (scale == 2 && !set_environment("MML_LAUNCHER_PREVIEW_DOUBLE", "1"))
+            return false;
+        for (const auto &path : {directory / "missing.cue", unknown, missing_bin, wrapped}) {
+            PcUserConfig config;
+            pc_user_config_init(&config);
+            if (SDL_strlcpy(config.disc, path.c_str(), sizeof(config.disc)) >= sizeof(config.disc))
+                return false;
+            char err[512]{};
+            footer.clear();
+            const int result = pc_launcher_run(&config, nullptr, 0, err, sizeof(err));
+            bool fits = result == PC_LAUNCHER_QUIT && !footer.empty() && footer.size() % 3 == 0;
+            const char *labels[] = {"Browse", "Start", "Quit"};
+            for (size_t i = 0; fits && i < footer.size(); ++i) {
+                const auto &b = footer[i];
+                fits = b.window.x == 560 && b.window.y == 390 && b.font == 17 * scale && b.label == labels[i % 3] &&
+                       b.min.x >= 0 && b.min.y >= 0 && b.max.x <= b.window.x && b.max.y <= b.window.y &&
+                       b.max.x - b.min.x >= b.text_width && b.max.y - b.min.y >= b.font &&
+                       b.frame == static_cast<int>(i / 3 + 1) &&
+                       (i % 3 == 0 || (footer[i - 1].min.y == b.min.y && footer[i - 1].max.x <= b.min.x));
+            }
+            std::fprintf(stderr, "pc-launcher-demo: %s 560x390 x%d %zu buttons %s %s\n", path.filename().c_str(), scale,
+                         footer.size(), fits ? "fit" : "do not fit", err);
+            for (size_t i = 0; i < std::min<size_t>(3, footer.size()); ++i) {
+                const auto &b = footer[i];
+                std::fprintf(stderr, "  %s (%.0f,%.0f)-(%.0f,%.0f)\n", b.label.c_str(), b.min.x, b.min.y, b.max.x, b.max.y);
+            }
+            ok = ok && fits;
+        }
+    }
+    return SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_PREVIEW_MIN") &&
+           SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_PREVIEW_DOUBLE") && ok;
+}
+
 int run_smoke(const fs::path &directory)
 {
     // Icons go to a data directory of the test's own, never the user's.
@@ -435,6 +562,16 @@ int run_smoke(const fs::path &directory)
         return 1;
     const auto bad = directory / "wrong.txt";
     const auto config_path = directory / "settings.ini";
+    // Two PBPs in a folder of their own, so that the file browser of the other cases still finds the CUE first.
+    const auto pbp_directory = directory / "data/pbp";
+    const auto pbp = pbp_directory / "sample.PBP", encrypted = directory / "data/encrypted.pbp";
+    fs::create_directories(pbp_directory);
+    std::string header("\0PBP\0\0\1\0", 8);
+    for (int i = 0; i < 8; ++i)
+        header.append("\x28\0\0\0", 4);
+    header.append("\0PGD", 4).append(8, '\0');
+    if (!std::ofstream(pbp).put('x') || !(std::ofstream(encrypted, std::ios::binary) << header))
+        return 1;
     if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry() || !test_labels() || !test_player_labels() || !test_icon() ||
         !test_desktop_icon() || !test_file_icon(directory))
         return 1;
@@ -447,11 +584,12 @@ int run_smoke(const fs::path &directory)
         const char *heading = "banner";    // the heading drawn: a banner (any size) or the text
         const char *card1 = nullptr;    // a drive without a folder, as Windows settings can hold
         unsigned used = 3;    // the cards taken from the settings
+        bool encrypted = false;    // the refused disc is an encrypted PBP, not an empty file
     };
     const Case cases[] = {
         {"all-pages", PC_LAUNCHER_START, true}, {"browse-start", PC_LAUNCHER_START},
         {"keyboard", PC_LAUNCHER_START}, {"gamepad", PC_LAUNCHER_START},
-        {"bad-disc", PC_LAUNCHER_QUIT}, {"quit", PC_LAUNCHER_QUIT},
+        {"bad-disc", PC_LAUNCHER_QUIT}, {"bad-disc", PC_LAUNCHER_QUIT, false, "", "banner", nullptr, 3, true}, {"quit", PC_LAUNCHER_QUIT},
         {"escape", PC_LAUNCHER_QUIT}, {"pending-dialog", PC_LAUNCHER_QUIT},
         {"pending-dialog-quit", PC_LAUNCHER_QUIT},
         {"quit", PC_LAUNCHER_QUIT, false, "png", "banner 16x4"}, {"quit", PC_LAUNCHER_QUIT, false, "corrupt", "text"},
@@ -463,7 +601,7 @@ int run_smoke(const fs::path &directory)
         const std::string mode = test.script;
         const bool invalid_disc = mode == "bad-disc";
         const bool needs_picker = mode == "all-pages" || mode == "browse-start";
-        const std::string initial_disc = needs_picker ? "" : (invalid_disc ? bad : disc).string();
+        const std::string initial_disc = needs_picker ? "" : (test.encrypted ? encrypted : invalid_disc ? bad : disc).string();
         const std::string initial = "# settings kept verbatim\n[game]\nscale=999\n[audio]\nvolume=36\n"
                                     "[keyboard]\nstart=Return\n[gamepad]\nstart=south\n"
                                     "[game]\ndisc=" + initial_disc + "\n";
@@ -471,7 +609,9 @@ int run_smoke(const fs::path &directory)
             !set_environment("MML_LAUNCHER_TEST", test.script) ||
             !set_environment("MML_LAUNCHER_FALLBACK", test.fallback ? "1" : "0") ||
             !set_environment("MML_LAUNCHER_TEST_DISC", disc.c_str()) ||
-            !set_environment("MML_LAUNCHER_TEST_EXPECT_BAD", invalid_disc ? "1" : "") ||
+            !set_environment("MML_LAUNCHER_TEST_EXPECT_BAD",
+                             test.encrypted ? "PBP: This game cannot read encrypted PBP files. Use a CHD or CUE instead."
+                             : invalid_disc ? "Empty file." : "") ||
             !set_environment("MML_LAUNCHER_TEST_SAW_BAD", "") ||
             !set_environment("MML_LAUNCHER_TEST_WINDOWS", test.card1 ? "1" : "") ||
             !set_environment("MML_LAUNCHER_TEST_DIALOG_RELEASED", "") ||
@@ -532,9 +672,11 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
-    if (!test_changes(directory, disc))
+    if (!test_changes(directory, disc) || !test_first_start(pbp_directory, pbp))
         return 1;
-    std::puts("pc-launcher-demo: PASS (pages, config, disc and card gating, picker, entry, capture, binding labels and swaps, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
+    if (!test_refusal_footer(directory))
+        return 1;
+    std::puts("pc-launcher-demo: PASS (pages, config, first Start, disc and card gating, picker, entry, capture, binding labels and swaps, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
     return 0;
 }
 
@@ -586,6 +728,10 @@ int main(int argc, char **argv)
     PcUserConfig config;
     pc_option_player_start(1);
     pc_user_config_init(&config);
+    if (argc == 3) {
+        if (const char *path = SDL_getenv("MML_LAUNCHER_PREVIEW_DISC"))
+            SDL_strlcpy(config.disc, path, sizeof(config.disc));
+    }
     char err[256];
     const int result = pc_launcher_run(&config, nullptr, 3, err, sizeof(err));
     if (result < 0) {

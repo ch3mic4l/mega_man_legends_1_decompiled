@@ -20,7 +20,7 @@ PROBE = Path(__file__).with_name('probe.ps1')
 
 def run_game(wdir, frames, vblanks, inputs, rerun=False):
     dumps = " ".join(f"--dump-frame {v} build/winwindow_{v}.png" for v in vblanks)
-    args = f"--play {' '.join(original.options())} --no-launcher --no-card1 --no-card2 --chd disks/MEGAMAN_LEGENDS.chd --frames {frames} {dumps}"
+    args = f"--play {' '.join(original.options(renderer='original'))} --no-launcher --no-card1 --no-card2 --chd disks/MEGAMAN_LEGENDS.chd --frames {frames} {dumps}"
     outputs = {f'build/winwindow_{v}.png': OUT / f'windows_{v}.png' for v in vblanks}
     rc, log = rr.win.step('window', wdir, [f'set HOME={wdir}\\home', fr'bin\pc_game.exe {args}'],
                           home_only=True, inputs=inputs, outputs=outputs, desktop=True, rerun=rerun, memory='2G', limit='30m')
@@ -32,8 +32,8 @@ def run_game(wdir, frames, vblanks, inputs, rerun=False):
     if not linux.is_file():
         print("win_window: build/pc/pc_game is missing (make pc): no Linux dumps to compare")
         return 1
-    local = [str(linux), "--play", *original.options(), "--headless", "--no-card1", "--no-card2", "--no-audio", "--chd", str(rr.DISC),
-             *[a for v in vblanks for a in ("--dump-frame", str(v), str(OUT / f"linux_{v}.png"))], "--exit-after-dumps"]
+    local = original.checked([str(linux), "--play", *original.options(renderer="original"), "--headless", "--no-card1", "--no-card2", "--no-audio", "--chd", str(rr.DISC),
+                              *[a for v in vblanks for a in ("--dump-frame", str(v), str(OUT / f"linux_{v}.png"))], "--exit-after-dumps"])
     env = dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
     for v in vblanks:
         (OUT / f'linux_{v}.png').unlink(missing_ok=True)

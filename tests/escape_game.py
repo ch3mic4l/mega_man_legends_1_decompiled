@@ -1,4 +1,4 @@
-"""Escape on the screens of the game (docs/playing.md): it does what Triangle does in the maps, the menus and the questions Triangle leaves, and never closes the game.
+"""Escape on the screens of the game (docs/playing.md): it does what Triangle does in the maps, the menus, the questions Triangle leaves and a high score's name entry, and never closes the game.
 
 Run in a disposable MJS --game-data checkout after `make` and `make pc`, outside pytest (the judge's own tests: tests/test_escape_game.py):
     .venv/bin/python tests/escape_game.py FOLDER [NAME...]      every place, or those named
@@ -6,11 +6,14 @@ Run in a disposable MJS --game-data checkout after `make` and `make pc`, outside
     .venv/bin/python tests/escape_game.py FOLDER --fault        breaks the checkout's source on purpose: passes when each fault turns its place red
     .venv/bin/python tests/escape_game.py FOLDER --show [NAME...]  only prints the marks: nothing is judged
 
-Each script is played twice: with BACK as Escape, and with BACK as Triangle, which is the original's way back. WANT says what each mark must show, written from
+Each script is played twice: with BACK as Escape, and with BACK as Triangle, which is the original's way back (`words`, `kick` and `mandatory`, in ALONE, with
+Escape only). WANT says what each mark must show, written from
 the pictures of the Triangle runs; and up to the first mark named start... both runs must be in the same state at every mark, but for one thing: Triangle is
 also the special weapon's button, and still down when play goes on it makes an unarmed Mega Man kick, which moves him (place `kick`). Escape must leave him where he stood. The cards are
 player_start_game.py's; tests/pc_options_live.c plays the scripts. Exit 0: all passed."""
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
+from itertools import zip_longest
 from pathlib import Path
 import fnmatch
 import os
@@ -23,11 +26,42 @@ import sys
 import player_start_game as places
 import test_options_live as live
 
+sys.path.insert(0, str(places.ROOT))
+from tools.glyph_census import walk_archive
+
 K = places.KEYS["on"]
 LOAD = places.CONTINUE + "?play .30 =in "
 OPEN = places.FIRST + places.SKIP
 TALK = LOAD + "{CIR} ?text .20 @8~{SQU}:200 .60 "
 SAVE = LOAD + "menu~Return .60 {D} {D} {D} {D} {D} {OK} ?main6 .400 =card "
+SCORES = {"race": ("st05_00.msg", 2), "raceFE": ("st05_fe.msg", 2),
+          "ball": ("st08_03.msg", 28), "ball36": ("st08_03.msg", 36)}
+BANKS = {name: bank for name, (bank, _) in SCORES.items()}
+BANKS["mandatory"] = "st06_01.msg"
+
+
+@cache
+def banks():
+    """Use the whole message bank, including relative references and the editable cells."""
+    found = {}
+    for path in sorted((places.ROOT / "extract/us/disc/CDDATA/DAT").glob("*.BIN")):
+        for ent in walk_archive(path.read_bytes()):
+            key = ent.header.path.lower().replace("\\", "/").split("/")[-1]
+            if key in BANKS.values():
+                data = ent.payload[:ent.header.size]
+                if not 0 < len(data) == ent.header.size <= 65536 or found.setdefault(key, data) != data:
+                    raise ValueError(f"invalid or ambiguous bank {key}")
+    return found
+
+
+def build(folder, names):
+    if not BANKS.keys() & set(names):
+        return live.build(folder)
+    banks()
+    source = (places.ROOT / "tests/pc_options_live.c").read_text()
+    return live.build_game(folder, "#define LIVE_SCORE 1\n" + source, [*live.WRAPS, "Sound_queue_command"])
+
+
 # name -> (card, script, what each mark shows: `main` the game's state (3 play, 4 START, 5 the Support Car, 6 the card, 7 and 8 the maps), a pattern of the
 # commands the five text windows stand at, and + if a text was drawn since the mark before, = if none was)
 PLACES = {
@@ -44,6 +78,9 @@ PLACES = {
     # a question with the cancel bit: Triangle takes its last answer
     "question": (None, OPEN + "text~{U} =text @8~{SQU}:800 .30 =ask BACK .60 =out Escape .60 =start",
                  "ask 3 9700000000 + out 3 0000000000 + start 4 97* +"),
+    # City Hall's compulsory choice stays open through a hold and a tap. Only OK answers it.
+    "mandatory": (places.shop, LOAD + "*message:48 .300 =asked {D} .18 =no Escape:47 .50 =held {U} .20 Escape .40 =tap {OK} .80 =ok",
+                  "asked 3 9700000000 + no 3 9700000000 = held 3 9700000000 = tap 3 9700000000 = ok 3 0000000000 +"),
     "save": (places.gate, SAVE + "BACK .200 =out Escape .200 =start", "card 6 9595970000 + out 3 0000000000 + start 4 97* +"),
     "save2": (places.gate, SAVE + "{OK} .400 =slot BACK .200 =s0 {OK} .400 =f0 {OK} .400 =over BACK .200 =s1 BACK .200 =s2 BACK .200 =out",
               "card 6 9595970000 + slot 6 9595d9* + s0 6 9595970000 + f0 6 9595d9* + over 6 9595959700 + s1 6 9595d9* + s2 6 9595970000 + out 3 0000000000 +"),
@@ -51,11 +88,19 @@ PLACES = {
     "words": (places.shop, TALK + "=top {OK} .100 {OK} .100 =goods {OK} .100 =poor Escape .100 =w0 Escape:90 .60 =w1 {OK} .100 =w2",
               "poor 3 00958d9f00 + w0 3 00958d9f00 = w1 3 00958d9f00 = w2 3 00978d8b00 +"),
 }
-ALONE = ("words", "kick")
+for place, (_, entry) in SCORES.items():
+    # Vary the pauses in both twins identically, including the delay before the second Back.
+    rng = random.Random(830 + entry)
+    presses = ["{U}", "{OK}", "{D}", "=second", "BACK", "=back", "BACK", "=edge", "{OK}", "{OK}", "{U}", "{OK}", "=saved"]
+    edit = " ".join(p if p.startswith("=") else f"{p} .{rng.randrange(9, 23)}" for p in presses)
+    PLACES[place] = (places.shop, LOAD + f"*score:{entry} .300 =ready " + edit + " .30",
+                     "ready 3 ce* + second 3 ce* = back 3 ce* = edge 3 ce* = saved 3 * +")
+ALONE = ("words", "kick", "mandatory")
 SHOWN = ("main", "ops", "leaves", "card", "act", "x", "z", "text", "moves")
 SOURCE = "src/pc/features/start_menu_save.c"
 RANGE = "Game_work[0] >= START_MENU && Game_work[0] <= ISLAND_MAP"
 FAULTS = {      # name -> (the place that must turn red, the source's text, its replacement)
+    "no backspace": ("race", "op == NAME_ENTRY || ", ""),
     "nothing on the island map": ("island", RANGE, "Game_work[0] >= START_MENU && Game_work[0] < ISLAND_MAP"),
     "nothing on the local map": ("local", RANGE, f"{RANGE} && Game_work[0] != 7"),
     "nothing in the Support Car": ("support", RANGE, f"{RANGE} && Game_work[0] != 5"),
@@ -84,8 +129,19 @@ def play(folder, program, name, place, card, back):
     if card is not None:
         shutil.copy(card, home / "card.mcd")
         options = ["--card1", str(home / "card.mcd")]
-    script = place[1].replace("BACK", K["TRI"] if back == "triangle" else "Escape").format(**K)
-    run = live.play(program, home, script, *options, new=True, timeout=1500)
+    script = place[1]
+    if name in SCORES:
+        # menu_sample injects Escape directly. Triangle waits for the next pad refresh.
+        # A .0 word takes one pass. Keep both the sample and the following marks aligned.
+        script = script.replace("BACK", ".0 BACK" if back == "escape" else "BACK .0")
+    script = script.replace("BACK", K["TRI"] if back == "triangle" else "Escape").format(**K)
+    env = {}
+    if name in BANKS:
+        bank = home / "score.msg"
+        bank.write_bytes(banks()[BANKS[name]])
+        env["LIVE_BANK"] = str(bank)
+    # The harness's *score loader opens any stage message. Keep the score oracle specific to name entry.
+    run = live.play(program, home, script.replace("*message:", "*score:"), *options, new=True, timeout=1500, more=env)
     run.script, run.same_card = script, card is None or (home / "card.mcd").read_bytes() == card.read_bytes()
     return run
 
@@ -93,6 +149,27 @@ def play(folder, program, name, place, card, back):
 def table(text):
     words = text.split()
     return [tuple(words[i:i + 4]) for i in range(0, len(words), 4)]
+
+
+def score_errors(run):
+    """Fixed glyph indices from Up, advance, Down (wrap), Back twice, advance twice, Up, commit."""
+    expected = {"ready": "0 0 000000", "second": "1 36 013600", "back": "0 1 013600", "edge": "0 1 013600"}
+    lines = run.text.splitlines()
+    trace = [line for line in lines if line.startswith("score ")]
+    first = int(run.marks["ready"]["pass"]) - 1
+    last = int(run.marks["end"]["pass"]) - 1
+    frames = [line.split() for line in trace]
+    if first >= last or not frames or any(len(f) != 7 for f in frames) or [f[1] for f in frames] != [str(i) for i in range(first - 301, last + 1)]:
+        return [f"incomplete score trace: {trace[:1]} .. {trace[-1:]}, ready {first}, end {last}"]
+    for mark in (*expected, "saved", "end"):
+        f = frames[int(run.marks[mark]["pass"]) - 1 - int(frames[0][1])]
+        want = expected.get(mark, "-1 -1 -")
+        if f[2] != "3" or " ".join(f[3:6]) != want or f[6] != ("-1" * 6 if mark in expected else "013601-1-1-1"):
+            return [f"{mark}: wanted {want} and {'untouched record' if mark in expected else 'stored 013601'}, got {f}"]
+    cues = [line for line in run.text.split("mark ready ", 1)[1].splitlines() if line.startswith("cue ")]
+    if cues != [f"cue 8{i} 1 0" for i in "121332212"]:
+        return [f"wrong name sounds {cues}"]
+    return []
 
 
 def judge(want, run, twin=None):
@@ -108,11 +185,20 @@ def judge(want, run, twin=None):
             continue
         if not r.same_card:
             bad.append(f"{who}: the card was written")
+        if "*score:" in r.script:
+            bad.extend(f"{who}: {error}" for error in score_errors(r))
         for name, main, ops, moved in table(want):
             m, before = r.marks[name], r.marks[order[order.index(name) - 1]]
             if m["main"] != main or not fnmatch.fnmatchcase(m["ops"], ops) or (m["moves"] != before["moves"]) != (moved == "+"):
                 bad.append(f"{who}: at {name} state {m['main']}, windows {m['ops']}, texts {before['moves']} -> {m['moves']}; wanted {main} {ops} {moved}")
     if twin is not None and not bad:
+        if "*score:" in run.script:
+            def trace(r):
+                return (line for line in r.text.splitlines() if line.startswith(("score ", "cue ")))
+            for i, (a, b) in enumerate(zip_longest(trace(run), trace(twin))):
+                if a != b:
+                    bad.append(f"first name difference at sample {i}: {a} vs {b}")
+                    break
         stood = ""
         for name in re.findall(r"(?<= )=(\w+)", " " + run.script):
             if name.startswith("start"):
@@ -148,7 +234,7 @@ def main(folder, *args):
     if mode == "--fault":
         return faults(folder)
     chosen = {f"random{n}": dice(int(n)) for n in names} if mode == "--random" else {n: PLACES[n] for n in names or PLACES}
-    program, bad = live.build(folder), 0
+    program, bad = build(folder, chosen), 0
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         made = cards(pool, folder, [p[0] for p in chosen.values()])
         runs = {(n, back): pool.submit(play, folder, program, n, p, made[p[0]], back) for n, p in chosen.items() for back in ("escape", "triangle")
@@ -176,7 +262,7 @@ def faults(folder):
     path = places.ROOT / SOURCE
     source, programs = path.read_text(), {}
     try:
-        for i, (name, (_, site, change)) in enumerate(FAULTS.items()):
+        for i, (name, (place, site, change)) in enumerate(FAULTS.items()):
             if source.count(site) != 1:
                 raise RuntimeError(f"fault {name}: {source.count(site)} sites of {site!r}")
             path.write_text(source.replace(site, change))
@@ -184,7 +270,7 @@ def faults(folder):
             if made.returncode:
                 raise RuntimeError(f"fault {name} does not build: {(made.stdout + made.stderr)[-1500:]}")
             (folder / f"fault{i}").mkdir()
-            programs[name] = folder / f"fault{i}", live.build(folder / f"fault{i}")
+            programs[name] = folder / f"fault{i}", build(folder / f"fault{i}", [place])
     finally:
         path.write_text(source)
     bad = 0

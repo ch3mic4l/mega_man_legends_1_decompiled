@@ -866,6 +866,13 @@ u32 vkpresent_between(const VkPresent *p) {
     return p->direct != 0 ? p->between : 0;
 }
 
+int vkpresent_redraw(VkPresent *p, u32 window_w, u32 window_h) {
+    /* Only the swapchain follows the window. from_vram finished pic, world
+     * and ink before giving the game its VRAM back. */
+    if (!p->direct || !wait_frame(p)) return -1;
+    return fit_window(p, window_w, window_h);
+}
+
 u32 vkpresent_direct(const VkPresent *p) {
     return p->direct;
 }
@@ -1899,6 +1906,11 @@ int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 step, u32 x, u32 y, u32
 u32 vkpresent_between(const VkPresent *p) {
     (void)p;
     return 0;
+}
+
+int vkpresent_redraw(VkPresent *p, u32 window_w, u32 window_h) {
+    (void)p, (void)window_w, (void)window_h;
+    return -1;
 }
 
 u32 vkpresent_direct(const VkPresent *p) {

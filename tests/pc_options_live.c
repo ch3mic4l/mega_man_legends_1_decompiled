@@ -13,7 +13,14 @@
  *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.png: the next picture in the window
  *     +KEY        down until the word -                             -           lets go of every key
  *     %STATE~KEY  taps KEY, 4 passes of 8, until the game is there; the tap that brought it there is let go in its own time
- *     *blur *focus  the window loses the focus, or has it again
+ *     *blur *focus  the window loses the focus, or has it again. With Pause in background on (a player's default) the game stands still between the
+ *                 two and no word is read: a script that counts passes there names the option off, or says *away
+ *     *away:MS:X,Y  the window loses the focus and has it again after MS milliseconds of real time (100 to 10000), whatever the game does meanwhile;
+ *                 the mouse is moved by X,Y half-way and once more just before the end (*away:MS: it is not). Then an `away` line: `ms` asked, `took`
+ *                 the real time and `passes` the game's passes from the loss to the first pass after the return (1: it stood still), `waits` how often
+ *                 the program waited for an event, `rel` and `cursor` the window's relative mode and SDL's pointer while it waited (-1: it never did)
+ *     *returns    from here on a window the game waits for has the focus again after RETURNS_MS of real time: for a random player, who may turn
+ *                 Pause in background on in Options before a *blur
  *     *support    asks for the support car's menu as the stage objects do (as --support-at)
  *     *unplug     the gamepad is gone; the keys are pressed on the keyboard again
  *     *pad        plugs a gamepad in, *pad:VVVV:PPPP one of that vendor and product; from here on the keys' buttons are pressed on it
@@ -57,6 +64,7 @@
  * hand for six passes in a row since the title (not in the title's intro, nor from the menu's last passes to that sixth pass). LIVE_STEER plants a fault there: `always` is the program
  * before m7-titlemouse20a (the screen alone decides), `never` one that never takes the mouse, `late` one that takes it four passes after its time,
  * `keep` one that turns him by what the mouse was moved while it was free.
+ * A game that waits for the focus for STILL_MS of real time, longer than any *away, ends the run too: exit code 7, `stuck focus`, the reason on stderr.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/bindings_page.h"
 #include "../features/options/option_table.h"
@@ -92,6 +100,9 @@
 #include <string.h>
 
 #define LIMIT 9000
+#define AWAY_MS 10000
+#define STILL_MS 15000
+#define RETURNS_MS 300
 
 extern u8 ps1ram[], Game_work[], D_800C4C48[], Pad_state_port1[];
 extern s8 Game_stage;
@@ -114,6 +125,14 @@ static u16 leak, late, dead;
 static int sub_passes, was_sub;
 static u32 room = 8;
 static int in_hand;      /* passes in a row with Mega Man in hand, this one too (mouse_trace), up to 8 */
+static int mouse_focus = -1;
+static int returns;      /* *returns was said */
+static struct {
+    int ms, x, y, waits, rel, cursor;
+    Uint64 since;
+    u32 pass;
+    SDL_AtomicInt back;
+} away;
 static int in_play;      /* since the title he was in hand for six passes in a row (mouse_trace) */
 
 /* The buttons the game has: what its pad routine made of the last read. */
@@ -312,7 +331,7 @@ static void say(const char *kind, const char *name) {
     static const PcOptionId ids[] = {PC_OPT_BUTTON_PICTURES, PC_OPT_RUN_AND_SHOOT, PC_OPT_FAST_LOADING, PC_OPT_SAVE_ANYWHERE,
                                      PC_OPT_PLAY_TIMER,      PC_OPT_SKIP_CUTSCENES, PC_OPT_MASH_TEXT,
                                      PC_OPT_SCHEME,          PC_OPT_MOUSE_SENSITIVITY, PC_OPT_STICK_SENSITIVITY, PC_OPT_INVERT_STICK,
-                                     PC_OPT_LONG_DROPS}; /* new rows at the end: the scripts read the others by their place */
+                                     PC_OPT_LONG_DROPS, PC_OPT_PAUSE_BACKGROUND}; /* new rows at the end: the scripts read the others by their place */
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     char options[SDL_arraysize(ids) + 1], stored[8 * PC_OPT_COUNT + 1] = "";
     int bind[3];
@@ -554,6 +573,108 @@ static void release_all(void) {
     if (held_device[0] != '\0') hold_device(held_device, 0);
 }
 
+static void moved_away(void) {
+    SDL_Event e;
+
+    if (away.x == 0 && away.y == 0) return;
+    memset(&e, 0, sizeof(e));
+    e.type = SDL_EVENT_MOUSE_MOTION;
+    e.motion.xrel = (float)away.x;
+    e.motion.yrel = (float)away.y;
+    if (!SDL_PushEvent(&e)) exit(9);
+}
+
+/* SDL's timer thread: the game may be standing still, so nothing here waits for a pass. */
+static Uint32 SDLCALL come_back(void *half, SDL_TimerID id, Uint32 interval) {
+    static SDL_Event e;
+
+    (void)id, (void)interval;
+    moved_away();
+    if (!*(int *)half) {
+        *(int *)half = 1;
+        return (Uint32)(away.ms - away.ms / 2);
+    }
+    e.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+    SDL_SetAtomicInt(&away.back, 1);
+    if (!SDL_PushEvent(&e)) exit(9);
+    return 0;
+}
+
+static int go_away(const char *word, int first) {
+    static int half;
+    SDL_Event e;
+    int end = 0;
+
+    if (first) {
+        memset(&away, 0, sizeof(away));
+        away.rel = away.cursor = -1;
+        if ((sscanf(word, "*away:%d%n", &away.ms, &end) != 1 || word[end] != '\0') &&
+            (sscanf(word, "*away:%d:%d,%d%n", &away.ms, &away.x, &away.y, &end) != 3 || word[end] != '\0')) end = 0;
+        if (end == 0 || away.ms < 100 || away.ms > AWAY_MS || mouse_focus != 1) {
+            fprintf(stderr, "live: %s: *away:MS or *away:MS:X,Y, 100 to %d ms, in a window with the focus\n", word, AWAY_MS);
+            exit(8);
+        }
+        away.since = SDL_GetTicks();
+        away.pass = pc_hooks_frames_completed();
+        half = 0;
+        memset(&e, 0, sizeof(e));
+        e.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+        if (!SDL_PushEvent(&e) || SDL_AddTimer((Uint32)(away.ms / 2), come_back, &half) == 0) exit(9);
+        return 0;
+    }
+    if (!SDL_GetAtomicInt(&away.back) || mouse_focus != 1) return 0;
+    printf("away pass=%u ms=%d took=%d passes=%u waits=%d rel=%d cursor=%d\n", pc_hooks_frames_completed() + 1, away.ms, (int)(SDL_GetTicks() - away.since),
+           pc_hooks_frames_completed() - away.pass, away.waits, away.rel, away.cursor);
+    fflush(stdout);
+    return 1;
+}
+
+#ifdef LIVE_SCORE
+#include "memmap.h"
+#include "rec16.h"
+extern u8 D_800989D4, Moji_name_entry_glyphs[];
+static int watching_score;
+
+void __real_Sound_queue_command(u16 id, s32 a, s32 b);
+void __wrap_Sound_queue_command(u16 id, s32 a, s32 b) {
+    if (watching_score && id >= 0x81 && id <= 0x83) printf("cue %x %d %d\n", id, a, b);
+    __real_Sound_queue_command(id, a, b);
+}
+
+/* Substitute the entire stage bank in a disposable Continue run, before any conversation. */
+static void start_score(int entry) {
+    FILE *bank = fopen(getenv("LIVE_BANK"), "rb");
+    if (!bank) exit(8);
+    size_t n = fread(PS1_P(u8, STAGE_MSG_DATA), 1, 65536, bank);
+    if (!n || ferror(bank) || fgetc(bank) != EOF || fclose(bank)) exit(8);
+    D_800989D4 = 0;
+    memset(&Score_records[0], 0xff, sizeof(Score_records[0]));
+    if (!Moji_start_stage_message(0, entry)) exit(8);
+    watching_score = 1;
+}
+
+static int letter_index(unsigned glyph) {
+    for (int i = 0; i < 37; ++i)
+        if (Moji_name_entry_glyphs[i] == glyph) return i;
+    return -1;
+}
+
+static void score_pass(void) {
+    MojiSlot *s = Moji_work;
+    int editing = s->flags >> 31 && s->w6C && MOJI_SCRIPT_CMD(s)->op == 0xce && (s->flags & 0x1000000);
+    u16 stored[6];
+    memcpy(stored, (u8 *)&Score_records[0] + 4, sizeof(stored));
+    printf("score %u %d %d %d ", pc_hooks_frames_completed(), Game_work[0], editing ? s->b71 : -1, editing ? s->h86 : -1);
+    if (editing) {
+        if (!s->b72 || s->b72 > 6) exit(8);
+        for (int i = 0; i < s->b72; ++i) printf("%02d", letter_index(MOJI_ENTRY_CELL(s, i)->glyph));
+    } else printf("-");
+    printf(" ");
+    for (int i = 0; i < 6; ++i) printf("%02d", letter_index(stored[i]));
+    printf("\n");
+}
+#endif
+
 /* One word a pass at most; 1: it is done. */
 static int step(char *word) {
     char *tail;
@@ -561,6 +682,12 @@ static int step(char *word) {
 
     if (first) began = 0;
     began++;
+#ifdef LIVE_SCORE
+    if (!strncmp(word, "*score:", 7)) {
+        start_score(atoi(word + 7));
+        return 1;
+    }
+#endif
     if (word[0] == '=') {
         say("mark", word + 1);
         return 1;
@@ -570,6 +697,11 @@ static int step(char *word) {
         return shot[0] == '\0';
     }
     if (word[0] == '.') return began > atoi(word + 1);
+    if (strncmp(word, "*away", 5) == 0) return go_away(word, first);
+    if (strcmp(word, "*returns") == 0) {
+        returns = 1;
+        return 1;
+    }
     if (!strcmp(word, "*blur") || !strcmp(word, "*focus") || !strcmp(word, "*repeat")) {
         SDL_Event event = {0};
         if (!strcmp(word, "*repeat")) {
@@ -785,8 +917,8 @@ static int step(char *word) {
 }
 
 /* Who has the mouse (the `mouse` lines). */
-static int mouse_focus = -1;
 static float kept_x, kept_y;
+static int kept_away;     /* the mouse was taken again with the focus, not by a later pass */
 
 static void mouse_trace(void) {
     static char was[160];
@@ -823,6 +955,51 @@ void __wrap_pc_input_handle_event(const SDL_Event *event) {
         kept_y += event->motion.yrel;
     }
     __real_pc_input_handle_event(event);
+    if (fault != NULL && strcmp(fault, "keep") == 0 && event->type == SDL_EVENT_WINDOW_FOCUS_GAINED && pc_input_mouse_captured()) {
+        /* What *away moved it by, which the program drops before it comes here. The program forgets the look once more after its wait: the next pass gets it. */
+        kept_x += 2.0f * (float)away.x;
+        kept_y += 2.0f * (float)away.y;
+        kept_away = 1;
+    }
+}
+
+/* The program waits for the focus here (src/pc/sdl/video.c, pc_video_wait_focus), and no pass comes and no word is read until it has it. */
+bool __real_SDL_WaitEventTimeout(SDL_Event *event, Sint32 ms);
+#ifdef LIVE_OWN_WAIT        /* pc_focus_live.c, appended to this file, has the wrap: it calls this one in place of the real function */
+static bool live_wait(SDL_Event *event, Sint32 ms) {
+#else
+bool __wrap_SDL_WaitEventTimeout(SDL_Event *event, Sint32 ms) {
+#endif
+    static u32 pass = UINT32_MAX;
+    static Uint64 since;
+    static int sent;
+    SDL_Window **windows = SDL_GetWindows(NULL);
+
+    if (pass != pc_hooks_frames_completed()) {
+        pass = pc_hooks_frames_completed();
+        since = SDL_GetTicks();
+        sent = 0;
+    }
+    if (away.waits++ == 0) {
+        away.rel = windows != NULL && windows[0] != NULL ? SDL_GetWindowRelativeMouseMode(windows[0]) : -1;
+        away.cursor = SDL_CursorVisible();
+    }
+    SDL_free(windows);
+    if (returns && !sent && SDL_GetTicks() - since >= RETURNS_MS) {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+        if (!SDL_PushEvent(&e)) exit(9);
+        sent = 1;
+    }
+    if (SDL_GetTicks() - since > STILL_MS) {
+        fprintf(stderr, "live: the game waits for the window's focus (Pause in background is on) and no pass comes, so no word of the script is read: "
+                "stopped before `%s`. Say *away:MS, or give the run --option game.pause_background=off\n", at < count ? words[at] : "the end");
+        say("stuck", "focus");
+        exit(7);
+    }
+    return __real_SDL_WaitEventTimeout(event, ms);
 }
 
 void __real_pc_input_steer(int on);
@@ -840,7 +1017,7 @@ void __wrap_pc_input_steer(int on) {
         on = on && pc_hooks_frames_completed() - since >= 4;
     }
     __real_pc_input_steer(fault == NULL || strcmp(fault, "keep") == 0 || strcmp(fault, "late") == 0 ? on : strcmp(fault, "always") == 0);
-    if (!before && pc_input_mouse_captured() && (kept_x != 0.0f || kept_y != 0.0f)) {
+    if ((!before || kept_away) && pc_input_mouse_captured() && (kept_x != 0.0f || kept_y != 0.0f)) {
         SDL_Event e;
 
         memset(&e, 0, sizeof(e));
@@ -848,6 +1025,7 @@ void __wrap_pc_input_steer(int on) {
         e.motion.xrel = kept_x;
         e.motion.yrel = kept_y;
         kept_x = kept_y = 0.0f;
+        kept_away = 0;
         __real_pc_input_handle_event(&e);
     }
 }
@@ -995,6 +1173,9 @@ void __wrap_pc_hook_frame(void) {
     was_main = Game_work[0];
     was_scene = scene;
     if (getenv("LIVE_TRACE") != NULL && at < count) say("pass", words[at]);
+#ifdef LIVE_SCORE
+    if (watching_score) score_pass();
+#endif
     while (at < count && step(words[at])) {
         char kind = words[at++][0];
 
