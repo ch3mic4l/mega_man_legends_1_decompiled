@@ -31,18 +31,21 @@ icd=$("$py" tools/pc/vk_sdk.py swdriver)
 export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=1
 if [[ $1 == link ]]; then exec make pc-fsr-link-test; fi
 make pc-fsr-reactive
-# the scenes do not depend on each other: one process each, as many at a time as the job has processors
+# the runs (a scene with a version) do not depend on each other: one process each, as many at a time as the job has processors;
+# each one's lines are printed when it ends
 mkdir -p build/reactive
 build/pc/pc_reactive_upscale list >build/reactive/scenes
 test -s build/reactive/scenes
 while read -r scene; do
     while (( $(jobs -rp | wc -l) >= ${MJS_CPUS:-4} )); do wait -n || true; done
-    { stdbuf -oL build/pc/pc_reactive_upscale "$1" "$scene" && touch "build/reactive/$scene.passed"; } >"build/reactive/$scene.log" 2>&1 </dev/null &
+    {
+        if build/pc/pc_reactive_upscale "$1" "$scene" >"build/reactive/$scene.log" 2>&1; then touch "build/reactive/$scene.passed"; fi
+        flock build/reactive/scenes cat "build/reactive/$scene.log"
+    } </dev/null &
 done <build/reactive/scenes
 wait
 rc=0
 while read -r scene; do
-    cat "build/reactive/$scene.log"
     [[ -e build/reactive/$scene.passed ]] || { echo "reactive_unit: FAIL $1 $scene" >&2; rc=1; }
 done <build/reactive/scenes
 exit $rc

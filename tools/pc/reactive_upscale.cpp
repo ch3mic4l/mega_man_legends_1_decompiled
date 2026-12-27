@@ -2,16 +2,17 @@
 // the game's renderer draws them at 2x with a moving sample point, both libraries make 4x of it, and the same picture drawn at
 // 4x by the renderer is what it should be. What is measured is the mean distance of a colour byte from that picture, over the thing
 // that moves ("on it"), over the places it left in the last ten pictures ("behind it": the ghost) and over the rest.
-//   pc_reactive_upscale list              the scenes, one a line: each is a run of its own (reactive_unit.sh)
-//   pc_reactive_upscale measure SCENE     every scene, both versions, a grid of values: where the table's values come from
+//   pc_reactive_upscale list              `SCENE VERSION`, one a line: each is a run of its own (reactive_unit.sh)
+//   pc_reactive_upscale measure RUN       a line of `list`, a grid of values: where the table's values come from
 //   pc_reactive_upscale replay NAME LOW0 LOW1 HIGH     recorded passes of the game (tools/pc/reactive_play.py)
 //   pc_reactive_upscale floors            the smallest value a pixel without a vector may have
-//   pc_reactive_upscale check SCENE       the values in use, against no mask and against an empty, a full and the last picture's mask
+//   pc_reactive_upscale check RUN         the values in use, against no mask and against an empty, a full and the last picture's mask
 #include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 extern "C" {
 #include "vk_device.h"
 #include "ffx_loader.h"
@@ -323,18 +324,20 @@ static VkReactiveTable even(float still_r, float moved_r, float still_t, float m
 
 static const char *name_of(UpscaleVersion v) { return v == UPSCALE_23 ? "2.3" : "3.1"; }
 
+static std::string run_name(const Scene &scene, UpscaleVersion v) { return std::string(scene.name) + " " + name_of(v); }
+
 static void print(const char *scene, UpscaleVersion v, const char *what, const Errors &e) {
     std::printf("%-12s %s %-32s on %7.3f behind %7.3f rest %7.3f\n", scene, name_of(v), what, e.on, e.behind, e.rest);
     std::fflush(stdout);
 }
 
-static void measure(Ground &ground, const char *only) {
+static void measure(Ground &ground, const std::string &only) {
     int seen = 0;
     for (const Scene &scene : scenes) {
-        if (std::strcmp(scene.name, only)) continue;
-        ++seen;
-        auto truth = truth_of(ground, scene);
         for (auto v : {UPSCALE_23, UPSCALE_31}) {
+            if (run_name(scene, v) != only) continue;
+            ++seen;
+            auto truth = truth_of(ground, scene);
             print(scene.name, v, "without", run(ground, scene, truth, v, WITHOUT, nullptr));
             for (float r : {0.f, .3f, .6f, .9f}) {
                 for (float t : {0.f, .5f, 1.f}) {
@@ -464,7 +467,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (!std::strcmp(argv[1], "list")) {
-        for (const Scene &scene : scenes) std::puts(scene.name);
+        for (const Scene &scene : scenes) for (auto v : {UPSCALE_23, UPSCALE_31}) std::puts(run_name(scene, v).c_str());
         return 0;
     }
     REQUIRE(argc == 3);
