@@ -609,6 +609,7 @@ static int wall_front(double z, double player, bool close) {
 static unsigned wall_scene(unsigned bank, bool cut, u32 *p) {
     static u32 grid[2][9];
     static const s8 face[12] = {-8, 10, 0, 8, 10, 4, -8, 0, 0, 8, 0, 4};
+    static const s8 beside[12] = {-8, 10, 0, 8, 10, 4, -8, 0, 0, 8, 0, 4};
     static const s16 origin[3] = {0, 40, 256};
     static const u8 quads[4][4] = {{0, 4, 5, 7}, {4, 1, 7, 6}, {5, 7, 2, 8}, {7, 6, 8, 3}};
     static const u8 ends[6][2] = {{0, 1}, {0, 2}, {3, 1}, {0, 3}, {3, 2}, {3, 1}};
@@ -620,6 +621,12 @@ static unsigned wall_scene(unsigned bank, bool cut, u32 *p) {
     g_scratch[0x7F] = wall[bank].scene ? 0 : 2;
     memcpy(g_scratch + 0x1C0, &wall[bank].player, 4);
     pc_hook_interp_camera();
+    /* another face of the map, outside the picture, that is asked in every pass: the wall itself need not be */
+    for (unsigned c = 0; c < 4; ++c) {
+        if (c % 3 == 0) pc_hook_interp_tile(beside, beside, NULL, 0, 2, c, 1);
+        cut_project((const int[3]){WALL[c][0] - 4000, WALL[c][1], WALL[c][2]}, camera, ctrl, &repeat, false);
+    }
+    pc_hook_interp_veil(1, 0);
     for (unsigned c = 0; c < 4; ++c) {
         if (c % 3 == 0) pc_hook_interp_tile(face, face, NULL, 0, 2, c, 1);
         cut_point(WALL[c], camera, ctrl, &grid[bank][c]);
@@ -678,7 +685,7 @@ static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *resul
     gpu_select_gp0(texel, 5);
     play_on();
     copies = 1;
-    for (unsigned i = 0; i < 160; ++i) {
+    for (unsigned i = 0; i < 480; ++i) {
         const unsigned bank = i & 1;
         wall[bank].camera[0] = i < 2 ? 170 : 40 + rand() % 220;
         wall[bank].camera[1] = i < 2 ? 120 : 40 + rand() % 150;
@@ -703,8 +710,8 @@ static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *resul
         double way[3];
         for (int k = 0; k < 3; ++k) way[k] = (1-t)*wall[!bank].camera[k] + t*wall[bank].camera[k];
         const bool asked = wall[bank].asked && !wall[bank].scene;
-        /* a pass that asked for no face does not say where the player was: he is taken to be where he is now */
-        const int before = wall[!bank].asked && !wall[!bank].scene ? wall[!bank].player : wall[bank].player;
+        /* a scripted scene asks for no face and does not say where the player was: he is taken to be where he is now */
+        const int before = !wall[!bank].scene ? wall[!bank].player : wall[bank].player;
         const int in_front = wall_front(way[2], (1-t)*before + t*wall[bank].player, wall[bank].close);
         const int over = !in_front ? 0 : in_front < 0 ? -1 : wall_over(way);
         assert(pc_between_replay(t));

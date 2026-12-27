@@ -243,7 +243,7 @@ def test_cut_fault_with_steady_corners(tmp_path, case, old, new, diagnostic):
 @pytest.mark.parametrize("scale", [1, 2])
 @pytest.mark.parametrize("case", ["wall", "wall-cut"])
 def test_a_wall_over_the_player_is_see_through_half_way_too(between, case, scale, seed):
-    """The twin: 158 random camera steps; half way the wall is see-through exactly where the game's own rule makes it so."""
+    """The twin: 478 random camera steps; half way the wall is see-through exactly where the game's own rule makes it so."""
     play(between, case, scale, seed)
 
 
