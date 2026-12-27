@@ -422,10 +422,11 @@ def window():
                 persisted(saved_trace)
                 stats = cuts(trace)
                 print("focus and pause twins",dict(stats))
-                if "J_REV" in os.environ:       # only that build prints the renderer's lines (jitter_play.sh)
-                    print(rebuilds(stats,run[2]))
-                    reject(lambda: rebuilds(cuts(extra_rebuild(trace)),run[2]),"image rebuilds: 2 in the views")
-                    reject(lambda: rebuilds(stats,run[2].replace("image-rebuild ","image-rebuilt ")),"0 printed by the renderer")
+                # in every mode: each tip build prints the renderer's lines (jitter_play.sh), the full run's too
+                print(rebuilds(stats,run[2]))
+                reject(lambda: rebuilds(cuts(extra_rebuild(trace)),run[2]),"image rebuilds: 2 in the views")
+                reject(lambda: rebuilds(stats,run[2].replace("image-rebuild ","image-rebuilt ")),"0 printed by the renderer")
+                print("planted: a second image rebuild in the views refused; no line of the renderer refused")
                 reject(lambda: persisted(saved_trace.replace("view 1 1 ","view 1 0 ",1)),"saved views differ")
                 plant(trace,run[2])
                 bad = [r.copy() for r in trace]

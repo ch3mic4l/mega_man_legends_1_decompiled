@@ -77,6 +77,12 @@ build() {
     ' "$gpu"
     grep -q 'capture_pass(ev->pass)' "$game"
     grep -q 'jitter_draws++' "$gpu"
+    if [[ $1 == tip ]]; then
+        # The renderer's own line for every image set it makes, in every mode's tip (the full run too: m7-reactive20afix1 review,
+        # finding 1): jitter_play.py holds the views' count against these lines (rebuilds).
+        sed -i '/^static int rebuild(.* {$/a\    printf("image-rebuild move=%d presenter=%d from=%u scale=%u\\n",move,onto!=NULL,generation,scale);' "$gpu"
+        [[ $(grep -c 'printf("image-rebuild move=' "$gpu") == 1 ]] || { echo "jitter_play.sh: the renderer's rebuild has no trace line, or more than one" >&2; exit 1; }
+    fi
     if [[ $1 == tip && ${J_REV:-} ]]; then
         # Only the continuation. Observe the focus transitions after SDL dispatch.
         sed -i '/v->unfocused = [01];/a\            printf("focus-event %d\\n", v->unfocused);' src/pc/sdl/video.c
@@ -84,13 +90,15 @@ build() {
         sed -i '/^void Debug_draw_text(void) {/a\    extern int jitter_caption;\n    if (jitter_caption) Debug_text_append(128 | (96 << 9), (const u8 *)"STAGE 01");' src/main/world_draw.c
         sed -i '/^    addPrim(order_entry, draw_mode);/i\    if (jitter_caption) {\n        TILE *bg = PS1_P(TILE, PRIM_PTR);\n        PRIM_PTR = PS1_A(bg + 1);\n        setTile(bg);\n        bg->x0 = 126; bg->y0 = 94; bg->w = 68; bg->h = 12;\n        bg->r0 = bg->g0 = bg->b0 = 24;\n        addPrim(order_entry, bg);\n    }' src/main/world_draw.c
         echo '#define JITTER_RESUME' >> "$gpu"
-        sed -i '/^static int rebuild(.* {$/a\    printf("image-rebuild move=%d presenter=%d from=%u scale=%u\\n",move,onto!=NULL,generation,scale);' "$gpu"
-        grep -q image-rebuild "$gpu"
     fi
     echo "$2" >> "$gpu"
     echo '#include "../../../../tests/vk_jitter_capture.h"' >> "$gpu"
     make pc-vk-game PC_JOBS=4 >build/pc/"$1".log || { tail -50 build/pc/"$1".log; exit 1; }
     cp build/pc/pc_game "build/pc/${1}_game"
+    # the program that was built says the line (the tip) or does not (the base, whose pictures are the reference)
+    traced=0
+    grep -aq 'image-rebuild move=%d presenter=%d' "build/pc/${1}_game" && traced=1
+    [[ $traced == $([[ $1 == tip ]] && echo 1 || echo 0) ]] || { echo "jitter_play.sh: the $1 program: rebuild trace $traced" >&2; exit 1; }
 }
 if [[ -z ${J_REV:-} ]]; then
 patch -R -p1 --no-backup-if-mismatch <build/pc/tip.patch
