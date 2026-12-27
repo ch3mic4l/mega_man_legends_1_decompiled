@@ -942,6 +942,10 @@ FAULTS = {
     # the folder takes no new file: the shape of the fault every new Windows player of 2.0-test5.2 met, whose own package is the other control
     'new-refused': Fault('new-first', on_both(': a disc is chosen', ': the settings file has', ': the game', ': the second start', ': and keeps', '-moved') +
                          ['new: the first start', 'new: and they'], lambda p: {'op': 'deny', 'to': f'new/first/home/{OWN[p.windows].rpartition("/")[0]}'}),
+    # the same in the other first states: nothing may be written where the settings go
+    **{f'new-{name}-refused': Fault(f'new-{name}', on_both(*(f'-{name}: {what}' for what in ('started' if name == 'bare' else 'a disc is chosen', 'the settings file has', 'the game'))),
+                                    lambda p, name=name: {'op': 'deny', 'to': f'new/{name}/home/' + (OWN[p.windows].rpartition('/')[0] if name == 'bare' else OWN[p.windows])})
+       for name in ('bare', 'folder', 'file')},
     'new-left': Fault('new-before', on_both(': the user folder is empty'), lambda p: {
         'op': 'write', 'to': f'new/first/home/{OWN[p.windows]}/config-2.0.ini', 'text': ini('@new/first/disc/' + DISC, {})}),
     'new-forgotten': Fault('new-second', on_both(': the second start', ': and keeps', '-moved'),
