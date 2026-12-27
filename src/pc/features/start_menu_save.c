@@ -127,6 +127,11 @@ static const char *reason(void) {
      * but cannot replay the scene that supplies the writer of 0x52. */
     if (stage == 0x19 && area == 0 && Sce_flag_test(0x34) && !Sce_flag_test(0x52))
         return "Boss battle in progress";
+    /* City Hall raid: 626 starts the last machine's phase, 640 follows its
+     * fall. The battle display is gone before that, and with 622, 625 and
+     * 626 set nothing starts the phase again (Stg_step_raid_progress_cues). */
+    if (stage == 6 && area == 2 && Sce_flag_test(0x626) && !Sce_flag_test(0x640))
+        return "Boss battle in progress";
     return NULL;
 }
 

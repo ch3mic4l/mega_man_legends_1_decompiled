@@ -127,7 +127,7 @@ def test_the_census_block_of_pc_main_is_there_and_complete():
     # behind its back, and not twice)
     assert block.index("fbcensus_begin_dir(") < block.index("fbcensus_active()")
     assert block.count("gpu_select_install();") == 1
-    assert re.search(r"if \(frontend == NULL && \(fbcensus_active\(\) \|\| flicker_log != NULL \|\| between_draw \|\| between_trace\)\) \{\s+"
+    assert re.search(r"if \(frontend == NULL && \(fbcensus_active\(\) \|\| flicker_log != NULL \|\| between_draw \|\| between_trace \|\| pc_motion_wanted\(\)\)\) \{\s+"
                      r"gpu_select_reset\(\);\s+gpu_select_install\(\);", block)
     assert "gpu_soft_reset" not in main and "gpu_soft_install" not in main and main.count("gpu_select_reset();") == 1
     assert "fbcensus_begin_dir(fbdir, fbcensus_leg, &fbctx, err, sizeof(err)) != 0" in block
@@ -194,6 +194,7 @@ SITES = {
     ("src/pc/features/steady_models.c", "vkback_exact_counts"): (1, STATE),      # three counters of the back end: no pixel
     ("src/pc/game/frontend.c", "gpu_soft_display"): (2, STATE),
     ("src/pc/game/frontend.c", "gpu_select_set_unseen"): (1, HIDES),
+    ("src/pc/game/pc_main.c", "vkback_upscaler"): (2, STATE),  # build support and current device, no pixels
     ("src/pc/gpu/display.c", "gpu_soft_display"): (1, STATE),
     ("src/pc/gpu/classcensus.c", "gpu_soft_env"): (1, STATE),
     ("src/pc/gpu/classcensus.c", "gpu_soft_set_tap"): (2, STATE),
@@ -209,7 +210,7 @@ SITES = {
 THE_GPUS = ("src/pc/gpu/gpu_soft.c", "src/pc/gpu/gpu_select.c", "src/pc/gpu/gpu_classic.c")
 FOLDERS_OF_TESTS = ("src/pc/gpusoft/", "src/pc/gpuvk/", "src/pc/gputest/", "src/pc/videotest/", "src/pc/functest/")
 SITE_RE = re.compile(r"\b(gpu_soft_[a-z0-9_]+|vkback_[a-z0-9_]+|gpu_vk_[a-z0-9_]+|gpu_set_prim_sink|"
-                     r"gpu_select_(?:watch|on_mode|set_packet_listener|hold_soft_pixels|read_rect|write_rect|set_unseen))\(")
+                     r"gpu_select_(?:watch|on_mode|set_packet_listener|hold_soft_pixels|read_rect|write_rect|set_unseen))\s*\(")
 # the calls that would draw, read or change pixels behind the switch: none of them may stand in SITES at all
 PIXELS_PAST_THE_SWITCH = re.compile(r"gpu_soft_(gp0|gp1|gpuread|sink|install|reset|vram|vram_hash|read_vram|write_vram|watch|set_drawing|set_unseen|"
                                     r"state_get|state_set)$|gpu_set_prim_sink$|gpu_vk_|vkback_(gp0|gp1|read|write|reset)$")
@@ -222,26 +223,28 @@ def drawing_sites(root=ROOT):
         rel = path.relative_to(root).as_posix()
         if rel in THE_GPUS or rel.startswith(FOLDERS_OF_TESTS) or rel.startswith("src/pc/gpu/vk/"):
             continue
-        for number, line in enumerate(path.read_text(errors="replace").splitlines(), 1):
-            for m in SITE_RE.finditer(line):
-                found.setdefault((rel, m.group(1)), []).append(number)
+        source = path.read_text()
+        for m in SITE_RE.finditer(source):
+            found.setdefault((rel, m.group(1)), []).append(source.count("\n", 0, m.start()) + 1)
     return found
 
 
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 50
+    assert sum(len(v) for v in found.values()) == 52
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL, HIDES), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
             ("src/pc/features/renderer_opt.c", "vkback_start"), ("src/pc/features/renderer_opt.c", "vkback_stop")), (rel, name)
-    # the list in the plan is this one, line for line
+    # Compare the whole table, including duplicates, independently of source positions.
     plan = text("docs/design-2.0/renderer-plan.md")
-    for (rel, name), lines in found.items():
-        row = f"| `{rel}:{', '.join(map(str, lines))}` | `{name}` | {SITES[(rel, name)][1]} |"
-        assert row in plan, row
-    assert f"{len(found)} rows, 50 calls" in plan
+    header = "| File | Call | Count | Class |\n|---|---|---|---|\n"
+    _, table = plan.split(header)
+    rows, _ = table.split("\n\nThe four classes:", 1)
+    assert rows.splitlines() == [f"| `{rel}` | `{name}` | {count} | {kind} |"
+                                 for (rel, name), (count, kind) in SITES.items()]
+    assert len(SITES) == 32 and "32 rows, 52 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
@@ -402,12 +405,13 @@ def test_the_reader_finds_the_functions_a_second_rule_finds():
     m7-precisejoin20a; 3 more with `gpu_select_draw_exact`, `gpu_select_scale` and `gpu_select_set_scale` of the "Steady models"
     branch, m7-steady20afix1: plus three from flicker (drawing_coord, gpu_select_on_mode and set_active_mode), and two presentation
     history functions, gpu_select_set_picture and gpu_select_shrink, unseen_place, gpu_select_set_unseen and gpu_select_picture_old,
-    plus five private drawing functions, keep_lists, gpu_select_motion_lists, gpu_select_layers and gpu_select_between_sprites, 106 total). A function the two do not agree on, in
+    plus five private drawing functions, keep_lists, gpu_select_motion_lists, gpu_select_layers and gpu_select_between_sprites, 106; gpu_select_draw_motion and gpu_select_answer_lists of the velocity picture,
+    m7-motionvec20a, 108 total). A function the two do not agree on, in
     either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 106
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 108
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():

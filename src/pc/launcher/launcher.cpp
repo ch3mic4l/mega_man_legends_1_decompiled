@@ -886,6 +886,26 @@ private:
         }
         checkbox("Skip launcher on startup", config.skip);
         script.track(Target::Skip);
+        // The SDL driver above is independent of the game's renderer.
+        // This page precedes device creation and the crash guard.
+        const auto *row = pc_option_row(PC_OPT_UPSCALER);
+        const int stored = config.options[PC_OPT_UPSCALER];
+        const int renderer = config.options[PC_OPT_RENDERER];
+        const int current = stored >= 0 && stored <= row->high && !pc_option_upscaler_preview(renderer, stored) ? stored : 0;
+        if (ImGui::BeginCombo(row->label, row->values[current].text)) {
+            for (int i = 0; i <= row->high; ++i) {
+                const char *why = pc_option_upscaler_preview(renderer, i);
+                ImGui::BeginDisabled(why != nullptr);
+                if (ImGui::Selectable(row->values[i].text, current == i) && !why)
+                    config.options[PC_OPT_UPSCALER] = i;
+                ImGui::EndDisabled();
+                if (why) {
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("%s", why);
+                }
+            }
+            ImGui::EndCombo();
+        }
     }
 
     PcUserConfig &config;

@@ -6,8 +6,22 @@
 #include <string.h>
 
 #include "gpu_vk.h"
+#ifdef MML_FSR
+#include "gpu_vk_share.h"
+#endif
 
 static const char *injected;
+
+int vkback_upscaler(struct VkDev **device, unsigned *generation) {
+    *device = NULL;
+    *generation = 0;
+#ifdef MML_FSR
+    if (!injected) *device = vkdev_find(gpu_vk_on, generation);
+    return 1;
+#else
+    return 0;
+#endif
+}
 
 #ifdef MML_VK
 void vkback_layers(int enabled) { gpu_vk_layers(enabled); }
@@ -75,6 +89,12 @@ u32 vkback_gp0(const u32 *words, u32 count) {
 void vkback_exact(u32 corners, const GpuVkCorner *at) {
     if (injected == NULL) {
         gpu_vk_exact(corners, at);
+    }
+}
+
+void vkback_motion(u32 corners, u32 cls, const GpuVkMotion *by) {
+    if (injected == NULL) {
+        gpu_vk_motion(corners, cls, by);
     }
 }
 
@@ -147,6 +167,12 @@ u32 vkback_gp0(const u32 *words, u32 count) {
 void vkback_exact(u32 corners, const GpuVkCorner *at) {
     (void)corners;
     (void)at;
+}
+
+void vkback_motion(u32 corners, u32 cls, const GpuVkMotion *by) {
+    (void)corners;
+    (void)cls;
+    (void)by;
 }
 
 void vkback_exact_counts(u32 out[3]) {
