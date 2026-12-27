@@ -387,8 +387,9 @@ MUTANTS = {
 LAYER_MUTANTS = {
     # After a change of scale the new images are taken for ones already in the old images' layouts.
     "layouts-kept": ("src/pc/gpu/vk/gpu_vk.c", "    memset(g.layouts, 0, sizeof(g.layouts));\n", "", ("edge",)),
-    # The presenter samples the image in whatever layout the last drawing left it.
-    "picture-left-as-drawn": ("src/pc/gpu/vk/gpu_vk.c", "        prepare_images(SAMPLE, 0, 0, 0);\n", "", ("shown", 2)),
+    # The presenter samples the image in whatever layout the last drawing left it. (The same call for the ink's image stands above it.)
+    "picture-left-as-drawn": ("src/pc/gpu/vk/gpu_vk.c", "the next use here takes it back from there */\n        prepare_images(SAMPLE, 0, 0, 0);\n",
+                              "the next use here takes it back from there */\n", ("shown", 2)),
     # What waits is drawn after the layout was looked at.
     "layout-before-the-waiting": ("src/pc/gpu/vk/gpu_vk.c", "    batch_emit();       /* first:", "    /* first:", ("waiting",)),
     # The presenter's descriptor kept over a change: it names the view of an image that is gone.
