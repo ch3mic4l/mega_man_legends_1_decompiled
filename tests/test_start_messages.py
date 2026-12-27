@@ -1,6 +1,8 @@
-"""No state of the settings file stops a player's start (m7-inimsg20a): src/pc/features/settings/settings_open.c and the reader in
-src/pc/game/user_config.c, compiled into a probe that makes the calls pc_main.c makes, on made-up folders. The real programs do the same
-in tools/pc/start_cases.py (Linux and Windows, with the disc).
+"""No state of the settings file stops a player's start, and nothing is written when it is not safe (m7-inimsg20a, m7-inimsg20afix1):
+src/pc/features/settings/settings_open.c and the reader and writer in src/pc/game/user_config.c, compiled into a probe that makes the
+calls pc_main.c makes, on made-up folders. tests/test_start_nowrite_live.py does the same in the real game and the real launcher.
+
+Every "nothing was changed" is the whole made-up tree before and after: each name, each file's bytes, inode, mode and time of change.
 
 Expected texts and values are written out here or come from the program of an older release (its own writer, compiled from its commit);
 none is taken from the code under test.
@@ -8,6 +10,7 @@ none is taken from the code under test.
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 
 import pytest
@@ -17,23 +20,65 @@ PLAYER = 65534          # the user the probe runs as when the tests run as root,
 
 PROBE = r'''
 #include "user_config.h"
+#include <stdlib.h>
 #include <string.h>
 #ifdef NEW
 #include "settings_open.h"
 #endif
 int pc_user_renderer_available(const char *name) { return strcmp(name, "auto") == 0; }
+/* weak: the probe is also built on the code before m7-inimsg20afix1, which has no such function (the tests must then fail, not the build) */
+extern int pc_settings_same_identity(int, unsigned long long, unsigned long long, int, unsigned long long, unsigned long long) __attribute__((weak));
 static void dump(const PcUserConfig *c) {
     printf("disc=%s\nscale=%d\nfullscreen=%d\nvolume=%d\nmute=%d\ncross=%s\npad_cross=%s\ncard1=%s\ncard2=%d\nskip=%d\nrecent1=%s\n"
-           "filter=%d\nfit=%d\n", c->disc, c->scale, c->fullscreen, c->volume, c->mute, c->keyboard[14], c->gamepad[14], c->card1, c->card2,
-           c->skip, c->recent[0], (int)c->filter, (int)c->fit);
+           "filter=%d\nfit=%d\ncard2_path=%s\n", c->disc, c->scale, c->fullscreen, c->volume, c->mute, c->keyboard[14], c->gamepad[14], c->card1, c->card2,
+           c->skip, c->recent[0], (int)c->filter, (int)c->fit, c->card2_path);
 }
-/* probe open | create | save VOLUME; an older program's: write [DISC] (its first start, with DISC also its launcher's Start: the file
- * as that program leaves it) */
+#ifdef RACE
+/* What another start, or the file system, does at the worst moment (RACE in the environment). */
+#include <errno.h>
+#include <stdlib.h>
+#include <unistd.h>
+int __real_flock(int fd, int how);
+int __real_renameat2(int a, const char *from, int b, const char *to, unsigned flags);
+int __real_link(const char *from, const char *to);
+static int race(const char *name) { const char *r = getenv("RACE"); return r != NULL && strcmp(r, name) == 0; }
+int __wrap_flock(int fd, int how) {
+    if (race("stale")) {        /* between this start's reading and its lock, another start moved the file and made a fresh one */
+        static char from[PC_USER_PATH_MAX], to[PC_USER_PATH_MAX + 16];
+        FILE *fresh;
+        snprintf(from, sizeof(from), "%s/mml-pc/config-2.0.ini", getenv("XDG_CONFIG_HOME"));
+        snprintf(to, sizeof(to), "%s.damaged", from);
+        if (rename(from, to) != 0 || (fresh = fopen(from, "wx")) == NULL) abort();
+        fputs("# the other start's fresh file\n[audio]\nvolume=77\n", fresh);
+        fclose(fresh);
+    }
+    return __real_flock(fd, how);
+}
+int __wrap_renameat2(int a, const char *from, int b, const char *to, unsigned flags) {
+    if (race("nomove")) { errno = ENOSYS; return -1; }     /* a file system without a rename that refuses an existing name */
+    return __real_renameat2(a, from, b, to, flags);
+}
+int __wrap_link(const char *from, const char *to) {
+    if (race("nomove")) { errno = EPERM; return -1; }      /* and without hard links */
+    return __real_link(from, to);
+}
+#endif
+/* probe open | create | save VOLUME | identity KNOWN VOLUME INDEX KNOWN VOLUME INDEX; an older program's: write [DISC] (its first start,
+ * with DISC also its launcher's Start: the file as that program leaves it) */
 int main(int argc, char **argv) {
     PcUserPaths paths;
     static PcUserConfig config;
     static char err[2 * PC_USER_PATH_MAX + 512];
     int created = 0;
+#ifdef NEW
+    if (argc == 8 && strcmp(argv[1], "identity") == 0) {
+        unsigned long long v[6];
+        for (int i = 0; i < 6; i++) v[i] = strtoull(argv[2 + i], NULL, 0);
+        if (!pc_settings_same_identity) { printf("same=absent\n"); return 0; }
+        printf("same=%d\n", pc_settings_same_identity((int)v[0], v[1], v[2], (int)v[3], v[4], v[5]));
+        return 0;
+    }
+#endif
     if (argc < 2 || pc_user_paths(&paths, err, sizeof(err)) != 0) return 2;
 #ifdef NEW
     static char notice[2 * PC_USER_PATH_MAX + 512];
@@ -92,6 +137,10 @@ def probes(tmp_path_factory):
     work = tmp_path_factory.mktemp("start-probe")
     (work / "probe.c").write_text(PROBE)
     compile_probe(work, NEW, "new")
+    compile_probe(work, ["-DRACE", "-Wl,--wrap=flock", "-Wl,--wrap=renameat2", "-Wl,--wrap=link", *NEW], "race")
+    from test_pc_user import OLD_PATH_STUB          # Latin-1 stands for the PC's old code page (OLD_PAGE in the environment)
+    (work / "stub.c").write_text(OLD_PATH_STUB)
+    compile_probe(work, ["-DPC_OLD_PATH_TEST", work / "stub.c", *NEW], "oldpage")
     work.chmod(0o755)
     for parent in work.parents:      # the player of a root run must reach the probe
         if os.geteuid() == 0 and parent.stat().st_mode & 0o005 != 0o005 and parent.stat().st_uid == 0 and str(parent).count("/") > 1:
@@ -115,7 +164,7 @@ def run(probe, home, *args, code=0, **extra):
         for path in [home.parent.parent, *home.parent.parent.rglob("*")]:
             os.chown(path, PLAYER, PLAYER, follow_symlinks=False)
         who = {"user": PLAYER, "group": PLAYER, "extra_groups": []}
-    p = subprocess.run([str(probe), *args], env=env, capture_output=True, timeout=30, **who)
+    p = subprocess.run([str(probe), *args], env=env, capture_output=True, timeout=20, **who)    # the limit is also the test "never waits"
     assert p.returncode == code, p
     out = p.stdout.decode("utf-8", "replace")      # a damaged file's value may hold any byte; the tests compare whole files as bytes
     # split at the line feed only: a value read from a damaged file may hold a carriage return, a form feed or another of splitlines' ends
@@ -168,6 +217,30 @@ def test_a_save_writes_an_editors_file_back_as_plain_text_with_every_value(probe
     assert subset(got, WANT) == {**WANT, "volume": "60"} and got["notice"] == ""
 
 
+UNTOUCHED = "No settings are saved this time, and no file was changed."
+
+
+def tree(root):
+    """Everything under `root` as it is now: per name what it is, and for a file its bytes, inode, mode and time of change (a file
+    replaced by one with the same bytes is another inode; a temporary file made and removed changes its folder's time)."""
+    out = {"": ("folder", root.stat().st_mode, root.stat().st_mtime_ns)}
+    for p in sorted(root.rglob("*")):
+        st, name = p.lstat(), str(p.relative_to(root))
+        if stat.S_ISLNK(st.st_mode):
+            out[name] = ("link", os.readlink(p))
+        elif stat.S_ISDIR(st.st_mode):
+            out[name] = ("folder", st.st_mode, st.st_mtime_ns)
+        elif stat.S_ISREG(st.st_mode):
+            try:
+                data = p.read_bytes()
+            except PermissionError:
+                data = None
+            out[name] = ("file", data, st.st_ino, st.st_mode, st.st_mtime_ns, st.st_size)
+        else:
+            out[name] = ("special", st.st_mode, st.st_ino)
+    return out
+
+
 def kept_notice(why, kept):
     return f"The settings file could not be read ({why}). The game starts with the default settings. The old file is kept as {kept}"
 
@@ -194,10 +267,12 @@ def test_a_damaged_file_is_kept_under_another_name_and_said_once(probes, home, n
     assert got["notice"] == kept_notice(why, kept) and got["unsaved"] == "0"
     assert subset(got, DEFAULTS) == DEFAULTS
     assert kept.read_bytes() == data
-    assert sorted(p.name for p in home.iterdir()) == ["config-2.0.ini", "config-2.0.ini.damaged"][mode == "open":]
+    # a fresh file at once, also for the start that makes none otherwise (the launcher's, where the player may quit before Start)
+    assert sorted(p.name for p in home.iterdir()) == ["config-2.0.ini", "config-2.0.ini.damaged"]
     assert got["created"] == str(int(mode == "create"))
     again, _ = run(probes / "new", home, mode)                           # said once: the next start has nothing to say
-    assert again["notice"] == "" and kept.read_bytes() == data and len(list(home.iterdir())) == 1 + (mode == "create")
+    assert again["notice"] == "" and kept.read_bytes() == data
+    assert sorted(p.name for p in home.iterdir()) == ["config-2.0.ini", "config-2.0.ini.damaged"]       # one damage, one backup
     saved, _ = run(probes / "new", home, "save", "60")                   # and the settings can be saved again
     assert saved["save"] == "ok" and saved["notice"] == "" and b"volume=60" in path.read_bytes()
 
@@ -235,16 +310,6 @@ def test_the_values_of_a_cut_file_are_those_before_the_cut(probes, home):
     assert subset(got, WANT) == {**WANT, "volume": "3", "cross": "", "skip": "0"} and got["notice"] == ""
 
 
-def test_a_folder_with_the_files_name_is_kept_with_what_is_in_it(probes, home):
-    path = home / "config-2.0.ini"
-    path.mkdir()
-    (path / "inside.txt").write_text("mine")
-    got, _ = run(probes / "new", home, "create")
-    kept = home / "config-2.0.ini.damaged"
-    assert got["notice"] == kept_notice("it is a folder", kept) and got["created"] == "1"
-    assert (kept / "inside.txt").read_text() == "mine" and path.is_file()
-
-
 def test_a_kept_file_is_never_replaced(probes, home):
     path = home / "config-2.0.ini"
     for n, name in enumerate(["config-2.0.ini.damaged", "config-2.0.ini.damaged-2", "config-2.0.ini.damaged-3"]):
@@ -263,28 +328,6 @@ def test_a_kept_name_taken_by_a_folder_or_a_dangling_link_is_passed_over(probes,
     got, _ = run(probes / "new", home, "create")
     assert got["notice"].endswith(f"kept as {home / 'config-2.0.ini.damaged-3'}")
     assert (home / "config-2.0.ini.damaged-3").read_bytes() == bytes(8) and (home / "config-2.0.ini.damaged-2").is_symlink()
-
-
-def test_when_every_kept_name_is_taken_the_file_stays_and_the_game_starts(probes, home):
-    for n in range(1, 100):
-        (home / ("config-2.0.ini.damaged" + (f"-{n}" if n > 1 else ""))).write_text(str(n))
-    (home / "config-2.0.ini").write_bytes(bytes(8))
-    got, _ = run(probes / "new", home, "create")
-    assert got["unsaved"] == "1" and got["notice"].startswith("The settings file could not be read (it is not a text file) and could not be moved aside (")
-    assert got["notice"].endswith("The game starts with the default settings and cannot save them.")
-    assert (home / "config-2.0.ini").read_bytes() == bytes(8) and (home / "config-2.0.ini.damaged-99").read_text() == "99"
-    assert subset(got, DEFAULTS) == DEFAULTS
-
-
-def test_a_file_that_may_not_be_read_is_set_aside_unread(probes, home):
-    path = home / "config-2.0.ini"
-    path.write_text(GOOD)
-    path.chmod(0)
-    got, _ = run(probes / "new", home, "create")
-    kept = home / "config-2.0.ini.damaged"
-    assert got["notice"] == kept_notice("Permission denied", kept) and got["unsaved"] == "0" and got["created"] == "1"
-    kept.chmod(0o600)
-    assert kept.read_text() == GOOD
 
 
 @pytest.mark.parametrize("mode", ["open", "create"])
@@ -314,13 +357,12 @@ def test_a_folder_that_takes_no_file_starts_the_game_on_defaults_and_says_so(pro
         elif state == "read-only folder, damaged file":
             path.write_bytes(bytes(8))
             home.chmod(0o555)
-            notice = ("The settings file could not be read (it is not a text file) and could not be moved aside (Permission denied). "
-                      "The game starts with the default settings and cannot save them.")
+            notice = ("The settings file could not be read (it is not a text file) and stays where it is (Permission denied). "
+                      "The game starts with the default settings. " + UNTOUCHED)
         elif state == "closed folder":
             path.write_text(GOOD)
             home.chmod(0)
-            notice = ("The settings file could not be read (Permission denied) and could not be moved aside (Permission denied). "
-                      "The game starts with the default settings and cannot save them.")
+            notice = "The settings file could not be read (Permission denied). The game starts with the default settings. " + UNTOUCHED
         elif state == "the folder's place is a file":
             shutil.rmtree(home)
             home.write_text("keep")
@@ -333,9 +375,12 @@ def test_a_folder_that_takes_no_file_starts_the_game_on_defaults_and_says_so(pro
         assert got["notice"] == notice and got["unsaved"] == unsaved and subset(got, want) == want and got["created"] == "0"
         again, _ = run(probes / "new", home, "create")       # nothing changed, so it is said at every start
         assert again["notice"] == notice
-        if unsaved == "1" or state.startswith("read-only folder"):
+        if unsaved == "1":           # said at the start; a save then does nothing and has nothing more to say
+            saved, _ = run(probes / "new", home, "save", "60")
+            assert saved["save"] == "ok" and saved["notice"] == notice
+        else:                       # a good file in a folder that takes no new file: read, and a save says why it failed
             saved, _ = run(probes / "new", home, "save", "60", code=4)
-            assert saved["save"].startswith(("cannot save config", "cannot open config", "cannot create player directory", "cannot read config"))
+            assert saved["save"].startswith("cannot save config")
     finally:
         for p in (home.parent, home):
             if p.is_dir():
@@ -357,21 +402,31 @@ def test_a_1_0_file_that_cannot_be_copied_does_not_stop_the_start(probes, home, 
         old.write_text("[audio]\nvolume=1\n")
         old.chmod(0)
     got, _ = run(probes / "new", home, "create")
-    assert got["notice"].startswith("The 1.0 settings were not taken over (") and got["notice"].endswith(").")
-    assert str(old) in got["notice"]
+    why = "it is a folder" if fault == "a folder" else "Permission denied"
+    assert got["notice"] == f"The 1.0 settings were not taken over (cannot read the 1.0 settings {old}: {why}). The game starts with the default settings."
     assert got["unsaved"] == "0" and got["created"] == "1" and subset(got, DEFAULTS) == DEFAULTS
     assert (home / "config-2.0.ini").is_file() and old.exists()
     again, _ = run(probes / "new", home, "create")
     assert again["notice"] == ""
 
 
-def test_a_damaged_1_0_file_is_copied_set_aside_and_never_changed(probes, home):
+@pytest.mark.parametrize("mode", ["open", "create"])
+@pytest.mark.parametrize("name", DAMAGED)
+def test_a_damaged_1_0_file_is_never_copied_never_changed_and_said_once(probes, home, name, mode):
+    """One damage, one message (m7-inimsg20afix1, finding 6): also when the player quits before Start (`open` makes no file otherwise)."""
+    data, why = DAMAGED[name]
     old = home / "config.ini"
-    old.write_bytes(bytes(32))
-    got, _ = run(probes / "new", home, "create")
-    kept = home / "config-2.0.ini.damaged"
-    assert got["notice"] == kept_notice("it is not a text file", kept) and got["imported"] == "1"
-    assert old.read_bytes() == bytes(32) and kept.read_bytes() == bytes(32) and subset(got, DEFAULTS) == DEFAULTS
+    old.write_bytes(data)
+    before = tree(home)["config.ini"]
+    got, _ = run(probes / "new", home, mode)
+    assert got["notice"] == f"The 1.0 settings were not taken over (cannot read the 1.0 settings {old}: {why}). The game starts with the default settings."
+    assert got["imported"] == "0" and got["unsaved"] == "0" and subset(got, DEFAULTS) == DEFAULTS
+    for _ in range(2):
+        again, _ = run(probes / "new", home, mode)
+        assert again["notice"] == "" and again["unsaved"] == "0"
+    now = tree(home)
+    assert sorted(now) == ["config-2.0.ini", "config.ini"] and now["config.ini"] == before       # no backup of a file that was never touched
+    assert b"\0" not in (home / "config-2.0.ini").read_bytes()
 
 
 def test_a_1_0_file_saved_as_utf16_is_taken_over(probes, home):
@@ -382,28 +437,286 @@ def test_a_1_0_file_saved_as_utf16_is_taken_over(probes, home):
     assert subset(got, WANT) == WANT and got["notice"] == "" and got["imported"] == "1" and old.read_bytes() == data
 
 
-@pytest.mark.parametrize("kind", ["link", "second name"])
+CARD = (b"MC" + bytes(8190)) * 16            # a made-up memory card: its size and first letters, nothing of a real one
+SAME = ("The settings file is the same file as the 1.0 settings file (one is a link to the other). The game starts with the settings in it. "
+        + UNTOUCHED)
+
+
+def unread(why):
+    return f"The settings file could not be read ({why}). The game starts with the default settings. " + UNTOUCHED
+
+
+def stays(why, how):
+    return f"The settings file could not be read ({why}) and stays where it is ({how}). The game starts with the default settings. " + UNTOUCHED
+
+
+def link_to_card(home):
+    card = home.parent.parent / "cards/card1.mcd"
+    card.parent.mkdir()
+    card.write_bytes(CARD)
+    (home / "config-2.0.ini").symlink_to(card)
+    return DEFAULTS, stays("it is not a text file", "it is a link")
+
+
+def link_to_card_closed_folder(home):
+    out = link_to_card(home)
+    home.chmod(0o555)
+    return out
+
+
+def link_to_1_0(home):
+    (home / "config.ini").write_text(GOOD)
+    (home / "config-2.0.ini").symlink_to("config.ini")
+    return WANT, SAME
+
+
+def link_from_1_0(home):
+    (home / "config-2.0.ini").write_text(GOOD)
+    (home / "config.ini").symlink_to("config-2.0.ini")
+    return WANT, SAME
+
+
+def second_name(home):
+    (home / "config.ini").write_text(GOOD)
+    os.link(home / "config.ini", home / "config-2.0.ini")
+    return WANT, SAME
+
+
+def link_to_damaged_1_0(home):
+    (home / "config.ini").write_bytes(bytes(64))
+    (home / "config-2.0.ini").symlink_to("config.ini")
+    return DEFAULTS, SAME.replace("the settings in it", "the default settings")
+
+
+def link_from_1_0_in_closed_folder(home):
+    out = link_from_1_0(home)
+    home.chmod(0o555)
+    return out
+
+
+def cannot_be_told(home):
+    (home / "config-2.0.ini").write_text(GOOD)
+    (home / "config.ini").symlink_to("config.ini")           # a link that goes round: what it is cannot be asked
+    return WANT, "The settings file cannot be told from the 1.0 settings file. The game starts with the settings in it. " + UNTOUCHED
+
+
+def no_free_name(home):
+    for n in range(1, 100):
+        (home / ("config-2.0.ini.damaged" + (f"-{n}" if n > 1 else ""))).write_text(str(n))
+    (home / "config-2.0.ini").write_bytes(bytes(8))
+    return DEFAULTS, stays("it is not a text file", "all 99 backup names are taken")
+
+
+def pipe(home):
+    os.mkfifo(home / "config-2.0.ini")
+    return DEFAULTS, unread("it is not a regular file")
+
+
+def link_to_pipe(home):
+    os.mkfifo(home / "pipe")
+    (home / "config-2.0.ini").symlink_to("pipe")
+    return DEFAULTS, unread("it is not a regular file")
+
+
+def device(home):
+    (home / "config-2.0.ini").symlink_to("/dev/null")
+    return DEFAULTS, unread("it is not a regular file")
+
+
+def folder(home):
+    (home / "config-2.0.ini").mkdir()
+    (home / "config-2.0.ini/inside.txt").write_text("mine")
+    return DEFAULTS, unread("it is a folder")
+
+
+def no_right_to_read(home):
+    (home / "config-2.0.ini").write_text(GOOD)
+    (home / "config-2.0.ini").chmod(0)
+    return DEFAULTS, unread("Permission denied")
+
+
+def link_to_nothing(home):
+    (home / "config-2.0.ini").symlink_to(home / "nowhere.ini")
+    return DEFAULTS, unread("it is a link to a file that is not there")
+
+
+def damaged_behind_a_link(home):
+    mine = home.parent.parent / "elsewhere/mine.ini"
+    mine.parent.mkdir()
+    mine.write_bytes(bytes(64))
+    (home / "config-2.0.ini").symlink_to(mine)
+    return DEFAULTS, stays("it is not a text file", "it is a link")
+
+
+NOT_OURS = {
+    "a link to a made-up memory card": link_to_card,
+    "a link to a memory card, in a folder that takes no file": link_to_card_closed_folder,
+    "a link to the 1.0 settings": link_to_1_0,
+    "the 1.0 name is a link to the 2.0 file": link_from_1_0,
+    "the 1.0 name is a link to the 2.0 file, in a folder that takes no file": link_from_1_0_in_closed_folder,
+    "one file under both names": second_name,
+    "a link to the 1.0 settings, which are damaged": link_to_damaged_1_0,
+    "a 1.0 name that cannot be told apart": cannot_be_told,
+    "a damaged file and every backup name taken": no_free_name,
+    "a pipe nobody writes to": pipe,
+    "a link to a pipe": link_to_pipe,
+    "a device": device,
+    "a folder": folder,
+    "a file that may not be read": no_right_to_read,
+    "a link to nothing": link_to_nothing,
+    "a damaged file behind a link": damaged_behind_a_link,
+}
+
+
+def changed(before, now):
+    return sorted(name for name in before.keys() | now.keys() if before.get(name) != now.get(name))
+
+
+@pytest.mark.parametrize("name", NOT_OURS)
+def test_nothing_is_written_all_session_when_the_settings_are_not_ours_to_write(probes, home, name):
+    """m7-inimsg20afix1, findings 1 to 5: the start, a start that would make a file, and a save (pc_user_config_save: the launcher's
+    Start, the Options pages and the key bindings all end there) leave every file as it was, the game starts, and it plays with what
+    could be read. The one sentence is said by the start; the save has nothing to add."""
+    root = home.parent.parent
+    try:
+        values, notice = NOT_OURS[name](home)
+        before = tree(root)
+        for args in (("open",), ("create",), ("save", "60"), ("save", "61"), ("open",)):
+            got, _ = run(probes / "new", home, *args)
+            want = {**values, "volume": args[1]} if args[0] == "save" else values      # the session plays with the change, unsaved
+            assert got["notice"] == notice and (got["unsaved"], got["created"], got["imported"]) == ("1", "0", "0"), (args, got)
+            assert subset(got, want) == want and got.get("save") == ("ok" if args[0] == "save" else None), (args, got)
+            assert tree(root) == before, (args, changed(before, tree(root)))
+    finally:
+        home.chmod(0o755)
+
+
+def test_a_link_to_good_settings_elsewhere_is_used_as_always(probes, home):
+    """The nearest link that must still be written through: a player who keeps the settings in another folder."""
+    mine = home.parent.parent / "elsewhere/mine.ini"
+    mine.parent.mkdir()
+    mine.write_text(GOOD)
+    (home / "config-2.0.ini").symlink_to(mine)
+    got, _ = run(probes / "new", home, "create")
+    assert got["notice"] == "" and got["unsaved"] == "0" and subset(got, WANT) == WANT
+    got, _ = run(probes / "new", home, "save", "60")
+    assert got["save"] == "ok" and "volume=60" in mine.read_text() and (home / "config-2.0.ini").is_symlink()
+    assert sorted(p.name for p in home.iterdir()) == ["config-2.0.ini"]
+
+
+@pytest.mark.parametrize("kind", ["a pipe", "a link to a pipe"])
 @pytest.mark.parametrize("mode", ["open", "create"])
-def test_a_2_0_file_that_is_the_1_0_file_is_set_aside_and_the_1_0_file_stays(probes, home, kind, mode):
-    """Somebody made config-2.0.ini a link to config.ini so that both versions share one file: a save would write the 1.0 file. The link
-    gets the other name, the settings are copied as at a first start, and the 1.0 file is never written."""
-    old, new, kept = home / "config.ini", home / "config-2.0.ini", home / "config-2.0.ini.damaged"
-    old.write_text(GOOD)
-    new.symlink_to("config.ini") if kind == "link" else os.link(old, new)
-    got, _ = run(probes / "new", home, mode)
-    notice = ("The settings file could not be read (it is a link to the 1.0 settings file). The game starts with the 1.0 settings. "
-              f"The old file is kept as {kept}")
-    assert got["notice"] == notice and got["unsaved"] == "0" and subset(got, WANT) == WANT
-    assert (kept.is_symlink() if kind == "link" else kept.samefile(old)) and not new.is_symlink() and not new.samefile(old)
-    run(probes / "new", home, "save", "60")
-    assert old.read_text() == GOOD and "volume=60" in new.read_text()
+def test_a_pipe_at_the_1_0_name_never_blocks_the_first_start(probes, home, kind, mode):
+    old = home / "config.ini"
+    if kind == "a pipe":
+        os.mkfifo(old)
+    else:
+        os.mkfifo(home / "pipe")
+        old.symlink_to("pipe")
+    before = tree(home)
+    got, _ = run(probes / "new", home, mode)             # run()'s time limit is the test: nobody ever writes to the pipe
+    assert got["notice"] == (f"The 1.0 settings were not taken over (cannot read the 1.0 settings {old}: it is not a regular file). "
+                             "The game starts with the default settings.")
+    assert got["unsaved"] == "0" and got["imported"] == "0" and subset(got, DEFAULTS) == DEFAULTS
     again, _ = run(probes / "new", home, mode)
-    assert again["notice"] == "" and again["volume"] == "60" and old.read_text() == GOOD
+    assert again["notice"] == ""
+    now = tree(home)
+    assert sorted(now) == sorted([*before, "config-2.0.ini"]) and all(now[n] == before[n] for n in before if n != "")
+
+
+LIMIT = 1024 * 1024         # written down here: docs/start-messages.md, "The 1.0 settings"
+
+
+@pytest.mark.parametrize("size", [LIMIT, LIMIT + 1])
+def test_the_1_0_file_is_taken_over_up_to_a_size_and_not_beyond(probes, home, size):
+    head = b"[audio]\nvolume=35\n"
+    data = head + b"# pad\n" * ((size - len(head)) // 6)
+    data += b";" * (size - len(data))
+    old = home / "config.ini"
+    old.write_bytes(data)
+    got, _ = run(probes / "new", home, "create")
+    if size == LIMIT:
+        assert got["notice"] == "" and got["imported"] == "1" and got["volume"] == "35" and (home / "config-2.0.ini").read_bytes() == data
+    else:
+        assert got["notice"] == (f"The 1.0 settings were not taken over (cannot read the 1.0 settings {old}: it is too large). "
+                                 "The game starts with the default settings.")
+        assert got["imported"] == "0" and got["volume"] == "100" and (home / "config-2.0.ini").stat().st_size < 4096
+    assert old.read_bytes() == data
+
+
+IDENTITIES = [      # (known, volume, index) twice -> the answer
+    ((1, 7, 0x00010002, 1, 7, 0x00020001), "0"),        # two files of one volume whose indices are the same number once folded to 16 bits
+    ((1, 7, 0x00010002, 1, 7, 0x00010002), "1"),
+    ((1, 7, 0x100000002, 1, 7, 0x000000002), "0"),      # they differ above 32 bits only
+    ((1, 7, 5, 1, 8, 5), "0"),                          # the same index on another volume
+    ((0, 7, 5, 1, 7, 5), "-1"), ((1, 7, 5, 0, 7, 5), "-1"), ((0, 0, 0, 0, 0, 0), "-1"), ((0, 7, 5, 0, 8, 6), "-1"),
+]
+
+
+@pytest.mark.parametrize("numbers,want", IDENTITIES)
+def test_two_files_are_one_only_by_their_whole_identity_and_unknown_is_not_no(probes, home, numbers, want):
+    """Finding 3: Windows gives a 64-bit file index, of which the C library's st_ino is a 16-bit fold."""
+    got, _ = run(probes / "new", home, "identity", *map(str, numbers))
+    assert got["same"] == want
+
+
+def test_the_first_pair_of_identities_is_a_collision_of_the_16_bit_fold():
+    def fold(index):
+        return (index ^ index >> 16 ^ index >> 32 ^ index >> 48) & 0xFFFF
+    (_, _, a, _, _, b), want = IDENTITIES[0]
+    assert a != b and fold(a) == fold(b) and want == "0"
+
+
+def damaged_home(home):
+    data = bytes(range(256))
+    (home / "config-2.0.ini").write_bytes(data)
+    return data
+
+
+def test_a_damaged_file_another_start_is_busy_with_is_left_alone(probes, home):
+    """Finding 4: the judging and the move are one start's at a time (a lock on the file itself, never waited for)."""
+    import fcntl
+    data = damaged_home(home)
+    before = tree(home)
+    with open(home / "config-2.0.ini", "rb") as other:
+        fcntl.flock(other, fcntl.LOCK_EX)
+        got, _ = run(probes / "new", home, "create")
+        assert got["notice"] == stays("it is not a text file", "another copy of the game is using it") and got["unsaved"] == "1"
+        saved, _ = run(probes / "new", home, "save", "60")
+        assert saved["save"] == "ok" and tree(home) == before
+    got, _ = run(probes / "new", home, "create")         # the other start is gone: now it is moved, once
+    assert got["notice"] == kept_notice("it is not a text file", home / "config-2.0.ini.damaged")
+    assert (home / "config-2.0.ini.damaged").read_bytes() == data
+
+
+def test_a_file_another_start_replaced_after_it_was_read_is_never_moved(probes, home):
+    """The interleaving itself, forced: this start has read the damaged file; before its lock, another start moves that file aside and
+    makes its fresh one (the probe's wrapped flock does both). This start must not take the fresh file for the damaged one."""
+    data = damaged_home(home)
+    got, _ = run(probes / "race", home, "create", RACE="stale")
+    assert got["notice"] == stays("it is not a text file", "it changed while it was read") and got["unsaved"] == "1"
+    assert sorted(p.name for p in home.iterdir()) == ["config-2.0.ini", "config-2.0.ini.damaged"]
+    assert (home / "config-2.0.ini.damaged").read_bytes() == data
+    assert (home / "config-2.0.ini").read_bytes() == b"# the other start's fresh file\n[audio]\nvolume=77\n"
+    assert subset(got, DEFAULTS) == DEFAULTS
+
+
+def test_without_a_move_that_refuses_an_existing_name_nothing_is_moved(probes, home):
+    """A file system with neither renameat2(RENAME_NOREPLACE) nor hard links: a plain rename could replace another start's backup."""
+    data = damaged_home(home)
+    before = tree(home)
+    got, _ = run(probes / "race", home, "create", RACE="nomove")
+    assert got["notice"] == stays("it is not a text file", "this folder has no safe way to rename a file") and got["unsaved"] == "1"
+    assert tree(home) == before
+    got, _ = run(probes / "race", home, "create")        # the same probe without the fault moves it: the wraps refuse nothing by themselves
+    assert got["notice"] == kept_notice("it is not a text file", home / "config-2.0.ini.damaged")
+    assert (home / "config-2.0.ini.damaged").read_bytes() == data
 
 
 def test_two_starts_at_once_keep_one_damaged_file_and_both_start(probes, home):
     data = bytes(range(256))
-    for round_ in range(20):
+    moved_by = []
+    for round_ in range(30):
         for p in home.iterdir():
             p.unlink()
         (home / "config-2.0.ini").write_bytes(data)
@@ -416,12 +729,109 @@ def test_two_starts_at_once_keep_one_damaged_file_and_both_start(probes, home):
         starts = [subprocess.Popen([str(probes / "new"), "create"], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **who) for _ in range(6)]
         outs = [p.communicate(timeout=30)[0].decode() for p in starts]
         assert all(p.returncode == 0 for p in starts)
-        kept = [p for p in home.iterdir() if ".damaged" in p.name]
-        # the damaged file is in exactly one kept file, unchanged; a later start may at most have set a fresh template aside
-        assert [p.name for p in kept if p.read_bytes() == data] == ["config-2.0.ini.damaged"], (round_, sorted(p.name for p in home.iterdir()))
-        assert all(p.read_bytes() == data or b"\0" not in p.read_bytes() for p in kept)
-        assert sum("could not be read" in o for o in outs) >= 1 and all("unsaved=0" in o for o in outs)
-        assert (home / "config-2.0.ini").is_file()
+        names = sorted(p.name for p in home.iterdir())
+        # one backup, the damaged file whole, and never a second one (a fresh file set aside by a late start)
+        assert names == ["config-2.0.ini", "config-2.0.ini.damaged"], (round_, names)
+        assert (home / "config-2.0.ini.damaged").read_bytes() == data and b"\0" not in (home / "config-2.0.ini").read_bytes()
+        moved = [o for o in outs if "The old file is kept as" in o]
+        assert len(moved) == 1 and "unsaved=0" in moved[0], (round_, outs)
+        for o in outs:
+            late = any(f"stays where it is ({why})" in o for why in ("another copy of the game is using it", "it changed while it was read"))
+            assert ("unsaved=1" in o) == late and (late or "unsaved=0" in o), (round_, o)
+        moved_by.append(outs.index(moved[0]))
+    print("the start that moved the file, per round:", moved_by)
+
+
+def test_a_utf16_file_keeps_its_paths_as_unicode_also_after_a_save(probes, home):
+    """Finding 7. A PC whose old code page is not UTF-8 (the probe's stand-in: Latin-1). A UTF-16 file says what its letters are, so its
+    paths are never read as the old code page's bytes; the plain UTF-8 file a save writes says so on each path's line."""
+    files = home.parent.parent / "files"
+    files.mkdir()
+    for name in ("\u00e9.mcd", "\u00c3\u00a9.mcd", "\u00e9 2.mcd", "\u00c3\u00a9 2.mcd", "\u00e9.chd", "\u00c3\u00a9.chd"):
+        (files / name).write_bytes(name.encode("utf-8"))            # each file holds its own name
+    text = f"[game]\r\ndisc={files}/\u00e9.chd\r\n[cards]\r\ncard1={files}/\u00e9.mcd\r\ncard2=1\r\ncard2_path={files}/\u00e9 2.mcd\r\n[audio]\r\nvolume=35\r\n"
+    unicode_ = {"disc": f"{files}/\u00e9.chd", "card1": f"{files}/\u00e9.mcd", "card2_path": f"{files}/\u00e9 2.mcd"}
+    path = home / "config-2.0.ini"
+    for mark, encoding in ((b"\xff\xfe", "utf-16-le"), (b"\xfe\xff", "utf-16-be")):
+        path.write_bytes(mark + text.encode(encoding))
+        got, _ = run(probes / "oldpage", home, "open", OLD_PAGE="1252")
+        assert subset(got, unicode_) == unicode_ and got["notice"] == "", encoding
+        got, _ = run(probes / "oldpage", home, "save", "60", OLD_PAGE="1252")
+        assert got["save"] == "ok"
+        lines = path.read_bytes().decode("utf-8").split("\r\n")
+        for key in unicode_:
+            at = next(i for i, line in enumerate(lines) if line.startswith(key + "="))
+            assert "# mml-pc: UTF-8 path" in lines[max(0, at - 2):at], (encoding, key, lines)
+        got, _ = run(probes / "oldpage", home, "open", OLD_PAGE="1252")
+        assert subset(got, unicode_) == unicode_ and got["volume"] == "60", encoding
+    # the nearest file that is still read as 1.0.1 wrote it: the same text in plain bytes without a mark names the old code page's files
+    path.write_bytes(text.encode("utf-8"))
+    got, _ = run(probes / "oldpage", home, "open", OLD_PAGE="1252")
+    assert got["card1"] == f"{files}/\u00c3\u00a9.mcd" and got["card2_path"] == f"{files}/\u00c3\u00a9 2.mcd" and got["disc"] == f"{files}/\u00c3\u00a9.chd"
+
+
+# --- the twin with known values (m7-inimsg20afix1, finding 12) ---------------------------------------------------------------------------
+# Each assignment: the section, the line, and what the probe must then print (written down here, not taken from the program).
+ASSIGN = [("game", "scale={}", "scale", ["2", "3", "4"]), ("audio", "volume={}", "volume", [str(n) for n in range(0, 101, 7)]),
+          ("audio", "mute={}", "mute", ["0", "1"]), ("launcher", "skip={}", "skip", ["0", "1"]), ("cards", "card2={}", "card2", ["0", "1"]),
+          ("keyboard", "cross={}", "cross", ["K", "J", "X", "Z"]), ("gamepad", "cross={}", "pad_cross", ["east", "south", "west"]),
+          ("game", "disc={}", "disc", ["/games/a.chd", DISC, "/d/Mega Man.cue"])]
+LETTERS = "abcdefghijklmnopqrstuvwxyz \u00e9\u30ed0123456789.,:!?/<>()*&%$"
+
+
+def noise(rng, section_end):
+    """Lines that change no value, by the file's own rules (docs/playing.md): a comment, an empty line, a line without `=` that is no
+    section, a key this program does not know. An unknown section takes the keys after it, so it stands only where a section follows."""
+    words = "".join(rng.choice(LETTERS) for _ in range(rng.randrange(1, 30)))
+    kinds = ["# " + words, "; " + words, "", "   ", "x" + words, f"zz_{rng.randrange(99)}={words}"]
+    if section_end:
+        kinds += [f"[future{rng.randrange(9)}]\nnew=1\nvolume=1\nscale=1"]
+    return rng.choice(kinds)
+
+
+def known_file(rng):
+    """(the file's bytes, the same without the noise, the values it sets)"""
+    lines, clean, want = [], [], {}
+    for _ in range(rng.randrange(1, 9)):
+        section, line, name, values = rng.choice(ASSIGN)
+        value = rng.choice(values)
+        for _ in range(rng.randrange(3)):
+            lines.append(noise(rng, True))
+        lines.append(f"[{section}]")
+        for _ in range(rng.randrange(3)):
+            lines.append(noise(rng, False))
+        lines.append(line.format(value))
+        clean += [f"[{section}]", line.format(value)]
+        want[name] = value                # the last one counts
+    for _ in range(rng.randrange(3)):
+        lines.append(noise(rng, False))
+    end = rng.choice(["\n", "\r\n"])
+    mark, encoding = rng.choice([(b"", "utf-8"), (b"\xef\xbb\xbf", "utf-8"), (b"\xff\xfe", "utf-16-le"), (b"\xfe\xff", "utf-16-be")])
+    text = end.join("\n".join(lines).split("\n")) + rng.choice(["", end])
+    return mark + text.encode(encoding), ("\n".join(clean) + "\n").encode("utf-8"), want
+
+
+def test_twin_known_values_among_noise_are_the_values_of_the_file_without_the_noise(probes, home, tmp_path):
+    """The definition: lines that are no setting change no setting. A file of known assignments with such lines among them reads as the
+    same assignments alone (its twin), value for value, and both as the values written down in ASSIGN; it is read where it is.
+    Fixed seeds; the first file that breaks it is printed."""
+    import random
+    twin_home = tmp_path / "twin/config/mml-pc"
+    twin_home.mkdir(parents=True)
+    (tmp_path / "twin").chmod(0o755)
+    path, seen = home / "config-2.0.ini", set()
+    for seed in range(150):
+        data, clean, want = known_file(random.Random(seed))
+        path.write_bytes(data)
+        (twin_home / "config-2.0.ini").write_bytes(clean)
+        got, _ = run(probes / "new", home, "open")
+        twin, _ = run(probes / "new", twin_home, "open")
+        where = f"seed {seed}: {data[:300]!r} ({len(data)} bytes)"
+        assert got["notice"] == "" and got["unsaved"] == "0" and path.read_bytes() == data and [p.name for p in home.iterdir()] == ["config-2.0.ini"], where
+        assert subset(got, want) == want, (where, subset(got, want), want)
+        assert got == twin, (where, sorted(k for k in got if got[k] != twin[k]))
+        seen |= set(want)
+    assert seen == {name for _, _, name, _ in ASSIGN}       # every value was among them
 
 
 def any_file(rng):
