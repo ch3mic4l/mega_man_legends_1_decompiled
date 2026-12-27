@@ -24,6 +24,7 @@ typedef struct {
     size_t pinned_prefix;
     BY_HANDLE_FILE_INFORMATION identity;
     char path[ROOM], tmp[ROOM], sidecar[ROOM];
+    char place[ROOM + 16]; /* in an app: the image's "volume:/real/name", for comparisons only */
     char legacy[3][ROOM];
     uint8_t img[MCD_SIZE];
     uint32_t generation, writes, discarded;
@@ -110,14 +111,24 @@ static int normalize(const char *path, char out[], char *err, size_t size) {
     }
     return 0;
 }
+/* In an app (pc_win_app_container) the card's folder has no real name with a drive, and folders above it are closed. What pin_dirs could not
+ * look at must not matter then: each object opened by name has to lie in the very folder that is pinned, by volume and real name. */
+static int in_pinned(const Host *h, HANDLE f, const char *path) {
+    if (!pc_win_app_container()) return 1;
+    return h->npins != 0 && pc_win_handle_in(h->pins[h->npins - 1], f, strrchr(path, '/') + 1);
+}
 /* Keep every ancestor open without FILE_SHARE_DELETE. Unlike pathname checks
  * followed by an open, this also prevents an ancestor being renamed afterwards.
- * OPEN_REPARSE_POINT checks the very object pinned, not a prior attribute look. */
+ * OPEN_REPARSE_POINT checks the very object pinned, not a prior attribute look.
+ * 1: closed to an app, passed over. Never for the folder a file or folder is to be made in (`access`). */
 static int pin_one(Host *h, const char *dir, DWORD access, char *err, size_t size) {
     HANDLE d = CreateFileA(dir, FILE_READ_ATTRIBUTES | access, FILE_SHARE_READ | FILE_SHARE_WRITE,
                           NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
     BY_HANDLE_FILE_INFORMATION info;
-    if (d == INVALID_HANDLE_VALUE) return winerror(err, size, dir);
+    if (d == INVALID_HANDLE_VALUE) {
+        if (GetLastError() == ERROR_ACCESS_DENIED && !access && pc_win_app_container()) return 1;
+        return winerror(err, size, dir);
+    }
     if (!GetFileInformationByHandle(d, &info) || !(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
         (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) || h->npins == PINS) {
         CloseHandle(d);
@@ -127,8 +138,12 @@ static int pin_one(Host *h, const char *dir, DWORD access, char *err, size_t siz
     h->pins[h->npins++] = d;
     return 0;
 }
+static int closed_error(const char *dir, char *err, size_t size) {
+    return error(err, size, "%s: Windows does not let the app look at this folder. Choose a memory card in the app's own folder", dir);
+}
 static int pin_dirs(Host *h, int create, char *err, size_t size) {
     char dir[ROOM];
+    int closed; /* the last folder that is there could not be looked at */
     snprintf(dir, sizeof(dir), "%s", h->path);
     char *last = strrchr(dir, '/');
     if (!last || last < dir + 2) return error(err, size, "invalid card directory");
@@ -138,14 +153,16 @@ static int pin_dirs(Host *h, int create, char *err, size_t size) {
     if (GetDriveTypeA(root) == DRIVE_REMOTE) return error(err, size, "network drives are not supported for cards");
     /* Ancestors need lookup access, not write access (e.g. C:/Users). Only the
      * actual parent needs add-file permission. Hold the root as well. */
-    if (pin_one(h, root, !h->scratch && !dir[3] ? FILE_ADD_FILE : 0, err, size)) return -1;
+    closed = pin_one(h, root, !h->scratch && !dir[3] ? FILE_ADD_FILE : 0, err, size);
+    if (closed < 0) return -1;
     h->pinned_prefix = 3;
-    if (!dir[3]) return 0;
+    if (!dir[3]) return closed ? closed_error(root, err, size) : 0;
     for (char *p = dir + 3;; p++) {
         if (*p && *p != '/') continue;
         char saved = *p; *p = 0;
         DWORD attr = GetFileAttributesA(dir);
         if (attr == INVALID_FILE_ATTRIBUTES && (GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND)) {
+            if (closed) return closed_error(dir, err, size);
             if (!create) {
                 if (!h->scratch) {
                     char parent[ROOM]; memcpy(parent, h->path, h->pinned_prefix); parent[h->pinned_prefix] = 0;
@@ -155,18 +172,37 @@ static int pin_dirs(Host *h, int create, char *err, size_t size) {
             }
             if (!CreateDirectoryA(dir, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) return winerror(err, size, dir);
         }
-        if (pin_one(h, dir, !h->scratch && !saved ? FILE_ADD_FILE : 0, err, size)) return -1;
+        closed = pin_one(h, dir, !h->scratch && !saved ? FILE_ADD_FILE : 0, err, size);
+        if (closed < 0) return -1;
         h->pinned_prefix = (size_t)(p - dir);
         *p = saved;
         if (!saved) break;
     }
-    return 0;
+    return closed ? closed_error(dir, err, size) : 0;
+}
+/* The image's place, from the deepest pinned folder: the same for each drive or closed link that leads there. */
+static int find_place(const Host *h, char out[], size_t room, char *err, size_t size) {
+    const char *tail = h->path + h->pinned_prefix;
+    if (!h->npins || pc_win_volume_name(h->pins[h->npins - 1], out, room))
+        return error(err, size, "%s: Windows does not tell the real name of the card's folder", h->path);
+    size_t n = strlen(out);
+    if (out[n - 1] == '/') out[--n] = 0;
+    int w = snprintf(out + n, room - n, "%s%s", *tail == '/' ? "" : "/", tail);
+    return w >= 0 && (size_t)w < room - n ? 0 : error(err, size, "canonical card path too long");
+}
+/* Closed folders are not pinned: after making and locking, the card must still be where it was planned. */
+static int same_place(const Host *h, char *err, size_t size) {
+    char now[sizeof(h->place)];
+    if (!pc_win_app_container()) return 0;
+    if (find_place(h, now, sizeof(now), err, size)) return -1;
+    return _stricmp(now, h->place) ? error(err, size, "%s: the card's folder is not the one that was looked at", h->path) : 0;
 }
 /* Resolve the pinned existing ancestor by handle, so SUBST drive spellings and
  * other DOS aliases cannot bypass the reserved-name comparison for missing files.
  * Reparse points have already been refused one component at a time. */
 static int canonical_parent(Host *h, char *err, size_t size) {
     char final[ROOM + 4], path[ROOM];
+    if (pc_win_app_container()) return find_place(h, h->place, sizeof(h->place), err, size);
     DWORD n = GetFinalPathNameByHandleA(h->pins[h->npins - 1], final, sizeof(final), FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
     if (!n || n >= sizeof(final) || strncmp(final, "\\\\?\\", 4) || !isalpha((unsigned char)final[4]) || final[5] != ':')
         return error(err, size, "cannot resolve the pinned card directory to a local drive path");
@@ -194,7 +230,7 @@ static int load(Host *h, int recheck, char *err, size_t size) {
         return winerror(err, size, h->path);
     }
     BY_HANDLE_FILE_INFORMATION info; DWORD got;
-    int ok = GetFileInformationByHandle(f, &info) && !(info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) &&
+    int ok = in_pinned(h, f, h->path) && GetFileInformationByHandle(f, &info) && !(info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) &&
              (h->scratch || info.nNumberOfLinks == 1) && info.nFileSizeHigh == 0 && info.nFileSizeLow == MCD_SIZE;
     if (ok && recheck) ok = h->exists && same_id(&h->identity, &info);
     if (ok && h->fresh) ok = 0;
@@ -209,6 +245,18 @@ static int related(const char *a, const char *b) {
     return !_stricmp(a, b) || (na < nb && !_strnicmp(a, b, na) && b[na] == '/') ||
            (nb < na && !_strnicmp(a, b, nb) && a[nb] == '/');
 }
+/* The place of one of a card's reserved names: all of them are siblings of the image. */
+static void name_place(const Host *h, const char *name, char out[ROOM + 16]) {
+    int dir = (int)(strrchr(h->place, '/') - h->place);
+    snprintf(out, ROOM + 16, "%.*s%s", dir, h->place, strrchr(name, '/'));
+}
+static int related_names(const Host *h, const char *a, const Host *other, const char *b) {
+    char pa[ROOM + 16], pb[ROOM + 16];
+    if (related(a, b)) return 1;
+    if (!h->place[0] || !other->place[0]) return 0;
+    name_place(h, a, pa); name_place(other, b, pb);
+    return related(pa, pb);
+}
 static int overlap(uint32_t slot, char *err, size_t size) {
     Host *h = &hosts[slot];
     const char *a[] = {h->path, h->tmp, h->sidecar, h->legacy[0], h->legacy[1], h->legacy[2]};
@@ -218,7 +266,7 @@ static int overlap(uint32_t slot, char *err, size_t size) {
         const char *b[] = {other->path, other->tmp, other->sidecar, other->legacy[0], other->legacy[1], other->legacy[2]};
         for (int i = 0; i < 6; i++) for (int j = 0; j < 6; j++)
             if (!(h->scratch && (i == 1 || i == 2)) && !(other->scratch && (j == 1 || j == 2)))
-            if (*a[i] && *b[j] && related(a[i], b[j])) return error(err, size, "the two cards have overlapping reserved names");
+            if (*a[i] && *b[j] && related_names(h, a[i], other, b[j])) return error(err, size, "the two cards have overlapping reserved names");
         if (h->exists && other->exists && same_id(&h->identity, &other->identity)) return error(err, size, "the two cards are the same file");
     }
     return 0;
@@ -235,7 +283,7 @@ static HANDLE lock_open(Host *h, DWORD how, char *err, size_t size) {
                            FILE_FLAG_OPEN_REPARSE_POINT, NULL);
     if (f == INVALID_HANDLE_VALUE) { winerror(err, size, h->sidecar); return f; }
     BY_HANDLE_FILE_INFORMATION info; OVERLAPPED ov = {0};
-    if (!GetFileInformationByHandle(f, &info) || info.nNumberOfLinks != 1 ||
+    if (!in_pinned(h, f, h->sidecar) || !GetFileInformationByHandle(f, &info) || info.nNumberOfLinks != 1 ||
         (info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) {
         CloseHandle(f); error(err, size, "%s: the card's .lock file is not a plain file", h->path); return INVALID_HANDLE_VALUE;
     }
@@ -246,7 +294,9 @@ static HANDLE lock_open(Host *h, DWORD how, char *err, size_t size) {
     return f;
 }
 int pc_cardhost_default_path(char *out, size_t size, char *err, size_t err_size) {
-    const char *appdata = getenv("LOCALAPPDATA");
+    int app = pc_win_app_container(); /* there LOCALAPPDATA names a cache */
+    const char *appdata = app ? pc_win_app_folder() : getenv("LOCALAPPDATA");
+    if (app && !appdata) return error(err, err_size, "the app's own folder for memory cards is not known");
     if (!appdata || !*appdata) return error(err, err_size, "LOCALAPPDATA is unset: give --card1 PATH or --no-card1");
     int n = snprintf(out, size, "%s/mml-port/cards/card1.mcd", appdata);
     return n >= 0 && (size_t)n < size ? 0 : error(err, err_size, "default card path is too long");
@@ -303,10 +353,15 @@ static int seed_player(Host *h, char *err, size_t size) {
     Host seed = {0};
     seed.scratch = 1; /* load requests GENERIC_READ only */
     strcpy(seed.path, h->legacy[0]);
+    if (h->npins) seed.pins[seed.npins++] = h->pins[h->npins - 1]; /* the same folder, still h's to close */
     HANDLE f = CreateFileA(h->legacy[2], GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
                            OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
     OVERLAPPED ov = {0};
     if (valid_handle(f)) {
+        if (!in_pinned(h, f, h->legacy[2])) {
+            CloseHandle(f);
+            return error(err, size, "%s: the 1.0 card's .lock file is not a plain file", seed.path);
+        }
         if (!LockFileEx(f, LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &ov)) {
             CloseHandle(f);
             return error(err, size, "%s: the 1.0 card is in use. Close version 1.0 of the game first", seed.path);
@@ -384,7 +439,7 @@ static int publish(Host *h, int first) {
                            FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_WRITE_THROUGH, NULL);
     if (f == INVALID_HANDLE_VALUE) return -1;
     step(0);
-    int rc = write_data(f, h->img);
+    int rc = in_pinned(h, f, h->tmp) ? write_data(f, h->img) : -1;
     if (!CloseHandle(f)) rc = -1;
     if (!rc && !MoveFileExA(h->tmp, h->path, MOVEFILE_WRITE_THROUGH | (first ? 0 : MOVEFILE_REPLACE_EXISTING))) rc = -1;
     if (!rc) { step(4); step(5); }
@@ -405,7 +460,7 @@ int pc_cardhost_commit(char *err, size_t size) {
         Host *h = &hosts[s];
         if (!h->planned || h->used || h->scratch) continue;
         /* Existing pins remain live. Reopening also pins newly made components. */
-        if (pin_dirs(h, 1, err, size)) goto fail;
+        if (pin_dirs(h, 1, err, size) || same_place(h, err, size)) goto fail;
         point("dirs-made");
         h->lock = lock_open(h, OPEN_ALWAYS, err, size);
         if (!valid_handle(h->lock)) goto fail;
