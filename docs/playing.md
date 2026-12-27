@@ -46,7 +46,7 @@ To choose an image for one run, use player mode explicitly:
 ```sh
 /path/to/MML1/build/pc/pc_game --play --chd /path/to/MEGAMAN_LEGENDS.chd
 # Or: --play --cue /path/to/MML.cue
-# An unencrypted single-disc PBP of the US game works with either option.
+# Either option accepts an unencrypted single-disc PBP of the US game with stored or Deflate blocks.
 /path/to/MML1/build/pc/pc_game --play --chd /path/to/game.pbp
 ```
 

@@ -201,6 +201,17 @@ def test_pbp_full_blocks(checker, tmp_path, a2):
     assert "track 1: 48 sectors, byte equality and SHA-1 equality" in run(checker, path, "--raw", ref)
 
 
+@pytest.mark.parametrize("frame,sectors", [(0x33, 33), (0x48, 48)])
+def test_pbp_absolute_lead_out(checker, tmp_path, frame, sectors):
+    raw = frames(33, seed=41)
+    image = pbp_image(raw)
+    image[80 + 2048 + 28:80 + 2048 + 30] = bytes([2, frame])
+    path, ref = tmp_path / "absolute.pbp", tmp_path / "absolute.bin"
+    path.write_bytes(image)
+    ref.write_bytes(raw.ljust(sectors * 2352, b"\0"))
+    assert f"track 1: {sectors} sectors, byte equality and SHA-1 equality" in run(checker, path, "--raw", ref)
+
+
 def test_pbp_damage(checker, tmp_path):
     raw = frames(33)
     ref = tmp_path / "ref.bin"
@@ -213,6 +224,10 @@ def test_pbp_damage(checker, tmp_path):
         path.write_bytes(image)
         p = subprocess.run([checker, path, "--raw", ref], capture_output=True, text=True, timeout=10)
         assert p.returncode == 1 and reason in p.stderr, (p.returncode, p.stderr)
+        if reason in ("encrypted", "damaged compressed"):
+            assert "Use a CHD or CUE instead." in p.stderr
+        if reason == "damaged compressed":
+            assert "compression the game cannot read" in p.stderr
         assert "Sanitizer" not in p.stderr and "runtime error" not in p.stderr, p.stderr
 
     for cut, reason in [(39, "header"), (81, "disc section"), (data-1, "incomplete disc"), (-1, "block offset")]:
@@ -225,6 +240,8 @@ def test_pbp_damage(checker, tmp_path):
         (toc+38, b"\3", "one data track"), (toc+27, b"\xfa", "lead-out"),
         (toc+28, b"\x60", "lead-out"), (toc+29, b"\x75", "lead-out"),
         (toc+29, b"\x49", "lead-out extends beyond"),
+        (toc+28, b"\x02\x32", "lead-out extends beyond"),
+        (toc+28, b"\x02\x49", "lead-out extends beyond"),
         (index, bytes(96), "empty block index"), (index+32, bytes(32), "block offset"),
         (index+64, bytes(32), "lead-out extends beyond"),
         (index+96, b"\1", "block offset"), (data-28, b"\1", "block offset"),

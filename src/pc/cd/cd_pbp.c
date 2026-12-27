@@ -11,6 +11,7 @@
 
 enum {
     BLOCK_SECTORS = 16,
+    PREGAP_SECTORS = 150,
     BLOCK_BYTES = BLOCK_SECTORS * PC_CD_SECTOR_SIZE,
     INDEX_START = 0x4000,
     DATA_START = 0x100000,
@@ -56,6 +57,7 @@ static int read_at(FILE *file, uint64_t offset, u8 *dest, size_t n) {
 }
 
 static const char *read_index(PcPbp *pbp, u32 *sectors) {
+    static const char encrypted[] = "This game cannot read encrypted PBP files. Use a CHD or CUE instead.";
     u8 header[40], magic[12], toc[40], row[ENTRY_BYTES];
     FILE *file = pbp->file;
     if (fseeko(file, 0, SEEK_END) != 0) {
@@ -80,7 +82,7 @@ static const char *read_index(PcPbp *pbp, u32 *sectors) {
         return "multiple discs are unsupported. Use a single-disc image.";
     }
     if (!memcmp(magic, "\0PGD", 4)) {
-        return "encrypted images are unsupported";
+        return encrypted;
     }
     if (memcmp(magic, "PSISOIMG0000", 12)) {
         return "unrecognized disc section";
@@ -91,7 +93,7 @@ static const char *read_index(PcPbp *pbp, u32 *sectors) {
         return "incomplete disc header or index";
     }
     if (!memcmp(magic, "\0PGD", 4) || !memcmp(toc, "\0PGD", 4)) {
-        return "encrypted images are unsupported";
+        return encrypted;
     }
     if (toc[2] != 0xa0 || toc[7] != 1 || toc[12] != 0xa1 || toc[17] != 1 ||
         toc[22] != 0xa2 || toc[30] != 0x41 || toc[32] != 1 ||
@@ -131,7 +133,11 @@ static const char *read_index(PcPbp *pbp, u32 *sectors) {
     /* Some converters supply a fixed A2. Only trust it within the final block. */
     u32 capacity = blocks * BLOCK_SECTORS;
     if (count > capacity) {
-        return "The lead-out extends beyond the indexed disc data.";
+        /* An absolute lead-out includes the two seconds before track one. */
+        if (count <= capacity - BLOCK_SECTORS + PREGAP_SECTORS || count > capacity + PREGAP_SECTORS) {
+            return "The lead-out extends beyond the indexed disc data.";
+        }
+        count -= PREGAP_SECTORS;
     }
     *sectors = count > capacity - BLOCK_SECTORS ? (u32)count : capacity;
     return NULL;
@@ -172,7 +178,7 @@ int pc_pbp_read(PcPbp *pbp, u32 lba, u8 *out, char *err, size_t size) {
             if (tinfl_decompress(&decoder, pbp->input, &used, pbp->block, pbp->block, &produced,
                                  TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF) != TINFL_STATUS_DONE ||
                 used != bytes || produced != BLOCK_BYTES) {
-                return problem(err, size, "damaged compressed block");
+                return problem(err, size, "This PBP uses compression the game cannot read or has a damaged compressed block. Use a CHD or CUE instead.");
             }
         }
         pbp->cached = block;

@@ -17,6 +17,7 @@ are little endian. P denotes the last section's file offset.
 | 0, 8 through 24 | PBP Format gives a zero byte and PBP, then eight 32-bit section offsets after the version. Equal offsets allow empty sections. The version is unused. |
 | P | PBP Format identifies PSISOIMG0000. PSTITLEIMG identifies a multi-disc collection (task format specification). The retail encryption note identifies PGD. We refuse a zero byte followed by PGD at the section, disc information or TOC start. |
 | P + 800 | TOC List gives ten-byte lead-in entries. Point at +2 selects A0, A1, A2 and 01 in order. +7 holds first and last track numbers, then the three-byte lead-out and track start times. Data track control is 41. The start time 00:02:00 corresponds to LBA zero. |
+| P + 81B | A2 can be a duration (49:31:70 here) or an absolute address (49:33:70 with the 150-sector pregap, as copied from a CloneCD table by popstationr in toc.c). |
 | P + 4000 | Sector List gives 32-byte rows. Each starts with a 32-bit relative offset and 16-bit length. The reader requires consecutive blocks and zero offset and length in unused rows. Other fields are ignored. |
 | P + 100000 | Sector List and Data Compression give raw deflate and groups of 16 raw 2352-byte sectors. A length of 9300 means stored. |
 
@@ -28,11 +29,18 @@ duration trims padding only if it ends within the final block. An earlier
 time, including zero or the start of that block, exposes all 16 sectors of
 the block. For this game that can expose one extra padding sector.
 
-We reject a duration beyond indexed capacity to catch missing tail rows.
-This also rejects an image whose converter supplied a fixed time longer
-than the disc. With a short placeholder, losing trailing index rows can
-still look like a shorter disc. The format gives us no reliable way to
-distinguish that case or to recover the exact padding length.
+If A2 exceeds indexed capacity, subtract 150 sectors only if the result
+ends within the last block (strictly after its start and up to its end).
+Use that result as the size. Reject every other excess, including longer
+fixed times outside this window. This catches missing tail rows except
+when a duration looks like an absolute address after losing nine or ten
+rows, or when a short placeholder hides the loss. In either case the
+image can look like a shorter disc. An absolute time for a padded image
+can still include padding. The index always bounds the readable size.
+
+Encrypted files and LZRC compression (the pop-fe default) are unsupported.
+A failed Deflate decode can also mean damage, so the error mentions both
+possibilities and recommends a CHD or CUE.
 
 The index has room for 32,256 rows. The reader checks each span against the
 file length in 64 bits before exposing any sector. One decoded block and one
