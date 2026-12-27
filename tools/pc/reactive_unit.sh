@@ -40,7 +40,13 @@ if [[ $1 == remade ]]; then
     fi
     cat build/pc/remade-fault.log
     grep -q '^FAIL line [0-9]*: made\[0\] == p.mask\[i\]\[0\]$' build/pc/remade-fault.log || { echo "reactive_unit: FAIL remade: the planted fault was refused elsewhere" >&2; exit 1; }
-    echo "reactive_unit: remade: 1 planted fault refused"
+    # the planted fault of the tie rule: every one-step difference counted as a tie; refused at the rule's by-hand bytes
+    if REACTIVE_FAULT=step build/pc/pc_reactive_upscale remade >build/pc/remade-fault.log 2>&1; then
+        echo "reactive_unit: FAIL remade: the planted fault step passed" >&2; exit 1
+    fi
+    cat build/pc/remade-fault.log
+    grep -q '^FAIL line [0-9]*: hand.other == 4 && hand.ties == 1 && hand.step == 2 && hand.more == 2$' build/pc/remade-fault.log || { echo "reactive_unit: FAIL remade: the planted fault step was refused elsewhere" >&2; exit 1; }
+    echo "reactive_unit: remade: 2 planted faults refused"
     exit 0
 fi
 # the runs (a scene with a version) do not depend on each other: one process each, as many at a time as the job has processors;

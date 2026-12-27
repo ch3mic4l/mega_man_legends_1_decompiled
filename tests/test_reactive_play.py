@@ -115,6 +115,14 @@ def test_the_verdict_needs_every_group_and_a_replay_of_each_kind():
     rp.verdict(["scene"], False, {"scene": (0, "group scene: PASS\n")})
 
 
+def test_a_failed_stretch_fails_the_group_with_every_reason():
+    rp.stretches_done([])
+    with pytest.raises(ValueError, match="scene effect: .* ended with 1; scene figure: .* ended with 1"):
+        rp.stretches_done(["scene effect: the replay ended with 1", "scene figure: the replay ended with 1"])
+    with pytest.raises(ValueError, match="boss figure"):
+        rp.stretches_done(["boss figure: the replay ended with 1"])
+
+
 def moving(first=3, last=12, begun="1", same=(), still=(), anew=()):
     """R and J lines of a run with the moving sample point: Halton-like shifts, the colour another than played()'s"""
     lines = []

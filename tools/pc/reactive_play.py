@@ -160,6 +160,12 @@ def sheets(folder):
     return made
 
 
+def stretches_done(ended):
+    """ended: one reason for each stretch whose replay with the moving sample point failed. A failed stretch does not keep the
+    other one from being judged and printed, and the group still fails with every reason."""
+    require(not ended, "; ".join(ended))
+
+
 def play(label, floors, replay, only=None):
     """only: (what, first, last): nothing but that stretch drawn with the moving sample point and replayed, for looking at a mask;
     no twin of the whole run is made, so it is no verdict on the group."""
@@ -257,6 +263,7 @@ def play(label, floors, replay, only=None):
         print(*v.judge_weapons(on.text, at), sep="\n")
     if label not in replay:
         return
+    ended = []      # a stretch whose moving replay failed does not keep the other stretch from being judged
     for what, column in (("effect", 10), ("figure", 11)):
         moving, last = stretch(rows, column)
         print(f"stretch {label} {what}: passes {last-STRETCH+1}..{last}, at least {moving} moving pixels a pass in the last ten")
@@ -284,8 +291,12 @@ def play(label, floors, replay, only=None):
                 twins(on.rows[:last+2], one.rows, FIELDS[:9], "on and its dump")
                 marks(one.text, last+2, floors[version])
             subprocess.run([v.PC/"pc_reactive_upscale", "replay", f"{label}-{what}", "still", *files[3:], files[2]], check=True)
-            require(moved.returncode == 0, f"{label} {what}: the replay with the moving sample point ended with {moved.returncode}")
+            if moved.returncode:
+                ended.append(f"{label} {what}: the replay with the moving sample point ended with {moved.returncode}")
+                print("FAIL", ended[-1])
+                continue
             print(f"replayed {what}")
+    stretches_done(ended)
 
 
 def window():
