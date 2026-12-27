@@ -1284,6 +1284,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | rel-prep52 | m7-relprep52a r1: docs/playing.md, tools/pc/dist.py and config/pc_version.yaml (README-FIRST.txt text only), test5.2 rehearsal | released |
 | rel-prep52 | m7-relprep52b r1: tools/pc/configure_pc.py, tools/pc/win/configure_win.py, tests/test_vk_shaders.py, tests/test_version20.py, config/pc_version.yaml; tools/orch/mergetests.py (VK scanner registration) | released |
 | save-locks | m7-savelocks20afix1 r1: docs/claims.md (own row), tests/save_sweep.py, tests/save_sweep.inc, tests/test_save_sweep.py, tests/start_menu_save.c, tests/test_start_menu_save.py, src/pc/features/start_menu_save.c; local test: lane tip (orchestrator) | released |
+| small-player | m7-smallplayer20a r1: docs/design-2.0/glyphs.md, docs/design-2.0/renderer-plan.md, tools/pc/ssweep.sh, tools/pc/ramhash_run.py, tests/escape_game.py, tests/pc_options_live.c, src/pc/features/glyphs.c, src/pc/game/frontend.c | released |
 | save-locks-hall | m7-savelocks20b r1: docs/claims.md (own row), docs/playing.md, docs/design-2.0/save-timer.md, src/pc/features/start_menu_save.c, tests/start_menu_save.c, tests/test_start_menu_save.py, tests/boss_ends.py; local test: lane tip (orchestrator) | released |
 | card-limit | m7-cardlimit20a r1: tools/pc/game_run.py src/pc/game/pc_main.c tests/test_closure.py tests/test_pc_card_host.py docs/commands/pc.md (pass watchdog) | released |
 | place-615 | m7-place61520a r1: docs/claims.md (own row), tools/pc/lock_shots.py, tests/pc_hits_live.c, tests/test_lock_shots.py, tests/place615.py (temporary), docs/pc-stagecards.md, docs/commands/pc.md (own row), config/gate_pytest.tsv; docs/claims.md (own row), tests/pc_hits_queue.c | released |
@@ -1295,6 +1296,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | boss-fights | m7-bosses20afix1 r1: tools/pc/turn_aim.py tests/pc_lock_live.c tests/test_turn_aim.py tools/pc/lock_live.py docs/commands/pc.md docs/playing.md (boss lock probes) | released |
 | flick-default | m7-flickdef20a r1: Fix flicker player default, local test: lane tip (orchestrator), docs/claims.md, src/pc/features/options/option_table.c, src/pc/features/options/option_table.h, src/pc/features/fix_flicker/fix_flicker.c, tools/pc/original.py, tests/test_option_table.py, tests/test_fix_flicker_screen.py, tests/test_gfx_rows_live.py, tests/test_options_menu.py, tests/test_options_live.py, docs/playing.md, docs/pc-port.md, docs/pc-options-pages.md, docs/design-2.0/README.md, docs/design-2.0/flicker.md, docs/design-2.0/renderer.md, docs/design-2.0/renderer-plan.md, docs/design-2.0/options-menu.md, docs/design-2.0/foundation.md | released |
 | menu-trim | m7-menutrim20a r1: docs/claims.md (own row), tests/test_menu_keys_live.py, tests/test_title_mouse.py, tests/test_options_live.py, tests/pc_options_live.c: the menu key tests share runs, every input still checked | released |
+| small-player | m7-smallplayer20afix1 r1: src/pc/features/start_menu_save.c tests/escape_game.py tools/pc/ramhash_run.py tools/pc/ssweep.sh; tests/pc_options_live.c | released |
 | skip-seen | m7-skipseen20a r1: docs/claims.md (own row), src/pc/features/skip/skip.c, src/pc/features/skip/skip.h, src/pc/features/skip/skip_scenes.c, tests/pc_skip.c, tests/test_pc_skip.py, tools/pc/skip_probe.c, tools/pc/skip_compare.py, docs/pc-skip.md, docs/playing.md, docs/commands/release.md, docs/design-2.0/cutscene-skip.md; local test: lane tip (orchestrator) | released |
 | cutoff-test | m7-cutoff20a r1: tests/test_orch_mergetests.py tests/test_mjs_portable.py | released |
 | cutoff-test | m7-cutoff20afix1 r1: tests/test_merge_parts.py tests/test_orch_mergetests.py | released |
@@ -1302,6 +1304,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-quiet | m7-flowquiet20a r1: tools/flowreport.py, tests/test_flowreport.py | released |
 | flow-quiet | m7-flowquiet20afix1 r1: tools/flowreport.py, tests/test_flowreport.py, docs/team.md | released |
 | pass-cost | m7-passcost20a r1: tests/pc_options_live.c tests/test_menu_keys_live.py tests/test_title_mouse.py tests/test_options_live.py (profile and remove unused pass work) | released |
+| small-player | m7-smallplayer20afix2 r1: tests/escape_game.py | released |
 
 ## Coordination point: `game_80037534.c`
 
