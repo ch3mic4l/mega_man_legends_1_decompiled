@@ -1108,6 +1108,8 @@ static int add_output(const char *option, const char *file, const char *suffix) 
     return 0;
 }
 
+static int settings_out = -1; /* the place of the player's settings in out_name, with the 1.0 settings behind it */
+
 static int same_output(int own, int other) {
     if (out_suffix[own] != NULL) {
         return pc_out_name_numbered(&out_name[other], &out_name[own], out_suffix[own]);
@@ -1135,6 +1137,9 @@ static int check_outputs(const PcFrontendOptions *fe_opts, char *err, size_t err
     }
     for (i = 0; i < nouts; i++) {
         for (k = i + 1; k < total; k++) {
+            /* the 2.0 and the 1.0 settings name may be one file (a link): then neither is written (settings_open.h), and that pair is no
+             * conflict. Each still stands against every other output. */
+            if (settings_out >= 0 && i == settings_out && k == settings_out + 1) continue;
             if (same_output(i, k)) {
                 snprintf(err, err_size, "the file is also one of %s", k < nouts ? out_option[k] : k < navoid
                          ? "a memory card (its image, temporary file or lock)" : "the picture files (--dump-*, --perf-log)");
@@ -1825,7 +1830,8 @@ int main(int argc, char **argv) {
         if (pc_user_paths(&user_paths, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
         }
-        /* no state of the settings file stops the start (features/settings/settings_open.h) */
+        /* no state of the settings file stops the start; when it is not ours to write, no save of this run writes
+         * (features/settings/settings_open.h: the guard is in pc_user_config_save itself) */
         pc_settings_open(&user_paths, &user_config, create_config, &imported, err, sizeof(err), settings_notice, sizeof(settings_notice));
         if (*settings_notice) {
             fprintf(stderr, "pc_game: %s\n", settings_notice);
@@ -2088,6 +2094,7 @@ int main(int argc, char **argv) {
     if (player) {       /* the user's own settings file, outside build/ as a rule: not confined */
         const char *settings[2] = {user_paths.config, user_paths.config_1_0};
 
+        settings_out = nouts;
         for (i = 0; i < 2; i++) {       /* and the 1.0 file beside it, which nothing here may write */
             snprintf(out_name[nouts].path, sizeof(out_name[nouts].path), "%s", settings[i]);
             if (realpath(settings[i], out_name[nouts].real) == NULL) {

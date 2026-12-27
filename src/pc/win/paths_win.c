@@ -101,6 +101,40 @@ int pc_win_identity(const char *path, int fd, unsigned long long *volume, unsign
     return 0;
 }
 
+static HANDLE settings_mutex;
+
+int pc_win_settings_lock(const char *path) {
+    char full[PATH_MAX];
+    wchar_t name[64];
+    unsigned long long hash = 1469598103934665603ULL; /* FNV-1a of the full path, letters folded as file names are */
+    HANDLE mutex;
+    DWORD got;
+
+    if (settings_mutex != NULL || pc_win_fullpath(path, full, sizeof(full)) != 0) return -1;
+    for (const char *p = full; *p != 0; p++) {
+        unsigned char c = (unsigned char)(*p == '/' ? '\\' : *p >= 'A' && *p <= 'Z' ? *p - 'A' + 'a' : *p);
+        hash = (hash ^ c) * 1099511628211ULL;
+    }
+    swprintf(name, 64, L"Local\\mml-pc-settings-%016llx", hash);
+    mutex = CreateMutexW(NULL, FALSE, name);
+    if (mutex == NULL) { errno = EACCES; return -1; }
+    got = WaitForSingleObject(mutex, 0);
+    if (got != WAIT_OBJECT_0 && got != WAIT_ABANDONED) {
+        CloseHandle(mutex);
+        errno = EBUSY;
+        return -1;
+    }
+    settings_mutex = mutex;
+    return 0;
+}
+
+void pc_win_settings_unlock(void) {
+    if (settings_mutex == NULL) return;
+    ReleaseMutex(settings_mutex);
+    CloseHandle(settings_mutex);
+    settings_mutex = NULL;
+}
+
 int pc_win_lstat(const char *path, struct stat *st) {
     if (pc_win_plain_path(path, 0) != 0) return -1;
     return pc_win_stat(path, st);

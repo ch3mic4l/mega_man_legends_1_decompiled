@@ -61,11 +61,18 @@ int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config);
 /* Loads existing settings. With a non-NULL created, create a missing template and set *created to 1, or 0 on load.
  * With NULL, a missing file uses defaults without creating anything. */
 int pc_user_config_load(const char *path, PcUserConfig *config, int *created, char *err, size_t size);
-/* 1 with the reason in plain words when the file at `path` cannot serve as settings: it cannot be opened or read, is a folder, is not
- * text, or has lines and none of them is a section or key of this program. 0 for a missing file and for one that can be read (a file
- * with some bad lines among good ones is read: each bad line warns). Prints nothing and changes nothing. */
-int pc_user_config_damaged(const char *path, char *why, size_t size);
-/* Save changed values atomically and preserve the rest of the file. Returns -1 with a message on failure. */
+/* 1 with the reason in plain words when the opened `file` (read from its start to its end; `path` is its name, for relative paths in it)
+ * cannot serve as settings: it cannot be read, is too large, is not text, or has lines and none of them is a section or key of this
+ * program. 0 for one that can be read (a file with some bad lines among good ones is read: each bad line warns). Prints nothing and
+ * changes nothing. */
+int pc_user_config_damaged(FILE *file, const char *path, char *why, size_t size);
+/* From this call to the end of the program no settings file is written: pc_user_config_save does nothing and returns 0, and
+ * pc_user_config_load makes no file. For a settings file that is not this program's to write (features/settings/settings_open.h says
+ * which); the caller tells the player once. */
+void pc_user_config_no_writes(void);
+int pc_user_config_writes_off(void);
+/* Save changed values atomically and preserve the rest of the file; a UTF-16 file goes back as plain UTF-8, its paths marked as Unicode
+ * (Windows). Returns -1 with a message on failure. */
 int pc_user_config_save(const char *path, const PcUserConfig *config, char *err, size_t size);
 /* Windows: "D:card.mcd" means the drive's current folder, which is never used. Such a disc or card is shown for repair, not opened. */
 #define PC_USER_NO_FOLDER "needs a drive and a folder (for example D:/Games/)"

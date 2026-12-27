@@ -317,11 +317,13 @@ typedef struct {
     ConfigLine *keys[FIELD_COUNT];
     ConfigLine *sections[SECTION_COUNT];
     const char *eol;
+    int unicode; /* the file was UTF-16: every path in it is Unicode, mark or no mark */
 } ConfigFile;
 
 typedef struct {
     Section section;
     int quoted_disc, utf8_path;
+    int unicode; /* a UTF-16 file: each path is Unicode as if it had the mark */
 } ParseState;
 
 /* The writer records the effective assignment of each key and byte offsets around its value. Earlier duplicates
@@ -333,7 +335,7 @@ static int parse_line(PcUserConfig *config, ParseState *state, const char *path,
     char buf[INI_LINE_MAX], *key, *eq, *value;
     const char *diag = warn ? path : NULL;
     int field_index;
-    int quoted_disc = state->quoted_disc, utf8_path = state->utf8_path;
+    int quoted_disc = state->quoted_disc, utf8_path = state->utf8_path || state->unicode;
 
     state->quoted_disc = state->utf8_path = 0;
     if (len && raw[len - 1] == '\n') len--;
@@ -492,6 +494,9 @@ static int read_settings(FILE *file, const char *path, PcUserConfig *config, Con
             free(bytes);
             bytes = decoded;
             size = decoded_size;
+            /* the editor wrote Unicode: no path of this file is in the PC's old code page, and none is guessed */
+            state.unicode = 1;
+            if (preserve != NULL) preserve->unicode = 1;
         }
     } else if (size >= 3 && memcmp(bytes, "\xEF\xBB\xBF", 3) == 0) {
         at = 3;
@@ -531,32 +536,15 @@ static int read_settings(FILE *file, const char *path, PcUserConfig *config, Con
     return result;
 }
 
-int pc_user_config_damaged(const char *path, char *why, size_t size) {
+int pc_user_config_damaged(FILE *file, const char *path, char *why, size_t size) {
     PcUserConfig scratch;
     ReadFacts facts = {0};
-    struct stat st;
-    FILE *file;
-    int bad, saved;
+    int saved;
 
-    if (stat(path, &st) == 0 && S_ISDIR(st.st_mode)) {
-        snprintf(why, size, "it is a folder");
-        return 1;
-    }
-    file = fopen(path, "rb");
-    if (file == NULL) {
-        if (errno == ENOENT || errno == ENOTDIR) return 0; /* no file: nothing to keep */
-        snprintf(why, size, "%s", strerror(errno));
-        return 1;
-    }
     pc_user_config_init(&scratch);
     errno = 0;
-    bad = read_settings(file, path, &scratch, NULL, 0, &facts);
-    saved = errno;
-    if (fclose(file) != 0 && !bad) {
-        bad = 1;
+    if (read_settings(file, path, &scratch, NULL, 0, &facts) != 0) {
         saved = errno;
-    }
-    if (bad) {
         snprintf(why, size, "%s", saved == EFBIG ? "it is too large" : saved ? strerror(saved) : "it cannot be read");
         return 1;
     }
@@ -570,6 +558,13 @@ int pc_user_config_damaged(const char *path, char *why, size_t size) {
     }
     return 0;
 }
+
+/* Set once, at the start, when the settings file is not one this program may write (features/settings/settings_open.h). */
+static int no_writes;
+
+void pc_user_config_no_writes(void) { no_writes = 1; }
+
+int pc_user_config_writes_off(void) { return no_writes; }
 
 int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config) {
     return read_settings(file, path, config, NULL, 1, NULL);
@@ -596,7 +591,7 @@ int pc_user_config_load(const char *path, PcUserConfig *config, int *created, ch
     if (created != NULL) *created = 0;
     file = fopen(path, "rb");
     if (file == NULL && errno == ENOENT) {
-        if (created == NULL) return 0;
+        if (created == NULL || no_writes) return 0;
         if (pc_user_ensure_parent(path, err, size) != 0) return -1;
         file = fopen(path, "wx");
         if (file != NULL) {
@@ -874,6 +869,8 @@ int pc_user_config_save(const char *path, const PcUserConfig *config, char *err,
     ConfigWrite out = {.at_line_start = 1};
     struct stat link;
     char *target = NULL;
+    /* the one guard of every save (the launcher's Start, the Options pages, the key bindings): nothing is opened, made or replaced */
+    if (no_writes) return 0;
     if (lstat(path, &link) == 0 && S_ISLNK(link.st_mode)) {
         target = realpath(path, NULL);
         if (target == NULL) {
@@ -918,8 +915,11 @@ int pc_user_config_save(const char *path, const PcUserConfig *config, char *err,
         /* A first choice is written also when it is the default of the moment: that default follows another option. */
         int first = field.kind == OPTION && field.section == OPTIONS && before.options[field.low] == PC_OPTION_FOLLOWS &&
                     config->options[field.low] != PC_OPTION_FOLLOWS;
-        if (!first && strcmp(value, old) == 0 && (was == PC_OLD_PATH_SAME || unmarked(was))) continue;
-        out.utf8[i] = (field.kind == DISC || field.kind == PATH) && convert && !pc_path_ascii(value) && pc_path_utf8(value) &&
+        int is_path = field.kind == DISC || field.kind == PATH;
+        /* a UTF-16 file goes back as plain UTF-8: each of its paths with other than plain letters then needs the mark, changed or not */
+        int unicode = source.unicode && convert && is_path && source.keys[i] != NULL && !pc_path_ascii(value) && pc_path_utf8(value);
+        if (!first && !unicode && strcmp(value, old) == 0 && (was == PC_OLD_PATH_SAME || unmarked(was))) continue;
+        out.utf8[i] = is_path && convert && !pc_path_ascii(value) && pc_path_utf8(value) &&
                       !undecided(&source, &before, value);
         out.values[i] = strdup(value);
         if (out.values[i] == NULL) {
