@@ -4,6 +4,7 @@
 // that moves ("on it"), over the places it left in the last ten pictures ("behind it": the ghost) and over the rest.
 //   pc_reactive_upscale list              `SCENE VERSION`, one a line: each is a run of its own (reactive_unit.sh)
 //   pc_reactive_upscale measure RUN       a line of `list`, a grid of values: where the table's values come from
+//   pc_reactive_upscale edges RUN         the table in use with other bounds for "changed" and other values on known surfaces
 //   pc_reactive_upscale replay NAME LOW0 LOW1 HIGH     recorded passes of the game (tools/pc/reactive_play.py)
 //   pc_reactive_upscale floors            the smallest value a pixel without a vector may have
 //   pc_reactive_upscale check RUN         the values in use, against no mask and against an empty, a full and the last picture's mask
@@ -360,6 +361,33 @@ static void measure(Ground &ground, const std::string &only) {
     REQUIRE(seen == 1);
 }
 
+// The bounds of "changed" (reactive.h) and what a known surface gets when it changed, with the rest of the table in use; then the
+// whole picture marked, and the masks of the picture before.
+static void edges(Ground &ground, const std::string &only) {
+    int seen = 0;
+    for (const Scene &scene : scenes) {
+        for (auto v : {UPSCALE_23, UPSCALE_31}) {
+            if (run_name(scene, v) != only) continue;
+            ++seen;
+            auto truth = truth_of(ground, scene);
+            print(scene.name, v, "without", run(ground, scene, truth, v, WITHOUT, nullptr));
+            for (auto [low, high] : {std::pair{.05f, .15f}, {.1f, .2f}, {.1f, .3f}, {.2f, .4f}}) {
+                for (float known : {0.f, .5f, .9f}) {
+                    char what[64];
+                    auto table = vk_reactive_tables[v];
+                    table.low = low, table.high = high, table.value[REACTIVE_KNOWN][1] = known;
+                    std::snprintf(what, sizeof what, "from %.2f to %.2f known %.1f", low, high, known);
+                    print(scene.name, v, what, run(ground, scene, truth, v, MASK, &table));
+                }
+            }
+            auto full = even(1, 1, 1, 1);
+            print(scene.name, v, "full", run(ground, scene, truth, v, MASK, &full));
+            print(scene.name, v, "last", run(ground, scene, truth, v, LAST, &vk_reactive_tables[v]));
+        }
+    }
+    REQUIRE(seen == 1);
+}
+
 // Passes of the game (tests/vk_reactive_capture.h): drawn at 2x with both versions' masks, and at 4x. The game's points are not
 // jittered here. "on": a pixel under a semi-transparent fragment or without a vector whose colour changed since the last pass;
 // "behind": such a pixel of the last ten passes, not of this one; "rest": all others.
@@ -473,6 +501,7 @@ int main(int argc, char **argv) {
     REQUIRE(argc == 3);
     Ground ground(w, h, W, H);
     if (!std::strcmp(argv[1], "measure")) measure(ground, argv[2]);
+    else if (!std::strcmp(argv[1], "edges")) edges(ground, argv[2]);
     else REQUIRE(!"a known mode");
     std::puts("reactive upscale: done");
 }

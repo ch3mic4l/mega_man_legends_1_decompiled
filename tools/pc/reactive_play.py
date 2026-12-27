@@ -166,7 +166,8 @@ def window():
 
 def floors_of():
     text = subprocess.run([v.PC/"pc_reactive_upscale", "floors"], check=True, capture_output=True, text=True).stdout.split()
-    require(len(text) == 4 and all(0 < int(x) < 256 for x in text), f"floors {text}")
+    require(len(text) == 4 and all(0 <= int(x) < 256 for x in text), f"floors {text}")
+    require(all(max(map(int, text[k:k+2])) > 0 for k in (0, 2)), f"a version's masks may both be empty without a vector: {text}")
     return [tuple(map(int, text[:2])), tuple(map(int, text[2:]))]
 
 

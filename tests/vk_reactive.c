@@ -18,7 +18,7 @@ enum { W = 48, H = 40, MOST = 4 };     /* the picture in PS1 pixels, and the lar
 static char error[256];
 static unsigned long compared;
 
-typedef struct { int c[3], cls, dx, dy; double cover; } Dot;
+typedef struct { int c[3], cls, dx, dy, over; double cover; } Dot;
 typedef struct { Dot at[H][W]; } Picture;
 static Picture now;
 static unsigned char before[H*MOST][W*MOST][3];
@@ -55,8 +55,9 @@ static void quad(int top, int x0, int y0, int x1, int y1, const int c[3], int ho
             }
             if (how >= 0) {
                 d->cover += most / 31.0;
+                d->over++;
             } else {
-                d->cover = 0;
+                d->cover = d->over = 0;
                 d->cls = cls ? cls : GPU_VK_MOTION_NO_RECORD;
                 d->dx = cls == GPU_VK_MOTION_KNOWN ? dx : 0;
                 d->dy = cls == GPU_VK_MOTION_KNOWN ? dy : 0;
@@ -112,7 +113,8 @@ static void judge(const char *what, int top, const VkReactiveTable *t, int fresh
     for (int y = 0; y < H*n; ++y) {
         for (int x = 0; x < W*n; ++x) {
             const Dot *d = &now.at[y/n][x/n];
-            if (fabs(velocity[4*(y*W*n + x) + 2] - d->cover) > 0.002) {
+            /* a 16-bit float keeps 11 bits: each fragment added may lose 1/1024 of the sum */
+            if (fabs(velocity[4*(y*W*n + x) + 2] - d->cover) > (d->over + 1) * fmax(d->cover, 1) / 1024) {
                 fprintf(stderr, "FAIL cover %s %dx (%d,%d) got %g expected %g\n", what, n, x, y, velocity[4*(y*W*n + x) + 2], d->cover);
                 exit(1);
             }

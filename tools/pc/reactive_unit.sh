@@ -2,7 +2,7 @@
 # In an MJS checkout with the kits staged (or in the job's store): both programs of the mask on made-up pictures, no game data.
 #   reactive_unit.sh mask              tests/vk_reactive.c and its planted faults
 #   reactive_unit.sh link              tools/pc/fsr_link_test.cpp with its refusals
-#   reactive_unit.sh measure|check     tools/pc/reactive_upscale.cpp
+#   reactive_unit.sh measure|edges|check     tools/pc/reactive_upscale.cpp
 set -euo pipefail
 : "${MJS_JOB_ID:?}"
 py=.venv/bin/python
