@@ -5,7 +5,8 @@
 extern "C" {
 #endif
 
-/* The name of 2.0's app menu entry, and the title of the launcher's and the game's windows, which says what kind of build it is. */
+/* PC_APP_NAME names the app menu entry. PC_APP_TITLE is the game window title.
+ * Builds with pc_build_title.h also supply a separate prefix for the launcher and startup version line. */
 #define PC_APP_NAME "Mega Man Legends 2.0"
 #ifdef PC_CONFIGURED_TITLE
 #include "pc_build_title.h"
