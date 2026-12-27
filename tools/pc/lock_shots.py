@@ -132,7 +132,8 @@ def shots(log, mouse=False, old=False):
                 f = live[slot]
                 gone = slot not in seen or seen[slot][0] == 0
                 if slot in ends or gone:
-                    met = f.pop("mark") + [m for m in now_marks.get(slot, []) if m[0] == "O"]
+                    # its first contact: a sphere of the pass before, else the first solid object of this one; what it would have met after that is no hit
+                    met = f.pop("mark") or [m for m in now_marks.get(slot, []) if m[0] == "O"][:1]
                     r, solid = ends.get(slot, (0, 0))
                     f.update(end=v["n"], met=met, r=r, solid=solid, full=slot not in ends)
                     del live[slot]
@@ -323,6 +324,12 @@ HOW = {"pad": PLAYER, "mouse": PLAYER, "pad_look": PLAYER, "mouse_look": PLAYER,
 CHAPTER_FLAGS = ("0x2c", "0x52b")       # what seg_forest_chapter2_card sets beside its chapter (config/release_milestones.yaml): the attack is over, the license is his
 
 
+# 6/15 is stage 6, area 5: in chapter 0 only a scene of the City Hall raid's end passes through it, and no door leads there. A new card in that chapter
+# starts the scene without the raid before it (flag 0x641), so area 2 loads the file of its end and starts the raid: Table_lookup_entry finds no entry
+# and stops the game, as on the PS1. From chapter 1 on he can stand there; nothing in it can be locked.
+FROM_CHAPTER = {"6/15": "1"}
+
+
 def at_chapter(card, chapter):
     """The same card in a later chapter of the story; a chapter from 2 on has the attack and the license behind it."""
     cards = ROOT / "build/pc/cards"
@@ -349,7 +356,7 @@ def areas(asked):
         raise SystemExit(f"no spawn point of stage {sorted(bare, key=str)} on the disc")
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         cards = dict(zip(places, pool.map(foes.make_card, places)))
-    for place, chapter in dict.fromkeys((p, named[a][2]) for p, a in hits):
+    for place, chapter in dict.fromkeys((p, named[a][2] or FROM_CHAPTER.get(p, "")) for p, a in hits):
         card = cards[place]
         if chapter:
             place, card = f"{place}:{chapter}", at_chapter(card, chapter)
