@@ -12,6 +12,7 @@ import scale_play
 
 TRACE = re.compile(r"between: pass ([0-9]+) image=([a-f0-9]{40}) scratch=([a-f0-9]{40})")
 TOTAL = re.compile(r"between: completed=([0-9]+) moved-corners=([0-9]+)")
+EXTRA = re.compile(r"between: edge-polygons=([0-9]+) left-out=([0-9]+) gap-triangles=([0-9]+) flat-triangles=([0-9]+) flat-left-out=([0-9]+)")
 HEADER = struct.Struct("=5I")
 
 
@@ -20,7 +21,7 @@ def read_log(path, frames, scale, enabled):
     ram, scales, wrong = scale_play.pass_rows(text)
     if wrong or scales != [scale] or text.splitlines().count(f"pc_game: frames {frames} reached") != 1:
         raise ValueError(f"{path}: incomplete run, scales {scales}, RAM trace errors {wrong}")
-    pictures, totals = [], []
+    pictures, totals, extra = [], [], 0
     for line in text.splitlines():
         if "between:" not in line:
             continue
@@ -28,10 +29,12 @@ def read_log(path, frames, scale, enabled):
             pictures.append((int(m[1]), m[2], m[3]))
         elif m := TOTAL.fullmatch(line):
             totals.append((int(m[1]), int(m[2])))
+        elif EXTRA.fullmatch(line):
+            extra += 1
         else:
             raise ValueError(f"{path}: malformed trace {line!r}")
-    if len(totals) != int(enabled):
-        raise ValueError(f"{path}: wrong mode or missing summary")
+    if len(totals) != int(enabled) or extra != int(enabled):        # pc_between_report() prints both, once, where --between-draw is on
+        raise ValueError(f"{path}: wrong mode or missing summary: {len(totals)} of pictures, {extra} of edges, not {int(enabled)}")
     for label, rows in (("RAM", ram), ("image", pictures)):
         for n, row in enumerate(rows, 1):
             if row[0] != n:
