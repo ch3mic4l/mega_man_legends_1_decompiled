@@ -378,6 +378,9 @@ class Plays:
 # after the fight (395) and the Bonnes' scene on the way to City Hall (19, 396). The fight's own visit alone starts them.
 FIGHT_PRESSES = ROOT / "tests/data/save_rescue"
 SHOTS = {0xE, 0x5E}
+# Shots Continue may fill: byte 6 of a weapon's 8-byte row (camera.c, slot charge). In Uptown the player owns one weapon more, row 8,
+# and has shot it empty. Only here: at the end its shots are held to the recorded play.
+REFILLED = SHOTS | {0x46}
 FIGHTS = {
     "raid": dict(link="route-cityhall_raid", place=(6, 2), says="flag 626 cleared", have=(0x626,), won=(0x640, 0x641, 0x630, 0x2C), back=set(), given=set(),
                  keep_steps=False, other={0x2E1}, missed=set(), saves={"lost": (20959, "raid-to-save", "raid-lost"), "late": (30456, None, "raid-late")}),
@@ -442,7 +445,7 @@ def fight_continue_faults(fight, now, was, unrepaired):
     """What Continue brought back (NOW) that is not the saved state with the fight's own flags taken back or given. Every Continue fills
     life and shots, so those two are held to what the same save brings back without the repair (UNREPAIRED)."""
     f = FIGHTS[fight]
-    items = {i: v for i, v in {**was["items"], **{i: unrepaired["items"].get(i, 0) for i in SHOTS}}.items() if v}
+    items = {i: v for i, v in {**was["items"], **{i: unrepaired["items"].get(i, 0) for i in REFILLED}}.items() if v}
     return [name for name, wrong in (("flags lost", was["flags"] - now["flags"] - {STAGE_READY} != f["back"]), ("flags added", now["flags"] - was["flags"] != f["given"]),
                                      ("steps", now["steps"] != (was["steps"] if f["keep_steps"] else set())), ("items", now["items"] != items),
                                      ("zenny", now["zenny"] != was["zenny"]), ("life", now["life"] != unrepaired["life"])) if wrong]
@@ -504,7 +507,7 @@ def fight_part(g, fight):
         now, unrepaired = state(continued(on, place)), state(continued(off, place))
         faults = fight_continue_faults(k, now, was, unrepaired)
         print("CONTINUE", k, m, faults or "as saved but for the repair", "life", was["life"], "->", now["life"], "zenny", now["zenny"], len(was["items"]), "items, shots",
-              {f"{i:x}": (was["items"].get(i, 0), now["items"].get(i, 0)) for i in sorted(SHOTS)}, flush=True)
+              {f"{i:x}": (was["items"].get(i, 0), now["items"].get(i, 0)) for i in sorted(REFILLED)}, flush=True)
         if faults:
             bad.append(f"continue {k} {m}: {faults}")
         if fight_continue_faults(k, unrepaired, was, unrepaired) == []:
@@ -1064,6 +1067,7 @@ FIGHT_FAULTS = {
     "Continue costs an item": ("win-uptown-late", "back", dict(SAVED, flags={0x100}, items={1: 2}), "continue uptown late: ['items']"),
     "Continue costs life": ("win-uptown-late", "back", dict(SAVED, flags={0x100}, life=1), "continue uptown late: ['life']"),
     "Continue costs shots": ("win-raid-late", "back", dict(SAVED, flags=RAID, items={**SAVED["items"], 0x5E: 4}), "continue raid late: ['items']"),
+    "Continue fills one weapon more": ("win-uptown-first", "back", dict(SAVED, flags={0x100}, items={**SAVED["items"], 0x46: 32}), "continue uptown first: ['items']"),
     "Woods loses a flag": ("win-woods-kill", "back", dict(SAVED, flags={0x26, 0x604, 0x10}), "continue woods kill: ['flags lost']"),
     "Woods misses a third scene": ("win-woods-kill", "end", dict(SAVED, flags={0x26, 0x604, 0x10, 0x13}), "end woods kill: ['flags']"),
     "Woods misses no scene": ("win-woods-kill", "end", dict(SAVED, flags={0x100, 0x26, 0x604, 0x10, 0x13, 0x19, 0x395, 0x396}), "end woods kill: ['flags']"),
@@ -1105,6 +1109,12 @@ def test_fight_allowance():
     assert fight_continue_faults("woods", now, was, now) == [] == fight_continue_faults("woods", now, dict(was, flags={1, 0x604, STAGE_READY}), now)
     assert fight_continue_faults("woods", now, dict(was, flags={1, 0x604, STAGE_READY + 1}), now) == ["flags lost"]
     assert fight_end_faults("raid", dict(end, items={**SAVED["items"], 0x5F: 1}), end) == ["items"]
+    # Continue fills the empty weapon with and without the repair. Any other byte, and that weapon's shots at the end, are not allowed.
+    empty, full, other = (dict(end, steps=set(), items={**SAVED["items"], **more}) for more in ({}, {0x46: 32}, {0x47: 32}))
+    was = dict(empty, flags={1, 0x34})
+    assert fight_continue_faults("uptown", full, was, full) == [] == fight_continue_faults("uptown", empty, was, empty)
+    assert fight_continue_faults("uptown", empty, was, full) == ["items"] == fight_continue_faults("uptown", full, was, empty)
+    assert fight_continue_faults("uptown", other, was, other) == ["items"] == fight_end_faults("uptown", full, empty)
 
 
 FIGHT_LOG = made_log((1, "6.2", dict(SAVED, flags=OLD["raid"])))
