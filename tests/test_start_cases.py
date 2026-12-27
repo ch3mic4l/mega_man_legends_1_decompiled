@@ -1,6 +1,6 @@
 """tools/pc/start_cases.py's rules (m7-inimsg20a), on results kept from real runs of the tool: tests/data/start_cases/linux.json is the
 result.json of `start_cases.py run --case ...` for the cases in CASES (an MJS job at the commit before these files' own, the real pc_game and launcher with the
-disc), windows.json that of `start_cases.py windows`. They hold the programs' text and the made-up settings files, no game data.
+disc), windows.json that of `start_cases.py windows` (MJS 261227-004656-5ffabf, the pc_game.exe of 8b960e39b3). They hold the programs' text and the made-up settings files, no game data.
 
 Every rule is shown a result with one planted fault, and the tool is started the way its callers start it (`judge FILE`). The counts of
 checks are written here from the lines those runs printed, not taken from the tool.
@@ -47,8 +47,8 @@ def test_the_kept_windows_run_passes_every_check():
 
 
 # the lines `start-cases: PASS (N of N checks, M case runs)` of the two kept runs
-LINUX_CHECKS, LINUX_RUNS = 0, 0
-WINDOWS_CHECKS = 0
+LINUX_CHECKS, LINUX_RUNS = 180, 14
+WINDOWS_CHECKS = 363
 
 
 def run_of(result, case, run):
@@ -204,6 +204,55 @@ def test_each_rule_refuses_its_planted_fault(name):
         assert len({c for _, c in got} & check) == 1, got
     else:
         assert (case, check) in got, got
+
+
+# Windows' own expectations (the cases' `windows` fields), each with the nearest result that must still be refused there
+WINDOWS_FAULTS = {
+    "Linux's words for a folder that takes no file": (
+        edit("read-only-folder.game", "auto1", "err", "). The game starts with the default settings. The old file is kept as",
+             ") and could not be moved aside (Permission denied). The game starts with the default settings and cannot save them. Was"),
+        "read-only-folder.game", "the first start says exactly this, once"),
+    "the start that cannot make the file says nothing": (edit("read-only-folder.game", "head", "err", "pc_game: The settings cannot be saved", "pc_game: saved"),
+                                                         "read-only-folder.game", "the third start says"),
+    "the second start repeats the notice": (lambda r: run_of(r, "read-only-folder.game", "auto2").update(err=run_of(r, "read-only-folder.game", "auto1")["err"]),
+                                            "read-only-folder.game", "the second start says"),
+    "the moved file differs by a byte": (end("read-only-folder.game", KEPT, sha="0" * 64), "read-only-folder.game", "the old file is kept, every byte"),
+    "the file nobody may read is gone": (end("closed-folder.game", KEPT), "closed-folder.game", "the old file is kept, every byte"),
+    "the closed folder was not closed": (lambda r: r["cases"]["closed-folder.game"]["errors"].append("mode cfg/mml-pc: the folder is still open: a file can be made"),
+                                         "closed-folder.game", "set up"),
+    "Linux's words for a file in the folder's place": (edit("folder-is-file.game", "head", "err", "cannot create player directory", "cannot open config"),
+                                                       "folder-is-file.game", "the third start says"),
+    "a file in the folder's place says a notice at the first start": (
+        edit("folder-is-file.game", "auto1", "err", "pc_game: setup error: launcher", "pc_game: The settings cannot be saved (x). The game starts with the default settings.\npc_game: setup error: launcher"),
+        "folder-is-file.game", "the first start says exactly this, once"),
+    "the 1.0 file was written": (end("from-1.0.game", "cfg/mml-pc/config.ini", sha="0" * 64), "from-1.0.game", "the 1.0 file is as it was"),
+    "the second copy says Linux's words": (lambda r: [edit("two.two", n, "err", "the card is already in use. Close the other copy of the game first",
+                                                           "the card is in use by another instance (it holds the lock on the card's .lock file)")(r)
+                                                      for n in ("head", "head2") if run_of(r, "two.two", n)["exit"] == 2],
+                                           "two.two", PLAYS_OR_SAYS | NO_OTHER_LINE),
+}
+
+
+@pytest.mark.parametrize("name", WINDOWS_FAULTS)
+def test_each_windows_expectation_refuses_its_planted_fault(name):
+    plant, case, check = WINDOWS_FAULTS[name]
+    result = load("windows.json")
+    assert red(result) == []
+    plant(result)
+    got = red(result)
+    assert got and {n for n, _ in got} == {case}, got
+    if isinstance(check, set):
+        assert {c for _, c in got} <= check and {c for _, c in got} & PLAYS_OR_SAYS, got
+    else:
+        assert (case, check) in got, got
+
+
+def test_a_linux_result_is_not_judged_by_the_windows_fields():
+    """The same fault the other way round: Windows' words in the Linux run of a case that has Windows fields are refused."""
+    result = load("linux.json")
+    edit("read-only-folder.game", "head", "err", "pc_game: The settings file could not be read (it is not a text file) and could not be moved aside (Permission denied). The game starts with the default settings and cannot save them.",
+         "pc_game: The settings cannot be saved (cannot open config /x/cfg/mml-pc/config-2.0.ini: Permission denied). The game starts with the default settings.")(result)
+    assert ("read-only-folder.game", "the third start says") in red(result, CASES)
 
 
 def test_the_windows_users_own_folder_changed_is_refused():
