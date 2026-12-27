@@ -494,7 +494,8 @@ PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
         return NULL;
     }
     if (size == 0 || size % PC_CD_SECTOR_SIZE != 0 || size / PC_CD_SECTOR_SIZE > 0x7FFFFFFF - PC_CD_PREGAP) {
-        set_err(err, err_size, "BIN size %lld bytes is invalid. Check for a cut-off copy (2352 bytes per sector).", size);
+        set_err(err, err_size, "BIN size %lld byte%s is invalid. Check for a cut-off copy (2352 bytes per sector).",
+                size, size == 1 ? "" : "s");
         fclose(bin);
         return NULL;
     }

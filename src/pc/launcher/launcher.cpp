@@ -481,6 +481,13 @@ public:
         ImGui::Separator();
         if (!save_error.empty())
             text_wrapped(save_error.c_str());
+        // A long refusal can leave too little space to reach Browse in the settings pane.
+        if (refusal && page == Page::Disc) {
+            ImGui::BeginDisabled(dialog != nullptr);
+            draw_browse(window, script);
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+        }
         const float button_width = unit * 5;
         const float buttons_width = 2 * button_width + ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - buttons_width));
@@ -579,18 +586,8 @@ private:
         browser.shown = false;
     }
 
-    void draw_disc(SDL_Window *window, Script &script, bool refusal)
+    void draw_browse(SDL_Window *window, Script &script)
     {
-        ImGui::TextUnformatted("Disc image");
-        if (config.disc[0])
-            text_wrapped(config.disc);
-        if (!refusal) text_wrapped(disc_status.c_str());
-#ifdef PC_LAUNCHER_TEST
-        if (script.active() && SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD") && !disc_valid &&
-            disc_status.find("Empty file.") != std::string::npos)
-            SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
-#endif
-        ImGui::BeginDisabled(dialog != nullptr);
         if (ImGui::Button("Browse")) {
             message.clear();
             const auto directory = browse_directory(config, config_path);
@@ -614,6 +611,22 @@ private:
             }
         }
         script.track(Target::Browse);
+    }
+
+    void draw_disc(SDL_Window *window, Script &script, bool refusal)
+    {
+        ImGui::TextUnformatted("Disc image");
+        if (config.disc[0])
+            text_wrapped(config.disc);
+        if (!refusal) text_wrapped(disc_status.c_str());
+#ifdef PC_LAUNCHER_TEST
+        if (script.active() && SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD") && !disc_valid &&
+            disc_status.find("Empty file.") != std::string::npos)
+            SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
+#endif
+        ImGui::BeginDisabled(dialog != nullptr);
+        if (!refusal)
+            draw_browse(window, script);
         if (!browser.shown && config.recent[0][0]) {
             if (ImGui::BeginCombo("Recent discs", "Choose a recent image")) {
                 for (const auto &recent : config.recent) {
