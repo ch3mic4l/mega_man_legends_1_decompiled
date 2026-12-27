@@ -7,11 +7,36 @@
  *                                      pixels by class; under a semi-transparent fragment; of those the ones whose colour changed;
  *                                      the same of classes 2..6 but none under a fragment; known pixels the mask names; the
  *                                      smallest mask value (0..255) on a pixel without a vector; the call's time
- * RV_DUMP=FIRST-LAST with RV_FILE: those passes' pictures, for tools/pc/reactive_upscale.cpp `replay`. */
+ * RV_DUMP=FIRST-LAST with RV_FILE: those passes' pictures, for tools/pc/reactive_upscale.cpp `replay`.
+ * RV_JITTER=1 (REACTIVE_TIP): the sample point moves as it will under a temporal upscaler: at every pass boundary the next
+ * picture is begun with upscale_begin (src/pc/features/upscale/jitter.h). The picture in the display area at pass P was drawn
+ * after the boundary of pass P-2 (the game shows a picture one pass after drawing it), so it belongs to what was begun there:
+ *   `J pass begun x y reset cuts`      begun: 1 when the picture begun two boundaries ago went to this display area and the
+ *                                      one begun at the last boundary did not; x y: its sample point's shift in drawn pixels
+ * A dumped pass whose picture is not `begun` ends the run (abort): its shift would be a guess. */
 #include "display.h"
 #include "runtime.h"
 #include <stdint.h>
 #include <time.h>
+#ifdef REACTIVE_TIP
+#include "../src/pc/features/upscale/game_view.h"
+
+typedef struct { int begun, x, y, cuts; UpscaleFrame frame; } RvPicture;
+static RvPicture rv_pictures[2];        /* begun at the last boundary, and at the one before */
+
+static void rv_begin(u32 n) {
+    extern GameDB Display_buffers[];
+    static UpscaleSequence sequence;
+    RECT clip = Display_buffers[g_scratch[0] & 1].draw.clip;    /* where the picture after this boundary is drawn */
+    u32 w = n*(u32)clip.w, h = n*(u32)clip.h;
+    UpscaleView view = upscale_game_view((UpscaleSize){w, h, 2*w, 2*h}, 0);
+
+    rv_pictures[1] = rv_pictures[0];
+    rv_pictures[0] = (RvPicture){0, clip.x, clip.y, 0, {0}};
+    rv_pictures[0].cuts = upscale_begin(&sequence, &view, &rv_pictures[0].frame);
+    rv_pictures[0].begun = rv_pictures[0].cuts >= 0;
+}
+#endif
 
 static uint64_t rv_hash(const void *data, size_t bytes) {
     const u8 *p = data;
@@ -37,14 +62,12 @@ static FILE *rv_file(u32 pass, u32 w, u32 h) {
     return file;
 }
 
-void capture_pass(u32 pass);
-void capture_pass(u32 pass) {
+static void rv_pass(u32 pass) {
     static u16 colour[640*480*16];
     PcDisplayArea a;
     u32 n = gpu_vk_scale(), w, h;
     FILE *file;
 
-    if (!getenv("RV_MODE")) return;
     if (g.failed || gpu_vk_device_is_cpu() == (getenv("MML_CARD") != NULL)) abort();
     pc_display_area(&a);
     w = n*a.w*(a.depth24 ? 3u : 2u)/2u;
@@ -62,7 +85,11 @@ void capture_pass(u32 pass) {
         static u16 before[640*480*4];
         static u8 mask[2][640*480*4];
         static u32 last_pass, last_w, last_h;
-        u32 fresh = last_pass != pass-1 || last_w != w || last_h != h, count[7] = {0}, semi = 0, moved = 0, lost = 0, marked = 0, low[2] = {255, 255};
+        const int moving = getenv("RV_JITTER") != NULL;
+        const RvPicture drawn = rv_pictures[1];
+        const int begun = drawn.begun && drawn.x == (int)a.x && drawn.y == (int)a.y && !(rv_pictures[0].x == (int)a.x && rv_pictures[0].y == (int)a.y);
+        float shift[3] = {0, 0, 0};
+        u32 fresh = last_pass != pass-1 || last_w != w || last_h != h || (moving && (!begun || drawn.frame.reset)), count[7] = {0}, semi = 0, moved = 0, lost = 0, marked = 0, low[2] = {255, 255};
         struct timespec from, to;
         VkImage out[2];
 
@@ -73,6 +100,12 @@ void capture_pass(u32 pass) {
             return;
         }
         if ((size_t)w*h > sizeof before/2) abort();
+        if (moving) {
+            if (begun) shift[0] = drawn.frame.jitter_x, shift[1] = drawn.frame.jitter_y;
+            printf("J %u %d %.6f %.6f %d %d\n", pass, begun, (double)shift[0], (double)shift[1], begun ? drawn.frame.reset : 1, drawn.cuts);
+            if (file && !begun) abort();
+        }
+        shift[2] = (float)fresh;
         clock_gettime(CLOCK_MONOTONIC, &from);
         if (!gpu_vk_reactive(n*a.x, n*a.y, w, h, &vk_reactive_tables[atoi(getenv("RV_TABLE"))], (int)fresh, out)) abort();
         clock_gettime(CLOCK_MONOTONIC, &to);
@@ -94,6 +127,7 @@ void capture_pass(u32 pass) {
                (double)(to.tv_sec-from.tv_sec)*1e6 + (double)(to.tv_nsec-from.tv_nsec)/1e3);
         if (file) {
             if (!gpu_vk_read_depth(n*a.x, n*a.y, w, h, z)) abort();
+            if (fwrite(shift, sizeof shift, 1, file) != 1) abort();
             if (fwrite(z, 4, (size_t)w*h, file) != (size_t)w*h || fwrite(v, 16, (size_t)w*h, file) != (size_t)w*h ||
                 fwrite(mask[0], 1, (size_t)w*h, file) != (size_t)w*h || fwrite(mask[1], 1, (size_t)w*h, file) != (size_t)w*h) abort();
         }
@@ -103,4 +137,13 @@ void capture_pass(u32 pass) {
 #endif
     if (file && fflush(file)) abort();
     fflush(stdout);
+}
+
+void capture_pass(u32 pass);
+void capture_pass(u32 pass) {
+    if (!getenv("RV_MODE")) return;
+    rv_pass(pass);
+#ifdef REACTIVE_TIP
+    if (getenv("RV_JITTER") && !g.failed) rv_begin(gpu_vk_scale());   /* after the reads: the next picture's sample point */
+#endif
 }

@@ -6,7 +6,10 @@
 The twin definition: two runs with the same presses are twins when every pass has the same display area, the same 2 MB of RAM and
 the same colour in the display area, and the run the same sound and the same chain of RAM hashes. BASE against the tip with the
 switch off also: the same memory taken by the renderer and the same number of draw calls after every pass. The first pass that differs is
-printed. Then two stretches of the route are upscaled with and without the mask, against the same passes drawn at 4x."""
+printed. Then two stretches of the route are upscaled with and without the mask, against the same passes drawn at 4x: first drawn
+with the moving sample point (RV_JITTER, tests/vk_reactive_capture.h), as a temporal upscaler will have them, and judged; then
+with the points standing, shown only. Each group's lines are also kept as $GAME_WORK/reactive-groups/GROUP.log when it ends, so a
+job that is cut off loses only the groups still running."""
 import os
 import subprocess
 import sys
@@ -59,6 +62,24 @@ def marks(text, passes, floors):
     return out
 
 
+def shifts(text, ref, first, last):
+    """The J lines of the passes first..last of a run with the moving sample point: every picture was begun for the place it is
+    shown at, with its own shift, and its colour is not the standing run's (ref: that run's R rows) in most passes."""
+    lines = {int(row[1]): row[2:] for row in (line.split() for line in text.splitlines() if line.startswith("J ")) if len(row) == 7}
+    got = []
+    for p in range(first, last+1):
+        require(p in lines, f"pass {p}: no J line")
+        begun, x, y, reset, cuts = lines[p]
+        require(begun == "1", f"pass {p}: its picture was not begun with a shift")
+        require(abs(float(x)) <= .5 and abs(float(y)) <= .5 and (float(x), float(y)) != (0, 0), f"pass {p}: shift {x} {y}")
+        got.append((float(x), float(y)))
+    require(all(a != b for a, b in zip(got, got[1:])) and len(set(got)) >= 8, f"passes {first}..{last}: the shifts repeat: {got[:10]}")
+    rows = [line.split()[1:] for line in text.splitlines() if line.startswith("R ")]
+    moved = sum(rows[p-1][8] != ref[p-1][8] for p in range(first, last+1))
+    require(2*moved > last-first+1, f"passes {first}..{last}: the picture is the standing run's in all but {moved} passes")
+    return f"{len(got)} passes, {len(set(got))} different shifts, the picture another than the standing run's in {moved}"
+
+
 def stretch(rows, column):
     """the last pass of the STRETCH consecutive passes in which column (moving pixels) is largest over the last ten"""
     best = (0, 0)
@@ -74,11 +95,13 @@ def play(label, floors, replay):
     require(ms, f"no moments for {label}")
     passes = frames + 1
 
-    def game(program, name, reactive, n=2, velocity=True, dump=None, version=0):
+    def game(program, name, reactive, n=2, velocity=True, dump=None, version=0, moving=False):
         until = dump[1] + 1 if dump else frames     # a dump ends early: the moments' pictures are the full run's
         os.environ.update(RV_MODE="1", MML_VK_REACTIVE=str(int(reactive)), RV_TABLE=str(version), MML_VK_DEPTH=str(int(velocity)))
-        for key in ("RV_DUMP", "RV_FILE"):
+        for key in ("RV_DUMP", "RV_FILE", "RV_JITTER"):
             os.environ.pop(key, None)
+        if moving:
+            os.environ["RV_JITTER"] = "1"
         if dump:
             os.environ.update(RV_DUMP=f"{dump[0]}-{dump[1]}", RV_FILE=str(dump[2]))
         one = v.run(program, label, name, n, True, [] if dump else ms, presses, opts, until, velocity=velocity, capture="s", start=end, weapons=plan, states=states)
@@ -136,15 +159,27 @@ def play(label, floors, replay):
         if moving < 300:
             print(f"stretch {label} {what}: too little moves, not replayed")
             continue
+        first = last-STRETCH+1
         with tempfile.TemporaryDirectory(dir=v.PC) as folder:
-            files = [Path(folder)/name for name in ("low0", "low1", "high")]
+            files = [Path(folder)/name for name in ("move0", "move1", "high", "low0", "low1")]
+            for version in (0, 1):      # the deciding run first: the moving sample point
+                one = game(tip, f"move{version}", True, dump=(first, last, files[version]), version=version, moving=True)
+                twins(on.rows[:last+2], one.rows, FIELDS[:8], "on and its dump with the moving sample point")
+                marks(one.text, last+2, floors[version])
+                print(f"shifts  {label} {what} {version}: {shifts(one.text, on.rows, first, last)}")
+                if version == 0:
+                    reject(lambda: shifts(one.text.replace(f"\nJ {last} 1 ", f"\nJ {last} 0 "), on.rows, first, last), "was not begun")
+                    reject(lambda: shifts(one.text, one.rows, first, last), "is the standing run's")
+                    reject(lambda: shifts(on.text, on.rows, first, last), "no J line")
+            high = game(tip, "high", False, n=4, dump=(first, last, files[2]))
+            twins(on.rows[:last+2], high.rows, FIELDS[:8], "2x and 4x")
+            moved = subprocess.run([v.PC/"pc_reactive_upscale", "replay", f"{label}-{what}", "moving", *files[:3]])
             for version in (0, 1):
-                one = game(tip, f"dump{version}", True, dump=(last-STRETCH+1, last, files[version]), version=version)
+                one = game(tip, f"dump{version}", True, dump=(first, last, files[3+version]), version=version)
                 twins(on.rows[:last+2], one.rows, FIELDS[:9], "on and its dump")
                 marks(one.text, last+2, floors[version])
-            high = game(tip, "high", False, n=4, dump=(last-STRETCH+1, last, files[2]))
-            twins(on.rows[:last+2], high.rows, FIELDS[:8], "2x and 4x")
-            subprocess.run([v.PC/"pc_reactive_upscale", "replay", f"{label}-{what}", *files], check=True)
+            subprocess.run([v.PC/"pc_reactive_upscale", "replay", f"{label}-{what}", "still", *files[3:], files[2]], check=True)
+            require(moved.returncode == 0, f"{label} {what}: the replay with the moving sample point ended with {moved.returncode}")
             print(f"replayed {what}")
 
 
@@ -215,6 +250,10 @@ if __name__ == "__main__":
     def child(name):
         got = subprocess.run([sys.executable, "-u", __file__, "--one", name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
         print(got.stdout, end="", flush=True)
+        if "GAME_WORK" in os.environ:       # kept beside the job: a job cut off later still has this group
+            kept = Path(os.environ["GAME_WORK"])/"reactive-groups"
+            kept.mkdir(exist_ok=True)
+            (kept/f"{name}.log").write_text(f"exit {got.returncode}\n{got.stdout}")
         return name, (got.returncode, got.stdout)
 
     with ThreadPoolExecutor(SIDE) as pool:

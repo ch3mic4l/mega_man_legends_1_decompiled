@@ -1,11 +1,12 @@
 // The mask for what has no motion data (src/pc/gpu/vk/reactive.h) in front of both upscaler versions, on made-up pictures:
-// the game's renderer draws them at 2x with a moving sample point, both libraries make 4x of it, and the same picture drawn at
+// the game's renderer draws them at 2x with a moving sample point (gpu_vk_jitter, as in the game), both libraries make 4x of it, and the same picture drawn at
 // 4x by the renderer is what it should be. What is measured is the mean distance of a colour byte from that picture, over the thing
 // that moves ("on it"), over the places it left in the last ten pictures ("behind it": the ghost) and over the rest.
 //   pc_reactive_upscale list              `SCENE VERSION`, one a line: each is a run of its own (reactive_unit.sh)
 //   pc_reactive_upscale measure RUN       a line of `list`, a grid of values: where the table's values come from
 //   pc_reactive_upscale edges RUN         the table in use with other bounds for "changed" and other values on known surfaces
-//   pc_reactive_upscale replay NAME LOW0 LOW1 HIGH     recorded passes of the game (tools/pc/reactive_play.py)
+//   pc_reactive_upscale replay NAME still|moving LOW0 LOW1 HIGH     recorded passes of the game (tools/pc/reactive_play.py);
+//                                         `moving`: drawn with the moving sample point, and judged; `still`: shown only
 //   pc_reactive_upscale floors            the smallest value a pixel without a vector may have
 //   pc_reactive_upscale check RUN         the values in use, held to the rules of `refusal` below; an empty, a full and the last
 //                                         picture's mask must break them
@@ -122,7 +123,7 @@ struct Scene {
     std::function<Box(int t)> where;        // what has no motion data, at picture t
     std::function<void(Shift s, int t)> draw;
     double carry = 0;                       // what the twin's thing moves a picture, with the wall
-    bool slow = false;                      // `is_slow` below
+    double slow = 0;                        // `slow_part` below
     // where the thing is at picture t, and where it was `back` pictures before that; the twin's own places move with it
     Box box(int t, int back = 0) const {
         Box b = where(clock_of(t) - back);
@@ -165,12 +166,23 @@ static const std::vector<Scene> named = {
         wall(s); quad(s, {40, 20, 120, 100}, 500, {0, 0, 0, 0, 0xe8e8e8, 0}, GPU_VK_MOTION_NO_RECORD); }},
 };
 
-// A thing drawn with the moving sample point that goes by less than three drawn pixels a picture over what is behind it, along either
-// axis. The sample point moves an edge by up to one pixel, so such an edge may look as if it went by one, which reactive.h leaves
-// out on purpose: there the first pixel past it is seen in some pictures only. x and y in PS1 pixels.
-static bool is_slow(double x, double y) {
-    x = std::abs(x)*LOW, y = std::abs(y)*LOW;
-    return (x > 0 && x < 3) || (y > 0 && y < 3);
+// An edge of a thing drawn with the moving sample point that goes by less than three drawn pixels a picture over what is behind
+// it. The sample point moves an edge by up to one pixel, so such an edge may look as if it went by one, which reactive.h leaves
+// out on purpose: there the first pixel past it is seen in some pictures only. In PS1 pixels a picture.
+static bool is_slow(double by) {
+    by = std::abs(by)*LOW;
+    return by > 0 && by < 3;
+}
+
+// The front of a thing is what it covers now and did not a picture ago: a strip along the edge that leads sideways and one along
+// the edge that leads up or down (the corner counted with the first). How much of the front lies in strips of a slow edge, 0..1.
+// A thing fast along one axis and slow along the other has most of its front in the fast strip, and is held to the fast rule there.
+// wide, tall: the thing; sx, sy: what it goes by on the screen; rx, ry: the same over what is behind it. PS1 pixels.
+static double slow_part(double wide, double tall, double sx, double sy, double rx, double ry) {
+    sx = std::min(std::abs(sx), wide), sy = std::min(std::abs(sy), tall);
+    const double across = sx*tall, along = sy*(wide - sx);
+    if (across + along <= 0) return 0;
+    return ((is_slow(rx) ? across : 0) + (is_slow(ry) ? along : 0))/(across + along);
 }
 
 // The same things at other places, sizes, speeds and directions, over a wall that may move too (a camera): fixed seeds.
@@ -178,7 +190,9 @@ static Scene random_scene(u32 seed) {
     static const char *names[] = {"random 0", "random 1", "random 2", "random 3", "random 4", "random 5", "random 6", "random 7", "random 8", "random 9",
         "random 10", "random 11", "random 12", "random 13", "random 14", "random 15", "random 16", "random 17", "random 18", "random 19",
         "random 20", "random 21", "random 22", "random 23", "random 24", "random 25", "random 26", "random 27", "random 28", "random 29",
-        "random 30", "random 31", "random 32", "random 33", "random 34", "random 35", "random 36", "random 37", "random 38", "random 39"};
+        "random 30", "random 31", "random 32", "random 33", "random 34", "random 35", "random 36", "random 37", "random 38", "random 39",
+        "random 40", "random 41", "random 42", "random 43", "random 44", "random 45", "random 46", "random 47", "random 48", "random 49",
+        "random 50", "random 51", "random 52", "random 53", "random 54", "random 55", "random 56", "random 57", "random 58", "random 59"};
     u32 r = seed*7919 + 17;
     auto pick = [&r](int n) { r = r*1664525 + 1013904223; return int((r >> 16) % u32(n)); };
     const int kind = int(seed % 5);
@@ -195,12 +209,12 @@ static Scene random_scene(u32 seed) {
         if (kind < 3) quad(s, b, 500, {0, 0, 0, 0, kind ? light : 0x3060a0, kind == 0 ? 1 : kind == 1 ? 0 : 2}, GPU_VK_MOTION_NO_RECORD);
         else if (kind == 3) quad(s, b, 400, cloth, held ? GPU_VK_MOTION_KNOWN : GPU_VK_MOTION_NEW_OBJECT, held ? -pan : 0);
         else send({0x60000000u | light, xy(b.x0, b.y0), xy(b.x1 - b.x0, b.y1 - b.y0)});
-    }, kind < 4 ? pan : 0, kind < 4 && is_slow(dx + part - pan, dy)};     // the bar has no moving sample point
+    }, kind < 4 ? pan : 0, kind < 4 ? slow_part(wide, tall, dx + part, dy, dx + part - pan, dy) : 0};     // the bar has no moving sample point
 }
 
 static std::vector<Scene> all_scenes() {
     auto all = named;
-    for (u32 seed = 0; seed < 40; ++seed) all.push_back(random_scene(seed));
+    for (u32 seed = 0; seed < 60; ++seed) all.push_back(random_scene(seed));
     return all;
 }
 
@@ -212,10 +226,12 @@ static double halton(int i, int base) {
     return v - .5;
 }
 
+// s: the sample point's shift in PS1 pixels. The renderer moves it (gpu_vk_jitter, in drawn pixels), not the scene's corners.
 static void picture(const Scene &scene, int t, Shift s) {
+    REQUIRE(gpu_vk_jitter(float(s.x*gpu_vk_scale()), float(s.y*gpu_vk_scale())));
     send({0xe3000000, 0xe4000000u | u32(PW-1) | u32(PH-1) << 10, 0xe5000000, 0xe6000000});
     send({0x02000000, 0, xy(PW, PH)});
-    scene.draw(s, t);
+    scene.draw({}, t);
 }
 
 static Bytes colour(int wide, int tall) {
@@ -474,9 +490,12 @@ static void edges(Ground &ground, const std::string &only) {
 // `twin`, on the thing and behind it; from GHOST on (of 255) three tenths of it must go, a smaller one must not grow.
 // The front, the part the thing just reached, has no past there: the twin, which has one, is better than any mask can make it, so
 // there the measure is `full`. At most FRONT_PART of what `full` takes away may be left, and at most FRONT_MOST of 255.
-// Of a slow thing (is_slow) at most SLOW_PART may be left, without a limit in 255.
+// Of the front's part along a slow edge (slow_part) at most SLOW_PART may be left, without a limit in 255: the two limits are
+// mixed by that part. (Until m7-reactive20afix1 a thing slow along either axis had the slow limit for its whole front; random 35
+// goes by half a drawn pixel sideways and by four down, so two thirds of its front were judged too mildly and the last picture's
+// mask passed there with 3.1.)
 // The limits were set on the seeds 0 to 29. The nearest that must be refused there, the last picture's mask: .34 or 3.2 left at the
-// front, .53 at a slow thing's, .75 behind. The seeds 30 to 39 were added after that. Elsewhere no more error, and no less sharp than both the scene without a mask and its twin: what
+// front, .75 behind. The seeds 30 to 39 were added after that, 40 to 59 after the mix. Elsewhere no more error, and no less sharp than both the scene without a mask and its twin: what
 // `none` has over its twin is old edges.
 constexpr double GHOST = 2, STAYS = .7, FRONT_PART = .3, FRONT_MOST = 2.5, SLOW_PART = .5;
 static bool stays(double none, double twin, double e) {
@@ -487,14 +506,15 @@ static bool front_ghost(const Errors &none, const Errors &twin, const Errors &fu
     return none.front - std::min(twin.front, full.front) >= GHOST;
 }
 
-static bool front_stays(const Errors &none, const Errors &twin, const Errors &full, const Errors &e, bool slow) {
+static bool front_stays(const Errors &none, const Errors &twin, const Errors &full, const Errors &e, double slow) {
     if (!front_ghost(none, twin, full)) return e.front > 1.02*none.front + .05;
     const double left = e.front - full.front;       // a library that takes no mask has none == full == e: refused, not passed
-    const double most = slow ? SLOW_PART*(none.front - full.front) : std::min(FRONT_PART*(none.front - full.front), FRONT_MOST);
-    return none.front - full.front < .5 || left > most;
+    const double ghost = none.front - full.front;
+    const double most = slow*SLOW_PART*ghost + (1 - slow)*std::min(FRONT_PART*ghost, FRONT_MOST);
+    return ghost < .5 || left > most;
 }
 
-static const char *refusal(const Errors &none, const Errors &twin, const Errors &full, const Errors &e, bool slow) {
+static const char *refusal(const Errors &none, const Errors &twin, const Errors &full, const Errors &e, double slow) {
     if (e.rest > 1.01*none.rest) return "more error elsewhere";
     if (e.sharp < .985*std::min(none.sharp, twin.sharp)) return "less sharp";
     if (stays(none.on, twin.on, e.on)) return "the ghost on it stays";
@@ -508,11 +528,25 @@ static bool near(const Errors &a, const Errors &b) {
     return same(a.on, b.on) && same(a.behind, b.behind) && same(a.rest, b.rest) && same(a.front, b.front) && same(a.sharp, b.sharp);
 }
 
+// An empty mask is no mask. 2.3 makes the same bytes of both. 3.1 does not (with no mask it reads its own one-pixel picture, with
+// one ours, and its pictures differ a little where things move), so there `e` is held to `none` in the ghost's own measure:
+// where none has a ghost (GHOST) an empty mask leaves at least EMPTY_KEEPS of it and adds no more than the rest of it; everywhere
+// else, and for the rest of the picture and its sharpness, the two are as near as `near` asks.
+constexpr double EMPTY_KEEPS = .9;
+static bool as_none(const Errors &none, const Errors &twin, const Errors &full, const Errors &e) {
+    auto same = [](double x, double y, double ghost) {
+        return std::abs(x - y) <= std::max(.005*std::max(x, y) + .01, ghost >= GHOST ? (1 - EMPTY_KEEPS)*ghost : 0);
+    };
+    return same(e.on, none.on, none.on - twin.on) && same(e.behind, none.behind, none.behind - twin.behind) &&
+           same(e.front, none.front, front_ghost(none, twin, full) ? none.front - full.front : 0) &&
+           same(e.rest, none.rest, 0) && same(e.sharp, none.sharp, 0);
+}
+
 // Each limit of the rules from both sides, on numbers written out by hand: what is just inside passes, what is just outside is refused.
 static void rules_hold() {
     const auto of = [](double on, double behind, double front) { Errors e; e.on = on, e.behind = behind, e.front = front, e.rest = e.sharp = 10; return e; };
     const Errors none = of(20, 20, 20), twin = of(10, 10, 10), full = of(10, 10, 10), wide = of(20, 20, 40);
-    const auto says = [&](const Errors &n, const Errors &e, bool slow, const char *want) {
+    const auto says = [&](const Errors &n, const Errors &e, double slow, const char *want) {
         const char *why = refusal(n, twin, full, e, slow);
         REQUIRE(want ? why && !std::strcmp(why, want) : !why);
     };
@@ -521,14 +555,37 @@ static void rules_hold() {
     says(none, of(10, 16.9, 10), false, nullptr), says(none, of(10, 17.1, 10), false, behind);
     says(none, of(10, 10, 12.4), false, nullptr), says(none, of(10, 10, 12.6), false, front);
     says(of(20, 20, 16), of(10, 10, 11.7), false, nullptr), says(of(20, 20, 16), of(10, 10, 11.9), false, front);
-    says(none, of(10, 10, 14.9), true, nullptr), says(none, of(10, 10, 15.1), true, front);
-    says(wide, of(10, 10, 24.9), true, nullptr), says(wide, of(10, 10, 12.6), false, front);
+    says(none, of(10, 10, 14.9), 1, nullptr), says(none, of(10, 10, 15.1), 1, front);
+    says(wide, of(10, 10, 24.9), 1, nullptr), says(wide, of(10, 10, 12.6), 0, front);
+    // a front half in a slow strip: the two limits half each, .5*5 + .5*2.5 of a ghost of 10; .5*15 + .5*2.5 of one of 30
+    says(none, of(10, 10, 13.7), .5, nullptr), says(none, of(10, 10, 13.8), .5, front);
+    says(wide, of(10, 10, 18.7), .5, nullptr), says(wide, of(10, 10, 18.8), .5, front);
+    // random 35 with 3.1 as m7-reactive20a measured it (MJS 261226-221415-010da1): a third of its front is slow
+    {
+        Errors n = of(13.929, 13.774, 19.292), t = of(13.108, 13.580, 16.187), f = of(13.469, 14.966, 16.798);
+        n.rest = 12.991, t.rest = 12.989, f.rest = 14.135, n.sharp = 9.955, t.sharp = 9.963, f.sharp = 8.621;
+        Errors mask = of(12.847, 13.830, 15.442), last = of(12.646, 13.860, 18.006), empty = of(13.881, 13.766, 19.150);
+        mask.rest = 12.979, mask.sharp = 9.922, last.rest = 12.969, last.sharp = 9.915, empty.rest = 12.991, empty.sharp = 9.953;
+        const double part = slow_part(21, 21, -1, 2, .25, 2);    // 21 by 21, one to the left and two down, the wall 1.25 to the left
+        REQUIRE(part > .34 && part < .35);
+        REQUIRE(!refusal(n, t, f, mask, part) && refusal(n, t, f, last, part) && refusal(n, t, f, empty, part));
+        REQUIRE(!refusal(n, t, f, last, 1));     // the old rule, the whole front slow: passed, wrongly
+        REQUIRE(as_none(n, t, f, empty) && !near(empty, n));
+        empty.front = n.front - .11*(n.front - f.front);     // an empty mask that took more than a tenth of the ghost away
+        REQUIRE(!as_none(n, t, f, empty));
+        empty.front = 19.150, empty.rest = 1.006*n.rest;     // or changed the rest of the picture
+        REQUIRE(!as_none(n, t, f, empty));
+    }
     Errors off = of(10, 10, 10);
     off.rest = 10.2;
-    says(none, off, true, "more error elsewhere");
+    says(none, off, 1, "more error elsewhere");
     off.rest = 10, off.sharp = 9.8;
-    says(none, off, true, "less sharp");
-    REQUIRE(is_slow(1, 0) && is_slow(4, -1.25) && is_slow(-1.25, 4) && !is_slow(1.5, 0) && !is_slow(0, -1.5) && !is_slow(4, 0));
+    says(none, off, 1, "less sharp");
+    REQUIRE(is_slow(1) && is_slow(-1.25) && !is_slow(1.5) && !is_slow(-1.5) && !is_slow(0) && !is_slow(4));
+    // 20 by 10, going 2 sideways and 1 down on the screen: strips of 20 and 18 pixels
+    REQUIRE(slow_part(20, 10, 2, 1, 2, 1) == 18/38.);
+    REQUIRE(slow_part(20, 10, 2, 1, 1, 1) == 1 && slow_part(20, 10, 2, 1, 2, 2) == 0 && slow_part(20, 10, 2, 1, 1, 2) == 20/38.);
+    REQUIRE(slow_part(20, 10, 0, 0, 1, 1) == 0 && slow_part(20, 10, 0, 1, 1, 1) == 1 && slow_part(20, 10, 2, 0, 1, 1) == 1);
 }
 
 static void check(Ground &ground, const std::string &only) {
@@ -562,7 +619,7 @@ static void check(Ground &ground, const std::string &only) {
                 const char *why = refusal(none, twin, full, e, scene.slow);
                 print(scene.name, v, one.what, e);
                 const bool asked = one.refused || one.table == &vk_reactive_tables[v];
-                const bool good = one.table == &nothing ? (v == UPSCALE_23 ? e.last == none.last : near(e, none)) && (!one.refused || why) : one.mode == LAST && !one.refused ? true : one.refused == (why != nullptr);
+                const bool good = one.table == &nothing ? (v == UPSCALE_23 ? e.last == none.last : as_none(none, twin, full, e)) && (!one.refused || why) : one.mode == LAST && !one.refused ? true : one.refused == (why != nullptr);
                 std::printf("%-12s %s %-32s %s: %s%s\n", scene.name, name_of(v), one.what, good ? "right" : "WRONG", why ? why : "good", asked ? "" : " (not asked)");
                 wrong += !good;
             }
@@ -572,11 +629,12 @@ static void check(Ground &ground, const std::string &only) {
     REQUIRE(seen == 1);
 }
 
-// Passes of the game (tests/vk_reactive_capture.h): drawn at 2x with both versions' masks, and at 4x. The game's points are not
-// jittered here. "on": a pixel under a semi-transparent fragment or without a vector whose colour changed since the last pass;
+// Passes of the game (tests/vk_reactive_capture.h): drawn at 2x with both versions' masks, and at 4x. `moving`: the 2x passes
+// were drawn with the moving sample point (RV_JITTER), each with its shift, which the library is told; that is how it will run
+// and what is judged. `still`: the game's points stand, as before the join; shown only. "on": a pixel under a semi-transparent fragment or without a vector whose colour changed since the last pass;
 // "behind": such a pixel of the last ten passes, not of this one; "rest": all others. The rest is also told apart (`parts`), and two
 // halves of the mask are tried alone: what it marks as changed, and the small values of what merely has no vector. Shown, not judged.
-struct Pass { uint32_t head[3]{}; std::vector<u16> colour; std::vector<float> depth, velocity; Bytes mask[2]; };
+struct Pass { uint32_t head[3]{}; float shift[3]{}; std::vector<u16> colour; std::vector<float> depth, velocity; Bytes mask[2]; };
 
 static std::vector<Pass> passes_of(const char *path, bool low) {
     FILE *file = std::fopen(path, "rb");
@@ -589,6 +647,7 @@ static std::vector<Pass> passes_of(const char *path, bool low) {
         REQUIRE(std::fread(p.colour.data(), 2, n, file) == n);
         if (!low) continue;
         p.depth.resize(n), p.velocity.resize(4*n), p.mask[0].resize(n), p.mask[1].resize(n);
+        REQUIRE(std::fread(p.shift, sizeof p.shift, 1, file) == 1 && std::abs(p.shift[0]) <= .5f && std::abs(p.shift[1]) <= .5f);
         REQUIRE(std::fread(p.depth.data(), 4, n, file) == n && std::fread(p.velocity.data(), 16, n, file) == n);
         REQUIRE(std::fread(p.mask[0].data(), 1, n, file) == n && std::fread(p.mask[1].data(), 1, n, file) == n);
     }
@@ -607,12 +666,50 @@ static Bytes wide(const std::vector<u16> &px) {
 constexpr const char *parts[] = {"known", "known and marked", "without a vector", "without one and marked", "standing"};
 struct Part { double off = 0, step = 0; size_t count = 0; };
 
-static void replay(const char *name, char **files) {
+// The sample point really moved, by the capture's own account: no pass with the shift of the pass before (but one that begins
+// anew), at least eight different ones, none at the middle of the pixel, the same in both versions' runs; `still`: none at all.
+// NULL, or what is wrong.
+static const char *shifts_wrong(const std::vector<Pass> low[2], bool jittered) {
+    std::vector<std::pair<float, float>> seen;
+    for (int t = 0; t < FRAMES; ++t) {
+        const float *s = low[0][t].shift;
+        if (s[0] != low[1][t].shift[0] || s[1] != low[1][t].shift[1] || s[2] != low[1][t].shift[2]) return "the two versions' runs have other shifts";
+        if (!jittered) {
+            if (s[0] != 0 || s[1] != 0) return "a shift in a run that stands";
+            continue;
+        }
+        if (s[0] == 0 && s[1] == 0) return "a pass without a shift";
+        if (t && s[2] == 0 && s[0] == low[0][t-1].shift[0] && s[1] == low[0][t-1].shift[1]) return "a pass with the shift of the pass before";
+        if (std::find(seen.begin(), seen.end(), std::pair{s[0], s[1]}) == seen.end()) seen.push_back({s[0], s[1]});
+    }
+    return jittered && seen.size() < 8 ? "fewer than eight shifts" : nullptr;
+}
+
+static void replay(const char *name, bool jittered, char **files) {
     std::vector<Pass> low[2] = {passes_of(files[0], true), passes_of(files[1], true)}, high = passes_of(files[2], false);
     const uint32_t w = low[0][0].head[1], h = low[0][0].head[2];
     for (int t = 0; t < FRAMES; ++t) {
         for (auto &one : low) REQUIRE(one[t].head[0] == high[t].head[0] && one[t].head[1] == w && one[t].head[2] == h);
         REQUIRE(high[t].head[1] == 2*w && high[t].head[2] == 2*h && low[0][t].colour == low[1][t].colour);
+    }
+    const char *why = shifts_wrong(low, jittered);
+    if (why) std::fprintf(stderr, "%s: %s\n", name, why);
+    REQUIRE(!why);
+    if (jittered) {     // the planted faults of shifts_wrong, on the shifts alone: a pass with the shift of the pass before; none at all
+        std::vector<Pass> bad[2] = {std::vector<Pass>(FRAMES), std::vector<Pass>(FRAMES)};
+        for (auto &one : bad) for (int t = 0; t < FRAMES; ++t) std::copy(low[0][t].shift, low[0][t].shift + 3, one[t].shift);
+        for (auto &one : bad) std::copy(one[7].shift, one[7].shift + 2, one[8].shift), one[8].shift[2] = 0;
+        why = shifts_wrong(bad, true);
+        REQUIRE(why && !std::strcmp(why, "a pass with the shift of the pass before"));
+        for (auto &one : bad) for (Pass &p : one) p.shift[0] = p.shift[1] = 0;
+        why = shifts_wrong(bad, true);
+        REQUIRE(why && !std::strcmp(why, "a pass without a shift"));
+        why = shifts_wrong(low, false);
+        REQUIRE(why && !std::strcmp(why, "a shift in a run that stands"));
+        std::printf("%-12s planted: a pass with the shift of the pass before, passes without a shift, a moving run read as standing: refused\n", name);
+        int resets = 0;
+        for (int t = 1; t < FRAMES; ++t) resets += low[0][t].shift[2] != 0;
+        std::printf("%-12s the sample point: %d passes, each with another shift than the pass before; %d of them begin anew\n", name, FRAMES, resets);
     }
     std::vector<Bytes> moving(FRAMES, Bytes(size_t(w)*h));
     for (int t = 1; t < FRAMES; ++t) {
@@ -634,7 +731,10 @@ static void replay(const char *name, char **files) {
     int wrong = 0;
     for (auto version : {UPSCALE_23, UPSCALE_31}) {
         std::vector<Errors> got;
-        for (const char *what : {"without", "mask", "empty", "full", "last", "changed alone", "small values alone"}) {
+        // the last two are planted: no mask, and the library told the shift of the pass before, or of the pass after
+        for (const char *what : {"without", "mask", "empty", "full", "last", "changed alone", "small values alone", "shift of the pass before", "shift of the pass after"}) {
+            const int told = !std::strcmp(what, "shift of the pass before") ? -1 : !std::strcmp(what, "shift of the pass after") ? 1 : 0;
+            if (told && !jittered) continue;
             Errors e;
             double sum[3]{};
             size_t count[3]{};
@@ -643,7 +743,7 @@ static void replay(const char *name, char **files) {
             for (int t = 0; t < FRAMES; ++t) {
                 const Pass &p = low[version][t];
                 VkImage images[2]{};
-                if (std::strcmp(what, "without")) {
+                if (std::strcmp(what, "without") && !told) {
                     for (int i = 0; i < 2; ++i) {
                         Bytes used = low[version][!std::strcmp(what, "last") && t ? t-1 : t].mask[i];
                         if (!std::strcmp(what, "empty")) std::fill(used.begin(), used.end(), 0);
@@ -658,7 +758,8 @@ static void replay(const char *name, char **files) {
                         images[i] = ground.mask[i].image;
                     }
                 }
-                Bytes made = ground.step(wide(p.colour), p.depth.data(), p.velocity.data(), images, 0, 0, !t);
+                const float *shift = low[version][std::clamp(t + told, 0, FRAMES - 1)].shift;
+                Bytes made = ground.step(wide(p.colour), p.depth.data(), p.velocity.data(), images, shift[0], shift[1], !t || p.shift[2] != 0);
                 if (t < FRAMES - JUDGED) continue;
                 Bytes truth = wide(high[t].colour);
                 for (uint32_t y = 0; y < 2*h; ++y) {
@@ -691,9 +792,17 @@ static void replay(const char *name, char **files) {
         }
         // the ghost less with the mask, nothing else worse, and an empty mask as none; a full one is only shown
         const bool good = got[1].on < got[0].on && got[1].rest <= 1.01*got[0].rest && near(got[2], got[0]);
-        std::printf("%-12s %s %s\n", name, name_of(version), good ? "right" : "WRONG");
+        if (!jittered) {
+            std::printf("%-12s %s still: %s, shown and not judged\n", name, name_of(version), good ? "inside the limits" : "outside the limits");
+            continue;
+        }
+        // the shift the library is told is the picture's own: the neighbours' make the rest of the picture worse
+        const bool own = got[7].rest > got[0].rest && got[8].rest > got[0].rest;
+        std::printf("%-12s %s moving: the rest with the mask %.3f of %.3f without (limit 1.01); with the shift of the pass before %.3f, after %.3f: %s\n",
+                    name, name_of(version), got[1].rest/got[0].rest, got[0].rest, got[7].rest, got[8].rest, own ? "the picture's own shift is the best" : "NOT the picture's own shift");
+        std::printf("%-12s %s %s\n", name, name_of(version), good && own ? "right" : "WRONG");
         std::fflush(stdout);
-        wrong += !good;
+        wrong += !(good && own);
     }
     REQUIRE(!wrong);
 }
@@ -713,8 +822,8 @@ int main(int argc, char **argv) {
     REQUIRE(argc >= 2);
     if (!std::strcmp(argv[1], "floors")) return floors(), 0;
     if (!std::strcmp(argv[1], "replay")) {
-        REQUIRE(argc == 6);
-        replay(argv[2], argv + 3);
+        REQUIRE(argc == 7 && (!std::strcmp(argv[3], "still") || !std::strcmp(argv[3], "moving")));
+        replay(argv[2], !std::strcmp(argv[3], "moving"), argv + 4);
         std::puts("reactive upscale: done");
         return 0;
     }

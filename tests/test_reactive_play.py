@@ -99,6 +99,7 @@ def test_the_fields_and_lengths_are_the_captures_and_the_replays():
     capture, replay = (ROOT / "tests/vk_reactive_capture.h").read_text(), (ROOT / "tools/pc/reactive_upscale.cpp").read_text()
     assert 'printf("R ' + " ".join(["%u"]*5 + ["%d"]*2 + ["%016llx"]*2 + ["%zu", "%llu"]) + '\\n"' in capture
     assert f"FRAMES = {rp.STRETCH}," in replay
+    assert 'printf("J %u %d %.6f %.6f %d %d\\n"' in capture      # what rp.shifts reads: seven words a line
 
 
 def test_the_verdict_needs_every_group_and_a_replay_of_each_kind():
@@ -111,3 +112,35 @@ def test_the_verdict_needs_every_group_and_a_replay_of_each_kind():
     with pytest.raises(ValueError, match="each kind"):
         rp.verdict(["boss", "scene"], True, {**good, "scene": (0, "group scene: PASS\n")})
     rp.verdict(["scene"], False, {"scene": (0, "group scene: PASS\n")})
+
+
+def moving(first=3, last=12, begun="1", same=(), still=()):
+    """R and J lines of a run with the moving sample point: Halton-like shifts, the colour another than played()'s"""
+    lines = []
+    for p in range(1, last+1):
+        colour = "00000000000000bb" if p in still else f"{0xcc00 + p:016x}"
+        lines.append(f"R {p} 0 0 320 240 0 0 00000000000000aa {colour} 5000 {10*p}")
+        if p >= first:
+            k = p - 1 if p in same else p
+            lines.append(f"J {p} {begun} {(k % 8)/8 - .4375:.6f} {(k % 9)/9 - .4:.6f} 0 0")
+    return "\n".join(lines) + "\n"
+
+
+def test_the_moving_sample_point_is_refused_unless_every_pass_has_its_own_shift_and_picture():
+    ref = rp.table(played(12), 12)
+    assert rp.shifts(moving(), ref, 3, 12) == "10 passes, 10 different shifts, the picture another than the standing run's in 10"
+    with pytest.raises(ValueError, match="pass 3: its picture was not begun with a shift"):
+        rp.shifts(moving(begun="0"), ref, 3, 12)
+    with pytest.raises(ValueError, match="pass 2: no J line"):           # a stretch that begins before the shifts do
+        rp.shifts(moving(), ref, 2, 12)
+    with pytest.raises(ValueError, match="pass 3: no J line"):           # a run without the moving sample point
+        rp.shifts(played(12), ref, 3, 12)
+    with pytest.raises(ValueError, match="the shifts repeat"):           # a pass with the shift of the pass before
+        rp.shifts(moving(same=(7,)), ref, 3, 12)
+    with pytest.raises(ValueError, match="the shifts repeat"):           # fewer than eight different ones
+        rp.shifts(moving(), ref, 3, 9)
+    with pytest.raises(ValueError, match="pass 5: shift"):               # outside half a pixel
+        rp.shifts(moving().replace("\nJ 5 1 ", "\nJ 5 1 0.75 0.1 0 0\nX "), ref, 3, 12)
+    with pytest.raises(ValueError, match="standing run's in all but 5 passes"):     # the picture did not move in half of them
+        rp.shifts(moving(still=range(3, 8)), ref, 3, 12)
+    assert "in 6" in rp.shifts(moving(still=range(3, 7)), ref, 3, 12)
