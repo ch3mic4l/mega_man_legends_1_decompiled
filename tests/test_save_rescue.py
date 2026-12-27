@@ -108,7 +108,7 @@ static void rescue_have(unsigned count, const char *channel, int value, int say)
 static void rescue_watch(void) {
     static u8 flags[256], items[256], list[32];
     static unsigned count;
-    static int life, zenny, live, given, here;
+    static int life, zenny, live, given, here, most;
     PL_WORK *who = (PL_WORK *)Player_work;
     const u8 *own = (const u8 *)&who->f4F4;
     const char *hash = getenv("RESCUE_HASH");
@@ -134,6 +134,14 @@ static void rescue_watch(void) {
         while (own[i]) ++i;
         ((u8 *)own)[i] = 1;
         Sce_flag_set(0x5FF);
+    }
+    /* The player cannot die: life never falls below the most there was. Each pass that would have cost life says so. */
+    if (getenv("RESCUE_LIFE")) {
+        if (who->life < most) {
+            fprintf(stderr, "\nHELD %u %d\n", count, who->life);
+            who->life = most;
+        }
+        most = who->life;
     }
     for (int n = 0; n < 0x700; ++n)
         if ((flags[n >> 3] ^ Sce_flag[n >> 3]) & 0x80 >> n % 8)
@@ -424,9 +432,10 @@ class Plays:
 
 
 # ---- The three other fights, a part each. Every save is made by START in the recorded play, at a pass where 2.0-test5.1 offered Save, and
-# won after Continue by the presses in tests/data/save_rescue. The same presses without the repair are the control, but for the raid's late
-# save: there the player dies in 6.2 at pass 12060, which shows nothing. MOVED: this control presses the same 80 passes later and stays
-# alive (those presses win the repaired save neither: the pair shows that the stuck save goes on and on, not that only these presses differ).
+# won after Continue by the presses in tests/data/save_rescue. The same presses without the repair are the control, but in the raid's late
+# save the player then dies in 6.2 at pass 12060, which shows nothing, and so it is with every shift of the presses (-30 to 120 passes) that
+# wins the repaired save. HELD: this control cannot die (RESCUE_LIFE), and neither can a second repaired run of the same presses, which has
+# to win: these two differ in the repair alone. The win itself is still the run in which the player can die.
 # SAVES: name -> (pass of START, presses up to it when they are not the recorded ones, presses of the win).
 # WON: the flags the player reaches. BACK and GIVEN: the flags below 600 Continue takes back and sets. OTHER: what may differ from the
 # recorded play at the end, because it hangs on how the player fights: shots left and flag 2E1 (it follows step 629 of the raid).
@@ -441,7 +450,7 @@ REFILLED = SHOTS | {0x46}
 FIGHTS = {
     "raid": dict(link="route-cityhall_raid", place=(6, 2), says="flag 626 cleared", have=(0x626,), won=(0x640, 0x641, 0x630, 0x2C), back=set(), given=set(),
                  keep_steps=False, other={0x2E1}, missed=set(), goal="6.2", stuck=(0x626,), saves={"lost": (20959, "raid-to-save", "raid-lost"), "late": (30456, None, "raid-late")},
-                 moved={"late": 80}),
+                 held={"late"}),
     "woods": dict(link="card-earned-woods-license", place=(10, 0), says="flag 10 set", have=(0x26, 0x604), won=(0x10, 0x13), back=set(), given={0x10},
                   keep_steps=True, other=set(), missed={0x19, 0x395, 0x396}, goal="6.4", stuck=(0x26,), saves={"kill": (34404, None, "woods")}),
     "uptown": dict(link="card-lake-earned-mb-uptown-win", place=(25, 0), says="flag 34 cleared", have=(0x34,), won=(0x34, 0x52), back={0x34}, given=set(),
@@ -456,10 +465,8 @@ def control(name, text, was, place, goal, after, has, hasnt, lost=()):
     return [f"control {name}: {x}" for x in faults]
 
 
-def fight_presses(name, later=0):
-    """The recorded presses of the fight, LATER passes later. Continue's own (cd:) stay."""
-    text = re.sub(r"^pass:(\d+)", lambda m: f"pass:{int(m[1]) + later}", (FIGHT_PRESSES / f"{name}.press").read_text(), flags=re.M)
-    return rc.pressscript.parse_script(text, min_hold=rc.MIN_HOLD)
+def fight_presses(name):
+    return rc.pressscript.parse_script((FIGHT_PRESSES / f"{name}.press").read_text(), min_hold=rc.MIN_HOLD)
 
 
 def came_at(text, place, n):
@@ -557,18 +564,20 @@ def fight_part(g, fight):
     for k in fights:
         assert made[k][1] is None, f"the recorded {k}: {made[k][1]}"
 
-    def won(k, m, off):
-        rows = fight_presses(FIGHTS[k]["saves"][m][2], FIGHTS[k].get("moved", {}).get(m, 0) if off else 0)
+    def won(k, m, kind):
+        rows, off = fight_presses(FIGHTS[k]["saves"][m][2]), kind == "-off"
+        env = {**({"RESCUE_OFF": "1"} if off else {}), **({"RESCUE_LIFE": "1"} if kind and m in FIGHTS[k].get("held", ()) else {})}
         # Uptown's win also leaves a card, from which the recorded play goes on.
         card = {"card": dict(generate=True, at=last_frame(rows) - 20, files=1, chain="copy")} if k == "uptown" else {}
-        return g.run(f"win-{k}-{m}{'-off' if off else ''}", FIGHTS[k]["link"], {g.entries[FIGHTS[k]["link"]]["start"]: made[k, m][0]}, _presses=rows,
-                     env={"RESCUE_OFF": "1"} if off else {}, frames=last_frame(rows), without=("checks",) if card else ("card", "checks"), **card)[0]
+        return g.run(f"win-{k}-{m}{kind}", FIGHTS[k]["link"], {g.entries[FIGHTS[k]["link"]]["start"]: made[k, m][0]}, _presses=rows,
+                     env=env, frames=last_frame(rows), without=("checks",) if card else ("card", "checks"), **card)[0]
 
-    played = g.pool({(k, m, off): (lambda k=k, m=m, off=off: won(k, m, off)) for k, m in names for off in (False, True)})
+    played = g.pool({(k, m, kind): (lambda k=k, m=m, kind=kind: won(k, m, kind)) for k, m in names
+                     for kind in ("", "-off", *(["-held"] if m in fights[k].get("held", ()) else []))})
     for k, m in names:
         f, was = FIGHTS[k], made[k, m][1]
         place, end = "{}.{}".format(*f["place"]), f["won"][-1]
-        on, off = played[k, m, False], played[k, m, True]
+        on, off, held = played[k, m, ""], played[k, m, "-off"], played.get((k, m, "-held"))
         says = "save rescue: stage={} area={} {}".format(*f["place"], f["says"])
         for text, repaired in ((on, True), (off, False)):
             came = {f"{n:x}": until(text, place, n) is not None for n in f["won"]}
@@ -592,7 +601,12 @@ def fight_part(g, fight):
             bad.append(f"continue {k} {m}: {faults}")
         if fight_continue_faults(k, unrepaired, was, unrepaired) == []:
             bad.append(f"continue {k} {m}: the check does not see the missing repair")
-        bad += control(f"{k} {m}", off, was, place, f["goal"], came_at(on, place, end), f["stuck"], {*f["won"]} - {*f["stuck"]})
+        beside = on if held is None else held  # the repaired run that differs from the control in the repair alone
+        after = came_at(beside, place, end) if says in beside and all(until(beside, place, n) is not None for n in f["won"]) else None
+        if held is not None:
+            print("HELD", k, m, "the repaired run", f"wins at pass {after}" if after else "does not win", "life kept in",
+                  *(f"{len(re.findall(r'^HELD ', x, re.M))} passes {who}" for x, who in ((held, "with"), (off, "without"))), "the repair", flush=True)
+        bad += control(f"{k} {m}", off, was, place, f["goal"], after, f["stuck"], {*f["won"]} - {*f["stuck"]})
         ends = [until(t, place, end) for t in (on, made[k][0])]
         if None in ends:
             bad.append(f"end {k} {m}: no flag {end:x}")
@@ -1233,6 +1247,9 @@ FIGHT_FAULTS = {
     "Woods misses a third scene": ("win-woods-kill", "end", dict(SAVED, flags={0x26, 0x604, 0x10, 0x13}), "end woods kill: ['flags']"),
     "Woods misses no scene": ("win-woods-kill", "end", dict(SAVED, flags={0x100, 0x26, 0x604, 0x10, 0x13, 0x19, 0x395, 0x396}), "end woods kill: ['flags']"),
     "blind control": ("win-uptown-late-off", "back", dict(SAVED, flags={0x100}), "continue uptown late: the check does not see the missing repair"),
+    "held pair has no win": ("win-raid-late-held", "end", dict(SAVED, flags=RAID), "control raid late: the repaired run has no win to wait for"),
+    "held pair has half a win": ("win-raid-late-held", "end", dict(SAVED, flags=RAID_END - {0x630}), "control raid late: the repaired run has no win to wait for"),
+    "held pair not repaired": ("win-raid-late-held", "says", "", "control raid late: the repaired run has no win to wait for"),
     "item twice": ("win-raid-late", "end", dict(SAVED, flags=RAID_END, items={1: 3, 0xFF: 1}), "end raid late: ['items']"),
     "flag too many": ("win-raid-late", "end", dict(SAVED, flags=RAID_END | {0x5FF}), "end raid late: ['flags']"),
     "text lost": ("win-raid-late", "end", dict(SAVED, flags=RAID_END, texts=[7]), "end raid late: ['texts']"),
@@ -1367,21 +1384,44 @@ def test_way():
     assert [p for p in part if p["spec"].startswith("cd:")] == [p for p in whole if p["spec"].startswith("cd:")] != []
 
 
-def test_moved_control(tmp_path, monkeypatch):
-    """Only the control of the raid's late save plays later, by 80 passes, and runs as much longer; every other pair has the same presses."""
+def test_held_control(tmp_path, monkeypatch):
+    """A control differs from its repaired run in the repair alone: the same card, presses and passes. Only the raid's late save has a pair
+    of its own in which the player cannot die, and the win that counts is never one of those."""
     made, ran = MadeFights(tmp_path), {}
     good = made.run
-    monkeypatch.setattr(made, "run", lambda name, *a, **k: ran.update({name: k}) or good(name, *a, **k))
+    monkeypatch.setattr(made, "run", lambda name, *a, **k: ran.update({name: (a, k)}) or good(name, *a, **k))
     for fight in FIGHTS:
         fight_part(made, fight)
-    def specs(name):
-        return [p["spec"] for p in ran[name]["_presses"]]
-    pairs = [n for n in ran if n.startswith("win-") and not n.endswith("-off")]
-    assert sorted(pairs) == ["win-raid-late", "win-raid-lost", "win-uptown-first", "win-uptown-late", "win-woods-kill"]
+    wins = {n: ran[n] for n in ran if n.startswith("win-")}
+    pairs = ["win-raid-late", "win-raid-lost", "win-uptown-first", "win-uptown-late", "win-woods-kill"]
+    assert sorted(wins) == sorted([*pairs, *(n + "-off" for n in pairs), "win-raid-late-held"])
+    hold, off = {"RESCUE_LIFE": "1"}, {"RESCUE_OFF": "1"}
     for name in pairs:
-        later = 80 if name == "win-raid-late" else 0
-        wanted = [f"pass:{int(x[5:]) + later}" if x.startswith("pass:") else x for x in specs(name)]
-        assert specs(name + "-off") == wanted and ran[name + "-off"]["frames"] == ran[name]["frames"] + later, name
+        (args, how), (args_off, how_off) = wins[name], wins[name + "-off"]
+        assert how["env"] == {} and how_off["env"] == ({**off, **hold} if name == "win-raid-late" else off), name
+        assert args == args_off and dict(how, env=0) == dict(how_off, env=0), name
+    args, how = wins["win-raid-late-held"]
+    assert how["env"] == hold and args == wins["win-raid-late"][0] and dict(how, env=0) == dict(wins["win-raid-late"][1], env=0)
+
+
+HURT = """    who->life = 30, rescue_watch();
+    who->life = -5, rescue_watch();
+    who->life = 90, rescue_watch();
+    who->life = 85, rescue_watch();
+    return 0;
+"""
+
+
+def test_held_life(tmp_path, monkeypatch):
+    """Life falls as the game says; with RESCUE_LIFE it goes back to the most there was, and the log says each time what it was."""
+    source = WATCHER.replace("    return 0;\n", HURT)
+    assert source != WATCHER
+    text = watched(tmp_path, source)
+    assert re.findall(r"^LIFE \d+ (-?\d+)$", text, re.M) == ["80", "30", "-5", "90", "85"] and "HELD" not in text
+    monkeypatch.setenv("RESCUE_LIFE", "1")
+    text = watched(tmp_path, source)
+    assert re.findall(r"^LIFE \d+ (-?\d+)$", text, re.M) == ["80", "90"]
+    assert re.findall(r"^HELD (\d+) (-?\d+)$", text, re.M) == [("6", "30"), ("7", "-5"), ("9", "85")]
 
 
 def test_fight_allowance():
