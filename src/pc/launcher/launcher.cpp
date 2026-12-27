@@ -456,9 +456,10 @@ public:
         // The line above Start may wrap (a settings notice names a path): the pages give way to all of it, so Start stays in view.
         // What the start had to say about the settings stays above Start; a refusal of this window comes under it.
         float said_height = 0;
-        for (const std::string *said : {&notice, &save_error})
-            if (!said->empty())
-                said_height += ImGui::CalcTextSize(said->c_str(), nullptr, false, ImGui::GetContentRegionAvail().x).y +
+        const std::string *const start_lines[] = {&notice, &save_error};
+        for (const std::string *line : start_lines)
+            if (!line->empty())
+                said_height += ImGui::CalcTextSize(line->c_str(), nullptr, false, ImGui::GetContentRegionAvail().x).y +
                                3 * ImGui::GetStyle().ItemSpacing.y;
         const auto footer = ImGui::GetFrameHeightWithSpacing() + 2 * ImGui::GetStyle().ItemSpacing.y + said_height;
         const float height = std::max(unit, ImGui::GetContentRegionAvail().y - footer);
