@@ -502,13 +502,6 @@ static void cut_draw(unsigned bank) {
 
 /* `at`: the camera of the picture, between two passes too (the depths do not change, so a place moves evenly). */
 static struct { unsigned holes, strange, worst; } cut_total[2];     /* finished, half way */
-/* One step of the 5-bit colour, as the steady corners' division may round it. */
-static bool cut_near(u32 a, u32 b) {
-    for (int k = 0; k < 24; k += 8)
-        if (abs((int)(a >> k & 255) - (int)(b >> k & 255)) > 9) return false;
-    return true;
-}
-
 static void cut_check(const u32 *picture, unsigned scale, const double at[2], bool half) {
     const u32 blue = picture[2*scale];
     double place[4][2];
@@ -529,7 +522,6 @@ static void cut_check(const u32 *picture, unsigned scale, const double at[2], bo
             if (is == blue || is == red || is == green) continue;
             if (getenv("N4_STEADY")) {
                 fprintf(stderr, "cut-up: %s colour %08x at %zu,%zu (red %08x)\n", half ? "half-way" : "finished", is, x, y, red);
-                if (cut_near(is, red) || cut_near(is, green)) continue;
             }
             strange++;
         }
@@ -573,11 +565,12 @@ static void cut_up(unsigned scale, unsigned seed, u32 *live, u32 *result) {
     for (int half = 0; half < 2; ++half)
         fprintf(stderr, "cut-up: %s holes=%u strange=%u worst=%u\n", half ? "half-way" : "finished", cut_total[half].holes,
                 cut_total[half].strange, cut_total[half].worst);
-    /* With steady corners the finished pictures have pinholes of their own (the game asks NCLIP about whole pixels): then the
-     * rule is that the 58 pictures half way have next to none: at most 4 pixels together, and no more than the finished ones. */
-    assert(cut_total[1].holes <= 4);
-    assert(cut_total[1].holes <= cut_total[0].holes);
-    assert(cut_total[1].strange <= cut_total[0].strange);
+    if (!getenv("N4_STEADY")) return;       /* cut_check() has asked for none at all */
+    /* With steady corners a side of the cut-up face is straight but for fractions of a pixel, and the card rounds each corner to
+     * 1/256: single pixels stay open or are drawn twice (the face is see-through here, so that shows), in the finished pictures
+     * too. The 58 pictures half way may have a quarter of the finished ones' open pixels, and 12 drawn twice. */
+    assert(4*cut_total[1].holes <= cut_total[0].holes);
+    assert(cut_total[1].strange <= 12);
 }
 
 static int by_size(const void *a, const void *b) {

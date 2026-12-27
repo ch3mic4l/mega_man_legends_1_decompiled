@@ -229,12 +229,14 @@ def test_cut_up_fault(tmp_path, old, new, diagnostic):
     cut_fault(tmp_path, "cut-up", old, new, diagnostic)
 
 
-@pytest.mark.parametrize("case,old,new", [
-    ("cut-map", "if (index == 0) flat_find(which);", "if (index > 99) flat_find(which);"),
-    ("cut-up", "if (fraction != 1)\n        for (unsigned i = 0, found = gaps", "if (fraction > 1)\n        for (unsigned i = 0, found = gaps"),
+@pytest.mark.parametrize("case,old,new,diagnostic", [
+    ("cut-map", "if (index == 0) flat_find(which);", "if (index > 99) flat_find(which);", "4*cut_total[1].holes <= cut_total[0].holes"),
+    ("cut-up", "if (fraction != 1)\n        for (unsigned i = 0, found = gaps", "if (fraction > 1)\n        for (unsigned i = 0, found = gaps",
+     "4*cut_total[1].holes <= cut_total[0].holes"),
+    ("cut-up", "{with[1], middle}, {with[1], outer", "{with[1], (middle + 2) % 4}, {with[1], outer", "cut_total[1].strange <= 12"),       # a wrong corner
 ])
-def test_cut_fault_with_steady_corners(tmp_path, case, old, new):
-    cut_fault(tmp_path, case, old, new, "cut_total[1].holes <= 4", N4_STEADY="1")
+def test_cut_fault_with_steady_corners(tmp_path, case, old, new, diagnostic):
+    cut_fault(tmp_path, case, old, new, diagnostic, N4_STEADY="1")
 
 
 def cut_fault(tmp_path, case, old, new, diagnostic, **env):
