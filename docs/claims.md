@@ -1301,7 +1301,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | cutoff-test | m7-cutoff20afix1 r1: tests/test_merge_parts.py tests/test_orch_mergetests.py | released |
 | small-carries | m7-carry20c r1: tests/test_pc_card_host.py tests/test_options_live.py tests/test_menu_keys_live.py tests/test_flowreport.py tools/pc/ssweep.sh tools/pc/ramhash_run.py src/pc/sdl/audio.h src/pc/sdl/audio.c tools/flowreport.py | released |
 | save-rescue | m7-saverescue20b r2: docs/claims.md (own row), tests/test_save_rescue.py; local test: lane tip (orchestrator) | released |
-| save-rescue | m7-saverescue20bfix1 r1: docs/claims.md (own row), docs/playing.md, docs/pc-card-t9.md, src/pc/features/save_rescue.c, tests/save_rescue.c, tests/test_save_rescue.py, tests/data/save_rescue/ (press files); local test: lane tip (orchestrator) | live |
+| save-rescue | m7-saverescue20bfix1 r1: docs/claims.md (own row), docs/playing.md, docs/pc-card-t9.md, src/pc/features/save_rescue.c, tests/save_rescue.c, tests/test_save_rescue.py, tests/data/save_rescue/ (press files); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
