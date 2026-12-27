@@ -64,9 +64,10 @@ def test_every_result_that_steps_is_in_the_table_and_no_other(tmp_path, capsys):
     rows = "".join(row(result=r, handler=f"8010{i:04x}") for i, r in enumerate(ss.RESULTS))
     write(tmp_path / "a", "one", log(rows))
     assert ss.main(["table", str(tmp_path / "a")]) == 0
-    out = capsys.readouterr().out
+    out, only_new = capsys.readouterr().out.split("Never seen in two passes")
     for i, result in enumerate(ss.RESULTS):
         assert (f"func_8010{i:04X}" in out) == (result in ss.STEPS), result
+        assert (f"func_8010{i:04X}" in only_new) == (result == "fresh"), result
     assert f"{len(ss.STEPS)} things step" in out
 
 
