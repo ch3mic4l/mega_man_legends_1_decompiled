@@ -162,8 +162,8 @@ def test_runner_rung_view_hint_needs_fncov(tmp_path):
     assert "--log 'build/pc/my run.log'`" in game_run.output_line(spaced, tmp_path)
 
 
-def pbp_image(raw):
-    """Invented 33-sector disc, padding the last deflate block. Store the middle block."""
+def pbp_image(raw, stored=1):
+    """Invented 33-sector disc, padding the last deflate block. Store the middle block (stored=None: deflate all three)."""
     psar = 80
     image = bytearray(psar + 0x100000)
     struct.pack_into("<4sI8I", image, 0, b"\0PBP", 0x10000, *([40] * 7), psar)
@@ -173,7 +173,7 @@ def pbp_image(raw):
         struct.pack_into("10B", image, psar + 2048 + 10*i, 0x41, 0, point, 0, 0, 0, 0, *msf)
     for i in range(3):
         block = raw[i*37632:(i+1)*37632].ljust(37632, b"\0")
-        if i != 1:
+        if i != stored:
             compressor = zlib.compressobj(wbits=-15)
             block = compressor.compress(block) + compressor.flush()
         struct.pack_into("<IH", image, psar + 16384 + 32*i, len(image) - psar - 1048576, len(block))

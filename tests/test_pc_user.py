@@ -6,11 +6,15 @@ import errno
 import os
 from pathlib import Path
 import shlex
+import re
+import struct
 import subprocess
 import tempfile
 import time
 
 import pytest
+
+from test_chd_input import frames as pbp_frames, pbp_image
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRAM = ROOT / "build/pc/pc_game"
@@ -530,7 +534,29 @@ def disc_check(tmp_path_factory):
     source.write_text(r'''
 #include "user_config.h"
 #include "cd_image.h"
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/types.h>
+/* MML_TEST_FAIL_CALL="NAME N": the N-th call of that libc function fails, as on a full memory or a failing drive. */
+static int fails(const char *name) {
+    static int calls;
+    const char *want = getenv("MML_TEST_FAIL_CALL");
+    size_t n = strlen(name);
+    return want && !strncmp(want, name, n) && want[n] == ' ' && ++calls == atoi(want + n);
+}
+void *__real_calloc(size_t, size_t);
+void *__wrap_calloc(size_t n, size_t size) { return fails("calloc") ? NULL : __real_calloc(n, size); }
+FILE *__real_fopen64(const char *, const char *);
+FILE *__wrap_fopen64(const char *path, const char *mode) { return fails("fopen") ? NULL : __real_fopen64(path, mode); }
+int __real_fseeko64(FILE *, off_t, int);
+int __wrap_fseeko64(FILE *f, off_t at, int from) { return fails("fseeko") ? -1 : __real_fseeko64(f, at, from); }
+size_t __real_fread(void *, size_t, size_t, FILE *);
+size_t __wrap_fread(void *to, size_t size, size_t n, FILE *f) { return fails("fread") ? 0 : __real_fread(to, size, n, f); }
+size_t __real___fread_chk(void *, size_t, size_t, size_t, FILE *); /* what a fortified build calls */
+size_t __wrap___fread_chk(void *to, size_t room, size_t size, size_t n, FILE *f) {
+    return fails("fread") ? 0 : __real___fread_chk(to, room, size, n, f);
+}
 int __real_pc_cd_image_read(PcCdImage *, s32, u8 *, char *, size_t);
 int __wrap_pc_cd_image_read(PcCdImage *image, s32 lba, u8 *out, char *err, size_t size) {
     if (lba == 18 && getenv("MML_TEST_FAIL_EXE_READ")) {
@@ -551,6 +577,7 @@ int main(int argc, char **argv) {
     deps = sorted((build / "chdr/deps").glob("*/*.a"))
     p = run(["gcc", "-m64", "-std=c17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-no-pie", "-Wl,--gc-sections",
              "-Isrc/pc/game", "-Isrc/pc/cd", "-Iinclude", "-Isrc/pc/runtime", "-Wl,--wrap=pc_cd_image_read",
+             "-Wl,--wrap=calloc,--wrap=fopen64,--wrap=fseeko64,--wrap=fread,--wrap=__fread_chk",
              source, archive, chdr, *deps, "-lm", "-o", program], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     return program
@@ -609,6 +636,90 @@ def test_disc_reason_matches_player_cli(disc_check, tmp_path, player_env, data, 
     if PROGRAM.is_file():
         cli = run([PROGRAM, "--play", "--cue", cue], cwd=tmp_path, env=player_env)
         assert cli.returncode == 2 and p.stdout in cli.stderr, cli
+
+
+PBP_ENCRYPTED = "This game cannot read encrypted PBP files. Use a CHD or CUE instead."
+PBP_BLOCK = ("This PBP uses compression the game cannot read or has a damaged compressed block. "
+             "Use a CHD or CUE instead.")
+PBP_TRACK = "expected one data track starting at 00:02:00"
+
+
+def pbp_refusals():
+    """(name, file bytes, failing libc call, the whole text a player reads after "PBP: "). Written by hand, never taken from the reader."""
+    raw = pbp_frames(33)
+    good, psar = pbp_image(raw), 80
+    toc, index, data = psar + 2048, psar + 16384, psar + 1048576
+
+    def patch(*edits, image=good):
+        image = image.copy()
+        for at, value in edits:
+            image[at:at + len(value)] = value
+        return image
+
+    title = good.copy()
+    title[psar:psar] = bytes(0x8000)
+    title[psar:psar + 16] = b"PSTITLEIMG000000"
+    slots = psar + 0x200
+    title[slots:slots + 4] = struct.pack("<I", 0x8000)
+    deflated = pbp_image(raw, stored=None)
+    second = data + struct.unpack_from("<I", deflated, index + 32)[0]
+    return [
+        ("empty file", b"", None, "missing or incomplete header"),
+        ("zip renamed", b"PK\3\4" + bytes(66000), None, "missing or incomplete header"),
+        ("section order", patch((8, b"\0")), None, "invalid section offsets"),
+        ("cut at the disc section", good[:81], None, "missing disc section"),
+        ("disc list cut", title[:slots + 19], None, "incomplete disc list"),
+        ("encrypted title", patch((slots, b"\0PGD"), image=title), None, PBP_ENCRYPTED),
+        ("encrypted section", patch((psar, b"\0PGD")), None, PBP_ENCRYPTED),
+        ("encrypted information", patch((psar + 1024, b"\0PGD")), None, PBP_ENCRYPTED),
+        ("two discs", patch((slots + 4, b"\0\0\x18"), image=title), None, "multiple discs are unsupported. Use a single-disc image."),
+        ("disc offset", patch((slots, b"\x13\2\0\0"), image=title), None, "invalid disc offset"),
+        ("other section", patch((psar, b"X")), None, "unrecognized disc section"),
+        ("cut before the data", good[:data - 1], None, "incomplete disc header or index"),
+        ("two tracks", patch((toc + 17, b"\2")), None, PBP_TRACK),
+        ("lead-out digits", patch((toc + 28, b"\x60")), None, "invalid lead-out time"),
+        ("gap in the index", patch((index + 32, bytes(32))), None, "invalid block offset or size"),
+        ("cut in the data", good[:-1], None, "invalid block offset or size"),
+        ("no blocks", patch((index, bytes(96))), None, "empty block index"),
+        ("missing last block", patch((index + 64, bytes(32))), None, "The lead-out extends beyond the indexed disc data."),
+        ("first block damaged", patch((data, b"\xff")), None, PBP_BLOCK),
+        ("second block damaged", patch((second, b"\xff"), image=deflated), None, PBP_BLOCK),
+        ("memory, image", good, "calloc 1", "out of memory"),
+        ("memory, reader", good, "calloc 2", "out of memory"),
+        ("open denied", good, "fopen 2", "cannot open file"),
+        ("seek to the end", good, "fseeko 1", "cannot seek to the end of the file"),
+        ("seek to the index", good, "fseeko 6", "cannot seek to the block index"),
+        ("index read fails", good, "fread 6", "incomplete block index"),
+        ("first block read fails", good, f"fread {5 + 32256 + 1}", "short block read"),
+        ("second block read fails", good, f"fread {5 + 32256 + 2}", "short block read"),
+    ]
+
+
+def test_every_pbp_refusal_reaches_the_player_whole(disc_check, tmp_path, player_env):
+    path = tmp_path / "game.pbp"
+    seen = set()
+    for name, data, fault, text in pbp_refusals():
+        path.write_bytes(data)
+        p = run([disc_check, path], env={**os.environ, "MML_TEST_FAIL_CALL": fault or ""})
+        print(f"{name} | {p.stdout.strip()}")
+        assert (p.returncode, p.stdout, p.stderr) == (1, f"PBP: {text}\n", ""), (name, p)
+        if fault is None and PROGRAM.is_file():
+            cli = run([PROGRAM, "--play", "--chd", path], cwd=tmp_path, env=player_env)
+            assert cli.returncode == 2 and f"pc_game: {path}: PBP: {text}\n" in cli.stderr, (name, cli)
+        seen.add(text)
+    # Each sentence of the reader has its row above: a new refusal without one fails here.
+    source = re.sub(r"/\*.*?\*/", "", (ROOT / "src/pc/cd/cd_pbp.c").read_text(), flags=re.S)
+    source = re.sub(r"(?m)^#.*$", "", source)
+    said = {s for s in re.findall(r'"((?:[^"\\]|\\.)*)"', source) if " " in s and "%" not in s}
+    assert said == seen, said ^ seen
+
+
+def test_good_pbp_passes_to_the_disc_check(disc_check, tmp_path):
+    path = tmp_path / "game.pbp"
+    for stored in (1, None):
+        path.write_bytes(pbp_image(pbp_frames(33), stored))
+        p = run([disc_check, path])  # it opens; an invented disc is then not the game
+        assert p.returncode == 1 and p.stdout == "Cannot verify this disc. Choose Mega Man Legends (USA).\n", p
 
 
 def test_picked_binary_or_denied_sheet(disc_check, tmp_path):

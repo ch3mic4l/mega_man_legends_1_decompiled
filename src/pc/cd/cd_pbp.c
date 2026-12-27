@@ -162,6 +162,29 @@ static const char *read_index(PcPbp *pbp, u32 *sectors) {
     return NULL;
 }
 
+/* Fills pbp->block with one decoded index block. A failed load leaves nothing cached. */
+static int load_block(PcPbp *pbp, u32 block, char *err, size_t size) {
+    size_t bytes = pbp->index[block].length;
+    uint64_t pos = pbp->data + pbp->index[block].offset;
+    int stored = bytes == BLOCK_BYTES;
+    pbp->cached = MAX_BLOCKS;
+    if (!read_at(pbp->file, pos, stored ? pbp->block : pbp->input, bytes)) {
+        return problem(err, size, "short block read");
+    }
+    if (!stored) {
+        tinfl_decompressor decoder;
+        size_t used = bytes, produced = BLOCK_BYTES;
+        tinfl_init(&decoder);
+        if (tinfl_decompress(&decoder, pbp->input, &used, pbp->block, pbp->block, &produced,
+                             TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF) != TINFL_STATUS_DONE ||
+            used != bytes || produced != BLOCK_BYTES) {
+            return problem(err, size, "This PBP uses compression the game cannot read or has a damaged compressed block. Use a CHD or CUE instead.");
+        }
+    }
+    pbp->cached = block;
+    return 0;
+}
+
 PcPbp *pc_pbp_open(const char *path, u32 *sectors, char *err, size_t size) {
     PcPbp *pbp = calloc(1, sizeof(*pbp));
     if (!pbp) {
@@ -176,31 +199,19 @@ PcPbp *pc_pbp_open(const char *path, u32 *sectors, char *err, size_t size) {
         pc_pbp_close(pbp);
         return NULL;
     }
+    /* Unsupported compression shows only in a block: refuse it here, like an encrypted file, and not at the first read. */
+    if (load_block(pbp, 0, err, size) != 0) {
+        pc_pbp_close(pbp);
+        return NULL;
+    }
     return pbp;
 }
 
 /* cd_image has already checked the LBA against the validated sector count. */
 int pc_pbp_read(PcPbp *pbp, u32 lba, u8 *out, char *err, size_t size) {
     u32 block = lba / BLOCK_SECTORS;
-    if (pbp->cached != block) {
-        size_t bytes = pbp->index[block].length;
-        uint64_t pos = pbp->data + pbp->index[block].offset;
-        int stored = bytes == BLOCK_BYTES;
-        pbp->cached = MAX_BLOCKS;
-        if (!read_at(pbp->file, pos, stored ? pbp->block : pbp->input, bytes)) {
-            return problem(err, size, "short block read");
-        }
-        if (!stored) {
-            tinfl_decompressor decoder;
-            size_t used = bytes, produced = BLOCK_BYTES;
-            tinfl_init(&decoder);
-            if (tinfl_decompress(&decoder, pbp->input, &used, pbp->block, pbp->block, &produced,
-                                 TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF) != TINFL_STATUS_DONE ||
-                used != bytes || produced != BLOCK_BYTES) {
-                return problem(err, size, "This PBP uses compression the game cannot read or has a damaged compressed block. Use a CHD or CUE instead.");
-            }
-        }
-        pbp->cached = block;
+    if (pbp->cached != block && load_block(pbp, block, err, size) != 0) {
+        return -1;
     }
     memcpy(out, pbp->block + (lba % BLOCK_SECTORS) * PC_CD_SECTOR_SIZE, PC_CD_SECTOR_SIZE);
     return 0;

@@ -184,7 +184,10 @@ int pc_user_disc_check(const char *path, char *err, size_t size) {
     u8 *buf = read_exe(image, "ROCK_NEO.EXE", US_EXE_SHA1, &exe, &read_status, why, sizeof(why));
     pc_cd_image_close(image);
     if (buf == NULL) {
-        if (read_status == PC_CD_ISO_IO_ERROR)
+        const char *pbp = strstr(why, "PBP: ");
+        if (read_status == PC_CD_ISO_IO_ERROR && pbp != NULL)
+            set_err(err, size, "%s", pbp); /* it says itself what to do, and the copy may be good: whole, no "Check your copy" */
+        else if (read_status == PC_CD_ISO_IO_ERROR)
             set_err(err, size, "cannot read this disc image: %.66s. Check your copy.", why);
         else
             set_err(err, size, "Cannot verify this disc. Choose Mega Man Legends (USA).");

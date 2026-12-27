@@ -623,8 +623,8 @@ private:
             text_wrapped(config.disc);
         if (!refusal) text_wrapped(disc_status.c_str());
 #ifdef PC_LAUNCHER_TEST
-        if (script.active() && SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD") && !disc_valid &&
-            disc_status.find("Empty file.") != std::string::npos)
+        const char *bad = SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD"); // the text the player must read
+        if (script.active() && bad && *bad && !disc_valid && disc_status.find(bad) != std::string::npos)
             SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
 #endif
         ImGui::BeginDisabled(dialog != nullptr);
