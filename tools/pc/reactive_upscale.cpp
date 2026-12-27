@@ -573,7 +573,8 @@ static void check(Ground &ground, const std::string &only) {
 
 // Passes of the game (tests/vk_reactive_capture.h): drawn at 2x with both versions' masks, and at 4x. The game's points are not
 // jittered here. "on": a pixel under a semi-transparent fragment or without a vector whose colour changed since the last pass;
-// "behind": such a pixel of the last ten passes, not of this one; "rest": all others.
+// "behind": such a pixel of the last ten passes, not of this one; "rest": all others. The rest is also told apart (`parts`), and two
+// halves of the mask are tried alone: what it marks as changed, and the small values of what merely has no vector. Shown, not judged.
 struct Pass { uint32_t head[3]{}; std::vector<u16> colour; std::vector<float> depth, velocity; Bytes mask[2]; };
 
 static std::vector<Pass> passes_of(const char *path, bool low) {
@@ -601,6 +602,10 @@ static Bytes wide(const std::vector<u16> &px) {
     return out;
 }
 
+// The rest of a picture by what the mask in use says of the pixel; `standing`: its colour was the same in the last ten passes.
+constexpr const char *parts[] = {"known", "known and marked", "without a vector", "without one and marked", "standing"};
+struct Part { double off = 0, step = 0; size_t count = 0; };
+
 static void replay(const char *name, char **files) {
     std::vector<Pass> low[2] = {passes_of(files[0], true), passes_of(files[1], true)}, high = passes_of(files[2], false);
     const uint32_t w = low[0][0].head[1], h = low[0][0].head[2];
@@ -617,14 +622,22 @@ static void replay(const char *name, char **files) {
             moving[t][i] = change > 2 && (p.velocity[4*i+2] > .02f || p.velocity[4*i+3] > 1);
         }
     }
+    std::vector<Bytes> still(FRAMES, Bytes(size_t(w)*h));
+    for (int t = 10; t < FRAMES; ++t) {
+        for (size_t i = 0; i < size_t(w)*h; ++i) {
+            still[t][i] = 1;
+            for (int back = 1; back <= 10; ++back) still[t][i] &= low[0][t].colour[i] == low[0][t-back].colour[i];
+        }
+    }
     Ground ground(w, h, 2*w, 2*h);
     int wrong = 0;
     for (auto version : {UPSCALE_23, UPSCALE_31}) {
         std::vector<Errors> got;
-        for (const char *what : {"without", "mask", "empty", "full", "last"}) {
+        for (const char *what : {"without", "mask", "empty", "full", "last", "changed alone", "small values alone"}) {
             Errors e;
             double sum[3]{};
             size_t count[3]{};
+            Part part[5];
             REQUIRE(!upscale_open(&ground.dev, version, {w, h, 2*w, 2*h}));
             for (int t = 0; t < FRAMES; ++t) {
                 const Pass &p = low[version][t];
@@ -634,6 +647,12 @@ static void replay(const char *name, char **files) {
                         Bytes used = low[version][!std::strcmp(what, "last") && t ? t-1 : t].mask[i];
                         if (!std::strcmp(what, "empty")) std::fill(used.begin(), used.end(), 0);
                         if (!std::strcmp(what, "full")) std::fill(used.begin(), used.end(), 255);
+                        // one of a version's two images holds "changed" as it is, the other has the small values too (vk_reactive_tables)
+                        for (size_t at = 0; at < used.size(); ++at) {
+                            const int a = p.mask[i][at], b = p.mask[1-i][at];
+                            if (!std::strcmp(what, "changed alone")) used[at] = uint8_t(std::min(a, b));
+                            if (!std::strcmp(what, "small values alone")) used[at] = uint8_t(std::max(a - b, 0));
+                        }
                         upload(ground.g, ground.mask[i], ground.k[i], used.data(), used.size());
                         images[i] = ground.mask[i].image;
                     }
@@ -648,11 +667,23 @@ static void replay(const char *name, char **files) {
                         for (int back = 1; back <= 10 && place == 2; ++back) if (moving[t-back][at]) place = 1;
                         sum[place] += gap(made, truth, size_t(y)*2*w + x);
                         ++count[place];
+                        if (place != 2) continue;
+                        const bool known = int(p.velocity[4*at+3] + .5f) == 1, marked = std::max(p.mask[0][at], p.mask[1][at]) > 32;
+                        for (int k : {(known ? 0 : 2) + marked, 4}) {
+                            if (k == 4 && !still[t][at]) continue;
+                            const size_t i = size_t(y)*2*w + x;
+                            part[k].off += gap(made, truth, i);
+                            if (x + 1 < 2*w) for (size_t j = 0; j < 3; ++j) part[k].step += std::abs(made[4*i+j] - made[4*i+4+j])/3.0;
+                            ++part[k].count;
+                        }
                     }
                 }
             }
             REQUIRE(!upscale_close());
             REQUIRE(count[0] && count[2]);
+            for (int k = 0; k < 5; ++k)
+                std::printf("%-12s %s %-18s rest, %-22s %7zu pixels, off %7.3f sharp %7.3f\n", name, name_of(version), what, parts[k], part[k].count/JUDGED,
+                            part[k].off/double(std::max<size_t>(part[k].count, 1)), part[k].step/double(std::max<size_t>(part[k].count, 1)));
             e.on = sum[0]/double(count[0]), e.behind = count[1] ? sum[1]/double(count[1]) : 0, e.rest = sum[2]/double(count[2]);
             print(name, version, what, e);
             got.push_back(std::move(e));
