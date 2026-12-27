@@ -1,4 +1,4 @@
-"""Compare configure_pc.py and configure_win.py Ninja edges with src/pc/gpu/vk/ consumers."""
+"""Compare configure_pc.py and configure_win.py Ninja edges with the consumers in src/pc/gpu/vk/ and src/pc/gpuvk/."""
 import io
 from pathlib import Path
 import re
@@ -14,12 +14,14 @@ import vk_sdk  # noqa: E402
 cp = configure_win.cp
 # A shader's variants: the prefix of the generated header, and the define its source must read.
 VARIANTS = {"depth_": "DEPTH_PICTURE", "velocity_": "VELOCITY_PICTURE"}
+# Every folder compiled with the generated headers on its include path, and the platforms that build it.
+FOLDERS = {"src/pc/gpu/vk": ("pc", "win"), "src/pc/gpuvk": ("pc",)}
 
 
-def includes(folder):
+def includes(*folders):
     # Literal header names only. Fail on an unfamiliar spelling instead of dropping a consumer.
     found = set()
-    for path in folder.rglob("*"):
+    for path in (p for folder in folders for p in folder.rglob("*")):
         if path.suffix not in (".c", ".h", ".inc", ".cpp"):
             continue
         for line in path.read_text().replace("\\\n", "").splitlines():
@@ -27,7 +29,7 @@ def includes(folder):
                 match = re.fullmatch(r'\s*#\s*include\s*(?:"(\w+\.spv\.h)"|<(\w+\.spv\.h)>)\s*(?://.*|/\*.*\*/)?', line)
                 assert match, (path, line)
                 found.add(match[1] or match[2])
-    assert found, folder
+    assert found, folders
     return found
 
 
@@ -35,7 +37,7 @@ def includes(folder):
 def test_shader_headers(platform, monkeypatch):
     """Observe the actual Writer calls, including order-only dependencies. No SDK, compiler or disc."""
     b = f"build/{platform}"
-    headers = includes(ROOT / "src/pc/gpu/vk")
+    headers = includes(*(ROOT / folder for folder in FOLDERS))
     expected = {}
     for name in headers:
         stem = name.removesuffix(".spv.h")
@@ -63,7 +65,7 @@ def test_shader_headers(platform, monkeypatch):
         if rule == "glsl":
             assert outputs not in shaders, outputs
             shaders[outputs] = (inputs, kwargs.get("variables"))
-        if rule == "cc" and str(inputs).startswith("src/pc/gpu/vk/"):
+        if rule == "cc" and str(inputs).startswith(tuple(folder + "/" for folder in FOLDERS)):
             consumers.append((inputs, kwargs.get("order_only")))
         return build(self, outputs, rule, inputs, **kwargs)
 
@@ -80,7 +82,8 @@ def test_shader_headers(platform, monkeypatch):
         configure_win.generate(ROOT, b, "bin/mingw-w64", *args)
     assert shaders == expected
     assert rules == ["/sdk/bin/glslang -V --quiet $defines --vn $vn -o $out $in"]
-    assert consumers
+    for folder, platforms in FOLDERS.items():
+        assert any(source.startswith(folder + "/") for source, _ in consumers) == (platform in platforms), folder
     for source, deps in consumers:
         assert expected.keys() <= set(deps or []), source
 
@@ -96,3 +99,10 @@ def test_unknown_or_empty_input(tmp_path, line):
     (tmp_path / "test.c").write_text(line)
     with pytest.raises(AssertionError):
         includes(tmp_path)
+
+
+def test_every_folder_is_read(tmp_path):
+    for name in ("one", "two"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "test.c").write_text(f'#include "{name}.spv.h"\n')
+    assert includes(tmp_path / "one", tmp_path / "two") == {"one.spv.h", "two.spv.h"}

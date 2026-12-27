@@ -1114,7 +1114,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     rt_objs = objects([r for r in runtime if not r.startswith(VK_SRC_DIR)], lambda rel: rt_flags)
     rt_objs += objects([r for r in runtime if r.startswith(VK_SRC_DIR)], lambda rel: rt_flags + vk_flags, order_only=vk_headers or None)
     rt_objs.append(upscale_object(edge, b, vk, fsr, "linux"))
-    gv_objs = objects(vk["sources"], lambda rel: rt_flags + vk_flags + [f"-I{VK_SRC_DIR[:-1]}"]) if vk else []
+    gv_objs = objects(vk["sources"], lambda rel: rt_flags + vk_flags + [f"-I{VK_SRC_DIR[:-1]}"], order_only=vk_headers) if vk else []
     gt_objs = objects(gputest, lambda rel: rt_flags)
     gte_objs = objects(gtetest, lambda rel: rt_flags)
     # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game's --ramhash and the writer's test in pc_cdtest is bound to
