@@ -842,7 +842,7 @@ def test_disc_check_accepts_us_chd(disc_check):
 def test_bypass_first_run_names_the_launcher_and_the_disc_flags_and_no_file(player_env, tmp_path):
     """m7-inimsg20a: the line sends nobody to the settings file; the launcher or a flag chooses the disc."""
     path = Path(player_env["XDG_CONFIG_HOME"]) / "mml-pc/config-2.0.ini"
-    want = ("pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, or give --chd FILE or "
+    want = ("pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, or give --chd FILE (.chd or .pbp) or "
             f"--cue FILE. See {ROOT}/docs/playing.md.\n")
     for _ in range(2):      # a later run without a disc says the same; the settings file is made once, for the launcher to fill
         p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)
