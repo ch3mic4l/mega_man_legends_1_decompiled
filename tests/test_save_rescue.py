@@ -602,7 +602,8 @@ def fight_part(g, fight):
         if fight_continue_faults(k, unrepaired, was, unrepaired) == []:
             bad.append(f"continue {k} {m}: the check does not see the missing repair")
         beside = on if held is None else held  # the repaired run that differs from the control in the repair alone
-        after = came_at(beside, place, end) if says in beside and all(until(beside, place, n) is not None for n in f["won"]) else None
+        # A flag Continue itself gives (Woods: 10) never comes after it.
+        after = came_at(beside, place, end) if says in beside and all(until(beside, place, n) is not None for n in f["won"] if n not in f["given"]) else None
         if held is not None:
             print("HELD", k, m, "the repaired run", f"wins at pass {after}" if after else "does not win", "life kept in",
                   *(f"{len(re.findall(r'^HELD ', x, re.M))} passes {who}" for x, who in ((held, "with"), (off, "without"))), "the repair", flush=True)
