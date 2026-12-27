@@ -351,7 +351,7 @@ KEPT = "config/mml-pc/config-2.0.ini"       # the one file a player's run leaves
 
 
 def default_game(name, program):
-    """What a run of `program` leaves for a player who chose nothing: its passes, its pictures by name, its other files, its messages."""
+    """What a run of `program` leaves with the recorded settings, play timer on and Fix flicker at its player default: its passes, its pictures by name, its other files, its messages."""
     home = BUILD / "gfxrows-default" / name       # --dump-frame writes under build/ only
     shutil.rmtree(home, ignore_errors=True)
     settings(home, "game.play_timer=on")
@@ -384,7 +384,7 @@ def the_same_game(before, now):
 
 @pytest.mark.skipif("MML_GFXROWS_BASE" not in os.environ, reason="MML_GFXROWS_BASE=PROGRAM of the integration branch")
 def test_the_default_game_is_the_one_before():
-    """A player who chose nothing: memory at every pass, the pictures and the settings file, against the program of the integration branch; and the same
+    """With graphics.fix_flicker unset (On for a player in this build) and game.play_timer on: memory at every pass, the pictures and the settings file, against the program of the integration branch; and the same
     two runs with one thing taken from the one, from the other and from both, which must be refused each time."""
     before, now = default_game("before", os.environ["MML_GFXROWS_BASE"]), default_game("now", BUILD / "pc_game")
     the_same_game(before, now)
