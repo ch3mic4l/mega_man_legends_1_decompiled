@@ -222,7 +222,8 @@ def test_pbp_damage(checker, tmp_path):
         damaged[pos:pos+len(value)] = value
         refused(damaged, reason)
 
-    # Every changed index bit must break a checked span. A stored byte has no checksum,
+    # Shortening the final stream can leave all spans valid. The inflater must reject it.
+    # A stored byte has no checksum,
     # so the independent raw comparison must catch its corruption instead.
     rng = random.Random(720)
     middle = data + struct.unpack_from("<I", original, index+32)[0]
@@ -235,4 +236,6 @@ def test_pbp_damage(checker, tmp_path):
             pos = index + 32*rng.randrange(3) + rng.randrange(6)
             reason = "block offset"
         damaged[pos] ^= 1 << rng.randrange(8)
+        if index + 68 <= pos < index + 70 and 0 < struct.unpack_from("<H", damaged, index + 68)[0] < len(original) - middle - 37632:
+            reason = "damaged compressed"
         refused(damaged, reason)
