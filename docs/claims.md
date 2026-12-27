@@ -1290,6 +1290,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | menu-trim | m7-menutrim20a r1: docs/claims.md (own row), tests/test_menu_keys_live.py, tests/test_title_mouse.py, tests/test_options_live.py, tests/pc_options_live.c: the menu key tests share runs, every input still checked | released |
 | rel-prep52 | m7-relprep52a r1: docs/playing.md, tools/pc/dist.py and config/pc_version.yaml (README-FIRST.txt text only), test5.2 rehearsal | released |
 | rel-prep52 | m7-relprep52b r1: tools/pc/configure_pc.py, tools/pc/win/configure_win.py, tests/test_vk_shaders.py, tests/test_version20.py, config/pc_version.yaml; tools/orch/mergetests.py (VK scanner registration) | released |
+| skip-seen | m7-skipseen20a r1: docs/claims.md (own row), src/pc/features/skip/skip.c, src/pc/features/skip/skip.h, src/pc/features/skip/skip_scenes.c, tests/pc_skip.c, tests/test_pc_skip.py, tools/pc/skip_probe.c, tools/pc/skip_compare.py, docs/pc-skip.md, docs/playing.md, docs/commands/release.md, docs/design-2.0/cutscene-skip.md; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
