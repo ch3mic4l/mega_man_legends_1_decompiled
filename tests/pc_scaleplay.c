@@ -1827,6 +1827,7 @@ static u8 *text_shown(PcVideo *v, u32 step, int layers, u32 *size) {
 }
 
 static void case_between_text(void) {
+    const u32 page = 256;       /* a page of the game's: the renderer keeps text layers for y 0 and 256 only */
     u32 size[4];
 
     fresh();
@@ -1845,14 +1846,14 @@ static void case_between_text(void) {
     seeds_shift = 40;
     gpu_select_gp1(0x05000000u);
     gpu_select_layers(1);
-    GP0(0xE100050Au, 0xE2000000u, 0xE3000000u | (LH << 10), 0xE4000000u | ((2 * LH - 1u) << 10) | (LW - 1u), 0xE5000000u | (LH << 11), 0xE6000000u);
-    GP0(CMD(2, 0x202020), XY(0, LH), XY(LW, LH));
+    GP0(0xE100050Au, 0xE2000000u, 0xE3000000u | (page << 10), 0xE4000000u | ((page + LH - 1u) << 10) | (LW - 1u), 0xE5000000u | (page << 11), 0xE6000000u);
+    GP0(CMD(2, 0x202020), XY(0, page), XY(LW, LH));
     gpu_vk_projected(1);
     GP0(CMD(0x20, 0xe03080), XY(20,10), XY(220,10), XY(20,220));
     GP0(CMD(0x60, 0xffffff), XY(100,100), XY(2,20));
     GP0(CMD(0x60, 0xffffff), XY(102,100), XY(12,2));
     CHECK(gpu_select_between_walk(moved) && gpu_select_between_step(1), "no picture in between");
-    area.y = LH;
+    area.y = page;
     u8 *whole = text_shown(v, 1, 1, &size[0]), *own = text_shown(v, 0, 1, &size[1]);
     u8 *plain = text_shown(v, 1, 0, &size[2]), *own_plain = text_shown(v, 0, 0, &size[3]);
     CHECK(size[0] == size[1] && size[1] == size[2] && size[2] == size[3], "windows of other sizes");
