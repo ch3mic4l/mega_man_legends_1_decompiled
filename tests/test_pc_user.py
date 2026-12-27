@@ -2,6 +2,7 @@
 
 The small integration tests use the user's read-only disc when a built game is available.
 """
+import errno
 import os
 from pathlib import Path
 import shlex
@@ -782,3 +783,118 @@ def test_paths_that_need_no_conversion_are_never_marked(old_parser, player_env, 
     assert path.read_bytes() == source and got[b"card1"] == b"/s/\xe9.mcd"
     raw_run(old_parser, player_env, page, "edit", "/\u00e8.mcd", "", "/\u00e8.chd")
     assert b"UTF-8 path" not in path.read_bytes()
+
+
+# Every library call of the save path that worked leaves LEFT in errno, as C and POSIX allow; one that failed keeps its reason.
+DISTURBED = ("lstat stat mkdir mkstemp fdopen fflush fsync fchmod fclose close unlink rename free malloc strdup fputs fwrite "
+             "snprintf pc_old_page").split()
+DISTURBED_SAVE = r'''
+#include "user_config.h"
+#include "old_path.h"
+#include <errno.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+static int left = -1, calls, fail_rename;
+static void leave(void) { calls++; if (left >= 0) errno = left; }
+#define INT(name, params, args) int __real_##name params; int __wrap_##name params; \
+    int __wrap_##name params { int r = __real_##name args; if (r >= 0) leave(); return r; }
+#define PTR(type, name, params, args) type __real_##name params; type __wrap_##name params; \
+    type __wrap_##name params { type r = __real_##name args; if (r) leave(); return r; }
+INT(lstat, (const char *p, struct stat *s), (p, s))
+INT(stat, (const char *p, struct stat *s), (p, s))
+INT(mkdir, (const char *p, mode_t m), (p, m))
+INT(mkstemp, (char *p), (p))
+INT(fflush, (FILE *f), (f))
+INT(fsync, (int f), (f))
+INT(fchmod, (int f, mode_t m), (f, m))
+INT(fclose, (FILE *f), (f))
+INT(close, (int f), (f))
+INT(unlink, (const char *p), (p))
+INT(fputs, (const char *s, FILE *f), (s, f))
+PTR(FILE *, fdopen, (int f, const char *m), (f, m))
+PTR(void *, malloc, (size_t n), (n))
+PTR(char *, strdup, (const char *s), (s))
+PTR(size_t, fwrite, (const void *p, size_t a, size_t b, FILE *f), (p, a, b, f))
+int __real_rename(const char *a, const char *b);
+int __wrap_rename(const char *a, const char *b);
+int __wrap_rename(const char *a, const char *b) {
+    if (fail_rename) { errno = EXDEV; return -1; }
+    int r = __real_rename(a, b);
+    if (r == 0) leave();
+    return r;
+}
+void __real_free(void *p);
+void __wrap_free(void *p);
+void __wrap_free(void *p) { __real_free(p); leave(); }
+int __wrap_snprintf(char *out, size_t size, const char *format, ...);
+int __wrap_snprintf(char *out, size_t size, const char *format, ...) {
+    va_list ap;
+    va_start(ap, format);
+    int r = vsnprintf(out, size, format, ap);
+    va_end(ap);
+    leave();
+    return r;
+}
+unsigned __wrap_pc_old_page(void);
+unsigned __wrap_pc_old_page(void) { leave(); return 1252; }
+int pc_old_name(unsigned page, const char *s, char *out, size_t size) { (void)page; (void)s; (void)out; (void)size; return -1; }
+PcPathThere pc_path_there(const char *path) { (void)path; return PC_PATH_UNKNOWN; }
+int pc_user_renderer_available(const char *name) { return strcmp(name, "auto") == 0; }
+
+/* PATH LEFT DISC FAIL_RENAME: the launcher's load (it makes nothing) and its save */
+int main(int argc, char **argv) {
+    static PcUserConfig config;
+    char err[512] = "";
+    if (argc != 5) return 3;
+    if (pc_user_config_load(argv[1], &config, NULL, err, sizeof(err)) != 0) pc_user_config_init(&config);
+    strcpy(config.disc, argv[3]);
+    fail_rename = atoi(argv[4]);
+    calls = 0;
+    left = atoi(argv[2]);
+    int r = pc_user_config_save(argv[1], &config, err, sizeof(err));
+    left = -1;
+    printf("%d calls\n%s\n", calls, r == 0 ? "saved" : err);
+    return r != 0;
+}
+'''
+
+
+@pytest.fixture(scope="module")
+def disturbed_save(tmp_path_factory):
+    work = tmp_path_factory.mktemp("disturbed-save")
+    (work / "probe.c").write_text(DISTURBED_SAVE)
+    # -fno-builtin without optimisation: each call in the source is a call that --wrap sees
+    p = run(["gcc", "-std=gnu17", "-O0", "-fno-builtin", "-U_FORTIFY_SOURCE", "-Wall", "-Wextra", "-Werror", "-DPC_OLD_PATH_TEST",
+             "-Isrc/pc/game", work / "probe.c", "src/pc/game/user_config.c", "src/pc/game/user_paths.c",
+             *(f"-Wl,--wrap={name}" for name in DISTURBED), "-o", work / "probe"], cwd=ROOT)
+    assert p.returncode == 0, p.stderr
+    return work / "probe"
+
+
+LEFT = [-1, 0, errno.ENOENT, errno.EACCES, errno.EEXIST]
+
+
+@pytest.mark.parametrize("left", LEFT)
+def test_first_save_whatever_errno_the_calls_leave(disturbed_save, tmp_path, left):
+    """m7-rel104a: a new player on Windows could not start: "cannot open config ...: No error"."""
+    path = tmp_path / "new/mml-pc/config.ini"
+    p = run([disturbed_save, path, left, "/discs/game.chd", 0])
+    assert p.returncode == 0 and p.stdout.endswith("saved\n"), p.stdout
+    assert int(p.stdout.split()[0]) > 20
+    assert "disc=/discs/game.chd\n" in path.read_text() and os.listdir(path.parent) == [path.name]
+
+
+@pytest.mark.parametrize("left", LEFT)
+def test_a_failed_save_tells_its_own_reason(disturbed_save, tmp_path, left):
+    (tmp_path / "file").write_text("x")
+    path = tmp_path / "file/config.ini"        # not a missing file: its folder is a file
+    p = run([disturbed_save, path, left, "/discs/game.chd", 0])
+    assert p.returncode == 1 and p.stdout.splitlines()[1] == f"cannot open config {path}: {os.strerror(errno.ENOTDIR)}"
+    path = tmp_path / "config.ini"
+    path.write_text("[game]\nscale=3\n")
+    p = run([disturbed_save, path, left, "/discs/game.chd", 1])
+    assert p.returncode == 1 and p.stdout.splitlines()[1] == f"cannot save config {path}: {os.strerror(errno.EXDEV)}"
+    assert path.read_text() == "[game]\nscale=3\n" and sorted(os.listdir(tmp_path)) == ["config.ini", "file"]
