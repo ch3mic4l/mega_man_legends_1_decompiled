@@ -332,3 +332,41 @@ def test_zip_program_name_is_dist_s():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/pc'))
     import dist
     assert rr.RELEASE_EXE == dist.RELEASE_EXE['windows']
+
+
+def app_log():
+    """What a good --app job prints: each step's number, then its line."""
+    lines = []
+    for i, (_, args, _, says) in enumerate(rr.app_steps()):
+        if 'in-use' in args:
+            lines.append('app-start: hold: ok, the card is open')
+        lines += [f'app-step {i} ', says or '(nothing)']
+    return lines + ['app-steps done']
+
+
+def test_app_verdict():
+    good = app_log()
+    assert rr.app_verdict(0, good) == 0
+    assert rr.app_verdict(1, good) == 1
+    for i in range(len(good)):      # each line counts: a step that is absent, silent or cut off is no pass
+        if good[i] != '(nothing)':
+            assert rr.app_verdict(0, good[:i] + good[i + 1:]) == 1, good[i]
+    for bad in ('app-step 5 WRONG', 'app-start: cut0: FAIL line 1: x (y)'):
+        at = good.index('app-step 5 ') + 1
+        assert rr.app_verdict(0, good[:at] + [bad] + good[at:]) == 1
+
+
+def test_app_commands_check_every_start():
+    commands = rr.app_commands(DIR)
+    for i, (_, args, code, _) in enumerate(rr.app_steps()):
+        at = commands.index(f'echo app-step {i}')
+        assert args in commands[at + 1] and f'"{code}"' in commands[at + 2] and 'failed=1' in commands[at + 2]
+    assert commands[-1] == 'exit /b %failed%'
+    assert not any(word in line for line in commands for word in ('reg ', 'Add-AppxPackage', 'net use', 'subst'))  # nothing is set up
+
+
+def test_app_route(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(rr.win, 'step', lambda label, wdir, commands, **kw: calls.append((label, wdir, sorted(kw['inputs']))) or (0, app_log()))
+    assert rr.run_app(DIR) == 0
+    assert calls == [('app', DIR, ['bin/pc_applaunch.exe', 'bin/pc_cardtest.exe'])]

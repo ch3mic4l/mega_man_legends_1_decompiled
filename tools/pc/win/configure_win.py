@@ -236,7 +236,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     program(cp.CARDTEST_NAME, card_objs + config_objs, [libpcrt], with_syms=False)
     # m7-xboxsave20a: starts a test program as a console starts an app (run_remote.py --app)
     n.rule("link_applaunch", command=f"{base} -municode -o $out $in -luserenv -ladvapi32", description="LINK $out")
-    progs.append(edge(f"{b}/pc_applaunch.exe", "link_applaunch", objects(["src/pc/win/app_launch_win.c"], lambda rel: rt_flags)))
+    progs.append(edge(f"{b}/pc_applaunch.exe", "link_applaunch", objects(["src/pc/win/app_launch_test_win.c"], lambda rel: rt_flags)))
     pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc, "-DPC_GAME_LAUNCHER"] + cp.version_include(b, rel), order_only=sdl_stamp[1])
     # the ImGui launcher (m7-winwindow1), as configure_pc's with_launcher block
     imgui = "tools/imgui"

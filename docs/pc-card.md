@@ -495,6 +495,9 @@ level. The six numbered kill hooks cover five distinct publication states:
 step 5 coincides with step 4 because there is no directory fsync. The 36 Linux
 hard-linked-temporary kill trials have no Windows counterpart; Windows checks
 one stale-hard-link unlink instead.
+Inside an app container the folders above the app's own are closed; what is
+checked then, and what a card's identity rests on, is in
+[An app's own folder](pc-windows.md#an-apps-own-folder-m7-xboxsave20a).
 See [Windows memory cards](pc-windows.md#windows-memory-cards-m7-wincard1) for
 commands, real save/Continue comparison and the separate rows 8/10 output-alias
 integration requirement; this port does not close that common confinement gap.
