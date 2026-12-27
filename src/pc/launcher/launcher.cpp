@@ -530,6 +530,9 @@ public:
                     return PC_LAUNCHER_START;
                 }
                 save_error = error;
+#ifdef PC_LAUNCHER_TEST
+                SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAVE_ERROR", error, true);
+#endif
             } else {
                 save_error = disc_status;
                 page = Page::Disc;
