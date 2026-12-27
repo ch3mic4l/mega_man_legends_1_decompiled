@@ -165,7 +165,8 @@ static const std::vector<Scene> named = {
 
 // The same things at other places, sizes, speeds and directions, over a wall that may move too (a camera): fixed seeds.
 static Scene random_scene(u32 seed) {
-    static const char *names[] = {"random 0", "random 1", "random 2", "random 3", "random 4", "random 5", "random 6", "random 7", "random 8", "random 9"};
+    static const char *names[] = {"random 0", "random 1", "random 2", "random 3", "random 4", "random 5", "random 6", "random 7", "random 8", "random 9",
+        "random 10", "random 11", "random 12", "random 13", "random 14", "random 15", "random 16", "random 17", "random 18", "random 19"};
     u32 r = seed*7919 + 17;
     auto pick = [&r](int n) { r = r*1664525 + 1013904223; return int((r >> 16) % u32(n)); };
     const int kind = int(seed % 5);
@@ -187,7 +188,7 @@ static Scene random_scene(u32 seed) {
 
 static std::vector<Scene> all_scenes() {
     auto all = named;
-    for (u32 seed = 0; seed < 10; ++seed) all.push_back(random_scene(seed));
+    for (u32 seed = 0; seed < 20; ++seed) all.push_back(random_scene(seed));
     return all;
 }
 
@@ -456,21 +457,34 @@ static void edges(Ground &ground, const std::string &only) {
 }
 
 // Why the pictures `e` are not what the mask is for, against the same library without a mask: `none` the same scene, `twin` its
-// twin (`held` above), which has no ghost; NULL when they are. The rules ask nothing of the mask itself, only of the upscaled
-// pictures. A ghost is what `none` is off by more than `twin`, on the thing, on the part it just reached and behind it; from
-// GHOST on (of 255) a third of it must go, at the front half of it, a smaller one must not grow. The front is where the mask of
-// another picture is wrong, so it is asked for more there. Elsewhere no more error, and no less sharp than
-// both the scene without a mask and its twin: what `none` has over its twin is old edges.
-constexpr double GHOST = 2;
-static bool stays(double none, double twin, double e, double left = 2/3.) {
-    return none - twin >= GHOST ? e - twin > (none - twin)*left : e > 1.02*none + .05;
+// twin (`held` above), which has no ghost, `full` the scene with the whole picture marked, where nothing old is left; NULL when they
+// are. The rules ask nothing of the mask itself, only of the upscaled pictures. A ghost is what `none` is off by more than
+// `twin`, on the thing and behind it; from GHOST on (of 255) a third of it must go, a smaller one must not grow.
+// The front, the part the thing just reached, has no past there: the twin, which has one, is better than any mask can make it, so
+// there the measure is `full`. At most FRONT_PART of what `full` takes away may be left, and at most FRONT_MOST of 255.
+// Both were set on the seeds 0 to 9 (the right mask leaves up to .29 and 2.2; the last picture's from .53 or from 3.2 on); the seeds
+// 10 to 19 were added after that. Elsewhere no more error, and no less sharp than both the scene without a mask and its twin: what
+// `none` has over its twin is old edges.
+constexpr double GHOST = 2, FRONT_PART = .4, FRONT_MOST = 2.5;
+static bool stays(double none, double twin, double e) {
+    return none - twin >= GHOST ? e - twin > (none - twin)*2/3 : e > 1.02*none + .05;
 }
 
-static const char *refusal(const Errors &none, const Errors &twin, const Errors &e) {
+static bool front_ghost(const Errors &none, const Errors &twin, const Errors &full) {
+    return none.front - std::min(twin.front, full.front) >= GHOST;
+}
+
+static bool front_stays(const Errors &none, const Errors &twin, const Errors &full, const Errors &e) {
+    if (!front_ghost(none, twin, full)) return e.front > 1.02*none.front + .05;
+    const double left = e.front - full.front;       // a library that takes no mask has none == full == e: refused, not passed
+    return none.front - full.front < .5 || left > FRONT_PART*(none.front - full.front) || left > FRONT_MOST;
+}
+
+static const char *refusal(const Errors &none, const Errors &twin, const Errors &full, const Errors &e) {
     if (e.rest > 1.01*none.rest) return "more error elsewhere";
     if (e.sharp < .985*std::min(none.sharp, twin.sharp)) return "less sharp";
     if (stays(none.on, twin.on, e.on)) return "the ghost on it stays";
-    if (stays(none.front, twin.front, e.front, .5)) return "the ghost at its front stays";
+    if (front_stays(none, twin, full, e)) return "the ghost at its front stays";
     if (stays(none.behind, twin.behind, e.behind)) return "the ghost behind it stays";
     return nullptr;
 }
@@ -491,10 +505,11 @@ static void check(Ground &ground, const std::string &only) {
             const Box a = scene.where(0), b = scene.where(1);
             const bool stands = a.x0 == b.x0 && a.y0 == b.y0;
             const Errors none = run(ground, scene, truth, v, WITHOUT, nullptr), twin = twin_of(ground, scene, v);
+            const Errors full = run(ground, scene, truth, v, MASK, &whole);
             print(scene.name, v, "without", none);
             print(scene.name, v, "twin, without", twin);
             // where nothing has a ghost an empty mask is as good as the right one
-            const bool ghost = none.on - twin.on >= GHOST || none.front - twin.front >= GHOST || none.behind - twin.behind >= GHOST;
+            const bool ghost = none.on - twin.on >= GHOST || front_ghost(none, twin, full) || none.behind - twin.behind >= GHOST;
             // every scene made to have a ghost must have one, or its checks would ask nothing
             if (&scene < &scenes[named.size()]) REQUIRE(ghost == !(scene.still || !std::strcmp(scene.name, "follow")));
             const struct { const char *what; Mask mode; const VkReactiveTable *table; bool refused; } tries[] = {
@@ -505,8 +520,8 @@ static void check(Ground &ground, const std::string &only) {
             };
             int wrong = 0;
             for (const auto &one : tries) {
-                const Errors e = run(ground, scene, truth, v, one.mode, one.table);
-                const char *why = refusal(none, twin, e);
+                const Errors e = one.table == &whole ? full : run(ground, scene, truth, v, one.mode, one.table);
+                const char *why = refusal(none, twin, full, e);
                 print(scene.name, v, one.what, e);
                 const bool asked = one.refused || one.table == &vk_reactive_tables[v];
                 const bool good = one.table == &nothing ? (v == UPSCALE_23 ? e.last == none.last : near(e, none)) && (!one.refused || why) : one.mode == LAST && !one.refused ? true : one.refused == (why != nullptr);
