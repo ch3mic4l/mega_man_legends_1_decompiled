@@ -16,6 +16,26 @@
 #include <sys/stat.h>
 #include <vector>
 
+// Windows' part of the settings file, as old_path.h declares it there (configure_pc.py compiles this program's user_config.c with
+// PC_OLD_PATH_TEST). Its real pc_old_page() calls the system, which may leave any errno behind: this one leaves `left_errno`.
+extern "C" {
+#define PC_OLD_PATH_TEST
+#include "../game/old_path.h"
+static int left_errno = -1; // -1: errno stays as it was
+static int old_page_calls;
+static unsigned old_page = PC_PAGE_NONE;
+
+unsigned pc_old_page(void)
+{
+    old_page_calls++;
+    if (left_errno >= 0)
+        errno = left_errno;
+    return old_page;
+}
+int pc_old_name(unsigned, const char *, char *, size_t) { return -1; }
+PcPathThere pc_path_there(const char *) { return PC_PATH_UNKNOWN; }
+}
+
 namespace {
 namespace fs = std::filesystem;
 
@@ -423,6 +443,49 @@ bool test_banner_width(const std::string &heading)
     return false;
 }
 
+// A new Windows player: no settings folder and no file. Browse, the disc, Start: the file is written and the game starts, whatever
+// errno the system's calls leave behind (m7-inierr20a: "cannot open config ...: No error" kept such players out).
+bool test_first_start(const fs::path &directory, const fs::path &disc)
+{
+    const fs::path before = fs::current_path();
+    bool ok = true;
+    if (!set_environment("MML_LAUNCHER_TEST", "browse-start") || !set_environment("MML_LAUNCHER_FALLBACK", "0") ||
+        !set_environment("MML_LAUNCHER_TEST_DISC", disc.c_str()) || !set_environment("MML_LAUNCHER_TEST_WINDOWS", "") ||
+        !set_environment("MML_LAUNCHER_TEST_BANNER", ""))
+        return false;
+    fs::current_path(directory); // without a settings folder the launcher browses from here
+    old_page = 1252;
+    for (const int left : {-1, 0, EACCES, EEXIST, ENOENT}) {
+        const fs::path root = directory / ("first-start" + std::to_string(left));
+        const fs::path file = root / "mml-pc/config-2.0.ini";
+        PcUserConfig config, saved;
+        char err[512]{};
+        int result = -1;
+        bool written = false;
+        ok = ok && set_environment("MML_LAUNCHER_TEST_SAVE_ERROR", "");
+        if (!fs::exists(root) && pc_user_config_load(file.c_str(), &config, nullptr, err, sizeof(err)) == 0 && !fs::exists(root)) {
+            old_page_calls = 0;
+            left_errno = left;
+            result = pc_launcher_run(&config, file.c_str(), 3, err, sizeof(err));
+            left_errno = -1;
+            written = old_page_calls > 0 && fs::is_regular_file(file) &&
+                      std::distance(fs::directory_iterator(file.parent_path()), fs::directory_iterator()) == 1 &&
+                      pc_user_config_load(file.c_str(), &saved, nullptr, err, sizeof(err)) == 0 && saved.disc == disc &&
+                      saved.recent[0] == disc;
+        }
+        fs::remove_all(root); // the file browser lists folders first: old ones would push the disc out of its view
+        if (result == PC_LAUNCHER_START && written)
+            continue;
+        const char *shown = SDL_getenv("MML_LAUNCHER_TEST_SAVE_ERROR");
+        std::fprintf(stderr, "pc-launcher-demo: first Start, errno %d left behind: result=%d, file %s, shown \"%s\" %s\n", left, result,
+                     written ? "written" : "not written", shown ? shown : "", err);
+        ok = false;
+    }
+    old_page = PC_PAGE_NONE;
+    fs::current_path(before);
+    return ok;
+}
+
 int run_smoke(const fs::path &directory)
 {
     // Icons go to a data directory of the test's own, never the user's.
@@ -532,9 +595,9 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
-    if (!test_changes(directory, disc))
+    if (!test_changes(directory, disc) || !test_first_start(directory, disc))
         return 1;
-    std::puts("pc-launcher-demo: PASS (pages, config, disc and card gating, picker, entry, capture, binding labels and swaps, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
+    std::puts("pc-launcher-demo: PASS (pages, config, first Start, disc and card gating, picker, entry, capture, binding labels and swaps, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
     return 0;
 }
 
@@ -586,6 +649,10 @@ int main(int argc, char **argv)
     PcUserConfig config;
     pc_option_player_start(1);
     pc_user_config_init(&config);
+    if (argc == 3) {
+        if (const char *path = SDL_getenv("MML_LAUNCHER_PREVIEW_DISC"))
+            SDL_strlcpy(config.disc, path, sizeof(config.disc));
+    }
     char err[256];
     const int result = pc_launcher_run(&config, nullptr, 3, err, sizeof(err));
     if (result < 0) {

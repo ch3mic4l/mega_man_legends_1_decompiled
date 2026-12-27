@@ -357,7 +357,7 @@ pc-vk-steady-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a build/pc/libgame.a build/pc/syms.ld build/pc/chdr/libchdr-static.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_steady.py tests/test_pc_between.py tests/test_pc_backdrop.py
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs $(PYTEST_ARGS) tests/test_pc_steady.py tests/test_pc_between.py tests/test_pc_backdrop.py tests/test_pc_motion.py
 pc-vk-scaleplay-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
@@ -383,6 +383,11 @@ pc-vk-smoothedges: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/smooth_edges.py $(SMOOTH_ARGS)
 pc-vk-scaleplay: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/scale_play.py $(SCALE_PLAY_ARGS)
+# pc-vk-passtime (m7-speed4x20a): the renderer's own work for one picture at 4x, with planted slowdowns (tools/pc/pass_time.py; only in a
+# `tools/mjs/run.py --gpu` job; needs the disc; PASSTIME_ARGS: its arguments).
+.PHONY: pc-vk-passtime
+pc-vk-passtime: pc-vk-game
+	$(PYTHON) tools/pc/gpu_run.py --window-manager -- $(PYTHON) tools/pc/pass_time.py $(or $(PASSTIME_ARGS),--selftest)
 pc-vk-select-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py

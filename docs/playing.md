@@ -83,6 +83,19 @@ expected on Wayland. Use `--launcher` in that case. An explicit `--chd` or `--cu
 starts directly by default. `--no-launcher` starts directly using the configured
 disc if needed. Headless runs go directly to the game.
 
+### My disc image is refused
+
+If Skip is on and the saved disc no longer works, the launcher opens again.
+Choose your US Mega Man Legends **.chd** or the small **.cue** text file.
+Extract archives first. For a CUE, check that its FILE name matches the BIN
+exactly, including upper and lower case, and that both files are readable.
+Save UTF-16 sheets as UTF-8. A line number points to the part to check
+against the original sheet.
+
+Use one MODE2/2352 track with INDEX 01 at 00:00:00. If the BIN is incomplete
+or starts at another position, make a fresh copy from your disc. Changing
+the numbers in the sheet won't move the data.
+
 ### Dock name and icon
 
 GNOME's dock, the app grid and other Wayland desktops name a window after an installed desktop
@@ -251,7 +264,7 @@ turn off Fix flicker under Graphics and all seven rows under Game. What you choo
 | `game.fast_loading` | `off` / `on` | `on` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
 | `game.save_anywhere` | `off` / `on` | `on` | Adds Save to the START menu, outside boss fights, locked rooms, the robot attack on Downtown and the last fight of the raid on City Hall. Continue starts at the entrance you used. A save made during the attack on Downtown in 2.0-test5 or 2.0-test5.1 starts the attack again, so you can finish it. Takes effect when you leave the Options screen. |
 | `game.play_timer` | `off` / `on` | `on` | Show the time you have played (real time, loads excluded) at bottom right in the START menu; nothing is shown while you play. It counts in START too. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
-| `game.skip_cutscenes` | `off` / `on` | `on` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
+| `game.skip_cutscenes` | `off` / `on` | `on` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. Most scenes run quickly behind a black screen, even on repeat viewings. Long scenes can take several seconds. Only repeats tested to leave the same game state use the game’s own shortcut. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
 | `game.mash_text` | `off` / `on` | `on` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
 | `game.long_drops` | `off` / `on` | `on` | Refractor shards, life cubes and other dropped items lie on the ground twice as long before they blink and vanish: about 10 seconds and 2 seconds of blinking, not 5 and 1. Nothing else about them changes. |
 
@@ -401,6 +414,12 @@ no preceding interval or CPU sample and the summary excludes it. A headless capt
 software GPU too, but has no presentation, render time or timer wait; its intervals are observer
 intervals, not display intervals.
 
+With the `high` renderer the columns after `reanchors` say where a picture's time goes (all 0 without it): `draw_wait_ns` and
+`show_wait_ns` (the renderer and the presenter wait for the card), `draw_card_ns`, `copy_card_ns`, `read_card_ns`, `blit_card_ns` and
+`show_card_ns` (the card's own time; the middle three are parts of the first; with `--dump-shown` `read_card_ns` also holds the copy of each shown picture, a part of the last), `submit_ns`, `acquire_ns`, `handover_ns` (giving the finished
+picture to the window system), the counts `submits`, `copies`, `reads`, `lost` (steps the card's clock missed) and the window's size.
+For measuring only, `MML_VK_HANDOVER=0` in the environment leaves the hand-over out: the window stays empty.
+
 `queued_frames` is the device ring depth in 44,100 Hz stereo sample frames (divide by 44.1 for ms).
 `device` says whether an audio device is active. `underruns`, `stalls` and `dropped` are cumulative
 backend counters: empty-ring incidents, faded stops, and discarded sample frames. A zero count
@@ -410,7 +429,7 @@ depth. Filters `--first`, `--last`, `--stage` and `--window` are inclusive; wind
 The summary also reports mean fields/s, minimum interval, intervals below 15 ms, re-anchor
 increments and ending-minus-starting queue depth. Older logs without `reanchors` remain readable;
 their re-anchor count is unknown.
-The log stops at 216,000 rows (about one hour at 60 Hz, typically ~16 MB, at most 64 MB),
+The log stops at 216,000 rows (about one hour at 60 Hz, typically ~30 MB, at most 150 MB),
 closes with one stderr message, and play continues. An interrupted capture can leave an incomplete buffered tail, which the summary refuses.
 
 A historical desktop measurement on 2026-11-11 (Ryzen 9 5900XT, Wayland/OpenGL, scale 2, live audio)

@@ -73,6 +73,8 @@ int pc_win_setenv(const char *name, const char *value, int overwrite);
 #define unsetenv(name) pc_win_setenv((name), "", 1)
 /* the bytes of the process's address space that are reserved or committed (Linux: the sum of /proc/self/maps) */
 size_t pc_win_mapped_bytes(void);
+/* after a start error: a console window that only this program uses stays open until Enter (start_error_win.c) */
+void pc_win_hold_console(void);
 #endif
 
 #endif /* PC_WIN_POSIX_COMPAT_H */

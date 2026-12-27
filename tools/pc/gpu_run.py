@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A test command on the real graphics card, inside a `tools/mjs/run.py --gpu` job (docs/mjs.md, "GPU jobs"; m7-gpujobs20a).
 
-    .venv/bin/python tools/pc/gpu_run.py [--selftest] [--window-manager] [--screen WxH] [-- CMD ARG ...]
+    .venv/bin/python tools/pc/gpu_run.py [--selftest] [--window-manager | --desktop] [--screen WxH] [-- CMD ARG ...]
 
 It starts a hidden screen (Xvfb: a real X11 window and swapchain, so the shipped presenter is what runs),
 names the card by `nvidia-smi` and runs CMD. Every run of the game CMD starts (game_run.run, skip_compare.py) is judged by the game's
@@ -16,6 +16,10 @@ that was started with `--renderer vulkan` or `shadow` (or `--option graphics.ren
 `--screen WxH`: the hidden screen's size (3840x2160 without it). A test whose runs on other machines have SDL's 1024x768 screen without a
 display (tools/pc/optionpairs.py) asks for that size, so that full screen and Resolution = display mean the same on the card.
 
+`--desktop` gives the game a real desktop's way to show a picture instead: sway, a Wayland compositor that draws on the same card with no
+monitor (3840x2160). Xvfb copies every picture through the processor, so a speed seen there is Xvfb's; here the picture stays on the card.
+sway is not in the image: Ubuntu's own packages are fetched into the job's folder (apt checks their signatures), nothing is installed.
+
 `--selftest` (needs pc_game, the disc and `vk_sdk.py swdriver`): one good run and two planted ones that must be refused: the window
 on llvmpipe, and a window without a Vulkan surface (the standard renderer).
 
@@ -27,6 +31,7 @@ import json
 import os
 import re
 import select
+import shutil
 import signal
 import subprocess
 import sys
@@ -36,13 +41,19 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CARD, LEDGER, SCREEN, PLANT = "MML_CARD", "MML_CARD_LEDGER", "MML_CARD_SCREEN", "MML_CARD_PLANT"
+CARD, LEDGER, SCREEN, PLANT, DESKTOP = "MML_CARD", "MML_CARD_LEDGER", "MML_CARD_SCREEN", "MML_CARD_PLANT", "MML_CARD_DESKTOP"
+SCREEN_PID = "MML_CARD_SCREEN_PID"
 ICDS = ("/etc/vulkan/icd.d/nvidia_icd.json", "/usr/share/vulkan/icd.d/nvidia_icd.json")
+DRI = Path("/dev/dri")
 PLANTS = {"cpu-presenter": "shows on", "no-surface": "fell back"}   # and what the judge must say of each
 STOPPED = 75
+SCREEN_LOOK = 10.0      # the last seconds of a run that does not end in time, in which game_run.run looks at the hidden screen's processor time (no_end)
+SCREEN_BUSY = 0.02      # of one processor: a screen that gets no picture takes none
 
 START_RE = re.compile(r"pc_game: renderer=(?:vulkan|original, shadowed by vulkan) \((.+)\)")
 WINDOW_RE = re.compile(r"pc_game: video=\S+ renderer=vulkan \((.+)\)")
+# --perf-log says once more what shows; it names no device, so it stands beside the window's line and never for it
+PERF_RE = re.compile(r"pc_game: perf video=\S+ renderer=vulkan vsync=0 target=\d+Hz")
 SDL_RE = re.compile(r"pc_game: video=\S+ renderer=(\S+) startup=\S+")
 AGAIN_RE = re.compile(r"pc_game: Vulkan: .+; started again on (.+)")
 END_RE = re.compile(r"gpu_select: renderer=(?:vulkan|shadow) \((.+)\) frames=(\d+) commands=(\d+) fallbacks=(\d+)")
@@ -83,7 +94,7 @@ def judge(text, args, card):
                 problems.append(f"a CPU driver is named: {line[:120]}")
             if SDL_RE.fullmatch(line):
                 problems.append(f"the window is not shown through Vulkan: {line}")
-            elif re.search(r"(?:pc_game: |gpu_select: |video=\S+ )renderer=", line):
+            elif not PERF_RE.fullmatch(line) and re.search(r"(?:pc_game: |gpu_select: |video=\S+ )renderer=", line):
                 problems.append(f"a renderer line that cannot be read: {line[:120]}")
         if LEFT_RE.search(line):
             problems.append(f"fell back: {line[:200]}")
@@ -203,12 +214,34 @@ def child_env(env, args):
     if CARD not in env or "--window" not in [str(a) for a in args]:
         return env
     env = {k: v for k, v in env.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "SDL_VIDEODRIVER", "SDL_VIDEO_DRIVER")}
+    if DESKTOP in env:      # DISPLAY as well: without an X screen to ask, NVIDIA's driver spins for ever in vkCreateDevice
+        return {**env, "SDL_VIDEO_DRIVER": "wayland", "WAYLAND_DISPLAY": env[DESKTOP], "DISPLAY": env[SCREEN]}
     env.update(SDL_VIDEO_DRIVER="x11", DISPLAY=env[SCREEN])
     if env.get(PLANT) == "no-surface":
         env["SDL_VIDEO_DRIVER"] = "dummy"       # SDL has no Vulkan there; "offscreen" with NVIDIA's driver alone does not end
     elif env.get(PLANT) == "cpu-presenter":     # both drivers at once crash NVIDIA's on "offscreen", so the CPU driver is alone here
         env["VK_DRIVER_FILES"] = env["VK_ICD_FILENAMES"] = env["MML_CARD_CPU_ICD"]
     return env
+
+
+def screen_time(args, env=os.environ):
+    """Seconds of processor time the hidden screen has taken so far, when a window of this run is on it; else None."""
+    if CARD not in env or DESKTOP in env or SCREEN_PID not in env or "--window" not in [str(a) for a in args]:
+        return None
+    try:
+        stat = Path("/proc", env[SCREEN_PID], "stat").read_text().rsplit(")", 1)[1].split()
+        return (int(stat[11]) + int(stat[12])) / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def no_end(before, after, seconds):
+    """What a run that did not end in time was doing, from the hidden screen's processor time (screen_time) `seconds` before that and at
+    its end: Xvfb copies every picture, so at 3840x2160 a sound program needs many times its time. Without both figures: a hang."""
+    if before is None or after is None or seconds <= 0 or (after - before) / seconds < SCREEN_BUSY:
+        return "hang"
+    return (f"slow, or stuck with its picture still drawn; not stopped: the hidden screen took pictures to the end, {after - before:.1f} s of its "
+            f"processor time in the last {seconds:.0f} s. Its speed says nothing about the game: MML_VK_HANDOVER=0 or gpu_run.py --desktop leaves it out")
 
 
 def query(field):
@@ -267,6 +300,67 @@ def window_manager(folder, screen):
                 raise CardError("no window manager: " + (folder / "manager.log").read_text(errors="replace")[-600:])
             time.sleep(0.05)
         yield proc
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+
+def fetch_sway(folder):
+    """(program, library folder) of sway from Ubuntu's packages, unpacked under `folder`."""
+    apt, root = folder / "apt", folder / "sway-root"
+    for d in ("lists/partial", "cache/archives/partial"):
+        (apt / d).mkdir(parents=True)
+    shutil.copy("/var/lib/dpkg/status", apt / "status")
+    get = ["apt-get", "-o", f"Dir::State={apt}", "-o", f"Dir::State::lists={apt}/lists", "-o", f"Dir::State::status={apt}/status",
+           "-o", f"Dir::Cache={apt}/cache", "-o", "Debug::NoLocking=1"]
+    for command in ([*get, "update"], [*get, "install", "-y", "--no-install-recommends", "--download-only", "sway"]):
+        p = subprocess.run(command, capture_output=True, text=True, timeout=300)
+        if p.returncode != 0:
+            raise CardError(f"sway cannot be fetched: exit {p.returncode}: {p.stderr.strip()[-300:]}")
+    for package in sorted((apt / "cache/archives").glob("*.deb")):
+        subprocess.run(["dpkg", "-x", str(package), str(root)], check=True, timeout=60)
+    program = root / "usr/bin/sway"
+    if not program.is_file():
+        raise CardError("sway cannot be fetched: its package holds no usr/bin/sway")
+    return program, next(iter(sorted((root / "usr/lib").glob("*-linux-gnu"))), root / "usr/lib")
+
+
+def sway_problem(log, card):
+    """Why the compositor with this log does not draw on `card` (which comes from nvidia-smi), or None."""
+    names = re.findall(r"GL renderer: (.+)", log)
+    if len(names) != 1:
+        return f"{len(names)} lines of the compositor's renderer, not 1"
+    return None if names[0].split("/")[0].strip() == card else f"the compositor draws on {names[0]}, not {card}"
+
+
+@contextlib.contextmanager
+def desktop(folder, card):
+    """sway without a monitor, drawing on the card; yields (its Wayland socket's name, the process)."""
+    program, libs = fetch_sway(folder)
+    nodes = sorted(DRI.glob("renderD*"))
+    if len(nodes) != 1:
+        raise CardError(f"{len(nodes)} render nodes, not 1: the compositor could take another card")
+    (folder / "sway.conf").write_text('output HEADLESS-1 resolution 3840x2160\nfor_window [title=".*"] floating enable\n')
+    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+    env.update(XDG_RUNTIME_DIR=str(folder), WLR_BACKENDS="headless", WLR_LIBINPUT_NO_DEVICES="1", WLR_RENDERER="gles2",
+               WLR_RENDER_DRM_DEVICE=str(nodes[0]), LD_LIBRARY_PATH=str(libs))
+    with open(folder / "sway.log", "wb") as log:
+        proc = subprocess.Popen([str(program), "--unsupported-gpu", "-V", "-c", str(folder / "sway.conf")], env=env, stdout=log,
+                                stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    try:
+        end = time.monotonic() + 20
+        while not (sockets := [p for p in folder.glob("wayland-*") if p.suffix != ".lock"]):
+            if proc.poll() is not None or time.monotonic() > end:
+                raise CardError("no desktop: " + (folder / "sway.log").read_text(errors="replace")[-600:])
+            time.sleep(0.05)
+        why = sway_problem((folder / "sway.log").read_text(errors="replace"), card)
+        if why:
+            raise CardError(f"no desktop: {why}")
+        yield sockets[0].name, proc
     finally:
         proc.terminate()
         try:
@@ -403,7 +497,9 @@ def main(argv=None):
     split = argv.index("--") if "--" in argv else len(argv)
     ap = argparse.ArgumentParser(description="Run a test command on the graphics card of a --gpu job and check that it was drawn and shown there.")
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--window-manager", action="store_true")
+    screens = ap.add_mutually_exclusive_group()
+    screens.add_argument("--window-manager", action="store_true")
+    screens.add_argument("--desktop", action="store_true")
     ap.add_argument("--screen", default="3840x2160", metavar="WxH", help="the hidden screen's size")
     a = ap.parse_args(argv[:split])
     command = argv[split + 1:]
@@ -426,10 +522,13 @@ def main(argv=None):
                 raise CardError(f"{len(icd)} Vulkan driver files of the card, not 1")
             (folder / "ledger").touch()
             with hidden_screen(folder, a.screen) as (screen, xvfb), \
-                    window_manager(folder, screen) if a.window_manager else contextlib.nullcontext() as manager:
-                print(f"gpu-run: {card}, driver {query('driver_version')}, hidden screen {a.screen} up", flush=True)
-                env = {**os.environ, CARD: card, LEDGER: str(folder / "ledger"), SCREEN: screen, "XDG_RUNTIME_DIR": tmp,
+                    window_manager(folder, screen) if a.window_manager else contextlib.nullcontext() as manager, \
+                    desktop(folder, card) if a.desktop else contextlib.nullcontext((None, None)) as (socket, compositor):
+                print(f"gpu-run: {card}, driver {query('driver_version')}, hidden screen {a.screen} up{', a desktop on the card' if a.desktop else ''}", flush=True)
+                env = {**os.environ, CARD: card, LEDGER: str(folder / "ledger"), SCREEN: screen, SCREEN_PID: str(xvfb.pid), "XDG_RUNTIME_DIR": tmp,
                        "VK_DRIVER_FILES": icd[0], "VK_ICD_FILENAMES": icd[0]}
+                if socket:
+                    env[DESKTOP] = socket
                 env.pop("MML_VK_DEVICE", None)      # the driver file names the card already; a step pinned to the CPU driver must still start
                 wrong = selftest(env, folder) if a.selftest else []
                 if wrong:
@@ -452,6 +551,9 @@ def main(argv=None):
                     return 1
                 if manager is not None and manager.poll() is not None:
                     print(f"gpu-run: FAIL the window manager ended (status {manager.returncode})")
+                    return 1
+                if compositor is not None and compositor.poll() is not None:
+                    print(f"gpu-run: FAIL the desktop ended (status {compositor.returncode})")
                     return 1
                 code, line = verdict(folder / "ledger", rc, list(starts.seen.values()))
                 print(line)

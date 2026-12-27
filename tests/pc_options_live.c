@@ -554,6 +554,52 @@ static void release_all(void) {
     if (held_device[0] != '\0') hold_device(held_device, 0);
 }
 
+#ifdef LIVE_SCORE
+#include "memmap.h"
+#include "rec16.h"
+extern u8 D_800989D4, Moji_name_entry_glyphs[];
+static int watching_score;
+
+void __real_Sound_queue_command(u16 id, s32 a, s32 b);
+void __wrap_Sound_queue_command(u16 id, s32 a, s32 b) {
+    if (watching_score && id >= 0x81 && id <= 0x83) printf("cue %x %d %d\n", id, a, b);
+    __real_Sound_queue_command(id, a, b);
+}
+
+/* Substitute the entire stage bank in a disposable Continue run, before any conversation. */
+static void start_score(int entry) {
+    FILE *bank = fopen(getenv("LIVE_BANK"), "rb");
+    if (!bank) exit(8);
+    size_t n = fread(PS1_P(u8, STAGE_MSG_DATA), 1, 65536, bank);
+    if (!n || ferror(bank) || fgetc(bank) != EOF || fclose(bank)) exit(8);
+    D_800989D4 = 0;
+    memset(&Score_records[0], 0xff, sizeof(Score_records[0]));
+    if (!Moji_start_stage_message(0, entry)) exit(8);
+    watching_score = 1;
+}
+
+static int letter_index(unsigned glyph) {
+    for (int i = 0; i < 37; ++i)
+        if (Moji_name_entry_glyphs[i] == glyph) return i;
+    return -1;
+}
+
+static void score_pass(void) {
+    MojiSlot *s = Moji_work;
+    int editing = s->flags >> 31 && s->w6C && MOJI_SCRIPT_CMD(s)->op == 0xce && (s->flags & 0x1000000);
+    u16 stored[6];
+    memcpy(stored, (u8 *)&Score_records[0] + 4, sizeof(stored));
+    printf("score %u %d %d %d ", pc_hooks_frames_completed(), Game_work[0], editing ? s->b71 : -1, editing ? s->h86 : -1);
+    if (editing) {
+        if (!s->b72 || s->b72 > 6) exit(8);
+        for (int i = 0; i < s->b72; ++i) printf("%02d", letter_index(MOJI_ENTRY_CELL(s, i)->glyph));
+    } else printf("-");
+    printf(" ");
+    for (int i = 0; i < 6; ++i) printf("%02d", letter_index(stored[i]));
+    printf("\n");
+}
+#endif
+
 /* One word a pass at most; 1: it is done. */
 static int step(char *word) {
     char *tail;
@@ -561,6 +607,12 @@ static int step(char *word) {
 
     if (first) began = 0;
     began++;
+#ifdef LIVE_SCORE
+    if (!strncmp(word, "*score:", 7)) {
+        start_score(atoi(word + 7));
+        return 1;
+    }
+#endif
     if (word[0] == '=') {
         say("mark", word + 1);
         return 1;
@@ -869,7 +921,12 @@ static unsigned long long checksum(const void *data, size_t size) {
  * For each word of those sprites: what the game wrote, and what the names made of it. Only the four fields below may be theirs. */
 enum { RAM_WORDS = 2 * 1024 * 1024 / 4 };
 static u32 games[RAM_WORDS], named_word[RAM_WORDS];
-static bool sprite_word[RAM_WORDS];
+/* Only words where the two versions have ever differed can need restoring.
+ * Keep each index once, even across messages. Both values above are refreshed
+ * on every visit, including a later sprite that needs no substitution. */
+static bool listed[RAM_WORDS];
+static u32 candidates[RAM_WORDS];
+static size_t candidate_count;
 
 void __real_pc_hook_key_name(void *slot, void *sprite);
 void __wrap_pc_hook_key_name(void *slot, void *sprite) {
@@ -895,7 +952,12 @@ void __wrap_pc_hook_key_name(void *slot, void *sprite) {
         now.w = message[i].at->w;
         memcpy(&games[word], &message[i].game, sizeof(now));
         memcpy(&named_word[word], &now, sizeof(now));
-        for (w = 0; w < sizeof(now) / 4; w++) sprite_word[word + w] = true;
+        for (w = word; w < word + sizeof(now) / 4; w++) {
+            if (games[w] != named_word[w] && !listed[w]) {
+                listed[w] = true;
+                candidates[candidate_count++] = (u32)w;
+            }
+        }
     }
     count = 0;
 }
@@ -905,9 +967,16 @@ static const u8 *unnamed(void) {
     static u32 memory[RAM_WORDS];
     size_t i;
 
-    memcpy(memory, ps1ram, sizeof(memory));
-    for (i = 0; i < RAM_WORDS; i++) if (sprite_word[i] && memory[i] == named_word[i]) memory[i] = games[i];
-    return (const u8 *)memory;
+    bool copied = false;
+    for (i = 0; i < candidate_count; i++) {
+        u32 w = candidates[i], current;
+        memcpy(&current, ps1ram + 4 * w, sizeof(current));
+        if (current != named_word[w] || current == games[w]) continue;
+        if (!copied) memcpy(memory, ps1ram, sizeof(memory));
+        copied = true;
+        memory[w] = games[w];
+    }
+    return copied ? (const u8 *)memory : ps1ram;
 }
 
 void __real_pc_hook_frame(void);
@@ -933,10 +1002,12 @@ void __wrap_pc_hook_frame(void) {
     if (getenv("LIVE_TWIN")) {
         size_t record = (size_t)(Pad_state_port1 - ps1ram), after = record + sizeof(PadState);
         const u8 *games_own = unnamed();
+        unsigned long long raw = checksum(ps1ram, sizeof(games));
 
         printf("twin %u %016llx %016llx %08x %016llx %016llx\n", pc_hooks_frames_completed() + 1,
-               checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1),
-               checksum(games_own, record) ^ checksum(games_own + after, 2 * 1024 * 1024 - after), checksum(games_own, 2 * 1024 * 1024));
+               raw, checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1),
+               checksum(games_own, record) ^ checksum(games_own + after, 2 * 1024 * 1024 - after),
+               games_own == ps1ram ? raw : checksum(games_own, sizeof(games)));
         if (getenv("LIVE_CONFIRM")) {
             /* Cross in pad history, Card_screen_step and the four MojiSlot
              * held words (+0xB8, stride 0xC4). Retain every other bit. */
@@ -976,6 +1047,9 @@ void __wrap_pc_hook_frame(void) {
     was_main = Game_work[0];
     was_scene = scene;
     if (getenv("LIVE_TRACE") != NULL && at < count) say("pass", words[at]);
+#ifdef LIVE_SCORE
+    if (watching_score) score_pass();
+#endif
     while (at < count && step(words[at])) {
         char kind = words[at++][0];
 
