@@ -1303,7 +1303,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | cutoff-test | m7-cutoff20a r1: tests/test_orch_mergetests.py tests/test_mjs_portable.py | released |
 | cutoff-test | m7-cutoff20afix1 r1: tests/test_merge_parts.py tests/test_orch_mergetests.py | released |
 | small-carries | m7-carry20c r1: tests/test_pc_card_host.py tests/test_options_live.py tests/test_menu_keys_live.py tests/test_flowreport.py tools/pc/ssweep.sh tools/pc/ramhash_run.py src/pc/sdl/audio.h src/pc/sdl/audio.c tools/flowreport.py | released |
-| fsr-reactive | m7-reactive20afix1 r1: the mask joined with the moving sample point (BASE `60b8e8d20e`): `src/pc/gpu/vk/`, `src/pc/features/upscale/`, `tools/pc/`, `tests/`, `docs/design-2.0/upscalers-plan.md`, `docs/design-2.0/motion-vectors.md`, `docs/commands/pc.md`, `Makefile` | live |
+| fsr-reactive | m7-reactive20afix1 r1: the mask joined with the moving sample point (BASE `60b8e8d20e`): `src/pc/gpu/vk/`, `src/pc/features/upscale/`, `tools/pc/`, `tests/`, `docs/design-2.0/upscalers-plan.md`, `docs/design-2.0/motion-vectors.md`, `docs/commands/pc.md`, `Makefile` | released |
 | flow-quiet | m7-flowquiet20a r1: tools/flowreport.py, tests/test_flowreport.py | released |
 | flow-quiet | m7-flowquiet20afix1 r1: tools/flowreport.py, tests/test_flowreport.py, docs/team.md | released |
 | pass-cost | m7-passcost20a r1: tests/pc_options_live.c tests/test_menu_keys_live.py tests/test_title_mouse.py tests/test_options_live.py (profile and remove unused pass work) | released |
