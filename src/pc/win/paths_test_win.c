@@ -1,5 +1,15 @@
 /* Native Windows controls: synthetic files only, in this invocation's build/ directory. */
+#include <windows.h>
+/* The laptop has one volume: for the object `other_volume` Windows' answer names another one. */
+static HANDLE other_volume;
+static BOOL told_information(HANDLE h, BY_HANDLE_FILE_INFORMATION *info) {
+    BOOL ok = GetFileInformationByHandle(h, info);
+    if (ok && other_volume != NULL && h == other_volume) info->dwVolumeSerialNumber ^= 1;
+    return ok;
+}
+#define GetFileInformationByHandle told_information
 #include "paths_win.c" /* itself: the tests set app_container and call checked_handle */
+#undef GetFileInformationByHandle
 #include "../runtime/outpath.h"
 #include "../game/user_config.h"
 #include "../game/user_paths.h"
@@ -232,7 +242,18 @@ static void hidden_parents(const char *root) {
     /* the opened object: what an open gets when a folder is swapped for a link after the look */
     AT(p, "up/app/link/s.bin"); AT(q, "up/app/sub/s.bin"); h = plain_open(p);
     CHECK(h != INVALID_HANDLE_VALUE && checked_handle(h, q, &info) != 0); CloseHandle(h);
-    h = plain_open(q); CHECK(h != INVALID_HANDLE_VALUE && checked_handle(h, q, &info) == 0); CloseHandle(h);
+    h = plain_open(q); CHECK(h != INVALID_HANDLE_VALUE && checked_handle(h, q, &info) == 0);
+    /* the same names on another volume are another place */
+    char here[PATH_MAX], there[PATH_MAX];
+    HANDLE top;
+    AT(p, "up/app/sub"); top = plain_open(p);
+    CHECK(top != INVALID_HANDLE_VALUE && pc_win_handle_in(top, h, "s.bin") && !pc_win_handle_in(top, h, "t.bin") && !pc_win_handle_in(h, h, "s.bin"));
+    CHECK(pc_win_volume_name(h, here, sizeof(here)) == 0 && strstr(here, "/up/app/sub/s.bin") != NULL);
+    other_volume = h;
+    CHECK(!pc_win_handle_in(top, h, "s.bin") && checked_handle(h, q, &info) != 0);
+    CHECK(pc_win_volume_name(h, there, sizeof(there)) == 0 && strcmp(here, there) != 0);
+    other_volume = NULL;
+    CloseHandle(top); CloseHandle(h);
 
     /* the player's settings: made in the app's own folder, whatever the environment says; never in, or through, a folder nobody could look at */
     static PcUserPaths user;
@@ -255,6 +276,9 @@ static void hidden_parents(const char *root) {
     AT(p, "up/app/f.bin/config.ini"); CHECK(pc_user_ensure_parent(p, err, sizeof(err)) != 0);
     app_container = 0; /* an ordinary program keeps its own places and cannot be given another */
     AT(p, "up/app"); CHECK(pc_win_set_app_folder(p) != 0 && pc_win_app_folder() == NULL);
+    CHECK(pc_win_set_app_folder(root) != 0 && pc_win_app_folder() == NULL); /* nor a folder it can see */
+    app_container = 1; CHECK(pc_win_set_app_folder(root) == 0); /* which is nothing but the program's kind */
+    app_container = 0; CHECK(pc_win_set_app_folder(root) != 0 && pc_win_app_folder() == NULL);
     AT(p, "up/app/made/config.ini"); CHECK(pc_user_ensure_parent(p, err, sizeof(err)) != 0);
 
     app_container = saved;

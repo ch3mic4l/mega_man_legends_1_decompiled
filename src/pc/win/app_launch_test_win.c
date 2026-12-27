@@ -3,7 +3,8 @@
  * EXE runs in an app container: a token made here for this one process, nothing is installed or registered. It sees a drive Q: that only it
  * (and its children) sees and that leads to QDIR, so a real name never begins with the drive of the path. The folders above the one that was
  * opened to app containers answer "access denied" by themselves. Child processes are forbidden, as on the console, without --children (the
- * card suite starts itself). --kill ends the program from outside after MS milliseconds: exit code 126.
+ * card suite starts itself; each child gets the drive before its first instruction). The program gets a desktop of its own that nobody sees:
+ * the one of a service is closed to app containers, and user32.dll does not load without one. --kill ends the program from outside after MS milliseconds: exit code 126.
  * The exit code is the program's; 120 to 125 are this tool's own. */
 #include <windows.h>
 #include <sddl.h>
@@ -28,28 +29,73 @@ static int fail(const char *what, long code, int rc) {
     return rc;
 }
 
-/* a device directory of its own for `process`, with the one link Q: */
-static int give_drive(HANDLE process, const wchar_t *folder) {
+/* everybody, every app container and low integrity may use what is made here for the program */
+static PSECURITY_DESCRIPTOR open_to_apps(void) {
     PSECURITY_DESCRIPTOR sd;
+    return ConvertStringSecurityDescriptorToSecurityDescriptorW(L"D:(A;;GA;;;WD)(A;;GA;;;AC)S:(ML;;NW;;;LW)", SDDL_REVISION_1, &sd, NULL) ? sd : NULL;
+}
+
+/* a window station and a desktop for the program; both end with this tool */
+static int give_desktop(wchar_t *name, size_t size) {
+    SECURITY_ATTRIBUTES a = {sizeof(a), open_to_apps(), FALSE};
+    wchar_t station[40];
+    HWINSTA ws;
+
+    _snwprintf(station, 40, L"mmlapp%lu", GetCurrentProcessId());
+    _snwprintf(name, size, L"%ls\\app", station);
+    ws = a.lpSecurityDescriptor ? CreateWindowStationW(station, 0, MAXIMUM_ALLOWED, &a) : NULL;
+    if (!ws || !SetProcessWindowStation(ws) || !CreateDesktopW(L"app", NULL, NULL, 0, GENERIC_ALL, &a))
+        return fail("window station and desktop", (long)GetLastError(), 121);
+    return 0;
+}
+
+static HANDLE drives; /* the program's own device directory */
+static int set_drives(HANDLE process) {
+    LONG st = ((SetProcess *)nt("NtSetInformationProcess"))(process, 23 /* ProcessDeviceMap */, &drives, sizeof(drives));
+    return st < 0 ? fail("ProcessDeviceMap", st, 121) : 0;
+}
+
+/* a device directory with the one link Q: */
+static int make_drives(const wchar_t *folder) {
+    PSECURITY_DESCRIPTOR sd = open_to_apps();
     UNICODE_STRING name, target;
     OBJECT_ATTRIBUTES a;
-    HANDLE dir, link; /* open until this tool ends */
+    HANDLE link; /* open until this tool ends */
     wchar_t full[MAX_PATH * 2];
     LONG st;
 
-    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(L"D:(A;;GA;;;WD)(A;;GA;;;AC)S:(ML;;NW;;;LW)", SDDL_REVISION_1, &sd, NULL))
-        return fail("security descriptor", (long)GetLastError(), 121);
+    if (!sd) return fail("security descriptor", (long)GetLastError(), 121);
     InitializeObjectAttributes(&a, NULL, OBJ_CASE_INSENSITIVE, NULL, sd);
-    st = ((MakeDir *)nt("NtCreateDirectoryObject"))(&dir, 0xF000F, &a);
+    st = ((MakeDir *)nt("NtCreateDirectoryObject"))(&drives, 0xF000F, &a);
     if (st < 0) return fail("NtCreateDirectoryObject", st, 121);
     _snwprintf(full, MAX_PATH * 2, L"\\GLOBAL??\\%ls", folder);
     ((InitString *)nt("RtlInitUnicodeString"))(&name, L"Q:");
     ((InitString *)nt("RtlInitUnicodeString"))(&target, full);
-    InitializeObjectAttributes(&a, &name, OBJ_CASE_INSENSITIVE, dir, sd);
+    InitializeObjectAttributes(&a, &name, OBJ_CASE_INSENSITIVE, drives, sd);
     st = ((MakeLink *)nt("NtCreateSymbolicLinkObject"))(&link, 0xF0001, &a, &target);
-    if (st < 0) return fail("NtCreateSymbolicLinkObject", st, 121);
-    st = ((SetProcess *)nt("NtSetInformationProcess"))(process, 23 /* ProcessDeviceMap */, &dir, sizeof(dir));
-    return st < 0 ? fail("ProcessDeviceMap", st, 121) : 0;
+    return st < 0 ? fail("NtCreateSymbolicLinkObject", st, 121) : 0;
+}
+
+/* A child does not inherit the drive and may not set it itself. As its debugger this tool hears of each child before that runs.
+ * Ends when the program `first` has ended; WAIT_TIMEOUT after `limit` ms. */
+static DWORD follow_children(DWORD first, DWORD limit) {
+    ULONGLONG end = GetTickCount64() + limit;
+    DEBUG_EVENT e;
+    for (;;) {
+        ULONGLONG now = GetTickCount64();
+        DWORD answer = DBG_CONTINUE;
+        if (now >= end || !WaitForDebugEvent(&e, (DWORD)(end - now))) return WAIT_TIMEOUT;
+        if (e.dwDebugEventCode == CREATE_PROCESS_DEBUG_EVENT) {
+            if (e.u.CreateProcessInfo.hFile) CloseHandle(e.u.CreateProcessInfo.hFile);
+            if (e.dwProcessId != first && set_drives(e.u.CreateProcessInfo.hProcess)) TerminateProcess(e.u.CreateProcessInfo.hProcess, 121);
+        } else if (e.dwDebugEventCode == LOAD_DLL_DEBUG_EVENT) {
+            if (e.u.LoadDll.hFile) CloseHandle(e.u.LoadDll.hFile);
+        } else if (e.dwDebugEventCode == EXCEPTION_DEBUG_EVENT && e.u.Exception.ExceptionRecord.ExceptionCode != EXCEPTION_BREAKPOINT) {
+            answer = DBG_EXCEPTION_NOT_HANDLED; /* the program's own business */
+        }
+        ContinueDebugEvent(e.dwProcessId, e.dwThreadId, answer);
+        if (e.dwDebugEventCode == EXIT_PROCESS_DEBUG_EVENT && e.dwProcessId == first) return WAIT_OBJECT_0;
+    }
 }
 
 int wmain(int argc, wchar_t **argv) {
@@ -62,7 +108,7 @@ int wmain(int argc, wchar_t **argv) {
     HMODULE userenv = LoadLibraryW(L"userenv.dll"); /* looked up: the build's programs import only what win_check.sh lists */
     NameToSid *name_to_sid = userenv ? (NameToSid *)(void *)GetProcAddress(userenv, "DeriveAppContainerSidFromAppContainerName") : NULL;
     DWORD policy = 1, code = 124, kill = 0, wait;
-    wchar_t command[4000], folder[MAX_PATH], exe[MAX_PATH];
+    wchar_t command[4000], desktop[60], folder[MAX_PATH], exe[MAX_PATH];
     int i = 1, children = 0, rc;
     LONG st;
 
@@ -86,7 +132,9 @@ int wmain(int argc, wchar_t **argv) {
     InitializeObjectAttributes(&none, NULL, 0, NULL, NULL);
     st = ((LowBox *)nt("NtCreateLowBoxToken"))(&box, own, TOKEN_ALL_ACCESS, &none, sid, 0, NULL, 0, NULL);
     if (st < 0) return fail("NtCreateLowBoxToken", st, 122);
+    if ((rc = give_desktop(desktop, 60)) != 0 || (rc = make_drives(folder)) != 0) return rc;
     si.StartupInfo.cb = sizeof(si);
+    si.StartupInfo.lpDesktop = desktop;
     si.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
     si.StartupInfo.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
     si.StartupInfo.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -98,20 +146,22 @@ int wmain(int argc, wchar_t **argv) {
     if (!si.lpAttributeList || !InitializeProcThreadAttributeList(si.lpAttributeList, 1, 0, &room) ||
         (!children && !UpdateProcThreadAttribute(si.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, &policy, sizeof(policy), NULL, NULL)))
         return fail("process attributes", (long)GetLastError(), 123);
-    if (!CreateProcessAsUserW(box, exe, command, NULL, NULL, TRUE, CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT, NULL, NULL, &si.StartupInfo, &pi))
+    if (!CreateProcessAsUserW(box, exe, command, NULL, NULL, TRUE, CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | (children ? DEBUG_PROCESS : 0), NULL, NULL, &si.StartupInfo, &pi))
         return fail("CreateProcessAsUser", (long)GetLastError(), 123);
-    rc = give_drive(pi.hProcess, folder);
+    rc = set_drives(pi.hProcess);
     if (rc != 0) {
         TerminateProcess(pi.hProcess, 125);
         return rc;
     }
     ResumeThread(pi.hThread);
-    wait = WaitForSingleObject(pi.hProcess, kill ? kill : LIMIT_MS);
+    wait = kill ? kill : LIMIT_MS;
+    wait = children ? follow_children(pi.dwProcessId, wait) : WaitForSingleObject(pi.hProcess, wait);
     if (wait != WAIT_OBJECT_0) {
         TerminateProcess(pi.hProcess, kill ? 126 : 124);
-        WaitForSingleObject(pi.hProcess, 10000);
+        if (!children) WaitForSingleObject(pi.hProcess, 10000);
         printf("pc-applaunch: ended from outside\n");
     }
+    if (children && wait != WAIT_OBJECT_0) return 124; /* a debugged process ends with its debugger */
     if (!GetExitCodeProcess(pi.hProcess, &code)) return fail("GetExitCodeProcess", (long)GetLastError(), 124);
     if (code != 0) printf("pc-applaunch: exit code %lu (%#lx)\n", code, code);
     return (int)code;

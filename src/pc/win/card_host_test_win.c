@@ -100,6 +100,8 @@ static void safety(const char *dir) {
     CHECK(make_junction(in(dir, "real"), in(dir, "jump")) == 0 && make_junction(dir, in(dir, "up")) == 0 &&
           make_junction(in(dir, "real"), in(dir, "real/jump.mcd")) == 0);
     CHECK(open_card(keep, 0) == 0); reset(); /* the plain one opens */
+    CHECK(pc_cardhost_plan(0, in(dir, "real/twin.mcd"), 1, error_text, sizeof(error_text)) == 0 && /* two names of one file: not in both slots */
+          pc_cardhost_plan(1, in(dir, "real/hard.mcd"), 1, error_text, sizeof(error_text)) == -1 && strstr(error_text, "the same file") != NULL); reset();
     for (unsigned i = 0; i < sizeof(names) / sizeof(*names); i++) {
         for (int scratch = 0; scratch < 2; scratch++) {
             /* a read-only copy may come from a file with two names, and takes no lock */
