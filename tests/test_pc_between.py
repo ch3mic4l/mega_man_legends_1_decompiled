@@ -202,7 +202,7 @@ def test_a_cut_up_face_has_no_gap_half_way(between, scale, seed, steady):
 @pytest.mark.parametrize("old,new,diagnostic", [
     ("if (fraction != 1)\n        for (unsigned i = 0, found = gaps", "if (fraction > 1)\n        for (unsigned i = 0, found = gaps", "!holes"),     # none made
     ("area(at[0], at[2], at[1]) * area(at[0], at[2], at[3]) > 0", "area(at[0], at[2], at[1]) * area(at[0], at[2], at[3]) < 0", "!holes"),       # the sides without a gap
-    ("n += !sent(which, index, words);", "n++;", "!strange"),                                           # drawn a second time over the game's own
+    ("n += !sent(which, index, words);", "n += !sent(which, index, words) || true;", "!strange"),                                           # drawn a second time over the game's own
     ("if (count == 3 && closed(a, words, exact))", "if (count == 3 && 0 && closed(a, words, exact))", "!strange"),      # one the game sent, closed since
 ])
 def test_cut_up_fault(tmp_path, old, new, diagnostic):

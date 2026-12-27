@@ -447,7 +447,8 @@ static void cut_draw(unsigned bank) {
 }
 
 /* `at`: the camera of the picture, between two passes too (the depths do not change, so a place moves evenly). */
-static void cut_check(const u32 *picture, unsigned scale, const double at[2], const char *name) {
+static struct { unsigned holes, strange, worst; } cut_total[2];     /* finished, half way */
+static void cut_check(const u32 *picture, unsigned scale, const double at[2], bool half) {
     const u32 blue = picture[2*scale];
     double place[4][2];
     for (int i = 0; i < 4; ++i)
@@ -466,9 +467,12 @@ static void cut_check(const u32 *picture, unsigned scale, const double at[2], co
             const u32 is = picture[y*1024*scale + x];
             strange += is != blue && is != red && is != green;
         }
-    if (blue == red || red == green || blue == green || holes || strange)
-        fprintf(stderr, "cut-up face: %s: %u holes, %u strange, colours %08x %08x %08x\n", name, holes, strange, blue, red, green);
     assert(blue != red && red != green && blue != green);
+    cut_total[half].holes += holes;
+    cut_total[half].strange += strange;
+    if (holes + strange > cut_total[half].worst) cut_total[half].worst = holes + strange;
+    if (getenv("N4_STEADY")) return;
+    if (holes || strange) fprintf(stderr, "cut-up face: %s: %u holes, %u strange\n", half ? "half way" : "finished", holes, strange);
     assert(!holes);
     assert(!strange);
 }
@@ -489,17 +493,20 @@ static void cut_up(unsigned scale, unsigned seed, u32 *live, u32 *result) {
         cut_draw(bank);
         assert(vkback_picture_pixels(live, 0));
         const double now[2] = {cut_camera[bank][0], cut_camera[bank][1]};
-        if (i >= 2) cut_check(live, scale, now, "finished");
+        if (i >= 2) cut_check(live, scale, now, false);
         if (i < 2) continue;
         const double t = (1 + rand() % 7) / 8.0;
         assert(pc_between_replay(t));
         assert(gpu_vk_between_pixels(result));
         const double way[2] = {(1-t)*cut_camera[!bank][0] + t*now[0], (1-t)*cut_camera[!bank][1] + t*now[1]};
-        cut_check(result, scale, way, "half way");
+        cut_check(result, scale, way, true);
     }
     pc_between_report();
     play_off();
     assert(cut_fillers);
+    for (int half = 0; half < 2; ++half)
+        fprintf(stderr, "cut-up: %s holes=%u strange=%u worst=%u\n", half ? "half-way" : "finished", cut_total[half].holes,
+                cut_total[half].strange, cut_total[half].worst);
 }
 
 static int by_size(const void *a, const void *b) {

@@ -68,8 +68,9 @@ def test_the_drawing_nobody_sees_is_one_flag_and_one_rule():
     """The flag is set by the switch alone, and both GPUs ask the same function: no second list of what is left out."""
     select, soft, vk = (text("src/pc/gpu/" + f) for f in ("gpu_select.c", "gpu_soft.c", "vk/gpu_vk.c"))
     assert "gpu_soft_set_unseen(s.unseen && s.mode != GPU_SELECT_SHADOW);" in body(select, "static void unseen_place(void) {")
-    assert select.count("gpu_soft_set_unseen(") == 4 and "gpu_soft_set_unseen(0);" in body(select, "static void journal_replay(void) {")
+    assert select.count("gpu_soft_set_unseen(") == 5 and "gpu_soft_set_unseen(0);" in body(select, "static void journal_replay(void) {")
     private = body(select, "static int draw_between(u32 which, GpuBetweenFn blend) {")
+    assert private.count("gpu_soft_set_unseen(0);") == 2     # the polygons that left the picture, and the list's own drawing
     assert private.index("if (e->unseen ||") < private.index("gpu_soft_set_unseen(0);") < private.index("vkback_gp0(words,") < private.index("unseen_place();")
     replay = body(select, "static void redraw_vulkan(void *user,")
     assert replay.index("if (entry) gpu_soft_set_unseen(entry->unseen);") < replay.index("vk_feed(") < replay.index("if (entry) unseen_place();")
@@ -407,12 +408,13 @@ def test_the_reader_finds_the_functions_a_second_rule_finds():
     history functions, gpu_select_set_picture and gpu_select_shrink, unseen_place, gpu_select_set_unseen and gpu_select_picture_old,
     plus five private drawing functions, keep_lists, gpu_select_motion_lists and gpu_select_layers, the four of the window's
     in-between pictures (gpu_select_between_ahead, _walk, _room and _step, m7-pace60x20a), plus `gpu_select_between_sprites`, m7-backdrop20a,
-    110 total). A function the two do not agree on, in
+    and four of the picture's edge (draw_beside, gpu_select_exact_corners, gpu_select_between_fill and _split, m7-pace60x20afix1),
+    114 total). A function the two do not agree on, in
     either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 110
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 114
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():
