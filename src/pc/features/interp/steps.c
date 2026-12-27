@@ -58,14 +58,14 @@ typedef struct {
 } Built;
 
 typedef struct {
-    u64 key[SET];
+    uint64_t key[SET];
     unsigned stamp[SET], now, count;
 } Set;
 
 typedef struct {
     Note note;              /* owner and generation: 0 */
     unsigned stage, result, group;      /* group: the GP0 command's, 1 polygon, 2 line, 3 rectangle */
-    u64 primitives, outside, area, corners;
+    uint64_t primitives, outside, area, corners;
     double most;            /* pixels of own movement, the largest; below 0: not known */
     unsigned passes, first, last;
 } Row;
@@ -83,16 +83,16 @@ typedef struct {
 } Owner;
 
 typedef struct {
-    u64 passes, pairs, verdict[REASONS], areas;
-    u64 projected, drawn_corners;           /* of pairs: what was projected, and the corners that reached the GPU inside the picture */
-    u64 moved, usable;                      /* corners that moved in the picture, and of them those with a place in the pass before */
-    u64 reused;                             /* an owner's slot taken by another object between two passes */
+    uint64_t passes, pairs, verdict[REASONS], areas;
+    uint64_t projected, drawn_corners;           /* of pairs: what was projected, and the corners that reached the GPU inside the picture */
+    uint64_t moved, usable;                      /* corners that moved in the picture, and of them those with a place in the pass before */
+    uint64_t reused;                             /* an owner's slot taken by another object between two passes */
 } Stage;
 
 typedef struct {
     unsigned stage, group, kind;
     u32 handler;
-    u64 passes;
+    uint64_t passes;
 } Handler;
 
 typedef struct {
@@ -112,7 +112,7 @@ typedef struct {
     Handler handler[HANDLERS];
     unsigned handlers;
     Stage of[STAGES];
-    u64 heard, lost, disorder;
+    uint64_t heard, lost, disorder;
     GpuSoftStats from;
     FILE *out;
 } Steps;
@@ -121,7 +121,7 @@ static Steps *g;
 
 static const char *const results[PC_STEPS_RESULTS] = {"smooth", "camera", "still", "fresh", "jump", "part", "refused", "no-key", "no-record"};
 
-static u64 mix(u64 h, u64 v) {
+static uint64_t mix(uint64_t h, uint64_t v) {
     h = (h ^ v) * 0x9E3779B97F4A7C15ull;
     return h ^ h >> 29;
 }
@@ -133,13 +133,13 @@ static void set_clear(Set *s) {
     s->count = 0;
 }
 
-static bool set_has(const Set *s, u64 key) {
+static bool set_has(const Set *s, uint64_t key) {
     for (unsigned i = (unsigned)(key % SET), n = 0; n < SET && s->stamp[i] == s->now; i = (i + 1) % SET, ++n)
         if (s->key[i] == key) return true;
     return false;
 }
 
-static void set_add(Set *s, u64 key) {
+static void set_add(Set *s, uint64_t key) {
     unsigned i = (unsigned)(key % SET);
 
     while (s->stamp[i] == s->now) {
@@ -392,7 +392,7 @@ static void count(const Note *n, unsigned group, PcStepsResult result, unsigned 
     Row key = {.note = *n, .stage = g->stage, .result = result, .group = group};
     key.note.owner = NULL;
     key.note.generation = 0;
-    u64 h = mix(mix(mix(mix(key.stage, result * 8u + group), key.note.handler), key.note.site * 65536u + key.note.group * 256u + key.note.kind),
+    uint64_t h = mix(mix(mix(mix(key.stage, result * 8u + group), key.note.handler), key.note.site * 65536u + key.note.group * 256u + key.note.kind),
                 key.note.why * 65536u + key.note.caller);
     unsigned i = (unsigned)(h % ROWS);
     Row *r;
@@ -449,7 +449,7 @@ static unsigned visible(const s16 at[][2], unsigned n, int w, int h) {
     return (unsigned)(high[0] - low[0]) * (unsigned)(high[1] - low[1]);
 }
 
-static u64 element(const Note *n) {
+static uint64_t element(const Note *n) {
     return mix(mix(mix(n->generation ? n->generation : n->handler, n->site * 256u + n->kind), n->caller), 0xE1E3E47ull);
 }
 
@@ -474,7 +474,7 @@ static void primitive(const u32 *words, u32 count_words) {
         }
     }
     const Note *who = writer((const u8 *)words - sizeof(u32));      /* a packet's first command stands behind its tag; a later one is found by the marks */
-    u64 self = element(who), place = mix(self, code);
+    uint64_t self = element(who), place = mix(self, code);
     for (unsigned i = 0; i < n; ++i) {
         u32 word = words[1 + i * stride];
         at[i][0] = (s16)word;
@@ -602,7 +602,7 @@ void pc_steps_close(void) {
     FILE *f = g->out;
     gpu_soft_set_tap(NULL, NULL);
     gpu_soft_stats(&now);
-    u64 commands = (u64)now.commands - g->from.commands;
+    uint64_t commands = (uint64_t)now.commands - g->from.commands;
 
     fprintf(f, "steps 1 mode=%s\n", gpu_select_mode() == GPU_SELECT_SOFT ? "answers" : "pictures");
     for (unsigned i = 0; i < STAGES; ++i) {

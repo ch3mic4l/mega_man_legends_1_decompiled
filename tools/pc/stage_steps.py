@@ -96,7 +96,7 @@ class Names:
     """Handlers by the game's symbol files, callers by the program's own symbols."""
 
     def __init__(self, program=None, root=ROOT):
-        self.root, self.files, self.at, self.name = root, {}, [], []
+        self.root, self.files, self.at, self.name, self.base = root, {}, [], [], 0
         if program:
             rows = set()
             for line in subprocess.run(["nm", "--defined-only", str(program)], check=True, capture_output=True, text=True).stdout.splitlines():
@@ -106,7 +106,6 @@ class Names:
                 elif name == "__executable_start":
                     self.base = int(at, 16)
             self.at, self.name = map(list, zip(*sorted(rows)))
-            self.base = getattr(self, "base", 0)
 
     def symbols(self, name):
         if name not in self.files:
