@@ -39,8 +39,7 @@ static int path_for(const char *variable, const char *fallback, const char *suff
         if (!absolute(base)) {
 #ifdef _WIN32
             char roaming[PC_USER_PATH_MAX];
-            /* no HOME, or one that is no full path (another program's own form): the folder Windows gives every program */
-            if (pc_win_appdata(roaming, sizeof(roaming)) == 0) {
+            if ((base == NULL || base[0] == 0) && pc_win_appdata(roaming, sizeof(roaming)) == 0) {
                 n = snprintf(out, size, "%s/mml-pc%s", roaming, suffix);
                 return n < 0 || (size_t)n >= size ? -1 : 0;
             }

@@ -577,7 +577,7 @@ int player_start(const char *script, const char *screenshot)
     static PcUserConfig config;
     static char err[PC_USER_PATH_MAX + 512], notice[2 * PC_USER_PATH_MAX + 512];
     int imported = 0;
-    const char *keys[] = {"MML_LAUNCHER_TEST_UNSAVED", "MML_LAUNCHER_TEST_NOTICE"};
+    const char *keys[] = {"MML_LAUNCHER_TEST_UNSAVED", "MML_LAUNCHER_TEST_NOTICE", "MML_LAUNCHER_TEST_DISC_STATUS"};
     for (const char *key : keys)
         if (!set_environment(key, ""))
             return 1;
@@ -599,6 +599,8 @@ int player_start(const char *script, const char *screenshot)
     const int result = pc_launcher_run(&config, paths.config, 1, err, sizeof(err));
     const char *shown = SDL_getenv("MML_LAUNCHER_TEST_NOTICE"), *said = SDL_getenv("MML_LAUNCHER_TEST_UNSAVED");
     std::printf("shown=%s\nunsaved=%s\n", shown ? shown : "", said ? said : "");
+    const char *status = SDL_getenv("MML_LAUNCHER_TEST_DISC_STATUS");
+    std::printf("disc_status=%s\n", status ? status : "");
     if (result < 0) {
         std::printf("result=error: %s\n", err);
         return 1;

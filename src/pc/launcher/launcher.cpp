@@ -380,11 +380,8 @@ void text_wrapped(const char *text)
 class Shell {
 public:
     Shell(PcUserConfig &config, const char *config_path, unsigned cards, const std::string &notice)
-        : config(config), config_path(config_path), cards(cards), save_error(notice)
+        : config(config), config_path(config_path), cards(cards), notice(notice)
     {
-#ifdef PC_LAUNCHER_TEST
-        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_NOTICE", save_error.c_str(), true);
-#endif
         check_disc();
         pc_bindings_open(&config);
     }
@@ -457,8 +454,12 @@ public:
 
         const float unit = ImGui::GetFontSize();
         // The line above Start may wrap (a settings notice names a path): the pages give way to all of it, so Start stays in view.
-        const float said_height = save_error.empty() ? 0 :
-            ImGui::CalcTextSize(save_error.c_str(), nullptr, false, ImGui::GetContentRegionAvail().x).y + 3 * ImGui::GetStyle().ItemSpacing.y;
+        // What the start had to say about the settings stays above Start; a refusal of this window comes under it.
+        float said_height = 0;
+        for (const std::string *said : {&notice, &save_error})
+            if (!said->empty())
+                said_height += ImGui::CalcTextSize(said->c_str(), nullptr, false, ImGui::GetContentRegionAvail().x).y +
+                               3 * ImGui::GetStyle().ItemSpacing.y;
         const auto footer = ImGui::GetFrameHeightWithSpacing() + 2 * ImGui::GetStyle().ItemSpacing.y + said_height;
         const float height = std::max(unit, ImGui::GetContentRegionAvail().y - footer);
         ImGui::BeginChild("Pages", ImVec2(unit * 10, height), ImGuiChildFlags_NavFlattened);
@@ -489,8 +490,18 @@ public:
         ImGui::EndChild();
 
         ImGui::Separator();
+        if (!notice.empty()) {
+            text_wrapped(notice.c_str());
+#ifdef PC_LAUNCHER_TEST
+            SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_NOTICE", notice.c_str(), true);
+#endif
+        }
         if (!save_error.empty())
             text_wrapped(save_error.c_str());
+#ifdef PC_LAUNCHER_TEST
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_DISC_STATUS",
+                                   (std::string(page == Page::Disc ? "disc page: " : "another page: ") + disc_status).c_str(), true);
+#endif
         // A long refusal can leave too little space to reach Browse in the settings pane.
         if (refusal && page == Page::Disc) {
             ImGui::BeginDisabled(dialog != nullptr);
@@ -948,6 +959,7 @@ private:
     Page page = Page::Disc;
     Browser browser;
     std::string message, disc_status, save_error;
+    const std::string notice;    // the start's line about the settings (pc_launcher_notice)
     bool unsaved_said = false;
     bool disc_valid = false, capture_pad = false;
     int capture = -1;
