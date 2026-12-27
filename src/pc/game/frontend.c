@@ -19,6 +19,7 @@
 #include "gpucap.h"
 #include "gpu_select.h"
 #include "gpu_soft.h"
+#include "vk/vk_clock.h"
 #include "hooks.h"
 #include "../features/options/option_table.h"
 #include "../features/options/options_screen.h"
@@ -290,17 +291,23 @@ void pc_frontend_unseen(PcFrontend *f, int on) {
 static void perf_row(PcFrontend *f, u32 vblank, uint64_t cpu, uint64_t draw_begin) {
     PcVideoTiming t = {stamp(CLOCK_MONOTONIC), 0, 0, 0};
     PcAudioStats a = pc_audio_stats(f->audio);
+    VkClock k;
     uint64_t end_cpu = stamp(CLOCK_THREAD_CPUTIME_ID);
     if (f->video != NULL) {
         t = pc_video_timing(f->video);
         t.draw_ns += draw_begin; /* conversion + event pump measured before pc_video_present */
     }
+    vkclock_take(&k);
     if (fprintf(f->perf, "%u,%u,%d,%u,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64
-                ",%u,%d,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%u\n",
+                ",%u,%d,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%u"
+                ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64
+                ",%u,%u,%u,%u,%u,%u\n",
                 vblank, pc_hooks_frames_completed(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW),
                 f->last_present ? t.present_ns - f->last_present : 0,
                 f->last_cpu ? cpu - f->last_cpu : 0, f->last_cpu ? end_cpu - f->last_cpu : 0,
-                t.draw_ns, t.wait_ns, a.queued_bytes / 4u, a.device, a.underruns, a.stalls, a.dropped, t.reanchors) < 0) {
+                t.draw_ns, t.wait_ns, a.queued_bytes / 4u, a.device, a.underruns, a.stalls, a.dropped, t.reanchors,
+                k.draw_wait_ns, k.draw_card_ns, k.copy_card_ns, k.read_card_ns, k.blit_card_ns, k.show_wait_ns, k.show_card_ns, k.submit_ns,
+                k.acquire_ns, k.handover_ns, k.submits, k.copies, k.reads, k.lost, k.window_w, k.window_h) < 0) {
         ps1_fatal("--perf-log: write failed");
     }
     f->last_present = t.present_ns;
@@ -820,7 +827,8 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
             return NULL;
         }
         setvbuf(f->perf, NULL, _IOFBF, 65536);
-        fputs("vblank,pass,stage,window,interval_ns,game_cpu_ns,thread_cpu_ns,render_present_ns,wait_ns,queued_frames,device,underruns,stalls,dropped,reanchors\n", f->perf);
+        fputs("vblank,pass,stage,window,interval_ns,game_cpu_ns,thread_cpu_ns,render_present_ns,wait_ns,queued_frames,device,underruns,stalls,dropped,reanchors"
+              ",draw_wait_ns,draw_card_ns,copy_card_ns,read_card_ns,blit_card_ns,show_wait_ns,show_card_ns,submit_ns,acquire_ns,handover_ns,submits,copies,reads,lost,window_w,window_h\n", f->perf);
         if (f->video != NULL) pc_video_measure(f->video);
     }
     active = f;

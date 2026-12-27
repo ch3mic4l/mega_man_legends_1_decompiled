@@ -573,6 +573,7 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=20, help="the seed of the change runs' vblanks")
     ap.add_argument("--timeout", type=float, default=7200.0, help="wall-clock seconds per run")
     ap.add_argument("--pictures", metavar="DIR", help="the shown part's pictures side by side, as PNG (outside the checkout; game output)")
+    ap.set_defaults(game_arg=[])        # vk_shadow.probe reads it; no option of this tool
     a = ap.parse_args(argv)
     if a.by_rows and (not a.part or set(a.part) - {"chains", "twins"} or {5, 7} & set(a.scales)):
         print("pc-vk-scaleplay: error: --by-rows is for --part chains and twins, at the scales the row has", file=sys.stderr)

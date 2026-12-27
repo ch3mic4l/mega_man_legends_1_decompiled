@@ -63,7 +63,7 @@ developer switch ("The sink switch" below); the picture then reaches the window 
   memory (`vkdev_mapped_flags`, m7-vkread20a): from uncached memory each read of the VRAM is slow, and the window makes one per vblank.
   RTX 5080, a window on Xvfb, the first 1,147 pictures of a new game, without and with it (MJS 261224-021301-3e664a): 8.9 and 59.9 a
   second at scale 1, 7.3 and 26.5 at scale 4; the longest single picture 453 and 59 ms, 527 and 119 ms. Full screen is the same within
-  4 %. Xvfb takes each picture through its socket, about 30 ms of processor time at scale 4, so scale 4 there says nothing about a desktop.
+  4 % there: without a window manager "full screen" keeps the window's size. How much of these times is Xvfb's: the next section.
 - **Dither and texture window (V4, V5)** use original pixel coordinates for the 4×4 pattern and apply E2 to
   texture coordinates before lookup. Above N = 1 sprites retain the native pattern. For 3D the pattern defaults off and `gpu_vk_scaled_dither(1)` enables it.
 - **Lines and transfers (V6)** use integer line steps for each segment and PS1-resolution words for transfers.
@@ -76,6 +76,77 @@ The fragment shader works in the PS1's integers: the texel is fetched with `texe
 its PS1 coordinate, the palette lookup and the modulation `(texel5 << 3) * colour8 >> 7` are computed as on the PS1, so
 a flat or raw primitive can be exact and only interpolated values (Gouraud colours, texture coordinates across a
 polygon) depend on the GPU's interpolation.
+
+## Where the time of a picture goes
+
+m7-speed4x20a. `pc_game --perf-log` has a column for each step (`src/pc/gpu/vk/vk_clock.{c,h}`: the program's clock for waits and calls,
+the card's timestamps for its own work). `MML_VK_HANDOVER=0` in the environment beside `--perf-log` leaves out one step alone: the
+finished picture is not given to the window system (`vkQueuePresentKHR`); everything before it is still done, into images of the same size.
+
+RTX 2080, 1,206 pictures of the title and the opening film on Xvfb, 1920x1080, medians in ms (MJS 261225-165358-a49256; full screen under openbox):
+
+| Run | window | between two pictures | handing over | all other work | the same run without the hand-over |
+| --- | --- | --- | --- | --- | --- |
+| 1x | 320x240 | 16.7 | 3.1 | 3.8 | 16.7 |
+| 2x | 640x480 | 16.6 | 9.3 | 3.3 | 16.7 |
+| 3x | 960x720 | 27.4 | 19.7 | 3.7 | 16.7 |
+| 4x | 1280x960 | 48.0 | 31.6 | 3.5 | 16.7 |
+| 8x | 1918x1055 | 75.5 | 58.3 | 4.4 | 16.7 (2560x1920) |
+| 1x full screen | 1920x1080 | 80.0 | 63.1 | 4.1 | 16.7 |
+| 2x full screen, FSR 1 | 1920x1080 | 79.6 | 62.7 | 4.0 | 16.7 |
+| 4x full screen | 1920x1080 | 78.3 | 61.4 | 4.2 | 16.7 |
+| 8x full screen | 1920x1080 | 77.8 | 60.6 | 4.3 | 16.7 |
+
+- **The hand-over is the cause and grows with the window, not with the scale.** Xvfb has no card: the driver copies each picture back
+  and writes it through the X socket (`xcb_put_image`, in the game's own thread). 1x is as slow as 8x when both fill the screen.
+- An earlier reading, "2x full screen is fast and 4x full screen is slow", compared two sizes: without a window manager SDL's full
+  screen stays at 640x480 and 1280x960.
+- **Full screen on a 3840x2160 Xvfb (`gpu_run.py` today) looks like a hang and is none:** 406 ms go into the hand-over of each picture, the
+  1,007 pictures of 500 passes took 425 s and the run ended by itself. Without the hand-over it took 18 s, and so it did on a real compositor,
+  v2.0-test5.1 too (RTX 5080, 4x; MJS 261226-050453-ef3628). `game_run.py` calls such a run slow, not hung (`gpu_run.no_end`).
+- **Of our own work** the card's part grows with the scale: 0.6, 0.9, 1.6 and 3.2 ms a picture on average at 1x, 2x, 4x and 8x, plus 0.3 ms
+  for the copy back to memory. FSR 1 adds 2.8 ms at 1920x1080.
+- **One slow picture was ours:** the renderer moved to the window's device with the game's first own picture, 60 to 140 ms in the
+  middle of the start, at every scale. It now goes there with the first picture shown (`bring_renderer`, `present.c`).
+  That changed four vblanks on purpose; see "The first two pictures after the film" below.
+- **So was a second one:** the picture in which a prompt appears over the game. `overlay.c` averaged every pixel of its text from the
+  font's texels, also where one clear or opaque texel covers the pixel whole. In full screen at 3840x2160 the slowest picture took 17.7 to
+  18.2 ms on an RTX 2080 (MJS 261225-200150-922657). Now such a texel is taken as it is, the same pixels: the text's 3.2 to 4.3 ms are
+  0.8 to 1.2 on an RTX 5080, about 1 ms more is the driver's memory for it (MJS 261226-013921-663ad8).
+
+**The first two pictures after the film are not the ones they were, on purpose** (accepted by the orchestrator, 2026-12-26). They are the first two the
+game draws itself, on show at vblanks 430 to 433 from power-on.
+
+- *What changed, above 1x only* (52 vblanks compared in each run, four different inputs; MJS 261225-195342-ca2bb1):
+
+  | Scale | pixels in the picture | changed at 430 and 431 | changed at 432 and 433 |
+  | --- | --- | --- | --- |
+  | 1x | 76,800 | 0 | 0 |
+  | 2x | 307,200 | 2 | 26 |
+  | 4x | 1,228,800 | 12 | 135 |
+
+- *Why:* the move carries VRAM as original pixels. The game had already drawn part of these pictures when the renderer moved with the first of
+  them, so that part was shown as original pixels enlarged: the old value of every changed pixel is exactly that. Now the renderer is on the
+  window's device before the game draws, and the whole picture is drawn at the scale. A third program that moves at another moment (the
+  40th picture shown) gives the new pictures pixel for pixel. The old ones were the wrong ones: do not bring them back.
+- *Nothing else may differ,* in any picture at any scale.
+- *What keeps it so:* the case `opening` of `make pc-vk-scaleplay-test` (`tests/pc_scaleplay.c`), at 2x and 4x: a film, then the game's own pictures,
+  the first ones drawn while the film is still shown. The renderer moves with the first film picture, with the last one, before the film, or never
+  (no window). All must be equal pixel for pixel and finer than original pixels. With the old late move planted it is red.
+
+**To measure:** `make pc-vk-passtime` (`tools/pc/pass_time.py`, in a `--gpu` job) judges our own work for one picture at 4x and is
+red when that is too much; three planted slowdowns prove it each time. Wall time on a hidden screen is no measure of speed.
+
+**A real desktop** hands the picture on without copying it through the processor. `gpu_run.py --desktop` starts one without a monitor (sway, a
+Wayland compositor drawing on the same card); `pass_time.py --desktop` measures there. RTX 2080, the same 1,206 pictures, medians in ms
+(MJS 261225-174721-e9cab3, before the prompt's repair):
+
+| Run | window | between two pictures | handing over | all other work (95 %) |
+| --- | --- | --- | --- | --- |
+| 1x | 320x240 | 16.7 | 0.9 | 3.5 (7.9) |
+| 4x | 1280x960 | 16.7 | 1.1 | 4.2 (9.3) |
+| 4x full screen | 3840x2160 | 16.7 | 1.4 | 3.4 (9.2) |
+| 8x | 2560x1920 | 16.7 | 0.9 | 4.6 (12.4; 6 pictures of 1,206 over 16.7) |
 
 ## The presenter (V7, built in m7-vkpresent20a)
 
