@@ -595,7 +595,7 @@ def main(argv=None):
                 (args.out / 'result.json').write_text(json.dumps(result))
         else:
             result = json.loads(args.result.read_text(encoding='utf-8-sig'))
-        if not isinstance(result.get('cases'), dict) or result.get('system') not in ('linux', 'windows'):
+        if not isinstance(result, dict) or not isinstance(result.get('cases'), dict) or result.get('system') not in ('linux', 'windows'):
             raise SetupError('not a result of this tool')
         return verdict(judge(result, args.case), table(result, args.case), args.table)
     except (OSError, ValueError, KeyError, SetupError, subprocess.SubprocessError) as error:
