@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Synthetic packets only.
 source tools/pc/jitter_sdk.sh
-sdk=$(.venv/bin/python tools/pc/vk_sdk.py path)
 icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
 export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=2
 .venv/bin/python tools/pc/functest_mjs.py --prepare-checkout
@@ -19,11 +18,8 @@ for case in normal hud twice sign reset; do
         reset) sed -i 's/frame->reset = cuts != 0;/frame->reset = 0;/' src/pc/features/upscale/jitter.h; expected='f.reset' ;;
     esac
     ninja -f build/pc/build.ninja -j4 build/pc/libpcrt.a build/pc/fsr/libmml_ffx_fsr_vk.a >build/pc/unit.log || { tail -40 build/pc/unit.log; exit 1; }
-    if [[ $case == normal ]]; then compile_replay; fi
-    cc -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-pie -no-pie \
-        -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -I"$src" -Ibuild/pc/vk -isystem "$sdk/include" \
-        tests/vk_jitter.c -Wl,--start-group build/pc/libpcrt.a build/pc/fsr/libmml_ffx_fsr_vk.a -Wl,--end-group \
-        -T src/pc/runtime/arena.ld -lstdc++ -ldl -pthread -lm -o build/pc/pc_jitter
+    if [[ $case == normal ]]; then make pc-fsr-jitter-replay; fi
+    make pc-vk-jitter
     rc=0
     build/pc/pc_jitter >build/pc/case.log 2>&1 || rc=$?
     cat build/pc/case.log

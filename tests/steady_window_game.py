@@ -60,8 +60,15 @@ def game(work, name, args, plan_events):
            "STEADY_WINDOW_PLAN": str(plan)}
     for gone in ("DISPLAY", "WAYLAND_DISPLAY", "SDL_VIDEODRIVER"):
         env.pop(gone, None)
+    if "MML_CARD" in env:
+        import gpu_run
+        env = gpu_run.child_env(env, command)
     p = subprocess.run(["gdb-multiarch", "-nx", "-batch", "-x", __file__, "--args", *command], env=env, capture_output=True, text=True, timeout=3000)
     text = p.stdout + p.stderr
+    if "MML_CARD" in env:
+        problem = gpu_run.check_run(text, command, name)
+        if problem:
+            raise ValueError(problem)
     assert p.returncode == 0 and log.is_file() and ram.is_file(), (name, p.returncode, text[-4000:])
     states = {int(k): tuple(v) for k, v in json.loads((home / "states.json").read_text()).items()}
     assert len(states) >= END - 2, (name, len(states), text[-3000:])

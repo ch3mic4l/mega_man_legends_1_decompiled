@@ -702,3 +702,19 @@ smoke: disc
 .PHONY: pc-test-mjs pc-test-quick-mjs pc-san-test-mjs
 pc-test-mjs pc-test-quick-mjs pc-san-test-mjs:
 	$(PYTHON) tools/mjs/suite.py $(patsubst %-mjs,%,$@)
+
+# U2-4 proof programs. vk_compile takes the two compiler commands too.
+.PHONY: pc-vk-jitter pc-fsr-jitter-replay
+pc-vk-jitter:
+	sdk="$$($(PYTHON) tools/pc/vk_sdk.py path)" && cc -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-pie -no-pie \
+	    -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk -Ibuild/pc/vk -isystem "$$sdk/include" \
+	    tests/vk_jitter.c -Wl,--start-group build/pc/libpcrt.a $(if $(filter 1,$(MML_FSR)),build/pc/fsr/libmml_ffx_fsr_vk.a) -Wl,--end-group \
+	    -T src/pc/runtime/arena.ld -lstdc++ -ldl -pthread -lm -o build/pc/pc_jitter
+
+pc-fsr-jitter-replay:
+	sdk="$$($(PYTHON) tools/pc/fsr_sdk.py path)" && vk="$$($(PYTHON) tools/pc/vk_sdk.py path)" && \
+	    kit="$$sdk/src/kit/Kits/FidelityFX" && g++ -std=c++20 -DVERSION_PC -DMML_VK -D_Static_assert=static_assert \
+	    -D'__declspec(x)=' -Wno-literal-suffix -Iinclude -Isrc/pc/gpu/vk -I"$$vk/include" -I"$$kit/api/include" \
+	    -I"$$kit/upscalers/include" -O2 -Isrc/pc/features/upscale -no-pie tools/pc/jitter_replay.cpp \
+	    -Wl,--start-group build/pc/libpcrt.a build/pc/fsr/libmml_ffx_fsr_vk.a -Wl,--end-group \
+	    -ldl -pthread -o build/pc/pc_jitter_replay

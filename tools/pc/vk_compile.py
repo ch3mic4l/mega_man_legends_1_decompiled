@@ -114,8 +114,8 @@ SCRIPTS = (
     ("tools/pc/vk_depth.sh", (), "build_depth", "build_depth"),
     ("tools/pc/vk_velocity.sh", (), "build_velocity", "build_velocity"),
 )
-MAKE_PROGRAMS = (("pc-vk-test", "tests/vk_prim.c"),)
-FSR_PROGRAMS = (("pc-fsr-link-test", "tools/pc/fsr_link_test.cpp"),)     # linked against the MML_FSR=1 build
+MAKE_PROGRAMS = (("pc-vk-test", "tests/vk_prim.c"), ("pc-vk-jitter", "tests/vk_jitter.c"))
+FSR_PROGRAMS = (("pc-fsr-link-test", "tools/pc/fsr_link_test.cpp"), ("pc-fsr-jitter-replay", "tools/pc/jitter_replay.cpp"))     # linked against the MML_FSR=1 build
 # The test files whose build functions the step calls, written out here: the rule `named` reads the tree, so a test file that
 # is deleted (or loses its mark) would take its programs out of the census with it and the step would stay green. The files
 # the rule finds must be exactly these: one more or one less FAILS (a new Vulkan test file gets its line here in its commit).
