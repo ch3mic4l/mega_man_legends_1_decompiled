@@ -87,13 +87,12 @@ disc if needed. Headless runs go directly to the game.
 
 If Skip is on and the saved disc no longer works, the launcher opens again.
 Choose your US Mega Man Legends **.chd** or the small **.cue** text file.
-Extract archives first. For a CUE, check that its FILE name matches the BIN
-exactly, including upper and lower case, and that both files are readable.
+Extract archives first. Check that each FILE name matches its BIN exactly, including upper and lower case.
 Save UTF-16 sheets as UTF-8. A line number points to the part to check
 against the original sheet.
 
-Use one MODE2/2352 track with INDEX 01 at 00:00:00. If the BIN is incomplete
-or starts at another position, make a fresh copy from your disc. Changing
+The player accepts a MODE2/2352 data track and raw AUDIO tracks in one BIN or separate BIN files.
+If the data track is incomplete, make a fresh copy from your disc. Changing
 the numbers in the sheet won't move the data.
 
 ### Dock name and icon
