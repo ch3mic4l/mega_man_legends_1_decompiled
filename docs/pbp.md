@@ -18,7 +18,21 @@ are little endian. P denotes the last section's file offset.
 | P | PBP Format identifies PSISOIMG0000. PSTITLEIMG identifies a multi-disc collection (task format specification). The retail encryption note identifies PGD. We refuse a zero byte followed by PGD at the section, disc information or TOC start. |
 | P + 800 | TOC List gives ten-byte lead-in entries. Point at +2 selects A0, A1, A2 and 01 in order. +7 holds first and last track numbers, then the three-byte lead-out and track start times. Data track control is 41. The start time 00:02:00 corresponds to LBA zero. |
 | P + 4000 | Sector List gives 32-byte rows. Each starts with a 32-bit relative offset and 16-bit length. The reader requires consecutive blocks and zero offset and length in unused rows. Other fields are ignored. |
-| P + 100000 | Sector List and Data Compression give raw deflate and groups of 16 raw 2352-byte sectors. A length of 9300 means stored. The TOC bounds the last group. |
+| P + 100000 | Sector List and Data Compression give raw deflate and groups of 16 raw 2352-byte sectors. A length of 9300 means stored. |
+
+The A2 lead-out is unreliable. The psx-spx TOC List example questions
+27:19:22, the same fixed time that [popstationr](https://github.com/mkasick/popstationr/tree/ef89ca8147c856972cb139218e5885da52c4f4ed)
+uses without a supplied contents table. Count the consecutive nonempty index
+rows from the first row. Require at least one and reject any gap. A valid BCD
+duration trims padding only if it ends within the final block. An earlier
+time, including zero or the start of that block, exposes all 16 sectors of
+the block. For this game that can expose one extra padding sector.
+
+We reject a duration beyond indexed capacity to catch missing tail rows.
+This also rejects an image whose converter supplied a fixed time longer
+than the disc. With a short placeholder, losing trailing index rows can
+still look like a shorter disc. The format gives us no reliable way to
+distinguish that case or to recover the exact padding length.
 
 The index has room for 32,256 rows. The reader checks each span against the
 file length in 64 bits before exposing any sector. One decoded block and one

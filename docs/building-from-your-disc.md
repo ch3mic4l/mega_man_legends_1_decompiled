@@ -239,7 +239,7 @@ without the desktop shortcut.
    `T=$(mktemp -d) && export XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data"`
    then `cd "$T" && "$R/build/pc/pc_game"`. The launcher opens.
    (If `mktemp` fails, nothing is exported: stop there.) The two exports last until step 7 unsets them.
-3. Choose your own CHD or CUE on the Disc page and select **Start**. The launcher saves
+3. Choose your own CHD, CUE or PBP on the Disc page and select **Start**. The launcher saves
    `"$T/config/mml-pc/config-2.0.ini"` and opens the game. The logos lead to the title with music. F11 goes fullscreen and back.
 4. Press Return, choose New Game with W and S, press Space. The opening scene plays (Return, then Space held for
    3 seconds, skips it). In the first ruin: W, A, S and D walk, the mouse turns, Space advances Roll's messages, sound effects play. A
