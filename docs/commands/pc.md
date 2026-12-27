@@ -50,14 +50,24 @@ Values of 60 seconds or more retain their wall-clock meaning.
 One command tests a merge of options: `make pc-options-test` on the merged revision (`--game-data -c 8 -m 12G`; it builds the program itself). Green is exit 0 and
 the last line `optionpairs: PASS: ...`; read its `not covered:` lines too. A new option adds one row alone, and often one or two for its pairs.
 
-The whole set (28 rows over 9 routes, 2026-12-23) is about 11 hours on 8 CPUs: send it **by row**, as independent jobs at one revision
-(`OPTIONS_ARGS="--only ROW ROW ..."`, the rows as `--list` prints them, joined by commas; `''` is the defaults). Measured, 8 CPUs, build not counted: the defaults and the
-20 rows of one option, 4 or 5 a job: 7 to 23 minutes a job (`-t 1h`); a row of several options, one a job, because it is compared with many smaller rows: 36 to
-124 minutes (`-t 4h`). The set is covered when the rows judged in all the jobs are the rows of `--list`, each job with its own `PASS`; a job that was stopped is not a pass.
+The whole set (63 rows over 10 routes with `VK=1`, 2026-12-26: everything off, the defaults, 49 values alone, 12 rows for the other pairs; 51 rows without `VK=1`) is
+sent **by row**, as independent jobs at one revision (`OPTIONS_ARGS="--only ROW ROW ..."`, the rows as `--list` prints them, joined by commas; `''` is everything off).
+Measured, 8 CPUs, build not counted (m7-pairsdist20a):
+
+| Rows | How | Seconds |
+| --- | --- | --- |
+| everything off and 40 rows of one option without the renderer, 11 to 18 a job | software, `-t 2h` | 2,383 to 2,922 a job |
+| the defaults; a row of several options without the renderer, one a job (it is compared with many smaller rows) | software, `-t 4h` | 2,631 to 6,902 a row (the defaults with one other row 7,742) |
+| a row that holds the High resolution renderer alone or with one of its own options (Resolution, Smooth edges, Steady models) | the card: a GPU job (`docs/mjs.md`, "GPU jobs"), `tools/pc/gpu_run.py --screen 1024x768 --window-manager -- make pc-options-test VK=1 "OPTIONS_ARGS=--jobs 4 --only ROW"` | 1,508 (8x, RTX 5080); on the CPU driver (`VK_SWDRIVER=1`) three such rows in one job took 4,507, the 6x row alone 9,721, and 8x was not finished |
+| a row of several options that holds the renderer | the card | about 300 runs, about 2.3 hours a row at `--jobs 4` (counted from the 94 runs of a row cut at 3,600 s): too much for every route; run it over `--routes door`, about 100 s a run |
+
+A pass of the game with the renderer takes 33 to 45 ms on the card's hidden screen at every Resolution, so 8x costs no more than 2x there. A step of a job prints its
+lines as they come (`PYTHONUNBUFFERED=1 ... | tee run.txt | grep --line-buffered '^optionpairs: '`) and has its own `timeout`: a job cut at its limit otherwise shows nothing.
+The set is covered when the rows judged in all the jobs are the rows of `--list`, each job with its own `PASS`; a job that was stopped is not a pass.
 `QUICK=1` is each option alone, without the routes that go on from another one's save.
 
 **With the sanitizer** (`SAN=1`) add `--runs-only`: each row is run once over the routes and compared with nothing (a sanitizer looks for memory errors, not for pairs;
-refused without `SAN=1`). One build serves many rows, so a job for each route is a waste. Measured: a row of several options over all 9 routes takes 27 to 60 minutes on 4 CPUs
+refused without `SAN=1`). One build serves many rows, so a job for each route is a waste. Measured: a row of several options over the 9 routes of 2026-12-23 takes 27 to 60 minutes on 4 CPUs
 (longest with FSR 1), `-c 4 -m 12G -t 150m`; put 3 to 5 rows of one option into one job (`-c 8 -m 20G -t 2h`). A route that goes on from another one's save needs
 that one in the same job (`--routes save load`). A line `ran ROUTE | ROW | N s | ...` is printed as each route ends, so a job that was stopped still says how far it came.
 
