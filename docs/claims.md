@@ -1296,6 +1296,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | skip-seen | m7-skipseen20a r1: docs/claims.md (own row), src/pc/features/skip/skip.c, src/pc/features/skip/skip.h, src/pc/features/skip/skip_scenes.c, tests/pc_skip.c, tests/test_pc_skip.py, tools/pc/skip_probe.c, tools/pc/skip_compare.py, docs/pc-skip.md, docs/playing.md, docs/commands/release.md, docs/design-2.0/cutscene-skip.md; local test: lane tip (orchestrator) | released |
 | cutoff-test | m7-cutoff20a r1: tests/test_orch_mergetests.py tests/test_mjs_portable.py | released |
 | cutoff-test | m7-cutoff20afix1 r1: tests/test_merge_parts.py tests/test_orch_mergetests.py | released |
+| small-carries | m7-carry20c r1: tests/test_pc_card_host.py tests/test_options_live.py tests/test_menu_keys_live.py tests/test_flowreport.py tools/pc/ssweep.sh tools/pc/ramhash_run.py src/pc/sdl/audio.h src/pc/sdl/audio.c tools/flowreport.py | released |
 
 ## Coordination point: `game_80037534.c`
 
