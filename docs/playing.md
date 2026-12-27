@@ -136,12 +136,18 @@ In a source checkout `make install-desktop` (and `make uninstall-desktop`) does 
 Config is `$XDG_CONFIG_HOME/mml-pc/config-2.0.ini`, falling back to `$HOME/.config/mml-pc/config-2.0.ini`
 (Windows with HOME unset: `%APPDATA%\mml-pc\config-2.0.ini`).
 
+The game starts whatever state that file is in. If it cannot be read as settings (another program wrote over it, it is a folder,
+you may not read it), the game keeps it beside itself as `config-2.0.ini.damaged`, starts with the default settings and says so
+once, on a line above the launcher's Start button. If the folder cannot be written, it says that the settings cannot be saved and
+plays with them as they are. If the disc was moved or deleted, the launcher opens on its disc page: choose it again.
+Every such message: [start-messages.md](start-messages.md).
+
 ### Beside an installed 1.0
 
 You can keep 1.0 and play either one: put each in its own folder. Version 2.0 has its own settings file, memory cards, app menu
 entry and desktop shortcut. On its first start it copies your 1.0 settings (`config.ini`, same folder) and your 1.0 memory cards
 once; after that the two do not share anything. What you change or save in one does not show up in the other, and 2.0 never
-writes a 1.0 file. To copy the 1.0 settings again, delete `config-2.0.ini`. It must not be a link to `config.ini`: the game then does not start.
+writes a 1.0 file. To copy the 1.0 settings again, delete `config-2.0.ini`.
 On a file system that cannot add a file without the risk of replacing one, 2.0 leaves the settings uncopied, says so in its output
 and starts with its defaults.
 On Windows, 1.0 and 1.0.1 wrote letters such as é differently. The copy keeps the cards and the disc 1.0 used. If the settings name
