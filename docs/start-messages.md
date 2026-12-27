@@ -46,9 +46,9 @@ gives what is left of it, or its default).
 
 | Text | Source | Seen | How a player gets there | Goes on without editing a file |
 | --- | --- | --- | --- | --- |
-| `Select a CHD or CUE image.` | `launcher.cpp:597` | launcher disc page | first start | yes: Browse |
-| `file not found. Choose it again.` and the other reasons of the disc check (`Cannot verify this disc. Choose Mega Man Legends (USA).`, a CUE's own error) | `user_config.c` (`pc_user_disc_check`), shown by `launcher.cpp:611` | launcher disc page; the launcher opens for it also when it is switched off | the disc was moved, deleted, its drive is away | yes: Browse |
-| `This path needs a drive and a folder (for example D:/Games/). Choose the disc again.` | `launcher.cpp:593` | launcher disc page | Windows: a path without a folder | yes: Browse |
+| `Select a CHD or CUE image.` | `launcher.cpp:598` | launcher disc page | first start | yes: Browse |
+| `file not found. Choose it again.` and the other reasons of the disc check (`Cannot verify this disc. Choose Mega Man Legends (USA).`, a CUE's own error) | `user_config.c` (`pc_user_disc_check`), shown by `launcher.cpp:612` | launcher disc page; the launcher opens for it also when it is switched off | the disc was moved, deleted, its drive is away | yes: Browse |
+| `This path needs a drive and a folder (for example D:/Games/). Choose the disc again.` | `launcher.cpp:594` | launcher disc page | Windows: a path without a folder | yes: Browse |
 | `pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, or give --chd FILE or --cue FILE. See GUIDE.` | `pc_main.c:1901` (`:1905` in a build without the launcher) | terminal; **stops the start** | no disc in the settings and the launcher switched off on the command line | yes: start without those options |
 | `pc_game: PATH: REASON` | `pc_main.c:1919` | terminal; **stops the start** | `--headless` or `--no-launcher`, or a disc given with `--chd`/`--cue`, and the disc fails its check | with `--chd`/`--cue`: give the right file; without: start without those options |
 | `pc_game: setup error: the disc image: "PATH" needs a drive and a folder (for example D:/Games/)` | `pc_main.c:1914` | terminal; **stops the start** | Windows, the launcher switched off on the command line | yes: start without those options |
