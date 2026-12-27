@@ -256,6 +256,18 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) 
 
 #define CUE_MAX_SIZE (64 * 1024)
 
+/* Even the shortest CUE keyword (REM) has three ASCII characters. Look for
+ * their alternating zero bytes in either byte order, including leading space. */
+static int looks_like_utf16(const char *buf, size_t n) {
+    if (n < 6) return 0;
+    const int low = buf[0] == 0;
+    for (int i = 0; i < 6; i += 2) {
+        unsigned char c = buf[i + low];
+        if (buf[i + 1 - low] != 0 || (!isprint(c) && !isspace(c))) return 0;
+    }
+    return 1;
+}
+
 /* the whole cue file as a NUL-terminated string; a cue sheet of this shape is a few lines, so a big file is not one */
 static char *read_cue_file(const char *path, char *err, size_t err_size) {
     FILE *f = fopen(path, "rb");
@@ -285,10 +297,14 @@ static char *read_cue_file(const char *path, char *err, size_t err_size) {
     if (!n) problem = "Empty file. Choose the original .cue or .chd.";
     else if (!memcmp(buf, "\xff\xfe", 2) || !memcmp(buf, "\xfe\xff", 2))
         problem = "UTF-16 CUE. Save a copy as UTF-8.";
+    else if (looks_like_utf16(buf, n))
+        problem = "Looks like UTF-16. Save a copy as UTF-8.";
+    else if (n >= 2 && !memcmp(buf, "\x1f\x8b", 2))
+        problem = "Looks like gzip. Extract it, then choose the .cue or .chd.";
     else if ((n >= 4 && !memcmp(buf, "PK\003\004", 4)) || !strncmp(buf, "Rar!", 4) || !strncmp(buf, "7z\xbc\xaf", 4))
         problem = "Archive. Extract it, then choose the .cue or .chd.";
     else if (n > CUE_MAX_SIZE) problem = "Over 64 KiB. Choose the small .cue or a .chd.";
-    else if (memchr(buf, 0, n)) problem = "Binary file. Choose the .cue or .chd, not a BIN or ISO.";
+    else if (memchr(buf, 0, n)) problem = "Binary file. Choose the original CUE sheet.";
     if (problem) {
         set_err(err, err_size, "%s", problem);
         free(buf);
@@ -478,14 +494,21 @@ PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
         set_err(err, err_size, "BIN path too long. Move both files to a shorter path.");
         return NULL;
     }
+    /* The full path is resolved. Shorten only the display name, leaving room
+     * for three dots and backing up over any UTF-8 continuation bytes. */
+    if (strlen(cue.file) > 48) {
+        size_t cut = 48 - 3;
+        while (cut && ((unsigned char)cue.file[cut] & 0xc0) == 0x80) --cut;
+        strcpy(cue.file + cut, "...");
+    }
     struct stat st;
     if (stat(path, &st) == 0 && !S_ISREG(st.st_mode)) {
-        set_err(err, err_size, "BIN \"%.48s\" is not a regular file. Check the FILE name.", cue.file);
+        set_err(err, err_size, "BIN \"%s\" is not a regular file. Check the FILE name.", cue.file);
         return NULL;
     }
     bin = fopen(path, "rb");
     if (bin == NULL) {
-        set_err(err, err_size, "Cannot open BIN \"%.48s\": %.36s. Check name and access.", cue.file, strerror(errno));
+        set_err(err, err_size, "Cannot open BIN \"%s\": %.36s. Check name and access.", cue.file, strerror(errno));
         return NULL;
     }
     if (fseeko(bin, 0, SEEK_END) != 0 || (size = (long long)ftello(bin)) < 0) {

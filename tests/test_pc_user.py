@@ -3,6 +3,7 @@
 The small integration tests use the user's read-only disc when a built game is available.
 """
 import errno
+import gzip
 import os
 from pathlib import Path
 import shlex
@@ -584,6 +585,40 @@ START = b"INDEX 01 00:00:00\n"
 
 
 @pytest.mark.parametrize("data,reason", [
+    pytest.param((SHEET + START).decode().encode("utf-16-le"), "Looks like UTF-16. Save a copy as UTF-8.", id="little"),
+    pytest.param(("\tREM café\r\n" + (SHEET + START).decode()).encode("utf-16-be"),
+                 "Looks like UTF-16. Save a copy as UTF-8.", id="big"),
+    pytest.param(gzip.compress(SHEET + START), "Looks like gzip. Extract it, then choose the .cue or .chd.", id="gzip"),
+    pytest.param(b"F\0I\0\x01\0" + bytes(20), "Binary file. Choose the original CUE sheet.", id="binary"),
+])
+def test_cue_file_advice(disc_check, tmp_path, data, reason):
+    cue = tmp_path / "sheet.cue"
+    cue.write_bytes(data)
+    p = run([disc_check, cue])
+    assert p.returncode == 1 and not p.stderr and p.stdout == reason + "\n", p
+    print(p.stdout.strip())
+
+
+@pytest.mark.parametrize("directory", [False, True], ids=["missing", "directory"])
+@pytest.mark.parametrize("name,shown", [
+    ("a" * 44 + ".bin", "a" * 44 + ".bin"),
+    ("a" * 45 + ".bin", "a" * 45 + "..."),
+    ("é" * 40 + ".bin", "é" * 22 + "..."),
+    ("a" * 44 + "界é.bin", "a" * 44 + "..."),
+    ("a" * 43 + "🎵.bin", "a" * 43 + "..."),
+], ids=["exact", "over", "accent", "three", "four"])
+def test_bin_error_shows_whole_characters(disc_check, tmp_path, directory, name, shown):
+    cue = tmp_path / "sheet.cue"
+    cue.write_bytes(SHEET.replace(b"track.bin", f'"{name}"'.encode()) + START)
+    if directory:
+        (tmp_path / name).mkdir()
+    p = run([disc_check, cue])
+    expected = f'BIN "{shown}" is not a regular file.' if directory else f'Cannot open BIN "{shown}":'
+    assert p.returncode == 1 and not p.stderr and p.stdout.startswith(expected), p
+    print(p.stdout.strip())
+
+
+@pytest.mark.parametrize("data,reason", [
     (b"", "Empty file"), (b"PK\x03\x04" + bytes(66000), "Extract it"),
     ("FILE x".encode("utf-16"), "UTF-16"), (bytes(2352), "Binary file"),
     (b"x" * 65537, "64 KiB"), (SHEET + b"UNEXPECTED " + b"X" * 180, "[UNEXPECTED "),
@@ -700,6 +735,17 @@ def test_game_uses_launcher_entry_rules(player_env, tmp_path):
         p = run([PROGRAM, *args], cwd=tmp_path, env=player_env)
         assert p.returncode == 2 and "missing.chd" in p.stderr and "launcher:" not in p.stderr
 
+
+
+@pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
+def test_first_run_guide_quotes_the_player(player_env, tmp_path):
+    p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)
+    assert p.returncode == 2 and len(p.stderr.splitlines()) == 1, p
+    line = p.stderr.strip().replace(player_env["XDG_CONFIG_HOME"], "…").replace(str(ROOT), "…")
+    guide = (ROOT / "docs/building-from-your-disc.md").read_text()
+    rows = [row for row in guide.splitlines() if row.startswith("| First run |")]
+    assert len(rows) == 1 and f"`{line}`" in rows[0], (line, rows)
+    print(line)
 
 
 def test_first_run_line_compiles_with_a_percent_in_the_root(tmp_path):
