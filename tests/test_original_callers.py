@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from types import SimpleNamespace
 import zipfile
@@ -111,11 +112,11 @@ def trap(monkeypatch, tmp_path):
 @pytest.fixture
 def inside(tmp_path):
     """A folder of the test's own inside the checkout: the tools name their logs and scripts from its root, as their real runs under build/ do."""
-    folder = ROOT / "build/pc/test-original-callers" / tmp_path.name
-    # a run before this one in the same checkout may have left the folder (its soak workers were still writing: MJS 261226-143518-8c1308,
-    # the second run of the file ended in an error of this fixture)
-    shutil.rmtree(folder, ignore_errors=True)
-    folder.mkdir(parents=True, exist_ok=True)
+    # one folder per test and per worker: tmp_path's name is numbered by each xdist worker for itself, so two workers had the same folder here and
+    # the one that ended first removed the other's under it (the tip gate's mergetests-range, MJS 261226-172713-da97ce: [soak], FileNotFoundError)
+    parent = ROOT / "build/pc/test-original-callers"
+    parent.mkdir(parents=True, exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix=tmp_path.name + ".", dir=parent))
     yield folder
     # soak's workers may still be writing their folders when the test is over (MJS 261226-120135-09661a: "Directory not empty"); build/ is not kept
     shutil.rmtree(folder, ignore_errors=True)
