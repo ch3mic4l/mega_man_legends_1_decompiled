@@ -41,6 +41,7 @@ EXPECT = {
     "soak": ORIGINAL, "bindings_game": ORIGINAL,
     "card_run windows": ORIGINAL, "win_window windows": ORIGINAL, "win_window linux": ORIGINAL,
     "run_remote parity": ORIGINAL, "run_remote zip_proof": ORIGINAL,
+    "package20 replays": ORIGINAL,
     "vk_run window": ORIGINAL,      # both of vk_run.ps1's runs draw with the original renderer: MML_VK_PRESENT is the window's presenter
 }
 # the files that call original.options, and the rows above that catch each one's command; the last four only read the helper in tests
@@ -52,11 +53,13 @@ FILES = {
     "tools/pc/soak.py": ["soak"], "tests/bindings_game.py": ["bindings_game"],
     "tools/pc/win/card_run.py": ["card_run windows"], "tools/pc/win/win_window.py": ["win_window windows", "win_window linux"],
     "tools/pc/win/run_remote.py": ["run_remote parity", "run_remote zip_proof"], "tools/pc/win/vk_run.py": ["vk_run window"],
+    "tools/pc/win/package20.py": ["package20 replays"],
     "tests/test_option_table.py": [], "tests/test_vk_run.py": [], "tests/test_run_remote.py": [], "tests/test_original_callers.py": []}
 # Commands with --play that name a renderer without the helper: file, and why Fix flicker is what it was (or what the test wants)
 PLAY_AND_RENDERER = {
     "tools/pc/crosshair_join.py": "the helper (above); the words are its usage text and the switch it reads",
     "tools/pc/original.py": "the helper itself",
+    "tools/pc/win/package20.py": "up20 gives the player's High setting both by file and by hand, with the player's Fix flicker on",
     "tests/steady_window_game.py": "--renderer vulkan with the player's default: on before (Vulkan) and now",
     "tests/test_title_mouse.py": "a new player's run: the player's default is what it is about; it compares no picture with an older program",
     "tests/test_gfx_rows_live.py": "a player's settings file and the rows of the Options screen: the player's default is what it is about",
@@ -69,6 +72,7 @@ PLAY_AND_RENDERER = {
 # The files that take the helper's table (ROWS) or its settings file (CONFIG) instead of options(): file, and what its runs draw with and why
 # Fix flicker is right there. CONFIG and ROWS say nothing of Fix flicker or the renderer (test_the_settings_file_names_neither below).
 TABLE_USERS = {
+    "tools/pc/win/package20.py": "the player's settings in up20, paths and two, separate from the original-renderer replays",
     "tests/long_drops_game.py": "a player's start with every other row the old way; it counts drops, no picture is compared",
     "tests/steady_window_game.py": "--renderer vulkan beside CONFIG: Fix flicker on, as before (Vulkan) and as a player has it (test_the_window_run below)",
     "tests/test_bind_names.py": "the names on the bindings page, read from the game's text rows",
@@ -246,6 +250,37 @@ def zip_proof(trap, tmp_path, monkeypatch):
     return [caught(rr.zip_proof, DIR, archive, linux, 600)]
 
 
+def package_replays(trap, tmp_path, monkeypatch):
+    """Catch both plans where --package stages them. The old 1.0 program and the player's route get no renderer override."""
+    import player20_run as player
+    from test_package20 import archives
+
+    z = archives(tmp_path)
+    plans = {}
+
+    def linux(plan_file, archive, out, rerun):
+        plans["linux"] = plan_file
+
+    def windows(label, folder, commands, **kw):
+        plans["windows"] = kw["inputs"]["plan/plan.json"]
+        raise Captured(commands)
+
+    monkeypatch.setattr(player.rr, "ROOT", tmp_path)
+    monkeypatch.setattr(player, "linux_job", linux)
+    monkeypatch.setattr(player.rr.win, "step", windows)
+    caught(player.main, ["--dir", DIR, "--package", str(z["new"]), "--from", str(z["old10"]), str(z["old20"]), "--linux", str(z["linux"])])
+    commands = []
+    for side, expected in (("linux", ["far"]), ("windows", ["u10-same-new", "far"])):
+        steps = json.loads(plans[side].read_text())["steps"]
+        runs = [run for step in steps if step["op"] == "run" for run in step["runs"]]
+        assert [r["id"] for r in runs if "--renderer" in r["args"]] == expected, side
+        for run in runs:
+            if run["id"] in expected:
+                # Start-Run passes these arguments to Start-Process. On Linux also follow the plan through to Popen.
+                commands.append(run["args"] if side == "windows" else caught(player.package20.own_run, run, tmp_path, tmp_path))
+    return commands
+
+
 def vk_window(trap, tmp_path, monkeypatch):
     import vk_run
     monkeypatch.setattr(vk_run, "with_vulkan", lambda path: path)
@@ -265,7 +300,7 @@ CALLS = {
     "lock_aim": lambda *a: lock(False, *a), "lock_aim --cd-timing": lambda *a: lock(True, *a),
     "lock_shots original": shots,
     "soak": soak, "bindings_game": bindings, "card_run windows": card, "win_window windows": window_windows, "win_window linux": window_linux,
-    "run_remote parity": parity, "run_remote zip_proof": zip_proof, "vk_run window": vk_window}
+    "run_remote parity": parity, "run_remote zip_proof": zip_proof, "package20 replays": package_replays, "vk_run window": vk_window}
 
 
 @pytest.mark.parametrize("caller", sorted(EXPECT))
