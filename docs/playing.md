@@ -401,6 +401,12 @@ no preceding interval or CPU sample and the summary excludes it. A headless capt
 software GPU too, but has no presentation, render time or timer wait; its intervals are observer
 intervals, not display intervals.
 
+With the `high` renderer the columns after `reanchors` say where a picture's time goes (all 0 without it): `draw_wait_ns` and
+`show_wait_ns` (the renderer and the presenter wait for the card), `draw_card_ns`, `copy_card_ns`, `read_card_ns`, `blit_card_ns` and
+`show_card_ns` (the card's own time; the middle three are parts of the first; with `--dump-shown` `read_card_ns` also holds the copy of each shown picture, a part of the last), `submit_ns`, `acquire_ns`, `handover_ns` (giving the finished
+picture to the window system), the counts `submits`, `copies`, `reads`, `lost` (steps the card's clock missed) and the window's size.
+For measuring only, `MML_VK_HANDOVER=0` in the environment leaves the hand-over out: the window stays empty.
+
 `queued_frames` is the device ring depth in 44,100 Hz stereo sample frames (divide by 44.1 for ms).
 `device` says whether an audio device is active. `underruns`, `stalls` and `dropped` are cumulative
 backend counters: empty-ring incidents, faded stops, and discarded sample frames. A zero count
@@ -410,7 +416,7 @@ depth. Filters `--first`, `--last`, `--stage` and `--window` are inclusive; wind
 The summary also reports mean fields/s, minimum interval, intervals below 15 ms, re-anchor
 increments and ending-minus-starting queue depth. Older logs without `reanchors` remain readable;
 their re-anchor count is unknown.
-The log stops at 216,000 rows (about one hour at 60 Hz, typically ~16 MB, at most 64 MB),
+The log stops at 216,000 rows (about one hour at 60 Hz, typically ~30 MB, at most 150 MB),
 closes with one stderr message, and play continues. An interrupted capture can leave an incomplete buffered tail, which the summary refuses.
 
 A historical desktop measurement on 2026-11-11 (Ryzen 9 5900XT, Wayland/OpenGL, scale 2, live audio)
