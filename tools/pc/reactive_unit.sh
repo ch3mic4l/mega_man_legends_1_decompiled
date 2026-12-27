@@ -2,7 +2,8 @@
 # In an MJS checkout with the kits staged (or in the job's store): both programs of the mask on made-up pictures, no game data.
 #   reactive_unit.sh mask              tests/vk_reactive.c and its planted faults
 #   reactive_unit.sh link              tools/pc/fsr_link_test.cpp with its refusals
-#   reactive_unit.sh measure|edges|check     tools/pc/reactive_upscale.cpp
+#   reactive_unit.sh measure|edges|check     tools/pc/reactive_upscale.cpp; check: also the list of known remainders, its count
+#                                      and its four planted faults
 #   reactive_unit.sh remade            the replay's remaking of a mask (reactive_upscale.cpp, `remade`) and its planted fault
 set -euo pipefail
 : "${MJS_JOB_ID:?}"
@@ -73,4 +74,33 @@ rc=0
 while read -r scene; do
     [[ -e build/reactive/$scene.passed ]] || { echo "reactive_unit: FAIL $1 $scene" >&2; rc=1; }
 done <build/reactive/scenes
+[[ $1 == check ]] || exit $rc
+# The list of known remainders (reactive_upscale.cpp, `remainder`): the number of runs that passed as one, counted here from the
+# logs and held to the number written here, and the list's four rules, each with its planted fault: another mask in the place of
+# the one in use (REACTIVE_FAULT), in one run, which must end red with exactly that rule's line.
+known=$(cat build/reactive/*.log | grep -c ' mask  *right: known remainder: the ghost at its front stays, ' || true)
+echo "reactive_unit: check: $known runs passed as known remainders, 20 written down"
+[[ $known == 20 ]] || { echo "reactive_unit: FAIL check: $known known remainders, 20 expected" >&2; rc=1; }
+planted() {     # planted NAME FAULT RUN LINE [LINE THAT MUST NOT BE THERE]
+    local log="build/reactive/planted-$1.log"
+    if REACTIVE_FAULT=$2 build/pc/pc_reactive_upscale check "$3" >"$log" 2>&1; then
+        cat "$log"; echo "reactive_unit: FAIL check: the planted fault '$1' passed" >&2; return 1
+    fi
+    grep -E ' mask \(planted|^FAIL ' "$log" || true
+    grep -qE "^${3% *} +${3##* } mask \(planted: $2\) +WRONG: $4\$" "$log" && grep -qxE 'FAIL line [0-9]+: !wrong' "$log" \
+        || { cat "$log"; echo "reactive_unit: FAIL check: the planted fault '$1' was refused elsewhere" >&2; return 1; }
+    if [[ ${5:-} ]] && grep -qF "WRONG: $5" "$log"; then
+        echo "reactive_unit: FAIL check: the planted fault '$1' also printed: $5" >&2; return 1
+    fi
+    echo "reactive_unit: check: planted fault '$1' ($2 mask in $3) refused: $4"
+}
+stale='a known remainder that the rule of the front passes: the list is stale'
+worse='the ghost at its front is worse than the known remainder written down'
+lower='the mask does not lower the ghost at its front against no mask'
+faults=0
+planted 'a run outside the list turns red' empty 'glow 3.1' 'the ghost on it stays' && faults=$((faults+1)) || rc=1
+planted 'a listed run turns green' wide 'shadow 3.1' "$stale" "$worse" && faults=$((faults+1)) || rc=1
+planted 'a listed ghost worse than written' last 'shadow 3.1' "$worse" "$lower" && faults=$((faults+1)) || rc=1
+planted 'the mask lowers nothing' empty 'shadow 3.1' "$lower" && faults=$((faults+1)) || rc=1
+echo "reactive_unit: check: $faults of 4 planted faults of the known remainders refused"
 exit $rc

@@ -10,7 +10,9 @@
 //   pc_reactive_upscale floors            the smallest value a pixel without a vector may have
 //   pc_reactive_upscale remade            the replay's remaking of a mask gives the mask back (no renderer; REACTIVE_FAULT=max must fail)
 //   pc_reactive_upscale check RUN         the values in use, held to the rules of `refusal` below; an empty, a full and the last
-//                                         picture's mask must break them
+//                                         picture's mask must break them. The mask in use is held to `mask_wrong`: the rules, or
+//                                         for a run of the list `remainder` its written figures (REACTIVE_FAULT=wide|last|empty
+//                                         puts another mask in its place: the planted faults of reactive_unit.sh check)
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -18,6 +20,7 @@
 #include <cstring>
 #include <functional>
 #include <string>
+#include <vector>
 extern "C" {
 #include "vk_device.h"
 #include "ffx_loader.h"
@@ -522,17 +525,79 @@ static bool front_stays(const Errors &none, const Errors &twin, const Errors &fu
     return left > most;
 }
 
+constexpr const char *FRONT_STAYS = "the ghost at its front stays";
+
+// every rule that refuses, in the order `refusal` asks them
+static std::vector<const char *> refusals(const Errors &none, const Errors &twin, const Errors &full, const Errors &e, double slow) {
+    std::vector<const char *> out;
+    if (e.rest > 1.01*none.rest) out.push_back("more error elsewhere");
+    if (e.sharp < .985*std::min(none.sharp, twin.sharp)) out.push_back("less sharp");
+    if (stays(none.on, twin.on, e.on)) out.push_back("the ghost on it stays");
+    if (front_stays(none, twin, full, e, slow)) out.push_back(FRONT_STAYS);
+    if (stays(none.behind, twin.behind, e.behind)) out.push_back("the ghost behind it stays");
+    return out;
+}
+
 static const char *refusal(const Errors &none, const Errors &twin, const Errors &full, const Errors &e, double slow) {
-    if (e.rest > 1.01*none.rest) return "more error elsewhere";
-    if (e.sharp < .985*std::min(none.sharp, twin.sharp)) return "less sharp";
-    if (stays(none.on, twin.on, e.on)) return "the ghost on it stays";
-    if (front_stays(none, twin, full, e, slow)) return "the ghost at its front stays";
-    if (stays(none.behind, twin.behind, e.behind)) return "the ghost behind it stays";
+    const auto all = refusals(none, twin, full, e, slow);
+    return all.empty() ? nullptr : all[0];
+}
+
+// The judge's own noise: two figures nearer than this are the same figure (`near`, `as_none`).
+static double noise(double x, double y) { return .005*std::max(x, y) + .01; }
+
+// The known remainder of the 3.1 mask in use (`narrow` 2, reactive.h): in these twenty runs the rule of the front refuses it.
+// The mask stays as it is (orchestrator's ruling 2026-12-27, m7-reactive20afix2: the scripted scene of the game decided, .891 of
+// the rest without a mask, inside the unchanged 1 % limit; no third repair), and the rules are not loosened: each run is written
+// down with the error at its front (of 255) without a mask, with the mask in use and with the whole picture marked, as MJS
+// 261227-132205-452d6b measured them at 6537188756 (the CPU driver with one thread; MJS 261227-102221-7117f8 printed the same
+// digits for the seeds 0 to 59). What is left of the ghost is `front` less `full`; of `none` less `full`.
+// A run of this list is wrong (mask_wrong) when
+//   - another rule than the front's refuses it (they are all asked, not only the first as in `refusal`),
+//   - the rule of the front passes it, or the scene without a mask or with the whole one is no longer the one measured: the list
+//     is stale and must be written again,
+//   - its front is worse than written by more than the judge's noise,
+//   - the mask does not lower the front against no mask by more than that noise.
+// A run outside the list is held to `refusal` as before.
+struct Remainder { const char *run; double none, front, full; };
+constexpr Remainder remainder[] = {
+    {"shadow 3.1", 41.610, 14.856, 12.292},    {"random 7 3.1", 20.513, 16.108, 14.144},  {"random 12 3.1", 13.323, 11.201, 10.184},
+    {"random 13 3.1", 58.728, 33.111, 30.152}, {"random 15 3.1", 61.874, 28.318, 21.231}, {"random 17 3.1", 22.310, 20.814, 18.663},
+    {"random 18 3.1", 57.510, 28.534, 25.617}, {"random 25 3.1", 26.239, 21.203, 17.061}, {"random 27 3.1", 25.681, 22.769, 18.350},
+    {"random 30 3.1", 24.337, 21.959, 17.999}, {"random 37 3.1", 20.145, 19.358, 17.579}, {"random 39 3.1", 3.302, 2.792, 1.863},
+    {"random 47 3.1", 44.009, 27.134, 19.106}, {"random 49 3.1", 3.135, 2.752, 1.829},    {"random 50 3.1", 27.228, 22.919, 18.608},
+    {"random 57 3.1", 23.228, 16.964, 13.853}, {"random 60 3.1", 27.918, 24.423, 19.528}, {"random 62 3.1", 23.933, 18.786, 14.834},
+    {"random 67 3.1", 9.634, 7.464, 6.530},    {"random 70 3.1", 55.518, 24.589, 19.025},
+};
+constexpr const char *STALE_GREEN = "a known remainder that the rule of the front passes: the list is stale",
+                     *STALE_SCENE = "a known remainder whose scene without a mask or with the whole one is not the one written down: the list is stale",
+                     *WORSE = "the ghost at its front is worse than the known remainder written down",
+                     *NOT_LOWER = "the mask does not lower the ghost at its front against no mask";
+
+static const Remainder *remainder_of(const std::string &run) {
+    for (const Remainder &r : remainder) if (run == r.run) return &r;
     return nullptr;
 }
 
+// What is wrong with the mask in use, `known` its row of the list or NULL; empty: nothing.
+static std::vector<const char *> mask_wrong(const Remainder *known, const Errors &none, const Errors &twin, const Errors &full, const Errors &e, double slow) {
+    const auto all = refusals(none, twin, full, e, slow);
+    if (!known) return all.empty() ? all : std::vector<const char *>{all[0]};
+    std::vector<const char *> out;
+    bool red = false;
+    for (const char *why : all) {
+        if (why == FRONT_STAYS) red = true;
+        else out.push_back(why);
+    }
+    if (std::abs(none.front - known->none) > noise(none.front, known->none) || std::abs(full.front - known->full) > noise(full.front, known->full)) out.push_back(STALE_SCENE);
+    if (!red) out.push_back(STALE_GREEN);
+    if (e.front > known->front + noise(e.front, known->front)) out.push_back(WORSE);
+    if (e.front >= none.front - noise(e.front, none.front)) out.push_back(NOT_LOWER);
+    return out;
+}
+
 static bool near(const Errors &a, const Errors &b) {
-    auto same = [](double x, double y) { return std::abs(x - y) <= .005*std::max(x, y) + .01; };
+    auto same = [](double x, double y) { return std::abs(x - y) <= noise(x, y); };
     return same(a.on, b.on) && same(a.behind, b.behind) && same(a.rest, b.rest) && same(a.front, b.front) && same(a.sharp, b.sharp);
 }
 
@@ -558,7 +623,7 @@ static void rules_hold() {
         const char *why = refusal(n, twin, full, e, slow);
         REQUIRE(want ? why && !std::strcmp(why, want) : !why);
     };
-    const char *on = "the ghost on it stays", *behind = "the ghost behind it stays", *front = "the ghost at its front stays";
+    const char *on = "the ghost on it stays", *behind = "the ghost behind it stays", *front = FRONT_STAYS;
     says(none, of(16.9, 10, 10), false, nullptr), says(none, of(17.1, 10, 10), false, on);
     says(none, of(10, 16.9, 10), false, nullptr), says(none, of(10, 17.1, 10), false, behind);
     says(none, of(10, 10, 12.4), false, nullptr), says(none, of(10, 10, 12.6), false, front);
@@ -594,6 +659,35 @@ static void rules_hold() {
         REQUIRE(!with(less, n) && !with(less, of(10, 10, 14.32)) && with(less, of(10, 10, 14.34)) && !std::strcmp(with(less, of(10, 10, 14.34)), front));
         REQUIRE(!as_none(n, twin, least, of(10, 10, 13.9)) && as_none(n, twin, least, of(10, 10, 13.95)));
     }
+    // The known remainder, each of its rules from both sides: without a mask 20, written 13, the whole mask 10. The front's rule
+    // lets 2.5 of that ghost of 10 stay; the noise of 13 is .075, of 20 .11.
+    {
+        using Reasons = std::vector<const char *>;
+        const Remainder k = {"by hand", 20, 13, 10}, high = {"by hand", 20, 19.95, 10};
+        const auto told = [&](const Remainder *known, const Errors &n, const Errors &e, const Reasons &want) {
+            const Reasons got = mask_wrong(known, n, twin, full, e, 0);
+            REQUIRE(got.size() == want.size());
+            for (size_t i = 0; i < got.size(); ++i) REQUIRE(!std::strcmp(got[i], want[i]));
+        };
+        told(nullptr, none, of(10, 10, 12.4), {}), told(nullptr, none, of(10, 10, 13), {front});
+        told(&k, none, of(10, 10, 13), {}), told(&k, none, of(10, 10, 12.6), {}), told(&k, none, of(10, 10, 12.4), {STALE_GREEN});
+        told(&k, none, of(10, 10, 13.07), {}), told(&k, none, of(10, 10, 13.09), {WORSE});
+        told(&high, none, of(10, 10, 19.88), {}), told(&high, none, of(10, 10, 19.9), {NOT_LOWER});
+        told(&k, none, of(10, 10, 20), {WORSE, NOT_LOWER});
+        // a ghost elsewhere does not hide behind the front's: `refusal` alone stops at the front
+        REQUIRE(refusal(none, twin, full, of(10, 17.1, 13), 0) == front);
+        told(&k, none, of(10, 17.1, 13), {behind}), told(&k, none, of(10, 16.9, 13), {});
+        told(&k, none, of(17.1, 10, 13), {on}), told(&k, none, of(16.9, 10, 13), {});
+        Errors more = of(10, 10, 13);
+        more.rest = 10.2;
+        told(&k, none, more, {"more error elsewhere"});
+        more.rest = 10, more.sharp = 9.8;
+        told(&k, none, more, {"less sharp"});
+        told(&k, of(20, 20, 20.1), of(10, 10, 13), {}), told(&k, of(20, 20, 20.2), of(10, 10, 13), {STALE_SCENE});
+        const Errors whole_other = of(10, 10, 10.1);
+        REQUIRE(mask_wrong(&k, none, twin, whole_other, of(10, 10, 13), 0) == Reasons{STALE_SCENE});
+        REQUIRE(mask_wrong(&k, none, twin, of(10, 10, 10.05), of(10, 10, 13), 0).empty());
+    }
     Errors off = of(10, 10, 10);
     off.rest = 10.2;
     says(none, off, 1, "more error elsewhere");
@@ -606,8 +700,20 @@ static void rules_hold() {
     REQUIRE(slow_part(20, 10, 0, 0, 1, 1) == 0 && slow_part(20, 10, 0, 1, 1, 1) == 1 && slow_part(20, 10, 2, 0, 1, 1) == 1);
 }
 
+static bool fault_is(const char *name) {
+    const char *fault = std::getenv("REACTIVE_FAULT");
+    return fault && !std::strcmp(fault, name);
+}
+
 static void check(Ground &ground, const std::string &only) {
     rules_hold();
+    // every row of the list is a run of `list`, once
+    for (const Remainder &r : remainder) {
+        int runs = 0;
+        for (const Scene &scene : scenes) runs += run_name(scene, UPSCALE_31) == r.run;
+        REQUIRE(runs == 1 && remainder_of(r.run) == &r);
+    }
+    REQUIRE(!std::getenv("REACTIVE_FAULT") || fault_is("wide") || fault_is("last") || fault_is("empty"));
     int seen = 0;
     for (const Scene &scene : scenes) {
         for (auto v : {UPSCALE_23, UPSCALE_31}) {
@@ -625,8 +731,13 @@ static void check(Ground &ground, const std::string &only) {
             const bool ghost = none.on - twin.on >= GHOST || front_ghost(none, twin, full) || none.behind - twin.behind >= GHOST;
             // every scene made to have a ghost must have one, or its checks would ask nothing
             if (&scene < &scenes[named.size()]) REQUIRE(ghost == !(scene.still || !std::strcmp(scene.name, "follow")));
+            // the mask in use; or, planted in its place: as wide as the change (the first round's), the last picture's, an empty one
+            VkReactiveTable used = fault_is("empty") ? nothing : vk_reactive_tables[v];
+            if (fault_is("wide")) used.narrow = 0;
+            const char *use = fault_is("wide") ? "mask (planted: wide)" : fault_is("last") ? "mask (planted: last)" : fault_is("empty") ? "mask (planted: empty)" : "mask";
+            const Remainder *known = remainder_of(only);
             const struct { const char *what; Mask mode; const VkReactiveTable *table; bool refused; } tries[] = {
-                {"mask", MASK, &vk_reactive_tables[v], false},
+                {use, fault_is("last") ? LAST : MASK, &used, false},
                 {"planted: empty mask", MASK, &nothing, ghost},
                 {"planted: full mask", MASK, &whole, true},
                 {"planted: the last picture's mask", LAST, &vk_reactive_tables[v], ghost && !stands},     // what stands has the same mask
@@ -636,7 +747,17 @@ static void check(Ground &ground, const std::string &only) {
                 const Errors e = one.table == &whole ? full : run(ground, scene, truth, v, one.mode, one.table);
                 const char *why = refusal(none, twin, full, e, scene.slow);
                 print(scene.name, v, one.what, e);
-                const bool asked = one.refused || one.table == &vk_reactive_tables[v];
+                if (&one == &tries[0]) {
+                    const auto wrongs = mask_wrong(known, none, twin, full, e, scene.slow);
+                    for (const char *reason : wrongs) std::printf("%-12s %s %-32s WRONG: %s\n", scene.name, name_of(v), one.what, reason);
+                    if (wrongs.empty() && known)
+                        std::printf("%-12s %s %-32s right: known remainder: %s, %.3f (written %.3f; without a mask %.3f, the whole mask %.3f)\n",
+                                    scene.name, name_of(v), one.what, FRONT_STAYS, e.front, known->front, none.front, full.front);
+                    else if (wrongs.empty()) std::printf("%-12s %s %-32s right: good\n", scene.name, name_of(v), one.what);
+                    wrong += !wrongs.empty();
+                    continue;
+                }
+                const bool asked = one.refused;
                 const bool good = one.table == &nothing ? (v == UPSCALE_23 ? e.last == none.last : as_none(none, twin, full, e)) && (!one.refused || why) : one.mode == LAST && !one.refused ? true : one.refused == (why != nullptr);
                 std::printf("%-12s %s %-32s %s: %s%s\n", scene.name, name_of(v), one.what, good ? "right" : "WRONG", why ? why : "good", asked ? "" : " (not asked)");
                 wrong += !good;
