@@ -41,8 +41,32 @@ ENTRY = 'entry=0,1,10,-1,20,99'
 VALUES = 'life=80 zenny=20 flags=ab items=cd'
 
 
+ROOTS = {'windows': 'C:\\MML1\\mml-test\\p20', 'linux': '/tmp/x/p20'}
+TITLE = 'Mega Man Legends 2.0 test build - 2.0-test9 (0123456789ab)'
+
+
+def trace_of(frames, letter='a', scale=1):
+    return [f'pc_game: pass {n} ram={letter}{n:015x} scale={scale}' for n in range(1, frames + 2)]
+
+
+def person_lines(run):
+    out = ['pc_game: video=x11 renderer=opengl startup=1']
+    if not run['args']:
+        return out
+    frames = int(run['args'][run['args'].index('--frames') + 1])
+    return out + trace_of(frames, scale=2) + [f'pc_game: frames {frames} reached']
+
+
+def place(side, path):
+    """PATH of the plan as the program of that side writes it."""
+    full = f'{ROOTS[side]}/{path}'
+    return full.replace('/', '\\') if side == 'windows' else full
+
+
 def lines_of(run):
     """What a good run of the plan prints."""
+    if 'do' in run:
+        return person_lines(run)
     ident, out = run['id'], []
     if run['window']:
         out.append('pc_game: video=windows renderer=vulkan (a card)')
@@ -87,12 +111,15 @@ def ini_text(rows, disc='D.chd', **options):
 def good(text, side):
     """{file: bytes} of a result archive in which every check holds."""
     plan = json.loads(text)
-    files = {'side.json': json.dumps({'side': side, 'steps': len(plan['steps']), 'notes': [], 'own_before': 'x', 'own_after': 'x',
+    files = {'side.json': json.dumps({'side': side, 'root': ROOTS[side], 'steps': len(plan['steps']), 'notes': [], 'own_before': 'x', 'own_after': 'x',
                                       'plan': pk.hashlib.sha256(text.encode()).hexdigest()}).encode()}
     for step in plan['steps']:
         for run in step.get('runs', []):
             ident = run['id']
             done = {'exit': 0, 'why': '', 'seconds': 1, 'sent': len(run['keys']), 'refused': 0}
+            if 'do' in run:
+                done.update(did=[[a['do'], 1.0] for a in run['do']], stuck='', title=TITLE,
+                            said=['file not found. Choose it again.' for a in run['do'] if a['do'] == 'read'])
             said = lines_of(run)
             if ident in REFUSED:
                 done['exit'], said = 2, [REFUSED[ident]]
@@ -102,7 +129,7 @@ def good(text, side):
             files[f'{ident}.err'] = b''
             files[f'{ident}.json'] = json.dumps(done).encode()
         if step['op'] == 'keep':
-            keep(files, step['name'], folder(step['name']))
+            keep(files, step['name'], folder(step['name'], side))
     return files
 
 
@@ -111,8 +138,16 @@ def hash_file(last=11, word=1):
     return json.dumps({'schema': 1, 'checkpoints': [{'n': n, 'pages': [word]} for n in range(last + 1)]}).encode()
 
 
-def folder(name):
+def new_ini(side):
+    return f"{pk.OWN[side == 'windows']}/config-2.0.ini"
+
+
+def folder(name, side='windows'):
     """What a kept folder holds after good runs."""
+    if name.startswith('new-'):
+        if name.endswith('-before'):
+            return {new_ini(side): b''} if name == 'new-file-before' else {}
+        return {new_ini(side): pk.ini(place(side, f"new/{'first/again' if name == 'new-moved' else 'first/disc' if name == 'new-second' else name[4:] + '/disc'}/{pk.DISC}"), {}).encode()}
     old, new = card(1), card(2)
     nine, ten = ({'controls.mouse_sensitivity': n} for n in ('9', '10'))
     if name.startswith('u10-') and name.endswith('build'):
@@ -149,12 +184,18 @@ def result(tmp_path, name, files, text):
     return pk.Result(path, text)
 
 
+class Both(dict):
+    """The Linux side of the routes; `new` is that of the first starts, a job of its own."""
+
+
 def judged(tmp_path, change=None, cases=pk.CASES):
-    text, linux_text = a_plan(cases), a_plan(['route', 'far'], windows=False)
-    win, lin = good(text, 'windows'), good(linux_text, 'linux')
+    text, linux_text, new_text = a_plan(cases), a_plan(['route', 'far'], windows=False), a_plan(['new'], windows=False)
+    win, lin = good(text, 'windows'), Both(good(linux_text, 'linux'))
+    lin.new = good(new_text, 'linux')
     if change:
         change(win, lin)
-    rows = pk.judge(cases, result(tmp_path, 'win.zip', win, text), result(tmp_path, 'linux.zip', lin, linux_text), cue=True, route_frames=FRAMES)
+    rows = pk.judge(cases, result(tmp_path, 'win.zip', win, text), result(tmp_path, 'linux.zip', lin, linux_text), cue=True, route_frames=FRAMES,
+                    new=result(tmp_path, 'new.zip', lin.new, new_text))
     return rows, {name for name, ok, _ in rows if not ok}
 
 
@@ -165,14 +206,27 @@ def test_every_check_holds_in_a_good_result(tmp_path):
     assert pk.verdict(rows) == 0
 
 
+def where(ident, win, lin):
+    """`lin:` the routes' Linux side, `new:` that of the first starts, else Windows."""
+    return {'lin': lin, 'new': getattr(lin, 'new', None)}.get(ident[:3] if ident[3:4] == ':' else '', win), ident[4 * (ident[3:4] == ':'):]
+
+
 def said(ident, old, new, stream='out'):
     """The run IDENT printed NEW instead of OLD (a regular expression)."""
     def change(win, lin):
-        side, key = (lin, ident[4:]) if ident.startswith('lin:') else (win, ident)
+        side, key = where(ident, win, lin)
         text = side[f'{key}.{stream}'].decode()
         got, n = re.subn(old, new, text, flags=re.M)
         assert n, (ident, old)
         side[f'{key}.{stream}'] = got.encode()
+    return change
+
+
+def in_folder(ident, content):
+    """The kept folder held CONTENT (or what it makes of the good one)."""
+    def change(win, lin):
+        side, key = where(ident, win, lin)
+        keep(side, key, content(folder(key, 'linux' if ident != key else 'windows')) if callable(content) else content)
     return change
 
 
@@ -188,7 +242,7 @@ def left(name, path, data):
 
 def ended(ident, **kw):
     def change(win, lin):
-        side, key = (lin, ident[4:]) if ident.startswith('lin:') else (win, ident)
+        side, key = where(ident, win, lin)
         side[f'{key}.json'] = json.dumps({**json.loads(side[f'{key}.json']), **kw}).encode()
     return change
 
@@ -334,6 +388,51 @@ for _run, _end in (('route', 'it plays in the first ruin'), ('far', 'it arrives 
                                                                                 for i in (ident, f'lin:{ident}')], {f'{_run}: {_end}'})
 
 
+for _side, _at in (('windows', ''), ('linux', 'new:')):
+    _new, _ini = f'new {_side}', new_ini(_side)
+    _elsewhere = pk.ini(place(_side, 'new/elsewhere/' + pk.DISC), {}).encode()
+    _alike = 'new: the first start plays the same passes on both systems'
+    WRONG.update({
+        f'{_new} an old settings file lies there': (in_folder(f'{_at}new-before', {_ini: b'[game]\n'}), {f'{_new}: the user folder is empty before it'}),
+        f'{_new} an old 1.0 file lies there': (in_folder(f'{_at}new-bare-before', {'x/config.ini': b''}), {f'{_new}-bare: the user folder is empty before it'}),
+        f'{_new} an old card lies there': (in_folder(f'{_at}new-folder-before', {'x/card1.mcd': b''}), {f'{_new}-folder: the user folder is empty before it'}),
+        f'{_new} the empty file is not empty': (in_folder(f'{_at}new-file-before', {_ini: b'x'}), {f'{_new}-file: only the empty settings file is there before it'}),
+        f'{_new} the empty file is not there': (in_folder(f'{_at}new-file-before', {}), {f'{_new}-file: only the empty settings file is there before it'}),
+        f'{_new} Start is refused': (ended(f'{_at}new-first', stuck='start: the launcher stays', did=[['launcher', 1], ['browse', 1]],
+                                           said=['cannot open config C:/x/config-2.0.ini: No error']), {f'{_new}: a disc is chosen and Start is pressed'}),
+        f'{_new} a window without a version': (ended(f'{_at}new-first', title='Mega Man Legends 2.0 test build'), {f'{_new}: a disc is chosen and Start is pressed'}),
+        f'{_new} the settings are not written': (in_folder(f'{_at}new-first', {}), {f'{_new}: the settings file has the disc'}),
+        f'{_new} the settings hold another disc': (in_folder(f'{_at}new-first', {_ini: _elsewhere}), {f'{_new}: the settings file has the disc'}),
+        f'{_new} the comparison stops': (said(f'{_at}new-plain', R, 'x'), {f'{_new}: the comparison run without a launcher'}),
+        f'{_new} the game stops': (said(f'{_at}new-first', R, 'x'), {f'{_new}: the game runs'}),
+        f'{_new} the game has no window': (said(f'{_at}new-first', 'video=x11', 'video=dummy'), {f'{_new}: the game has a window'}),
+        f'{_new} one pass differs': (said(f'{_at}new-first', 'pass 33 ram=a', 'pass 33 ram=b'), {f'{_new}: the game plays the same passes', _alike}),
+        f'{_new} the second start asks again': (ended(f'{_at}new-second', stuck='start: the disc is not verified', did=[['launcher', 1]]),
+                                                {f'{_new}: the second start knows the disc'}),
+        f'{_new} the second start loses it': (in_folder(f'{_at}new-second', {_ini: b''}), {f'{_new}: and keeps it'}),
+        f'{_new} the second start stops': (ended(f'{_at}new-second', exit=3), {f'{_new}: the second start runs'}),
+        f'{_new} the second start has no window': (said(f'{_at}new-second', '^pc_game: video.*$', 'x'), {f'{_new}: the second start has a window'}),
+        f'{_new} the second start differs': (said(f'{_at}new-second', 'pass 33 ram=a', 'pass 33 ram=b'), {f'{_new}: the second start plays the same passes'}),
+        f'{_new} without an argument it is stuck': (ended(f'{_at}new-bare', stuck='browse: no', did=[['launcher', 1], ['close', 1]]),
+                                                    {f'{_new}-bare: started without an argument'}),
+        f'{_new} without an argument nothing is written': (in_folder(f'{_at}new-bare', {}), {f'{_new}-bare: the settings file has the disc'}),
+        f'{_new} without an argument it crashes': (ended(f'{_at}new-bare', exit=3), {f'{_new}-bare: the game runs until its window is closed'}),
+        f'{_new} the old place is not named': (ended(f'{_at}new-moved', said=['file not found']), {f'{_new}-moved: the launcher says that the file is gone'}),
+        f'{_new} the old place stays': (in_folder(f'{_at}new-moved', {_ini: _elsewhere}), {f'{_new}-moved: the settings file has the new place'}),
+        f'{_new} the disc cannot be chosen again': (ended(f'{_at}new-moved', stuck='browse: no'), {f'{_new}-moved: the disc is chosen again'}),
+        f'{_new} it stops after the move': (said(f'{_at}new-moved', R, 'x'), {f'{_new}-moved: the game runs'}),
+    })
+    for _ident in ('folder', 'file'):
+        WRONG.update({
+            f'{_new} {_ident} is stuck': (ended(f'{_at}new-{_ident}', stuck='start: no'), {f'{_new}-{_ident}: a disc is chosen and Start is pressed'}),
+            f'{_new} {_ident} is not written': (in_folder(f'{_at}new-{_ident}', {_ini: b''}), {f'{_new}-{_ident}: the settings file has the disc'}),
+            f'{_new} {_ident} stops': (said(f'{_at}new-{_ident}', R, 'x'), {f'{_new}-{_ident}: the game runs'})})
+WRONG['new: both systems lose passes alike'] = (both(*[said(f'{at}new-{run}', '^pc_game: pass (1|2) .*$', 'x') for at in ('', 'new:') for run in ('first', 'second', 'plain')]),
+                                               {'new: and they are all there'})
+WRONG['the Linux plan was not finished'] = (lambda win, lin: lin.new.update({'side.json': json.dumps({**json.loads(lin.new['side.json']), 'notes': ['x']}).encode()}),
+                                            {'every step of the Linux plan was carried out'})
+
+
 @pytest.mark.parametrize('name', WRONG)
 def test_a_wrong_result_turns_exactly_its_checks_red(tmp_path, name):
     change, want = WRONG[name]
@@ -350,6 +449,7 @@ def test_every_check_has_something_that_turns_it_red(tmp_path):
 def test_no_run_of_the_plan_can_break_off_unseen(tmp_path):
     """Every program the plan starts, on both sides, whether a check above names it or not."""
     names = [r['id'] for s in json.loads(a_plan())['steps'] for r in s.get('runs', [])] + ['lin:route', 'lin:far']
+    names += ['new:' + r['id'] for s in json.loads(a_plan(['new'], windows=False))['steps'] for r in s.get('runs', [])]
     assert len(names) > 40
     for ident in names:
         for kw in ({'exit': -1, 'why': 'limit'}, {'exit': 3}):
@@ -359,7 +459,7 @@ def test_no_run_of_the_plan_can_break_off_unseen(tmp_path):
 def test_an_empty_result_fails_everything_but_never_raises(tmp_path):
     text = a_plan()
     nothing = result(tmp_path, 'win.zip', {'side.json': b'{}'}, text)
-    rows = pk.judge(pk.CASES, nothing, nothing, cue=True, route_frames=FRAMES)
+    rows = pk.judge(pk.CASES, nothing, nothing, cue=True, route_frames=FRAMES, new=nothing)
     assert not [name for name, ok, _ in rows if ok]
     assert pk.verdict([]) == 1
 
@@ -385,7 +485,7 @@ def test_names_are_used_once_and_every_run_is_judged():
     judge = source[source.index('# --- the checks'):]
     for name in names:
         ident = name.removeprefix('keep ')
-        assert ident.startswith('paths-') or f"'{ident}'" in judge, name
+        assert ident.startswith(('paths-', 'new-')) or f"'{ident}'" in judge, name      # both are judged by name: WRONG has each of theirs
 
 
 def test_the_two_long_folders_have_their_length_whatever_the_package_is_called():
@@ -400,7 +500,7 @@ def test_the_two_long_folders_have_their_length_whatever_the_package_is_called()
 def test_both_sides_know_every_step():
     for windows, known in ((True, set(re.findall(r"(?m)^        '(\w+)' \{", SCRIPT))),
                            (False, set(re.findall(r"op == '(\w+)'", (ROOT / 'tools/pc/win/package20.py').read_text())))):
-        ops = {s['op'] for s in json.loads(a_plan(windows=windows, faults=pk.FAULTS if windows else ()))['steps']}
+        ops = {s['op'] for s in json.loads(a_plan(windows=windows, faults=[f for f in pk.FAULTS if windows or f.startswith('new-')]))['steps']}
         assert ops <= known, ops - known
 
 
@@ -411,7 +511,7 @@ def test_each_fault_changes_the_plan_and_names_real_checks(tmp_path, name):
     for red in pk.FAULTS[name].red:
         assert any(check.startswith(red) for check, _, _ in rows), red
     with pytest.raises(pk.SetupError):
-        pk.plan(PROGRAMS, False, ['route'] if not name.startswith('route') else ['up10'], route_frames=FRAMES, faults=[name])
+        pk.plan(PROGRAMS, True, ['route'] if not name.startswith('route') else ['up10'], route_frames=FRAMES, faults=[name])
 
 
 def test_a_fault_holds_only_when_exactly_its_checks_are_red(capsys):
@@ -462,7 +562,13 @@ def test_the_linux_side_refuses_what_only_windows_can_do(tmp_path):
 # --- the Windows script -----------------------------------------------------------------------------------------------------------------
 
 def test_the_script_only_takes_a_digest_of_the_users_own_folder():
-    assert not re.search(r'Documents|USERPROFILE|LOCALAPPDATA|env:APPDATA', SCRIPT)
+    # a person's start needs these: set in the script's own environment, to the case's made-up folder, and put back before anything else runs
+    person = SCRIPT[SCRIPT.index("$person = 'HOME'"):SCRIPT.index('function Until')]
+    values = re.findall(r'(?m)^ +\$env:(?:USERPROFILE|APPDATA|LOCALAPPDATA) = (.*)$', person)
+    assert len(values) == 3 and all(v.startswith('At ') and '$r.home' in v for v in values)
+    assert re.search(r"finally \{ foreach \(\$v in \$person\) \{ \[Environment\]::SetEnvironmentVariable\(\$v, \$kept\[\$v\]\) \} \}", SCRIPT)
+    assert SCRIPT.count('Set-Person $r') == 1
+    assert not re.search(r'Documents|USERPROFILE|LOCALAPPDATA|env:APPDATA', SCRIPT.replace(person, ''))
     assert SCRIPT.count("GetFolderPath('ApplicationData')") == 1
     own = SCRIPT[SCRIPT.index('function Own-Files'):SCRIPT.index('function Set-Player')]
     assert not re.search(r'(?i)copy|delete|remove|move|set-content|WriteAll', own)
@@ -494,7 +600,7 @@ def archives(tmp_path):
     return got
 
 
-def command(tmp_path, monkeypatch, *extra, change=None, rc=0, back=None):
+def command(tmp_path, monkeypatch, *extra, change=None, rc=0, back=None, lost=False):
     """player20_run --package with both sides replaced by good results; the exit code and the staged inputs."""
     z, seen = archives(tmp_path), {}
 
@@ -512,9 +618,13 @@ def command(tmp_path, monkeypatch, *extra, change=None, rc=0, back=None):
             out.write_bytes((tmp_path / 'win.zip').read_bytes())
         return rc, ['log']
 
-    def linux_job(plan_file, archive, out, rerun):
+    def linux_job(plan_file, archive, out, rerun, screen=False):
+        assert screen == ('person' in plan_file.read_text())          # only the first starts need a hidden screen
+
         def collect():
             text = plan_file.read_text()
+            if screen and lost:
+                raise pk.SetupError('the Linux job x is lost')
             result(tmp_path, 'linux.zip', good(text, 'linux'), text)
             out.write_bytes((tmp_path / 'linux.zip').read_bytes())
         return collect
@@ -550,12 +660,12 @@ def test_a_planted_fault_has_to_be_caught(tmp_path, monkeypatch):
     assert command(tmp_path, monkeypatch, '--case', 'paths', '--fault', 'path-card', change=lambda w, lin: [f(w, lin) for f in red])[0] == 0
 
 
-@pytest.mark.parametrize('kw', [{'rc': 1}, {'back': b'PK broken'}, {'back': b''}])
+@pytest.mark.parametrize('kw', [{'rc': 1}, {'back': b'PK broken'}, {'back': b''}, {'lost': True}])
 def test_no_verdict_is_a_setup_error(tmp_path, monkeypatch, kw):
     assert command(tmp_path, monkeypatch, **kw)[0] == 2
 
 
-def linux_side(tmp_path, monkeypatch, plan='p', archive=b'a', rev='1' * 40, rerun=False, submit=0, said='261226-000000-abcdef', state='done', status=0,
+def linux_side(tmp_path, monkeypatch, plan='p', archive=b'a', rev='1' * 40, rerun=False, screen=False, submit=0, said='261226-000000-abcdef', state='done', status=0,
                makes=True):
     """linux_job itself, with git, the submitter, the waiter and `mjs status` replaced. Returns (the job's key, collect, the shared folder)."""
     (tmp_path / 'plan.json').write_text(plan)
@@ -567,6 +677,7 @@ def linux_side(tmp_path, monkeypatch, plan='p', archive=b'a', rev='1' * 40, reru
         if '--key' not in argv:
             return subprocess.CompletedProcess(argv, 1)         # the waiter: only the job's state decides
         keys.append(argv[argv.index('--key') + 1])
+        assert ('--gpu' in argv, '--game-data' in argv) == (screen, not screen)          # the image with the hidden screen, or the farm's route
         assert argv[2] == rev and str(tmp_path / 'runs' / keys[0]) in argv[-1]
         return subprocess.CompletedProcess(argv, submit, said + '\n', 'refused')
 
@@ -578,7 +689,7 @@ def linux_side(tmp_path, monkeypatch, plan='p', archive=b'a', rev='1' * 40, reru
         return json.dumps({'state': state})
     monkeypatch.setattr(p20.subprocess, 'run', run)
     monkeypatch.setattr(p20.subprocess, 'check_output', ask)
-    collect = p20.linux_job(tmp_path / 'plan.json', tmp_path / 'new.tar.gz', tmp_path / 'out.zip', rerun)
+    collect = p20.linux_job(tmp_path / 'plan.json', tmp_path / 'new.tar.gz', tmp_path / 'out.zip', rerun, screen)
     if makes:
         (tmp_path / 'runs' / keys[0] / 'linux.zip').write_bytes(b'result')
     return keys[0], collect
@@ -590,7 +701,7 @@ def test_the_linux_job_is_found_again_only_for_the_same_inputs(tmp_path, monkeyp
     assert (tmp_path / 'out.zip').read_bytes() == b'result'
     assert [p.name for p in (tmp_path / 'runs' / first).iterdir()] == ['linux.zip']                  # no archive or plan stays behind
     assert linux_side(tmp_path, monkeypatch)[0] == first
-    for other in ({'plan': 'q'}, {'archive': b'b'}, {'rev': '2' * 40}, {'rerun': True}):
+    for other in ({'plan': 'q'}, {'archive': b'b'}, {'rev': '2' * 40}, {'rerun': True}, {'screen': True}):
         assert linux_side(tmp_path, monkeypatch, **other)[0] != first, other
 
 
@@ -618,6 +729,7 @@ def test_wrong_archives_and_arguments(tmp_path, monkeypatch):
     assert p20.main([*base, str(tmp_path / 'none.zip'), '--case', 'paths']) == 2
     assert p20.main([*base, str(tmp_path / 'broken.zip'), '--case', 'paths']) == 2
     assert p20.main([*base, str(z['new']), '--case', 'up20', '--from', str(z['old10'])]) == 2       # the older 2.0 archive is missing
+    assert p20.main([*base, str(z['new']), '--case', 'new']) == 2
     assert p20.main([*base, str(z['new']), '--case', 'route']) == 2                                  # no Linux archive to compare with
     for argv in (['--dir', DIR, '--case', 'up10'], [*base, str(z['new']), '--no-disc'], [*base, str(z['new']), '--fault', 'none']):
         with pytest.raises(SystemExit) as stop:

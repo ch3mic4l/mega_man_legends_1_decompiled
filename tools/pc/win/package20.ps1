@@ -22,6 +22,57 @@ public static class Keys20 {
     return PostMessage(h, down ? 0x100u : 0x101u, (IntPtr)vk, new IntPtr(unchecked((int)l))); }
 }
 "@
+# A person at the launcher (m7-newstart20a): the same actions as newstart20.py, with posted mouse messages and the system's own file picker.
+Add-Type -TypeDefinition @"
+using System; using System.Collections.Generic; using System.Text; using System.Runtime.InteropServices;
+public static class New20 {
+  delegate bool Each(IntPtr h, IntPtr l);
+  [StructLayout(LayoutKind.Sequential)] public struct Rect { public int l, t, r, b; }
+  [StructLayout(LayoutKind.Sequential)] struct Mem { public IntPtr at, all; public uint allprot, pad; public IntPtr size; public uint state, prot, type, pad2; }
+  [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, Each f, IntPtr l);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+  // its own style: IsWindowVisible also asks the desktop, and that of a job without a screen is never visible
+  static bool Shown(IntPtr h) { return (GetWindowLong(h, -16) & 0x10000000) != 0; }
+  [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out Rect r);
+  [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr h);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint ms, out IntPtr r);
+  [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool i, int pid);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  [DllImport("kernel32.dll")] static extern IntPtr VirtualQueryEx(IntPtr p, IntPtr at, out Mem m, IntPtr n);
+  [DllImport("kernel32.dll")] static extern bool ReadProcessMemory(IntPtr p, IntPtr at, byte[] b, IntPtr n, out IntPtr got);
+  public static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
+  public static string Text(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString(); }
+  public static IntPtr Find(int want, string cls) { IntPtr f = IntPtr.Zero;
+    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p != want || Class(h) != cls || !Shown(h)) return true; f = h; return false; }, IntPtr.Zero); return f; }
+  public static IntPtr Child(IntPtr top, string cls, int id) { IntPtr f = IntPtr.Zero;
+    EnumChildWindows(top, (h, l) => { if (Class(h) != cls || (id >= 0 && GetDlgCtrlID(h) != id)) return true; f = h; return false; }, IntPtr.Zero); return f; }
+  [DllImport("ntdll.dll")] static extern int NtSuspendProcess(IntPtr p);
+  [DllImport("ntdll.dll")] static extern int NtResumeProcess(IntPtr p);
+  // press and release wait in the queue together: without a real pointer over it the window is told at once that the mouse has left, and SDL then loses a later release
+  public static bool Click(IntPtr h, int x, int y) { var at = new IntPtr((y << 16) | x); uint pid; GetWindowThreadProcessId(h, out pid);
+    IntPtr p = OpenProcess(0x800, false, (int)pid); if (p == IntPtr.Zero || NtSuspendProcess(p) != 0) return false;
+    bool ok = PostMessage(h, 0x200, IntPtr.Zero, at) && PostMessage(h, 0x201, (IntPtr)1, at) && PostMessage(h, 0x202, IntPtr.Zero, at);
+    ok &= NtResumeProcess(p) == 0; CloseHandle(p); return ok; }
+  public static bool Post(IntPtr h, uint m, int w) { return PostMessage(h, m, (IntPtr)w, IntPtr.Zero); }
+  public static void SetText(IntPtr h, string t) { IntPtr r; SendMessageTimeout(h, 0xC, IntPtr.Zero, t, 2, 5000, out r); }
+  public static string Size(IntPtr h) { Rect r; GetClientRect(h, out r); return r.r + "x" + r.b; }
+  // every text in the program's own writable memory that starts with HEAD, up to its end
+  public static List<string> Said(int pid, string head) { var o = new List<string>(); var want = Encoding.ASCII.GetBytes(head);
+    IntPtr p = OpenProcess(0x410, false, pid); if (p == IntPtr.Zero) { o.Add("!cannot open the process"); return o; }
+    long at = 0; Mem m; while (VirtualQueryEx(p, (IntPtr)at, out m, (IntPtr)Marshal.SizeOf(typeof(Mem))) != IntPtr.Zero) { long n = (long)m.size;
+      if (m.state == 0x1000 && m.type == 0x20000 && (m.prot & 0xFF) == 4 && (m.prot & 0x100) == 0) for (long k = 0; k < n; k += 1 << 20) {
+        var b = new byte[(int)Math.Min(n - k, (1 << 20) + 1024)]; IntPtr got; if (!ReadProcessMemory(p, (IntPtr)((long)m.at + k), b, (IntPtr)b.Length, out got)) continue;
+        for (int i = Array.IndexOf(b, want[0]); i >= 0 && i + want.Length < b.Length; i = Array.IndexOf(b, want[0], i + 1)) { int j = 1; while (j < want.Length && b[i + j] == want[j]) j++;
+          if (j < want.Length) continue; int e = i; while (e < b.Length && b[e] != 0 && e - i < 600) e++; string t = Encoding.UTF8.GetString(b, i, e - i); if (!o.Contains(t)) o.Add(t); } }
+      at = (long)m.at + n; if (n <= 0) break; }
+    CloseHandle(p); return o; }
+}
+"@
 # A double click on a program: a console of its own, nothing redirected. This helper reads what stands in that window while it stays open, types
 # Enter into it and leaves PREFIX.out and PREFIX.json. A program of its own, because it has to let go of its own console first.
 $click20 = @"
@@ -104,6 +155,98 @@ function Set-Player($r) {
     }
     foreach ($v in 'SDL_VIDEO_DRIVER', 'SDL_AUDIO_DRIVER') { Set-Item "env:$v" $(if ($r.window) { '' } else { 'dummy' }) }
 }
+# What the system itself takes a person's folders from. Only this script's own environment, and only while a program starts: Own-Files asks the same way.
+$person = 'HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA'
+function Set-Person($r) {
+    Set-Player $r
+    $env:SDL_AUDIO_DRIVER = ''
+    $env:HOME = ''
+    $env:USERPROFILE = At $r.home
+    $env:APPDATA = At ($r.home + '/AppData/Roaming')
+    $env:LOCALAPPDATA = At ($r.home + '/AppData/Local')
+}
+function Until([int]$seconds, $s, [string]$what, $look) {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
+        $seen = & $look
+        if ($seen) { return $seen }
+        if ($s.p.HasExited) { throw "stuck: ${what}: the program ended with $($s.p.ExitCode)" }
+        if ($clock.Elapsed.TotalSeconds -gt $seconds) { throw "stuck: ${what}: not within $seconds s" }
+        Start-Sleep -Milliseconds 100
+    }
+}
+function Said($s, [string]$head) { @([New20]::Said($s.p.Id, $head)) }
+function Person-Run($r) {
+    $size = '800x660'; $verified = 'Mega Man Legends (USA) disc verified.'; $title = '^.+ - \S+ \([0-9a-f]{12}(\+dirty)?\)$'
+    $seconds = @{ launcher = 40; browse = 20; read = 10; start = 10; close = 40 }
+    $kept = @{}
+    foreach ($v in $person) { $kept[$v] = [Environment]::GetEnvironmentVariable($v) }
+    try {
+        Set-Person $r
+        $s = Start-Run $r
+    } finally { foreach ($v in $person) { [Environment]::SetEnvironmentVariable($v, $kept[$v]) } }
+    $got = @{ did = @(); stuck = ''; said = @(); title = ''; chose = '' }
+    $s.more = $got
+    if (-not $s.p) { Finish-Runs @($s); return }
+    $w = [IntPtr]::Zero
+    $launcher = { $h = [New20]::Find($s.p.Id, 'SDL_app'); if ($h -ne [IntPtr]::Zero -and [New20]::Text($h) -match $title) { $h } }
+    try {
+        foreach ($a in $r.do) {
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            $limit = $seconds[$a.do]
+            switch ($a.do) {
+                'launcher' {
+                    # the same window for a second: SDL replaces a new one when its renderer needs another kind
+                    $w = Until $limit $s 'the window of the launcher' { $h = & $launcher; Start-Sleep -Seconds 1; if ($h -and $h -eq (& $launcher)) { $h } }
+                    $got.title = [New20]::Text($w)
+                    if ([New20]::Size($w) -ne $size) { throw "stuck: the launcher is $([New20]::Size($w)), not ${size}: its buttons lie elsewhere" }
+                }
+                'browse' {
+                    # no pictures here: a job without a screen gets them blank. Only text lies above Browse, so clicks go down its column
+                    # until the picker opens; that it opens shows what was hit.
+                    $d = [IntPtr]::Zero
+                    for ($y = 275; $y -lt 460 -and $d -eq [IntPtr]::Zero; $y += 12) {
+                        if (-not [New20]::Click($w, 256, $y)) { throw 'stuck: the window of the launcher takes no click' }
+                        $wait = [Diagnostics.Stopwatch]::StartNew()
+                        while ($d -eq [IntPtr]::Zero -and $wait.ElapsedMilliseconds -lt 600) { Start-Sleep -Milliseconds 50; $d = [New20]::Find($s.p.Id, '#32770') }
+                    }
+                    if ($d -eq [IntPtr]::Zero) { throw 'stuck: no file picker opened' }
+                    $e = Until $limit $s 'the name field of the file picker' { $h = [New20]::Child($d, 'Edit', 1148); if ($h -ne [IntPtr]::Zero) { $h } }
+                    Start-Sleep -Seconds 1
+                    $got.chose = At $a.file
+                    [New20]::SetText($e, $got.chose)
+                    [void][New20]::Post([New20]::Child($d, 'Button', 1), 0xF5, 0)
+                    [void](Until $limit $s 'the file picker stays open' { [New20]::Find($s.p.Id, '#32770') -eq [IntPtr]::Zero })
+                    [void](Until $limit $s 'the disc is not verified' { (Said $s $verified) -contains $verified })
+                }
+                'read' { $got.said += Until $limit $s "no text '$($a.head)'" { Said $s $a.head } }
+                'start' {
+                    [void](Until $seconds.browse $s 'the disc is not verified' { (Said $s $verified) -contains $verified })
+                    [void][New20]::Click($w, 644, 632)
+                    [void](Until $limit $s 'Start was pressed and the launcher stays' { -not (& $launcher) })
+                    if ($s.p.HasExited -and $s.p.ExitCode) { throw "stuck: Start was pressed: the program ended with $($s.p.ExitCode)" }
+                }
+                'close' {
+                    $w = Until $limit $s 'the window of the game' { $h = [New20]::Find($s.p.Id, 'SDL_app'); if ($h -ne [IntPtr]::Zero -and [New20]::Text($h) -notmatch $title) { $h } }
+                    Start-Sleep -Seconds $a.after
+                    [void][New20]::Post($w, 0x10, 0)
+                }
+                default { throw "no action $($a.do)" }
+            }
+            $got.did += , @($a.do, [math]::Round($clock.Elapsed.TotalSeconds, 1))
+        }
+    } catch {
+        if (-not "$($_.Exception.Message)".StartsWith('stuck: ')) { if (-not $s.p.HasExited) { $s.p.Kill(); $s.p.WaitForExit() }; throw }
+        $got.stuck = "$($a.do): $($_.Exception.Message.Substring(7))"
+        if (-not $s.p.HasExited) {
+            $got.said += Said $s 'cannot open config '
+            $d = [New20]::Find($s.p.Id, '#32770')
+            if ($d -ne [IntPtr]::Zero) { [void][New20]::Post($d, 0x10, 0); Start-Sleep -Seconds 1 }
+            if ($w -ne [IntPtr]::Zero) { [void][New20]::Post($w, 0x10, 0) }
+        }
+    }
+    Finish-Runs @($s)
+}
 function Click-Run($r) {
     Set-Player $r
     $helper = At 'click20.exe'
@@ -116,14 +259,15 @@ function Click-Run($r) {
     if ($p.ExitCode) { throw "the double click helper ended with $($p.ExitCode)" }
 }
 function Start-Run($r) {
-    Set-Player $r
+    if (-not $r.real) { Set-Player $r }
     $exe = At $r.program
     $o = Join-Path $back "$($r.id).out"
     $e = Join-Path $back "$($r.id).err"
     $s = @{ r = $r; o = $o; window = [IntPtr]::Zero; from = 0L; rest = ''; pass = 0; sent = 0; refused = 0; clock = [Diagnostics.Stopwatch]::StartNew(); why = '' }
     try {
-        $s.p = Start-Process -PassThru -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList (($r.args | ForEach-Object { Quote $_ }) -join ' ') `
-            -RedirectStandardOutput $o -RedirectStandardError $e
+        $with = @{}
+        if ($r.args.Count) { $with.ArgumentList = ($r.args | ForEach-Object { Quote $_ }) -join ' ' }          # Start-Process refuses an empty list
+        $s.p = Start-Process -PassThru -FilePath $exe -WorkingDirectory (Split-Path $exe) @with -RedirectStandardOutput $o -RedirectStandardError $e
         $null = $s.p.Handle          # keeps the exit code readable
     } catch { $s.why = "not started: $($_.Exception.Message)" }
     $s
@@ -161,8 +305,9 @@ function Finish-Runs($all) {
     foreach ($s in $all) {
         $code = -1
         if ($s.p) { $s.p.WaitForExit(); $code = $s.p.ExitCode }
-        @{ exit = $code; why = $s.why; seconds = [math]::Round($s.clock.Elapsed.TotalSeconds, 1); sent = $s.sent; refused = $s.refused } |
-            ConvertTo-Json -Compress | Set-Content -Encoding ascii (Join-Path $back "$($s.r.id).json")
+        $row = @{ exit = $code; why = $s.why; seconds = [math]::Round($s.clock.Elapsed.TotalSeconds, 1); sent = $s.sent; refused = $s.refused }
+        if ($s.more) { $row += $s.more }
+        $row | ConvertTo-Json -Compress -Depth 4 | Set-Content -Encoding utf8 (Join-Path $back "$($s.r.id).json")
     }
 }
 function Keep-Files($step) {
@@ -197,6 +342,7 @@ function Do-Step($step) {
         'allow' { cmd /c "icacls `"$(At $step.to)`" /remove:d $everyone /q >nul"; if ($LASTEXITCODE) { throw 'icacls failed' } }
         'flip' { $p = At $step.to; $b = [IO.File]::ReadAllBytes($p); $b[$step.at] = $b[$step.at] -bxor 0xFF; [IO.File]::WriteAllBytes($p, $b) }
         'keep' { Keep-Files $step }
+        'person' { Person-Run $step.runs[0] }
         'click' { Click-Run $step.runs[0] }
         'run' { $started = @($step.runs | ForEach-Object { Start-Run $_ }); Finish-Runs $started }
         default { throw "unknown step $($step.op)" }
@@ -214,7 +360,7 @@ try {
         try { Do-Step $step } catch { $notes += "step $at $($step.op): $($_.Exception.Message)"; Write-Output $notes[-1]; if (-not $step.may_fail) { break } }
         $at++
     }
-    @{ side = 'windows'; steps = $at; notes = @($notes); own_before = $before; own_after = (Own-Files); os = "$([Environment]::OSVersion.Version)";
+    @{ side = 'windows'; root = $root; steps = $at; notes = @($notes); own_before = $before; own_after = (Own-Files); os = "$([Environment]::OSVersion.Version)";
        powershell = "$($PSVersionTable.PSVersion)"; plan = (Sha (Join-Path $here $Plan)) } | ConvertTo-Json -Compress | Set-Content -Encoding utf8 (Join-Path $back 'side.json')
     $zip = Join-Path $here $Out
     if ([IO.File]::Exists($zip)) { [IO.File]::Delete($zip) }
