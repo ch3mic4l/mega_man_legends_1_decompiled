@@ -2255,7 +2255,7 @@ def _shared_review_scope(task, base, tip):
         return None
     tag = " ".join(match.groups())
     declaration = (f"Review range: `{base}..{tip}`\n"
-                   "Other tasks' commits and merges of `mml1-2.0` lie in that range. "
+                   f"Other tasks' commits and merges of `{integration_branch()}` lie in that range. "
                    f"This task's own commits are those with `{tag}` in the subject: ")
     text = _read_text(task["report"]) or ""
     if text.count("Review range:") == 1 and "\n" + declaration in "\n" + text:
