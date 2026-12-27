@@ -40,7 +40,8 @@ can still include padding. The index always bounds the readable size.
 
 Encrypted files and LZRC compression (the pop-fe default) are unsupported.
 A failed Deflate decode can also mean damage, so the error mentions both
-possibilities and recommends a CHD or CUE.
+possibilities and recommends a CHD or CUE. The first block is decoded when the
+file is opened, so an unsupported image is refused there, before the game reads it.
 
 The index has room for 32,256 rows. The reader checks each span against the
 file length in 64 bits before exposing any sector. One decoded block and one

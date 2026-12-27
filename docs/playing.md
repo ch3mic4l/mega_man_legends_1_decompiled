@@ -46,9 +46,12 @@ To choose an image for one run, use player mode explicitly:
 ```sh
 /path/to/MML1/build/pc/pc_game --play --chd /path/to/MEGAMAN_LEGENDS.chd
 # Or: --play --cue /path/to/MML.cue
-# Either option accepts an unencrypted single-disc PBP of the US game with stored or Deflate blocks.
+# A PBP: either option takes it
 /path/to/MML1/build/pc/pc_game --play --chd /path/to/game.pbp
 ```
+
+PBP files made by PSXPackager or popstation work; encrypted PBP files and those pop-fe makes by
+default do not: use a CHD or CUE for those.
 
 No arguments, `--play`, and `--launcher` use player settings. Existing developer invocations, including
 `make pc-game` and `tools/pc/game_run.py`, retain their developer defaults: headless unless `--window`,
@@ -88,7 +91,7 @@ disc if needed. Headless runs go directly to the game.
 ### My disc image is refused
 
 If Skip is on and the saved disc no longer works, the launcher opens again.
-Choose your US Mega Man Legends **.chd** or the small **.cue** text file.
+Choose your US Mega Man Legends **.chd**, **.pbp** or the small **.cue** text file.
 Extract archives first. For a CUE, check that its FILE name matches the BIN
 exactly, including upper and lower case, and that both files are readable.
 Save UTF-16 sheets as UTF-8. A line number points to the part to check
