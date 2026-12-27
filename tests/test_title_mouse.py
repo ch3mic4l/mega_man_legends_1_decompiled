@@ -343,7 +343,7 @@ def scripted(scheme, seed):
     own = keys.OWN[scheme]
     pool = ([own[k] for k in "UDLRCK"] * 3 + [own["C"]] * 6 + ["Return"] * 3 + [TRIANGLE[scheme], "Mouse", "*mb:3:1 .3 *mb:3:0", "*wheel:1", "*wheel:-1", SAME,
             "*same:-37,11", "*blur .3 *focus", ".7", ".30"])
-    return "*questions ?start .20 " + " ".join(rnd.choice(pool) for _ in range(90)) + " - .30"
+    return "*questions *returns ?start .20 " + " ".join(rnd.choice(pool) for _ in range(90)) + " - .30"
 
 
 def played_in(scheme, seed):
@@ -353,7 +353,7 @@ def played_in(scheme, seed):
     own = keys.OWN[scheme]
     pool = ([f"+{own[k]} .{rnd.randrange(3, 40)} -" for k in "UDLRUU"] + [own["C"], own["K"], "Mouse", "F", "*wheel:1", SAME, SAME, "*same:-55,20", "*blur .3 *focus",
             f"Return .25 {SAME} .5 Return .25", ".9"])
-    return "*questions " + keys.GAME.format(**own) + "?hand .10 " + " ".join(rnd.choice(pool) for _ in range(60)) + " - .30"
+    return "*questions *returns " + keys.GAME.format(**own) + "?hand .10 " + " ".join(rnd.choice(pool) for _ in range(60)) + " - .30"
 
 
 TWINS = {

@@ -296,13 +296,19 @@ def test_a_script_that_waits_for_the_focus_for_ever_ends_and_says_why(game, tmp_
     script = "?start .20 =before *blur .5 =blur *focus .5 =focus"
     began = time.monotonic()
     run = play(game, tmp_path / "stuck", script, new=True, timeout=300)
-    print("stuck after", round(time.monotonic() - began), "s:", run.errors.strip().splitlines()[-1])
+    took = time.monotonic() - began
+    print("stuck after", round(took), "s:", run.errors.strip().splitlines()[-1])
+    assert took < 60, took
     assert run.code == 7 and "stuck focus " in run.text and set(run.marks) == {"before"}, (run.code, run.marks.keys())
     assert "live: the game waits for the window's focus (Pause in background is on)" in run.errors and "stopped before `.5`" in run.errors, run.errors[-600:]
     on = ok(play(game, tmp_path / "off", script, "--option", "game.pause_background=off", new=True))
     assert on.marks["before"]["options"][12] == "0" and {"blur", "focus"} <= set(on.marks)
     back = ok(play(game, tmp_path / "away", "?start .20 =before *away:1500 .5 =focus", new=True))
     assert back.marks["before"]["options"][12] == "1" and [went_on(a) for a in away(back)] == [None], away(back)
+    random_player = "*returns " + script.replace("=focus", "*blur .5 *focus .5 =focus")      # the game may stand still at any *blur, and goes on by itself
+    runs = [ok(play(game, tmp_path / f"returns{n}", random_player, new=True)) for n in range(2)]
+    assert all(r.marks["before"]["options"][12] == "1" and {"blur", "focus"} <= set(r.marks) for r in runs)
+    assert runs[0].marks["focus"]["pass"] == runs[1].marks["focus"]["pass"]
     for word in ("*away", "*away:", "*away:99", "*away:10001", "*away:500x", "*away:500:3", "*away:500:3,4,5"):
         run = play(game, tmp_path / "bad", f"?start .20 {word} =never", new=True)
         assert run.code == 8 and f"live: {word}: *away:MS" in run.errors and "never" not in run.marks, (word, run.code, run.errors[-300:])

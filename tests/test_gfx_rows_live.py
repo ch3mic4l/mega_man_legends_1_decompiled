@@ -308,7 +308,7 @@ def trace(run, name):
 
 def twins(game, folder, seed, passes, **env):
     """The same player on the original renderer and on High resolution; the first pass whose RAM differs, or None."""
-    script = f"*questions {NEW_GAME}{CHANGE}{random_player(seed, passes)}"       # the random player may open Quit game: its question is answered with No
+    script = f"*questions *returns {NEW_GAME}{CHANGE}{random_player(seed, passes)}"       # it may open Quit game (answered with No), or turn Pause in background on
     if seed % 2 == 0:
         script = in_scheme_2(script)
     start, larger = random.Random(seed).choice(VALUES), ["graphics.steady_models=on", *(["graphics.smooth_edges=on"] if seed % 4 in (1, 2) else [])]
