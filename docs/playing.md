@@ -46,6 +46,8 @@ To choose an image for one run, use player mode explicitly:
 ```sh
 /path/to/MML1/build/pc/pc_game --play --chd /path/to/MEGAMAN_LEGENDS.chd
 # Or: --play --cue /path/to/MML.cue
+# An unencrypted single-disc PBP of the US game works with either option.
+/path/to/MML1/build/pc/pc_game --play --chd /path/to/game.pbp
 ```
 
 No arguments, `--play`, and `--launcher` use player settings. Existing developer invocations, including
@@ -59,7 +61,7 @@ The launcher opens at 800x660. The banner spans the full window width at its own
 the page area scrolls.
 
 - **Disc** opens the system file picker, or the built-in browser when the system picker is
-  unavailable. Choose your own US CHD or CUE, or choose a previously used image from the recent
+  unavailable. Choose your own US CHD, CUE or PBP, or choose a previously used image from the recent
   list. Start becomes available when the executable fingerprint matches.
 - **Display** sets the monitor, pixel filter, aspect or scaling mode, window scale and fullscreen.
 - **Audio** sets the device latency, volume and mute. Latency 0 uses the backend default.
@@ -176,7 +178,7 @@ l2=left_trigger
 
 | `[game]` key | Value and default |
 | --- | --- |
-| `disc` | CHD or CUE filename; no default. Relative paths are relative to the config directory. `--chd` / `--cue` overrides it. |
+| `disc` | CHD, CUE or PBP filename; no default. Relative paths are relative to the config directory. `--chd` / `--cue` overrides it. |
 | `scale` | Integer 1–8; default 2 (640 × 480 initially). `--scale N` overrides it. |
 | `fullscreen` | `true` / `false` or `1` / `0`; default false. `--fullscreen` starts fullscreen; F11 toggles it. |
 | `audio_latency` | Integer 20–180, in milliseconds; omitted uses the backend's 66.7 ms trough target. `--audio-latency MS` overrides it. |

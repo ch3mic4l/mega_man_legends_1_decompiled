@@ -1,8 +1,9 @@
-/* CUE/BIN and CHD sectors (docs/pc-port.md, "CD layer"). The CUE reader follows psx-spx,
+/* CUE/BIN, PBP and CHD sectors (docs/pc-port.md, "CD layer"). The CUE reader follows psx-spx,
  * "CDROM File Formats" and "CDROM Sector Encoding". The CHD backend uses libchdr; CD track padding,
  * pregaps and audio byte order follow the CHD format in MAME's src/lib/util/cdrom.cpp. */
 #define _FILE_OFFSET_BITS 64
 #include "cd_image.h"
+#include "cd_pbp.h"
 #include "../path.h"
 
 #include <ctype.h>
@@ -23,6 +24,7 @@ typedef struct {
 } ChdTrack;
 
 struct PcCdImage {
+    PcPbp *pbp;
     FILE *bin;
     u32 sectors;
     chd_file *chd;
@@ -390,11 +392,31 @@ PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
     }
     FILE *probe = fopen(cue_path, "rb");
     int is_chd = len >= 4 && strcasecmp(cue_path + len - 4, ".chd") == 0;
+    int is_pbp = len >= 4 && strcasecmp(cue_path + len - 4, ".pbp") == 0;
     if (probe != NULL) {
-        if (fread(magic, 1, sizeof(magic), probe) == sizeof(magic) && memcmp(magic, "MComprHD", 8) == 0) {
-            is_chd = 1;
-        }
+        size_t got = fread(magic, 1, sizeof(magic), probe);
         fclose(probe);
+        if (got >= 4 && memcmp(magic, "\0PBP", 4) == 0) {
+            is_pbp = 1;
+        } else if (got == sizeof(magic) && memcmp(magic, "MComprHD", 8) == 0) {
+            is_chd = 1;
+            is_pbp = 0;
+        }
+    }
+    if (is_pbp) {
+        image = calloc(1, sizeof(*image));
+        if (image == NULL) {
+            set_err(err, err_size, "PBP: out of memory");
+            return NULL;
+        }
+        image->pbp = pc_pbp_open(cue_path, &image->sectors, err, err_size);
+        if (image->pbp == NULL) {
+            free(image);
+            return NULL;
+        }
+        image->tracks = 1;
+        image->track[0].frames = image->sectors;
+        return image;
     }
     if (is_chd) {
         return open_chd(cue_path, err, err_size);
@@ -455,6 +477,7 @@ void pc_cd_image_close(PcCdImage *image) {
         if (image->chd != NULL) {
             chd_close(image->chd);
         }
+        pc_pbp_close(image->pbp);
         free(image->hunk);
         free(image);
     }
@@ -485,6 +508,9 @@ int pc_cd_image_read(PcCdImage *image, s32 lba, u8 *out, char *err, size_t err_s
     if ((u32)lba >= image->sectors) {
         set_err(err, err_size, "sector %d is past the end of the image (%u sectors)", (int)lba, (unsigned)image->sectors);
         return -1;
+    }
+    if (image->pbp != NULL) {
+        return pc_pbp_read(image->pbp, (u32)lba, out, err, err_size);
     }
     if (image->chd != NULL) {
         u32 i, relative, hunk;

@@ -1870,7 +1870,7 @@ int main(int argc, char **argv) {
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
                 /* one line: what was found (a new settings file, or one without a disc), where it is, what to set, the guide */
-                fprintf(stderr, "pc_game: %s %s. Choose your own disc there with disc=/absolute/path/to/disc.chd (or disc.cue), "
+                fprintf(stderr, "pc_game: %s %s. Choose your own disc there with disc=/absolute/path/to/disc.chd (or disc.cue or disc.pbp), "
                                 "or run pc_game --play --chd FILE or --play --cue FILE. See %s.\n",
                         config_created ? "created player settings" : "no disc is set in", user_paths.config,
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */

@@ -50,7 +50,7 @@ bool is_disc(const fs::path &path)
         if (ch >= 'A' && ch <= 'Z')
             ch += 'a' - 'A';
     }
-    return ext == ".chd" || ext == ".cue";
+    return ext == ".pbp" || ext == ".chd" || ext == ".cue";
 }
 
 // A drive without a folder: shown for repair, never opened.
@@ -539,7 +539,7 @@ private:
             return;
         }
         if (!config.disc[0]) {
-            disc_status = "Select a CHD or CUE image.";
+            disc_status = "Select a CHD, CUE or PBP image.";
             return;
         }
 #ifdef PC_LAUNCHER_TEST
@@ -563,7 +563,7 @@ private:
             return;
         }
         if (!is_disc(path)) {
-            message = "Select a CHD or CUE file.";
+            message = "Select a CHD, CUE or PBP file.";
             return;
         }
         std::strcpy(config.disc, path);
@@ -581,7 +581,7 @@ private:
         text_wrapped(disc_status.c_str());
 #ifdef PC_LAUNCHER_TEST
         if (script.active() && SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD") && !disc_valid &&
-            disc_status.find("not a CHD or CUE") != std::string::npos)
+            disc_status.find("not a CHD, CUE or PBP") != std::string::npos)
             SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
 #endif
         ImGui::BeginDisabled(dialog != nullptr);
@@ -596,7 +596,7 @@ private:
             if (fallback && std::strcmp(fallback, "1") == 0) {
                 browser.open(directory);
             } else {
-                static constexpr SDL_DialogFileFilter filters[] = {{"Disc images", "chd;cue"}, {"CHD", "chd"}, {"CUE", "cue"}};
+                static constexpr SDL_DialogFileFilter filters[] = {{"Disc images", "chd;cue;pbp"}, {"CHD", "chd"}, {"CUE", "cue"}, {"PBP", "pbp"}};
                 dialog = std::make_shared<Dialog>(directory);
 #ifdef PC_LAUNCHER_TEST
                 const char *mode = SDL_getenv("MML_LAUNCHER_TEST");

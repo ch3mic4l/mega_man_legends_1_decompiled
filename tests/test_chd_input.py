@@ -2,6 +2,10 @@
 
 chdman is optional: never install it for these tests. The real-disc check is separately gated on the user's files.
 """
+import os
+import random
+import struct
+import zlib
 import shutil
 import subprocess
 import sys
@@ -22,12 +26,14 @@ def run(*args, **kwargs):
 def checker(tmp_path_factory):
     work = tmp_path_factory.mktemp("chd-reader")
     build = work / "libchdr"
-    run(sys.executable, ROOT / "tools/pc/build_libchdr.py", "--build", build, "-j", "4", cwd=ROOT)
+    sanitize = os.environ.get("MML_PBP_SAN") == "1"
+    flags = ["-no-pie", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"] if sanitize else []
+    run(sys.executable, ROOT / "tools/pc/build_libchdr.py", "--build", build, *(["--sanitize"] if sanitize else []), "-j", "4", cwd=ROOT)
     sys.path.insert(0, str(ROOT / "tools/pc"))
     from build_libchdr import ARCHIVES
     program = work / "pc_chdcheck"
-    run("gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING",
-        "-Iinclude", "-Isrc/pc/cd", "-Itools/libchdr/include", "tools/pc/chd_check.c", "src/pc/cd/cd_image.c",
+    run("gcc", *flags, "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING",
+        "-Iinclude", "-Isrc/pc/cd", "-Itools/libchdr/include", "tools/pc/chd_check.c", "src/pc/cd/cd_image.c", "src/pc/cd/cd_pbp.c",
         "src/pc/cd/sha1.c", *[build / name for name in ARCHIVES], "-lm", "-o", program, cwd=ROOT)
     return program
 
@@ -154,3 +160,79 @@ def test_runner_rung_view_hint_needs_fncov(tmp_path):
     # A log path with a space is quoted, so the command still runs as printed.
     spaced = tmp_path / "build/pc/my run.log"
     assert "--log 'build/pc/my run.log'`" in game_run.output_line(spaced, tmp_path)
+
+
+def pbp_image(raw):
+    """Invented 33-sector disc, padding the last deflate block. Store the middle block."""
+    psar = 80
+    image = bytearray(psar + 0x100000)
+    struct.pack_into("<4sI8I", image, 0, b"\0PBP", 0x10000, *([40] * 7), psar)
+    image[psar:psar + 12] = b"PSISOIMG0000"
+    for i, (point, msf) in enumerate([(0xa0, (1, 32, 0)), (0xa1, (1, 0, 0)),
+                                      (0xa2, (0, 0, 0x33)), (1, (0, 2, 0))]):
+        struct.pack_into("10B", image, psar + 2048 + 10*i, 0x41, 0, point, 0, 0, 0, 0, *msf)
+    for i in range(3):
+        block = raw[i*37632:(i+1)*37632].ljust(37632, b"\0")
+        if i != 1:
+            compressor = zlib.compressobj(wbits=-15)
+            block = compressor.compress(block) + compressor.flush()
+        struct.pack_into("<IH", image, psar + 16384 + 32*i, len(image) - psar - 1048576, len(block))
+        image.extend(block)
+    return image
+
+
+def test_pbp_blocks(checker, tmp_path):
+    raw = frames(33)
+    ref = tmp_path / "ref.bin"
+    ref.write_bytes(raw)
+    path = tmp_path / "renamed.chd"
+    path.write_bytes(pbp_image(raw))
+    assert "track 1: 33 sectors, byte equality and SHA-1 equality" in run(checker, path, "--raw", ref)
+
+
+def test_pbp_damage(checker, tmp_path):
+    raw = frames(33)
+    ref = tmp_path / "ref.bin"
+    ref.write_bytes(raw)
+    path = tmp_path / "bad.pbp"
+    original = pbp_image(raw)
+    index, toc, data = 80 + 16384, 80 + 2048, 80 + 1048576
+
+    def refused(image, reason):
+        path.write_bytes(image)
+        p = subprocess.run([checker, path, "--raw", ref], capture_output=True, text=True, timeout=10)
+        assert p.returncode == 1 and reason in p.stderr, (p.returncode, p.stderr)
+        assert "Sanitizer" not in p.stderr and "runtime error" not in p.stderr, p.stderr
+
+    for cut, reason in [(39, "header"), (81, "disc section"), (data-1, "incomplete disc"), (-1, "block offset")]:
+        refused(original[:cut], reason)
+    for pos, value, reason in [
+        (0, b"fake", "header"), (8, b"\x00", "section offsets"), (36, b"\xff"*4, "section offsets"),
+        (80, b"PSTITLEIMG", "multiple discs"), (80, b"\0PGD", "encrypted"), (80, b"X", "unrecognized"),
+        (80+1024, b"\0PGD", "encrypted"), (toc, b"\0PGD", "encrypted"),
+        (toc+17, b"\2", "one data track"), (toc+30, b"\1", "one data track"),
+        (toc+38, b"\3", "one data track"), (toc+27, b"\xfa", "lead-out"),
+        (toc+28, b"\x60", "lead-out"), (toc+29, b"\x75", "lead-out"),
+        (toc+29, b"\0", "invalid disc size"), (toc+29, b"\x32", "block count"),
+        (toc+29, b"\x34", "reference size"), (index+32, b"\xff"*4, "block offset"),
+        (index+4, b"\xff\xff", "block offset"), (index+36, b"\0\0", "block offset"),
+        (data, b"\xff", "damaged compressed"),
+    ]:
+        damaged = original.copy()
+        damaged[pos:pos+len(value)] = value
+        refused(damaged, reason)
+
+    # Every changed index bit must break a checked span. A stored byte has no checksum,
+    # so the independent raw comparison must catch its corruption instead.
+    rng = random.Random(720)
+    middle = data + struct.unpack_from("<I", original, index+32)[0]
+    for i in range(96):
+        damaged = original.copy()
+        if i % 2:
+            pos = middle + rng.randrange(37632)
+            reason = "mismatch track 1 LBA"
+        else:
+            pos = index + 32*rng.randrange(3) + rng.randrange(6)
+            reason = "block offset"
+        damaged[pos] ^= 1 << rng.randrange(8)
+        refused(damaged, reason)

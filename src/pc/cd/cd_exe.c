@@ -172,16 +172,16 @@ int pc_user_disc_check(const char *path, char *err, size_t size) {
         return -1;
     }
     if (!S_ISREG(st.st_mode)) {
-        set_err(err, size, "not a CHD or CUE file");
+        set_err(err, size, "not a CHD, CUE or PBP file");
         return -1;
     }
     PcCdImage *image = pc_cd_image_open(path, why, sizeof(why));
     if (image == NULL) {
         const char *ext = strrchr(path, '.');
-        const char *msg = "not a CHD or CUE file";
+        const char *msg = "not a CHD, CUE or PBP file";
         if (strncmp(why, "cannot open the image ", sizeof("cannot open the image ") - 1) == 0) {
             msg = "cannot open the BIN file named by this CUE";
-        } else if (strncmp(why, "drive-relative ", sizeof("drive-relative ") - 1) == 0) {
+        } else if (strncmp(why, "PBP:", 4) == 0 || strncmp(why, "drive-relative ", sizeof("drive-relative ") - 1) == 0) {
             msg = why;
         } else if (ext != NULL && strcasecmp(ext, ".chd") == 0) {
             msg = "cannot open this CHD file";

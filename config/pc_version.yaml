@@ -6,6 +6,7 @@
 # when a built option has no row here. A new test archive gets a new `version`.
 version: 2.0-test5.2
 features:
+  - text: Open an unencrypted single-disc PBP image of the US game directly from the launcher.
   - text: Its own memory cards. The first start copies your 1.0 card and marks the copied saves as imported; your 1.0 saves are never changed.
   - text: Its own settings file. The first start copies your 1.0 settings; changing them here does not change 1.0.
   - option: game.fast_loading
