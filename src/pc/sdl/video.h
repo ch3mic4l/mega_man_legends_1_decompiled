@@ -50,6 +50,9 @@ int pc_video_escape(PcVideo *v);
 u16 pc_video_buttons(PcVideo *v);
 u16 pc_video_question_buttons(PcVideo *v);
 int pc_video_pump(PcVideo *v);
+int pc_video_background(const PcVideo *v);
+/* Pump until focused or closed, redrawing the retained picture when requested. */
+int pc_video_wait_focus(PcVideo *v, char *err, size_t size);
 
 /* Shows the picture rgb[w * h * 3] (R, G, B per pixel, row-major; 1..PC_DISPLAY_MAX of each): uploads it, draws it letterboxed, presents it
  * after, with `pace`, waiting for the later of the absolute deadline and the previous completion plus 15 ms minus

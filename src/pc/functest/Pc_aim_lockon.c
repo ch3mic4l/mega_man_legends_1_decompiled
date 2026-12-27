@@ -66,6 +66,14 @@ s32 pc_input_look_y(void) {
 int pc_input_look_mouse(void) {
     return 1;
 }
+int pc_input_look_stick(void); /* prototypes as above: an input.h from before the stick's crosshair */
+int pc_input_stick_there(void);
+int pc_input_look_stick(void) {
+    return 0;
+}
+int pc_input_stick_there(void) {
+    return 0;
+}
 void pc_input_look_restart(void) {
 }
 static u16 pad_holds;

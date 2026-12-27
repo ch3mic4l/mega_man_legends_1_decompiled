@@ -741,6 +741,7 @@ int pc_user_config_save(const char *path, const PcUserConfig *config, char *err,
     }
     const char *destination = target != NULL ? target : path;
     FILE *file = fopen(destination, "rb");
+    int reason = file == NULL ? errno : 0; /* kept at once: any later call, pc_old_page()'s into Windows too, may change errno */
     int result = -1, changed = 0, exists = file != NULL;
     unsigned page = pc_old_page();
     int convert = page != PC_PAGE_NONE && page != PC_PAGE_UTF8;
@@ -756,8 +757,8 @@ int pc_user_config_save(const char *path, const PcUserConfig *config, char *err,
             goto done;
         }
         mode = st.st_mode & 0777;
-    } else if (errno != ENOENT) {
-        snprintf(err, size, "cannot open config %s: %s", path, strerror(errno));
+    } else if (reason != ENOENT) {
+        snprintf(err, size, "cannot open config %s: %s", path, strerror(reason));
         goto done;
     }
     for (int i = 0; i < FIELD_COUNT; i++) {
@@ -772,7 +773,7 @@ int pc_user_config_save(const char *path, const PcUserConfig *config, char *err,
         PcOldPath was = source.keys[i] != NULL ? source.keys[i]->old : PC_OLD_PATH_SAME;
         /* An undecided path keeps its bytes. A decided one is written as marked UTF-8 even if nothing else changed. */
         if (slot >= 0 && *value && strcmp(value, config->card_unsure[slot]) == 0) continue;
-        /* A first choice is written also when it is the default of the moment: that default follows another option. */
+        /* Save an explicit choice even when it matches today's default, so On stays On if a later version changes the default. */
         int first = field.kind == OPTION && field.section == OPTIONS && before.options[field.low] == PC_OPTION_FOLLOWS &&
                     config->options[field.low] != PC_OPTION_FOLLOWS;
         if (!first && strcmp(value, old) == 0 && (was == PC_OLD_PATH_SAME || unmarked(was))) continue;

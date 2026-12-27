@@ -188,7 +188,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     rt_objs += objects([r for r in src["runtime"] if r.startswith(cp.VK_SRC_DIR)], lambda rel: rt_flags + vk_flags,
                        order_only=vk_headers or None)
     rt_objs.append(cp.upscale_object(edge, b, vk, fsr, "windows"))
-    sdl_objs = objects(src["sdl"], lambda rel: rt_flags + [sdl_inc], order_only=sdl_stamp[1])
+    sdl_objs = objects(src["sdl"], lambda rel: rt_flags + cp.title_flags(b, rel) + [sdl_inc], order_only=sdl_stamp[1])
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
     libpcovl = edge(f"{b}/libpcovl.a", "ar", ovl_objs)
     libpcrt = edge(f"{b}/libpcrt.a", "ar", rt_objs)
@@ -233,14 +233,14 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     card_objs = objects(card_sources, lambda rel: rt_flags + [root_define] +
                        (["-Dmain=pc_cardtest_main"] if rel.endswith("/cardtest.c") else []))
     program(cp.CARDTEST_NAME, card_objs, [libpcrt], with_syms=False)
-    pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc, "-DPC_GAME_LAUNCHER"] + cp.version_include(b, rel), order_only=sdl_stamp[1])
+    pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc, "-DPC_GAME_LAUNCHER"] + cp.title_flags(b, rel) + cp.version_include(b, rel), order_only=sdl_stamp[1])
     # the ImGui launcher (m7-winwindow1), as configure_pc's with_launcher block
     imgui = "tools/imgui"
     cxx_flags = [*LAUNCHER_CXX, sdl_inc, f"-I{imgui}", f"-I{imgui}/backends"]
 
     def cxx_object(source, extra):
         return edge(f"{b}/obj/{source}.o", "cxx", f"{source}.cpp", order_only=sdl_stamp[1],
-                    variables={"cxxflags": " ".join([*cxx_flags, *extra])})
+                    variables={"cxxflags": " ".join([*cxx_flags, *extra, *cp.title_flags(b, source + '.cpp')])})
 
     libimgui = edge(f"{b}/libimgui.a", "ar", [cxx_object(f"{imgui}/{name}", []) for name in LAUNCHER_IMGUI])
     banner_c = edge(f"{b}/gen/launcher_banner.c", "embed", "docs/images/banner.jpg", implicit=["tools/pc/embed_file.py"],
@@ -265,10 +265,10 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
                                      f"-Wl,--start-group $libs -Wl,--end-group $chdr $syms -T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole "
                                      f"-lshell32 -lole32 -luuid", description="LINK $out")
     release_flags = rt_flags + [sdl_inc, "-DPC_GAME_LAUNCHER", "-DPC_RELEASE"]
-    rel_objs = [edge(f"{b}/obj-release/{rel[:-2]}.o", "cc", rel, variables={"cflags": " ".join(cp.unique(release_flags + cp.version_include(b, rel)))},
+    rel_objs = [edge(f"{b}/obj-release/{rel[:-2]}.o", "cc", rel, variables={"cflags": " ".join(cp.unique(release_flags + cp.title_flags(b, rel) + cp.version_include(b, rel)))},
                      order_only=sdl_stamp[1]) for rel in src["pcgame"]]
     rel_objs.append(edge(f"{b}/obj-release/{LAUNCHER_DIR}/launcher.o", "cxx", f"{LAUNCHER_DIR}/launcher.cpp", order_only=sdl_stamp[1],
-                         variables={"cxxflags": " ".join([*cxx_flags, *cp.OWN_WARN, "-DPC_RELEASE"])}))
+                         variables={"cxxflags": " ".join([*cxx_flags, *cp.OWN_WARN, "-DPC_RELEASE", *cp.title_flags(b, f"{LAUNCHER_DIR}/launcher.cpp")])}))
     rel_objs += [banner_o, icon_o]
     program(PCGAME_RELEASE, rel_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs, libimgui], with_sdl=True,
             rule="linkxx_release", order_only=[notice])
@@ -301,7 +301,8 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     # winpaths1: native filesystem controls (synthetic files only).
     # It links pc_game's resources too: the manifest's UTF-8 code page is part of what it tests (m7-win20a).
     path_objs = objects(["src/pc/win/paths_test_win.c"], lambda rel: rt_flags) + [f"{b}/obj/src/pc/game/user_paths.o", f"{b}/obj/src/pc/game/user_config.o", icon_o]
-    n.rule("link_winpaths", command=f"{base} -Wl,--gc-sections -o $out $in -lshell32 -lole32 -luuid",
+    # --wrap: the test runs the real pc_old_page() and then leaves the errno of its choice (m7-inierr20a)
+    n.rule("link_winpaths", command=f"{base} -Wl,--gc-sections -Wl,--wrap=pc_old_page -o $out $in -lshell32 -lole32 -luuid",
            description="LINK $out")
     progs.append(edge(f"{b}/pc_winpathstest.exe", "link_winpaths", [*path_objs, libpcrt]))
     n.build("all", "phony", progs)

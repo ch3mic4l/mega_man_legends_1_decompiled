@@ -2,6 +2,7 @@
 
 The small integration tests use the user's read-only disc when a built game is available.
 """
+import errno
 import os
 from pathlib import Path
 import shlex
@@ -568,14 +569,62 @@ def test_disc_check_rejects_bad_inputs(disc_check, tmp_path):
     non_disc.write_text("Synthetic text file.\n")
     cue = tmp_path / "test.cue"
     cue.write_text('FILE "track.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
-    cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "not a CHD, CUE or PBP file"),
-             (cue, "cannot open the BIN file named by this CUE")]
+    cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "line 1: unknown command"),
+             (cue, 'Cannot open BIN "track.bin"'), (tmp_path, "not a folder")]
     for path, expected in cases:
         p = run([disc_check, path], cwd=tmp_path)
-        assert p.returncode == 1 and p.stdout == f"{expected}\n" and not p.stderr
+        assert p.returncode == 1 and expected in p.stdout and not p.stderr, p
     (tmp_path / "track.bin").write_bytes(bytes(2352 * 20))
     p = run([disc_check, cue], cwd=tmp_path)
-    assert p.returncode == 1 and p.stdout == "this is not Mega Man Legends (USA)\n" and not p.stderr
+    assert p.returncode == 1 and p.stdout == "Cannot verify this disc. Choose Mega Man Legends (USA).\n" and not p.stderr
+
+
+SHEET = b"FILE track.bin BINARY\nTRACK 01 MODE2/2352\n"
+START = b"INDEX 01 00:00:00\n"
+
+
+@pytest.mark.parametrize("data,reason", [
+    (b"", "Empty file"), (b"PK\x03\x04" + bytes(66000), "Extract it"),
+    ("FILE x".encode("utf-16"), "UTF-16"), (bytes(2352), "Binary file"),
+    (b"x" * 65537, "64 KiB"), (SHEET + b"UNEXPECTED " + b"X" * 180, "[UNEXPECTED "),
+    (SHEET + b"TRACK 02 AUDIO", "second TRACK"), (SHEET + b"FILE other.bin BINARY", "second FILE"),
+    (SHEET.replace(b"MODE2/2352", b"AUDIO"), "use MODE2/2352, not AUDIO"),
+    (SHEET + b"INDEX 00 00:00:00\nINDEX 01 00:00:01", "00:00:01 is not supported"),
+    (SHEET + b"INDEX 00 00:00:01\n" + START, "only INDEX 01"),
+    (SHEET + START + START, "second INDEX"), (SHEET + START + b"INDEX 00 00:00:00", "second INDEX"),
+    (SHEET + b"PREGAP 00:02:01\n" + START, "invalid or misplaced"),
+    (SHEET + START + b"POSTGAP 00:00:75", "invalid or misplaced"),
+    (SHEET + b"POSTGAP 00:00:00\n" + START, "invalid or misplaced"),
+    (SHEET + b"TITLE X\rINDEX 01 00:00:01\r" + START, "line 4: INDEX 01"),
+    (SHEET + b"FLAGSX DCP\n" + START, "line 3: unknown command"),
+    (SHEET + START, "BIN size 2353 bytes"),
+], ids=lambda value: f"input-{len(value)}" if isinstance(value, bytes) else None)
+def test_disc_reason_matches_player_cli(disc_check, tmp_path, player_env, data, reason):
+    cue = tmp_path / "image.cue"
+    cue.write_bytes(data)
+    (tmp_path / "track.bin").write_bytes(bytes(2353))
+    p = run([disc_check, cue], cwd=tmp_path)
+    assert p.returncode == 1 and reason in p.stdout and len(p.stdout) < 140, p
+    print(p.stdout.strip())
+    if PROGRAM.is_file():
+        cli = run([PROGRAM, "--play", "--cue", cue], cwd=tmp_path, env=player_env)
+        assert cli.returncode == 2 and p.stdout in cli.stderr, cli
+
+
+def test_picked_binary_or_denied_sheet(disc_check, tmp_path):
+    for suffix in ("bin", "iso", "cue", "chd"):
+        path = tmp_path / ("image." + suffix)
+        path.write_bytes(b"x")
+        if suffix == "cue":
+            path.chmod(0)
+            if os.access(path, os.R_OK):
+                continue  # privileged builders can still read it
+            expected = "Check read access"
+        else:
+            expected = "CHD:" if suffix == "chd" else "not a BIN or ISO"
+        p = run([disc_check, path])
+        assert p.returncode == 1 and expected in p.stdout, p
+        print(p.stdout.strip())
 
 
 def test_disc_check_distinguishes_read_error_from_wrong_exe(disc_check, tmp_path):
@@ -596,7 +645,7 @@ def test_disc_check_distinguishes_read_error_from_wrong_exe(disc_check, tmp_path
     sectors[directory + 33:directory + 33 + len(identifier)] = identifier
     (tmp_path / "track.bin").write_bytes(sectors)
     p = run([disc_check, cue], cwd=tmp_path)
-    assert p.returncode == 1 and p.stdout == "this is not Mega Man Legends (USA)\n"
+    assert p.returncode == 1 and p.stdout == "Cannot verify this disc. Choose Mega Man Legends (USA).\n"
     p = run([disc_check, cue], cwd=tmp_path, env={**os.environ, "MML_TEST_FAIL_EXE_READ": "1"})
     assert p.returncode == 1 and p.stdout.startswith("cannot read this disc image:")
     assert "injected read failure at sector 18" in p.stdout
@@ -618,10 +667,10 @@ def test_bypass_first_run_names_config_and_disc_flags(player_env, tmp_path):
     path = Path(player_env["XDG_CONFIG_HOME"]) / "mml-pc/config-2.0.ini"
     assert p.returncode == 2 and str(path) in p.stderr and "--chd FILE" in p.stderr and "--cue FILE" in p.stderr
     assert len(p.stderr.splitlines()) == 1 and path.is_file()
-    assert f"created player settings {path}." in p.stderr and f" {ROOT}/docs/playing.md." in p.stderr
+    assert f"Created player settings at {path}." in p.stderr and f" {ROOT}/docs/playing.md." in p.stderr
     assert not Path(player_env["XDG_DATA_HOME"]).exists()
     p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)  # a later run without a disc says so; nothing is rewritten
-    assert p.returncode == 2 and len(p.stderr.splitlines()) == 1 and f"no disc is set in {path}." in p.stderr
+    assert p.returncode == 2 and len(p.stderr.splitlines()) == 1 and p.stderr.startswith("pc_game: Choose a disc") and str(path) in p.stderr
 
 
 @pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
@@ -632,7 +681,19 @@ def test_game_uses_launcher_entry_rules(player_env, tmp_path):
     assert p.returncode == 2 and "launcher: SDL_Init" in p.stderr and not path.exists()
     settings(player_env, "[launcher]\nskip=1\n")
     p = run([PROGRAM], cwd=tmp_path, env=player_env)
-    assert p.returncode == 2 and "no disc is set" in p.stderr
+    assert p.returncode == 2 and "launcher: SDL_Init" in p.stderr
+    for name in ("missing.chd", "broken.cue", "wrong.cue"):
+        if name.endswith(".cue"):
+            (tmp_path / name).write_bytes(SHEET + START if name == "wrong.cue" else b"?")
+            (tmp_path / "track.bin").write_bytes(bytes(2352 * 20))
+        settings(player_env, f"disc={tmp_path / name}\n[launcher]\nskip=1\n")
+        p = run([PROGRAM, "--play"], cwd=tmp_path, env=player_env)
+        assert p.returncode == 2 and "launcher: SDL_Init" in p.stderr, p
+    if CHD.is_file():
+        settings(player_env, f"disc={CHD}\n[launcher]\nskip=1\n")
+        p = run([PROGRAM, "--play", "--frames", "2", "--card1-scratch", "--no-audio", "--scale", "1"],
+                cwd=tmp_path, env={**player_env, "SDL_VIDEO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software"})
+        assert p.returncode == 0 and "frames 2 reached" in p.stdout, p
     p = run([PROGRAM, "--launcher"], cwd=tmp_path, env=player_env)
     assert p.returncode == 2 and "launcher: SDL_Init" in p.stderr
     for args in (["--play", "--chd", "missing.chd"], ["--no-launcher", "--chd", "missing.chd"]):
@@ -931,3 +992,118 @@ def test_paths_that_need_no_conversion_are_never_marked(old_parser, player_env, 
     assert path.read_bytes() == source and got[b"card1"] == b"/s/\xe9.mcd"
     raw_run(old_parser, player_env, page, "edit", "/\u00e8.mcd", "", "/\u00e8.chd")
     assert b"UTF-8 path" not in path.read_bytes()
+
+
+# Every library call of the save path that worked leaves LEFT in errno, as C and POSIX allow; one that failed keeps its reason.
+DISTURBED = ("lstat stat mkdir mkstemp fdopen fflush fsync fchmod fclose close unlink rename free malloc strdup fputs fwrite "
+             "snprintf pc_old_page").split()
+DISTURBED_SAVE = r'''
+#include "user_config.h"
+#include "old_path.h"
+#include <errno.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+static int left = -1, calls, fail_rename;
+static void leave(void) { calls++; if (left >= 0) errno = left; }
+#define INT(name, params, args) int __real_##name params; int __wrap_##name params; \
+    int __wrap_##name params { int r = __real_##name args; if (r >= 0) leave(); return r; }
+#define PTR(type, name, params, args) type __real_##name params; type __wrap_##name params; \
+    type __wrap_##name params { type r = __real_##name args; if (r) leave(); return r; }
+INT(lstat, (const char *p, struct stat *s), (p, s))
+INT(stat, (const char *p, struct stat *s), (p, s))
+INT(mkdir, (const char *p, mode_t m), (p, m))
+INT(mkstemp, (char *p), (p))
+INT(fflush, (FILE *f), (f))
+INT(fsync, (int f), (f))
+INT(fchmod, (int f, mode_t m), (f, m))
+INT(fclose, (FILE *f), (f))
+INT(close, (int f), (f))
+INT(unlink, (const char *p), (p))
+INT(fputs, (const char *s, FILE *f), (s, f))
+PTR(FILE *, fdopen, (int f, const char *m), (f, m))
+PTR(void *, malloc, (size_t n), (n))
+PTR(char *, strdup, (const char *s), (s))
+PTR(size_t, fwrite, (const void *p, size_t a, size_t b, FILE *f), (p, a, b, f))
+int __real_rename(const char *a, const char *b);
+int __wrap_rename(const char *a, const char *b);
+int __wrap_rename(const char *a, const char *b) {
+    if (fail_rename) { errno = EXDEV; return -1; }
+    int r = __real_rename(a, b);
+    if (r == 0) leave();
+    return r;
+}
+void __real_free(void *p);
+void __wrap_free(void *p);
+void __wrap_free(void *p) { __real_free(p); leave(); }
+int __wrap_snprintf(char *out, size_t size, const char *format, ...);
+int __wrap_snprintf(char *out, size_t size, const char *format, ...) {
+    va_list ap;
+    va_start(ap, format);
+    int r = vsnprintf(out, size, format, ap);
+    va_end(ap);
+    leave();
+    return r;
+}
+unsigned __wrap_pc_old_page(void);
+unsigned __wrap_pc_old_page(void) { leave(); return 1252; }
+int pc_old_name(unsigned page, const char *s, char *out, size_t size) { (void)page; (void)s; (void)out; (void)size; return -1; }
+PcPathThere pc_path_there(const char *path) { (void)path; return PC_PATH_UNKNOWN; }
+int pc_user_renderer_available(const char *name) { return strcmp(name, "auto") == 0; }
+
+/* PATH LEFT DISC FAIL_RENAME: the launcher's load (it makes nothing) and its save */
+int main(int argc, char **argv) {
+    static PcUserConfig config;
+    char err[512] = "";
+    if (argc != 5) return 3;
+    if (pc_user_config_load(argv[1], &config, NULL, err, sizeof(err)) != 0) pc_user_config_init(&config);
+    strcpy(config.disc, argv[3]);
+    fail_rename = atoi(argv[4]);
+    calls = 0;
+    left = atoi(argv[2]);
+    int r = pc_user_config_save(argv[1], &config, err, sizeof(err));
+    left = -1;
+    printf("%d calls\n%s\n", calls, r == 0 ? "saved" : err);
+    return r != 0;
+}
+'''
+
+
+@pytest.fixture(scope="module")
+def disturbed_save(tmp_path_factory):
+    work = tmp_path_factory.mktemp("disturbed-save")
+    (work / "probe.c").write_text(DISTURBED_SAVE)
+    # -fno-builtin without optimisation: each call in the source is a call that --wrap sees
+    p = run(["gcc", "-std=gnu17", "-O0", "-fno-builtin", "-U_FORTIFY_SOURCE", "-Wall", "-Wextra", "-Werror", "-DPC_OLD_PATH_TEST",
+             "-Isrc/pc/game", work / "probe.c", "src/pc/game/user_config.c", "src/pc/game/user_paths.c",
+             "src/pc/features/options/option_table.c", *(f"-Wl,--wrap={name}" for name in DISTURBED), "-o", work / "probe"], cwd=ROOT)
+    assert p.returncode == 0, p.stderr
+    return work / "probe"
+
+
+LEFT = [-1, 0, errno.ENOENT, errno.EACCES, errno.EEXIST]
+
+
+@pytest.mark.parametrize("left", LEFT)
+def test_first_save_whatever_errno_the_calls_leave(disturbed_save, tmp_path, left):
+    """m7-inierr20a: a new player on Windows could not start: "cannot open config ...: No error"."""
+    path = tmp_path / "new/mml-pc/config-2.0.ini"
+    p = run([disturbed_save, path, left, "/discs/game.chd", 0])
+    assert p.returncode == 0 and p.stdout.endswith("saved\n"), p.stdout
+    assert int(p.stdout.split()[0]) > 20
+    assert "disc=/discs/game.chd\n" in path.read_text() and os.listdir(path.parent) == [path.name]
+
+
+@pytest.mark.parametrize("left", LEFT)
+def test_a_failed_save_tells_its_own_reason(disturbed_save, tmp_path, left):
+    (tmp_path / "file").write_text("x")
+    path = tmp_path / "file/config-2.0.ini"        # not a missing file: its folder is a file
+    p = run([disturbed_save, path, left, "/discs/game.chd", 0])
+    assert p.returncode == 1 and p.stdout.splitlines()[1] == f"cannot open config {path}: {os.strerror(errno.ENOTDIR)}"
+    path = tmp_path / "config-2.0.ini"
+    path.write_text("[game]\nscale=3\n")
+    p = run([disturbed_save, path, left, "/discs/game.chd", 1])
+    assert p.returncode == 1 and p.stdout.splitlines()[1] == f"cannot save config {path}: {os.strerror(errno.EXDEV)}"
+    assert path.read_text() == "[game]\nscale=3\n" and sorted(os.listdir(tmp_path)) == ["config-2.0.ini", "file"]

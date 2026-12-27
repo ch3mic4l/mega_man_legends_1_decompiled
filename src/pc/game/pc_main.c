@@ -178,6 +178,7 @@
 #include "../features/flickcap/flickcap.h"
 #include "gpu_select.h"
 #include "vk/vk_backend.h"
+#include "vk/vk_clock.h"
 #include "fntwins.h"
 #include "hooks.h"
 #include "jev_link.h"
@@ -504,6 +505,9 @@ static void start_options(const PcUserConfig *config, const char *config_path, c
 
 static int setup_error(const char *what, const char *why) {
     fprintf(stderr, "pc_game: setup error: %s: %s\n", what, why);
+#ifdef _WIN32
+    pc_win_hold_console();
+#endif
     return 2;
 }
 
@@ -1184,7 +1188,7 @@ int main(int argc, char **argv) {
         silent |= strcmp(argv[a], "--list-options") == 0;
         version_only |= argc == 2 && strcmp(argv[a], "--version") == 0;
     }
-    if (!silent) printf("%s %s\n", PC_APP_TITLE, pc_version());
+    if (!silent) printf("%s %s\n", PC_APP_PREFIX, pc_version());
     if (version_only) return 0;
 #ifdef _WIN32
     /* Resolve before defaults or any output option is processed. Explicit --data-root overrides
@@ -1200,7 +1204,7 @@ int main(int argc, char **argv) {
     if (PC_DATA_ROOT == NULL ||
         snprintf(win_default_cue, sizeof(win_default_cue), "%s/disks/us/MML.cue", PC_DATA_ROOT) >= (int)sizeof(win_default_cue) ||
         snprintf(win_default_chd, sizeof(win_default_chd), "%s/disks/us/MEGAMAN_LEGENDS.chd", PC_DATA_ROOT) >= (int)sizeof(win_default_chd)) {
-        return setup_error("data root", "cannot resolve the executable's directory");
+        return setup_error("data root", "the path of the game's folder is too long. Move the folder to a shorter place, such as C:\\Games");
     }
     printf("pc_game: data root: %s\n", PC_DATA_ROOT);
 #endif
@@ -1339,6 +1343,7 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--perf-log") == 0 && i + 1 < argc) {
             if (fe_opts.perf_file != NULL) return usage("--perf-log given twice");
             fe_opts.perf_file = argv[++i];
+            vkclock_on();
         } else if (strcmp(argv[i], "--drop-trace") == 0 && i + 1 < argc) {
             if (drop_trace != NULL) return usage("--drop-trace given twice");
             drop_trace = argv[++i];
@@ -1801,6 +1806,7 @@ int main(int argc, char **argv) {
     pc_option_player_start(player); /* before the launcher: its Controls page shows the default scheme's keys */
     if (player) {
         int *create_config = &config_created;
+        int disc_checked = 0;
 #ifdef PC_GAME_LAUNCHER
         if (headless && launcher_request == PC_LAUNCHER_FORCE) {
             return usage("--launcher needs a window");
@@ -1810,6 +1816,9 @@ int main(int argc, char **argv) {
         }
 #endif
         int imported = 0;
+#ifdef PC_GAME_LAUNCHER
+        const int explicit_disc = disc_option;
+#endif
 
         if (pc_user_paths(&user_paths, err, sizeof(err)) != 0 ||
             (imported = pc_settings_import(user_paths.config_1_0, user_paths.config, err, sizeof(err))) < 0 ||
@@ -1829,8 +1838,15 @@ int main(int argc, char **argv) {
         }
 #endif
 #ifdef PC_GAME_LAUNCHER
-        if (!headless && pc_launcher_should_open(launcher_request, disc_option, user_config.skip,
-                launcher_request == PC_LAUNCHER_AUTO && (disc_option || user_config.skip) && pc_launcher_shift_held())) {
+        int open_launcher = !headless && pc_launcher_should_open(launcher_request, disc_option, user_config.skip,
+                launcher_request == PC_LAUNCHER_AUTO && (disc_option || user_config.skip) && pc_launcher_shift_held());
+        /* A saved Skip or an automatically discovered disc must leave a way to browse again. */
+        if (!headless && !open_launcher && !explicit_disc && launcher_request == PC_LAUNCHER_AUTO) {
+            const char *saved = disc_option ? cue : user_config.disc;
+            disc_checked = *saved && !pc_user_path_no_folder(saved) && pc_user_disc_check(saved, err, sizeof(err)) == 0;
+            open_launcher = !disc_checked;
+        }
+        if (open_launcher) {
             int result;
             if (disc_option && pc_user_resolve_path(cue, user_config.disc) != 0) {
                 return setup_error("launcher disc path", cue);
@@ -1851,6 +1867,7 @@ int main(int argc, char **argv) {
                 return 0;
             }
             cue = user_config.disc;
+            disc_checked = 1;
         } else if (!create_config && access(user_paths.config, F_OK) != 0 && errno == ENOENT &&
                    pc_user_config_load(user_paths.config, &user_config, &config_created, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
@@ -1869,11 +1886,13 @@ int main(int argc, char **argv) {
             .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y};
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
-                /* one line: what was found (a new settings file, or one without a disc), where it is, what to set, the guide */
-                fprintf(stderr, "pc_game: %s %s. Choose your own disc there with disc=/absolute/path/to/disc.chd (or disc.cue or disc.pbp), "
-                                "or run pc_game --play --chd FILE or --play --cue FILE. See %s.\n",
-                        config_created ? "created player settings" : "no disc is set in", user_paths.config,
+                fprintf(stderr, "pc_game: Choose a disc with --play --chd FILE (.chd or .pbp) or --play --cue FILE. "
+                                "%s %s. See %s.\n",
+                        config_created ? "Created player settings at" : "No disc selected in", user_paths.config,
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
+#ifdef _WIN32
+                pc_win_hold_console();
+#endif
                 return 2;
             }
             if (pc_user_path_no_folder(user_config.disc)) {
@@ -1881,6 +1900,10 @@ int main(int argc, char **argv) {
                 return setup_error("the disc image", err);
             }
             cue = user_config.disc;
+        }
+        if (!disc_checked && pc_user_disc_check(cue, err, sizeof(err)) != 0) {
+            fprintf(stderr, "pc_game: %s: %s\n", cue, err);
+            return 2;
         }
         if (nsaves == 0 && !card[0].none && card[0].path == NULL) {
             if (pc_user_card_unsure(&user_config, 0, err, sizeof(err))) {
@@ -1980,7 +2003,8 @@ int main(int argc, char **argv) {
         }
     }
     if (pc_cd_open_image(cue, err, sizeof(err)) != 0) {
-        return setup_error("the disc image", err);
+        fprintf(stderr, "pc_game: setup error: the disc image: %s: %s\n", cue, err);
+        return 2;
     }
     if (pc_exe_boot_load(EXE_NAME, want_sha, ps1_from_host(pc_main_bss_start), ps1_from_host(pc_main_bss_end), &exe, err,
                          sizeof(err)) != 0) {
@@ -2111,6 +2135,9 @@ int main(int argc, char **argv) {
         return setup_error("--flicker-log", PC_FLICKCAP_NEEDS_ORIGINAL);
     }
     if (pc_frontend_wanted(&fe_opts)) {
+        fe_opts.automated = frame_limit || have_jev || pc_pad_script_count() || ramhash_file || audio_wav ||
+                            flicker_log || spu_snap_dir || drop_trace || fe_opts.perf_file ||
+                            fe_opts.ndumps || fe_opts.nlate || fe_opts.overlay_test_card || pc_render_scale_dump_shown();
         frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, out_name, navoid, err, sizeof(err));
         if (frontend == NULL) {
             return setup_error("the picture", err);

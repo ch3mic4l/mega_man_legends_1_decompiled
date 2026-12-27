@@ -56,6 +56,9 @@ static int error(char *err, size_t size, const char *fmt, ...) {
     return -1;
 }
 static int winerror(char *err, size_t size, const char *path) {
+    if (GetLastError() == ERROR_ACCESS_DENIED || GetLastError() == ERROR_WRITE_PROTECT)
+        return error(err, size, "%s: Windows does not let the game write here. Allow your user to change this folder and its files, "
+                     "or choose another memory card in the launcher", path);
     return error(err, size, "%s: Windows error %lu (use --card1-scratch/--card2-scratch for a read-only copy)", path, GetLastError());
 }
 static int valid_handle(HANDLE h) { return h && h != INVALID_HANDLE_VALUE; }
@@ -117,7 +120,9 @@ static int pin_one(Host *h, const char *dir, DWORD access, char *err, size_t siz
     if (d == INVALID_HANDLE_VALUE) return winerror(err, size, dir);
     if (!GetFileInformationByHandle(d, &info) || !(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
         (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) || h->npins == PINS) {
-        CloseHandle(d); return error(err, size, "%s: card directory is a reparse point, not a directory, or too deep", dir);
+        CloseHandle(d);
+        return error(err, size, "%s: this is a link to another folder, not a folder, or too deep. Choose a memory card in the launcher "
+                     "whose folders are all real ones", dir);
     }
     h->pins[h->npins++] = d;
     return 0;
@@ -231,9 +236,12 @@ static HANDLE lock_open(Host *h, DWORD how, char *err, size_t size) {
     if (f == INVALID_HANDLE_VALUE) { winerror(err, size, h->sidecar); return f; }
     BY_HANDLE_FILE_INFORMATION info; OVERLAPPED ov = {0};
     if (!GetFileInformationByHandle(f, &info) || info.nNumberOfLinks != 1 ||
-        (info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) ||
-        !LockFileEx(f, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &ov)) {
-        CloseHandle(f); error(err, size, "%s: lock is unsafe or card is already in use", h->path); return INVALID_HANDLE_VALUE;
+        (info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) {
+        CloseHandle(f); error(err, size, "%s: the card's .lock file is not a plain file", h->path); return INVALID_HANDLE_VALUE;
+    }
+    if (!LockFileEx(f, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &ov)) {
+        CloseHandle(f); error(err, size, "%s: the card is already in use. Close the other copy of the game first", h->path);
+        return INVALID_HANDLE_VALUE;
     }
     return f;
 }
@@ -301,7 +309,7 @@ static int seed_player(Host *h, char *err, size_t size) {
     if (valid_handle(f)) {
         if (!LockFileEx(f, LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &ov)) {
             CloseHandle(f);
-            return error(err, size, "%s: 1.0 card in use", seed.path);
+            return error(err, size, "%s: the 1.0 card is in use. Close version 1.0 of the game first", seed.path);
         }
     } else if (GetLastError() != ERROR_FILE_NOT_FOUND && GetLastError() != ERROR_PATH_NOT_FOUND) {
         return winerror(err, size, h->legacy[2]);

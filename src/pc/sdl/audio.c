@@ -687,6 +687,10 @@ PcWavOut *pc_audio_wav(const PcAudioOut *out) {
 }
 
 void pc_audio_test_pause(PcAudioOut *out, int paused) {
+    pc_audio_pause(out, paused);
+}
+
+void pc_audio_pause(PcAudioOut *out, int paused) {
     if (out == NULL || out->stream == NULL) {
         return;
     }

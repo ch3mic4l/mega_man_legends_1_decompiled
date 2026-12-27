@@ -43,6 +43,7 @@ typedef struct PcFrontend PcFrontend;
 /* The options as parsed; fill with pc_frontend_options_init, pc_frontend_add_dump, and the two fields. */
 typedef struct {
     int window;
+    int automated;  /* bounded runs, captures and scripted input must keep running */
     const char *perf_file;                  /* opt-in per-vblank CSV, also headless (unpaced) */
     int fullscreen;                         /* player's config or --fullscreen */
     int exit_after_dumps;                   /* --exit-after-dumps */

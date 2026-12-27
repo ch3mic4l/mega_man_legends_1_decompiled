@@ -436,7 +436,13 @@ public:
         ImGui::SetNextWindowPos(viewport->WorkPos);
         ImGui::SetNextWindowSize(viewport->WorkSize);
         ImGui::Begin("Launcher", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
-        draw_heading();
+        // Keep a refusal visible even at the minimum window size with large text.
+        const bool refusal = (viewport->WorkSize.y < 600 || ImGui::GetFontSize() > 22) &&
+                             page == Page::Disc && config.disc[0] && !disc_valid;
+        if (refusal)
+            text_wrapped(disc_status.c_str());
+        else
+            draw_heading();
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
@@ -458,7 +464,7 @@ public:
         ImGui::SameLine();
         ImGui::BeginChild("Settings", ImVec2(0, height), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened);
         switch (page) {
-        case Page::Disc: draw_disc(window, script); break;
+        case Page::Disc: draw_disc(window, script, refusal); break;
         case Page::Display: draw_display(script); break;
         case Page::Audio: draw_audio(script); break;
         case Page::Controls: draw_controls(script); break;
@@ -475,6 +481,13 @@ public:
         ImGui::Separator();
         if (!save_error.empty())
             text_wrapped(save_error.c_str());
+        // A long refusal can leave too little space to reach Browse in the settings pane.
+        if (refusal && page == Page::Disc) {
+            ImGui::BeginDisabled(dialog != nullptr);
+            draw_browse(window, script);
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+        }
         const float button_width = unit * 5;
         const float buttons_width = 2 * button_width + ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - buttons_width));
@@ -517,6 +530,9 @@ public:
                     return PC_LAUNCHER_START;
                 }
                 save_error = error;
+#ifdef PC_LAUNCHER_TEST
+                SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAVE_ERROR", error, true);
+#endif
             } else {
                 save_error = disc_status;
                 page = Page::Disc;
@@ -563,7 +579,7 @@ private:
             return;
         }
         if (!is_disc(path)) {
-            message = "Select a CHD, CUE or PBP file.";
+            message = "Extract archives first. Choose the .cue, .chd or .pbp, not a BIN or ISO.";
             return;
         }
         std::strcpy(config.disc, path);
@@ -573,18 +589,8 @@ private:
         browser.shown = false;
     }
 
-    void draw_disc(SDL_Window *window, Script &script)
+    void draw_browse(SDL_Window *window, Script &script)
     {
-        ImGui::TextUnformatted("Disc image");
-        if (config.disc[0])
-            text_wrapped(config.disc);
-        text_wrapped(disc_status.c_str());
-#ifdef PC_LAUNCHER_TEST
-        if (script.active() && SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD") && !disc_valid &&
-            disc_status.find("not a CHD, CUE or PBP") != std::string::npos)
-            SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
-#endif
-        ImGui::BeginDisabled(dialog != nullptr);
         if (ImGui::Button("Browse")) {
             message.clear();
             const auto directory = browse_directory(config, config_path);
@@ -608,6 +614,22 @@ private:
             }
         }
         script.track(Target::Browse);
+    }
+
+    void draw_disc(SDL_Window *window, Script &script, bool refusal)
+    {
+        ImGui::TextUnformatted("Disc image");
+        if (config.disc[0])
+            text_wrapped(config.disc);
+        if (!refusal) text_wrapped(disc_status.c_str());
+#ifdef PC_LAUNCHER_TEST
+        if (script.active() && SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD") && !disc_valid &&
+            disc_status.find("Empty file.") != std::string::npos)
+            SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
+#endif
+        ImGui::BeginDisabled(dialog != nullptr);
+        if (!refusal)
+            draw_browse(window, script);
         if (!browser.shown && config.recent[0][0]) {
             if (ImGui::BeginCombo("Recent discs", "Choose a recent image")) {
                 for (const auto &recent : config.recent) {
@@ -1114,12 +1136,20 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
         return fail("Attach launcher test gamepad", SDL_GetError());
     // 800x660: the tallest page needs 634 px under the 267 px banner at scale 1 (pc-launcher-test checks
     // no page scrolls); with a 32 px top bar and a title bar it fits a 1366x768 screen's usable height.
-    const std::string title = std::string(PC_APP_TITLE " - ") + pc_version();
+#ifdef PC_LAUNCHER_TEST
+    const std::string title = PC_APP_TITLE; // The standalone demo has no game binary to identify.
+#else
+    const std::string title = std::string(PC_APP_PREFIX " ") + pc_version();
+#endif
     session.window = SDL_CreateWindow(title.c_str(), 800, 660, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
     if (!session.window)
         return fail("Create launcher window", SDL_GetError());
     pc_app_icon_set(session.window);
     SDL_SetWindowMinimumSize(session.window, 560, 390);
+#ifdef PC_LAUNCHER_TEST
+    if (SDL_getenv("MML_LAUNCHER_PREVIEW_MIN"))
+        SDL_SetWindowSize(session.window, 560, 390);
+#endif
     // A null renderer name lets SDL use SDL_HINT_RENDER_DRIVER, as in the game's video path.
     session.renderer = SDL_CreateRenderer(session.window, nullptr);
     if (!session.renderer)
@@ -1166,8 +1196,11 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
                  event.window.windowID == SDL_GetWindowID(session.window)))
                 return PC_LAUNCHER_QUIT;
         }
-        const float new_scale = std::max(1.0f, SDL_GetWindowDisplayScale(session.window) /
+        float new_scale = std::max(1.0f, SDL_GetWindowDisplayScale(session.window) /
                                                 std::max(1.0f, SDL_GetWindowPixelDensity(session.window)));
+#ifdef PC_LAUNCHER_TEST
+        if (SDL_getenv("MML_LAUNCHER_PREVIEW_DOUBLE")) new_scale = 2.0f;
+#endif
         if (std::abs(new_scale - scale) > 0.01f) {
             scale = new_scale;
             style_for_scale(scale);

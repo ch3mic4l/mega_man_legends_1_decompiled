@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 #include <libchdr/chd.h>
 
 #define CHD_FRAME_SIZE 2448  /* raw sector followed by 96 subcode bytes */
@@ -104,10 +105,12 @@ static int parse_msf(const char *t, u32 v[3]) {
 }
 
 int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) {
+    int pregap = 0, postgap = 0, index_zero = 0;
     int have_file = 0, have_track = 0, have_index = 0;
     int line_no = 0;
     const char *p = text;
 
+    if (strncmp(p, "\xef\xbb\xbf", 3) == 0) p += 3;
     memset(out, 0, sizeof(*out));
     while (*p != 0) {
         char line[1024];
@@ -116,7 +119,7 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) 
         size_t len = 0;
         int r;
 
-        while (p[len] != 0 && p[len] != '\n') {
+        while (p[len] != 0 && p[len] != '\n' && p[len] != '\r') {
             len++;
         }
         line_no++;
@@ -127,6 +130,7 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) 
         memcpy(line, p, len);
         line[len] = 0;
         p += len;
+        if (*p == '\r') p++;
         if (*p == '\n') {
             p++;
         }
@@ -142,12 +146,31 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) 
             set_err(err, err_size, "cue line %d: unterminated quote or a token that is too long", line_no);
             return -1;
         }
-        if (strcasecmp(tok, "REM") == 0) {
+        /* GNU ccd2cue, appendix C: these describe the disc or control flags, never file offsets. */
+        if (!strcasecmp(tok, "REM") || !strcasecmp(tok, "CATALOG") || !strcasecmp(tok, "TITLE") ||
+            !strcasecmp(tok, "PERFORMER") || !strcasecmp(tok, "SONGWRITER") || !strcasecmp(tok, "ISRC") ||
+            !strcasecmp(tok, "CDTEXTFILE") || !strcasecmp(tok, "FLAGS")) {
+            continue;
+        }
+        /* Generated gaps consume no BIN frames. Only the standard lead-in or zero is
+         * represented before LBA 0. No following track can be displaced by a postgap. */
+        if (!strcasecmp(tok, "PREGAP") || !strcasecmp(tok, "POSTGAP")) {
+            int pre = !strcasecmp(tok, "PREGAP");
+            u32 time[3];
+            if (!have_track || (pre ? pregap || index_zero || have_index : postgap || !have_index) ||
+                next_token(&s, arg, sizeof(arg)) != 1 || next_token(&s, extra, sizeof(extra)) != 0 ||
+                parse_msf(arg, time) || time[1] >= 60 || time[2] >= 75 ||
+                (pre && strcmp(arg, "00:02:00") && strcmp(arg, "00:00:00"))) {
+                set_err(err, err_size, "cue line %d: invalid or misplaced gap. Check the original CUE.", line_no);
+                return -1;
+            }
+            if (pre) pregap = 1;
+            else postgap = 1;
             continue;
         }
         if (strcasecmp(tok, "FILE") == 0) {
             if (have_file) {
-                set_err(err, err_size, "cue line %d: a second FILE (only a single-file image is supported)", line_no);
+                set_err(err, err_size, "cue line %d: a second FILE. Choose a single BIN image.", line_no);
                 return -1;
             }
             if (next_token(&s, arg, sizeof(arg)) != 1 || next_token(&s, arg2, sizeof(arg2)) != 1 ||
@@ -156,7 +179,7 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) 
                 return -1;
             }
             if (strcasecmp(arg2, "BINARY") != 0) {
-                set_err(err, err_size, "cue line %d: FILE type \"%s\" is not supported (only BINARY)", line_no, arg2);
+                set_err(err, err_size, "cue line %d: FILE type \"%.16s\" is not supported (only BINARY)", line_no, arg2);
                 return -1;
             }
             if (arg[0] == 0) {
@@ -171,7 +194,7 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) 
                 return -1;
             }
             if (have_track) {
-                set_err(err, err_size, "cue line %d: a second TRACK (only a single-track image is supported)", line_no);
+                set_err(err, err_size, "cue line %d: a second TRACK. Choose a one-track image.", line_no);
                 return -1;
             }
             if (next_token(&s, arg, sizeof(arg)) != 1 || next_token(&s, arg2, sizeof(arg2)) != 1 ||
@@ -180,11 +203,11 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) 
                 return -1;
             }
             if (strcmp(arg, "01") != 0 && strcmp(arg, "1") != 0) {
-                set_err(err, err_size, "cue line %d: TRACK number \"%s\" (only track 1 is supported)", line_no, arg);
+                set_err(err, err_size, "cue line %d: TRACK number \"%.16s\" (only track 1 is supported)", line_no, arg);
                 return -1;
             }
             if (strcasecmp(arg2, "MODE2/2352") != 0) {
-                set_err(err, err_size, "cue line %d: track type \"%s\" is not supported (only MODE2/2352)", line_no,
+                set_err(err, err_size, "cue line %d: use MODE2/2352, not %.16s", line_no,
                         arg2);
                 return -1;
             }
@@ -205,23 +228,27 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) 
                 set_err(err, err_size, "cue line %d: expected INDEX 01 mm:ss:ff", line_no);
                 return -1;
             }
+            /* INDEX 00 may mark the same first frame. INDEX 01 at zero remains mandatory. */
+            if ((!strcmp(arg, "00") || !strcmp(arg, "0")) && !index_zero && !pregap && !strcmp(arg2, "00:00:00")) {
+                index_zero = 1;
+                continue;
+            }
             if (strcmp(arg, "01") != 0 && strcmp(arg, "1") != 0) {
-                set_err(err, err_size, "cue line %d: INDEX \"%s\" is not supported (only INDEX 01)", line_no, arg);
+                set_err(err, err_size, "cue line %d: INDEX \"%.16s\" is not supported (only INDEX 01)", line_no, arg);
                 return -1;
             }
             if (msf[0] != 0 || msf[1] != 0 || msf[2] != 0) {
-                set_err(err, err_size, "cue line %d: INDEX 01 at %s is not supported (the track starts at the first "
-                        "sector of the file: 00:00:00)", line_no, arg2);
+                set_err(err, err_size, "cue line %d: INDEX 01 at %s is not supported. Use a BIN starting at 00:00:00.", line_no, arg2);
                 return -1;
             }
             have_index = 1;
         } else {
-            set_err(err, err_size, "cue line %d: unsupported command \"%s\"", line_no, tok);
+            set_err(err, err_size, "cue line %d: unknown command. Check the original CUE.", line_no);
             return -1;
         }
     }
     if (!have_file || !have_track || !have_index) {
-        set_err(err, err_size, "cue: missing %s", !have_file ? "FILE" : !have_track ? "TRACK" : "INDEX 01");
+        set_err(err, err_size, "CUE missing %s. Choose the original sheet.", !have_file ? "FILE" : !have_track ? "TRACK" : "INDEX 01");
         return -1;
     }
     return 0;
@@ -238,7 +265,7 @@ static char *read_cue_file(const char *path, char *err, size_t err_size) {
     size_t n;
 
     if (f == NULL) {
-        set_err(err, err_size, "cannot open cue \"%s\": %s", path, strerror(errno));
+        set_err(err, err_size, "cannot open cue: %.44s. Check read access.", strerror(errno));
         return NULL;
     }
     buf = malloc(CUE_MAX_SIZE + 1);
@@ -248,16 +275,24 @@ static char *read_cue_file(const char *path, char *err, size_t err_size) {
         return NULL;
     }
     n = fread(buf, 1, CUE_MAX_SIZE + 1, f);
-    if (ferror(f) || n > CUE_MAX_SIZE) {
-        set_err(err, err_size, "cue \"%s\": %s", path, ferror(f) ? "read error" : "larger than 64 KiB, not a cue sheet");
+    if (ferror(f)) {
+        set_err(err, err_size, "CUE read error. Check access.");
         fclose(f);
         free(buf);
         return NULL;
     }
     fclose(f);
-    buf[n] = 0;
-    if (memchr(buf, 0, n) != NULL) {
-        set_err(err, err_size, "cue \"%s\": contains a NUL byte, not a text file", path);
+    if (n <= CUE_MAX_SIZE) buf[n] = 0;
+    const char *problem = NULL;
+    if (!n) problem = "Empty file. Choose the original .cue, .chd or .pbp.";
+    else if (!memcmp(buf, "\xff\xfe", 2) || !memcmp(buf, "\xfe\xff", 2))
+        problem = "UTF-16 CUE. Save a copy as UTF-8.";
+    else if ((n >= 4 && !memcmp(buf, "PK\003\004", 4)) || !strncmp(buf, "Rar!", 4) || !strncmp(buf, "7z\xbc\xaf", 4))
+        problem = "Archive. Extract it, then choose the .cue, .chd or .pbp.";
+    else if (n > CUE_MAX_SIZE) problem = "Over 64 KiB. Choose the small .cue, or a .chd or .pbp.";
+    else if (memchr(buf, 0, n)) problem = "Binary file. Choose the .cue, .chd or .pbp, not a BIN or ISO.";
+    if (problem) {
+        set_err(err, err_size, "%s", problem);
         free(buf);
         return NULL;
     }
@@ -294,7 +329,7 @@ static PcCdImage *open_chd(const char *path, char *err, size_t err_size) {
     }
     result = chd_open(path, CHD_OPEN_READ, NULL, &image->chd);
     if (result != CHDERR_NONE) {
-        set_err(err, err_size, "CHD: %s: %s", path, chd_error_string(result));
+        set_err(err, err_size, "CHD: %.54s. Check the file and read access.", chd_error_string(result));
         free(image);
         return NULL;
     }
@@ -422,37 +457,67 @@ PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
         return open_chd(cue_path, err, err_size);
     }
 
+    const char *ext = strrchr(cue_path, '.');
+    if (ext && (!strcasecmp(ext, ".bin") || !strcasecmp(ext, ".iso"))) {
+        set_err(err, err_size, "Choose the .cue, .chd or .pbp, not a BIN or ISO.");
+        return NULL;
+    }
     text = read_cue_file(cue_path, err, err_size);
     if (text == NULL) {
         return NULL;
     }
     r = pc_cd_cue_parse(text, &cue, err, err_size);
-    free(text);
-    if (r != 0) {
-        return NULL;
+    if (r != 0 && err && err_size) {
+        int number;
+        if (sscanf(err, "cue line %d:", &number) == 1 && number > 0) {
+            const char *line = text;
+            if (!strncmp(line, "\xef\xbb\xbf", 3)) line += 3;
+            while (--number > 0) {
+                line += strcspn(line, "\r\n");
+                if (*line == '\r') ++line;
+                if (*line == '\n') ++line;
+            }
+            line += strspn(line, " \t");
+            char excerpt[33];
+            size_t i = 0;
+            while (i < sizeof(excerpt) - 1 && line[i] && line[i] != '\n' && line[i] != '\r') {
+                excerpt[i] = (unsigned char)line[i] < 32 || (unsigned char)line[i] >= 127 ? '?' : line[i];
+                ++i;
+            }
+            excerpt[i] = 0;
+            size_t used = strlen(err);
+            set_err(err + used, err_size - used, " [%.32s]", excerpt);
+        }
     }
+    free(text);
+    if (r != 0) return NULL;
     r = pc_path_beside(cue_path, cue.file, PC_WINDOWS_PATHS, path, sizeof(path));
     if (r == PC_PATH_DRIVE_RELATIVE) {
         set_err(err, err_size, "drive-relative FILE path: use a full path or a name relative to the CUE");
         return NULL;
     }
     if (r != PC_PATH_OK) {
-        set_err(err, err_size, "the FILE path of \"%s\" is too long", cue_path);
+        set_err(err, err_size, "BIN path too long. Move both files to a shorter path.");
+        return NULL;
+    }
+    struct stat st;
+    if (stat(path, &st) == 0 && !S_ISREG(st.st_mode)) {
+        set_err(err, err_size, "BIN \"%.48s\" is not a regular file. Check the FILE name.", cue.file);
         return NULL;
     }
     bin = fopen(path, "rb");
     if (bin == NULL) {
-        set_err(err, err_size, "cannot open the image \"%s\" named by \"%s\": %s", path, cue_path, strerror(errno));
+        set_err(err, err_size, "Cannot open BIN \"%.48s\": %.36s. Check name and access.", cue.file, strerror(errno));
         return NULL;
     }
     if (fseeko(bin, 0, SEEK_END) != 0 || (size = (long long)ftello(bin)) < 0) {
-        set_err(err, err_size, "cannot get the size of \"%s\": %s", path, strerror(errno));
+        set_err(err, err_size, "Cannot measure BIN. Check file access: %.40s", strerror(errno));
         fclose(bin);
         return NULL;
     }
     if (size == 0 || size % PC_CD_SECTOR_SIZE != 0 || size / PC_CD_SECTOR_SIZE > 0x7FFFFFFF - PC_CD_PREGAP) {
-        set_err(err, err_size, "\"%s\" is %lld bytes: not a whole number (at least one) of %d-byte sectors", path, size,
-                PC_CD_SECTOR_SIZE);
+        set_err(err, err_size, "BIN size %lld byte%s is invalid. Check for a cut-off copy (2352 bytes per sector).",
+                size, size == 1 ? "" : "s");
         fclose(bin);
         return NULL;
     }
