@@ -1278,9 +1278,15 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     if not overdue:
         return []
 
+    # Servbot blockers() holds queued/ready work on any CHANGES dependency.
+    # Filter before even a later attempt, fix name or brief can answer the review.
+    changes = {t["id"] for t in tasks if t.get("role") == "review" and t.get("state") == "done"
+               and re.search(r"^VERDICT: CHANGES REQUESTED$", t.get("note") or "", re.M)}
+    candidates = [t for t in tasks if t.get("role") == "code"
+                  and not (t.get("state") in ("queued", "ready") and changes.intersection(t.get("deps") or []))]
     attempts = {}
-    for t in tasks:
-        if t.get("role") == "code" and isinstance(t.get("id"), str) and (match := re.fullmatch(r"(.+)-r([0-9]+)", t["id"])):
+    for t in candidates:
+        if isinstance(t.get("id"), str) and (match := re.fullmatch(r"(.+)-r([0-9]+)", t["id"])):
             stem, number = match.groups()
             attempts[stem] = max(attempts.get(stem, 0), int(number))
     for target in list(overdue):
@@ -1294,13 +1300,13 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     review_starts = {target: _review_start(r) for target, r in overdue.items()}
     known_starts = [s for s in review_starts.values() if s is not None]
     oldest_start = min(known_starts) if known_starts else None
-    for t in tasks:
-        if t.get("role") != "code" or t.get("state") not in FOLLOWUP_STATES:
+    for t in candidates:
+        if t.get("state") not in FOLLOWUP_STATES:
             continue
         deps = set(t.get("deps") or [])
         raw_created = t.get("created")
         created = raw_created if _finite(raw_created) else None
-        # Explicit links (`--after` on the review or, after finish, on the reviewed task) clear a review even with an unknown start.
+        # Explicit links on eligible tasks clear a review even with an unknown start.
         # Time-based matching (`<stem>fixN` or brief reference) requires a known review start (`started <= finished`); an unknown
         # start never falls back to `finished` (m7-flowfollow1fix1).
         for target, r in list(overdue.items()):
@@ -3303,8 +3309,10 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                 alert(AlertKey.TASK_PANE_IDLE_MINUTES, ident, f"pane {pane} ({a['agent_status']}) idle for {minutes:.1f}m "
                       f"(limit {th['task_pane_idle_minutes']}m)")
     for r in d.get("unhandled_reviews", []):
+        filename = Path(r["report"]).name if r.get("report") else "the review file name"
         alert(AlertKey.REVIEW_CHANGES_UNHANDLED, r["id"], f"review of {r['of']} asked for changes {(now - r['finished']) / 60:.1f}m ago "
-              f"and has no linked follow-up (limit {th['review_changes_unhandled']}m). Link with --after {r['id']}")
+              f"and has no unblocked follow-up (limit {th['review_changes_unhandled']}m). "
+              f"Put {filename} in the fix brief. Do not use --after {r['id']} because Servbot blocks the fix.")
     parked_at = d.get("parked_at", {})
     for lane in d["lanes"]:
         lane_tasks = [t for t in tasks if t.get("lane") == lane and t.get("role") == "code"]

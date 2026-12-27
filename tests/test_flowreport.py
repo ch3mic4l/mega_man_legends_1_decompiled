@@ -239,8 +239,41 @@ def test_review_changes_unhandled_threshold(minutes):
     r, _ = review("r", "code", "changes", NOW - minutes * M)
     overdue = fr.unhandled_reviews([r], [], NOW, TH["review_changes_unhandled"], TH["review_changes_max_age_hours"])
     _, alerts = run(data(tasks=[r], unhandled_reviews=overdue))
-    assert alerts == ([("review_changes_unhandled", "r", "review of code asked for changes 21.0m ago and has no linked follow-up "
-                       "(limit 20m). Link with --after r")] if minutes > 20 else [])
+    assert alerts == ([("review_changes_unhandled", "r", "review of code asked for changes 21.0m ago and has no unblocked follow-up "
+                       "(limit 20m). Put the review file name in the fix brief. Do not use --after r because Servbot blocks the fix.")]
+                      if minutes > 20 else [])
+
+
+def test_review_changes_alert_link(tmp_path):
+    r, _ = review("mml-m7-flowquiet20a-r1-review", "mml-m7-flowquiet20a-r1", "changes", NOW - H,
+                  report="/repo/.team/m7-flowquiet20a-r1-review.md")
+    r["started"] = NOW - 2 * H
+    _, alerts = run(data(tasks=[r], unhandled_reviews=[r]))
+    message, = [text for key, subject, text in alerts if key == "review_changes_unhandled" and subject == r["id"]]
+    link = re.search(r"Put (\S+) in the fix brief\.", message)
+    assert link and link[1] == "m7-flowquiet20a-r1-review.md", message
+    # An unrelated ID cannot clear the review by naming convention.
+    brief = tmp_path / "repair-task.md"
+    fix = dict(task("mml-m7-repair-r1", state="queued"), created=NOW - M, brief=str(brief), deps=[])
+    brief.write_text("Fix the findings.")
+    assert fr.unhandled_reviews([r, fix], [], NOW, 20, 24) == [r]
+    brief.write_text(f"Fix the findings in {link[1]}.")
+    assert fr.unhandled_reviews([r, fix], [], NOW, 20, 24) == []
+    assert r["id"] not in fix["deps"]
+    fix["deps"] = [r["id"]]
+    assert fr.unhandled_reviews([fix, r], [], NOW, 20, 24) == [r]
+
+
+@pytest.mark.parametrize("state,blocked", [("queued", True), ("ready", True), ("running", False),
+                                           ("parked", False), ("done", False)])
+@pytest.mark.parametrize("ident", ["codefix1-r1", "code-r2"])
+def test_review_changes_blocked_fix(state, blocked, ident):
+    r, _ = review("r", "code-r1", "changes", NOW - H)
+    r["started"] = NOW - 2 * H
+    fix = dict(task(ident, state=state), created=NOW - M, deps=["other", "r"])
+    overdue = fr.unhandled_reviews([fix, r], [], NOW, 20, 24)
+    _, alerts = run(data(tasks=[fix, r], unhandled_reviews=overdue))
+    assert [a[1] for a in alerts if a[0] == "review_changes_unhandled"] == (["r"] if blocked else [])
 
 
 @pytest.mark.parametrize("hours,max_age_hours,alerts", [(24, 24, True), (25, 24, False), (25, 26, True)])
@@ -251,7 +284,7 @@ def test_review_changes_max_age(hours, max_age_hours, alerts):
 
 
 @pytest.mark.parametrize("link,handled", [
-    ("review dep", True), ("target dep", True), ("earlier target dep", False), ("brief", True), ("brief path", True),
+    ("review dep", False), ("target dep", True), ("earlier target dep", False), ("brief", True), ("brief path", True),
     ("similar file", False), ("failed fix", False), ("done fix", True), ("later approval", True),
 ])
 def test_review_changes_handling(link, handled, tmp_path):
@@ -300,8 +333,9 @@ def test_review_changes_a_fixes_tip_recorded_before_the_verdict(state, handled):
     _, alerts = run(data(tasks=[r], tips=[tip], unhandled_reviews=fr.unhandled_reviews(
         [r], [tip], NOW, TH["review_changes_unhandled"], TH["review_changes_max_age_hours"])))
     assert [a for a in alerts if a[0] == "review_changes_unhandled"] == ([] if handled else [
-        ("review_changes_unhandled", r["id"], "review of mml-m7-stgpair2fix-r1 asked for changes 120.0m ago and has no linked "
-         "follow-up (limit 20m). Link with --after mml-m7-stgpair2fix-r1-review")])
+        ("review_changes_unhandled", r["id"], "review of mml-m7-stgpair2fix-r1 asked for changes 120.0m ago and has no unblocked "
+         "follow-up (limit 20m). Put the review file name in the fix brief. Do not use --after mml-m7-stgpair2fix-r1-review "
+         "because Servbot blocks the fix.")])
 
 
 @pytest.mark.parametrize("id,state,handled", [
@@ -509,7 +543,7 @@ def test_review_changes_explicit_links_still_clear_unknown_start(bad_started, li
     r["started"] = bad_started
     tasks, tips = [r], []
     if link == "review dep":
-        tasks.append(dict(task("mml-m7-other-r1", state="queued"), created=NOW - 4000, deps=[r["id"]]))
+        tasks.append(dict(task("mml-m7-other-r1", state="running"), created=NOW - 4000, deps=[r["id"]]))
     elif link == "target dep":
         tasks.append(dict(task("mml-m7-other-r1", state="queued"), created=NOW - 1800, deps=["mml-m7-x20a-r1"]))
     else:
