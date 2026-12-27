@@ -1276,7 +1276,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | title-trim | m7-titletrim20a r1: tests/test_title_mouse.py, tests/pc_options_live.c, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | title-trim | m7-titletrim20afix1 r1: tests/test_title_mouse.py | released (local test: lane tip, orchestrator) |
 | save-locks | m7-savelocks20afix1 r1: docs/claims.md (own row), tests/save_sweep.py, tests/save_sweep.inc, tests/test_save_sweep.py, tests/start_menu_save.c, tests/test_start_menu_save.py, src/pc/features/start_menu_save.c; local test: lane tip (orchestrator) | released |
-| save-rescue | m7-saverescue20b r1: docs/claims.md (own row), docs/playing.md, docs/design-2.0/save-timer.md, src/pc/features/save_rescue.c, src/pc/features/save_rescue.h, src/pc/features/start_menu_save.c, tests/save_rescue.c, tests/start_menu_save.c, tests/test_save_rescue.py, tests/data/save_rescue/ (press files), tests/rescue_saves.py and tests/rescue_plays.py (temporary); local test: lane tip (orchestrator) | live |
+| save-rescue | m7-saverescue20b r1: docs/claims.md (own row), docs/playing.md, docs/pc-card-t9.md, docs/design-2.0/save-timer.md, src/pc/features/save_rescue.c, src/pc/features/save_rescue.h, src/pc/features/start_menu_save.c, tests/save_rescue.c, tests/start_menu_save.c, tests/test_save_rescue.py, tests/data/save_rescue/ (press files), tests/rescue_saves.py and tests/rescue_plays.py (temporary); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
