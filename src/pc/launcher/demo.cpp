@@ -473,6 +473,7 @@ bool test_first_start(const fs::path &directory, const fs::path &disc)
                       pc_user_config_load(file.c_str(), &saved, nullptr, err, sizeof(err)) == 0 && saved.disc == disc &&
                       saved.recent[0] == disc;
         }
+        fs::remove_all(root); // the file browser lists folders first: old ones would push the disc out of its view
         if (result == PC_LAUNCHER_START && written)
             continue;
         const char *shown = SDL_getenv("MML_LAUNCHER_TEST_SAVE_ERROR");
