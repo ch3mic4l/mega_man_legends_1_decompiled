@@ -118,8 +118,9 @@ with today's software renderer. **The GPU renderer (R1) must not copy R14 when t
 argument above; the comparison pictures against PCSX-Redux need the option off, because Redux wraps. **Test:** the `wrap` scene with the option
 on shows no flicker, with it off the frames are today's byte for byte.
 
-**F4 is built** (m7-flickfix1): the option `graphics.fix_flicker`, "Fix flicker" (`src/pc/features/fix_flicker/`), off with the original renderer,
-on with the high-resolution one until the player chooses. Both `gpu_soft.c` and `vk/gpu_vk.c` use `add_offset` with the same wrap flag. The active renderer sets the default even after a switch or fallback. Shadow displays the original and uses its default on both sides. The rule covers these kinds:
+**F4 is built** (m7-flickfix1). Players start with **Fix flicker** on with either renderer (FLICKER-Q1, 2026-12-25). A saved
+`graphics.fix_flicker` choice takes precedence, including Off. Developer runs keep the recorded defaults of Off for Original
+and shadow, On for High resolution. Both `gpu_soft.c` and `vk/gpu_vk.c` use the same wrap flag in `add_offset`. The rule covers these kinds:
 
 | Kind | Included | Why |
 |---|---|---|

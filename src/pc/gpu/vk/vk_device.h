@@ -60,6 +60,10 @@ typedef struct VkDev {
     VkPhysicalDeviceProperties props;
 } VkDev;
 
+#ifdef MML_FSR
+VkDev *vkdev_find(int (*matches)(const VkDev *), unsigned *generation);
+#endif
+
 /* Opens the loader, makes an instance (Vulkan 1.0, no extension, no surface: the first stage draws offscreen), chooses a
  * physical device and makes the logical device with one graphics queue. The choice: every device that has a graphics
  * queue and can use `format` as a colour attachment, a sampled image and a blit source and destination is a candidate;

@@ -11,6 +11,9 @@
 
 /* 1 when this build holds the Vulkan renderer */
 int vkback_built(void);
+struct VkDev;
+/* Zero for a missing kit, otherwise identify the current renderer device. */
+int vkback_upscaler(struct VkDev **device, unsigned *generation);
 void vkback_between_discard(void);
 int vkback_between_seed(void);
 int vkback_between_begin(void);
