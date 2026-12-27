@@ -281,7 +281,7 @@ Built in m7-skipprompt20a: `docs/pc-skip.md`, "The prompt on screen", has what i
 - **When it is offered:** only while a scene is active (`Scene_work` byte +0 nonzero), outside loading steps. The same
   test serves "save anywhere is disabled in cutscenes".
 - **Input split** (in the pad layer, before the game reads the pads, hook at `src/main/game.c:308`):
-  1. Scene active, option on: a Start press is kept from the game and shows the prompt.
+  1. Opening (00/01): leave Start to St00_step_scene_01. Other eligible scenes, option on: a Start press is kept from the game and shows the prompt.
   2. Prompt up: the OK button is kept from the game (so holding it does not also run through text); every other button
      passes. The ring fills while OK is held and empties on release; the prompt hides after about 5 seconds idle.
   3. Ring full: the skip request goes to the chosen skip option; all buttons are kept from the game until it ends.
@@ -356,7 +356,7 @@ The user answered all eight questions on 2026-12-01 23:37 ("go with your recomme
   must still be identical.
 - **Q2:** the game's own play-time counter is left alone. The 2.0 timer counts real elapsed time, so a skipped scene
   costs the seconds it really took, whichever way it was skipped (the save-and-timer study builds on this).
-- **Q3:** with the option on, Start always shows the prompt; it never skips at once, even where the game itself would.
+- **Q3, revised by the user 2026-12-27** ("You can keep quick skip"): Start skips the opening after New Game immediately. Other eligible scenes keep the prompt and three-second OK hold.
 - **Q4:** a press cuts a voiced line. There is no "let voices finish" sub-option; turning the option off serves that.
 - **Q5:** the four face buttons and whatever is bound to OK mash; not Start, the d-pad or the shoulder buttons.
 - **Q6:** the prompt sits above the timer, bottom right (since 2026-12-24 the play timer is hidden during play, while
