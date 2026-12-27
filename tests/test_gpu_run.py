@@ -32,6 +32,46 @@ def test_a_run_on_the_card():
     assert cr.judge(shadow, ["--renderer", "shadow:5"], CARD) == []
 
 
+def test_a_run_with_perf_log_is_a_run_on_the_card():
+    start, window, *rest = log().splitlines()
+    perf = "pc_game: perf video=x11 renderer=vulkan vsync=0 target=60Hz"      # src/pc/sdl/video.c, pc_video_measure
+    assert cr.judge("\n".join([start, window, perf, *rest]), WINDOW, CARD) == []
+
+
+def test_a_window_goes_to_the_desktop_only_when_there_is_one():
+    env = {cr.CARD: CARD, cr.SCREEN: ":7", "DISPLAY": ":0", "WAYLAND_DISPLAY": "wayland-0"}
+    x11 = cr.child_env(env, WINDOW)
+    assert (x11["SDL_VIDEO_DRIVER"], x11["DISPLAY"]) == ("x11", ":7") and "WAYLAND_DISPLAY" not in x11
+    way = cr.child_env({**env, cr.DESKTOP: "wayland-1"}, WINDOW)
+    assert (way["SDL_VIDEO_DRIVER"], way["WAYLAND_DISPLAY"]) == ("wayland", "wayland-1")
+    assert way["DISPLAY"] == ":7"           # the hidden screen, never the job's own: with none the card's driver hangs (MJS 261225-185938-7c7a2e)
+
+
+@pytest.mark.parametrize("text, says", [
+    (f"[INFO] [wlr] [render/gles2/renderer.c:845] GL renderer: {CARD}/PCIe/SSE2\n", None),
+    (f"[INFO] GL renderer: {CPU}\n", "draws on llvmpipe"), (f"[INFO] GL renderer: {CARD} Ti/PCIe/SSE2\n", "Ti"),
+    ("[INFO] Creating pixman renderer\n", "0 lines"), ("", "0 lines")])
+def test_the_desktop_must_draw_on_the_card(text, says):
+    why = cr.sway_problem(text, CARD)
+    assert why is None if says is None else says in why
+
+
+def test_a_desktop_that_cannot_be_fetched_is_no_run(tmp_path, monkeypatch):
+    calls = []
+
+    def run(command, **_):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 100 if command[-1] == fails else 0, "", "E: no network")
+    monkeypatch.setattr(cr.subprocess, "run", run)
+    monkeypatch.setattr(cr.shutil, "copy", lambda a, b: None)
+    for n, fails in enumerate(("update", "sway", None)):
+        folder = tmp_path / str(n)
+        folder.mkdir()
+        with pytest.raises(cr.CardError, match="cannot be fetched"):
+            cr.fetch_sway(folder)
+    assert len(calls) == 1 + 2 + 2
+
+
 @pytest.mark.parametrize("args, asks", [
     (["--renderer", "vulkan"], True), (["--renderer", "shadow"], True), (["--renderer", "shadow:15"], True),
     (["--option", "graphics.renderer=high"], True), (["--option", "graphics.renderer=original"], False),
@@ -84,6 +124,9 @@ def test_the_original_renderer_is_not_counted():
     (log() + f"pc_game: Vulkan: device lost; started again on {CPU}\n", WINDOW, "started again on llvmpipe"),
     (log() + "pc_game: renderer=something new\n", WINDOW, "cannot be read"),
     (log() + f"pc_game: upscaler on {CPU}\n", WINDOW, "a CPU driver is named"),
+    (log() + "pc_game: perf video=x11 renderer=opengl vsync=0 target=60Hz\n", WINDOW, "cannot be read"),
+    (log() + "pc_game: perf video=x11 renderer=vulkan vsync=0 target=60Hz on llvmpipe\n", WINDOW, "cannot be read"),
+    (log(window=False) + "pc_game: perf video=x11 renderer=vulkan vsync=0 target=60Hz\n", WINDOW, "0 lines of the window's device"),
     (log().replace("gpu_select:", "gpu_sel"), WINDOW, "0 lines of the end"),
     (log() + log(), WINDOW, "2 lines of the start"),
     ("", HEADLESS, "0 lines of the start"),
@@ -346,6 +389,81 @@ def test_the_window_manager(job, tmp_path, manager, code, says):
     p = job(sys.executable, "-c", runs(CARD) + "\nimport time; time.sleep(3)", options=["--window-manager"])
     out = p.communicate(timeout=60)[0]
     assert p.returncode == code and says in out, out
+
+
+SCREEN_WORKS = ("#!" + sys.executable + "\nimport os, sys, time\nos.write(int(sys.argv[2]), b'7\\n')\nend = time.monotonic() + %s\n"
+                "while time.monotonic() < end:\n    t = time.monotonic() + 0.02\n    while time.monotonic() < t: pass\n    time.sleep(0.05)\ntime.sleep(60)\n")
+
+
+@pytest.mark.parametrize("busy, says, never", [
+    (60, "no exit within 6 s: slow, or stuck with its picture still drawn; not stopped", "hang"),
+    (0, "no exit within 6 s: hang", "slow"),                # a program that shows nothing
+    (2, "no exit within 6 s: hang", "slow"),                # one that showed pictures and stopped
+])
+def test_a_slow_run_is_told_from_one_that_stopped(job, tmp_path, busy, says, never):
+    (tmp_path / "Xvfb").write_text(SCREEN_WORKS % busy)
+    game = tmp_path / "game"
+    game.write_text("#!/bin/sh\nexec sleep 60\n")
+    game.chmod(0o755)
+    p = job(sys.executable, "-c", f"import sys; sys.path[:0] = [{str(ROOT / 'tools')!r}, {str(ROOT / 'tools/pc')!r}]; import game_run; "
+            f"ok, msg = game_run.run({str(game)!r}, 6, {str(tmp_path / 'log')!r}, {WINDOW!r}); print(ok, msg); sys.exit(not ok)")
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == 1 and "False pc-game: FAIL (" + says in out and never not in out.split("FAIL (")[1].splitlines()[0], out
+
+
+@pytest.mark.parametrize("busy, says", [
+    (4.5, "no pass advance within 6 s: hang at pass 1"),       # pictures until the last pass, none after it
+    (60, "no pass advance within 6 s: slow, or stuck with its picture still drawn; not stopped"),
+])
+def test_the_screen_is_looked_at_again_after_a_new_pass(job, tmp_path, busy, says):
+    """A run under 60 s is timed from its last pass: a look at the screen from before that pass (here at 3 s, the pass at 4 s) does not count."""
+    (tmp_path / "Xvfb").write_text(SCREEN_WORKS % busy)
+    game = tmp_path / "game"
+    game.write_text("#!/bin/sh\nsleep 4\necho 'pc_game: progress 1'\nexec sleep 60\n")
+    game.chmod(0o755)
+    p = job(sys.executable, "-c", f"import sys; sys.path[:0] = [{str(ROOT / 'tools')!r}, {str(ROOT / 'tools/pc')!r}]; import game_run; "
+            f"ok, msg = game_run.run({str(game)!r}, 6, {str(tmp_path / 'log')!r}, {WINDOW!r}); print(ok, msg); sys.exit(not ok)")
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == 1 and "False pc-game: FAIL (" + says in out, out
+
+
+def test_only_a_window_on_the_hidden_screen_is_told_so():
+    env = {cr.CARD: CARD, cr.SCREEN_PID: str(os.getpid())}
+    assert cr.screen_time(WINDOW, env) > 0
+    assert cr.screen_time(["--frames", "3"], env) is None                       # no window
+    assert cr.screen_time(WINDOW, {**env, cr.DESKTOP: "wayland-1"}) is None     # the pictures go elsewhere
+    assert cr.screen_time(WINDOW, {cr.SCREEN_PID: str(os.getpid())}) is None    # no card run
+    assert cr.screen_time(WINDOW, {**env, cr.SCREEN_PID: "0"}) is None          # the screen is gone
+    for before, after in ((None, 5.0), (5.0, None), (5.0, 5.0), (5.0, 5.19)):
+        assert cr.no_end(before, after, 10) == "hang"
+    assert cr.no_end(5.0, 5.21, 10).startswith("slow")
+
+
+SWAY = "echo '[INFO] GL renderer: %s/PCIe/SSE2'; touch \"$XDG_RUNTIME_DIR/wayland-1\"; "
+
+
+@pytest.mark.parametrize("sway, nodes, code, says", [
+    (SWAY % CARD + "exec sleep 60", 1, 0, "gpu-run: PASS 1 runs judged"),
+    ("echo no card; exit 1", 1, 2, "no desktop: no card"),
+    (SWAY % CPU + "exec sleep 60", 1, 2, "the compositor draws on " + CPU.split("/")[0]),
+    (SWAY % CARD + "sleep 1", 1, 1, "FAIL the desktop ended"),
+    (SWAY % CARD + "exec sleep 60", 2, 2, "2 render nodes"),
+    (SWAY % CARD + "exec sleep 60", 0, 2, "0 render nodes"),
+])
+def test_the_desktop(job, tmp_path, monkeypatch, sway, nodes, code, says):
+    """The whole program with a stand-in for sway; only fetching its packages is left out (test_a_desktop_that_cannot_be_fetched_is_no_run)."""
+    program = tmp_path / "sway"
+    program.write_text("#!/bin/bash\n" + sway + "\n")
+    program.chmod(0o755)
+    for n in range(nodes):
+        (tmp_path / f"renderD{128 + n}").touch()
+    (tmp_path / "sitecustomize.py").write_text(
+        f"import sys, pathlib; sys.path.insert(0, {str(ROOT / 'tools/pc')!r}); import gpu_run as c\n"
+        f"c.DRI = pathlib.Path({str(tmp_path)!r}); c.fetch_sway = lambda folder: (pathlib.Path({str(program)!r}), folder)\n")
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    p = job(sys.executable, "-c", runs(CARD) + "\nimport time; time.sleep(3)", options=["--desktop"])
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == code and says in out and (code == 0 or "PASS" not in out), out
 
 
 @pytest.mark.parametrize("answer, says", [

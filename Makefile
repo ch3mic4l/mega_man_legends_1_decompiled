@@ -383,6 +383,11 @@ pc-vk-smoothedges: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/smooth_edges.py $(SMOOTH_ARGS)
 pc-vk-scaleplay: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/scale_play.py $(SCALE_PLAY_ARGS)
+# pc-vk-passtime (m7-speed4x20a): the renderer's own work for one picture at 4x, with planted slowdowns (tools/pc/pass_time.py; only in a
+# `tools/mjs/run.py --gpu` job; needs the disc; PASSTIME_ARGS: its arguments).
+.PHONY: pc-vk-passtime
+pc-vk-passtime: pc-vk-game
+	$(PYTHON) tools/pc/gpu_run.py --window-manager -- $(PYTHON) tools/pc/pass_time.py $(or $(PASSTIME_ARGS),--selftest)
 pc-vk-select-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py

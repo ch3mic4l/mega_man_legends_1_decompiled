@@ -192,6 +192,27 @@ def test_complete_folder_gives_the_build_inputs(tmp_path):
     assert vk["sources"] == ["src/pc/gpuvk/vkcmp.c"]
 
 
+def clock_builds_without_vulkan(source, header):
+    """What stands before the guard in vk_clock.c and vk_clock.h names no Vulkan type, call or header."""
+    before, top = source.split("#ifdef MML_VK", 1)[0], header.split("#ifdef MML_VK", 1)[0]
+    vulkan = re.compile(r"\bVk(?!Clock\b)\w|\bPFN_|\bvk[A-Z]")
+    return (re.findall(r"^#include (.+)$", before, re.M) == ['"vk_clock.h"', "<string.h>"]
+            and re.findall(r"^#include (.+)$", top, re.M) == ['"common.h"', "<stdint.h>"]
+            and not vulkan.search(before) and not vulkan.search(top) and "#else /* !MML_VK */" in source)
+
+
+def test_the_clock_without_its_guard_is_found():
+    path = ROOT / configure_pc.VK_SRC_DIR / "vk_clock.c"
+    source, header = path.read_text(), path.with_suffix(".h").read_text()
+    assert clock_builds_without_vulkan(source, header)
+    for wrong in ((source.replace("#include <string.h>", '#include <string.h>\n#include "vk_device.h"', 1), header),
+                  (source.replace("#ifdef MML_VK", "static VkDevice early;\n#ifdef MML_VK", 1), header),
+                  (source.replace("#else /* !MML_VK */", "", 1), header),
+                  (source, header.replace("#include <stdint.h>", '#include <stdint.h>\n#include "vk_device.h"', 1)),
+                  (source, header.replace("#ifdef MML_VK", "void vkclock_early(VkCommandBuffer cmd);\n#ifdef MML_VK", 1))):
+        assert wrong != (source, header) and not clock_builds_without_vulkan(*wrong)
+
+
 def test_harness_is_not_a_runtime_source_and_renderer_sources_are_guarded():
     every = [rel for bucket in configure_pc.pc_sources(ROOT) for rel in bucket]
     assert not any(rel.startswith(configure_pc.GPUVK_DIR) for rel in every)
@@ -199,6 +220,7 @@ def test_harness_is_not_a_runtime_source_and_renderer_sources_are_guarded():
     vk = [rel for rel in runtime if rel.startswith(configure_pc.VK_SRC_DIR)]
     assert vk == ["src/pc/gpu/vk/copy.c", "src/pc/gpu/vk/depth.c", "src/pc/gpu/vk/framelist.c", "src/pc/gpu/vk/gpu_vk.c", "src/pc/gpu/vk/lines.c",
                   "src/pc/gpu/vk/present.c", "src/pc/gpu/vk/reactive.c", "src/pc/gpu/vk/velocity.c", "src/pc/gpu/vk/vk_backend.c",
+                  "src/pc/gpu/vk/vk_clock.c",
                   "src/pc/gpu/vk/vk_device.c"]
     for rel in vk:      # without MML_VK they compile without the Vulkan headers: empty, or (present.c) the answer "not in this build"
         text = (ROOT / rel).read_text()
@@ -215,6 +237,9 @@ def test_harness_is_not_a_runtime_source_and_renderer_sources_are_guarded():
             before = text.split("#ifdef MML_VK", 1)[0]
             assert re.findall(r"^#include (.+)$", before, re.M) == ['"present.h"', "<math.h>"] and not re.search(r"\bVk(?!Present)\w|\bvk[A-Z]", before)
             assert "#else /* !MML_VK */" in text
+            continue
+        if rel.endswith("/vk_clock.c"):         # the step clock (m7-speed4x20a): --perf-log asks it in every build, so both arms define its two calls
+            assert clock_builds_without_vulkan(text, (ROOT / rel).with_suffix(".h").read_text())
             continue
         assert "#ifdef MML_VK" in text.split("#include", 1)[0] and "#else /* !MML_VK */" in text
     for shader in configure_pc.VK_SHADERS:
