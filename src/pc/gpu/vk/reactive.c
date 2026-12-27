@@ -1,4 +1,5 @@
 /* The mask for what has no motion data: what it means is in reactive.h, how it is worked out in shaders/reactive.frag. */
+#ifdef MML_VK
 #include "reactive.h"
 
 /* none, known, no record, lost (cut, new object, object jump, unresolved), semi-transparent */
@@ -7,7 +8,6 @@ const VkReactiveTable vk_reactive_tables[2] = {
     {{{0.05f, 1, 0, 1}, {0, 1, 0, 1}, {0.05f, 1, 0, 1}, {0.05f, 1, 0, 1}, {0.05f, 1, 0, 1}}, 0.1f, 0.2f, 8},
 };
 
-#ifdef MML_VK
 #include "reactive_vert.spv.h"
 #include "reactive_frag.spv.h"
 
@@ -220,4 +220,6 @@ void reactive_read(VkReactive *r, VkCommandBuffer cmd, int mask, VkBuffer buffer
     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &host, 0, NULL, 0, NULL);
     to_layout(&r->image[mask], cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
+#else /* !MML_VK */
+typedef int reactive_not_built;
 #endif
