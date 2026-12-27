@@ -707,6 +707,25 @@ def test_a_git_that_fails_is_no_clean_tree(monkeypatch):
     assert dist.version_info("9.9")[0] == "9.9"
 
 
+def names_renderer(text):
+    """The readme tells a player where the new renderer is switched on: by its name in the game, on the Graphics page
+    of the Options screen, and by its key of the settings file (no start switch since the renderer is an option)."""
+    flat = " ".join(text.split())
+    return "called High resolution" in flat and "Graphics page of the Options screen" in flat and "(graphics.renderer)" in flat
+
+
+def test_a_readme_without_the_renderer_is_refused():
+    """Planted: the feature list without the renderer's row, and the old start switch in its place."""
+    version, rows = dist.version20.load()
+    assert any(row.get("option") == "graphics.renderer" for row in rows)
+    less = [row for row in rows if row.get("option") != "graphics.renderer"]
+    switch = less + [{"text": "A new renderer, off unless you start the game with --play --renderer vulkan."}]
+    for planted in (less, switch):
+        features = dist.version20.feature_text(planted)
+        assert not names_renderer(dist.README.format(version=version, revision="abc", glibc="2.43", glibc_example="", features=features))
+        assert not names_renderer(dist.README_WINDOWS.format(version=version, revision="abc", features=features))
+
+
 def test_readmes_say_what_the_build_is_and_holds():
     version, rows = dist.version20.load()
     features = dist.version20.feature_text(rows)
@@ -715,7 +734,7 @@ def test_readmes_say_what_the_build_is_and_holds():
     for text in (linux, windows):
         assert text.startswith(f"Mega Man Legends PC {version} (") and "2.0 test build" in text and "Source revision: abc" in text
         assert features in text and "Beside an installed 1.0" in text and "--version" in text
-        assert "--play --renderer vulkan" in " ".join(text.split())
+        assert names_renderer(text)
         assert "config-2.0.ini" in text and "card1-2.0.mcd" in text
         assert max(map(len, text.split("Close 1.0 before")[0].splitlines())) <= 80
 
