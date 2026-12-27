@@ -1185,8 +1185,9 @@ The owner is saved where the element is queued and used up where it is drawn:
   element is told by the place that queued it and the number the game's own
   code gives it there: the line before the call declares it
   (`PC_HOOK(key_part, n);`, `n` the game's part index or 0 for a place with
-  one element). Three places declare today: the pickup's sprite
-  (`src/main/stage_fx.c`) and the body shadow and the four part shadows of
+  one element). Four places declare today: the pickup's sprite
+  (`src/main/stage_fx.c`), the shadow of the tumbling thing in the opening
+  flight (`src/ovl/st02/flight_motion.c`), and the body shadow and the four part shadows of
   the st05 landing actor (`src/ovl/st05/stage_objects.c`, parts 0 and 3, 6,
   9, 12). Every place is listed in [element-sites.md](element-sites.md), which
   `tools/pc/elemcensus.py` makes from the game C and checks (a declaration not

@@ -19,6 +19,8 @@ PROVEN = {"billboard": "kattelox, death", "stage": "kattelox", "sprite": "kattel
 PARTS = {
     "src/main/stage_fx.c": [("packet = Effect_take_sprite_primitive();\n        packet[1] = 0x2C808080;",
                              "pickup sprite", "0")],
+    "src/ovl/st02/flight_motion.c": [("Shadow_queue_at_ground(&((St02TumbleFx *)fx)->pos, 0x1F4, 0x200, 0);",
+                                      "st02 tumbling thing's shadow", "0")],
     "src/ovl/st05/stage_objects.c": [("Shadow_queue_at_ground(&v, 0x12C, 0x200, 0);", "st05 attack actor body shadow", "0"),
                                      ("Shadow_queue_at_ground(&v, 0xC8, 0x155, obj->f56);", "st05 attack actor part shadow", "i")],
 }
@@ -58,8 +60,8 @@ LIMITS = {
         ("shadow", "00/00"): 44, ("shadow", "20/03"): 48, ("shadow", "20/05"): 4, ("shadow", "20/11"): 0,
         ("shadow", "20/1f"): 4, ("shadow", "20/25"): 3, ("shadow", "20/35"): 0, ("shadow", "40/02"): 32,
         ("shadow", "40/04"): 16, ("shadow", "40/05"): 147, ("shadow", "40/08"): 2,
-        # No row for the shadows of kind e0/0d (60 in the run): their place (Shadow_queue_at_ground) declares no part,
-        # so they carry no key now (no_identity) and there is no pair to limit.
+        # its own step is 23 in x and 52 in z (src/ovl/st02/flight_motion.c, St02_step_tumbling_arc_fx)
+        ("shadow", "e0/0d"): 52,
         ("sprite", "80/87"): 68, ("stage", "80/87"): 69,
     },
     "death": {

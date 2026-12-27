@@ -182,6 +182,7 @@ def test_this_tree():
     assert (ROOT / elemcensus.DOC).read_text() == elemcensus.render(rows, totals, asm, squares)
     declared = sorted((r["file"], r["function"], r["writer"], r["part"]) for r in rows if r["part"] is not None)
     assert declared == [("src/main/stage_fx.c", "Stage_pickup_update", "Effect_take_sprite_primitive", "0"),
+                        ("src/ovl/st02/flight_motion.c", "St02_step_tumbling_arc_fx", "Shadow_queue_at_ground", "0"),
                         ("src/ovl/st05/stage_objects.c", "St05_step_attack_actor_shadow", "Shadow_queue_at_ground", "0"),
                         ("src/ovl/st05/stage_objects.c", "St05_step_attack_actor_shadow", "Shadow_queue_at_ground", "i")]
     assert squares == 0 and totals["appends"] == 2

@@ -24,7 +24,7 @@ not the tree's. What the columns mean and what the tool cannot see: the tool's o
 | `Shadow_queue_actor_unclamped` | shadow | 1 | 1 | 0 | 0 | 0 | 1 |
 | `Effect_take_sprite_primitive` | sprite or square | 56 | 0 | 1 | 55 | 25 | 20 |
 | `Effect_take_line_primitive` | line | 6 | 0 | 0 | 6 | 2 | 1 |
-| `Shadow_queue_at_ground` | shadow | 25 | 0 | 2 | 23 | 1 | 20 |
+| `Shadow_queue_at_ground` | shadow | 25 | 0 | 3 | 22 | 1 | 20 |
 
 All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 (st00 and st09 tile triggers, each part 0 of its own record). Calls of `Effect_draw_queued_squares` outside its own file: 0 (the square kind is never drawn; its switch is off). Writer names in comments: 290; in arms the PC build does not compile: 0; prototypes and definitions: 144. Functions still `INCLUDE_ASM` in the files read (not seen by this tool): 0 in 0 files.
 
@@ -36,7 +36,7 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | main/stage_fx.c:1348 | `Stage_pickup_update` | `sprite_primitive` |  | one a call | conditional | declared: part 0 |
 | ovl/shl_08/homing_shot.c:259 | `Shl08_draw_trail` | `line_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/shl_08/homing_shot.c:269 | `Shl08_draw_trail` | `line_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st02/flight_motion.c:1329 | `St02_step_tumbling_arc_fx` | `at_ground` | `&((St02TumbleFx *)fx)->pos` | one a call | fixed | withheld: no declaration |
+| ovl/st02/flight_motion.c:1330 | `St02_step_tumbling_arc_fx` | `at_ground` | `&((St02TumbleFx *)fx)->pos` | one a call | fixed | declared: part 0 |
 | ovl/st03/hoverers_tile_cubes.c:1085 | `Stg_hoverer_run` | `at_ground` | `(u8 *)rec + 0xAC` | one a call | conditional | withheld: no declaration |
 | ovl/st05/stage_objects.c:930 | `St05_step_attack_actor_shadow` | `at_ground` | `&v` | one a call | conditional | declared: part 0 |
 | ovl/st05/stage_objects.c:938 | `St05_step_attack_actor_shadow` | `at_ground` | `&v` | several (in a loop) | conditional | declared: part i |
