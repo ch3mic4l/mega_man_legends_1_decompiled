@@ -494,24 +494,29 @@ static void edges(Ground &ground, const std::string &only) {
 // mixed by that part. (Until m7-reactive20afix1 a thing slow along either axis had the slow limit for its whole front; random 35
 // goes by half a drawn pixel sideways and by four down, so two thirds of its front were judged too mildly and the last picture's
 // mask passed there with 3.1.)
+// A front where marking the whole picture takes less than NOTHING of 255 away holds nothing old that a mask could remove: what
+// `none` is off by more than the twin there is the past the twin has and no mask gives. That front has no ghost, and nothing is
+// asked there but that it does not grow (random 41 and 56 with 2.3 and the moving sample point, MJS 261227-004322-e508cc: `full`
+// took .17 and .49 away, and the old rule refused every mask there, the whole one and the one in use too). A library that takes
+// no mask at all has `full` equal to `none` in every scene; `check` refuses that by the whole mask, which must do harm elsewhere.
 // The limits were set on the seeds 0 to 29. The nearest that must be refused there, the last picture's mask: .34 or 3.2 left at the
 // front, .75 behind. The seeds 30 to 39 were added after that, 40 to 59 after the mix. Elsewhere no more error, and no less sharp than both the scene without a mask and its twin: what
 // `none` has over its twin is old edges.
-constexpr double GHOST = 2, STAYS = .7, FRONT_PART = .3, FRONT_MOST = 2.5, SLOW_PART = .5;
+constexpr double GHOST = 2, STAYS = .7, FRONT_PART = .3, FRONT_MOST = 2.5, SLOW_PART = .5, NOTHING = .5;
 static bool stays(double none, double twin, double e) {
     return none - twin >= GHOST ? e - twin > STAYS*(none - twin) : e > 1.02*none + .05;
 }
 
 static bool front_ghost(const Errors &none, const Errors &twin, const Errors &full) {
-    return none.front - std::min(twin.front, full.front) >= GHOST;
+    return none.front - std::min(twin.front, full.front) >= GHOST && none.front - full.front >= NOTHING;
 }
 
 static bool front_stays(const Errors &none, const Errors &twin, const Errors &full, const Errors &e, double slow) {
     if (!front_ghost(none, twin, full)) return e.front > 1.02*none.front + .05;
-    const double left = e.front - full.front;       // a library that takes no mask has none == full == e: refused, not passed
-    const double ghost = none.front - full.front;
+    const double left = e.front - full.front;
+    const double ghost = none.front - full.front;   // at least NOTHING
     const double most = slow*SLOW_PART*ghost + (1 - slow)*std::min(FRONT_PART*ghost, FRONT_MOST);
-    return ghost < .5 || left > most;
+    return left > most;
 }
 
 static const char *refusal(const Errors &none, const Errors &twin, const Errors &full, const Errors &e, double slow) {
@@ -575,6 +580,16 @@ static void rules_hold() {
         REQUIRE(!as_none(n, t, f, empty));
         empty.front = 19.150, empty.rest = 1.006*n.rest;     // or changed the rest of the picture
         REQUIRE(!as_none(n, t, f, empty));
+    }
+    // the twin says a ghost of 4 at the front, the whole mask takes .51 of it away: .3 of that may stay; it takes .49 away:
+    // no ghost there, the front must only not grow (1.02 times and .05)
+    {
+        const Errors n = of(10, 10, 14), least = of(10, 10, 13.49), less = of(10, 10, 13.51);
+        const auto with = [&](const Errors &f, const Errors &e) { return refusal(n, twin, f, e, 0); };
+        REQUIRE(front_ghost(n, twin, least) && !front_ghost(n, twin, less) && !front_ghost(n, twin, n));
+        REQUIRE(!with(least, of(10, 10, 13.64)) && with(least, of(10, 10, 13.65)) && !std::strcmp(with(least, n), front));
+        REQUIRE(!with(less, n) && !with(less, of(10, 10, 14.32)) && with(less, of(10, 10, 14.34)) && !std::strcmp(with(less, of(10, 10, 14.34)), front));
+        REQUIRE(!as_none(n, twin, least, of(10, 10, 13.9)) && as_none(n, twin, least, of(10, 10, 13.95)));
     }
     Errors off = of(10, 10, 10);
     off.rest = 10.2;
