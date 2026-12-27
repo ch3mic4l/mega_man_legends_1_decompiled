@@ -124,6 +124,10 @@ def cases():
         case('folder-is-file', 'the settings folder\'s place is a file', d + [write('cfg/mml-pc', 'keep')],
              script='quit', result='Quit', launcher_disc=False, kept_file='cfg/mml-pc', kept_bytes=b'keep',
              extra='head-notice:' + UNSAVED.format('cannot create player directory @/cfg/mml-pc: File exists')),
+        case('link-to-1.0', 'the 2.0 file is a link to the 1.0 file', d + [write(INI10, good()), {'op': 'link', 'to': INI, 'target': 'config.ini'}],
+             notice=('The settings file could not be read (it is a link to the 1.0 settings file). The game starts with the 1.0 settings. '
+                     'The old file is kept as @/' + KEPT), kept_file=KEPT, kept_bytes='link', disc_in_file=True, script='start',
+             values={'volume': '35'}, systems=('linux',)),
         case('disc-gone', 'the disc was moved or deleted since', [write(INI, good())], script='quit', result='Quit', plays=False,
              disc_status='*', refusal='pc_game: @/disc/MML.chd: ', launcher_disc=False),
         case('skip-disc-gone', 'the launcher switched off in its own page, the disc moved or deleted since',
@@ -258,6 +262,8 @@ def linux(steps, disc, out, programs=None):
                 path.write_bytes(base64.b64decode(step['b64']) if 'b64' in step else ENCODINGS[step['encoding']](expand(step['text'], root)))
             elif op == 'folder':
                 (root / step['to']).mkdir(parents=True, exist_ok=True)
+            elif op == 'link':
+                (root / step['to']).symlink_to(step['target'])
             elif op == 'disc':
                 path = root / step['to']
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -447,8 +453,15 @@ def judge(result, only=None):
                     rows.add(name, f'{r}: one line that names no file and says what to do',
                              runs[r]['exit'] == 2 and len(lines) == 1 and lines[0].startswith(NO_DISC) and '.ini' not in lines[0], lines[:2])
                 rows.add(name, 'a settings file was made for the launcher to fill', end.get(INI, {}).get('kind') == 'file', sorted(end)[:6])
+            for step in c['setup']:         # nothing here may write the 1.0 file
+                if step.get('to') == INI10 and 'text' in step:
+                    want = hashlib.sha256(ex(step['text']).encode()).hexdigest()
+                    rows.add(name, 'the 1.0 file is as it was', end.get(INI10, {}).get('sha') == want, end.get(INI10, {}).get('size'))
             if c['kept_file']:
                 seen = end.get(c['kept_file'], {})
+                if c['kept_bytes'] == 'link':
+                    rows.add(name, 'the link is kept under the other name', seen.get('kind') == 'link', seen or sorted(end)[:8])
+                    continue
                 want = hashlib.sha256(c['kept_bytes']).hexdigest() if c['kept_bytes'] is not None else None
                 rows.add(name, 'the old file is kept, every byte', seen.get('kind') == 'file' and (want is None or seen.get('sha') == want),
                          {k: v for k, v in seen.items() if k != 'b64'} or sorted(end)[:8])

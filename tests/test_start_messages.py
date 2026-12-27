@@ -369,6 +369,25 @@ def test_a_1_0_file_saved_as_utf16_is_taken_over(probes, home):
     assert subset(got, WANT) == WANT and got["notice"] == "" and got["imported"] == "1" and old.read_bytes() == data
 
 
+@pytest.mark.parametrize("kind", ["link", "second name"])
+@pytest.mark.parametrize("mode", ["open", "create"])
+def test_a_2_0_file_that_is_the_1_0_file_is_set_aside_and_the_1_0_file_stays(probes, home, kind, mode):
+    """Somebody made config-2.0.ini a link to config.ini so that both versions share one file: a save would write the 1.0 file. The link
+    gets the other name, the settings are copied as at a first start, and the 1.0 file is never written."""
+    old, new, kept = home / "config.ini", home / "config-2.0.ini", home / "config-2.0.ini.damaged"
+    old.write_text(GOOD)
+    new.symlink_to("config.ini") if kind == "link" else os.link(old, new)
+    got, said = run(probes / "new", home, mode)
+    notice = ("The settings file could not be read (it is a link to the 1.0 settings file). The game starts with the 1.0 settings. "
+              f"The old file is kept as {kept}")
+    assert got["notice"] == notice and said.count(notice) == 1 and subset(got, WANT) == WANT
+    assert (kept.is_symlink() if kind == "link" else kept.samefile(old)) and not new.is_symlink() and not new.samefile(old)
+    run(probes / "new", home, "save", "60")
+    assert old.read_text() == GOOD and "volume=60" in new.read_text()
+    again, said = run(probes / "new", home, mode)
+    assert again["notice"] == "" and again["volume"] == "60" and "could not be read" not in said
+
+
 def test_two_starts_at_once_keep_one_damaged_file_and_both_start(probes, home):
     data = bytes(range(256))
     for round_ in range(20):

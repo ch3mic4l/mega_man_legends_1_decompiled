@@ -41,14 +41,30 @@ static int set_aside(const char *path, char *kept, size_t size) {
     return -1;
 }
 
+/* The 2.0 name is the 1.0 file itself (a link somebody made so that both versions share one file): a save would write the 1.0 file. */
+static int is_the_1_0_file(const PcUserPaths *paths) {
+    struct stat own, old;
+
+    return stat(paths->config, &own) == 0 && stat(paths->config_1_0, &old) == 0 && own.st_ino != 0 && own.st_dev == old.st_dev &&
+           own.st_ino == old.st_ino;
+}
+
 int pc_settings_open(const PcUserPaths *paths, PcUserConfig *config, int *created, int *imported, char *import_note, size_t note_size,
                      char *notice, size_t size) {
     char err[PC_USER_PATH_MAX + 256], why[256], kept[PC_USER_PATH_MAX + 16];
-    int copied;
+    int copied, linked;
 
     *notice = 0;
     if (created != NULL) *created = 0;
     if (imported != NULL) *imported = 0;
+    /* the link gets the other name (the 1.0 file stays as it is), and the settings are copied from it as at a first start */
+    linked = is_the_1_0_file(paths);
+    if (linked && set_aside(paths->config, kept, sizeof(kept)) < 0) {
+        snprintf(notice, size, "The settings file could not be read (it is a link to the 1.0 settings file) and could not be moved aside "
+                               "(%s). The game starts with the default settings and cannot save them.", strerror(errno));
+        pc_user_config_init(config);
+        return 1;
+    }
     copied = pc_settings_import(paths->config_1_0, paths->config, err, sizeof(err));
     if (copied < 0) {
         snprintf(notice, size, "The 1.0 settings were not taken over (%s).", err);
@@ -56,7 +72,12 @@ int pc_settings_open(const PcUserPaths *paths, PcUserConfig *config, int *create
         if (imported != NULL) *imported = copied;
         if (copied == 2 && import_note != NULL) snprintf(import_note, note_size, "%s", err);
     }
-    if (pc_user_config_damaged(paths->config, why, sizeof(why))) {
+    if (linked) {
+        if (*notice == 0) {
+            snprintf(notice, size, "The settings file could not be read (it is a link to the 1.0 settings file). The game starts with the "
+                                   "1.0 settings. The old file is kept as %s", kept);
+        }
+    } else if (pc_user_config_damaged(paths->config, why, sizeof(why))) {
         int moved = set_aside(paths->config, kept, sizeof(kept));
         if (moved < 0) {
             snprintf(notice, size, "The settings file could not be read (%s) and could not be moved aside (%s). "
