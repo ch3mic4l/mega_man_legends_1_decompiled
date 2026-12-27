@@ -1886,7 +1886,7 @@ int main(int argc, char **argv) {
             .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y};
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
-                fprintf(stderr, "pc_game: Choose a disc with --play --chd FILE or --play --cue FILE. "
+                fprintf(stderr, "pc_game: Choose a disc with --play --chd FILE (.chd or .pbp) or --play --cue FILE. "
                                 "%s %s. See %s.\n",
                         config_created ? "Created player settings at" : "No disc selected in", user_paths.config,
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */

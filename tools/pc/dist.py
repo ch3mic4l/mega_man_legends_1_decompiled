@@ -175,7 +175,7 @@ You can keep 1.0 and play either one. Unpack this archive into its own folder.
 {migration}
 
 This download contains no game data. You need your own copy of the game: a
-disc image of the US release as a CHD file or a raw BIN/CUE pair. The game
+disc image of the US release as a CHD, raw BIN/CUE pair or unencrypted single-disc PBP. The game
 reads the image read-only.
 
 Files
@@ -190,12 +190,12 @@ Needs
   - Linux on x86-64 with glibc {glibc} or newer{glibc_example} (ldd --version
     prints yours)
   - a desktop session (X11 or Wayland), sound through PulseAudio/PipeWire or ALSA
-  - your own US disc image (CHD or BIN/CUE)
+  - your own US disc image (CHD, BIN/CUE or unencrypted single-disc PBP)
 
 First run
 ---------
   1. Unpack the archive anywhere and run ./"Mega Man Legends" (no arguments).
-  2. The launcher opens. Under Disc, choose your CHD or CUE file. Start becomes
+  2. The launcher opens. Under Disc, choose your CHD, CUE or PBP file. Start becomes
      available when the image is recognised as the US release.
   3. Set display, audio and controls if you like, then select Start. Your
      settings are saved and the game opens. For the game's name and icon in the
@@ -217,6 +217,7 @@ Which build is this?
 
 To run one session with a given image:
   ./"Mega Man Legends" --play --chd /path/to/your.chd   (or --cue /path/to/your.cue)
+  For PBP use --chd /path/to/your.pbp.
 
 A check without a window (it opens the image and runs two frames, then exits):
   ./"Mega Man Legends" --play --headless --frames 2 --card1-scratch --chd /path/to/your.chd
@@ -250,7 +251,7 @@ You can keep 1.0 and play either one. Expand this zip into its own folder.
 {migration}
 
 This unofficial fan project contains no game data. Supply your own US
-Mega Man Legends (NTSC-U SLUS-00603) disc image, read-only, as CHD or BIN/CUE.
+Mega Man Legends (NTSC-U SLUS-00603) disc image, read-only, as CHD, BIN/CUE or unencrypted single-disc PBP.
 Windows 10 or newer, x86-64. No separate MinGW runtime installation needed.
 
 Files: "Mega Man Legends.exe", THIRD_PARTY_NOTICES.txt, LICENSE,
@@ -262,7 +263,7 @@ First run
 ---------
 1. Expand the zip into a writable folder and open the folder inside it.
 2. Put your CHD at disks\\us\\MEGAMAN_LEGENDS.chd beside "Mega Man Legends.exe"
-   (create disks and us). For BIN/CUE, use the launcher's Disc chooser;
+   (create disks and us). For BIN/CUE or PBP, use the launcher's Disc chooser;
    retain every BIN referenced by the CUE beside it.
 3. Double-click "Mega Man Legends.exe" (the blue MML icon). Choose your disc
    under Disc, adjust display, audio and controls, then Start. Return is
@@ -279,7 +280,7 @@ override those roots. Back up your cards.
 
 A check from this folder in PowerShell (no window; exits after two frames):
   & ".\\Mega Man Legends.exe" --play --headless --frames 2 --card1-scratch
-For a disc elsewhere add --chd 'C:\\path\\your.chd' (or --cue). --version alone
+For a disc elsewhere add --chd 'C:\\path\\your.chd' (or --cue). For PBP use --chd with the .pbp path. --version alone
 prints which build this is.
 
 The source's docs/playing.md covers controls and troubleshooting.

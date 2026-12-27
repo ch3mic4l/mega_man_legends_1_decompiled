@@ -77,7 +77,7 @@ build/pc/pc_padinput --interactive [--timeout SECONDS]                          
 
 | Pending release click-through | What to check |
 | --- | --- |
-| PC launcher | Open `build/pc/pc_game` from a desktop. Pick your US CHD or CUE with the native picker, visit all pages with keyboard and a real controller, change one setting and quit. Reopen and confirm it was discarded. Change it again, select Start and verify the game opens and the setting persists. Try holding Shift with Skip enabled. Startup Shift may go undetected without a focused window, as expected on Wayland. |
+| PC launcher | Open `build/pc/pc_game` from a desktop. Pick your US CHD, CUE or PBP with the native picker, visit all pages with keyboard and a real controller, change one setting and quit. Reopen and confirm it was discarded. Change it again, select Start and verify the game opens and the setting persists. Try holding Shift with Skip enabled. Startup Shift may go undetected without a focused window, as expected on Wayland. |
 
 **Carried into M7** (none blocks the D4′ decision; each has its detail where it is described):
 - **The CD fidelity rule.** The CD layer applies the same hybrid rule as the GPU and GTE (psx-spx first, Redux only where psx-spx is silent, seven differences kept and listed) by default and by no recorded ruling of its own; the user may want to confirm it ("CD layer", "Assumptions [A] that are left, and psx-spx rules kept against Redux").
@@ -928,6 +928,8 @@ unreadable kept file, a full disk) is likewise `pc-gte: setup error: ...`, exit 
 group stopped.
 
 ## CD layer
+
+The [PBP reader](pbp.md) supplies raw sectors through the same interface as CHD and BIN/CUE. Both `--chd` and `--cue` detect PBP by its header. The drive timing and US executable check apply to all three.
 
 Moved to [`docs/pc-cd.md`](pc-cd.md) (the whole section, unchanged, with its subsections: the disc image reader, the
 drive model, the libcd calls, XA, the measured record).

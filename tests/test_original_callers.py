@@ -258,8 +258,8 @@ def package_replays(trap, tmp_path, monkeypatch):
     z = archives(tmp_path)
     plans = {}
 
-    def linux(plan_file, archive, out, rerun):
-        plans["linux"] = plan_file
+    def linux(plan_file, archive, out, rerun, screen=False):
+        plans["new" if screen else "linux"] = plan_file       # the first starts on a hidden screen are a job of their own
 
     def windows(label, folder, commands, **kw):
         plans["windows"] = kw["inputs"]["plan/plan.json"]
@@ -270,10 +270,10 @@ def package_replays(trap, tmp_path, monkeypatch):
     monkeypatch.setattr(player.rr.win, "step", windows)
     caught(player.main, ["--dir", DIR, "--package", str(z["new"]), "--from", str(z["old10"]), str(z["old20"]), "--linux", str(z["linux"])])
     commands = []
-    for side, expected in (("linux", ["far"]), ("windows", ["u10-same-new", "far"])):
+    for side, expected in (("linux", ["far"]), ("new", []), ("windows", ["u10-same-new", "far"])):
         steps = json.loads(plans[side].read_text())["steps"]
-        runs = [run for step in steps if step["op"] == "run" for run in step["runs"]]
-        assert [r["id"] for r in runs if "--renderer" in r["args"]] == expected, side
+        runs = [run for step in steps for run in step.get("runs", [])]        # the replays and the starts through the launcher
+        assert runs and [r["id"] for r in runs if "--renderer" in r["args"]] == expected, side
         for run in runs:
             if run["id"] in expected:
                 # Start-Run passes these arguments to Start-Process. On Linux also follow the plan through to Popen.

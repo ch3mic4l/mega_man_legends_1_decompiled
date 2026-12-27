@@ -46,7 +46,12 @@ To choose an image for one run, use player mode explicitly:
 ```sh
 /path/to/MML1/build/pc/pc_game --play --chd /path/to/MEGAMAN_LEGENDS.chd
 # Or: --play --cue /path/to/MML.cue
+# A PBP: either option takes it
+/path/to/MML1/build/pc/pc_game --play --chd /path/to/game.pbp
 ```
+
+PBP files made by PSXPackager or popstation work; encrypted PBP files and those pop-fe makes by
+default do not: use a CHD or CUE for those.
 
 No arguments, `--play`, and `--launcher` use player settings. Existing developer invocations, including
 `make pc-game` and `tools/pc/game_run.py`, retain their developer defaults: headless unless `--window`,
@@ -59,7 +64,7 @@ The launcher opens at 800x660. The banner spans the full window width at its own
 the page area scrolls.
 
 - **Disc** opens the system file picker, or the built-in browser when the system picker is
-  unavailable. Choose your own US CHD or CUE, or choose a previously used image from the recent
+  unavailable. Choose your own US CHD, CUE or PBP, or choose a previously used image from the recent
   list. Start becomes available when the executable fingerprint matches.
 - **Display** sets the monitor, pixel filter, aspect or scaling mode, window scale and fullscreen.
 - **Audio** sets the device latency, volume and mute. Latency 0 uses the backend default.
@@ -86,14 +91,14 @@ disc if needed. Headless runs go directly to the game.
 ### My disc image is refused
 
 If Skip is on and the saved disc no longer works, the launcher opens again.
-Choose your US Mega Man Legends **.chd** or the small **.cue** text file.
-Extract archives first. For a CUE, check that its FILE name matches the BIN
-exactly, including upper and lower case, and that both files are readable.
+Choose your US Mega Man Legends **.chd**, **.pbp** or the small **.cue** text file.
+Extract archives first. For a CUE, check that each FILE name matches its BIN
+exactly, including upper and lower case, and that all the files are readable.
 Save UTF-16 sheets as UTF-8. A line number points to the part to check
 against the original sheet.
 
-Use one MODE2/2352 track with INDEX 01 at 00:00:00. If the BIN is incomplete
-or starts at another position, make a fresh copy from your disc. Changing
+The player accepts a MODE2/2352 data track and raw AUDIO tracks in one BIN or separate BIN files.
+If the data track is incomplete, make a fresh copy from your disc. Changing
 the numbers in the sheet won't move the data.
 
 ### Dock name and icon
@@ -189,7 +194,7 @@ l2=left_trigger
 
 | `[game]` key | Value and default |
 | --- | --- |
-| `disc` | CHD or CUE filename; no default. Relative paths are relative to the config directory. `--chd` / `--cue` overrides it. |
+| `disc` | CHD, CUE or PBP filename; no default. Relative paths are relative to the config directory. `--chd` / `--cue` overrides it. |
 | `scale` | Integer 1–8; default 2 (640 × 480 initially). `--scale N` overrides it. |
 | `fullscreen` | `true` / `false` or `1` / `0`; default false. `--fullscreen` starts fullscreen; F11 toggles it. |
 | `audio_latency` | Integer 20–180, in milliseconds; omitted uses the backend's 66.7 ms trough target. `--audio-latency MS` overrides it. |

@@ -172,7 +172,7 @@ int pc_user_disc_check(const char *path, char *err, size_t size) {
         return -1;
     }
     if (!S_ISREG(st.st_mode)) {
-        set_err(err, size, "Choose a .chd or .cue file, not a folder or device.");
+        set_err(err, size, "Choose a .chd, .cue or .pbp file, not a folder or device.");
         return -1;
     }
     PcCdImage *image = pc_cd_image_open(path, why, sizeof(why));
@@ -182,9 +182,17 @@ int pc_user_disc_check(const char *path, char *err, size_t size) {
     }
     int read_status;
     u8 *buf = read_exe(image, "ROCK_NEO.EXE", US_EXE_SHA1, &exe, &read_status, why, sizeof(why));
+    int short_data = pc_cd_image_check_us_data(image, buf != NULL, err, size);
     pc_cd_image_close(image);
+    if (short_data) {
+        free(buf);
+        return -1;
+    }
     if (buf == NULL) {
-        if (read_status == PC_CD_ISO_IO_ERROR)
+        const char *pbp = strstr(why, "PBP: ");
+        if (read_status == PC_CD_ISO_IO_ERROR && pbp != NULL)
+            set_err(err, size, "%s", pbp); /* it says itself what to do, and the copy may be good: whole, no "Check your copy" */
+        else if (read_status == PC_CD_ISO_IO_ERROR)
             set_err(err, size, "cannot read this disc image: %.66s. Check your copy.", why);
         else
             set_err(err, size, "Cannot verify this disc. Choose Mega Man Legends (USA).");

@@ -562,6 +562,16 @@ int run_smoke(const fs::path &directory)
         return 1;
     const auto bad = directory / "wrong.txt";
     const auto config_path = directory / "settings.ini";
+    // Two PBPs in a folder of their own, so that the file browser of the other cases still finds the CUE first.
+    const auto pbp_directory = directory / "data/pbp";
+    const auto pbp = pbp_directory / "sample.PBP", encrypted = directory / "data/encrypted.pbp";
+    fs::create_directories(pbp_directory);
+    std::string header("\0PBP\0\0\1\0", 8);
+    for (int i = 0; i < 8; ++i)
+        header.append("\x28\0\0\0", 4);
+    header.append("\0PGD", 4).append(8, '\0');
+    if (!std::ofstream(pbp).put('x') || !(std::ofstream(encrypted, std::ios::binary) << header))
+        return 1;
     if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry() || !test_labels() || !test_player_labels() || !test_icon() ||
         !test_desktop_icon() || !test_file_icon(directory))
         return 1;
@@ -574,11 +584,12 @@ int run_smoke(const fs::path &directory)
         const char *heading = "banner";    // the heading drawn: a banner (any size) or the text
         const char *card1 = nullptr;    // a drive without a folder, as Windows settings can hold
         unsigned used = 3;    // the cards taken from the settings
+        bool encrypted = false;    // the refused disc is an encrypted PBP, not an empty file
     };
     const Case cases[] = {
         {"all-pages", PC_LAUNCHER_START, true}, {"browse-start", PC_LAUNCHER_START},
         {"keyboard", PC_LAUNCHER_START}, {"gamepad", PC_LAUNCHER_START},
-        {"bad-disc", PC_LAUNCHER_QUIT}, {"quit", PC_LAUNCHER_QUIT},
+        {"bad-disc", PC_LAUNCHER_QUIT}, {"bad-disc", PC_LAUNCHER_QUIT, false, "", "banner", nullptr, 3, true}, {"quit", PC_LAUNCHER_QUIT},
         {"escape", PC_LAUNCHER_QUIT}, {"pending-dialog", PC_LAUNCHER_QUIT},
         {"pending-dialog-quit", PC_LAUNCHER_QUIT},
         {"quit", PC_LAUNCHER_QUIT, false, "png", "banner 16x4"}, {"quit", PC_LAUNCHER_QUIT, false, "corrupt", "text"},
@@ -590,7 +601,7 @@ int run_smoke(const fs::path &directory)
         const std::string mode = test.script;
         const bool invalid_disc = mode == "bad-disc";
         const bool needs_picker = mode == "all-pages" || mode == "browse-start";
-        const std::string initial_disc = needs_picker ? "" : (invalid_disc ? bad : disc).string();
+        const std::string initial_disc = needs_picker ? "" : (test.encrypted ? encrypted : invalid_disc ? bad : disc).string();
         const std::string initial = "# settings kept verbatim\n[game]\nscale=999\n[audio]\nvolume=36\n"
                                     "[keyboard]\nstart=Return\n[gamepad]\nstart=south\n"
                                     "[game]\ndisc=" + initial_disc + "\n";
@@ -598,7 +609,9 @@ int run_smoke(const fs::path &directory)
             !set_environment("MML_LAUNCHER_TEST", test.script) ||
             !set_environment("MML_LAUNCHER_FALLBACK", test.fallback ? "1" : "0") ||
             !set_environment("MML_LAUNCHER_TEST_DISC", disc.c_str()) ||
-            !set_environment("MML_LAUNCHER_TEST_EXPECT_BAD", invalid_disc ? "1" : "") ||
+            !set_environment("MML_LAUNCHER_TEST_EXPECT_BAD",
+                             test.encrypted ? "PBP: This game cannot read encrypted PBP files. Use a CHD or CUE instead."
+                             : invalid_disc ? "Empty file." : "") ||
             !set_environment("MML_LAUNCHER_TEST_SAW_BAD", "") ||
             !set_environment("MML_LAUNCHER_TEST_WINDOWS", test.card1 ? "1" : "") ||
             !set_environment("MML_LAUNCHER_TEST_DIALOG_RELEASED", "") ||
@@ -659,7 +672,7 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
-    if (!test_changes(directory, disc) || !test_first_start(directory, disc))
+    if (!test_changes(directory, disc) || !test_first_start(pbp_directory, pbp))
         return 1;
     if (!test_refusal_footer(directory))
         return 1;
