@@ -63,6 +63,8 @@ def lines_of(run):
                 'pc_game: main state 1 step 0 at pass=8 cd=3']
     if '--trace-passes' in run['args']:
         out += [f"pc_game: pass {n} ram={'f' if ident == 'u20-other' and n > 2350 else 'a'}{n:015x} scale={3 if run['window'] else 1}" for n in range(1, run['frames'] + 2)]
+    if '--ramhash' in run['args']:
+        return out + ['pc_game: ramhash: 12 checkpoints written to C:/p20/build/u10-same.hash']         # it ends there, before its last pass
     return out + [f"pc_game: frames {run['frames']} reached"]
 
 
@@ -104,12 +106,17 @@ def good(text, side):
     return files
 
 
+def hash_file(last=11, word=1):
+    """A --ramhash file with the checkpoints 0 to LAST."""
+    return json.dumps({'schema': 1, 'checkpoints': [{'n': n, 'pages': [word]} for n in range(last + 1)]}).encode()
+
+
 def folder(name):
     """What a kept folder holds after good runs."""
     old, new = card(1), card(2)
     nine, ten = ({'controls.mouse_sensitivity': n} for n in ('9', '10'))
     if name.startswith('u10-') and name.endswith('build'):
-        return {'u10-same.hash': b'{"hash": 1}'}
+        return {'u10-same.hash': hash_file()}
     if name == 'u10-before':
         return {pk.INI10: ini_text(pk.SET10), pk.CARD10: old}
     if name.startswith('u10'):
@@ -186,6 +193,20 @@ def ended(ident, **kw):
     return change
 
 
+def cut_off(ident, after):
+    """The run IDENT was stopped at its time limit behind the line AFTER, as package20.ps1 (Finish-Runs) records it."""
+    def change(win, lin):
+        head, line, _ = win[f'{ident}.out'].decode().partition(after)
+        assert line, (ident, after)
+        win[f'{ident}.out'], win[f'{ident}.err'] = (head + line).encode(), b''
+        ended(ident, exit=-1, why='limit')(win, lin)
+    return change
+
+
+def both(*changes):
+    return lambda win, lin: [change(win, lin) for change in changes]
+
+
 def side_says(**kw):
     def change(win, lin):
         win['side.json'] = json.dumps({**json.loads(win['side.json']), **kw}).encode()
@@ -215,7 +236,17 @@ WRONG = {
     '10 a setting lost': (left('u10-first', pk.INI20, option('volume', '100')), {'up10: every changed setting was taken over'}),
     '10 the disc lost': (left('u10-first', pk.INI20, option('disc', 'E.chd')), {'up10: the disc was taken over'}),
     '10 new stops': (ended('u10-play', why='limit', exit=-1), {'up10: the new version plays, with the disc from the 1.0.3 settings'}),
-    '10 other RAM': (left('u10-new-build', 'u10-same.hash', b'{"hash": 2}'), {'up10: behind the load the RAM is the one 1.0.3 has'}),
+    '10 other RAM': (left('u10-new-build', 'u10-same.hash', hash_file(word=2)), {'up10: behind the load the RAM is the one 1.0.3 has'}),
+    '10 old save is stopped behind the save': (ended('u10-make', exit=-1, why='limit'), {'up10: 1.0.3 saved the game'}),
+    '10 old comparison is stopped': (cut_off('u10-same-old', 'cd=11'), {'up10: 1.0.3 runs on to the saved area'}),
+    '10 new comparison is stopped': (cut_off('u10-same-new', 'cd=11'), {'up10: the new version runs on to the saved area'}),
+    '10 old comparison crashes behind its last line': (ended('u10-same-old', exit=3), {'up10: 1.0.3 runs on to the saved area'}),
+    '10 new comparison crashes behind its last line': (ended('u10-same-new', exit=3), {'up10: the new version runs on to the saved area'}),
+    '10 both comparisons end early, alike': (both(*[f for x in ('old', 'new') for f in (
+        said(f'u10-same-{x}', '^pc_game: ramhash: 12 .*$', 'x'), left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=7)))]),
+        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area'}),
+    '10 both files stop early, alike': (both(*[left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=10)) for x in ('old', 'new')]),
+                                        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area'}),
     '10 not in play': (said('u10-play', 'pass=2300', 'pass=1900'), {'up10: the loaded game is in play'}),
     '10 the 1.0 card written': (left('u10-after', pk.CARD10, torn), {'up10: the 1.0 settings and card are untouched'}),
     '10 the 1.0 settings written': (left('u10-after', pk.INI10, option('volume', '9')), {'up10: the 1.0 settings and card are untouched'}),
@@ -232,6 +263,12 @@ WRONG = {
     '20 not in play': (said('u20-play', 'pass=2300', 'pass=1900'), {'up20: the loaded game is in play'}),
     '20 the options unused': (said('u20-play', '^(pc_game: pass 2900 ram=)a', r'\1b'), {'up20: the game runs by the scheme and game options of the file'}),
     '20 options without effect': (said('u20-other', 'ram=f', 'ram=a'), {'up20: the other scheme alone plays another way'}),
+    '20 the other scheme is stopped behind the first difference': (cut_off('u20-other', f'pc_game: pass 2351 ram=f{2351:015x} scale=1'),
+                                                                   {'up20: the run with the other scheme'}),
+    '20 the other scheme crashes behind its last pass': (ended('u20-other', exit=3), {'up20: the run with the other scheme'}),
+    '20 the given settings are stopped': (cut_off('u20-given', f'pc_game: pass 2351 ram=a{2351:015x} scale=1'), {
+        'up20: the run with the settings given by hand', 'up20: the game runs by the scheme and game options of the file'}),
+    '20 the given settings are stopped behind the last pass': (ended('u20-given', exit=-1, why='limit'), {'up20: the run with the settings given by hand'}),
     '20 the settings written': (left('u20-after', pk.INI20, option('controls.scheme', '2.0')), {'up20: the settings and the card are untouched'}),
     '20 the card written': (left('u20-after', pk.CARD20, torn), {'up20: the settings and the card are untouched'}),
     '20 options page stops': (said('u20-options', R, 'x'), {'up20: the Options page'}),
@@ -272,6 +309,7 @@ WRONG = {
     'two the new card torn': (left('two-a', pk.CARD20, torn), {'two: the new version\'s card beside 1.0.3 is whole'}),
     'two the settings written': (left('two-a', pk.INI20, option('controls.scheme', '2.0')), {'two: its settings are the player\'s'}),
     'two both play': (ended('two-second', exit=0), {'two: of two new copies one plays and the other says why not'}),
+    'two the one that plays stops': (said('two-first', R, 'x'), {'two: of two new copies one plays and the other says why not'}),
     'two one is silent': (said('two-second', 'Close the other', 'x'), {'two: of two new copies one plays and the other says why not'}),
     'two the shared card torn': (left('two-b', pk.CARD20, b''), {'two: the card both wanted is whole'}),
     'two the shared settings written': (left('two-b', pk.INI20, option('disc', 'E')), {'two: and so are the settings'}),
@@ -338,8 +376,7 @@ def test_names_are_used_once_and_every_run_is_judged():
     judge = source[source.index('# --- the checks'):]
     for name in names:
         ident = name.removeprefix('keep ')
-        # the two -same- runs are judged by the RAM hashes they leave in their program's build folder
-        assert ident.startswith(('paths-', 'u10-same-')) or f"'{ident}'" in judge, name
+        assert ident.startswith('paths-') or f"'{ident}'" in judge, name
 
 
 def test_the_two_long_folders_have_their_length_whatever_the_package_is_called():
@@ -487,6 +524,14 @@ def test_the_command_passes_on_good_results_and_stages_everything(tmp_path, monk
 
 def test_the_command_fails_on_one_red_check(tmp_path, monkeypatch, capsys):
     assert command(tmp_path, monkeypatch, change=ended('u10-play', exit=1))[0] == 1
+    assert 'package20: FAIL (' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('ident, after', [('u10-same-old', 'cd=11'), ('u10-same-new', 'cd=11'),
+                                          ('u20-given', f'pc_game: pass 2351 ram=a{2351:015x} scale=1'),
+                                          ('u20-other', f'pc_game: pass 2351 ram=f{2351:015x} scale=1')])
+def test_the_command_fails_when_a_comparison_run_was_stopped(tmp_path, monkeypatch, capsys, ident, after):
+    assert command(tmp_path, monkeypatch, change=cut_off(ident, after))[0] == 1
     assert 'package20: FAIL (' in capsys.readouterr().out
 
 
