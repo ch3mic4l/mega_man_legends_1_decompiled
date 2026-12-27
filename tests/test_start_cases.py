@@ -1,5 +1,5 @@
 """tools/pc/start_cases.py's rules (m7-inimsg20a), on results kept from real runs of the tool: tests/data/start_cases/linux.json is the
-result.json of `start_cases.py run --case ...` for the cases in CASES (an MJS job at b283ff4f9d, the real pc_game and launcher with the
+result.json of `start_cases.py run --case ...` for the cases in CASES (an MJS job at the commit before these files' own, the real pc_game and launcher with the
 disc), windows.json that of `start_cases.py windows`. They hold the programs' text and the made-up settings files, no game data.
 
 Every rule is shown a result with one planted fault, and the tool is started the way its callers start it (`judge FILE`). The counts of
@@ -87,6 +87,19 @@ def both_refused(result):
         r.update(exit=2, out=loser["out"], err=loser["err"])
 
 
+def second_copy(old, new):
+    """Change the line of the copy that came second (which of the two that is differs from run to run)."""
+    def change(result):
+        lost = [n for n in ("head", "head2") if run_of(result, "two.two", n)["exit"] == 2]
+        assert len(lost) == 1, lost
+        edit("two.two", lost[0], "err", old, new)(result)
+    return change
+
+
+PLAYS_OR_SAYS = {"head: plays, or says that the other copy has the card", "head2: plays, or says that the other copy has the card"}
+NO_OTHER_LINE = {"head: no other line sends the player to a file", "head2: no other line sends the player to a file"}
+
+
 def twice(result):
     r = run_of(result, "binary.game", "auto1")
     line = next(line for line in r["err"].splitlines() if "could not be read" in line)
@@ -164,9 +177,13 @@ FAULTS = {
     "neither of two copies says the notice": (lambda r: [edit("two.two", n, "err", "pc_game: The settings file", "pc_game: the file")(r)
                                                          for n in ("head", "head2") if "pc_game: The settings file" in run_of(r, "two.two", n)["err"]],
                                               "two.two", "one of them says the notice"),
-    "the second copy stops for another reason": (lambda r: [edit("two.two", n, "err", "in use by another instance", "damaged")(r)
-                                                            for n in ("head", "head2") if run_of(r, "two.two", n)["exit"] == 2],
-                                                 "two.two", None),
+    "the second copy stops for another reason": (second_copy("in use by another instance", "damaged"), "two.two", PLAYS_OR_SAYS),
+    # the one line about a player's file that the second copy may say is the card's lock: the nearest lines that are not it
+    "the second copy's line names the settings file, not the card": (second_copy("card1-2.0.mcd: the card is in use", "config-2.0.ini: the card is in use"),
+                                                                     "two.two", NO_OTHER_LINE),
+    "the second copy's line is no refusal of the start": (second_copy("pc_game: setup error: ", "pc_game: see the file: "), "two.two", NO_OTHER_LINE),
+    "the second copy's line names a second file": (second_copy("pc_game: setup error: ", "pc_game: setup error: /home/me/.config/mml-pc/config-2.0.ini: "),
+                                                   "two.two", NO_OTHER_LINE),
     "the line without the launcher names the file": (edit("no-launcher.bypass", "bypass", "err", "See ", "No disc selected in /home/me/.config/mml-pc/config-2.0.ini. See "),
                                                      "no-launcher.bypass", "bypass: one line that names no file and says what to do"),
     "the start without the launcher says two lines": (edit("no-launcher.bypass", "headless", "err", "pc_game: No disc", "pc_game: something else\npc_game: No disc"),
@@ -183,8 +200,8 @@ def test_each_rule_refuses_its_planted_fault(name):
     plant(result)
     got = red(result, CASES)
     assert got and {n for n, _ in got} == {case}, got                    # red, and only in the case run that was changed
-    if check is None:       # the copy that came second: either of its two rows, by which copy that was
-        assert {c for _, c in got} & {"head: plays, or says that the other copy has the card", "head2: plays, or says that the other copy has the card"}, got
+    if isinstance(check, set):      # the copy that came second: either of its two rows, by which copy that was
+        assert len({c for _, c in got} & check) == 1, got
     else:
         assert (case, check) in got, got
 

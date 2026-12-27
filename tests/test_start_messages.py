@@ -117,7 +117,7 @@ def run(probe, home, *args, code=0, **extra):
         who = {"user": PLAYER, "group": PLAYER, "extra_groups": []}
     p = subprocess.run([str(probe), *args], env=env, capture_output=True, timeout=30, **who)
     assert p.returncode == code, p
-    out = p.stdout.decode("utf-8")
+    out = p.stdout.decode("utf-8", "replace")      # a damaged file's value may hold any byte; the tests compare whole files as bytes
     return dict(line.split("=", 1) for line in out.splitlines()), p.stderr.decode("utf-8", "replace")
 
 
@@ -491,10 +491,11 @@ def old_writers(tmp_path_factory):
     for version, rev in RELEASES.items():
         tree = work / version
         tree.mkdir()
-        names = subprocess.run(["git", "ls-tree", "-r", "--name-only", rev, "src/pc/game", "src/pc/path.h", "src/pc/card/card20.h",
-                                "src/pc/features/options"], cwd=ROOT, capture_output=True, text=True)
+        # every header of the PC code of that commit: the settings code names some of them (the card's, the options', the upscaler's)
+        names = subprocess.run(["git", "ls-tree", "-r", "--name-only", rev, "src/pc"], cwd=ROOT, capture_output=True, text=True)
         assert names.returncode == 0 and "src/pc/game/user_config.c" in names.stdout, f"{version}: commit {rev} is not in this repository: {names.stderr}"
-        wanted = [n for n in names.stdout.split() if n.endswith(".h") or n.rsplit("/", 1)[1] in ("user_config.c", "user_paths.c", "option_table.c")]
+        wanted = [n for n in names.stdout.splitlines() if n.endswith(".h") or n in (
+            "src/pc/game/user_config.c", "src/pc/game/user_paths.c", "src/pc/features/options/option_table.c")]
         archive = subprocess.run(["git", "archive", rev, *wanted], cwd=ROOT, capture_output=True)
         assert archive.returncode == 0, archive.stderr
         subprocess.run(["tar", "-x", "-C", str(tree)], input=archive.stdout, check=True)

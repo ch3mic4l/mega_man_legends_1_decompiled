@@ -380,7 +380,7 @@ def about_files(run, root, allowed):
         if '.ini' not in line and 'mml-pc' not in line:
             continue
         text = line[len('pc_game: '):] if line.startswith('pc_game: ') else line
-        if text in allowed or line.startswith(('pc_game: player config: ', 'open=', 'notice=', 'shown=', 'unsaved=', 'loaded_', 'disc=', 'pc_game: settings copied once')):
+        if text in allowed or line.startswith(('pc_game: player config: ', 'open=', 'notice=', 'shown=', 'unsaved=', 'said=', 'loaded_', 'disc=', 'pc_game: settings copied once')):
             continue
         if line.startswith('pc_game: config ') and ': invalid ' in line and line.endswith('; using default'):
             continue
@@ -428,7 +428,9 @@ def judge(result, only=None):
             for r in wanted:
                 bad = about_files(runs[r], root, allowed)
                 if flow == 'two':       # the copy that came second may not have the card the first one holds
-                    bad = [line for line in bad if line != 'pc_game: setup error: the memory cards: ' + ex('@/' + CARD) + IN_USE]
+                    # (the line begins with whichever of the program's two card checks met the lock first)
+                    bad = [line for line in bad if not (line.startswith('pc_game: setup error: ') and line.endswith(': ' + ex('@/' + CARD) + IN_USE)
+                                                        and line.count('mml-pc') == 1)]
                 rows.add(name, f'{r}: no other line sends the player to a file', not bad, bad[:2])
             if flow == 'game':
                 a1, a2, head = runs['auto1'], runs['auto2'], runs['head']
@@ -443,7 +445,8 @@ def judge(result, only=None):
                 check_head(rows, name, c, head, end, ex)
             elif flow == 'launcher':
                 launch, head, again_run = runs['launch'], runs['head'], runs['again']
-                rows.add(name, 'the launcher answers', fact(launch, 'result') == c['result'], launch['out'][-300:] + launch['err'][-200:])
+                rows.add(name, 'the launcher answers', fact(launch, 'result') == c['result'],
+                         f"result={fact(launch, 'result')} start={fact(launch, 'start')} said={fact(launch, 'said')} " + launch['err'][-150:])
                 rows.add(name, 'the launcher shows the notice above Start', fact(launch, 'shown') == notice, fact(launch, 'shown'))
                 rows.add(name, 'the terminal has the same notice', said(launch) == ([notice] if notice else []), said(launch))
                 press = fact(launch, 'unsaved')

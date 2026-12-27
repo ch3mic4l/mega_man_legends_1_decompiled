@@ -298,9 +298,15 @@ public:
                         return false;
                 }
             } else if (phase == 0 && point.valid) {
+                // A line of text that comes or goes moves the buttons: the click waits until its target was in one place for two frames.
+                const bool settled = seen && point.position.x == click.x && point.position.y == click.y;
+                seen = true;
                 click = point.position;
                 io.AddMousePosEvent(click.x, click.y);
-                ++phase;
+                if (settled) {
+                    seen = false;
+                    ++phase;
+                }
             } else if (phase == 1) {
                 io.AddMousePosEvent(click.x, click.y);
                 io.AddMouseButtonEvent(0, true);
@@ -364,6 +370,7 @@ private:
     int phase = 0;
     int frames = 0;
     ImVec2 click{};
+    bool seen = false;      // click holds the target's place of the frame before
     ImGuiKey navigation = ImGuiKey_None, held = ImGuiKey_None;
     bool activating = false;
     SDL_JoystickID joystick_id = 0;
@@ -462,7 +469,7 @@ public:
         for (const std::string *line : start_lines)
             if (say && !line->empty())
                 said_height += ImGui::CalcTextSize(line->c_str(), nullptr, false, ImGui::GetContentRegionAvail().x).y +
-                               3 * ImGui::GetStyle().ItemSpacing.y;
+                               ImGui::GetStyle().ItemSpacing.y;
         const auto footer = ImGui::GetFrameHeightWithSpacing() + 2 * ImGui::GetStyle().ItemSpacing.y + said_height;
         const float height = std::max(unit, ImGui::GetContentRegionAvail().y - footer);
         ImGui::BeginChild("Pages", ImVec2(unit * 10, height), ImGuiChildFlags_NavFlattened);
@@ -519,6 +526,12 @@ public:
                              (uses_card(0) && no_folder(config.card1)) || (uses_card(1) && no_folder(config.card2_path)));
         const bool start = ImGui::Button("Start", ImVec2(button_width, 0));
         script.track(Target::Start);
+#ifdef PC_LAUNCHER_TEST
+        // whether a player can press Start, and the line under the notice: for a script that did not get its answer
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_START",
+                                   !ImGui::IsItemVisible() ? "out of view" : disc_valid ? "in view" : "in view, off", true);
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAID", say ? save_error.c_str() : "", true);
+#endif
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(dialog != nullptr);
