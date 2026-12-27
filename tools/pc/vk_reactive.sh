@@ -46,7 +46,7 @@ one_fault() {
     echo "vk_reactive: planted fault '$name' refused: $(grep -m1 '^FAIL' "$dir/log")"
     touch "$dir/refused"
 }
-fault empty   'by hand'  reactive.frag 's/o_reactive = mix(value.x, value.y, changed);/o_reactive = 0.0;/'
+fault empty   'by hand'  reactive.frag 's/o_reactive = mix(value.x, value.y, least);/o_reactive = 0.0;/'
 fault full    'by hand'  reactive.frag 's/o_transparency = mix(value.z, value.w, changed);/o_transparency = 1.0;/'
 fault last    'by hand'  gpu_vk.c      's/^    reactive_build(r, g.cmd, x, y, table);/    if (!r->built) reactive_build(r, g.cmd, x, y, table);/'
 fault stale   '.*mask'   gpu_vk.c      's/^    reactive_keep(r, g.cmd, g.rt, g.velocity.image, x, y);/    if (!r->kept) reactive_keep(r, g.cmd, g.rt, g.velocity.image, x, y);/'
@@ -60,6 +60,8 @@ fault came    'a step'   reactive.frag 's/^        if (with == .*//'
 fault edge    'a step'   reactive.frag 's/^        if (abs(with_now - with) >= 6) changed = 1.0;//'
 fault rim     'a step'   reactive.frag 's/^        changed = max(changed, clamp(abs(more).*//'
 fault eager   'a step'   reactive.frag 's/abs(with_now - with) >= 6/abs(with_now - with) >= 3/'
+fault wide    'narrowed' reactive.frag 's/if (pc.narrow != 0.0) {/if (false) {/'
+fault thin    '.*mask 1' reactive.frag 's/o_transparency = mix(value.z, value.w, changed);/o_transparency = mix(value.z, value.w, least);/'
 fault cover   'line .*reactive_draws == 2'    gpu_vk.c      's/g.batch_semi |= (t->mode \& MODE_SEMI) != 0;/(void)0;/'
 fault over    'cover'    prim.frag     's/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0);/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);/'
 fault fresh   'a step'   gpu_vk.c      's/^    if (fresh) r->kept = 0;//'

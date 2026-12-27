@@ -4,8 +4,8 @@
 
 /* none, known, no record, lost (cut, new object, object jump, unresolved), semi-transparent */
 const VkReactiveTable vk_reactive_tables[2] = {
-    {{{0, 1, 0.1f, 1}, {0, 1, 0, 1}, {0, 1, 0.1f, 1}, {0, 1, 0.1f, 1}, {0, 1, 0.1f, 1}}, 0.1f, 0.2f, 8},
-    {{{0.05f, 1, 0, 1}, {0, 1, 0, 1}, {0.05f, 1, 0, 1}, {0.05f, 1, 0, 1}, {0.05f, 1, 0, 1}}, 0.1f, 0.2f, 8},
+    {{{0, 1, 0.1f, 1}, {0, 1, 0, 1}, {0, 1, 0.1f, 1}, {0, 1, 0.1f, 1}, {0, 1, 0.1f, 1}}, 0.1f, 0.2f, 8, 0},
+    {{{0.05f, 1, 0, 1}, {0, 1, 0, 1}, {0.05f, 1, 0, 1}, {0.05f, 1, 0, 1}, {0.05f, 1, 0, 1}}, 0.1f, 0.2f, 8, 1},
 };
 
 #include "reactive_vert.spv.h"
@@ -15,7 +15,7 @@ enum { COLOUR = 2, VEIL, IMAGES };      /* image[]: the last picture's colour an
 
 typedef struct {
     VkReactiveTable table;
-    s32 kept, x, y, w, h;
+    s32 x, y, w, h, kept;      /* as reactive.frag lays them out */
 } Push;
 
 void reactive_drop(VkReactive *r, VkDevice d) {
@@ -180,7 +180,7 @@ static void to_layout(VkReactiveImage *p, VkCommandBuffer cmd, VkImageLayout lay
 }
 
 void reactive_build(VkReactive *r, VkCommandBuffer cmd, unsigned x, unsigned y, const VkReactiveTable *table) {
-    Push push = {*table, r->kept, (s32)x, (s32)y, (s32)r->size.width, (s32)r->size.height};
+    Push push = {*table, (s32)x, (s32)y, (s32)r->size.width, (s32)r->size.height, r->kept};
     VkRenderPassBeginInfo bi = {.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO, .renderPass = r->pass, .framebuffer = r->fb,
                                 .renderArea = {.extent = r->size}};
 

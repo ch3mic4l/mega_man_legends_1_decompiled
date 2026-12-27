@@ -329,7 +329,7 @@ struct Ground {     // one device for the renderer and the upscaler, as in the g
 enum Mask { WITHOUT, MASK, LAST };          // LAST: the mask of the picture before, the planted mix-up
 // front: the part of "on it" it did not cover a picture before; sharp: the mean step from a pixel to its right neighbour, in the rest
 // (a ghost has edges of its own, so where one is, less of them is no loss)
-struct Errors { double on = 0, behind = 0, rest = 0, front = 0, sharp = 0; Bytes last; };
+struct Errors { double on = 0, behind = 0, rest = 0, front = 0, sharp = 0, all = 0; Bytes last; };
 
 static double gap(const Bytes &a, const Bytes &b, size_t i) {
     return (std::abs(a[4*i] - b[4*i]) + std::abs(a[4*i+1] - b[4*i+1]) + std::abs(a[4*i+2] - b[4*i+2])) / 3.0;
@@ -678,7 +678,11 @@ static Bytes wide(const std::vector<u16> &px) {
 }
 
 // The rest of a picture by what the mask in use says of the pixel; `standing`: its colour was the same in the last ten passes.
-constexpr const char *parts[] = {"known", "known and marked", "without a vector", "without one and marked", "standing"};
+// The last three split the unmarked rest by the five passes before (the mask the game made, whatever is tried): FSR 3.1 takes the
+// past of a marked pixel and of its eight neighbours away for about four pictures (reactive.h, `narrow`).
+constexpr const char *parts[] = {"known", "known and marked", "without a vector", "without one and marked", "standing",
+                                 "unmarked, itself marked in the five passes before", "unmarked, only a neighbour was", "unmarked, none near was"};
+constexpr int PARTS = 8;
 struct Part { double off = 0, step = 0; size_t count = 0; };
 
 // The sample point really moved, by the capture's own account: no pass with the shift of the pass before (but one that begins
@@ -702,9 +706,11 @@ static const char *shifts_wrong(const std::vector<Pass> low[2], bool jittered) {
 
 // A mask made again from the capture with "changed" (reactive.h) altered: a pixel's pair (still, moved) follows from its class and
 // cover as in reactive.frag, "changed" from the byte the game made. For looking only: where do the marks act?
+// "changed" is read from whichever of the two pictures shows more of it: `narrow` makes one of them a pixel narrower, and that is
+// done again here ("marks as wide as the change": not done, the mask before `narrow`).
 static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &p, int image, int t, uint32_t w, uint32_t h) {
     const size_t n = size_t(w)*h;
-    std::vector<float> still(n), moved(n), changed(n);
+    std::vector<float> still(n), moved(n), changed(n), narrow;
     const bool judged = t >= FRAMES - JUDGED;
     const auto is = [what](const char *name) { return !std::strcmp(what, name); };
     for (size_t at = 0; at < n; ++at) {
@@ -713,7 +719,12 @@ static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &
         const float veil = std::min(v[2]*table.gain, 1.f);
         still[at] = table.value[kind][2*image] + (table.value[REACTIVE_SEMI][2*image] - table.value[kind][2*image])*veil;
         moved[at] = table.value[kind][2*image+1] + (table.value[REACTIVE_SEMI][2*image+1] - table.value[kind][2*image+1])*veil;
-        float c = moved[at] > still[at] ? std::clamp((p.mask[image][at]/255.f - still[at])/(moved[at] - still[at]), 0.f, 1.f) : 0;
+        float c = 0;
+        for (int i = 0; i < 2; ++i) {
+            const float a = table.value[kind][2*i] + (table.value[REACTIVE_SEMI][2*i] - table.value[kind][2*i])*veil;
+            const float b = table.value[kind][2*i+1] + (table.value[REACTIVE_SEMI][2*i+1] - table.value[kind][2*i+1])*veil;
+            if (b > a) c = std::max(c, std::clamp((p.mask[i][at]/255.f - a)/(b - a), 0.f, 1.f));
+        }
         if (is("marks in the judged passes alone") && !judged) c = 0;
         if (is("marks before them alone") && judged) c = 0;
         if (is("no marks where it begins anew") && (!t || p.shift[2] != 0)) c = 0;
@@ -727,25 +738,56 @@ static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &
         if (is("no marks under a veil") && veil > 0) c = 0;
         changed[at] = c;
     }
+    if (table.narrow != 0 && image == 0 && !is("marks as wide as the change")) {
+        narrow = changed;
+        for (int y = 0; y < int(h); ++y)
+            for (int x = 0; x < int(w); ++x)
+                for (int dy = -1; dy <= 1; ++dy)
+                    for (int dx = -1; dx <= 1; ++dx) {
+                        const int nx = x + dx, ny = y + dy;
+                        if (nx >= 0 && ny >= 0 && nx < int(w) && ny < int(h)) narrow[size_t(y)*w + size_t(x)] = std::min(narrow[size_t(y)*w + size_t(x)], changed[size_t(ny)*w + size_t(nx)]);
+                    }
+        changed = narrow;
+    }
     Bytes out(n);
     for (uint32_t y = 0; y < h; ++y) {
         for (uint32_t x = 0; x < w; ++x) {
             const size_t at = size_t(y)*w + x;
             float c = changed[at];
-            if (is("marks with three marked neighbours")) {     // a lone mark is dropped
-                int beside = 0;
-                for (int dy = -1; dy <= 1; ++dy) {
-                    for (int dx = -1; dx <= 1; ++dx) {
-                        const int nx = int(x) + dx, ny = int(y) + dy;
-                        if ((dx || dy) && nx >= 0 && ny >= 0 && nx < int(w) && ny < int(h)) beside += changed[size_t(ny)*w + size_t(nx)] >= .5f;
-                    }
-                }
-                if (beside < 3) c = 0;
-            }
             out[at] = uint8_t(std::floor((still[at] + (moved[at] - still[at])*c)*255 + .5f));
         }
     }
     return out;
+}
+
+// A picture to look at, the last pass: above, the pass drawn at 4x, upscaled without a mask, upscaled with it; below, where each
+// pixel is counted (red: on, blue: behind, grey: the rest, white where the mask marks it), and how far the two are off, eight
+// times enlarged. P6, FOLDER/NAME-VERSION.ppm.
+static void sheet(const char *folder, const char *name, UpscaleVersion version, const Bytes &truth, const Bytes &none, const Bytes &mask,
+                  const std::vector<Bytes> &moving, const std::vector<Pass> &low, uint32_t W2, uint32_t H2) {
+    REQUIRE(truth.size() == size_t(W2)*H2*4 && none.size() == truth.size() && mask.size() == truth.size());
+    Bytes out(size_t(3*W2)*(2*H2)*3);
+    const int t = FRAMES - 1;
+    const Pass &p = low[size_t(t)];
+    for (uint32_t y = 0; y < H2; ++y) {
+        for (uint32_t x = 0; x < W2; ++x) {
+            const size_t i = size_t(y)*W2 + x, at = size_t(y/2)*(W2/2) + x/2;
+            int place = moving[size_t(t)][at] ? 0 : 2;
+            for (int back = 1; back <= 10 && place == 2; ++back) if (moving[size_t(t-back)][at]) place = 1;
+            const bool marked = std::max(p.mask[0][at], p.mask[1][at]) > 32;
+            const uint8_t map[3][3] = {{160, 0, 0}, {0, 0, 160}, {96, 96, 96}};
+            for (int k = 0; k < 3; ++k) {
+                auto put = [&](uint32_t col, uint32_t row, int v) { out[(size_t(row*H2 + y)*3*W2 + col*W2 + x)*3 + size_t(k)] = uint8_t(std::clamp(v, 0, 255)); };
+                put(0, 0, truth[4*i+size_t(k)]), put(1, 0, none[4*i+size_t(k)]), put(2, 0, mask[4*i+size_t(k)]);
+                put(0, 1, place == 2 && marked ? 255 : map[place][k]);
+                put(1, 1, 8*int(gap(none, truth, i))), put(2, 1, 8*int(gap(mask, truth, i)));
+            }
+        }
+    }
+    const std::string path = std::string(folder) + "/" + name + "-" + name_of(version) + ".ppm";
+    FILE *file = std::fopen(path.c_str(), "wb");
+    REQUIRE(file && std::fprintf(file, "P6\n%u %u\n255\n", 3*W2, 2*H2) > 0 && std::fwrite(out.data(), 1, out.size(), file) == out.size() && !std::fclose(file));
+    std::printf("%-12s %s sheet %s\n", name, name_of(version), path.c_str());
 }
 
 static void replay(const char *name, bool jittered, char **files) {
@@ -802,14 +844,15 @@ static void replay(const char *name, bool jittered, char **files) {
                                  "marks as they are", "marks in the judged passes alone", "marks before them alone", "no marks where it begins anew",
                                  "marks in the first picture alone", "marks in the second alone", "half the marks", "marks from a half on",
                                  "no marks on pixels of no class", "no marks on pixels without a record", "no marks on lost pixels", "no marks under a veil",
-                                 "marks with three marked neighbours"}) {
+                                 "marks as wide as the change"}) {
             const int told = !std::strcmp(what, "shift of the pass before") ? -1 : !std::strcmp(what, "shift of the pass after") ? 1 : 0;
             const bool again = !std::strncmp(what, "marks", 5) || !std::strncmp(what, "no marks", 8) || !std::strncmp(what, "half", 4);
             if ((told || again) && !jittered) continue;
             Errors e;
             double sum[3]{};
             size_t count[3]{};
-            Part part[5];
+            Part part[PARTS];
+            Bytes shown;
             REQUIRE(!upscale_open(&ground.dev, version, {w, h, 2*w, 2*h}));
             for (int t = 0; t < FRAMES; ++t) {
                 const Pass &p = low[version][t];
@@ -833,6 +876,7 @@ static void replay(const char *name, bool jittered, char **files) {
                 const float *shift = low[version][std::clamp(t + told, 0, FRAMES - 1)].shift;
                 Bytes made = ground.step(wide(p.colour), p.depth.data(), p.velocity.data(), images, shift[0], shift[1], !t || p.shift[2] != 0);
                 if (t < FRAMES - JUDGED) continue;
+                if (t == FRAMES - 1) shown = made;
                 Bytes truth = wide(high[t].colour);
                 for (uint32_t y = 0; y < 2*h; ++y) {
                     for (uint32_t x = 0; x < 2*w; ++x) {
@@ -843,8 +887,21 @@ static void replay(const char *name, bool jittered, char **files) {
                         ++count[place];
                         if (place != 2) continue;
                         const bool known = int(p.velocity[4*at+3] + .5f) == 1, marked = std::max(p.mask[0][at], p.mask[1][at]) > 32;
-                        for (int k : {(known ? 0 : 2) + marked, 4}) {
+                        int before = 7;     // 5: itself marked in t-5..t-1, 6: one of its eight neighbours, 7: none of the nine
+                        for (int back = 1; back <= 5 && before != 5; ++back) {
+                            const Pass &was = low[version][t-back];
+                            for (int dy = -1; dy <= 1; ++dy) {
+                                for (int dx = -1; dx <= 1; ++dx) {
+                                    const int nx = int(x/2) + dx, ny = int(y/2) + dy;
+                                    if (nx < 0 || ny < 0 || nx >= int(w) || ny >= int(h)) continue;
+                                    const size_t n = size_t(ny)*w + size_t(nx);
+                                    if (std::max(was.mask[0][n], was.mask[1][n]) > 32) before = dx || dy ? std::min(before, 6) : 5;
+                                }
+                            }
+                        }
+                        for (int k : {(known ? 0 : 2) + marked, 4, before}) {
                             if (k == 4 && !still[t][at]) continue;
+                            if (k >= 5 && marked) continue;
                             const size_t i = size_t(y)*2*w + x;
                             part[k].off += gap(made, truth, i);
                             if (x + 1 < 2*w) for (size_t j = 0; j < 3; ++j) part[k].step += std::abs(made[4*i+j] - made[4*i+4+j])/3.0;
@@ -855,11 +912,15 @@ static void replay(const char *name, bool jittered, char **files) {
             }
             REQUIRE(!upscale_close());
             REQUIRE(count[0] && count[2]);
-            for (int k = 0; k < 5; ++k)
+            for (int k = 0; k < PARTS; ++k)
                 std::printf("%-12s %s %-18s rest, %-22s %7zu pixels, off %7.3f sharp %7.3f\n", name, name_of(version), what, parts[k], part[k].count/JUDGED,
                             part[k].off/double(std::max<size_t>(part[k].count, 1)), part[k].step/double(std::max<size_t>(part[k].count, 1)));
             e.on = sum[0]/double(count[0]), e.behind = count[1] ? sum[1]/double(count[1]) : 0, e.rest = sum[2]/double(count[2]);
+            e.all = (sum[0] + sum[1] + sum[2])/double(count[0] + count[1] + count[2]);
+            e.last = std::move(shown);
             print(name, version, what, e);
+            std::printf("%-12s %s %-18s the whole picture %7.3f: on %zu pixels a pass, behind %zu, rest %zu\n", name, name_of(version), what, e.all,
+                        count[0]/JUDGED, count[1]/JUDGED, count[2]/JUDGED);
             got.push_back(std::move(e));
         }
         // the ghost less with the mask, nothing else worse, and an empty mask as none; a full one is only shown
@@ -869,10 +930,13 @@ static void replay(const char *name, bool jittered, char **files) {
             std::printf("%-12s %s still: %s, shown and not judged\n", name, name_of(version), good ? "inside the limits" : "outside the limits");
             continue;
         }
-        // the shift the library is told is the picture's own: the neighbours' make the rest of the picture worse
-        const bool own = got[7].rest > got[0].rest && got[8].rest > got[0].rest;
-        std::printf("%-12s %s moving: the rest with the mask %.3f of %.3f without (limit 1.01); with the shift of the pass before %.3f, after %.3f: %s\n",
-                    name, name_of(version), got[1].rest/got[0].rest, got[0].rest, got[7].rest, got[8].rest, own ? "the picture's own shift is the best" : "NOT the picture's own shift");
+        // The shift the library is told is the picture's own: told a neighbour's, the picture as a whole is further off. (Every pixel
+        // is drawn with the shift, so every pixel is asked; the rest alone may be a hundredth of the picture and none of it standing.)
+        const bool own = got[7].all > got[0].all && got[8].all > got[0].all;
+        std::printf("%-12s %s moving: the rest with the mask %.3f of %.3f without (limit 1.01); the whole picture %.3f, with the shift of the pass before %.3f, after %.3f"
+                    " (the rest alone %.3f, %.3f, %.3f): %s\n", name, name_of(version), got[1].rest/got[0].rest, got[0].rest, got[0].all, got[7].all, got[8].all,
+                    got[0].rest, got[7].rest, got[8].rest, own ? "the picture's own shift is the best" : "NOT the picture's own shift");
+        if (const char *folder = std::getenv("REACTIVE_SHEET")) sheet(folder, name, version, wide(high[FRAMES-1].colour), got[0].last, got[1].last, moving, low[version], 2*w, 2*h);
         std::printf("%-12s %s %s\n", name, name_of(version), good && own ? "right" : "WRONG");
         std::fflush(stdout);
         wrong += !(good && own);

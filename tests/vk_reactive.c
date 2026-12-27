@@ -80,11 +80,10 @@ static double haze_of(const Dot *d) {
 }
 
 /* The definition again, on the processor. side -1 or 1: with the two sums of the cover as far off as their floats may be. */
-static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, int side) {
+static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) {
     const Dot *d = &now.at[y/n][x/n];
-    int kind = d->cls == 0 ? REACTIVE_NONE : d->cls == 1 ? REACTIVE_KNOWN : d->cls == 2 ? REACTIVE_NO_RECORD : REACTIVE_LOST;
     int qx = x + d->dx*n, qy = y + d->dy*n;
-    double moved = 1, share = d->cover * t->gain, v[2];
+    double moved = 1, share = d->cover * t->gain;
     if (kept && qx >= 0 && qy >= 0 && qx < W*n && qy < H*n) {
         double far = 0;
         for (int k = 0; k < 3; ++k) {
@@ -131,6 +130,17 @@ static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, in
         }
         moved = fmax(moved, fmin(fmax(fabs(sum) - 5*(most - least) + side*(loose + 10*most_loose), 0), most - least));
         if (abs(with) >= 6) moved = 1;
+    }
+    return moved;
+}
+
+static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, int side) {
+    const Dot *d = &now.at[y/n][x/n];
+    int kind = d->cls == 0 ? REACTIVE_NONE : d->cls == 1 ? REACTIVE_KNOWN : d->cls == 2 ? REACTIVE_NO_RECORD : REACTIVE_LOST;
+    double moved = moved_at(t, n, x, y, side), share = d->cover * t->gain, v[2];
+    if (t->narrow != 0 && mask == 0) {      /* the least of the nine, as far as the picture goes */
+        for (int j = y-1; j <= y+1; ++j) for (int i = x-1; i <= x+1; ++i)
+            if (i >= 0 && j >= 0 && i < W*n && j < H*n) moved = fmin(moved, moved_at(t, n, i, j, side));
     }
     if (share > 1) share = 1;
     for (int k = 0; k < 2; ++k) {
@@ -235,6 +245,26 @@ static void steps(void) {
     }
 }
 
+/* A block that changes colour, with `narrow`: the first picture has it a pixel narrower all round, the second as it is. */
+static void narrowed(void) {
+    static const int grey[3] = {10, 10, 10}, red[3] = {20, 0, 0};
+    static const VkReactiveTable t = {{{0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}}, .05f, .15f, 8, 1};
+    for (int turn = 0; turn < 2; ++turn) {
+        clear(0);
+        quad(0, 0, 0, W, H, grey, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+        if (turn) quad(0, 10, 10, 20, 30, red, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+        judge("narrowed", 0, &t, turn == 0);
+    }
+    byte("narrowed", 0, 10, 20, 0);     /* the block's first column */
+    byte("narrowed", 1, 10, 20, 1);
+    byte("narrowed", 0, 15, 20, 1);
+    byte("narrowed", 1, 15, 20, 1);
+    byte("narrowed", 0, 15, 10, 0);     /* its first row */
+    byte("narrowed", 1, 15, 10, 1);
+    byte("narrowed", 0, 9, 20, 0);
+    byte("narrowed", 1, 9, 20, 0);
+}
+
 static void random_pictures(unsigned seed) {
     srand(seed);
     for (int turn = 0; turn < 8; ++turn) {
@@ -244,6 +274,7 @@ static void random_pictures(unsigned seed) {
         t.low = (float)(rand() % 10) / 100;
         t.high = t.low + (float)(1 + rand() % 40) / 100;
         t.gain = (float)(1 + rand() % 3);
+        t.narrow = (float)(rand() % 2);
         clear(top);
         for (int i = 0; i < 24; ++i) {
             int x0 = rand() % (W-1), y0 = rand() % (H-1), c[3] = {rand() % 32, rand() % 32, rand() % 32};
@@ -290,6 +321,7 @@ static void tables(void) {
         /* a known surface that did not change is left to the upscaler */
         CHECK(t->value[REACTIVE_KNOWN][0] == 0 && t->value[REACTIVE_KNOWN][2] == 0);
         CHECK(t->low > 0 && t->high > t->low && t->gain > 0);
+        CHECK(t->narrow == (v == 1));       /* 3.1 widens `reactive` itself, 2.3 does not (reactive.h) */
     }
 }
 
@@ -318,6 +350,7 @@ int main(void) {
         CHECK(!gpu_vk_read_reactive(0, (u8 *)before));      /* none made yet */
         by_hand();
         steps();
+        narrowed();
         for (unsigned seed = 1; seed <= 12; ++seed) random_pictures(seed);
         /* refused: no size, outside, no table; the last masks stay */
         CHECK(!gpu_vk_reactive(0, 0, 0, H, &vk_reactive_tables[0], 0, image));

@@ -144,6 +144,22 @@ def stretch(rows, column):
     return best
 
 
+def sheets(folder):
+    """The replay's pictures of the last pass (REACTIVE_SHEET: P6 files in `folder`) as PNG in the job's private folder; how many."""
+    made = 0
+    for ppm in sorted(Path(folder).glob("*.ppm")):
+        data = ppm.read_bytes()
+        head = data.split(b"\n", 3)
+        require(len(head) == 4 and head[0] == b"P6" and head[2] == b"255", f"{ppm.name} is no P6 picture")
+        w, h = map(int, head[1].split())
+        require(len(head[3]) == 3*w*h, f"{ppm.name}: {len(head[3])} bytes for {w}x{h}")
+        dest = Path("/mjs/jobs") / os.environ["MJS_JOB_ID"] / f"reactive-{ppm.stem}.png"
+        v.sp.write_png(dest, w, h, head[3])
+        print(f"sheet   {dest} ({w}x{h}: above the pass at 4x, upscaled without the mask, with it; below the places and how far each is off)")
+        made += 1
+    return made
+
+
 def play(label, floors, replay, only=None):
     """only: (what, first, last): nothing but that stretch drawn with the moving sample point and replayed, for looking at a mask;
     no twin of the whole run is made, so it is no verdict on the group."""
@@ -191,7 +207,8 @@ def play(label, floors, replay, only=None):
                 marks(one.text, last+2, floors[version])
                 print(f"shifts  {label} {what} {version}: {shifts(one.text, None, first, last)}")
             game(tip, "high", False, n=4, dump=(first, last, files[2]))
-            moved = subprocess.run([v.PC/"pc_reactive_upscale", "replay", f"{label}-{what}", "moving", *files])
+            moved = subprocess.run([v.PC/"pc_reactive_upscale", "replay", f"{label}-{what}", "moving", *files], env={**os.environ, "REACTIVE_SHEET": folder})
+            require(sheets(folder) == 2 or moved.returncode, "a replay that ended well made no sheet of each version")
         print(f"stretch {label} {what} {first}..{last} alone: the replay ended with {moved.returncode}; shown, no verdict on the group")
         return
     off = game(tip, "off", False)
@@ -260,7 +277,8 @@ def play(label, floors, replay, only=None):
                     reject(lambda: shifts(on.text, on.rows, first, last), "no J line")
             high = game(tip, "high", False, n=4, dump=(first, last, files[2]))
             twins(on.rows[:last+2], high.rows, FIELDS[:8], "2x and 4x")
-            moved = subprocess.run([v.PC/"pc_reactive_upscale", "replay", f"{label}-{what}", "moving", *files[:3]])
+            moved = subprocess.run([v.PC/"pc_reactive_upscale", "replay", f"{label}-{what}", "moving", *files[:3]], env={**os.environ, "REACTIVE_SHEET": folder})
+            require(sheets(folder) == 2 or moved.returncode, "a replay that ended well made no sheet of each version")
             for version in (0, 1):
                 one = game(tip, f"dump{version}", True, dump=(first, last, files[3+version]), version=version)
                 twins(on.rows[:last+2], one.rows, FIELDS[:9], "on and its dump")

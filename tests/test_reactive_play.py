@@ -227,3 +227,19 @@ def test_the_quit_keys_are_the_window_drivers_and_answer_inside_the_question():
     assert 'gdb.Breakpoint("pc_video_question_buttons")' in source and 'print(f"question-stops {asked}")' in source
     front = (ROOT / "src/pc/game/frontend.c").read_text()
     assert front.count("pc_video_question_buttons(") == 1 and "if (yes) close_window();" in front
+
+
+def test_the_replays_sheets_become_pictures_and_a_broken_one_is_refused(tmp_path, monkeypatch):
+    wrote = []
+    monkeypatch.setenv("MJS_JOB_ID", "job-1")
+    monkeypatch.setattr(rp.v.sp, "write_png", lambda dest, w, h, rgb: wrote.append((str(dest), w, h, rgb)))
+    assert rp.sheets(tmp_path) == 0
+    (tmp_path / "scene-effect-3.1.ppm").write_bytes(b"P6\n2 1\n255\n" + bytes(range(6)))
+    assert rp.sheets(tmp_path) == 1
+    assert wrote == [("/mjs/jobs/job-1/reactive-scene-effect-3.1.png", 2, 1, bytes(range(6)))]
+    (tmp_path / "cut.ppm").write_bytes(b"P6\n2 1\n255\n" + bytes(5))       # planted: a picture cut short
+    with pytest.raises(ValueError, match="5 bytes for 2x1"):
+        rp.sheets(tmp_path)
+    (tmp_path / "cut.ppm").write_bytes(b"P5\n2 1\n255\n" + bytes(6))
+    with pytest.raises(ValueError, match="no P6 picture"):
+        rp.sheets(tmp_path)
