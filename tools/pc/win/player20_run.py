@@ -12,8 +12,8 @@ One native Windows MJS step (player20.ps1) that starts the game headless with sy
 missing disc, before a card is made).
 
 --package (m7-winpack20a, package20.py): the published archives as a player has them, unpacked by Windows itself, each case in a folder and
-profile of its own: the upgrades from the two --from archives, names and places of folders, two copies at once, and the longest recorded
-route against the Linux program of the same set (--linux; its own MJS job, started beside the Windows one). Default: every case, in one
+profile of its own: the upgrades from the two --from archives, names and places of folders, two copies at once, and two recorded
+routes (the longest, and the farthest) against the Linux program of the same set (--linux; its own MJS job, started beside the Windows one). Default: every case, in one
 Windows job. --cue: the disc's second format too (the .bin lies beside it). --fault: plant it; exit 0 then means that exactly its checks
 turned red.
 Exit 0 pass, 1 a failed check, 2 a setup error.
@@ -93,13 +93,14 @@ def packages(args, wdir):
     if len(args.older) != 2 and {'up10', 'up20', 'two'} & set(cases):
         raise package20.SetupError('--from takes the 1.0 archive and the older 2.0 archive, in that order')
     versions.update(zip(('old10', 'old20'), args.older))
-    if 'route' in cases and not args.linux:
-        raise package20.SetupError('the route needs --linux, the Linux archive of the same set')
+    routes = [c for c in cases if c in ('route', 'far')]
+    if routes and not args.linux:
+        raise package20.SetupError('the routes need --linux, the Linux archive of the same set')
     folder = rr.ROOT / 'build/win/package20' / ('-'.join(args.fault) or 'full')
     folder.mkdir(parents=True, exist_ok=True)
     collect = lin = None
-    if 'route' in cases:
-        text = package20.plan({'new': (args.linux, package20.program(args.linux))}, False, ['route'], route_frames=args.route_frames)
+    if routes:
+        text = package20.plan({'new': (args.linux, package20.program(args.linux))}, False, routes, route_frames=args.route_frames)
         (folder / 'linux').mkdir(exist_ok=True)
         package20.write_changed(folder / 'linux/plan.json', text)
         collect = linux_job(folder / 'linux/plan.json', args.linux, folder / 'linux.zip', args.rerun)
@@ -134,7 +135,7 @@ def main(argv=None):
     ap.add_argument('--linux', type=Path, help='with --package: the Linux archive of the same set')
     ap.add_argument('--cue', type=Path, help='with --package: the disc as .cue with its .bin')
     ap.add_argument('--case', action='append', choices=package20.CASES, help='with --package: only this case')
-    ap.add_argument('--route-frames', type=int, default=package20.ROUTE, help='with --package: stop the route here (a planted fault shows early)')
+    ap.add_argument('--route-frames', type=int, default=package20.ROUTE, help='with --package: stop the two routes here (a planted fault shows early)')
     ap.add_argument('--fault', action='append', default=[], choices=sorted(package20.FAULTS), help='with --package: plant this fault')
     args = ap.parse_args(argv)
     if not args.package and (args.older or args.linux or args.cue or args.case or args.fault or args.route_frames != package20.ROUTE):

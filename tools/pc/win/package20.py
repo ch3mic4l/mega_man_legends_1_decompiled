@@ -32,7 +32,7 @@ sys.path.append(str(ROOT / 'tools/pc'))
 import original  # noqa: E402
 import savesum_check  # noqa: E402
 
-CASES = ('up10', 'up20', 'paths', 'two', 'route')
+CASES = ('up10', 'up20', 'paths', 'two', 'route', 'far')
 CONFIG, DATA = '.config/mml-pc', '.local/share/mml-pc'
 INI10, INI20 = f'{CONFIG}/config.ini', f'{CONFIG}/config-2.0.ini'
 CARD10, CARD20 = f'{DATA}/card1.mcd', f'{DATA}/card1-2.0.mcd'
@@ -134,6 +134,7 @@ SET20 = {'keyboard': {'cross': 'K'}, 'options': {**original.ROWS, 'game.save_any
 OK_KEYS = [(235, 'START')] + [(TITLE + 10 + t, 'K' if k == 'CROSS' else k) for t, k in CONTINUE_AT]
 RUIN = 3451           # the pass of the recorded route (pc_play_area2.press) where the save is made: 20 zenny from the first fight
 ROUTE = 483262        # the passes of config/release_inputs/jev58-*.press
+FAR = 95048           # and of config/pc_play_stage12door.press
 ZENNY = '20'          # config/release_milestones.yaml, first-fights
 # Title, Options, Controls, one step right on the mouse sensitivity, back: the page saves what it held plus one. The old scheme greys that row
 # out, so these runs take the new one from the command line, which the page does not save.
@@ -325,18 +326,23 @@ def case_two(p):
 
 
 def case_route(p):
-    """The longest recorded route, with a new player's own defaults (no settings file, no card) and, at the same time in a second profile, with
-    the options it was recorded with: only those take it through the game it was recorded in."""
+    """The longest recorded route with a new player's own defaults: no settings file, no card. It never leaves the first ruin."""
     exe = p.unpack('new', 'route/new')
     p.add('disc', to='route/disc/' + DISC, file=DISC)
-    files = sorted((ROOT / 'config/release_inputs').glob('jev58-*.press'))
     args = []
-    for n, path in enumerate(files):
+    for n, path in enumerate(sorted((ROOT / 'config/release_inputs').glob('jev58-*.press'))):
         p.text(f'route/{n}.press', path.read_text())
         args += ['--press-file', f'@route/{n}.press']
-    args = ['--chd', '@route/disc/' + DISC, *args]
-    p.run(start('route', exe, 'route/home', p.route_frames, *args, limit=5400),
-          start('route-original', exe, 'route/other', p.route_frames, *args, *original.options(), limit=5400))
+    p.run(start('route', exe, 'route/home', p.route_frames, '--chd', '@route/disc/' + DISC, *args, limit=5400))
+
+
+def case_far(p):
+    """The recorded route that goes farthest from a new game: out of the ruin, the island, the city, the door of stage 12. It needs the options it
+    was recorded with; with a new player's the same buttons walk elsewhere."""
+    exe = p.unpack('new', 'far/new')
+    p.add('disc', to='far/disc/' + DISC, file=DISC)
+    p.text('far.press', (ROOT / 'config/pc_play_stage12door.press').read_text())
+    p.run(start('far', exe, 'far/home', min(FAR, p.route_frames), '--chd', '@far/disc/' + DISC, '--press-file', '@far.press', *original.options(), limit=3600))
 
 
 def plan(programs, windows, cases=CASES, cue=False, route_frames=ROUTE, faults=(), work=25):
@@ -696,20 +702,32 @@ IN_USE = r'setup error: .*card is already in use\. Close the other copy of the g
 OPEN10 = r'setup error: .*1\.0 card is in use\. Close version 1\.0 of the game first'
 
 
+def as_linux(c, win, lin, name, frames):
+    """The run NAME is the Linux release program's, pass by pass. Returns the areas it was in."""
+    lines = ran(c, f'{name}: the release program plays it to the end', win, name, frames)
+    ran(c, f'{name}: the Linux release program plays it too', lin, name, frames)
+    ours, theirs = passes(lines), passes(lin.lines(name))
+    bad = next((x[0] for x, y in zip(ours, theirs) if x != y), None)
+    c.true(f'{name}: every pass has the RAM of the Linux program', len(ours) > frames - 10 and len(ours) == len(theirs) and bad is None,
+           f'{len(ours)} and {len(theirs)} passes, first difference {bad}, last {ours[-1][:2] if ours else None}')
+    visits = [[x for x in side.lines(name) if re.match(r'pc_game: (stage visit|main state) ', x)] for side in (win, lin)]
+    c.same(f'{name}: the same areas and states at the same passes', digest(visits[0]), digest(visits[1]))
+    return [m.groups() for m in (re.search(r' pass=(\d+) stage=(\d+) .*area=(\d+)', x) for x in visits[0] if 'stage visit' in x) if m]
+
+
+def where(win, name, visits):
+    places = list(dict.fromkeys(f'{stage}/{area}' for _, stage, area in visits))
+    return f"{win.json(f'{name}.json').get('seconds')} s on Windows; stage/area {' '.join(places)}; last visit {visits[-1] if visits else None}"
+
+
 def judge_route(c, win, lin, frames=ROUTE):
-    for ident, name in (('route', 'route'), ('route-original', 'route as recorded')):
-        lines = ran(c, f'{name}: the release program plays it to the end', win, ident, frames)
-        ran(c, f'{name}: the Linux release program plays it too', lin, ident, frames)
-        ours, theirs = passes(lines), passes(lin.lines(ident))
-        bad = next((x[0] for x, y in zip(ours, theirs) if x != y), None)
-        c.true(f'{name}: every pass has the RAM of the Linux program', len(ours) > frames - 10 and len(ours) == len(theirs) and bad is None,
-               f'{len(ours)} and {len(theirs)} passes, first difference {bad}, last {ours[-1][:2] if ours else None}')
-        visits = [[x for x in side.lines(ident) if re.match(r'pc_game: (stage visit|main state) ', x)] for side in (win, lin)]
-        c.same(f'{name}: the same areas and states at the same passes', digest(visits[0]), digest(visits[1]))
-        where = [re.search(r'stage=(\d+) .*area=(\d+)', x) for x in visits[0] if 'stage visit' in x]
-        places = {m.groups() for m in where if m}
-        c.true(f'{name}: it went somewhere', len(places) > 1, f"{len(places)} areas; {win.json(f'{ident}.json').get('seconds')} s on Windows; "
-               f"last {where[-1][0] if where else None}")
+    visits = as_linux(c, win, lin, 'route', frames)
+    c.true('route: it plays in the first ruin', visits and visits[-1][1:] == ('0', '1'), where(win, 'route', visits))
+
+
+def judge_far(c, win, lin, frames=ROUTE):
+    visits = as_linux(c, win, lin, 'far', min(FAR, frames))
+    c.true('far: it arrives in stage 12', visits and visits[-1][1] == '12', where(win, 'far', visits))
 
 
 # --- the planted faults -----------------------------------------------------------------------------------------------------------------
@@ -765,6 +783,7 @@ FAULTS = {
     'two-card20': Fault('two-new', ['two: the new version\'s card'], damaged(f'two/a/{CARD20}'), behind=True),
     'two-apart': Fault('two-second', ['two: of two new copies'], edit=lambda run: run.update(home='two/c')),
     'route-presses': Fault('route', ['route: every pass', 'route: the same areas'], edit=other_press),
+    'far-presses': Fault('far', ['far: every pass', 'far: the same areas', 'far: it arrives'], edit=other_press),
 }
 
 
@@ -775,7 +794,7 @@ def judge(cases, win, lin, cue=False, route_frames=ROUTE):
     c.true('every step of the plan was carried out', win.same_plan and win.side.get('steps') and not win.side.get('notes'), win.side.get('notes') or win.side.get('steps'))
     c.same('the Windows user\'s own player folder', win.side.get('own_after'), win.side.get('own_before'))
     for case in cases:
-        extra = {'paths': (cue,), 'route': (route_frames,)}.get(case, ())
+        extra = {'paths': (cue,), 'route': (route_frames,), 'far': (route_frames,)}.get(case, ())
         globals()[f'judge_{case}'](c, win, lin, *extra)
     return c.rows
 

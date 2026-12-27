@@ -51,14 +51,14 @@ def lines_of(run):
         out.append('pc_game: settings copied once from the 1.0 file A to B')
     if ident in ('u20-make', 'paths-seed', 'two-first'):
         out += [f'pc_game: START world choice {ENTRY} pose=1,2,3,4 {VALUES}', 'pc_game: START packing entrance for stage=0']
-    elif not re.search('make|first$|options|set$|route', ident):
+    elif not re.search('make|first$|options|set$|route|far', ident):
         out += [f'pc_game: START world placed entry=0,0,0,0,0,0 pose=0,0,0,0 life=80 zenny=0 flags=1 items=1',
                 f'pc_game: START world spawn {ENTRY} pose=0,0,0,0 {VALUES}', f'pc_game: START world placed {ENTRY} pose=10,-1,20,99 {VALUES}',
                 'pc_game: main state 3 step 2 at pass=202 cd=6', 'pc_game: main state 3 step 2 at pass=2300 cd=11']
         if ident.startswith('paths-') or ident == 'two-new':
             out.append('pc_game: START packing entrance for stage=0')
-    if ident.startswith('route'):
-        out += ['pc_game: stage visit pass=7 stage=1 win=20 area=0 play=0', 'pc_game: stage visit pass=9 stage=0 win=20 area=1 play=0',
+    if ident in ('route', 'far'):
+        out += ['pc_game: stage visit pass=7 stage=1 win=20 area=0 play=0', f"pc_game: stage visit pass=9 {'stage=12 win=31 area=0' if ident == 'far' else 'stage=0 win=20 area=1'} play=0",
                 'pc_game: main state 1 step 0 at pass=8 cd=3']
     if '--trace-passes' in run['args']:
         out += [f"pc_game: pass {n} ram={'f' if ident == 'u20-other' and n > 2350 else 'a'}{n:015x} scale={3 if run['window'] else 1}" for n in range(1, run['frames'] + 2)]
@@ -142,7 +142,7 @@ def result(tmp_path, name, files, text):
 
 
 def judged(tmp_path, change=None, cases=pk.CASES):
-    text, linux_text = a_plan(cases), a_plan(['route'], windows=False)
+    text, linux_text = a_plan(cases), a_plan(['route', 'far'], windows=False)
     win, lin = good(text, 'windows'), good(linux_text, 'linux')
     if change:
         change(win, lin)
@@ -283,16 +283,16 @@ for _ident in pk.path_ids(True):
     WRONG[f'{_run} loads nothing'] = (said(_run, 'START world', 'x'), {f'{_run}: loads the save'})
     WRONG[f'{_run} saves nothing'] = (left(_run, pk.CARD20, card(1)), {f'{_run}: saves again, a whole card'})
     WRONG[f'{_run} tears the card'] = (left(_run, pk.CARD20, torn), {f'{_run}: saves again, a whole card'})
-for _run, _name in (('route', 'route'), ('route-original', 'route as recorded')):
-    _ram, _where = f'{_name}: every pass has the RAM of the Linux program', f'{_name}: the same areas and states at the same passes'
-    WRONG[f'{_run} stops'] = (said(_run, R, 'x'), {f'{_name}: the release program plays it to the end'})
-    WRONG[f'{_run} stops on Linux'] = (said(f'lin:{_run}', R, 'x'), {f'{_name}: the Linux release program plays it too'})
+for _run, _end in (('route', 'it plays in the first ruin'), ('far', 'it arrives in stage 12')):
+    _ram, _where = f'{_run}: every pass has the RAM of the Linux program', f'{_run}: the same areas and states at the same passes'
+    WRONG[f'{_run} stops'] = (said(_run, R, 'x'), {f'{_run}: the release program plays it to the end'})
+    WRONG[f'{_run} stops on Linux'] = (said(f'lin:{_run}', R, 'x'), {f'{_run}: the Linux release program plays it too'})
     WRONG[f'{_run} one pass differs'] = (said(_run, 'pass 33 ram=a', 'pass 33 ram=b'), {_ram})
     WRONG[f'{_run} loses passes on both sides'] = (lambda win, lin, ident=_run: [said(i, '^pc_game: pass .*$', 'x')(win, lin) for i in (ident, f'lin:{ident}')],
                                                  {_ram})
     WRONG[f'{_run} comes a pass later'] = (said(_run, 'visit pass=7', 'visit pass=8'), {_where})
-    WRONG[f'{_run} stays in one area'] = (lambda win, lin, ident=_run: [said(i, 'stage=1 win=20 area=0', 'stage=0 win=20 area=1')(win, lin)
-                                                                       for i in (ident, f'lin:{ident}')], {f'{_name}: it went somewhere'})
+    WRONG[f'{_run} ends elsewhere on both sides'] = (lambda win, lin, ident=_run: [said(i, 'visit pass=9 stage=[0-9]+', 'visit pass=9 stage=3')(win, lin)
+                                                                                for i in (ident, f'lin:{ident}')], {f'{_run}: {_end}'})
 
 
 @pytest.mark.parametrize('name', WRONG)
