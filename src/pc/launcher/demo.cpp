@@ -506,14 +506,16 @@ bool test_first_start(const fs::path &directory, const fs::path &disc)
 bool test_refusal_footer(const fs::path &directory)
 {
     const auto unknown = directory / "unknown.cue";
+    const auto missing_bin = directory / "missing-bin.cue";
     if (!(std::ofstream(unknown) << "UNKNOWN command with a long line to show in the refusal\n") ||
+        !(std::ofstream(missing_bin) << "FILE \"" << std::string(60, 'W') << ".bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n") ||
         !set_environment("MML_LAUNCHER_TEST", "bad-disc") || !set_environment("MML_LAUNCHER_PREVIEW_MIN", "1"))
         return false;
     bool ok = true;
     for (int scale : {1, 2}) {
         if (scale == 2 && !set_environment("MML_LAUNCHER_PREVIEW_DOUBLE", "1"))
             return false;
-        for (const auto &path : {directory / "missing.cue", unknown}) {
+        for (const auto &path : {directory / "missing.cue", unknown, missing_bin}) {
             PcUserConfig config;
             pc_user_config_init(&config);
             SDL_strlcpy(config.disc, path.c_str(), sizeof(config.disc));

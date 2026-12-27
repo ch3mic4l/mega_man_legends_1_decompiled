@@ -490,13 +490,15 @@ public:
         if (!save_error.empty())
             text_wrapped(save_error.c_str());
         // A long refusal can leave too little space to reach Browse in the settings pane.
+        float button_width = unit * 5;
         if (refusal && page == Page::Disc) {
             ImGui::BeginDisabled(dialog != nullptr);
             draw_browse(window, script);
             ImGui::EndDisabled();
             ImGui::SameLine();
+            const float remaining = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x;
+            button_width = std::min(button_width, remaining / 2);
         }
-        const float button_width = unit * 5;
         const float buttons_width = 2 * button_width + ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - buttons_width));
         ImGui::BeginDisabled(dialog != nullptr || !disc_valid || capture >= 0 ||
