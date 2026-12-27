@@ -32,6 +32,8 @@ void depth_draw(VkDepthPicture *p, VkCommandBuffer cmd, unsigned first, unsigned
 void depth_draw_with(VkDepthPicture *p, VkCommandBuffer cmd, VkPipeline pipeline, unsigned first, unsigned count);
 /* for a shader to read: the next draw or clear takes it back */
 void depth_sample(VkDepthPicture *p, VkCommandBuffer cmd);
+/* for a copy to read */
+void depth_source(VkDepthPicture *p, VkCommandBuffer cmd);
 void depth_copy(VkDepthPicture *p, VkCommandBuffer cmd, VkImage to, VkImageLayout *layout);
 void depth_read(VkDepthPicture *p, VkCommandBuffer cmd, VkBuffer buffer, unsigned x, unsigned y, unsigned w, unsigned h);
 #endif

@@ -8,7 +8,7 @@ layout(push_constant) uniform Push {
     ivec2 size;
 } pc;
 
-layout(set = 0, binding = 0) uniform sampler2D u_from[3];   /* colour, velocity, the last picture's colour */
+layout(set = 0, binding = 0) uniform sampler2D u_from[4];   /* colour, velocity, the last picture's two */
 
 layout(location = 0) out float o_reactive;
 layout(location = 1) out float o_transparency;
@@ -18,22 +18,29 @@ void main() {
     vec3 now = texelFetch(u_from[0], p + pc.place, 0).rgb;
     vec4 v = texelFetch(u_from[1], p + pc.place, 0);
     ivec2 q = p + ivec2(floor(v.xy + 0.5));
+    float veil = min(v.b * pc.gain, 1.0);
     float changed = 1.0;
 
     if (pc.kept != 0 && all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, pc.size))) {
         vec3 least = vec3(1.0), most = vec3(0.0);
+        float thin = 1.0, thick = 0.0;
         for (int y = -1; y <= 1; y++) {
             for (int x = -1; x <= 1; x++) {
-                vec3 c = texelFetch(u_from[2], clamp(q + ivec2(x, y), ivec2(0), pc.size - 1), 0).rgb;
+                ivec2 at = clamp(q + ivec2(x, y), ivec2(0), pc.size - 1);
+                vec3 c = texelFetch(u_from[2], at, 0).rgb;
+                float was = min(texelFetch(u_from[3], at, 0).b * pc.gain, 1.0);
                 least = min(least, c);
                 most = max(most, c);
+                thin = min(thin, was);
+                thick = max(thick, was);
             }
         }
         vec3 d = max(least - now, now - most);
         changed = clamp((max(d.r, max(d.g, d.b)) - pc.low) / (pc.high - pc.low), 0.0, 1.0);
+        changed = max(changed, max(thin - veil, veil - thick));
     }
     int kind = min(int(v.a + 0.5), 3);
-    vec4 value = mix(pc.value[kind], pc.value[4], min(v.b * pc.gain, 1.0));
+    vec4 value = mix(pc.value[kind], pc.value[4], veil);
     o_reactive = mix(value.x, value.y, changed);
     o_transparency = mix(value.z, value.w, changed);
 }

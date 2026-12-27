@@ -11,7 +11,7 @@ const VkReactiveTable vk_reactive_tables[2] = {
 #include "reactive_vert.spv.h"
 #include "reactive_frag.spv.h"
 
-enum { COLOUR = 2 };        /* image[COLOUR]: the last picture */
+enum { COLOUR = 2, VEIL, IMAGES };      /* image[]: the last picture's colour and velocity picture */
 
 typedef struct {
     VkReactiveTable table;
@@ -31,7 +31,7 @@ void reactive_drop(VkReactive *r, VkDevice d) {
     vkDestroySampler(d, r->sampler, NULL);
     vkDestroyFramebuffer(d, r->fb, NULL);
     vkDestroyRenderPass(d, r->pass, NULL);
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < IMAGES; ++i) {
         vkDestroyImageView(d, r->image[i].view, NULL);
         vkDestroyImage(d, r->image[i].image, NULL);
         vkFreeMemory(d, r->image[i].memory, NULL);
@@ -93,14 +93,14 @@ static VkResult make_target(VkReactive *r, VkDevice d) {
 static VkResult make_inputs(VkReactive *r, VkDevice d, VkImageView colour, VkImageView velocity) {
     VkSamplerCreateInfo si = {.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO, .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
                               .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE};
-    VkDescriptorSetLayoutBinding bind = {.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 3,
+    VkDescriptorSetLayoutBinding bind = {.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 4,
                                          .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT};
     VkDescriptorSetLayoutCreateInfo li = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO, .bindingCount = 1, .pBindings = &bind};
-    VkDescriptorPoolSize room = {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 3};
+    VkDescriptorPoolSize room = {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 4};
     VkDescriptorPoolCreateInfo pi = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, .maxSets = 1, .poolSizeCount = 1, .pPoolSizes = &room};
     VkDescriptorSetAllocateInfo ai = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, .descriptorSetCount = 1};
-    VkDescriptorImageInfo from[3];
-    VkWriteDescriptorSet w = {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .descriptorCount = 3,
+    VkDescriptorImageInfo from[4];
+    VkWriteDescriptorSet w = {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .descriptorCount = 4,
                               .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = from};
 
     TRY(vkCreateSampler(d, &si, NULL, &r->sampler));
@@ -112,6 +112,7 @@ static VkResult make_inputs(VkReactive *r, VkDevice d, VkImageView colour, VkIma
     from[0] = (VkDescriptorImageInfo){r->sampler, colour, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
     from[1] = (VkDescriptorImageInfo){r->sampler, velocity, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
     from[2] = (VkDescriptorImageInfo){r->sampler, r->image[COLOUR].view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    from[3] = (VkDescriptorImageInfo){r->sampler, r->image[VEIL].view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
     w.dstSet = r->set;
     vkUpdateDescriptorSets(d, 1, &w, 0, NULL);
     return VK_SUCCESS;
@@ -162,6 +163,7 @@ VkResult reactive_make(VkReactive *r, const VkDev *dev, VkExtent2D size, VkImage
     TRY(make_picture(&r->image[0], dev, size, VK_FORMAT_R8_UNORM, mask, allocated));
     TRY(make_picture(&r->image[1], dev, size, VK_FORMAT_R8_UNORM, mask, allocated));
     TRY(make_picture(&r->image[COLOUR], dev, size, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_TRANSFER_DST_BIT, allocated));
+    TRY(make_picture(&r->image[VEIL], dev, size, VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_USAGE_TRANSFER_DST_BIT, allocated));
     TRY(make_target(r, dev->device));
     TRY(make_inputs(r, dev->device, colour, velocity));
     return make_pipeline(r, dev->device);
@@ -185,6 +187,7 @@ void reactive_build(VkReactive *r, VkCommandBuffer cmd, unsigned x, unsigned y, 
     to_layout(&r->image[0], cmd, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
     to_layout(&r->image[1], cmd, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
     to_layout(&r->image[COLOUR], cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    to_layout(&r->image[VEIL], cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     vkCmdBeginRenderPass(cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r->pipeline);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r->layout, 0, 1, &r->set, 0, NULL);
@@ -196,12 +199,14 @@ void reactive_build(VkReactive *r, VkCommandBuffer cmd, unsigned x, unsigned y, 
     r->built = 1;
 }
 
-void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, unsigned x, unsigned y) {
+void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, VkImage velocity, unsigned x, unsigned y) {
     VkImageCopy c = {.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .srcOffset = {(s32)x, (s32)y, 0},
                      .dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .extent = {r->size.width, r->size.height, 1}};
 
     to_layout(&r->image[COLOUR], cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     vkCmdCopyImage(cmd, colour, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r->image[COLOUR].image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c);
+    to_layout(&r->image[VEIL], cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    vkCmdCopyImage(cmd, velocity, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r->image[VEIL].image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c);
     r->kept = 1;
 }
 

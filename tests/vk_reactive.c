@@ -22,6 +22,7 @@ typedef struct { int c[3], cls, dx, dy, over; double cover; } Dot;
 typedef struct { Dot at[H][W]; } Picture;
 static Picture now;
 static unsigned char before[H*MOST][W*MOST][3];
+static double veil[H*MOST][W*MOST];     /* the last picture's cover */
 static int kept;
 
 /* psx-spx, "Semi-transparency", on 5-bit channels */
@@ -91,6 +92,15 @@ static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y) {
             far = fmax(far, fmax(low - stored(d->c[k]), stored(d->c[k]) - high) / 255.0);
         }
         moved = fmin(fmax((far - t->low) / (t->high - t->low), 0), 1);
+        double thin = 1, thick = 0;
+        for (int j = qy-1; j <= qy+1; ++j) {
+            for (int i = qx-1; i <= qx+1; ++i) {
+                if (i < 0 || j < 0 || i >= W*n || j >= H*n) continue;
+                thin = fmin(thin, fmin(veil[j][i] * t->gain, 1));
+                thick = fmax(thick, fmin(veil[j][i] * t->gain, 1));
+            }
+        }
+        moved = fmax(moved, fmax(thin - fmin(share, 1), fmin(share, 1) - thick));
     }
     if (share > 1) share = 1;
     for (int k = 0; k < 2; ++k) {
@@ -120,8 +130,8 @@ static void judge(const char *what, int top, const VkReactiveTable *t, int fresh
             }
             for (int m = 0; m < 2; ++m) {
                 double want = wanted(t, m, n, x, y);
-                /* half a step for the byte, one for the cover, which is added up in 16-bit floats */
-                if (fabs(got[m][y*W*n + x] - want) > 1.5) {
+                /* half a step for the byte, one and a half for this and the last cover, added up in 16-bit floats */
+                if (fabs(got[m][y*W*n + x] - want) > 2) {
                     fprintf(stderr, "FAIL %s %dx mask %d (%d,%d) class %d got %d expected %.2f\n", what, n, m, x, y, d->cls, got[m][y*W*n + x], want);
                     exit(1);
                 }
@@ -130,6 +140,7 @@ static void judge(const char *what, int top, const VkReactiveTable *t, int fresh
         }
     }
     for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) for (int k = 0; k < 3; ++k) before[y][x][k] = (unsigned char)stored(now.at[y/n][x/n].c[k]);
+    for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) veil[y][x] = now.at[y/n][x/n].cover;
     kept = 1;
 }
 
@@ -242,7 +253,7 @@ int main(void) {
     CHECK(!setenv("MML_VK_REACTIVE", "1", 1));
     off(&s, &colour[2]);
     CHECK(s.reactive_draws == 2 && s.velocity_draws == velocity_only.velocity_draws);
-    CHECK(s.allocation_bytes >= velocity_only.allocation_bytes + 2*(2*W*2*H) + 4*(2*W*2*H));
+    CHECK(s.allocation_bytes >= velocity_only.allocation_bytes + 2*(2*W*2*H) + 4*(2*W*2*H) + 8*(2*W*2*H));
     CHECK(colour[0] == colour[1] && colour[0] == colour[2]);
     printf("switch: colour %08x three times; bytes %zu without, %zu with; draws %u and %u PASS\n", colour[0], velocity_only.allocation_bytes,
            s.allocation_bytes, velocity_only.reactive_draws, s.reactive_draws);

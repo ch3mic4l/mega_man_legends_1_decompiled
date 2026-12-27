@@ -1680,7 +1680,8 @@ int gpu_vk_reactive(u32 x, u32 y, u32 w, u32 h, const VkReactiveTable *table, in
     depth_sample(&g.velocity, g.cmd);
     reactive_build(r, g.cmd, x, y, table);
     prepare_images(SOURCE, 0, 0, 0);
-    reactive_keep(r, g.cmd, g.rt, x, y);
+    depth_source(&g.velocity, g.cmd);
+    reactive_keep(r, g.cmd, g.rt, g.velocity.image, x, y);
     g.stats.reactive_draws++;
     g.bound = 0;
     submit_wait();

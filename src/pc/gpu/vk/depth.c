@@ -77,6 +77,10 @@ void depth_sample(VkDepthPicture *p, VkCommandBuffer cmd) {
 }
 
 /* The whole picture into another image of the same size and format. */
+void depth_source(VkDepthPicture *p, VkCommandBuffer cmd) {
+    transition(p, cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+}
+
 void depth_copy(VkDepthPicture *p, VkCommandBuffer cmd, VkImage to, VkImageLayout *layout) {
     VkImageCopy copy = {0};
     transition(p, cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);

@@ -12,6 +12,8 @@
  *   changed  0..1: how far p's colour lies outside the colours the last picture had in the 3 x 3 pixels around the place the
  *            vector names (p itself without a vector): the largest channel's distance to their range, 0 up to `low`, 1 from
  *            `high` on. 1 when there is no last picture or the place is outside it.
+ *            Or, if that is more, how far min(cover * gain, 1) lies outside the values it had in the same 3 x 3 pixels: a veil
+ *            that came or went is a change also where the grain under it hides the colour.
  *   value    for each picture and each class a pair (still, moved): still + (moved - still) * changed. The class is the
  *            velocity picture's; REACTIVE_SEMI's pair is mixed in by cover * gain (at most 1).
  * The last picture is a copy this file keeps, never the game's other display buffer.
@@ -43,7 +45,7 @@ typedef struct {
 typedef struct {
     VkPipeline cover;               /* draws into the velocity picture's third channel */
     VkShaderModule cover_fs;
-    VkReactiveImage image[3];       /* reactive, transparency, the last picture's colour */
+    VkReactiveImage image[4];       /* reactive, transparency, the last picture's colour, its velocity picture (for the cover) */
     VkRenderPass pass;
     VkFramebuffer fb;
     VkDescriptorSetLayout set_layout;
@@ -54,7 +56,7 @@ typedef struct {
     VkShaderModule vs, fs;
     VkSampler sampler;
     VkExtent2D size;
-    int kept;                       /* image[2] holds a picture */
+    int kept;                       /* image[2] and image[3] hold a picture */
     int built;                      /* the two masks hold one */
 } VkReactive;
 
@@ -65,8 +67,8 @@ VkResult reactive_make(VkReactive *r, const VkDev *dev, VkExtent2D size, VkImage
 void reactive_drop(VkReactive *r, VkDevice device);
 /* Outside a render pass, colour and velocity in shader-read layout. The masks end in shader-read layout. */
 void reactive_build(VkReactive *r, VkCommandBuffer cmd, unsigned x, unsigned y, const VkReactiveTable *table);
-/* Afterwards, with the colour in transfer-source layout: keeps the picture at (x, y) as the last one. */
-void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, unsigned x, unsigned y);
+/* Afterwards, with colour and velocity in transfer-source layout: keeps the picture at (x, y) as the last one. */
+void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, VkImage velocity, unsigned x, unsigned y);
 /* mask 0 or 1 into the buffer, one byte a pixel; ends in shader-read layout again */
 void reactive_read(VkReactive *r, VkCommandBuffer cmd, int mask, VkBuffer buffer);
 #endif
