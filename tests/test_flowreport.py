@@ -5500,6 +5500,7 @@ def test_identical_review_header():
 
 
 def test_explicit_shared_range(tmp_path, monkeypatch):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-2.0")
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     repo, g, base, commit = _real_git_repo(tmp_path)
     commit(base, "integration", "other", "other", "integration work")
