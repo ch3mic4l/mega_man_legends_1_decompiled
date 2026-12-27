@@ -40,6 +40,7 @@ extern u32 Pool_class20_in_use, Pool_class40_in_use;
 #define STAGE_CHOICE_BYTES 0xE00
 
 void optionpairs_mutant(const PcPassEvent *ev) __attribute__((weak)); /* tests/data/optionpairs_mutant.c */
+void optionpairs_mutant_window(PcVideo *v) __attribute__((weak));     /* the same file: the window is open, no picture was shown yet */
 
 static FILE *out;
 static uint64_t pictures_hash = 1;
@@ -454,6 +455,7 @@ PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *co
         fprintf(stderr, "optionpairs: no full screen: %s\n", err);
         _Exit(3);
     }
+    if (optionpairs_mutant_window) optionpairs_mutant_window(v);
     return v;
 }
 

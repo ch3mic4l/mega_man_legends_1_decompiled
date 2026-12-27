@@ -1767,7 +1767,11 @@ BYPASSED = "graphics.filter=linear,graphics.renderer=high,graphics.resolution=4x
     pytest.param("plain", ["door"], [ENLARGED], [], ["graphics.filter=linear has to show nothing beside graphics.upscaler=fsr1 (`hidden` in the checks file), and does"], id="plain-filter-seen-beside-fsr1"),
     pytest.param("", ["door"], [ENLARGED], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-fsr1-enlarges"),
     pytest.param("sharp", ["door"], [BYPASSED], [], ["so nothing shows that graphics.filter ran"], id="sharp-filter-not-drawn-where-fsr1-is-bypassed"),
-    pytest.param("", ["door"], [BYPASSED], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-fsr1-bypassed")])
+    pytest.param("", ["door"], [BYPASSED], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-fsr1-bypassed"),
+    # the same fault in the row of Filter alone, on the original renderer (the reviewer's question "can a missing effect still pass?", tried
+    # in MJS 261227-123115-a8fa26: there the window was made sharp at the first pass only, and the row passed)
+    pytest.param("sharp", ["door"], ["graphics.filter=linear"], ["graphics.filter=linear"], ["so nothing shows that graphics.filter ran"], id="sharp-filter-alone-never-drawn"),
+    pytest.param("", ["door"], ["graphics.filter=linear"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-filter-alone")])
 def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     """In the real game. Each option of a pair is right alone, and the two together are not; Fix flicker writes a byte of the game's memory; an entry
     says that the sight is seen on a route where no mouse aims (the entry's text, with one route more, in place of a mutant); and, the control, the same

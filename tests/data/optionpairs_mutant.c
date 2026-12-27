@@ -8,7 +8,10 @@
  *   room      the graphics device has memory for scale 3 at most (as tests/pc_options_live.c's *room:3): Resolution 8x stays chosen and stored, the
  *             pictures are drawn and shown at 3x
  *   plain     Filter = linear moves the picture in the window (another Scaling) while FSR 1 draws: beside FSR 1 it has to show nothing
- *   sharp     Filter = linear is never drawn (the window keeps the sharp filter): where FSR 1 has nothing to enlarge it has to be seen */
+ *   sharp     Filter = linear is never drawn (the window keeps the sharp filter): where FSR 1 has nothing to enlarge it has to be seen, and so
+ *             it has alone. Without the High resolution renderer the window is made sharp when it opens (optionpairs_mutant_window): the
+ *             start-up pictures before the first pass are enlarged too, and one of them drawn smooth would be a picture that differs. With
+ *             the renderer it is made sharp at the first pass, as before: the pictures before it come from memory alone and are not counted */
 #include "hooks.h"
 #include "pc_hooks.h"
 #include "plwork.h"
@@ -40,6 +43,15 @@ int __wrap_vkback_set_picture(u32 shown, u32 shrink, char *err, size_t err_size)
     u32 room = name != NULL && strcmp(name, "room") == 0 ? 3 : 8;
 
     return __real_vkback_set_picture(shown < room ? shown : room, shown * shrink <= room ? shrink : 1, err, err_size);
+}
+
+/* Called by the recorder when the player's window is open and before a picture is shown (tools/pc/optionpairs_observer.c). */
+void optionpairs_mutant_window(PcVideo *v);
+void optionpairs_mutant_window(PcVideo *v) {
+    const char *name = getenv("OPTIONPAIRS_MUTANT");
+
+    if (name == NULL || strcmp(name, "sharp") != 0 || pc_option(PC_OPT_RENDERER) != 0) return;
+    if (pc_option(PC_OPT_FILTER) == PC_USER_FILTER_LINEAR) pc_video_set_picture(v, (PcUserFit)pc_option(PC_OPT_SCALING), PC_USER_FILTER_NEAREST);
 }
 
 void optionpairs_mutant(const PcPassEvent *ev);
