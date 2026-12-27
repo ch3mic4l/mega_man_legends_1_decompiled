@@ -344,7 +344,7 @@ def app_log():
         if '--app-suite' in args:
             lines += [f'win-cardhost: {rr.APP_HOST_CHECKS} checks, 0 failures (native files)', 'pc-cardtest: PASS (10213 checks)']
         else:
-            lines += [s + (', and more' if s.endswith('ok') else '') for s in says]
+            lines += [s + (', and more' if s.endswith('ok') else '(0x4d)' if s.endswith('77 ') else '') for s in says]
         lines.append(f'app-exit {i} {code}')
         if 'in-use' in args:
             lines.append('app-exit hold 0')
