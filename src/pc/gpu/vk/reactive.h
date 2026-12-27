@@ -33,7 +33,7 @@ static inline int vk_reactive_requested(void) {
 enum { REACTIVE_NONE, REACTIVE_KNOWN, REACTIVE_NO_RECORD, REACTIVE_LOST, REACTIVE_SEMI, REACTIVE_KINDS };
 
 /* pushed to reactive.frag as it stands */
-typedef struct {
+typedef struct VkReactiveTable {
     float value[REACTIVE_KINDS][4];     /* reactive still, moved; transparency still, moved */
     float low, high, gain;
 } VkReactiveTable;

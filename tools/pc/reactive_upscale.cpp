@@ -21,6 +21,7 @@ extern "C" {
 #include "ffx_loader.h"
 #include "gpu_vk.h"
 #include "gpu_vk_share.h"
+#include "reactive.h"
 }
 #include "upscale.h"
 #define MML_UPSCALE_TEST

@@ -18,9 +18,12 @@
 
 #include "common.h"
 #include "vk_backend.h"      /* GpuVkCorner */
-#include "reactive.h"
 
 #include <stddef.h>
+
+/* reactive.h and Vulkan's VkImage, named only: this header needs no Vulkan header (tests/vk_prim.c is built without them). */
+struct VkReactiveTable;
+struct VkImage_T;
 
 #define GPU_VK_MAX_SCALE 8u
 
@@ -123,7 +126,7 @@ void gpu_vk_motion(u32 corners, u32 cls, const GpuVkMotion *by);
  * two images (R8_UNORM, w x h, shader-read layout, gone with the next size, scale or device). `fresh`: there is no last
  * picture (a cut). 1, or 0 when disabled (MML_VK_REACTIVE is not 1), on a bad rectangle or after a Vulkan failure: the caller
  * then has no mask. gpu_vk_read_reactive: mask 0 (reactive) or 1 (transparency) of the last call, w * h bytes. */
-int gpu_vk_reactive(u32 x, u32 y, u32 w, u32 h, const VkReactiveTable *table, int fresh, VkImage out[2]);
+int gpu_vk_reactive(u32 x, u32 y, u32 w, u32 h, const struct VkReactiveTable *table, int fresh, struct VkImage_T *out[2]);
 int gpu_vk_read_reactive(u32 mask, u8 *out);
 
 /* While on, a kept list drawn again for its check writes its depth to a picture of its own: the check puts the colour back

@@ -1662,7 +1662,7 @@ int gpu_vk_read_velocity(u32 x, u32 y, u32 w, u32 h, float *out) {
     return 1;
 }
 
-int gpu_vk_reactive(u32 x, u32 y, u32 w, u32 h, const VkReactiveTable *table, int fresh, VkImage out[2]) {
+int gpu_vk_reactive(u32 x, u32 y, u32 w, u32 h, const struct VkReactiveTable *table, int fresh, struct VkImage_T *out[2]) {
     VkReactive *r = &g.reactive;
 
     if (!g.ready || g.failed || between.active || g.velocity_aside || !r->cover || !table || !w || !h ||
