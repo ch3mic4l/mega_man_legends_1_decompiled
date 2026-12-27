@@ -10,6 +10,9 @@ typedef enum {
     PC_UNKNOWN_FORM, PC_SCALED_WORLD, PC_UNSCALED_WORLD, PC_SCREEN_RELATIVE, PC_ROUNDED_WORLD
 } PcScaleForm;
 
+/* The five inner points of a face A B C D (Tile_split_quad): the middles of its sides and its centre. */
+enum { PC_INNER_AB = 1, PC_INNER_AC, PC_INNER_DB, PC_INNER_CENTRE, PC_INNER_DC, PC_INNER_REPEAT };
+
 typedef struct {
     PcInterpTransform rt;
     PcScaleForm form;
@@ -23,6 +26,7 @@ typedef struct {
     uintptr_t model, face;
     int32_t world[3];
     unsigned corner, line;
+    unsigned char inner;    /* an inner point of a cut-up face: PC_INNER_AB ... in the order of projection; 0: none */
     bool wrapped, stored;
 } PcSample;
 

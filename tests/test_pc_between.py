@@ -162,10 +162,10 @@ def test_ahead_fault(tmp_path, src, old, new, diagnostic):
 
 
 @pytest.mark.parametrize("old,new,case", [
-    ("gpu_select_between_fill(fill);", "gpu_select_between_fill(fraction < 9 ? NULL : fill);", "edge"),                                                     # the bare strip
+    ("gpu_select_between_fill(beside_list);", "gpu_select_between_fill(fraction < 9 ? NULL : beside_list);", "edge"),                                                     # the bare strip
     ("fraction*e->depth[0] + (1 - fraction)*e->depth[1] < depth", "0", "edge"),                         # all of them under the far tile
     ("filling.last = i;", "filling.last = framelist_info(which)->entries - 1;", "edge"),                # over the gauge
-    ("move(&e->corner[i], 1 - fraction,", "move(&e->corner[i], 1,", "edge"),                            # where it was a pass before
+    ("placed(e, 1 - fraction, p)", "placed(e, 1, p)", "edge"),                                          # where it was a pass before
     ("if (!beside(there, n, &s) || beside(here, n, &s)) return;", "if ((!beside(there, n, &s) || beside(here, n, &s)) && 0) return;", "edge-inside"),                    # a tile that went for another reason
 ])
 @pytest.mark.parametrize("scale", [1, 4])
@@ -187,6 +187,35 @@ def test_edge_fault(tmp_path, old, new, case, scale):
 @pytest.mark.parametrize("case", ["edge", "edge-inside"])
 def test_edge_at_exact_corners(between, case, scale):
     play(between, case, scale, N4_STEADY="1")
+
+
+@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("scale", [1, 2, 4])
+@pytest.mark.parametrize("steady", [False, True])
+def test_a_cut_up_face_has_no_gap_half_way(between, scale, seed, steady):
+    """The twin: 58 random camera steps; what the finished pictures never show, no picture in between shows."""
+    out = play(between, "cut-up", scale, seed, **({"N4_STEADY": "1"} if steady else {})).stderr
+    drawn = int(re.search(r"gap-triangles=(\d+)", out)[1])
+    assert drawn or steady, out
+
+
+@pytest.mark.parametrize("old,new,diagnostic", [
+    ("if (fraction != 1)\n        for (unsigned i = 0, found = gaps", "if (fraction > 1)\n        for (unsigned i = 0, found = gaps", "!holes"),     # none made
+    ("area(at[0], at[2], at[1]) * area(at[0], at[2], at[3]) > 0", "area(at[0], at[2], at[1]) * area(at[0], at[2], at[3]) < 0", "!holes"),       # the sides without a gap
+    ("n += !sent(which, index, words);", "n++;", "!strange"),                                           # drawn a second time over the game's own
+    ("if (count == 3 && closed(a, words, exact))", "if (count == 3 && 0 && closed(a, words, exact))", "!strange"),      # one the game sent, closed since
+])
+def test_cut_up_fault(tmp_path, old, new, diagnostic):
+    src = Path("src/pc/features/interp/between.c")
+    original = src.read_text()
+    assert original.count(old) == 1
+    mutant = tmp_path / src.name
+    mutant.write_text(original.replace(old, new))
+    out = tmp_path / "mutant"
+    p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
+    assert p.returncode == 0, p.stdout + p.stderr
+    runs = [play(out, "cut-up", 2, seed, good=False) for seed in range(4)]
+    assert any(p.returncode != 0 and f"Assertion `{diagnostic}'" in p.stderr for p in runs)
 
 
 @pytest.mark.parametrize("load", [0, 1500])

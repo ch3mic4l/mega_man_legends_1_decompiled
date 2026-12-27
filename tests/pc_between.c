@@ -346,6 +346,162 @@ static void edges(unsigned scale, bool inside, u32 *live, u32 *result) {
     play_off();
 }
 
+/* A CUT-UP FACE. A B / C D of the map, sent as Tile_split_quad sends it: four quads through the middles of the sides, and behind them
+ * the triangles for the gaps this very picture has (NCLIP above 0). Its right and lower neighbours are whole and drawn over it. The
+ * camera shifts at random. In no picture, finished or half way, may the blue ground show along the two shared sides; the face is
+ * see-through, so a triangle that lies on its own quads makes a fourth colour. */
+enum { CUT_WORDS = 4*9 + 4*7 + 2*5 };
+static u32 cut_words[2][CUT_WORDS];
+static unsigned cut_count[2], cut_fillers;
+static int cut_camera[2][2];
+static const int CUT[4][3] = {{-60, 10, 500}, {60, 10, 620}, {-60, 50, 260}, {60, 50, 380}};
+
+static void cut_point(const int at[3], const int camera[2], const u32 ctrl[32], u32 *slot) {
+    const int vx = at[0] + camera[0], vy = at[1] + camera[1];
+    const u32 n = 65536u*256u/(unsigned)at[2];
+    int64_t view[] = {4096LL*vx, 4096LL*vy, 4096LL*at[2]}, input[] = {at[0], at[1], at[2]};
+    *slot = (u32)(((int64_t)n*vy >> 16) << 16) | (u32)(((int64_t)n*vx >> 16) & 0xffff);
+    pc_hook_precise_project(view, n, vx, vy, ctrl, *slot, input, 1);
+    pc_hook_precise_store(14, slot, *slot);
+}
+
+static void cut_scene(unsigned bank) {
+    static u32 grid[2][9], beside[2][8];
+    static const u8 quads[4][4] = {{0, 4, 5, 7}, {4, 1, 7, 6}, {5, 7, 2, 8}, {7, 6, 8, 3}};
+    static const u8 sides[4][3] = {{1, 4, 0}, {0, 5, 2}, {3, 6, 1}, {2, 8, 3}};
+    const int *camera = cut_camera[bank];
+    u32 ctrl[32] = {[0]=4096, [2]=4096, [4]=4096, [26]=256};
+    ctrl[5] = (u32)camera[0];
+    ctrl[6] = (u32)camera[1];
+    g_scratch[0] = bank;
+    memcpy(g_scratch + 8, ctrl, 32);
+    pc_hook_interp_camera();
+    const s8 face[12] = {-15, 10, 0, 15, 10, 30, -15, 0, -60, 15, 0, -30};
+    const s16 origin[3] = {0, 50, 500};
+    memcpy(g_scratch + 0x140, origin, sizeof origin);
+    pc_hook_interp_tile(face, face, NULL, 0, 2, 0, 1);
+    for (int i = 0; i < 3; ++i) cut_point(CUT[i], camera, ctrl, &grid[bank][i]);
+    pc_hook_interp_tile(face, face, NULL, 0, 2, 3, 1);
+    cut_point(CUT[3], camera, ctrl, &grid[bank][3]);
+    static const u8 ends[6][2] = {{0, 1}, {0, 2}, {3, 1}, {0, 3}, {3, 2}, {3, 1}}, slot[5] = {4, 5, 6, 7, 8};
+    u32 repeat;
+    pc_hook_interp_split();
+    for (int i = 0; i < 6; ++i) {
+        int at[3];
+        for (int k = 0; k < 3; ++k) at[k] = (CUT[ends[i][0]][k] + CUT[ends[i][1]][k]) / 2;
+        cut_point(at, camera, ctrl, i < 5 ? &grid[bank][slot[i]] : &repeat);
+    }
+    u32 *p = cut_words[bank];
+    for (int q = 0; q < 4; ++q, p += 9) {
+        p[0] = 0x2e808080;
+        for (int c = 0; c < 4; ++c) {
+            p[1 + 2*c] = grid[bank][quads[q][c]];
+            pc_hook_precise_copy(&p[1 + 2*c], &grid[bank][quads[q][c]]);
+            p[2 + 2*c] = c == 1 ? 0x010a0000 : 0;
+        }
+    }
+    for (int k = 0; k < 4; ++k) {
+        s32 x[3], y[3];
+        for (int c = 0; c < 3; ++c) {
+            x[c] = (s16)grid[bank][sides[k][c]];
+            y[c] = (s32)grid[bank][sides[k][c]] >> 16;
+        }
+        if (x[0]*(y[1]-y[2]) + x[1]*(y[2]-y[0]) + x[2]*(y[0]-y[1]) <= 0) continue;
+        p[0] = 0x26808080;
+        for (int c = 0; c < 3; ++c) {
+            p[1 + 2*c] = grid[bank][sides[k][c]];
+            pc_hook_precise_copy(&p[1 + 2*c], &grid[bank][sides[k][c]]);
+            p[2 + 2*c] = c == 1 ? 0x010a0000 : 0;
+        }
+        p += 7;
+        cut_fillers++;
+    }
+    static const int far[4][3] = {{160, 10, 620}, {160, 50, 380}, {-60, 110, 260}, {60, 110, 380}};
+    static const s8 whole[2][12] = {{15, 10, 30, 40, 10, 30, 15, 0, -30, 40, 0, -30}, {-15, 15, -60, 15, 15, -30, -15, 0, -60, 15, 0, -30}};
+    static const s16 low[3] = {0, 110, 500};
+    const int *corner[2][4] = {{CUT[1], far[0], CUT[3], far[1]}, {CUT[2], CUT[3], far[2], far[3]}};
+    for (int k = 0; k < 2; ++k, p += 5) {
+        memcpy(g_scratch + 0x140, k ? low : origin, sizeof origin);
+        p[0] = 0x2800f800;
+        for (int c = 0; c < 4; ++c) {
+            if (c % 3 == 0) pc_hook_interp_tile(whole[k], whole[k], NULL, 0, 2, (unsigned)c, 1);
+            cut_point(corner[k][c], camera, ctrl, &beside[bank][4*k + c]);
+            p[1 + c] = beside[bank][4*k + c];
+            pc_hook_precise_copy(&p[1 + c], &beside[bank][4*k + c]);
+        }
+    }
+    cut_count[bank] = (unsigned)(p - cut_words[bank]);
+}
+
+static void cut_draw(unsigned bank) {
+    const u32 env[] = {0xe1000400, 0xe2000000, 0xe3000000, 0xe407ffff, 0xe5000000, 0xe6000000}, clear[] = {0x02f80000, 0, 0x01000200};
+    gpu_select_gp0(env, 6);
+    gpu_select_gp0(clear, 3);
+    GpuPrimSink sink = gpu_set_prim_sink(NULL, NULL);
+    gpu_set_prim_sink(sink, NULL);
+    for (const u32 *p = cut_words[bank], *end = p + cut_count[bank]; p < end; ) {
+        const unsigned n = p[0] >> 24 == 0x2e ? 9 : p[0] >> 24 == 0x26 ? 7 : 5;
+        sink(p, n, NULL);
+        p += n;
+    }
+}
+
+/* `at`: the camera of the picture, between two passes too (the depths do not change, so a place moves evenly). */
+static void cut_check(const u32 *picture, unsigned scale, const double at[2], const char *name) {
+    const u32 blue = picture[2*scale];
+    double place[4][2];
+    for (int i = 0; i < 4; ++i)
+        for (int k = 0; k < 2; ++k) place[i][k] = (CUT[i][k] + at[k]) * 256 / CUT[i][2];
+    const unsigned cx = (unsigned)((place[0][0] + place[3][0]) / 2 * scale), cy = (unsigned)((place[0][1] + place[3][1]) / 2 * scale);
+    const u32 red = picture[(size_t)cy*1024*scale + cx], green = picture[(size_t)(place[3][1] + 12)*scale*1024*scale + (size_t)(place[3][0] + 12)*scale];
+    unsigned holes = 0, strange = 0;
+    for (int side = 0; side < 2; ++side)
+        for (int i = 5; i <= 95; ++i) {
+            const double *p = place[side ? 1 : 2], *q = place[3];
+            const int x = (int)((p[0] + (q[0]-p[0])*i/100) * scale), y = (int)((p[1] + (q[1]-p[1])*i/100) * scale);
+            for (int d = 0; d < 9; ++d) holes += picture[(size_t)(y + d/3 - 1)*1024*scale + (size_t)(x + d%3 - 1)] == blue;
+        }
+    for (size_t y = 0; y < 240*(size_t)scale; ++y)
+        for (size_t x = 0; x < 320*(size_t)scale; ++x) {
+            const u32 is = picture[y*1024*scale + x];
+            strange += is != blue && is != red && is != green;
+        }
+    if (blue == red || red == green || blue == green || holes || strange)
+        fprintf(stderr, "cut-up face: %s: %u holes, %u strange, colours %08x %08x %08x\n", name, holes, strange, blue, red, green);
+    assert(blue != red && red != green && blue != green);
+    assert(!holes);
+    assert(!strange);
+}
+
+static void cut_up(unsigned scale, unsigned seed, u32 *live, u32 *result) {
+    PcInterpPass pass = {.full_clear=true, .vblanks=2};
+    static const u32 texel[] = {0xa0000000, 0x00000280, 0x00020002, 0x801f801f, 0x801f801f};
+    srand(seed);
+    gpu_select_gp0(texel, 5);
+    play_on();
+    copies = 1;
+    for (unsigned i = 0; i < 60; ++i) {
+        const unsigned bank = i & 1;
+        cut_camera[bank][0] = 250 + rand() % 40;
+        cut_camera[bank][1] = 40 + rand() % 16;
+        cut_scene(bank);
+        flip(pass);
+        cut_draw(bank);
+        assert(vkback_picture_pixels(live, 0));
+        const double now[2] = {cut_camera[bank][0], cut_camera[bank][1]};
+        if (i >= 2) cut_check(live, scale, now, "finished");
+        if (i < 2) continue;
+        const double t = (1 + rand() % 7) / 8.0;
+        assert(pc_between_replay(t));
+        assert(gpu_vk_between_pixels(result));
+        const double way[2] = {(1-t)*cut_camera[!bank][0] + t*now[0], (1-t)*cut_camera[!bank][1] + t*now[1]};
+        cut_check(result, scale, way, "half way");
+    }
+    pc_between_report();
+    play_off();
+    assert(cut_fillers);
+}
+
 static int by_size(const void *a, const void *b) {
     const double x = *(const double *)a, y = *(const double *)b;
     return (x > y) - (x < y);
@@ -521,6 +677,11 @@ int main(int argc, char **argv) {
     }
     if (CASE("edge") || CASE("edge-inside")) {
         edges(scale, CASE("edge-inside"), live, result);
+        return 0;
+    }
+    if (CASE("cut-up")) {
+        assert(argc == 4);
+        cut_up(scale, (unsigned)atoi(argv[3]), live, result);
         return 0;
     }
     if (CASE("bench-pairs")) {

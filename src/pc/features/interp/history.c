@@ -150,7 +150,7 @@ void pc_history_project(PcVertex *v, const uint32_t ctrl[32], bool normal) {
     bool tagged = tile.next < tile.end;
     bool inner = !tagged && tile.inner;
     unsigned i = tagged ? tile.next++ : 0;
-    if (inner) tile.inner--;
+    unsigned place = inner ? PC_INNER_REPEAT + 1 - tile.inner-- : 0;
     PcProjection p = {unpack(ctrl), tagged || inner ? PC_SCALED_WORLD : PC_UNKNOWN_FORM,
                       (uint16_t)ctrl[26], {(int32_t)ctrl[24], (int32_t)ctrl[25]}, normal};
     if (now->count == PC_HISTORY_POINTS || !(v->number = intern(p))) {
@@ -171,7 +171,10 @@ void pc_history_project(PcVertex *v, const uint32_t ctrl[32], bool normal) {
             if ((int64_t)s->world[j] * (1LL << (now->camera.shift & 31)) != v->input[j]) s->wrapped = true;
         tile.wrapped |= s->wrapped;
     }
-    if (inner) s->wrapped = tile.wrapped;
+    if (inner) {
+        s->wrapped = tile.wrapped;
+        s->inner = (unsigned char)place;
+    }
     for (int r = 0; r < 3; r++) {
         int64_t sum = (int64_t)p.rt.tr[r] * 4096;
         for (int j = 0; j < 3; j++) {
