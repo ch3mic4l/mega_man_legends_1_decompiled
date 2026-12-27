@@ -13,6 +13,7 @@ bool pc_between_enable(double t);
 bool pc_between_answers(void);
 void pc_between_frame(PcInterpPass pass);
 void pc_between_pass(unsigned ticks);
+bool pc_between_camera_reset(void);
 void pc_between_report(void);
 bool pc_between_trace(unsigned pass);
 bool pc_between_capture(FILE *out, unsigned pass);

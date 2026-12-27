@@ -435,3 +435,55 @@ selects the finished in-between image, it must also select the world and ink
 captured during that same replay. The live page pair describes a different
 instant. Until replay owns a pair, presenting the whole in-between picture can
 alternate filtered and sharp letters.
+
+## U2-4. Sampling a picture and starting a new history
+
+The caller keeps one zeroed `UpscaleSequence` per renderer. With the depth and
+velocity pictures enabled, sample `upscale_game_view` just after
+`pc_between_pass` and before drawing the incoming ordering table. Pass an
+identity for the active settings that changes when a setting changes. Call
+`upscale_begin` once, keep its `UpscaleFrame` with that draw page through
+the flip and fill in its images, time, projection and command buffer for
+`upscale_run`. A negative return means skip dispatch. Call `upscale_stop`
+if abandoning the picture or switching off. With the choice closed the game
+does none of this. The disposable replay exercises the interface.
+
+The phase starts at zero after a reset. The SDK supplies both the period
+and the two signed render-pixel offsets. The vertex shader adds them after
+scaling for corners with recorded positive depth, even whole-pixel ones.
+The native draw used by game reads, the screen layer, unrecorded geometry
+and private draws retain their old positions. The scaled colour, depth and
+velocity passes agree on coverage. Velocity values remain differences of
+unjittered positions. A lost projection record therefore leaves a world
+polygon unshifted, just as it leaves a hole in the depth picture.
+
+The first picture, recreated renderer, changed dimensions or settings,
+stage or area, active scene or mode, main screen, title, START, support, card or Options page,
+movie or load boundary, start of a fade, or an N7 camera cut drops history.
+For camera cuts use the placement and follow decisions and wrapped distance
+and angle thresholds in interp/eligible.h. A long interval alone leaves
+history intact. Pass logs count missed and extra resets against these events.
+They cannot recognize an artistic cut that has no corresponding event or
+camera jump. The replay changes the preceding colours while holding the
+cut picture fixed, then counts differing output pixels with and without
+the reset for each version. The input pictures stay in the job.
+
+### U2-8 picture review
+
+In the special and weapons runs, 24.7% and 8.0% of corners respectively
+had no projection record. Those are upper bounds on loss because they include
+ordinary 2D. Step through a pan and a slow turn at the same scale with the
+shift off and on. Look for an edge on a wall or character that moves with the
+camera but skips the subpixel shift of its neighbours, leaving a seam or
+shimmer. Check that primitive against the projection producer. A screen-fixed
+glyph or HUD edge that stays put through the pan is expected.
+
+The window continuation permits just three changed probes outside docs.
+The Git blobs below pin the capture header, Python comparison and shell
+launcher in that order for the two retained weapon groups.
+
+<!-- jitter probes
+32b2a78f8d640ce7e3b93824d62674d0a9492c36
+06b8888105df3f3f565c09b7dca8279475462eb6
+e2fb9a244ea61ff7ec2144c9945b87c9bd9467a4
+-->

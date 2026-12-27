@@ -1281,6 +1281,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-h | m7-neonsmall20hfix1 r1: m7-neonsmall20hfix1 r1: tools/mjs/run.py, tests/test_mjs_contract.py | released |
 | title-trim | m7-titletrim20afix1 r1: tests/test_title_mouse.py | released (local test: lane tip, orchestrator) |
 | fsr-reactive | m7-reactive20a r1: U2-6 mask for what has no motion data (BASE `265ee73d3d`): `src/pc/gpu/vk/`, `src/pc/features/upscale/`, `tools/pc/`, `tests/`, `docs/design-2.0/upscalers-plan.md`, `docs/design-2.0/motion-vectors.md`, `docs/commands/pc.md`, `Makefile` | released |
+| fsr-jitter | m7-jitter20a r1: U2-4 jitter and reset in `src/pc/features/upscale/`, `src/pc/features/interp/between.c`, `src/pc/features/interp/between.h`, `src/pc/gpu/vk/`, `src/pc/game/pc_main.c`, `tools/pc/`, `tests/`, `docs/design-2.0/upscalers-plan.md`, `docs/commands/pc.md`, `Makefile` | released |
 | motion-vectors | m7-motionvec20b r1: m7-motionvec20b r1 (mml-m7-motionvec20b-r1, BASE `265ee73d3d`): the velocity shader headers in the list Linux and Windows share: the merge of rel-prep52 ed3ebadce7 (conflict: `tools/pc/configure_pc.py`), `tools/pc/configure_pc.py` (`shader_headers`, the order of `gv_objs`), `tests/test_vk_shaders.py`, `tools/orch/mergetests.py` (its SCANS row), `docs/claims.md`; the merge of mml1-2.0 4868cdf866 (the tip gate needs it as an ancestor) | released |
 | rel-prep52 | m7-relprep52a r1: docs/playing.md, tools/pc/dist.py and config/pc_version.yaml (README-FIRST.txt text only), test5.2 rehearsal | released |
 | rel-prep52 | m7-relprep52b r1: tools/pc/configure_pc.py, tools/pc/win/configure_win.py, tests/test_vk_shaders.py, tests/test_version20.py, config/pc_version.yaml; tools/orch/mergetests.py (VK scanner registration) | released |
@@ -1304,6 +1305,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-quiet | m7-flowquiet20a r1: tools/flowreport.py, tests/test_flowreport.py | released |
 | flow-quiet | m7-flowquiet20afix1 r1: tools/flowreport.py, tests/test_flowreport.py, docs/team.md | released |
 | pass-cost | m7-passcost20a r1: tests/pc_options_live.c tests/test_menu_keys_live.py tests/test_title_mouse.py tests/test_options_live.py (profile and remove unused pass work) | released |
+| fsr-jitter | m7-jitter20b r1: U2-4 continuation in `tools/pc/jitter_play.py`, `tools/pc/jitter_play.sh`, `tools/pc/velocity_play.py`, `tests/vk_jitter_capture.h`, `tests/velocity_weapons_probe.c`, `tests/test_jitter_play.py`, `docs/commands/pc.md`, `docs/design-2.0/upscalers-plan.md` | released |
+| fsr-jitter | m7-jitter20c r1: U2-4 window and aggregate in `tools/pc/jitter_play.py`, `tools/pc/jitter_play.sh`, `tests/vk_jitter_capture.h`, `docs/commands/pc.md`, `docs/design-2.0/upscalers-plan.md` | released |
 
 ## Coordination point: `game_80037534.c`
 

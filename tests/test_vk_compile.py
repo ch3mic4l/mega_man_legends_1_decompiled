@@ -75,7 +75,7 @@ def test_the_census_of_this_tree_is_the_counted_one():
     want = {"pc_flickcap.c", "pc_gpuselect.c", "pc_overlay.c", "pc_overlay_layers.c", "pc_overlay_window.c", "pc_timer_display.c",
             "pc_scaleplay.c", "pc_smoothedges.c", "pc_vkpresent.c", "vk_fake_loader.c", "vk_prim.c", "vk_scale.c", "vk_speed.c",
             "pc_backdrop.c", "pc_between.c", "pc_framelist.c", "pc_precise.c", "pc_renderall.c", "pc_steady.c", "vk_depth.c", "vk_velocity.c", "pc_motion.c",
-            "pc_gfx_rows.c", "pc_options_live.c", "vk_reactive.c"}
+            "pc_gfx_rows.c", "pc_options_live.c", "vk_reactive.c", "vk_jitter.c"}
     assert {Path(n).name for n in set(named) | set(marked)} == want
     assert not missing
     assert set(vc.test_files(ROOT)) == {"tests/test_pc_flickcap.py", "tests/test_pc_gpuselect.py", "tests/test_pc_overlay.py",
@@ -459,7 +459,7 @@ def test_the_makefiles_line_compiles_its_program(tmp_path, monkeypatch):
     fake_cc(tmp_path, monkeypatch)
     root = tree(tmp_path / "root", {"Makefile": MAKEFILE, "tests/vk_prim.c": ""})
     f = findings()
-    records = vc.make_programs(f, root)
+    records = vc.make_programs(f, root, programs=(("pc-vk-test", "tests/vk_prim.c"),))
     assert not f.items, texts(f)
     assert (tmp_path / "cc.log").read_text().split() == "-O2 -DMML_VK -Iinclude tests/vk_prim.c lib.a -lm -o build/pc/pc_vkprim".split()
     assert vc.compiled_programs(records, root) == {"tests/vk_prim.c"}
@@ -475,7 +475,7 @@ def test_a_makefile_line_that_is_gone_double_or_failing_is_a_finding(tmp_path, m
     fake_cc(tmp_path, monkeypatch, rc=rc)
     root = tree(tmp_path / "root", {"Makefile": makefile, "tests/vk_prim.c": ""})
     f = findings()
-    records = vc.make_programs(f, root)
+    records = vc.make_programs(f, root, programs=(("pc-vk-test", "tests/vk_prim.c"),))
     assert len(f.items) == 1 and says in f.items[0], texts(f)
     assert vc.compiled_programs(records, root) == set()
 
@@ -1401,3 +1401,8 @@ def test_the_merge_job_names_the_kit_once_per_key(kit, tmp_path, monkeypatch):
     old = root / ".team/orch/mjs-inputs" / (hashlib.sha256(b"key-old").hexdigest() + ".json")
     old.write_text(json.dumps({"times": "", "forced_gate": False}))                                        # a snapshot written before this field
     assert mjs_job.submission_inputs(root, "key-old", "merge", ["a"], publisher) == ("", ["a"], "", "")
+
+
+def test_jitter_programs_are_both_in_the_build():
+    assert ("pc-vk-jitter", "tests/vk_jitter.c") in vc.MAKE_PROGRAMS
+    assert ("pc-fsr-jitter-replay", "tools/pc/jitter_replay.cpp") in vc.FSR_PROGRAMS
