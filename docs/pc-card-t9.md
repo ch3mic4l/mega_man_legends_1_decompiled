@@ -337,6 +337,10 @@ is in a sound bank (`.vab`), where they are samples. The one message file that w
 area 2 (City Hall raid), stage 10 area 0 (Woods) and stage 25 area 0 (Uptown) have no support car either; stage 6 area 0 and stage 25 area 3 have one.
 So the original has no save point in those three fights.
 
+**The Woods, saved again elsewhere (m7-saverescue20bfix1, 2026-12-27).** `Stg_step_woods_boss_exit_cue` is the only code that sets flags 0x26 and 0x10, and
+nothing clears either. While 0x26 is set and 0x10 clear, `St0a_step_woods_entry_flags` keeps door slot 1 (flag 0x7E1), the way to stage 17, locked. So a save
+with 0x26 and without 0x10, in any place, comes from the first builds with Save anywhere, and `src/pc/features/save_rescue.c` looks at these two flags only.
+
 **The `game_run.py` recipe: not scriptable with presses alone in the time box; options, recommendation, no pick.** `game_run.py`'s presses are `pass:P` or `cd:N+K` moments: they cannot wait for a game state, so a walk from New Game to an interactable needs the positions found by trial. **[M]** A New Game run is in the first corridor at about frame 30,000 (`build/pc/t9p/f30000.png`, a picture only); every probe is about two minutes and the walk to the first interactable was not found in the 1.5 h.
 
 | option | what it is | cost / risk |

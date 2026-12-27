@@ -415,17 +415,11 @@ def last_frame(presses):
     return max(int(p["spec"].partition(":")[2]) for p in presses if p["spec"].startswith("pass:")) + 600
 
 
-def fight_save(g, fight, moment, seed):
-    """The card START wrote at the pass of MOMENT, and the state it was written in."""
-    f, name = FIGHTS[fight], f"{fight}-{moment}"
-    at, before, _ = f["saves"][moment]
-    source = g.cards / f"src-{name}.mcd"
-    shutil.copyfile(seed, source)
-    changed = {"_presses": fight_presses(before)} if before else {}
-    text, _ = g.run("save-" + name, f["link"], {g.entries[f["link"]]["start"]: source}, env={"RESCUE_ANY_SAVE": "1"}, cut=None if before else at,
-                    frames=at + 5000, without=("card", "checks"), extra=["--save-anywhere", *presses(at, ["START"]),
-                    *presses(at + 400, ["DOWN"] * 5 + ["CROSS"], 100), *presses(at + 1300, SAVE + CANCEL)], **changed)
-    packed = "START packing entrance for stage={} area={} slot=0".format(*f["place"])
+def start_save(g, name, link, source, at, place, env, cut=None, **changed):
+    """START's Save at pass AT of LINK played from the card SOURCE. The card written, the state it was written in, and the log."""
+    text, _ = g.run("save-" + name, link, {g.entries[link]["start"]: source}, env=env, cut=cut, frames=at + 5000, without=("card", "checks"),
+                    extra=["--save-anywhere", *presses(at, ["START"]), *presses(at + 400, ["DOWN"] * 5 + ["CROSS"], 100), *presses(at + 1300, SAVE + CANCEL)], **changed)
+    packed = "START packing entrance for stage={} area={} slot=0".format(*place)
     assert packed in text, f"{name}: START saved nothing in the fight"
     was = state(text[:text.index(packed)])
     written, card = Path(rc.gr.card20_name(source)), g.cards / f"old-{name}.mcd"
@@ -433,6 +427,17 @@ def fight_save(g, fight, moment, seed):
     shutil.copyfile(written, card)
     wrong = savesum_check.check_card(card.read_bytes(), "BASLUS-00603-DASH00")
     assert wrong == [("BASLUS-00603-DASH00", [])], f"{name}: the save is damaged: {wrong}"
+    return card, was, text
+
+
+def fight_save(g, fight, moment, seed):
+    """The card START wrote at the pass of MOMENT, and the state it was written in."""
+    f, name = FIGHTS[fight], f"{fight}-{moment}"
+    at, before, _ = f["saves"][moment]
+    source = g.cards / f"src-{name}.mcd"
+    shutil.copyfile(seed, source)
+    changed = {"_presses": fight_presses(before)} if before else {}
+    card, was, _ = start_save(g, name, f["link"], source, at, f["place"], {"RESCUE_ANY_SAVE": "1"}, None if before else at, **changed)
     begun, won = [bool(g.flag(card, n)) for n in f["have"]], g.flag(card, FIGHT_END[fight])
     print("save", name, "at pass", at, "sha256", hashlib.sha256(card.read_bytes()).hexdigest(), "steps", sorted(f"{n:x}" for n in was["steps"]), flush=True)
     assert all(begun) and not won, f"{name}: not a save of the fight"
@@ -543,6 +548,61 @@ def fight_part(g, fight):
     print("save rescue: every old save of this fight can be finished:", *(f"{k}-{m}" for k, m in names), flush=True)
 
 
+# The Woods save was continued in 2.0-test5, 5.1 or 5.2, which repair nothing (RESCUE_OFF), and saved again on the way to City Hall.
+# name -> (the card continued, whether that Continue repaired it, the place of the save, the pass of START, passes the presses come later).
+# The way is the recorded one of woods.press from the pass the player first moves in that place. "repaired" is a save made after the repair.
+WAY = {(10, 0): 0, (17, 0): 5518, (16, 0): 6546, (6, 0): 8171, (6, 4): 10000}
+AGAIN = {
+    "second": ("kill", False, (17, 0), 5578, -460),
+    "hall": ("kill", False, (6, 0), 8231, -3051),
+    "third": ("second", False, (6, 0), 7771, -3051),
+    "repaired": ("second", True, (6, 0), 7771, -3051),
+}
+
+
+def way(place, later, end=10 ** 9):
+    """The presses of the recorded way from PLACE on, LATER passes later, up to pass END."""
+    rows = [x for x in (FIGHT_PRESSES / "woods.press").read_text().splitlines() if x and x[0] != "#"]
+    split = [(x, re.match(r"pass:(\d+)(.*)", x)) for x in rows]
+    keep = [f"pass:{int(m[1]) + later}{m[2]}" if m else x for x, m in split if not m or int(m[1]) >= WAY[place] and int(m[1]) + later < end]
+    return rc.pressscript.parse_script("\n".join(keep), min_hold=rc.MIN_HOLD)
+
+
+def again_part(g, kill):
+    """The Woods save KILL, continued without the repair and saved again elsewhere: each such save reaches City Hall's scene (flag 13)
+    with the repair and never without it, and a save made after the repair needs no other."""
+    bad, link, cards, at = [], FIGHTS["woods"]["link"], {"kill": kill}, {"kill": ((10, 0), 0)}
+    start = g.entries[link]["start"]
+    for name, (before, repaired, place, pressed, later) in AGAIN.items():
+        source = g.cards / f"src-again-{name}.mcd"
+        shutil.copyfile(cards[before], source)
+        cards[name], was, text = start_save(g, f"again-{name}", link, source, pressed, place, {} if repaired else {"RESCUE_OFF": "1"}, _presses=way(*at[before], pressed))
+        at[name] = place, later
+        have = {f"{n:x}": g.flag(cards[name], n) for n in (0x26, 0x10, 0x13, 0x604)}
+        print("save again", name, "from", before, "in", place, "at pass", pressed, "sha256", hashlib.sha256(cards[name].read_bytes()).hexdigest(), have, flush=True)
+        if have != {"26": 1, "10": int(repaired), "13": 0, "604": 0}:
+            bad.append(f"save again {name}: {have}")
+
+    def go(name, off):
+        rows = way(*at[name])
+        return g.run(f"again-{name}{'-off' if off else ''}", link, {start: cards[name]}, _presses=rows, env={"RESCUE_OFF": "1"} if off else {},
+                     frames=last_frame(rows), without=("card", "checks"))[0]
+
+    played = g.pool({(name, off): (lambda name=name, off=off: go(name, off)) for name in AGAIN for off in (False, True)})
+    for (name, off), text in played.items():
+        _, repaired, place, _, _ = AGAIN[name]
+        came, says = until(text, "{}.{}".format(*place), 0x13) is not None, "save rescue: stage={} area={} flag 10 set".format(*place) in text
+        print("AGAIN", name, "without" if off else "with", "the repair:", changes(text, 0x26, 0x10, 0x13), "places", [(v["stage"], v["area"]) for v in rc.stage_visits(text)],
+              "repaired now" if says else "not repaired now", flush=True)
+        if came != (repaired or not off):
+            bad.append(f"again {name}: {'won without the repair' if came else 'not won'}")
+        if says != (not repaired and not off):
+            bad.append(f"again {name}: {'repaired' if says else 'not repaired'}")
+    print("not as wanted:", bad, flush=True)
+    assert not bad, bad
+    print("save rescue: the Woods save can be finished after each save made since:", *AGAIN, flush=True)
+
+
 def play(part):
     cards, work = ROOT / "build/pc/cards", ROOT / "build/pc/rescue"
     work.mkdir(parents=True)
@@ -550,6 +610,8 @@ def play(part):
     g = Plays(build_programs(ROOT, work), cards, work)
     if part in FIGHTS:
         fight_part(g, part)
+        if part == "woods":
+            again_part(g, g.cards / "old-woods-kill.mcd")
         return
     g.attack_card()
     {"picture": picture_part, "twins": twins_part}.get(part, lambda g: mission_part(g, part))(g)
@@ -1096,6 +1158,68 @@ def test_fight_part(tmp_path, name):
     with pytest.raises(AssertionError, match=re.escape(why)) as stop:
         fight_part(MadeFights(tmp_path, *wrong), fight)
     print(name, "->", str(stop.value).splitlines()[0])
+
+
+class MadeAgain(MadeFights):
+    """The Woods save made again elsewhere: START's saves write cards, and each Continue goes on as its own card and repair say."""
+    def result(self, name):
+        play, off = name.removesuffix("-off").removeprefix("save-").removeprefix("again-"), name.endswith("-off")
+        repaired, place = AGAIN[play][1], AGAIN[play][2]
+        mended = repaired or not off
+        r = dict(place=place, packed=place, card={0x26} | ({0x10} if repaired else set()), first=set(COMMON) | {0x26} | ({0x10} if mended else set()),
+                 last={0x13} if mended else set(), says=not repaired and not off, damaged=False)
+        if self.wrong and self.wrong[0] == name:
+            r[self.wrong[1]] = self.wrong[2]
+        return r
+
+    def run(self, name, base, paths, **k):
+        r = self.result(name)
+        place, first = "{}.{}".format(*r["place"]), dict(SAVED, flags=r["first"])
+        text = made_log((3139, "1.0", dict(NOTHING, life=80)), (3140, place, first), (9000, "6.4", dict(first, flags=r["first"] | r["last"])))
+        if name.startswith("save-"):
+            Path(rc.gr.card20_name(paths[SEEDS["woods"]])).write_bytes(made_card(r["card"], r["damaged"]))
+            return text + "pc_game: START packing entrance for stage={} area={} slot=0\n".format(*r["packed"]), None
+        return text + ("save rescue: stage={} area={} flag 10 set\n".format(*r["place"]) if r["says"] else ""), None
+
+
+AGAIN_FAULTS = {
+    "row away": ("again-second", "last", set(), "again second: not won"),
+    "third save forgotten": ("again-third", "last", set(), "again third: not won"),
+    "row says nothing": ("again-hall", "says", False, "again hall: not repaired"),
+    "won without the repair": ("again-second-off", "last", {0x13}, "again second: won without the repair"),
+    "control repaired": ("again-third-off", "says", True, "again third: repaired"),
+    "repaired twice": ("again-repaired", "says", True, "again repaired: repaired"),
+    "repaired save is lost": ("again-repaired-off", "last", set(), "again repaired: not won"),
+    "saved somewhere else": ("save-again-second", "packed", (10, 0), "again-second: START saved nothing"),
+    "second save has the win": ("save-again-second", "card", {0x26, 0x10}, "save again second: "),
+    "second save has the step": ("save-again-third", "card", {0x26, 0x604}, "save again third: "),
+    "second save is not of the Woods": ("save-again-hall", "card", set(), "save again hall: "),
+    "repair not saved": ("save-again-repaired", "card", {0x26}, "save again repaired: "),
+    "damaged second save": ("save-again-second", "damaged", True, "again-second: the save is damaged"),
+}
+
+
+@pytest.mark.parametrize("name", [None, *AGAIN_FAULTS])
+def test_again_part(tmp_path, name):
+    kill = tmp_path / "old-woods-kill.mcd"
+    kill.write_bytes(made_card({0x26, 0x604}))
+    if name is None:
+        again_part(MadeAgain(tmp_path), kill)
+        return
+    *wrong, why = AGAIN_FAULTS[name]
+    with pytest.raises(AssertionError, match=re.escape(why)) as stop:
+        again_part(MadeAgain(tmp_path, *wrong), kill)
+    print(name, "->", str(stop.value).splitlines()[0])
+
+
+def test_way():
+    """The recorded way from a place on: nothing before it, moved as asked, and Continue's own presses stay."""
+    def passes(rows):
+        return [int(p["spec"][5:]) for p in rows if p["spec"].startswith("pass:")]
+    whole, part = way((10, 0), 0), way((17, 0), 40, 6000)
+    assert passes(whole) == passes(fight_presses("woods"))
+    assert passes(part) == [p + 40 for p in passes(whole) if p >= 5518 and p + 40 < 6000]
+    assert [p for p in part if p["spec"].startswith("cd:")] == [p for p in whole if p["spec"].startswith("cd:")] != []
 
 
 def test_fight_allowance():
