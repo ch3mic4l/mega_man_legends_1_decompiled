@@ -7,24 +7,29 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import queue
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 from pc import probe_link  # noqa: E402
 from pc import skip_compare as skip  # noqa: E402
+from pc.compare_guard import Guard, Refused, Side, Started  # noqa: E402
 
 PROGRAM = ROOT / 'build/pc/skip_prompt_probe'
 WRAPS = ('pc_hook_frame', 'pc_frontend_wanted', 'pc_frontend_start', 'pc_pad_sdl_init', 'pc_pad_sdl_device', 'pc_skip_start', 'pc_overlay_layer_set',
          'pc_video_set_overlay', 'pc_video_present', 'SDL_RenderPresent')
 START, CROSS = '30-34:8', '4000'
 HALF = f'{START},60-150:{CROSS}'
+ACTED = r'(?m)^PROMPT the option is on$'
 DUMMY = {'SDL_VIDEO_DRIVER': 'dummy', 'SDL_RENDER_DRIVER': 'software', 'SDL_AUDIODRIVER': 'dummy', 'MML_PC_MISSING': 'abort'}
 # name: the route, the scene, what the probe is told. XBOX360 is SDL's gamepad type 2.
 SHOTS = {
@@ -41,14 +46,16 @@ def link():
         '-Isrc/pc/game', '-Isrc/pc/sdl', '-Isrc/pc/gpu', '-Ibuild/pc/sdl3/install/include'])
 
 
-def run(command, trace, on=True, timeout=2700, **told):
-    """One run; `told` goes to the probe as PROMPT_*, but for OPTION, a --option of the game's. Returns its output."""
-    cmd = skip.playable(command)
+def prepared(command, trace, on, told):
+    """The command and the environment of a run, and its own copy of the card (None: it has none)."""
+    cmd, copy = skip.playable(command), None
     if '--card1' in cmd and '--card1-scratch' not in cmd:   # a route that saves on into its card: a copy for each run
         at = cmd.index('--card1') + 1
-        card = Path(cmd[at])
-        cmd[at] = str(card.with_name(f'{card.stem}-prompt{int(on)}.mcd'))
-        shutil.copyfile(ROOT / card, ROOT / cmd[at])
+        card = ROOT / cmd[at]
+        fd, copy = tempfile.mkstemp(prefix=f'{card.stem}-prompt', suffix='.mcd', dir=card.parent)
+        os.close(fd)
+        shutil.copyfile(card, copy)
+        cmd[at] = str(Path(copy).relative_to(ROOT))
     if 'SCENE' in told:
         at = cmd.index('--frames') + 1
         cmd[at] = str(int(cmd[at]) + 45000)                 # PROMPT_END ends it
@@ -57,15 +64,96 @@ def run(command, trace, on=True, timeout=2700, **told):
         cmd += ['--option', told.pop('OPTION')]
     if on:
         cmd.append('--skip-cutscene')
-    env = {**os.environ, **DUMMY, 'PROMPT_TRACE': str(trace), **{'PROMPT_' + k: str(v) for k, v in told.items()}}
-    p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, text=True, errors='replace')
+    kept = {k: v for k, v in os.environ.items() if not k.startswith('PROMPT_')}     # one left over in the shell would end a run early
+    env = {**kept, **DUMMY, 'PROMPT_TRACE': str(trace), **{'PROMPT_' + k: str(v) for k, v in told.items()}}
+    return cmd, env, copy
+
+
+def run(command, trace, on=True, timeout=2700, **told):
+    """One run; `told` goes to the probe as PROMPT_*, but for OPTION, a --option of the game's. Returns its output."""
+    cmd, env, copy = prepared(command, trace, on, told)
+    try:
+        p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, text=True, errors='replace')
+    finally:
+        if copy:
+            os.unlink(copy)
     if p.returncode != 0:
         raise RuntimeError(f'exit {p.returncode}: {p.stdout[-1500:]}')
     return p.stdout
 
 
+class Served:
+    """Many runs of one scene from one game start: the game plays its route once and stands at the scene's first pass; each run is a fork of it there,
+    told what only the scene looks at (LATER); one told SCALE, FULL or OPTION (graphics.scaling) opens a window of its own there. `folder` gets the trace of the way to the scene, which begins the trace of every run."""
+    LATER = {'HOLD', 'END', 'AFTER', 'FAULT', 'SEEN', 'SHOTS', 'SHOT_AT', 'SIZE', 'DEVICE', 'PAD', 'SCALE', 'FULL', 'OPTION'}
+
+    def __init__(self, command, folder, timeout=2700, **told):
+        assert 'SCENE' in told and 'OPTION' not in told and not told.keys() & self.LATER, told
+        self.way, self.timeout = folder / 'way', timeout
+        cmd, env, self.copy = prepared(command, self.way, True, {**told, 'SERVE': 1})
+        env['SDL_HIDAPI_LIBUSB'] = '0'                      # its two threads would be lost in a fork; no run here has a USB pad
+        self.lock, self.runs, self.said, self.over = threading.Lock(), {}, [], False
+        self.game = subprocess.Popen(cmd, cwd=ROOT, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                     errors='replace', start_new_session=True)
+        self.reader = threading.Thread(target=self.read, daemon=True)
+        self.reader.start()
+
+    def read(self):
+        for line in self.game.stdout:
+            done = re.fullmatch(r'DONE (\d+) (\d+)\n', line)
+            if done:
+                self.runs[int(done[1])].put(int(done[2]))
+            else:
+                self.said = [*self.said[-40:], line]
+        with self.lock:                                     # the game is gone, and with it the end of every run that was not told
+            self.over = True
+            for waiting in self.runs.values():
+                waiting.put(None)
+
+    def play(self, folder, **told):
+        """A run: (its output, its rows), as `run` with the same words gives them; its trace and output are left in `folder`."""
+        assert told.keys() <= self.LATER and told.get('OPTION', 'graphics.scaling=').startswith('graphics.scaling='), told
+        words = [f'{k}={v}' for k, v in {**told, 'TRACE': folder / 'trace'}.items()]
+        assert not any(c in word for word in words for c in '\t\n'), words
+        ended = queue.Queue()
+        with self.lock:
+            if self.over:
+                raise RuntimeError('the game is over: ' + ''.join(self.said)[-1500:])
+            number = len(self.runs)
+            self.runs[number] = ended
+            try:
+                self.game.stdin.write('\t'.join([str(number), str(folder / 'said'), *words]) + '\n')
+                self.game.stdin.flush()
+            except OSError as why:
+                raise RuntimeError(f'the game is over: {why}: ' + ''.join(self.said)[-1500:]) from why
+        try:
+            status = ended.get(timeout=self.timeout)
+        except queue.Empty:
+            raise RuntimeError(f'no end after {self.timeout} s') from None
+        if status is None:
+            raise RuntimeError('the game ended before the run: ' + ''.join(self.said)[-1500:])
+        text = (folder / 'said').read_text(errors='replace') if (folder / 'said').exists() else ''
+        if status != 0:
+            raise RuntimeError(f'exit {status}: {text[-1500:]}')
+        return text, rows(self.way) + rows(folder / 'trace')
+
+    def close(self):
+        """Ends the game and whatever run is still going."""
+        self.game.stdin.close()
+        try:
+            self.game.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            os.killpg(self.game.pid, signal.SIGKILL)
+            self.game.wait()
+        self.reader.join()
+        if self.copy:
+            os.unlink(self.copy)
+
+
 def rows(trace):
     """The pictures of a run: for each a dict; `t` is the vblank of the scene, None before it. A line that does not parse is an error."""
+    if Path(trace).is_char_device():                        # /dev/full of the tests: reading it never ends and takes all the memory
+        raise RuntimeError(f'{trace} is a device, no trace')
     out = []
     for line in Path(trace).read_text().splitlines():
         head = re.fullmatch(r'(\d+) ([01]) (\d+) (scene=.*)', line)
@@ -169,10 +257,24 @@ def to_png(ppm, png):
                     + chunk(b'IEND', b''))
 
 
-def compare(off, on):
-    """(verdict, detail) of one route. PROMPT: equal up to the first picture with the prompt, which a Start press of the route's own brought up."""
-    if not off or not on:
-        return 'FINDING', 'a run without pictures'
+def side(trace, began, log, on, frames):
+    """(a run for the guard: memory and picture of each row, its rows). It has to have ended at the --frames of its command, by the game's own line and by the
+    last picture's pass (they count from 0), and to have every picture the probe says it wrote."""
+    seen = rows(trace) if trace.is_file() else []
+    told = re.findall(r'^pc_game: frames (\d+) reached$', log, re.M)
+    wrote = re.findall(r'^PROMPT pictures (\d+)$', log, re.M)
+    end = seen[-1]['pass'] + 1 if seen and told == [str(frames)] else None
+    return Side('on' if on else 'off', [(r['ram'], r['picture']) for r in seen], program=PROGRAM, how=('--skip-cutscene',) if on else (), log=log, output=trace, began=began,
+                expect=int(wrote[0]) if len(wrote) == 1 else -1, end=(end, frames)), seen
+
+
+def compare(off, on, guard, name):
+    """(verdict, detail) of one route, from what side() gives; the guard refuses runs that cannot be compared or are not whole. PROMPT: equal up to the first picture with the prompt, which a Start press of the route's own brought up."""
+    try:
+        guard.pair(name, off[0], on[0], same_program='the option is what differs', same_output='the option may change nothing', acted=ACTED)
+    except Refused as why:
+        return 'FINDING', str(why)
+    off, on = off[1], on[1]
     bad = faults(on) + (['the prompt is drawn with the option off'] if any(r['drawn'] for r in off) else [])
     if bad:
         return 'FINDING', '; '.join(bad[:3])
@@ -180,10 +282,9 @@ def compare(off, on):
     first = same.index(False) if False in same else None
     prompt = next((i for i, r in enumerate(on) if r['drawn']), None)
     told = f'{len(off)} and {len(on)} pictures, {sum(r["drawn"] is not None for r in on)} with the prompt'
-    if len(off) != len(on):     # both play the same passes, so one of them lost pictures: no prompt explains that
-        return 'FINDING', told
     if first is None:
         return 'PASS', told
+    guard.only(name, first)
     # the press that brings the prompt up is kept from the game a pass or two before the first picture with the prompt
     return ('PROMPT' if prompt is not None and prompt <= first + 3 else 'FINDING'), f'{told}; the first difference is picture {first}, the first prompt {prompt}'
 
@@ -238,20 +339,34 @@ def main(argv=None):
             def play(arm):
                 name, on = arm
                 trace = (a.out if a.untouched is None else scratch) / f'{name}-{int(on)}'
+                began = Started(trace)
                 try:
-                    run(commands[name], trace, on, a.timeout, FROM='walk' if known[name] == 'play' else '')
+                    log = run(commands[name], trace, on, a.timeout, FROM='walk' if known[name] == 'play' else '')
                 except (RuntimeError, subprocess.TimeoutExpired) as why:
                     return str(why)[-300:]
-                return rows(trace) if a.untouched is not None else [] if trace.stat().st_size else 'an empty trace'
+                cmd = commands[name]
+                return side(trace, began, log, on, int(cmd[cmd.index('--frames') + 1]))
+            guard = Guard('skip_prompt', 'pictures')
             runs = dict(zip(arms, pool.map(play, arms)))
             results = []
             for name in names:
                 wrong = [runs[arm] for arm in arms if arm[0] == name and isinstance(runs[arm], str)]
                 if wrong:
                     verdict = 'UNKNOWN', wrong[0]
+                elif a.untouched is not None:
+                    verdict = compare(runs[name, False], runs[name, True], guard, name)
                 else:
-                    verdict = compare(runs[name, False], runs[name, True]) if a.untouched is not None else ('PASS', 'traced')
+                    verdict = 'PASS', 'traced'
+                    try:
+                        guard.whole(runs[name, False][0])
+                    except Refused as why:
+                        verdict = 'FINDING', str(why)
                 results.append((verdict[0], name, verdict[1]))
+            if a.untouched is not None:
+                try:
+                    print(guard.done(names), flush=True)
+                except Refused as why:
+                    results.append(('FINDING', 'all routes', str(why)))
     for verdict, name, detail in results:
         print(f'skip_prompt: {verdict} {name}: {detail}', flush=True)
     return int(any(verdict not in ('PASS', 'PROMPT') for verdict, _, _ in results))

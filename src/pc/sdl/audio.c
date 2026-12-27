@@ -56,20 +56,23 @@ enum { DRC_START, DRC_PLAY, DRC_FADEOUT, DRC_STALLED };
  * SDL's audio thread, or pc_audio_test_drain). head and tail count frames from the open and never wrap in practice (2^64);
  * frame i lives at frames[i & RING_MASK], packed left | right << 16. The producer writes frames past head, then publishes head
  * (release); the consumer reads head (acquire), copies, then publishes tail (release); the producer reads tail (acquire) for
- * the room. No lock: the game thread never waits on the device and never calls SDL audio. */
+ * the room. No lock on the regular put path: the one exception is pc_audio_set_muted on entry to mute, which takes the SDL
+ * stream lock to start the fade-out or advance tail via finish_mute. */
 typedef struct AudioRing {
     _Atomic uint64_t head;      /* written by the producer only */
-    _Atomic uint64_t tail;      /* written by the consumer only: the frames drained */
+    _Atomic uint64_t tail;      /* written by the consumer (and pc_audio_set_muted via finish_mute under the stream lock): frames drained or dropped on mute */
     u32 frames[RING_FRAMES];
 } AudioRing;
 
-/* The device side's state: the consumer's alone (the callback, or pc_audio_test_pull), except the counters it publishes for
- * pc_audio_stats (relaxed atomics: each is written by the consumer only). */
+/* The device side's state: owned by the consumer (the callback, or pc_audio_test_pull), with one exception: pc_audio_set_muted
+ * updates it on entry to mute under the SDL stream lock. The counters published for pc_audio_stats are relaxed atomics written
+ * by the consumer only. */
 typedef struct Drc {
     int state;                  /* DRC_START until the first prefill, then PLAY / FADEOUT / STALLED */
     u32 low;                    /* the watermark: DRC_LOW (pc_audio_test_set_watermark for the underrun test) */
     u32 block_left;             /* device frames left in the current block */
     u32 ramp;                   /* device frames of the current fade done */
+    uint64_t cutoff;            /* end of the outgoing scene while fading to mute */
     u32 nblocks;                /* blocks since the last (re)start, for the long window */
     u32 fills[DRC_LONG];        /* the fill at each recent block start, a circle */
     u32 fill_pos;
@@ -168,7 +171,7 @@ static int drc_take(AudioRing *ring, Drc *d) {
     uint64_t tail = atomic_load_explicit(&ring->tail, memory_order_relaxed);
     u32 v;
 
-    if (atomic_load_explicit(&ring->head, memory_order_acquire) == tail) {
+    if ((d->cutoff && tail == d->cutoff) || atomic_load_explicit(&ring->head, memory_order_acquire) == tail) {
         return 0;
     }
     v = ring->frames[tail & RING_MASK];
@@ -248,6 +251,17 @@ static void drc_block(PcAudioOut *out) {
     }
 }
 
+/* A normal stall resumes where it stopped. A skip must retire the rest of the
+ * old scene, including the cubic interpolator's history, before refilling. */
+static void finish_mute(PcAudioOut *out) {
+    Drc *d = &out->drc;
+
+    atomic_store_explicit(&out->ring.tail, d->cutoff, memory_order_release);
+    d->cutoff = 0;
+    memset(d->hist, 0, sizeof(d->hist));
+    d->frac = 0;
+}
+
 /* The device side: n device frames into lr (2 x n s16), always all of them (silence while filling or stalled). The one consumer. */
 static void drc_pull(PcAudioOut *out, s16 *lr, u32 n) {
     Drc *d = &out->drc;
@@ -301,6 +315,7 @@ static void drc_pull(PcAudioOut *out, s16 *lr, u32 n) {
         }
         if (d->state == DRC_FADEOUT && d->ramp == DRC_RAMP) {
             d->state = DRC_STALLED; /* a stall: silence until the prefill is back */
+            if (d->cutoff) finish_mute(out);
             atomic_fetch_add_explicit(&d->stalls, 1u, memory_order_relaxed);
         }
     }
@@ -505,6 +520,20 @@ void pc_audio_put(PcAudioOut *out, const s16 *lr, u32 nframes) {
 
 void pc_audio_set_muted(PcAudioOut *out, int on) {
     if (out != NULL) {
+        /* The callback owns the consumer state. Take its stream lock only
+         * on entry to a skip, never on the regular audio put path. */
+        if (on && !out->muted && (out->drc_test || (out->stream && SDL_LockAudioStream(out->stream)))) {
+            Drc *d = &out->drc;
+
+            d->cutoff = atomic_load_explicit(&out->ring.head, memory_order_relaxed);
+            if (d->state == DRC_PLAY) {
+                d->state = DRC_FADEOUT;
+                d->ramp = DRC_RAMP - d->ramp; /* reverse even a partly completed fade-in */
+            } else if (d->state != DRC_FADEOUT) {
+                finish_mute(out);
+            }
+            if (out->stream) SDL_UnlockAudioStream(out->stream);
+        }
         out->muted = on;
     }
 }

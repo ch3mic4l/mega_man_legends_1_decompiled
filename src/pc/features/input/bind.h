@@ -19,6 +19,15 @@ int pc_bind_default(PcBindColumn column, u32 bit, int n, int modern);
 int pc_bind_input(PcBindColumn column, const char *name);
 /* The name; "" for an input that has none it could be saved by. */
 const char *pc_bind_name(PcBindColumn column, int input);
+/* The names a player reads for a key or an input of the mouse, the same wherever one is shown: text boxes and START (../key_names.c), the Key
+ * bindings page and the Skip prompt (../options/bindings.h). `whole` is the name in full ("Left Shift", "Left click", "Wheel up"), `brief` the
+ * one for a narrow place ("L Shift", "L-click"), `tight` the one for the narrowest strip of a text line ("LShft", "LMB", "Whl up"). No input
+ * (PC_BIND_NONE) is "Unbound", "Unbound" and "None". A gamepad's input has none here: its names follow the option "Button pictures"
+ * (pc_bindings_input_text), and all three are "". */
+typedef struct {
+    char whole[32], brief[32], tight[32];
+} PcBindNames;
+void pc_bind_names(PcBindColumn column, int input, PcBindNames *out);
 /* Why the input cannot be bound, for the player; NULL when it can. */
 const char *pc_bind_refused(PcBindColumn column, int input);
 /* Binds the row at once; "" gives back the default. 0, or -1 for a bad name or bit. */

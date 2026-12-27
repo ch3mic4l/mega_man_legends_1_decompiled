@@ -25,11 +25,14 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 * **Mouse.** The mouse button that is OK (left) presses Cross here, and the mouse is not captured: the input layer's
   owner is the menu while the screen is up (`input_screen` in `pc_main.c`). A button still held when the screen closes does nothing until it
   is pressed again.
-* **Picture.** The game's page keeps waiting underneath. Its windows are translucent, and so are ours, so on a new page the
+* **Picture.** The game's page keeps waiting underneath. On a new page the
   ordering-table walk leaves out its packets (`gpu_set_walk_filter`: the six primitives of each text window, and every 12x12 sprite); what the
   game drew behind them stays. The overlay list is made when a picture is drawn and shown with that same picture, one pass later.
   It goes to the Options window's slot of the overlay (pc-port.md, "Overlay layer"). The game has two pairs of window colours and takes this screen's by
   the end index of its window (`Moji_window_colour_by_end`), as the pages do; the first pair, the message windows', is a flat blue here.
+  Options subtracts white before the normal half blend, so the robots behind the text disappear. General does this at delivery of
+  the subtractive quad, restoring its command immediately afterwards. The other pages and the extra strip for long key names use
+  a private copy of the window colours. Both keep the original tint and frame. Other message windows use the original pair.
 * **Keeping the values.** When the screen closes, or the program ends on it, `on close` options come into force and the changed rows are
   written to the config file; values given with `--option` for one run are not. A developer run keeps nothing.
 * **Display, Scaling and Filter** act on the window at once (`pc_video_set_fullscreen`, `pc_video_set_picture`). F11 changes the Display row
@@ -58,10 +61,31 @@ The page of the row `Key bindings` on Controls (`bindings_page.c`, over the mode
 the row again.
 
 * **What it shows.** The three windows of the other pages, at the same places. The heading window is the table's head: the cursor's row of the rows
-  (`3/17`; nothing on the ninth line), then `Keyboard`, `Mouse`, `Controller`. The list window has eight rows, which scroll with the cursor, and a ninth line that
-  never scrolls: `Reset all` and `Back`. The cursor stands left of a cell. The label column is as wide as the longest label or the widest count of the head (`11/17`), `Keyboard` and
-  `Controller` as wide as their heads, and the mouse, whose names are the longest, has the rest. A text too long for its cell is cut at the
-  cell and shown whole in the help window. A cell that is not its default is yellow; OK while it follows Cross is shaded; no input is `-`.
+  (`3/17`; nothing on the ninth line), then `Keyboard`, `Mouse`, `Controller`. The list window has eight lines of rows, which scroll with the cursor, and a ninth line that
+  never scrolls: `Reset all` and `Back`. The cursor stands left of a cell. The label column is as wide as the longest label or the widest count of the head (`11/17`).
+  A cell that is not its default is yellow; OK while it follows Cross is shaded; no input is `-`.
+* **Names.** Every name is shown whole; none is cut in the middle (`columns()` and `fitted()` in `bindings_page.c`). A key and a mouse
+  input have three names, the same wherever the game names them (`pc_bind_names`, `input/bind.h`: this page, the Skip prompt, the text
+  boxes and START): the whole one (`Left Shift`, `Left click`, `Enter` for the Return key, `Wheel down`), the brief one for a narrow place
+  (`L Shift`, `L-click`, `KP Enter`, `Whl down`) and the tight one for the narrowest strip of a text line (`LShft`, `LMB`, `Whl dn`: the 46
+  pixels there have no room for `down` beside another letter). A brief name is a legend a player finds on a key, never a name with its
+  end left out: four of them begin their key's name (`Ins`, `Del`, `Caps`, `App`), as the keys have them. Every tight name fits the 46 pixels
+  (`Keypad 00` is `K00` there; `KP 00` took 48). A controller's button has the one name of the option `Button pictures`.
+  The one rule for the page's 308 names (243 keys, 34 mouse inputs, 28 controller buttons, and 3 keys the page refuses):
+  1. A column is as wide as its head and as the widest name of its cells, of all rows, in sight or not, with the cursor's place left
+     of it and 2 pixels right of it. The last head, `Controller`, ends at the list's right end and may begin left of its column where
+     `Mouse` leaves it room, so that column need not be as wide as the word.
+  2. The columns are measured by the brief names. Where there is room, a column at a time from the left gets the whole names, if all
+     of that column's fit; the room then left is the mouse's.
+  3. A cell with two names that have no room side by side (`Enter,` over `KP Enter`, the default of Start) shows them one under the
+     other, and its row is two lines high; fewer rows are then in sight, the cursor's always. With the cursor on `Reset all` or `Back` the
+     list never ends higher than its last row (the last rows fill its lines).
+  4. If the columns need more than the list has even by the brief names, the letters of the names that are too wide are made
+     smaller, by one measure for all columns, the largest that fits and never under 8 of the 12 pixels of a line (two thirds).
+  5. Only a name that is too wide even so (none of the 308 is, with any sixteen of them on the page) loses its end, and then it ends
+     in `..`.
+  With the cursor on a cell that does not show its whole names at the line's size (brief names, smaller letters, an end left out),
+  the help window has them whole.
 * **Controller column.** The names are those of the layout the button pictures have now (`pc_glyph_pad_layout`, `glyph_input.c`): the value
   of `Button pictures`, and for `Auto` the type of the connected controller. The four shapes are the game's own pictures
   (`pc_glyph_original`), also while the font page shows a key or a letter in their place.

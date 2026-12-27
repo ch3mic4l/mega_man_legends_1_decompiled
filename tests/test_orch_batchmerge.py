@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 import orch_automerge as am  # noqa: E402
-from orch_mjs import install, setup  # noqa: E402
+from orch_mjs import install, install_value_build_tools, setup  # noqa: E402
 from test_orch_automerge import Fake  # noqa: E402
 
 R1, R2, R3, R4 = ("1" * 40, "2" * 40, "3" * 40, "4" * 40)
@@ -248,16 +248,13 @@ def repo(tmp_path, monkeypatch):
     (r / "include").mkdir()
     for name in ("a", "b", "c", "value"):
         (r / f"include/{name}.h").write_text(f"#define {name.upper()} 1\n")
-    (r / "tests").mkdir()
+    (r / "tests").mkdir(exist_ok=True)      # install() made it
     (r / "tests/test_value.py").write_text(
         "from pathlib import Path\n\n\ndef test_value():\n    assert '1' in (Path(__file__).parents[1] / 'include' / 'value.h').read_text()\n")
     git(r, "add", ".")
     git(r, "commit", "-qm", "init")
     fake = tmp_path / "fakebin"
-    fake.mkdir()
-    for tool in ("ninja", "make"):
-        (fake / tool).write_text("#!/bin/sh\nexit 0\n")
-        (fake / tool).chmod(0o755)
+    install_value_build_tools(fake)
     return r, fake, tmp_path
 
 
@@ -316,18 +313,20 @@ def test_mergetip_drops_a_tip_that_conflicts_with_an_earlier_one(repo):
     assert subprocess.run(["git", "merge-base", "--is-ancestor", t2, "HEAD"], cwd=r).returncode == 1
 
 
-def test_mergetip_red_batch_merges_nothing_and_keeps_no_scratch_merge(repo):
+@pytest.mark.parametrize("cut", [False, True])
+def test_mergetip_red_batch_merges_nothing_and_keeps_no_scratch_merge(repo, cut):
     r, fake, tmp = repo
-    fp = tmp / "fakepytest"
-    fp.write_text('#!/bin/sh\ngrep -q "VALUE 2" include/value.h || { echo "1 passed in 0.01s"; exit 0; }\n'
-                  'echo "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
-    fp.chmod(0o755)
     t1 = lane(r, "l1", "include/a.h", "#define A 2\n")
     t2 = lane(r, "l2", "include/value.h", "#define VALUE 2\n")
     head = git(r, "rev-parse", "HEAD")
-    res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two", MERGETESTS_PYTEST=str(fp))
+    res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two", MERGETESTS_CAP="0.001" if cut else "180")
     assert res.returncode == 1, res.stdout + res.stderr
-    assert res.stdout.strip().splitlines()[-1].startswith("CHECK FAILED (pytest: tests/test_value.py::test_value) in batch (nothing merged")
+    last = res.stdout.strip().splitlines()[-1]
+    assert "CHECK FAILED (" in last and "in batch (nothing merged" in last, last
+    if not cut:
+        log = (r / ".team/orch/mergetip.log").read_text()
+        assert ": 1 new: tests/test_value.py::test_value; 0 shared" in log, log
+    assert ("tests/test_value.py" if cut else "tests/test_value.py::test_value") in last, last
     assert git(r, "rev-parse", "HEAD") == head and git(r, "status", "--porcelain") == ""
     assert not (r / ".team/orch/merge-conflict").exists() and not (r / ".team/orch/merge.log").exists()
 
@@ -453,3 +452,64 @@ def test_mergetip_a_rebuild_after_integration_moves_voids_the_first_builds_recor
     merged = batch_lines(res.stdout, "merged")
     assert am.batch_records(res.stdout) == {t1: ("merged", merged[0][5], None), t2: ("merged", merged[1][5], None)}
     assert subprocess.run(["git", "merge-base", "--is-ancestor", t2, "HEAD"], cwd=r).returncode == 0
+
+
+# ---- m7-droptip20a: re-read tips before batch and before single-tip fallback after red batch -----------------------------------
+
+def test_batch_skips_tip_dropped_before_start_and_batches_remaining():
+    ts = tips((1, "lane6", R1), (2, "decomp", R2), (3, "lane3", R3))
+    live = {"t1": {**ts[0], "state": "dropped", "status": "dropped"},
+            "t2": {**ts[1], "state": "open", "status": "ready"},
+            "t3": {**ts[2], "state": "open", "status": "ready"}}
+    sh = Batch(ts, [(0, merged_lines(("decomp", R2, M2), ("lane3", R3, M3)))])
+    sh.tip = lambda tid: live.get(tid)
+    notes = []
+    event, _ = am.step(sh, "mml", "m", note=notes.append)
+    assert sh.ran == [["m", "decomp", R2, "task 2", "lane3", R3, "task 3"]]
+    assert sh.marked == [("t2", M2[:10]), ("t3", M3[:10])]
+    assert any("skipping tip t1" in n and "state is dropped" in n for n in notes)
+    assert "AUTOMERGE batch merged 2 tips" in event
+
+
+def test_batch_dropped_during_red_batch_is_skipped_in_single_fallback():
+    """Exact 2026-12-25 15:27 t1308 scenario: t1308 is open when the batch starts, dropped while the batch runs,
+    the batch fails (cancelled), and the single-tip fallback re-reads t1308, skips it, and merges the next tip."""
+    t1308 = {"id": "t1308", "lane": "lane6", "rev": "288f2a5287ffb01d790bfd31e8ce69028f986b3c",
+             "title": "Full names of keys and mouse buttons on the bindings page", "created": 1.0,
+             "state": "open", "status": "ready"}
+    t1309 = {"id": "t1309", "lane": "lane4", "rev": "3d3c546d282ada4041d12028283a60048083bf0d",
+             "title": "Next ready tip", "created": 2.0, "state": "open", "status": "ready"}
+    live = {"t1308": dict(t1308), "t1309": dict(t1309)}
+    sh = Batch([t1308, t1309], [(1, "CHECK FAILED (MJS: 261225-144336-67a95a cancelled) in batch (nothing merged; see L)\n"),
+                                (0, "merged lane4 as abc1234\n")])
+    def merge_and_drop(argv):
+        res = Batch.merge(sh, argv)
+        if len(sh.ran) == 1:
+            live["t1308"] = {**t1308, "state": "dropped", "status": "dropped"}
+        return res
+    sh.merge = merge_and_drop
+    sh.tip = lambda tid: live.get(tid)
+    notes = []
+    event, _ = am.step(sh, "mml", "m", note=notes.append)
+    assert len(sh.ran) == 2
+    assert sh.ran[0] == ["m", "lane6", t1308["rev"], t1308["title"], "lane4", t1309["rev"], t1309["title"]]
+    assert sh.ran[1] == ["m", "lane4", t1309["rev"], t1309["title"]]
+    assert sh.marked == [("t1309", "abc1234")]
+    assert "AUTOMERGE merged lane4" in event and "t1309" in event
+    assert any("skipping tip t1308" in n and "state is dropped" in n for n in notes)
+
+
+def test_batch_unreadable_tip_defers_whole_batch_to_next_poll():
+    ts = tips((1, "lane6", R1), (2, "decomp", R2))
+    live = {"t1": {**ts[0], "state": "open", "status": "ready"}, "t2": None}
+    sh = Batch(ts, [(0, merged_lines(("lane6", R1, M1), ("decomp", R2, M2)))])
+    sh.tip = lambda tid: live.get(tid)
+    notes = []
+    assert am.step(sh, "mml", "m", note=notes.append) is None
+    assert not sh.ran and not sh.batch_failed
+    assert any("t2" in n and "unreadable" in n for n in notes)
+    # Next poll: t2 readable again -> batch merges both.
+    live["t2"] = {**ts[1], "state": "open", "status": "ready"}
+    event, _ = am.step(sh, "mml", "m", note=notes.append)
+    assert sh.ran == [["m", "lane6", R1, "task 1", "decomp", R2, "task 2"]]
+    assert "AUTOMERGE batch merged 2 tips" in event

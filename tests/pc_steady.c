@@ -21,17 +21,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "common.h"
 #include "runtime.h"
 #include "../src/pc/features/fix_flicker/fix_flicker.h"
 #include "../src/pc/features/options/option_table.h"
 #include "../src/pc/features/precise/lookup.h"
+#include "../src/pc/features/precise/record.h"
 #include "../src/pc/features/steady_models.h"
 #include "../src/pc/gpu/gpu_classic.h"
 #include "../src/pc/gpu/gpu_select.h"
 #include "../src/pc/gpu/gpu_soft.h"
 #include "../src/pc/gpu/vk/gpu_vk.h"
+#include "../src/pc/gpu/vk/framelist.h"
 #include "../src/pc/gpu/vk/vk_backend.h"
 #include "../src/pc/gte/gte_state.h"
 
@@ -157,6 +160,7 @@ static void to_mode(GpuSelectMode mode) {
         exit(1);
     }
     CHECK(gpu_select_mode() == mode);
+    if (mode != GPU_SELECT_SOFT) fprintf(stderr, "drawing device: %s\n", vkback_device());      /* read by test_pc_steady.py, run() */
 }
 
 static void to_scale(u32 scale) {
@@ -458,8 +462,92 @@ static u32 check_shape(const Shape *s, int exact) {
     return decided;
 }
 
-static void case_draw(const char *mode, u32 scale) {
+/* The same packet address, a new projected triangle and a new colour every
+ * pass. Sixteen slots must wrap twice without lending a corner to a new list. */
+static void case_ring(u32 seed) {
+    enum { PASSES = 12, N = 1024 * 512 };
+    static u32 packet[4];
+    u32 *pictures = malloc((PASSES + 1u) * 4u * N * sizeof(u32));
+    u16 *native = malloc(PASSES * N * sizeof(u16));
+    GpuSelectListCheck c;
+
+    CHECK(pictures && native);
+    gpu_select_reset();
+    gpu_select_install();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(2);
+    pc_precise_lookup_capacity(16);
+    pc_steady_models_force(1);
+    pc_steady_models_pass(1, 7);
+    for (int keep = 0; keep <= 1; keep++) {
+        u32 r = seed, first = 0;
+
+        gpu_select_reset();
+        CHECK(pc_precise_lookup_enable(1) == 0);
+        gpu_select_framelist(keep, keep);
+        gpu_select_gp1(0x05000000u);
+        GP0(0xE3000000u, 0xE4000000u | (511u << 10) | 1023u);
+        for (u32 i = 0; i < PASSES; i++) {
+            u32 *ref = pictures + i * 4u * N, *got = pictures + PASSES * 4u * N;
+            s32 x, y;
+
+            r = r * 1664525u + 1013904223u;
+            x = (s32)(r % 400u);
+            y = (s32)((r >> 16) % 180u);
+            pc_precise_clear();
+            packet[0] = CMD(0x20, r & 0xFFFFFFu);
+            project(packet + 1, 10.7, 12.2, 300, 200, x, y);
+            project(packet + 2, 77.3, 15.6, 320, 200, x, y);
+            project(packet + 3, 17.1, 83.4, 340, 200, x, y);
+            ot(packet, 4);
+            if (keep) {
+                FrameListEntry *e = framelist_last();
+                CHECK(e && e->exact && e->record[0]);
+                if (!i) first = e->record[0];
+                if (i >= 6) CHECK(!pc_precise_vertex(first));
+            }
+            /* Switch both ways inside one list. Only the first rectangle may appear. */
+            GP0(0xE4000000u | (239u << 10) | 319u);
+            GP0(0x600000FFu, 0x00DC0000u + i, 0x00010001u);
+            gpu_select_set_unseen(1);
+            GP0(0x6000FF00u, 0x00DC0000u + i, 0x00010001u);
+            gpu_select_set_unseen(0);
+            GP0(0xE4000000u | (511u << 10) | 1023u);
+            gpu_select_gp1(0x05000000u);
+            CHECK(gpu_vk_picture_pixels(keep ? got : ref, 0));
+            if (!keep) {
+                memcpy(native + i * N, gpu_select_vram(), N * sizeof(u16));
+            } else if (memcmp(ref, got, 4u * N * sizeof(u32)) || memcmp(native + i * N, gpu_select_vram(), N * sizeof(u16))) {
+                printf("steady: FAIL seed %u first differing pass %u\n", seed, i + 1);
+                exit(1);
+            }
+        }
+    }
+    gpu_select_framelist_checks(&c);
+    CHECK(c.checked == PASSES && !c.differing && !c.lost && !c.unsure && !c.not_replayable);
+    CHECK(pc_precise_lookup_stats()->ids == 6u * PASSES);
+    printf("steady: seed %u %u passes equal, 36 ids per run in 16 slots\n", seed, PASSES);
+    free(pictures);
+    free(native);
+}
+
+static double elapsed_ms(void) {
+    struct timespec t;
+    CHECK(clock_gettime(CLOCK_MONOTONIC, &t) == 0);
+    return 1000.0 * t.tv_sec + 1e-6 * t.tv_nsec;
+}
+
+static void move_left(u32 *words, const u32 record[4], GpuVkCorner *exact) {
+    (void)record;
+    (void)exact;
+    for (unsigned i = 1; i <= 4; ++i) words[i] -= 16;
+}
+
+static void case_draw(const char *mode, u32 scale, u32 shrink) {
     static u16 native[1024u * 512u];
+    static u16 begin[1024u * 512u];
+    char why[256];
+    double start = 0, direct = 0;
     static u32 flat[8][16];
     int on = strcmp(mode, "on") == 0, measure = strcmp(mode, "measure") == 0;
     u32 i, x, y, k = 0, decided = 0, rows, h_native = 2166136261u, h_3d = 2166136261u, h_2d = 2166136261u;
@@ -473,13 +561,26 @@ static void case_draw(const char *mode, u32 scale) {
     gpu_select_reset();
     gpu_select_install();
     to_mode(GPU_SELECT_VULKAN);
-    to_scale(scale);
+    if (shrink) {
+        CHECK(gpu_select_set_picture(scale, shrink, why, sizeof(why)) == 0);
+        CHECK(gpu_select_scale() == scale && gpu_select_shrink() == shrink);
+        scale *= shrink;
+        g_scale = scale;
+    } else {
+        to_scale(scale);
+    }
     if (measure) {
         pc_steady_models_args(&argc, args);
         CHECK(argc == 1);
     }
     pc_steady_models_force(on);
     pc_steady_models_pass(1, 7);
+    if (shrink) {
+        gpu_select_framelist(1, 1);
+        gpu_select_gp1(0x05000000u);
+        memcpy(begin, gpu_select_vram(), sizeof(begin));
+        start = elapsed_ms();
+    }
     CHECK(pc_steady_models_active() == ((on || measure) && scale > 1));
     GP0(0xE1000000u | 0x0400u, 0xE2000000u, 0xE3000000u, 0xE4000000u | (511u << 10) | 1023u, 0xE5000000u, 0xE6000000u);
     GP0(CMD(0x02, 0), XY(0, 0), XY(512, 256));
@@ -584,6 +685,10 @@ static void case_draw(const char *mode, u32 scale) {
     }
 
     rows = 256u * scale;
+    if (shrink) {
+        CHECK(vkback_read(0, 0, 1024, 512, native));
+        direct = elapsed_ms() - start;
+    }
     shown = malloc((size_t)rows * 512u * scale * sizeof(u16));
     CHECK(shown != NULL);
     CHECK(gpu_vk_read_display(0, 0, 512u * scale, rows, shown));
@@ -648,6 +753,111 @@ static void case_draw(const char *mode, u32 scale) {
     pc_steady_models_report(stdout);
     printf("steady: draw %s at %ux: native %08X, 2D cells %08X, 3D cells %08X, %u pixels decided in %u cells\n", mode, scale, h_native, h_2d,
            h_3d, decided, n_shapes);
+    if (shrink) {
+        size_t bytes = sizeof(u32) * 1024u * 512u * scale * scale;
+        u32 *before = malloc(bytes), *after = malloc(bytes), counts[3];
+        GpuSelectListCheck c;
+        double check;
+
+        CHECK(before && after && gpu_vk_picture_pixels(before, 0));
+        start = elapsed_ms();
+        gpu_select_gp1(0x05000000u);
+        check = elapsed_ms() - start;
+        gpu_select_framelist_checks(&c);
+        vkback_exact_counts(counts);
+        printf("kept: %s %ux shrink %u direct %.3f ms check %.3f ms checked %u differing %u lost %u replay exact %u\n",
+               mode, scale, shrink, direct, check, c.checked, c.differing, c.lost, counts[0] - vk[0]);
+        CHECK(c.checked == 1 && !c.differing && !c.unsure && !c.not_replayable && !c.lost);
+        CHECK(counts[0] - vk[0] == (on && scale > 1 ? 16u : 0u));
+        CHECK(gpu_vk_picture_pixels(after, 0) && !memcmp(before, after, bytes));
+        CHECK(!memcmp(native, gpu_select_vram(), sizeof(native)));
+        GP0(CMD(0x02, WHITE), XY(0, 0), XY(256, 256));
+        CHECK(gpu_vk_picture_pixels(before, 0));
+        CHECK(gpu_select_framelist_check(1, begin, native, NULL, NULL) == 0);
+        CHECK(gpu_vk_picture_pixels(after, 0) && !memcmp(before, after, bytes));
+        if (on && scale > 1) {
+            CHECK(pc_precise_lookup_enable(1) == 0);
+            CHECK(gpu_select_framelist_check(1, begin, native, NULL, NULL) == 1);
+            gpu_select_framelist_checks(&c);
+            CHECK(c.lost == 17);
+            CHECK(gpu_vk_picture_pixels(after, 0) && !memcmp(before, after, bytes));
+        }
+        if (scale == 4 && on && shrink == 1) {
+            u32 checked = c.checked, unsure = c.unsure;
+            GpuVkStats start_stats, end_stats;
+            const u32 black[] = {CMD(0x02, 0), XY(0, 0), XY(16, 1)};
+
+            gpu_vk_stats(&start_stats);
+            const u32 white[] = {CMD(0x02, WHITE), XY(0, 0), XY(16, 1)};
+            const u16 red = 31;
+
+            CHECK(gpu_vk_between_seed());
+            CHECK(gpu_vk_gp0(white, 3) == 1);
+            CHECK(gpu_vk_write_vram(16, 0, 1, 1, &red));
+            before[0] = 0x00ffffff;
+            for (unsigned y = 0; y < scale; ++y)
+                for (unsigned x = 16 * scale; x < 17 * scale; ++x)
+                    before[y * 1024 * scale + x] = 255;
+            CHECK(gpu_vk_between_begin());
+            CHECK(gpu_vk_gp0(black, 3) == 1);
+            CHECK(gpu_vk_between_end() && gpu_vk_between_seed());
+            gpu_vk_stats(&end_stats);
+            CHECK(start_stats.submits == end_stats.submits);
+            CHECK(gpu_vk_between_pixels(after));
+            CHECK(before[0] && !after[0] && after[16 * scale] == 255u);
+            CHECK(after[17 * scale] == before[17 * scale]);
+            CHECK(gpu_vk_picture_pixels(after, 0) && !memcmp(before, after, bytes));
+
+            GP0(0xA0000000u, XY(0, 0), XY(4, 1), 0x11112222u);
+            gpu_select_gp1(0x05000000u);
+            GP0(0x33334444u);
+            gpu_select_gp1(0x05000000u);
+            gpu_select_framelist_checks(&c);
+            CHECK(c.unsure == unsure + 2 && c.checked == checked);
+            gpu_select_gp1(0x05000000u);
+            gpu_select_framelist_checks(&c);
+            CHECK(c.checked == checked + 1 && !c.differing);
+            pc_steady_models_force(0);
+            pc_steady_models_pass(2, 7);
+            CHECK(framelist_info(0)->state == FRAMELIST_PARTIAL);
+            gpu_select_motion_lists();
+            gpu_select_gp1(0x05000000u);
+            gpu_select_gp1(0x05000000u);
+            CHECK(framelist_info(1)->state == FRAMELIST_WHOLE);
+            CHECK(gpu_select_framelist_check(1, begin, native, NULL, NULL) == -1);
+            GP0(0xE3000000u, 0xE4000000u | (511u << 10) | 1023u, 0xE5000000u, 0xE6000000u);
+            GP0(CMD(0x02, 0), XY(0, 0), XY(128, 32));
+            GP0(CMD(0x28, WHITE), XY(32, 0), XY(48, 0), XY(32, 16), XY(48, 16));
+            gpu_select_between(move_left);
+            gpu_vk_stats(&start_stats);
+            gpu_select_gp1(0x05000000u);
+            gpu_vk_stats(&end_stats);
+            CHECK(start_stats.submits == end_stats.submits);
+            CHECK(gpu_select_between_pixels(after, 0) && gpu_vk_picture_pixels(before, 0));
+            CHECK(after[20 * scale] && !after[36 * scale] && !before[20 * scale] && before[36 * scale]);
+            CHECK(framelist_words(1, framelist_entry(1, 1))[1] == XY(32, 0));
+            gpu_select_between(move_left);
+            gpu_select_gp1(0x05000000u);
+            CHECK(!gpu_select_between_ready());
+            CHECK(vkback_set_picture(2, 2, why, sizeof(why)) == 0);
+            gpu_select_gp1(0x05000000u);
+            CHECK(framelist_info(1)->state == FRAMELIST_PARTIAL);
+            CHECK(vkback_set_picture(1, 2, why, sizeof(why)) == 0);
+            gpu_select_gp1(0x05000000u);
+            CHECK(framelist_info(1)->state == FRAMELIST_PARTIAL);
+            gpu_select_framelist(1, 1);
+        }
+        to_scale(scale == 2 ? 3 : 2);
+        CHECK(framelist_info(1)->state == FRAMELIST_NONE);
+        CHECK(gpu_select_framelist_check(1, begin, native, NULL, NULL) == -1);
+        vkback_inject_failure("kept device loss");
+        CHECK(gpu_select_framelist_check(0, begin, native, NULL, NULL) == -1);
+        CHECK(gpu_select_mode() == GPU_SELECT_SOFT && framelist_info(0)->state == FRAMELIST_NONE);
+        vkback_inject_failure(NULL);
+        gpu_select_framelist(0, 0);
+        free(before);
+        free(after);
+    }
     free(shown);
 }
 
@@ -697,13 +907,15 @@ int main(int argc, char **argv) {
     } else if (argc == 2 && strcmp(argv[1], "option") == 0) {
         case_option();
 #ifdef MML_VK
-    } else if ((argc == 3 || argc == 4) && strcmp(argv[1], "draw") == 0) {
-        case_draw(argv[2], argc == 4 ? (u32)strtoul(argv[3], NULL, 10) : 4u);
+    } else if (argc == 3 && strcmp(argv[1], "ring") == 0) {
+        case_ring((u32)strtoul(argv[2], NULL, 10));
+    } else if (argc >= 3 && argc <= 5 && strcmp(argv[1], "draw") == 0) {
+        case_draw(argv[2], argc >= 4 ? (u32)strtoul(argv[3], NULL, 10) : 4u, argc == 5 ? (u32)strtoul(argv[4], NULL, 10) : 0u);
     } else if (argc == 4 && strcmp(argv[1], "trace") == 0) {
         case_trace(argv[2], argv[3]);
 #endif
     } else {
-        printf("usage: pc_steady corner | off | option | draw off|on|measure [SCALE] | trace FILE closed|open   (draw, trace: a build with Vulkan)\n");
+        printf("usage: pc_steady corner | off | option | draw off|on|measure [SCALE [SHRINK]] | ring SEED | trace FILE closed|open   (draw, ring, trace: a build with Vulkan)\n");
         return 2;
     }
     printf("steady: PASS %s\n", argv[1]);

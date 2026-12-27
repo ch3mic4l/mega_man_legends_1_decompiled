@@ -3,6 +3,7 @@
 
 thresholds:
   lane_unmerged_hours: 12        # an open tip's oldest unmerged commit is older than this (hours)
+  approved_unmerged_hours: 6     # an approved review whose reviewed tip is not in the integration branch is older than this (hours)
   lane_changes_in_a_row: 3       # this many reviews in a row asked for changes on one lane
   coder_idle_minutes: 20         # a coder pane has run no task while a ready task of its model (unbound or of its lane) waited, longer than this (minutes)
   coder_starved_minutes: 10      # an enabled coder pane Servbot would dispatch to has been free longer than this with no ready task of its model (minutes; repeats every 30m)

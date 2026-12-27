@@ -1509,6 +1509,7 @@ void Backdrop_draw_layers(void) {
                 rec->w4 += (u32)REC_S16(0x20) << 8;
                 rec->w8 += (u32)REC_S16(0x22) << 8;
             }
+            PC_HOOK(backdrop_move, rec - (TitleRec *)D_800BBA90, rec);
             Title_wrap_background_scroll((u8 *)rec);
         }
         if (REC_U8(0) & 2) { /* PS1-layout: the flag byte */
@@ -1557,6 +1558,7 @@ void Backdrop_draw_layers(void) {
                     row = 0;
                 }
             }
+            PC_HOOK(backdrop_chain, rec - (TitleRec *)D_800BBA90, rec, chain, pp);
             addPrims(&(&PS1_P(TextDB, D_80098934[0])->ot0)[REC_U8(0x2F)], chain, pp - sizeof(SPRT)); /* PS1-layout: the slot byte at +0x2F */
             chain = pp;
         }

@@ -268,6 +268,7 @@ void Game_play_state(GameRec *rec) {
     case 2:
         if (spawn->mode != 0) {
             if (spawn->mode == -1) {
+                PC_HOOK(interp_event, 18);
                 if (D_800C4C48 == 0) {
                     vec[1] = 0;
                     vec[0] = spawn->dst[0] - pl->pos.x;

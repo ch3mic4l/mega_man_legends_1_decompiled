@@ -2,6 +2,7 @@
 after building pc_game.
 
     turn_aim.py CASE...          plays the cases, each in 2.0 and in scheme 1.0, and compares them; `all` is every case
+    turn_aim.py --fight SEED... boss and standing weapons, both devices and schemes
     turn_aim.py --random SEED... random moves, quick turns, holds of the lock-on button and looks, compared the same way
     turn_aim.py --acts CASE...   only what he did in the runs, in which passes: nothing is compared
     turn_aim.py --fault          breaks the program on purpose (the checkout's source): passes when the check goes red, each fault of FAULTS
@@ -10,7 +11,7 @@ The definition (same_turns), one for all of them: the same input without the loo
 the side of every pass in which the game read the pad for him comes on top, and stays. The turn's offset +0x116 and his action are the same, and the
 crosshair has his heading. Without any look the place, the view and the camera's place are the same too; with one, the view stands behind him as the
 original's does once he rests (REST passes).
-Exceptions: a pass in which the lock-on follows a target sets the heading to the target's, and a spawn point to its own; the looks count anew from there.
+Exceptions: a pass in which the lock-on follows a target takes no look and sets the heading to the target's, and a spawn point to its own; the looks count anew from there.
 The lock-on button is L2 with R2 in 2.0 and R2 alone in the original, where L2 with R2 is the stance without the lock.
 The looks are the input layer's, the headings the game's record in two runs: nothing is asked of aim.c but the crosshair, which is only compared."""
 from concurrent.futures import ThreadPoolExecutor
@@ -28,7 +29,9 @@ import lock_aim as lock  # noqa: E402
 QUICK, THROWN = 5, 0xC      # his actions
 REST = 24                   # so many passes without a button or a look until the view stands still behind him
 SIDES = {0x400: "left", 0x800: "back", 0xC00: "right"}
-KEYS = {"Up": "W", "Down": "S", "Left": "A", "Right": "D", "X": "Left_Shift", "1": "Q", "2": "2", "Z": "Space", "A": "F"}      # 2.0's keys for 1.0's
+UP, SECONDS2 = 0x10, 60      # the pad's Up; passes in two seconds
+NEAR = 24                   # a walk's least length: the corridor's walls end some after 30 (a pass is 36), and one unit aside is then still 2 degrees
+KEYS = {"Up": "W", "Down": "S", "Left": "A", "Right": "D", "X": "Left_Shift", "1": "Q", "2": "2", "Z": "Space", "A": "F", "E": "E"}      # 2.0's keys for 1.0's
 SAME = ("main", "stage", "scene", "kind", "act", "off", "window")
 STILL = ("x", "y", "z", "vx", "vz", "campitch", "camaim", "g108", "life")
 
@@ -93,6 +96,33 @@ def away(rows):
 def let_go(rows):
     """How often the lock-on button was let go in a quick turn."""
     return sum(bool(a["pad"] & lock.R2 and not b["pad"] & lock.R2 and a["act"] == b["act"] == QUICK) for a, b in zip(rows, rows[1:]))
+
+
+def walks(rows):
+    """After each quick turn: (heading before, the heading that side asks for, his two seconds later, the way he then went with Up held, how far), None without
+    such a walk. The turn's last step comes after its action, so the heading asked for is worked out from the side (his turn offset). The way is measured from
+    where he stood to where he came, so it asks neither the heading nor the camera; he looks along -x and -z, as view() has it."""
+    out, done = [], turns(rows)
+    offs = {name: off for off, name in SIDES.items()}
+    for (_, end, side, before, _), until in zip(done, [t[0] for t in done[1:]] + [rows[-1]["n"] + 1]):
+        rest = [p for p in rows if end < p["n"] < until]
+        up = [p for p in rest if p["pad"] == UP]
+        if side not in offs or len(rest) <= SECONDS2 or not up:
+            out.append(None)
+            continue
+        x, z = up[-1]["x"] - up[0]["x"], up[-1]["z"] - up[0]["z"]
+        out.append((before, (before - offs[side]) % 0x1000, rest[SECONDS2 - 1]["yaw"] % 0x1000, round(math.atan2(-x, -z) * 0x1000 / math.tau) % 0x1000, round(math.hypot(x, z))))
+    return out
+
+
+def ahead(name, rows):
+    """He goes where he now looks: the way within 6 degrees of the heading the turn's side asks for, after every turn that has a walk."""
+    seen = [w for w in walks(rows) if w]
+    print(f"  {name}: (heading before the turn, asked for, two seconds later, the way he then walked, how far) {seen}")
+    for before, asked, later, way, far in seen:
+        if far < NEAR or later != asked or abs(wrap(way - asked)) > 0x40:
+            raise ValueError(f"{name}: turned from {before}, asked for {asked}, two seconds later {later}, walked {far} towards {way}")
+    return len(seen)
 
 
 def view(p):
@@ -165,6 +195,8 @@ def script(text, new, pad):
         elif "~" in word and new and not pad:
             state, keys = word.split("~")
             word = f"{state}~" + ",".join(KEYS.get(k, k) for k in keys.split(","))
+        elif word[:3] in ("M1:", "M0:"):      # the turn's button on the mouse, for 2.0 alone: a player's binding
+            word = f"*mb:4:{word[1]}" if new else f"+{word[3:]}{'+X' if word[1] == '1' else ''}"
         elif word == "*scheme":
             word = f"*scheme:{int(new)}"
         out.append(word)
@@ -180,6 +212,24 @@ def quick():
                 for held in (1, 4, 14):
                     s += f"+{side} .{run} +{side}+{button} .{held} - .{12 if held < 14 else 40} "
     return s + "+X+Left .16 - .30 +1 .10 - .30 +Up .8 +Up+X .16 - .30 +Left+Down .4 +Left+Down+X .12 - .40 "
+
+
+STICK = {"Left": "*left:-32767,0 ", "Right": "*left:32767,0 ", "Down": "*left:0,32767 ", "Up": "*left:0,-32767 "}
+
+
+def walking(by):
+    """A quick turn, two seconds of rest, then forward: by the "keys", with the turn's button on the "mouse", or the way given by the left "stick". The turn comes
+    out of a first step and out of a run, its keys tapped or held on for two seconds. He is held in the middle of the corridor while he turns, and walks back
+    afterwards: a wall may end a walk (NEAR), but not before it shows its way. (L2 beside a way turns nobody, in 1.0 neither: nothing calls Actor_try_snap_turn.)"""
+    s = CALM
+    for run, held in ((3, 4), (16, 4), (3, 60), (16, 60)):
+        for side in ("Left", "Right", "Down"):
+            if by == "stick":      # the button is let go first, the stick 20 passes later
+                s += f"*pin {STICK[side]}.{run} +X .{held} - .20 *left:0,0 .66 *pin:0 {STICK['Up']}.8 *left:0,0 .40 {STICK['Down']}.8 *left:0,0 .40 "
+                continue
+            turn = f"M1:{side} .{held} M0:{side} -" if by == "mouse" else f"+{side}+X .{held} -"
+            s += f"*pin +{side} .{run} {turn} .66 *pin:0 +Up .8 - .40 +Down .8 - .40 "
+    return s
 
 
 def looking(stick):
@@ -257,6 +307,8 @@ TURN = "+Left .4 +Left+X .10 - .50 *look:70,0 .40 "
 # name -> (script, arguments, the pad is plugged in, 2.0 from the start; else *scheme sets it)
 CASES = {
     "quick_pad": (AT["pad"] + quick(), join.route("death", 1395), True, True), "quick_keys": (AT["keys"] + quick(), join.route("death", 1395), False, True),
+    "walk_pad": (AT["pad"] + walking("keys"), join.route("death", 1395), True, True), "walk_keys": (AT["keys"] + walking("keys"), join.route("death", 1395), False, True),
+    "walk_mouse": (AT["keys"] + walking("mouse"), join.route("death", 1395), False, True), "walk_stick": (AT["pad"] + walking("stick"), join.route("death", 1395), True, True),
     "mouse": (AT["keys"] + looking(False), join.route("death", 1395), False, True), "stick": (AT["pad"] + looking(True), join.route("death", 1395), True, True),
     "lock_pad": (AT["pad"] + locking(), join.route("death", 1395), True, True), "lock_keys": (AT["keys"] + locking(), join.route("death", 1395), False, True),
     "lock_look": (AT["keys"] + lock_look(), join.route("death", 1395), False, True),
@@ -278,6 +330,7 @@ NEED = {"quick_pad": lambda f, p: all(sum(t[2] == s for t in f["turns"]) >= 6 fo
         "lock_pad": lambda f, p: f["locked"] >= 200 and len(f["turns"]) >= 12 and f["raw"], "hit": lambda f, p: any(x["act"] == THROWN and x["on"] for x in p),
         "door": lambda f, p: any(x["main"] == 2 and x["on"] for x in p) and f["turns"], "stage": lambda f, p: any(x["placed"] and x["on"] for x in p),
         "scene": lambda f, p: any(x["scene"] and x["on"] for x in p) and f["looks"]}
+WALKS = 12      # the turns of walking(), each with its walk
 NEED |= {"quick_keys": NEED["quick_pad"], "stick": NEED["mouse"], "lock_keys": NEED["lock_pad"]}
 
 
@@ -288,6 +341,8 @@ def compare(name, mine, original):
         raise ValueError(f"{name}: the run never came to what it is to show: turns {found['turns']}, {found['in_turn']} looks in one, {found['locked']} locked, "
                          f"the lock-on button let go in one {let_go(mine)} times, "
                          f"{found['cut']} cut off, {found['raw']} headings outside 0..0xFFF")
+    if name.startswith("walk") and (ahead(name, mine), ahead(name + " in 1.0", original)) != (WALKS,) * 2:
+        raise ValueError(f"{name}: not every turn was followed by a walk")
     print(f"  {name}: {found['in_turn']} looks in a turn, the lock-on button let go in one {let_go(mine)} times")
     return found
 
@@ -338,6 +393,12 @@ FAULTS = {
                                                 (READ, "    entry_yaw = pl->rot.y;\n" + READ)]),
     "the lock-on button let go in the turn takes it back": ("lock_look", [(TOP, "    static s16 kept;\n    static int down;\n    int now = REC16(rec, REC_INPUT) & 0x200;\n"
                                                                             "    if (pl->f09 != 5) kept = pl->rot.y;\n    else if (down && !now) pl->rot.y = kept;\n    down = now;\n" + TOP)]),
+    "two seconds later he looks the old way again": ("walk_keys", [(TOP, "    static int since = 999;\n    static s16 kept;\n    if (pl->f09 == 5) since = 0;\n    else if (since == 999) kept = pl->rot.y;\n"
+                                                                    "    else if (++since == 40) { pl->rot.y = kept; since = 999; }\n" + TOP)]),
+    "forward goes the way he looked before the turn": ("walk_stick", [(TOP, "    static int turned;\n    static s16 kept;\n    if (pl->f09 == 5) turned = 1;\n    else if (!turned) kept = pl->rot.y;\n"
+                                                                      "    else if (REC16(rec, REC_INPUT) & 0x10) { pl->rot.y = kept; turned = 0; }\n" + TOP)]),
+    "a turn by the mouse's button does not stay": ("walk_mouse", [(TOP, "    static int turning;\n    static s16 kept;\n    if (pl->f09 == 5) turning = 1;\n    else {\n"
+                                                                   "        if (turning) pl->rot.y = kept;\n        turning = 0;\n        kept = pl->rot.y;\n    }\n" + TOP)]),
     "thrown, he turns back": ("hit", [(TOP, "    static int thrown;\n    static s16 kept;\n    if (pl->f09 == 0xC) thrown = 1;\n    else {\n        if (thrown) pl->rot.y = kept;\n"
                                        "        thrown = 0;\n        kept = pl->rot.y;\n    }\n" + TOP)]),
     "cut off, the turn is taken back": ("cut", [(TOP, "    static s16 kept;\n    if (pl->f09 != 5) kept = pl->rot.y;\n    else if (!in_play) pl->rot.y = kept;\n" + TOP)]),
@@ -346,6 +407,10 @@ FAULTS = {
 
 def run(game, folder, name, case, new):
     text, args, pad, whole = case
+    if name.endswith("walk_mouse") and new:
+        settings = folder / f"home-{name}/config/mml-pc/config-2.0.ini"
+        settings.parent.mkdir(parents=True, exist_ok=True)
+        settings.write_text("[mouse]\ncircle=x1\n")
     return lock.play(game, folder, f"{name}{'' if new else '_original'}", (script(text, new, pad), args, "2.0" if new and whole else "1.0"))
 
 
@@ -395,11 +460,140 @@ def acts(name, rows):
     print(name, {f"{a:#x}": f"{len(n)} passes from {n[0]}" for a, n in sorted(out.items())})
 
 
+DIRECTIONS = ("Left", "Down", "Right")
+
+
+def fight(seed, slot, pad, new, modes, directions):
+    """The first ruin's big actor (slot 0 here), or a single equipped weapon in the first room."""
+    rng = random.Random(seed)
+    if slot:
+        route = lock.DEATH
+        text = AT["pad" if pad else "keys"] + CALM + (f"*weapon:{slot} .90 " if slot > 1 else "")
+    else:
+        route = join.route("kattelox", 11000)
+        text = ".11000 " + ("*pad .4 " if pad else "") + "*scheme .4 "
+    setting = f"*fight:{int(new)}"
+    text = text.replace("*scheme", setting) if not slot else text + setting + " "
+    mouse = new and not pad
+    fire = ("*down" if mouse else "+A") if slot <= 1 else ("+E" if mouse else "+S")
+    stop = "*up" if fire == "*down" else "-"
+    for held in modes:
+        for side in rng.sample(directions, len(directions)):
+            text += f"+{side} .{rng.randint(3, 5)} +{side}+X "
+            if slot:
+                text += "*foe:500,150,0 "
+            text += ("- *right:1 " if mouse else "- +LOCK ") + (".25 " if held else ".1 ")
+            release = "*right:0" if mouse else "-"
+            if held:
+                text += ("*down" if mouse and slot <= 1 else "+E" if mouse else "+LOCK+" + fire[1:]) + " .20 " + (stop if mouse else "+LOCK") + f" {release} "
+            else:
+                text += f"{release} .22 {fire} .20 {stop} "
+            text += ("*foe:none " if slot else "") + ".85 "
+    return script(text, new, pad), route, "2.0" if slot and new else "1.0"
+
+
+def fight_options(name, slot, pad, mine, original):
+    # A .N word consumes N+1 passes. The pad adds plug and neutral stick
+    # in the room, plug and .4 before switching at the boss.
+    entry = (1411 + 2 * pad + 92 * (slot > 1)) if slot else (11001 + 6 * pad)
+    for log, value in ((mine, 1), (original, 0)):
+        settings = [(i, v) for i, (k, v) in enumerate(log) if k == "O"]
+        print(name, "entry scheme run fast save timer skip mash drops", [v for _, v in settings])
+        if len(settings) != 1 or settings[0][1] != [entry] + [value] * 8:
+            raise ValueError(f"{name}: wrong fight settings {settings}")
+        i = settings[0][0]
+        # P is sampled before pc_hook_frame increments the counter, O after.
+        if not i or log[i-1][0] != "P" or log[i-1][1]["n"] != entry - 1:
+            raise ValueError(f"{name}: settings out of order at {entry}")
+
+
+def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS, *, pad=True):
+    """Same turn, weapon action, shot positions and velocities at every pass, including after release."""
+    for log in (mine, original):
+        lock.judge(log)
+    rows = passes(mine)
+    found = same_turns(name, rows, passes(original))
+    # Only the boss approach on keys starts walking with the old buster
+    # still active. pc_run_end restores bit 7 until it expires. Require
+    # that exact transition, leaving every effect and target in the twin.
+    if not slot and not pad:
+        for log, expected in ((mine, [128, 128, 128]), (original, [128, 0, 0])):
+            edge = [(v["n"], v["act"], v["fire"]) for k, v in log if k == "P" and 11006 <= v["n"] <= 11008]
+            if edge != list(zip(range(11006, 11009), (0, 2, 2), expected)):
+                raise ValueError(f"{name}: wrong buster transition {edge}")
+        mine = [(k, dict(v, fire=0) if k == "P" and v["n"] in (11007, 11008) else v) for k, v in mine]
+    shots = [[(k, v if k == "T" else (v["n"], v["fire"], v["target"])) for k, v in log if k in ("T", "P")] for log in (mine, original)]
+    for i, (x, y) in enumerate(zip(*shots, strict=True)):
+        if x != y:
+            raise ValueError(f"{name}: shot record {i}: {x} vs {y}")
+
+
+    # T rows immediately precede the P row of the same pass. Count a new
+    # effect in this attack, never a projectile left over from the route.
+    previous, current, launches = set(), set(), set()
+    for k, v in mine:
+        if k == "T" and v[1] == 128 + max(1, slot):
+            current.add(v[0])
+        elif k == "P":
+            if current - previous:
+                launches.add(v["n"])
+            previous, current = current, set()
+    start = 1400 if slot else 11000
+    turns_seen = [t for t in found["turns"] if t[0] > start]
+    seen = []
+    for i, (a, b, side, _, _) in enumerate(turns_seen):
+        end = turns_seen[i+1][0] if i+1 < len(turns_seen) else rows[-1]["n"] + 1
+        during = [p for p in rows if a <= p["n"] <= b]
+        after = [p for p in rows if b < p["n"] < end]
+        held = bool(during[-1]["pad"] & lock.R2)
+        targets = {p["type"] for p in after if p["locked"]}
+        shots_at = sorted(n for n in launches if b < n < end)
+        print(name, a, side, "held", held, "targets", sorted(targets), "launch", shots_at)
+        if held:
+            if not targets or (not slot and 2 not in targets):
+                raise ValueError(f"{name}: no lock after {a}")
+        elif let_go(during) != 1:
+            raise ValueError(f"{name}: no release in turn at {a}")
+        if not shots_at or not any(p["fire"] == (128 if slot <= 1 else 64) and p["n"] <= shots_at[0] for p in after):
+            raise ValueError(f"{name}: missing fresh shot after {a}")
+        seen.append((side, held))
+    expected = [("back" if side == "Down" else side.lower(), held) for held in modes for side in directions]
+    if sorted(seen) != sorted(expected):
+        raise ValueError(f"{name}: incomplete turns {seen}, expected {expected}")
+
+
+def fights(game, here, seeds):
+    lock.SIZES["O"] = 9  # fight entry pass, scheme and seven Game choices
+    bad = 0
+    # Restart before the boss can interrupt the next turn or the earlier effects
+    # already on the ground can prevent a new launch.
+    cases = [(slot, (held,), (side,)) for slot in (0, 9, 11) for held in (False, True) for side in DIRECTIONS]
+    cases += [(slot, (False, True), DIRECTIONS) for slot in range(1, 14) if slot not in (9, 11)]
+    with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
+        for seed in seeds:
+            for slot, modes, directions in cases:
+                jobs = {}
+                for pad in (False, True):
+                    name = f"fight{seed}_{slot}_{directions[0]}_{int(modes[0])}_{'pad' if pad else 'keys'}"
+                    jobs[pad] = name, [pool.submit(lock.play, game, here, name + str(new), fight(seed, slot, pad, new, modes, directions)) for new in (True, False)]
+                for pad, (name, pair) in jobs.items():
+                    try:
+                        logs = [job.result() for job in pair]
+                        fight_options(name, slot, pad, *logs)
+                        check_fight(name, slot, modes, *logs, directions=directions, pad=pad)
+                    except ValueError as exc:
+                        print(name, "FAIL", exc, flush=True)
+                        bad = 1
+    return bad
+
+
 def main(args):
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     mode = args.pop(0) if args and args[0].startswith("--") else ""
     here = ROOT / "build/pc/turn"
+    if mode == "--fight" and args:
+        return fights(join.build(here, "pc_lock_live.c", lock.WRAPS), here, list(map(int, args)))
     if mode == "--fault" and not args:
         return faults(here)
     if mode not in ("", "--random", "--acts") or not args:

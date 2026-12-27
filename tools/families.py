@@ -21,7 +21,7 @@ the function (a split at a tail call or an unresolved jump, a size the piece che
 jump: m7-stgprop1 found copies for 175 of 184 st10-st1e "singles" this way (st13 `func_80104654`, since m7-extfam1 named `Stg_sprite_fx_init`, with that family, the
 object-table installers st19 and st1a `Stg_install_object_tables` (then `func_8010055C`, `func_801006F8`), ... with
 `St17_install_scratchpad_tables`). Trivial functions (<= 4 words, mostly empty bodies) stay out unless `--trivial`. Needs `make expected` (the full disassembly). The users that import this module
-(`family_apply.py`, `untested_functional.py`, `autodecomp_farm.py`, `functriage.py --families`) keep the piece mode unless they ask for this.
+(`family_apply.py`, `untested_functional.py`, `functriage.py --families`) keep the piece mode unless they ask for this.
 
 Usage:
     tools/families.py [--summary] [--json FILE] [--exclude UNIT,...] [--min-copies N] [--extent [--trivial]]

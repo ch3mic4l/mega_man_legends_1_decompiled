@@ -219,7 +219,7 @@ def held_asks(h):
 
 
 def mjs_job_state(job, key=None):
-    """("ended" | "active" | "unknown", what MJS said) for the MJS job a CHECK FAILED hold names (m7-splatrc1fix1). "ended" only when
+    """("ended" | "active" | "unknown" | "reusable", what MJS said) for the MJS job a CHECK FAILED hold names (m7-splatrc1fix1). "ended" only when
     `mjs status JOB --json` answers for that very job (and its key, when the hold knows it), not active, in an ended state; anything
     else (no job, a failed or unreadable answer, a pruned job, another key) is "unknown", which `--rerun` treats as still active."""
     if not job:
@@ -232,6 +232,11 @@ def mjs_job_state(job, key=None):
     if not isinstance(record, dict) or record.get("id") != job or (key and record.get("key") != key):
         return "unknown", f"mjs status {job} gave no record of that job" + (f" under key {key}" if key else "")
     state = record.get("state")
+    if (key or "").startswith("mml-mergetests-"):
+        if type(record.get("active")) is not bool:
+            return "unknown", f"MJS {job} unconfirmed activity"
+        if state == "done" and record.get("exit") == 0 and not record["active"]:
+            return "reusable", f"MJS {job} done, revalidate the journal"
     if not record.get("active") and state in MJS_ENDED:
         return "ended", f"MJS {job} {state}"
     return ("active" if record.get("active") or state in ("queued", "starting", "running") else "unknown"), f"MJS {job} {state}"
@@ -254,14 +259,23 @@ def request_rerun(tip, root=ROOT, say=print, job_state=mjs_job_state):
         reruns = load_reruns(root)
         prev = reruns.get(tip) if isinstance(reruns.get(tip), dict) and reruns[tip].get("rev") == h["rev"] else {}
         state, what = job_state(h["job"], h.get("key")) if h.get("job") else ("unknown", "the hold names no MJS job")
-        n = max(int(prev.get("count") or 0), int(h.get("rerun") or 0)) + (state == "ended")
+        part = (h.get("key") or "").startswith("mml-mergetests-")
+        replacements = prev.get("parts", [])
+        if part and state == "ended" and h["key"] not in replacements:
+            replacements = [*replacements, h["key"]]
+        n = max(int(prev.get("count") or 0), int(h.get("rerun") or 0)) + (state == "ended" and not part)
         asks = max(rerun_asks({tip: prev}, {"id": tip, "rev": h["rev"]}), held_asks(h)) + 1
         reruns[tip] = {"rev": h["rev"], "count": n, "asks": asks, "at": time.time()}
+        if replacements:
+            reruns[tip]["parts"] = replacements
         tmp = p.with_name(p.name + f".{os.getpid()}")
         tmp.write_text(json.dumps(reruns, indent=1, sort_keys=True) + "\n")
         tmp.replace(p)
     head = f"orch_automerge: tip {tip} ({h.get('lane') or '?'} {h['rev'][:9]})"
-    if state == "ended":
+    if part:
+        action = "replace only this ended part" if state == "ended" else "reattach under the same key"
+        say(f"{head} part {h['job']} ({what}): {action}")
+    elif state == "ended":
         say(f"{head} rerun {n} requested ({what}): the next poll merges it again with MML_ORCH_MJS_RERUN={n} (MJS key ...-rerun{n})")
     else:
         say(f"{head} rerun requested, but its job is {state} ({what}): no new key; the next poll merges it again under the same key "
@@ -334,10 +348,11 @@ class Shell:
         return (out[0] if r.returncode == 0 and out and re.fullmatch(r"j\d+", out[0]) else None), (r.stderr or r.stdout).strip()
 
     def tip(self, tip):
-        """`servbot tip show TIP --json` (the live tip, read just before an edit) -> dict, or None."""
+        """`servbot tip show TIP --json` (the live tip, read just before an edit or merge) -> dict, or None."""
         try:
             r = subprocess.run(["servbot", "tip", "show", tip, "--json"], capture_output=True, text=True, timeout=60)
-            return json.loads(r.stdout) if r.returncode == 0 else None
+            data = json.loads(r.stdout) if r.returncode == 0 else None
+            return data if isinstance(data, dict) else None
         except (OSError, subprocess.SubprocessError, ValueError):
             return None
 
@@ -735,6 +750,35 @@ def held_back(sh, tips, note=None, dry_run=False):
     return out
 
 
+TIP_OPEN_STATES = ("open",)
+TIP_CLOSED_STATES = ("merged", "dropped", "superseded")
+TIP_READY_STATUSES = ("ready",)
+
+
+def live_tip_check(sh, t):
+    """Re-read tip T from Servbot directly before starting a merge -> ("ok", None) | ("skip", why) | ("unreadable", why).
+    Not open (dropped/merged/superseded), not ready, or moved to another revision -> "skip".
+    Servbot silent, error, malformed record, wrong id, unknown state or missing rev -> "unreadable" (not merged in this poll; retried
+    next poll)."""
+    live = sh.tip(t["id"])
+    if not isinstance(live, dict) or live.get("id") != t["id"]:
+        return "unreadable", f"could not read live tip {t['id']}"
+    state = live.get("state", "open")
+    if state in TIP_CLOSED_STATES:
+        return "skip", f"state is {state}"
+    if state not in TIP_OPEN_STATES:
+        return "unreadable", f"unknown state {state!r}"
+    status = live.get("status", "ready")
+    if status not in TIP_READY_STATUSES:
+        return "skip", f"status is {status}"
+    rev = live.get("rev")
+    if not isinstance(rev, str) or not rev:
+        return "unreadable", f"missing revision for tip {t['id']}"
+    if rev != t["rev"]:
+        return "skip", f"revision moved from {t['rev'][:9]} to {rev[:9]}"
+    return "ok", None
+
+
 def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
     """One look -> (the event line, the lines for the log), or None when there is nothing to do. A running gate is "not now", like an
     open merge; `say(N)` hears of it. mergetip.sh's other exit 3 (another mergetip.sh runs, or a merge is open: m7-mergeguard1) is
@@ -760,87 +804,127 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
     tips = held_back(sh, tips, note, dry_run)
     if not tips:
         return None
-    t = sorted(tips, key=lambda x: x.get("created") or 0)[0]
-    lane, rev, title = t["lane"], t["rev"], (t.get("title") or "").strip()
-    if not title:
-        signature = current[t["id"]]
-        if untitled.get(t["id"]) == signature:
-            return None
-        # The ready-list snapshot may be stale. A title/state/revision edit suppresses this event.
-        live = sh.tip(t["id"])
-        if (live is None or live.get("state", "open") != "open" or live.get("status", "ready") != "ready"
-                or [live.get("lane"), live.get("rev"), live.get("state", "open"), live.get("status", "ready"), live.get("title") or ""] != signature):
-            return None
-        untitled[t["id"]] = signature
-        if not dry_run:
-            sh.save_untitled(untitled)
-        return f"AUTOMERGE tip {t['id']} ({lane} {rev[:9]}) is ready but has no title: servbot tip edit {t['id']} --title TEXT", []
+    tips = sorted(tips, key=lambda x: x.get("created") or 0)
     pre = []
-    try:
-        on, cap = sh.batch_config()
-    except ValueError as e:
-        on, cap = False, 0
-        if note:
-            note(f"orch_automerge: batch mode off this poll: {str(e)[:200]}")
-    if on:
-        failed = sh.load_batch_failed()
-        live = {x["id"]: x["rev"] for x in tips}
-        kept = {k: v for k, v in failed.items() if live.get(k) == v}
-        if kept != failed and not dry_run:
-            sh.save_batch_failed(kept)                       # a merged or moved tip may be batched again
-        batch, contained = pick_batch(sh, tips, cap)
-        if batch:
-            res, event, lines = batch_step(sh, batch, contained, merge_cmd, dry_run, say, busy)
-            if res == "notnow":
-                return None
-            if res == "merged":
-                return event, lines
+    if (tips[0].get("title") or "").strip():
+        try:
+            on, cap = sh.batch_config()
+        except ValueError as e:
+            on, cap = False, 0
             if note:
-                note(lines[0])
-            pre = lines                                      # red: today's one-tip path for the oldest, in this poll
+                note(f"orch_automerge: batch mode off this poll: {str(e)[:200]}")
+        if on:
+            failed = sh.load_batch_failed()
+            live = {x["id"]: x["rev"] for x in tips}
+            kept = {k: v for k, v in failed.items() if live.get(k) == v}
+            if kept != failed and not dry_run:
+                sh.save_batch_failed(kept)                   # a merged or moved tip may be batched again
+            while tips:
+                batch, contained = pick_batch(sh, tips, cap)
+                if not batch:
+                    break
+                skip_ids = set()
+                for bt in batch:
+                    verdict, why = live_tip_check(sh, bt)
+                    if verdict == "unreadable":
+                        if note:
+                            note(f"orch_automerge: tip {bt['id']} ({bt['lane']} {bt['rev'][:9]}) unreadable ({why}); not merging in this poll")
+                        return None
+                    if verdict == "skip":
+                        if note:
+                            note(f"orch_automerge: skipping tip {bt['id']} ({bt['lane']} {bt['rev'][:9]}): {why}")
+                        skip_ids.add(bt["id"])
+                if skip_ids:
+                    tips = [x for x in tips if x["id"] not in skip_ids]
+                    continue
+                live_contained = []
+                for ct, holder in contained:
+                    verdict, why = live_tip_check(sh, ct)
+                    if verdict == "ok":
+                        live_contained.append((ct, holder))
+                    elif note:
+                        tag = "skipping" if verdict == "skip" else "unreadable"
+                        note(f"orch_automerge: {tag} contained tip {ct['id']} ({ct['lane']} {ct['rev'][:9]}): {why}")
+                res, event, lines = batch_step(sh, batch, live_contained, merge_cmd, dry_run, say, busy)
+                if res == "notnow":
+                    return None
+                if res == "merged":
+                    return event, lines
+                if note:
+                    note(lines[0])
+                pre = lines                                  # red: today's one-tip path for the oldest, in this poll
+                break
     reruns = sh.load_reruns()
-    rerun, asks = rerun_count(reruns, t), rerun_asks(reruns, t)
-    argv = ([] if not rerun else ["env", f"MML_ORCH_MJS_RERUN={rerun}"]) + shlex.split(merge_cmd) + [lane, rev, title]
-    if dry_run:
-        return f"AUTOMERGE dry run: would merge {lane} {rev} (tip {t['id']}) with: {shlex.join(argv)[:300]}", []
-    rc, output = sh.merge(argv)
-    if rc == GATE_REFUSED:                                   # a gate won the race after the probe: not now; the next poll retries the tip
-        m = re.search(r"mergetip\.sh: gate (\S+) is running", output)
-        b = BUSY_RE.search(output)
-        if b and not m:                                      # another mergetip.sh runs, or a merge opened after the probe (m7-mergeguard1)
-            if busy:
-                busy(b.group(1))
-        elif say:
-            say(m.group(1) if m else (sh.gate_running() or "?"))
-        return None
-    tail = [x for x in output.splitlines() if x.strip()][-6:]
-    if rc != 0:
-        why = CHECK_FAILED_RE.search(output) or REFUSED_RE.search(output)
-        if why and not dry_run:                              # the same revision would fail the same check: hold it until it moves
-            held = sh.load_held()                            # (a refusal: until it moves or master's tree changes; m7-mergefail1)
-            line = output[why.start():].split("\n", 1)[0].strip()
-            held[t["id"]] = {"rev": rev, "said": False, "lane": lane, "why": line[:400], "since": time.time()}
-            if rerun:
-                held[t["id"]]["rerun"] = rerun               # the rerun that failed: only a later --rerun drops this hold
-            if asks:
-                held[t["id"]]["asks"] = asks                 # the requests seen so far (m7-splatrc1fix1)
-            job = ([None] + list(HELD_JOB_RE.finditer(line)))[-1]
-            if job:                                          # the MJS job (and key) behind it: --rerun asks MJS whether it ended
-                held[t["id"]]["job"] = job.group(1)
-                if job.group(2):
-                    held[t["id"]]["key"] = job.group(2)
-            if why.re is REFUSED_RE:
-                held[t["id"]]["tree"] = sh.tree_state()
-            sh.save_held(held)
-        return f"AUTOMERGE merge FAILED {lane} {rev} (tip {t['id']}): {tail[-1][:200] if tail else f'exit {rc}'}", pre + tail
-    sha = sh.head()
-    ok, err = sh.mark_merged(t["id"], sha)
-    contained = re.search(r"^tip ([0-9a-f]{40}) already in " + re.escape(integration_branch()) + r" at [0-9a-f]+: no checks$", output, re.M)
-    if contained and contained.group(1).startswith(rev.lower()):
-        outcome = "marked merged, no checks" if ok else f"no checks; but `servbot tip merged {t['id']}` failed: {err[:160]}"
-        return f"AUTOMERGE tip {t['id']} already in {integration_branch()} at {sha}: {outcome}" + push_after_merge(sh, sha), pre + tail
-    return (f"AUTOMERGE merged {lane} {rev} (tip {t['id']}) as {sha}" + ("" if ok else f"; but `servbot tip merged {t['id']}` failed: {err[:160]}")
-            + push_after_merge(sh, sha)), pre + tail
+    for t in tips:
+        lane, rev, title = t["lane"], t["rev"], (t.get("title") or "").strip()
+        if not title:
+            signature = current[t["id"]]
+            if untitled.get(t["id"]) == signature:
+                return None
+            # The ready-list snapshot may be stale. A title/state/revision edit suppresses this event.
+            live = sh.tip(t["id"])
+            if (live is None or live.get("state", "open") != "open" or live.get("status", "ready") != "ready"
+                    or [live.get("lane"), live.get("rev"), live.get("state", "open"), live.get("status", "ready"), live.get("title") or ""] != signature):
+                return None
+            untitled[t["id"]] = signature
+            if not dry_run:
+                sh.save_untitled(untitled)
+            return f"AUTOMERGE tip {t['id']} ({lane} {rev[:9]}) is ready but has no title: servbot tip edit {t['id']} --title TEXT", []
+        verdict, why = live_tip_check(sh, t)
+        if verdict == "unreadable":
+            if note:
+                note(f"orch_automerge: tip {t['id']} ({lane} {rev[:9]}) unreadable ({why}); not merging in this poll")
+            return None
+        if verdict == "skip":
+            if note:
+                note(f"orch_automerge: skipping tip {t['id']} ({lane} {rev[:9]}): {why}")
+            continue
+        rerun, asks = rerun_count(reruns, t), rerun_asks(reruns, t)
+        env = [f"MML_ORCH_MJS_RERUN={rerun}"] if rerun else []
+        if asks and reruns[t["id"]].get("parts"):
+            env.append("MML_ORCH_PART_RERUN=" + ",".join(reruns[t["id"]]["parts"]))
+        argv = (["env", *env] if env else []) + shlex.split(merge_cmd) + [lane, rev, title]
+        if dry_run:
+            return f"AUTOMERGE dry run: would merge {lane} {rev} (tip {t['id']}) with: {shlex.join(argv)[:300]}", []
+        rc, output = sh.merge(argv)
+        if rc == GATE_REFUSED:                               # a gate won the race after the probe: not now; the next poll retries the tip
+            m = re.search(r"mergetip\.sh: gate (\S+) is running", output)
+            b = BUSY_RE.search(output)
+            if b and not m:                                  # another mergetip.sh runs, or a merge opened after the probe (m7-mergeguard1)
+                if busy:
+                    busy(b.group(1))
+            elif say:
+                say(m.group(1) if m else (sh.gate_running() or "?"))
+            return None
+        tail = [x for x in output.splitlines() if x.strip()][-6:]
+        if rc != 0:
+            why = CHECK_FAILED_RE.search(output) or REFUSED_RE.search(output)
+            if why and not dry_run:                          # the same revision would fail the same check: hold it until it moves
+                held = sh.load_held()                        # (a refusal: until it moves or master's tree changes; m7-mergefail1)
+                line = output[why.start():].split("\n", 1)[0].strip()
+                held[t["id"]] = {"rev": rev, "said": False, "lane": lane, "why": line[:400], "since": time.time()}
+                if rerun:
+                    held[t["id"]]["rerun"] = rerun           # the rerun that failed: only a later --rerun drops this hold
+                if asks:
+                    held[t["id"]]["asks"] = asks             # the requests seen so far (m7-splatrc1fix1)
+                job = ([None] + list(HELD_JOB_RE.finditer(line)))[-1]
+                if job:                                      # the MJS job (and key) behind it: --rerun asks MJS whether it ended
+                    held[t["id"]]["job"] = job.group(1)
+                    if job.group(2):
+                        held[t["id"]]["key"] = job.group(2)
+                if why.re is REFUSED_RE:
+                    held[t["id"]]["tree"] = sh.tree_state()
+                sh.save_held(held)
+            return f"AUTOMERGE merge FAILED {lane} {rev} (tip {t['id']}): {tail[-1][:200] if tail else f'exit {rc}'}", pre + tail
+        sha = sh.head()
+        ok, err = sh.mark_merged(t["id"], sha)
+        contained = re.search(r"^tip ([0-9a-f]{40}) already in " + re.escape(integration_branch()) + r" at [0-9a-f]+: no checks$", output, re.M)
+        if contained and contained.group(1).startswith(rev.lower()):
+            outcome = "marked merged, no checks" if ok else f"no checks; but `servbot tip merged {t['id']}` failed: {err[:160]}"
+            return f"AUTOMERGE tip {t['id']} already in {integration_branch()} at {sha}: {outcome}" + push_after_merge(sh, sha), pre + tail
+        return (f"AUTOMERGE merged {lane} {rev} (tip {t['id']}) as {sha}" + ("" if ok else f"; but `servbot tip merged {t['id']}` failed: {err[:160]}")
+                + push_after_merge(sh, sha)), pre + tail
+    return None
 
 
 def main(argv=None):

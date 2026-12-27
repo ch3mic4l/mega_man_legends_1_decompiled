@@ -14,7 +14,7 @@ JOB_ENV = {"MJS_CPUS": "7", "MJS_NODE": "host-a", "MJS_SOMETHING_NEW": "1", "FAR
 
 
 def fake_job(*names):
-    """What a synthetic job (a child process inheriting os.environ, as tests/test_permute_farm.py's fake starts pfjob.sh) sees."""
+    """What a synthetic job (a child process inheriting os.environ) sees."""
     script = "; ".join(f'printf "%s=%s\\n" {n} "${{{n}:-unset}}"' for n in names)
     return subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True).stdout.split()
 

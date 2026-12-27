@@ -281,17 +281,71 @@ def test_the_pictures_are_held_against_the_original_renderers():
     assert problems == [] and "differ from off in 1 pixels (largest channel difference 8 of 255)" in report[0]
 
 
-def test_by_rows_chooses_with_the_options_and_with_nothing_else(monkeypatch):
-    monkeypatch.setattr(sp, "BY_ROWS", True)
-    want = ["--option", "graphics.renderer=high", "--option", "graphics.resolution=4x"]
-    assert sp.scale_args(4) == want and sp.scale_args(4, [(60, 2)]) == want + ["--scale-at", "60:2"]
-    assert sp.scale_args(1)[-1] == "graphics.resolution=original"
+ROWS_4 = ["--option", "graphics.renderer=high", "--option", "graphics.resolution=4x"]
+SWITCH_4 = ["--renderer", "vulkan", "--scale", "4"]
+
+
+def test_by_rows_chooses_with_the_options_and_with_nothing_else():
+    assert sp.scale_args(4, by_rows=True) == ROWS_4 and sp.scale_args(4, [(60, 2)], True) == ROWS_4 + ["--scale-at", "60:2"]
+    assert sp.scale_args(1, by_rows=True)[-1] == "graphics.resolution=original"
+    assert sp.scale_args(4) == SWITCH_4
+
+
+def plain_globals():
+    """The names scale_play.py holds a plain value under, with the values: what a call of main() could leave changed."""
+    return {k: repr(v) for k, v in vars(sp).items() if not k.startswith("__") and isinstance(v, (bool, int, str, tuple, list, dict, set, type(None)))}
 
 
 def test_by_rows_refuses_what_the_rows_cannot_ask_for(capsys):
     for args in ([], ["--part", "shown"], ["--part", "pace"], ["--part", "chains", "--part", "pace"], ["--part", "chains", "--scales", "1", "5"]):
+        before = plain_globals()
         assert sp.main(["--by-rows", *args]) == 2
         assert "--by-rows is for" in capsys.readouterr().err
+        assert plain_globals() == before and sp.scale_args(4) == SWITCH_4       # the next caller of this process gets its own arguments
+
+
+def test_a_call_that_is_refused_later_leaves_nothing_either(capsys):
+    """The refusals behind --by-rows' own: a program that is not there, one scale, an unknown moment."""
+    exe = "tools/pc/scale_play.py"      # any file stands in for the program: the refusal comes before anything is run
+    for args, says in ((["--program", "build/pc/no_such_program"], "not found"), (["--program", exe, "--scales", "4"], "--scales takes two or more"),
+                       (["--program", exe, "--only", "no-such-moment"], "no-such-moment")):
+        before = plain_globals()
+        assert sp.main(["--by-rows", "--part", "chains", *args]) == 2
+        assert says in capsys.readouterr().err
+        assert plain_globals() == before and sp.scale_args(4) == SWITCH_4
+
+
+def test_by_rows_reaches_every_vulkan_run_of_chains_and_twins_and_ends_with_the_call(monkeypatch, capsys):
+    """From main() to the arguments of each run, the game's runs left out: with --by-rows only the rows, without it (the call after) only
+    the switches."""
+    runs = []
+
+    class NoRun:
+        def __init__(self, a, program, out, label, mode, args, *rest, **more):
+            runs.append((mode, args))
+            self.name, self.ok, self.msg, self.log, self.text, self.scales = f"{label} {mode}", mode.endswith("off"), "not run", "none", "", [1]
+
+        def line(self):
+            return self.name
+
+        def picture(self, name):
+            return None
+
+    monkeypatch.setattr(sp, "Run", NoRun)
+    monkeypatch.setattr(sp, "probe", lambda *a: (3000, {}, 3000))
+    before = plain_globals()
+    for rows in (["--by-rows"], []):
+        runs.clear()
+        assert sp.main([*rows, "--part", "chains", "--part", "twins", "--program", "tools/pc/scale_play.py", "--only", "title-logo",
+                        "--scales", "2", "4", "--seeds", "11", "12"]) == 1
+        capsys.readouterr()
+        assert [m for m, _ in runs] == ["off", "vulkan-2", "vulkan-4", "change", "twin-11-off", "twin-11-vulkan", "twin-12-off", "twin-12-vulkan"]
+        for mode, args in runs:
+            if mode.endswith("off"):
+                assert args == []
+            else:
+                assert ("graphics.renderer=high" in args, "--renderer" in args, "--scale" in args) == ((True, False, False) if rows else (False, True, True)), (mode, args)
+        assert plain_globals() == before
 
 
 def test_an_unpaced_run_is_held_to_its_paced_twin():

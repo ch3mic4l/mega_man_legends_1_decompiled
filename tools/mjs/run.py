@@ -59,8 +59,63 @@ def pin_present(mirror, tag, sha):
     return bool(result.stdout)
 
 
+def _rev_objects(mirror, sha, *, no_walk=False, check=False):
+    cmd = [*mirror, 'rev-list', '--objects']
+    if no_walk:
+        cmd.append('--no-walk')
+    cmd.extend([sha + '^{commit}', '--'])
+    walk = subprocess.run(cmd, capture_output=True, text=True)
+    if walk.returncode != 0 or walk.stderr:
+        if check:
+            raise subprocess.CalledProcessError(walk.returncode or 1, walk.args, walk.stdout, walk.stderr)
+        return None
+    oids = [line.split(None, 1)[0] for line in walk.stdout.splitlines() if line]
+    if not oids:
+        if check:
+            raise ValueError(f'{mirror[-1]}: no objects reachable from {sha}')
+        return None
+    return oids
+
+
+def pin_objects(mirror, sha, *, full=False, check=False):
+    """Verify every object reachable from SHA exists and can be read.
+
+    When FULL is False (the warm path), every reachable object's header is checked and every object that SHA itself
+    checks out (the commit, its trees and its blobs, without parents) is inflated in full; parent commits' exclusive
+    blob bodies are not read on the warm path because no job checks out older revisions. When FULL is True (the locked
+    path), every reachable object in history is inflated in full.
+    """
+    oid_list = _rev_objects(mirror, sha, check=check)
+    if oid_list is None:
+        return False
+    payload = ('\n'.join(oid_list) + '\n').encode()
+    hdr = subprocess.run([*mirror, 'cat-file', '--batch-check=%(objecttype)'], input=payload, capture_output=True)
+    lines = hdr.stdout.splitlines()
+    if (hdr.returncode != 0 or hdr.stderr or len(lines) != len(oid_list)
+            or any(line not in (b'commit', b'tree', b'blob', b'tag') for line in lines)):
+        if check:
+            raise subprocess.CalledProcessError(hdr.returncode or 1, hdr.args, hdr.stdout, hdr.stderr)
+        return False
+    if full:
+        read_payload = payload
+    else:
+        checkout_oids = _rev_objects(mirror, sha, no_walk=True, check=check)
+        if checkout_oids is None:
+            return False
+        read_payload = ('\n'.join(checkout_oids) + '\n').encode()
+    read = subprocess.run([*mirror, 'cat-file', '--batch'], input=read_payload,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    if read.returncode != 0 or read.stderr:
+        if check:
+            raise subprocess.CalledProcessError(read.returncode or 1, read.args, stderr=read.stderr)
+        return False
+    return True
+
+
 def publish_pin(source, target, sha, *, locked=False):
-    """Warm pins need only reads. Serialize creation and repair with pushes, checking again after admission."""
+    """Warm pins need only reads: headers for reachable history plus a full inflate of the commit, trees and blobs
+    checked out by SHA (parent-only blob bodies are not read on the warm path; no job checks them out). Serialize
+    creation and repair with pushes, checking full history again after admission."""
     if not re.fullmatch('[0-9a-f]{40}', sha):
         raise ValueError(f'invalid submodule pin: {sha!r}')
     tag = 'refs/tags/pin-' + sha
@@ -69,11 +124,11 @@ def publish_pin(source, target, sha, *, locked=False):
     # A concurrent init creates the directory before HEAD.
     if not locked and not (target / 'HEAD').exists():
         return False
-    if not target.exists():
+    if not (target / 'HEAD').exists():
         subprocess.run(['git', 'init', '--bare', '-q', str(target)], check=True)
     present = pin_present(mirror, tag, sha)
     if not locked:
-        return present and subprocess.run(walk, stderr=subprocess.DEVNULL).returncode == 0
+        return present and pin_objects(mirror, sha, full=False)
 
     if subprocess.run(walk, stderr=subprocess.DEVNULL).returncode:
         kind = subprocess.run([*mirror, 'cat-file', '--batch-check=%(objecttype)'], input=sha + '\n',
@@ -84,12 +139,13 @@ def publish_pin(source, target, sha, *, locked=False):
         # Transfer without negotiation and prove connectivity before exposing a permanent tag.
         subprocess.run([*mirror, 'fetch', '--refetch', '--no-tags', '--no-write-fetch-head', '--update-shallow',
                         str(source), sha], check=True)
-        subprocess.run(walk, check=True)
+        pin_objects(mirror, sha, full=True, check=True)
         if not present and kind.stdout == f'{sha} missing\n':
             subprocess.run([*mirror, 'config', 'receive.shallowUpdate', 'true'], check=True)
             subprocess.run(['git', '-C', str(source), 'push', '--no-follow-tags', str(target), f'{sha}:{tag}'], check=True)
             present = True
-    subprocess.run(walk, check=True)
+    else:
+        pin_objects(mirror, sha, full=True, check=True)
     if not present:
         subprocess.run([*mirror, 'update-ref', '--no-deref', tag, sha, ''], check=True)
     if not pin_present(mirror, tag, sha):
@@ -476,6 +532,16 @@ def tools_env():
 PREFIX_TOOLS = game_data.PREFIXES.index('tools-bin')
 
 
+def merge_input(path):
+    # One reserved basename, never an arbitrary entry input or a directory.
+    p = Path(path)
+    if not re.fullmatch(r'merge-[0-9a-f]{64}\.json', p.name) or p.is_symlink() or not p.is_file():
+        raise ValueError('invalid merge checkpoint')
+    if p.name != 'merge-' + hashlib.sha256(p.read_bytes()).hexdigest() + '.json':
+        raise ValueError('wrong merge checkpoint digest')
+    return ['--input', str(p.absolute())]
+
+
 def main(argv):
     mode = 'map' if argv[:1] == ['--map'] else 'run'
     if mode == 'map':
@@ -511,6 +577,22 @@ def main(argv):
         home_reason = ' '.join(options[index + 1].split())
         options = options[:index] + options[index + 2:]
     dry_run = '--dry-run' in options
+    # m7-gatevk20a: `--vk-kit NAME` stages the kept Vulkan kit NAME (tools/pc/vk_sdk.py keep; in game_data.STORE) into the
+    # job's folder, for `make pc-vk-compile` there (MML_VK_KIT_NAME, set by whoever names it: the name is part of the job's
+    # command, so a keyed submit is the same before and after a kit is published). `--fsr-kit NAME`: the same for the FSR kit
+    # (tools/pc/fsr_kept.py keep, MML_FSR_KIT_NAME). The image route only.
+    kits = {}
+    for option, prefix, what in (('--vk-kit', 'tools-vkkit-', 'Vulkan'), ('--fsr-kit', 'tools-fsrkit-', 'FSR')):
+        if option not in options:
+            continue
+        index = options.index(option)
+        if options.count(option) != 1 or index + 1 == len(options) or options[index + 1].startswith('-'):
+            raise ValueError(f'{option} requires exactly one NAME')
+        name = options[index + 1]
+        options = options[:index] + options[index + 2:]
+        if not re.fullmatch(prefix + r'[0-9a-f]{16}', name) or not (game_data.STORE / name).is_dir():
+            raise ValueError(f'{option} {name}: no kept {what} kit of that name in {game_data.STORE}')
+        kits[option] = name
     options = [v for v in options if v != '--dry-run']
     code_only = '--code-only' in options
     options = [v for v in options if v != '--code-only']
@@ -535,6 +617,8 @@ def main(argv):
     options = mjs_priority.with_default(options)
     gpu = [v for v in options if mjs_option(v.partition('=')[0]) == '--gpu']
     if gpu:
+        if kits:
+            raise ValueError(f'--gpu refuses {next(iter(kits))}: a job with the graphics card stages no kept kit')
         if gpu != ['--gpu'] or mode != 'run':
             raise ValueError('--gpu is given once, without a value, and not with --map: one job runs all cases of a revision')
         if code_only or code_portable or kind is not None or snapshot or home_reason is not None or tip_submit:
@@ -554,6 +638,8 @@ def main(argv):
         raise ValueError('--code-portable requires run, without --code-only, --kind, --home-only or --servbot-snapshot')
     if home_reason is not None and (code_portable or code_only or kind is not None):
         raise ValueError('--home-reason is for the home route only (not --code-portable, --code-only or --kind)')
+    if kits and (code_portable or code_only or kind is not None or mode != 'run'):
+        raise ValueError(f'{next(iter(kits))} is for the image route only (run; not --code-portable, --code-only or --kind)')
     home_only = bool(home_options)
     if not home_only:
         rows, _ = farmfirst.classify(command, ROOT, include_fallbacks=False)
@@ -568,6 +654,14 @@ def main(argv):
         return code_portable_submit(rev, options, command, code_refs, dry_run)
     if code_only and codesnap.needs_home(' '.join(command)):
         raise ValueError('LOGO contains pictures; use normal preparation with --game-data, without --code-only')
+    checkpoint = []
+    if '--merge-checkpoint' in options:
+        i = options.index('--merge-checkpoint')
+        if (mode != 'run' or kind or code_only or not game or options.count('--merge-checkpoint') != 1
+                or i + 1 >= len(options)):
+            raise ValueError('--merge-checkpoint requires one file and --game-data')
+        checkpoint = merge_input(options[i + 1])
+        del options[i:i + 2]
     refused = non_portable(options)
     if refused == '--when' and kind is None:
         print('mjs-submit: --when refused: MJS removed it (it ignores it with a note) and MML never schedules by calendar; '
@@ -617,6 +711,7 @@ def main(argv):
               + ' home-only=' + ('yes' if home_only else 'no')
               + (' game-data=yes' if private or code_only else '') + (' servbot-snapshot=yes' if snapshot else '')
               + (' rerun-failed=yes' if '--rerun-failed' in options else '')
+              + ''.join(f' {option[2:]}={name}' for option, name in kits.items())
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
                  else f' code-only verified {found[2]} snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' private image; verified disc and extract inputs' if private
@@ -643,8 +738,8 @@ def main(argv):
             return 2
         print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
     found = codesnap.resolve(sha, ROOT) if code_only else None
-    return submit_image(sha, options, command, mode=mode, home_only=home_only, snap_env=snap_env,
-                        tip_submit=tip_submit, found=found, fallback=code_only and found is None)
+    return submit_image(sha, options + checkpoint, command, mode=mode, home_only=home_only, snap_env=snap_env,
+                        tip_submit=tip_submit, found=found, fallback=code_only and found is None, kits=kits.values())
 
 
 def dry_snapshot(sha):
@@ -709,8 +804,10 @@ def wait_script_input(sha, command):
 
 
 def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env=(), tip_submit=False,
-                 found=None, fallback=False, refs=(), gpu=False):
+                 found=None, fallback=False, refs=(), gpu=False, kits=()):
     options = list(options)
+    for name in kits:       # m7-gatevk20a: the kept Vulkan and FSR kits, staged by name like the game inputs (main() checked them)
+        options += ['--input', str(game_data.STORE / name)]
     private = not home_only and found is None and not gpu
     if fallback:
         # The game entry supplies extract but no graph. Keep caller argv separate from shell text.

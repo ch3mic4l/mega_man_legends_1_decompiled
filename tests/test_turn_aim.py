@@ -12,7 +12,7 @@ import turn_aim as turn
 FIRST, LAST = 5, 12        # the quick turn: eight steps of -0x80, from an offset of 0x400 to none
 
 
-def play(new, looks=None, change=None, passes=60, lock_at=()):
+def play(new, looks=None, change=None, passes=60, lock_at=(), raw=False):
     """By hand: he stands at 100, steps left (the game adds 0x400), turns back over eight passes to 100 again, less what the offset takes; `looks`: pass -> look."""
     out, yaw = [], 100
     for n in range(passes):
@@ -38,7 +38,7 @@ def play(new, looks=None, change=None, passes=60, lock_at=()):
     if change:
         change(out)
     text = "\n".join(x if isinstance(x, str) else "P " + " ".join(str(x[k]) for k in lock.FIELDS) for lines in out for x in lines) + "\n"
-    return turn.passes(lock.read(text))
+    return lock.read(text) if raw else turn.passes(lock.read(text))
 
 
 def test_the_same_turn_passes_and_is_counted():
@@ -135,6 +135,50 @@ def test_a_run_that_shows_nothing_is_refused():
         assert not turn.NEED[name](turned, [p])
 
 
+def walk(way=None, later=0, far=40, off=0xC00, last=0x380):
+    """A quick turn to the right from 0, `last` its last pass's heading and 0x400 the next one's, 70 passes of rest, then 10 with Up along `way` (none: ahead)."""
+    import math
+    yaw, x, z, rows = 0, 0, 0, []
+    for n in range(100):
+        act = 5 if 5 <= n <= 12 else 1 if 85 <= n < 95 else 0
+        yaw = last if n == 12 else 0x400 if n > 12 else 0
+        if n >= 60:
+            yaw = 0x400 + later
+        if act == 1:
+            a = (yaw if way is None else way) * math.tau / 4096
+            x, z = x - round(far * math.sin(a)), z - round(far * math.cos(a))
+        rows.append(dict(n=n, act=act, yaw=yaw, off=off if n >= 4 else 0, x=x, z=z, pad=turn.UP if act == 1 else 0))
+    return rows
+
+
+def test_he_must_walk_where_the_turn_left_him_looking():
+    assert turn.walks(walk()) == [(0, 0x400, 0x400, 0x400, 360)] and turn.ahead("x", walk()) == 1
+    assert turn.walks(walk()[:80]) == [None] and turn.ahead("x", walk()[:80]) == 0      # no walk; compare() wants twelve
+    assert turn.ahead("x", walk(far=3)) == 1        # 27 units: a wall ended it, the way still shows; 18 (below) are none
+    assert turn.walks(walk(off=0)) == [None]        # no side the turn has
+    for wrong in (walk(way=0), walk(way=0xC00), walk(later=0x100), walk(later=0xC00), walk(later=-0x80), walk(far=2), walk(off=0x400), walk(off=0x800)):
+        with pytest.raises(ValueError, match="turned from 0, asked for"):
+            turn.ahead("x", wrong)
+
+
+def test_the_turns_button_on_the_mouse_is_a_key_in_the_original():
+    text = turn.walking("mouse")
+    new, old = turn.script(text, True, False).split(), turn.script(text, False, False).split()
+    assert len(new) == len(old) and new.count("*mb:4:1") == new.count("*mb:4:0") == turn.WALKS == sum(w.endswith("+X") for w in old)
+
+
+def test_the_stick_holds_the_way_through_the_turn_and_is_let_go():
+    words = turn.walking("stick").split()
+    assert sum(w.startswith("*left:") for w in words) == 6 * turn.WALKS and words.count("*left:0,0") == 3 * turn.WALKS
+    assert words.count("+X") == words.count("-") == turn.WALKS
+
+
+def test_he_is_let_go_before_each_walk():
+    for by in ("keys", "mouse", "stick"):
+        words = turn.walking(by).split()
+        assert words.count("*pin") == words.count("*pin:0") == turn.WALKS and words.index("*pin:0") > words.index("*pin"), by
+
+
 def test_a_turn_cut_off_and_a_heading_below_0_are_counted():
     def spoil(out):
         for lines in out[8:20]:        # the pad is taken from him in the turn
@@ -213,3 +257,16 @@ def test_every_fault_has_its_site():
         assert case in turn.CASES, name
         for site, _ in edits:
             assert source.count(site) == 1, name
+
+
+def test_fight_rejects_missing_pairs_and_wrong_shots(played, capsys, monkeypatch):
+    monkeypatch.setattr(lock, "DEATH", [])
+    monkeypatch.setattr(turn.join, "route", lambda *args: [])
+    assert played("exit 3", "--fight", "173") == 1
+    failures = capsys.readouterr().out.splitlines()
+    assert sum("exit 3" in line for line in failures) == 58
+    with pytest.raises(ValueError, match="incomplete turns"):
+        turn.check_fight("empty", 1, (True,), play(True, raw=True), play(False, raw=True))
+    with pytest.raises(ValueError, match="shot record"):
+        turn.check_fight("wrong", 1, (True,), play(True, raw=True) + [("T", (0,129,0,0,0,0,1,0,0))],
+                         play(False, raw=True) + [("T", (0,129,0,0,0,0,-1,0,0))])

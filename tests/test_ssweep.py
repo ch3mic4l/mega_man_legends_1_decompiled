@@ -16,6 +16,7 @@ STUB = r'''#!%(py)s
 import os, sys
 argv = sys.argv[1:]
 open("calls.txt", "a").write(" ".join(argv) + "\n")
+open("env.txt", "a").write(os.environ.get("SSWEEP_MARK", "-") + "\n")
 mode = os.environ.get("STUB_MODE", "ok")
 log = argv[argv.index("--log") + 1]
 os.makedirs(os.path.dirname(log), exist_ok=True)
@@ -131,3 +132,18 @@ def test_without_spawn_mode_the_card_is_the_old_one(tmp_path, monkeypatch):
     r, calls = _run(root, "ssweep.sh", ["5", "1000", "77"], "ok")
     assert len(calls) == 2 and "--save-pos" not in calls[0] and "--jev-log" not in calls[1]
     assert not (root / "spawn_calls.txt").exists() and "spawn" not in r.stdout
+
+
+def test_the_continue_environment_reaches_the_continue_run_only(tmp_path, monkeypatch):
+    """SSWEEP_CONTINUE_ENV (m7-shadowscope20a): its words are in the Continue run's environment and not in the card generation's (a
+    census hook that writes one table a run would write the generation's too); unset, neither run gets anything."""
+    root = _tree(tmp_path)
+    monkeypatch.setenv("SSWEEP_CONTINUE_ENV", "SSWEEP_MARK=here OTHER=1")
+    r, calls = _run(root, "ssweep.sh", ["5", "1000", "77"], "ok")
+    assert r.returncode == 0 and len(calls) == 2, r.stdout + r.stderr
+    assert (root / "env.txt").read_text().splitlines() == ["-", "here"]
+    (root / "env.txt").unlink()
+    monkeypatch.delenv("SSWEEP_CONTINUE_ENV")
+    r, calls = _run(root, "ssweep.sh", ["5", "1000", "77"], "ok")
+    assert r.returncode == 0 and len(calls) == 2, r.stdout + r.stderr
+    assert (root / "env.txt").read_text().splitlines() == ["-", "-"]

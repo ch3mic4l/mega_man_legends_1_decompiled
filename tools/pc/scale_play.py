@@ -86,12 +86,11 @@ class Problem(Exception):
     pass
 
 
-BY_ROWS = False     # --by-rows
-
-
-def scale_args(scale, plan=()):
-    """pc_game's arguments for the Vulkan renderer at `scale`, with the changes [(vblank, scale)] of `plan`."""
-    if BY_ROWS:
+def scale_args(scale, plan=(), by_rows=False):
+    """pc_game's arguments for the Vulkan renderer at `scale`, with the changes [(vblank, scale)] of `plan`; `by_rows`: chosen by the
+    option rows (--by-rows). An argument, not a global: main() once set one before it refused a call, and every later caller of the
+    process got the rows."""
+    if by_rows:
         out = ["--option", "graphics.renderer=high", "--option", f"graphics.resolution={'original' if scale == 1 else f'{scale}x'}"]
     else:
         out = ["--renderer", "vulkan", "--scale", str(scale)]
@@ -366,8 +365,8 @@ def part_chains(a, program, out, label, moments, presses, card_opts, rng):
         return [f"{off.name}: the run did not end at its frame bound ({off.msg}; log {off.log})"], report
     if vs.switch_lines(off.text) or off.scales != [1]:
         problems.append(f"{off.name}: the run without the switch printed switch lines or ran at a scale")
-    runs = [(f"vulkan-{s}", scale_args(s), [s]) for s in a.scales]
-    runs.append(("change", scale_args(a.scales[0], plan), list(dict.fromkeys([a.scales[0]] + [s for _, s in plan]))))
+    runs = [(f"vulkan-{s}", scale_args(s, by_rows=a.by_rows), [s]) for s in a.scales]
+    runs.append(("change", scale_args(a.scales[0], plan, a.by_rows), list(dict.fromkeys([a.scales[0]] + [s for _, s in plan]))))
     pictures = {}
     for mode, args, scales in runs:
         run = Run(a, program, out, label, mode, args, *common)
@@ -412,7 +411,7 @@ def part_twins(a, program, out, label, moments, presses, card_opts, rng):
         plan = plan_changes(r, 1, last + 10, last + a.random_passes - 10, a.scales, scale)
         common = (moments, presses + extra, card_opts, frames)
         off = Run(a, program, out, label, f"twin-{seed}-off", [], *common)
-        run = Run(a, program, out, label, f"twin-{seed}-vulkan", scale_args(scale, plan), *common)
+        run = Run(a, program, out, label, f"twin-{seed}-vulkan", scale_args(scale, plan, a.by_rows), *common)
         report.append(f"twin    {label} seed {seed}: {len(extra)} random presses over passes {end + 1}..{end + a.random_passes}, "
                       f"scale {scale}, then {plan[0][1]} from vblank {plan[0][0]}")
         report += [off.line(), run.line()]
@@ -575,8 +574,6 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=7200.0, help="wall-clock seconds per run")
     ap.add_argument("--pictures", metavar="DIR", help="the shown part's pictures side by side, as PNG (outside the checkout; game output)")
     a = ap.parse_args(argv)
-    global BY_ROWS
-    BY_ROWS = a.by_rows
     if a.by_rows and (not a.part or set(a.part) - {"chains", "twins"} or {5, 7} & set(a.scales)):
         print("pc-vk-scaleplay: error: --by-rows is for --part chains and twins, at the scales the row has", file=sys.stderr)
         return 2

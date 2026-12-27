@@ -87,7 +87,7 @@ def test_cap_keeps_names_before_sigint_teardown(tmp_path, monkeypatch, capsys):
     (tmp_path / 'tests').mkdir()
     (tmp_path / 'tests/test_synthetic.py').write_text('')
     monkeypatch.setattr(mt, 'run_call', lambda *a: (rc, out, err, capped, events))
-    assert mt.main(['--base', 'B', '--cap', '10']) == 0  # preserve the inconclusive cap exit
+    assert mt.main(['--base', 'B', '--cap', '10']) == 1  # a cutoff fails closed
     text = capsys.readouterr().out
     assert 'cut off' in text and node in text and 'not known' not in text
     assert 'test files passed' not in text

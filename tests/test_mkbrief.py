@@ -674,3 +674,24 @@ def test_review_line_rewords_only_b_and_f_and_a_missing_check_stays_p2(tmp_path)
             "finding, never as clean;") in line
     # WHAT COUNTS keeps a check that passes without looking at P1 or P2
     assert "a check that passes without looking, and a changed picture, sound or game memory stay P1 or P2 as before." in review
+
+
+@pytest.mark.parametrize("case,spec", WHAT_VARIANTS, ids=[c[0] for c in WHAT_VARIANTS])
+def test_the_comparison_line_only_when_the_brief_says_so(tmp_path, case, spec):
+    """m7-compareguard20a: brief(compares=True) adds one line to the coder brief that names the guard, and changes nothing else."""
+    pairs = {}
+    for word in ("", ", compares=False", ", compares=True"):
+        r, team = run_mkbrief(tmp_path, spec.rstrip().removesuffix(")") + word + ")\n", subdir=case + word[-4:].strip())
+        assert r.returncode == 0, r.stderr
+        pairs[word] = tuple(_normalize_brief(t, team) for t in _read_pair(team))
+    plain, off, on = pairs.values()
+    assert plain == off and "compare_guard" not in plain[0]
+    added = [line for line in on[0].splitlines(True) if line.startswith("COMPARISONS:")]
+    assert len(added) == 1 and "`tools/pc/compare_guard.py`" in added[0] and (ROOT / "tools/pc/compare_guard.py").is_file()
+    assert on[0].replace(added[0], "") == plain[0] and on[1] == plain[1]
+
+
+@pytest.mark.parametrize("bad", ["1", "None", "'yes'"])
+def test_an_unknown_compares_value_is_refused_and_writes_nothing(tmp_path, bad):
+    r, team = run_mkbrief(tmp_path, f"brief('demo', None, 'T', 'Do.', 'pytest', 'Look.', True, compares={bad})\n")
+    assert r.returncode != 0 and "compares must be True or False" in r.stderr and not team.exists()

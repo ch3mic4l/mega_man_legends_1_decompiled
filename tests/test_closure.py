@@ -880,6 +880,71 @@ def script(tmp_path, body):
     return p
 
 
+@pytest.mark.parametrize("mode", ["slow", "stuck", "talking", "endless", "error"])
+def test_game_run_pass_watchdog(tmp_path, mode):
+    # The actual wrapper and its child process group. A supplied cue bypasses
+    # disc discovery for this stand-in. The game flushes one line per pass.
+    body = """
+        test "$MML_PC_PROGRESS" = 1 || exit 4
+        echo 'pc_game: progress 7000'
+    """
+    if mode == "slow":
+        body += """
+            for pass in 8000 9000 9900 11500; do
+                sleep 0.35
+                echo "pc_game: progress $pass"
+            done
+            echo 'pc_game: frames 11500 reached'
+        """
+    elif mode == "talking":
+        body += """
+            printf '%070000d\n' 0
+            for n in 1 2 3 4 5 6 7 8; do
+                echo "pc_game: progress 7000"
+                echo "pc_game: progress 600$n"
+                echo "noise pass=900$n"
+                echo "pc_game: progress 900$n?"
+                sleep 0.25
+            done
+        """
+    elif mode == "endless":
+        body += """
+            n=7000
+            while test "$n" -lt 7045; do
+                sleep 0.15
+                n=$((n + 1))
+                echo "pc_game: progress $n"
+            done
+        """
+    elif mode == "error":
+        body += "exit 7\n"
+    else:
+        body += "sleep 2\nexit 0\n"  # a delayed watchdog would accept the exit
+    log = ROOT / "build" / f"watchdog-{os.getpid()}.log"
+    try:
+        p = subprocess.run([sys.executable, "tools/pc/game_run.py", "--program", script(tmp_path, body),
+                            "--log", log, "--timeout", "1", "--frames", "11500", "--", "--cue", "unused"],
+                           cwd=ROOT, capture_output=True, text=True, timeout=12)
+        print(mode, p.returncode, p.stdout.splitlines()[:1])
+        assert p.returncode == (0 if mode == "slow" else 1), (p.stdout, p.stderr)
+        if mode == "slow":
+            assert "frames 11500 reached" in p.stdout
+        elif mode == "endless":
+            assert "wall limit 5 s at pass 7" in p.stdout
+        elif mode == "error":
+            assert "exit status 7" in p.stdout
+        else:
+            assert "no pass advance within 1 s: hang at pass 7000" in p.stdout
+    finally:
+        log.unlink(missing_ok=True)
+
+
+@pytest.mark.parametrize("limit", [0, -1, float("inf"), float("nan")])
+def test_game_run_rejects_invalid_timeout(tmp_path, limit):
+    with pytest.raises(game_run.SetupError, match="finite and positive"):
+        game_run.run("unused", limit, tmp_path / "log", [])
+
+
 def test_game_run_classifies_the_ways_a_run_can_end(tmp_path):
     abort_line = 'echo "pc_missing_func: Debug_install_crash_handler (0x80012938, 80 bytes asm)" >&2\nkill -ABRT $$\n'
     ok, msg = game_run.run(script(tmp_path, abort_line), 120, tmp_path / "log", [])
