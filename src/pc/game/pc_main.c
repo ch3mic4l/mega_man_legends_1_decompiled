@@ -1179,7 +1179,7 @@ int main(int argc, char **argv) {
         silent |= strcmp(argv[a], "--list-options") == 0;
         version_only |= argc == 2 && strcmp(argv[a], "--version") == 0;
     }
-    if (!silent) printf("%s %s\n", PC_APP_TITLE, pc_version());
+    if (!silent) printf("%s %s\n", PC_APP_PREFIX, pc_version());
     if (version_only) return 0;
 #ifdef _WIN32
     /* Resolve before defaults or any output option is processed. Explicit --data-root overrides

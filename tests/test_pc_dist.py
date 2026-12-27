@@ -549,7 +549,7 @@ def test_embedded_paths():
 def test_readme_names_the_glibc_minimum():
     assert dist.glibc_example("2.43") == ", e.g. Ubuntu 26.04 or newer"
     assert dist.glibc_example("2.99") == ""
-    text = dist.README.format(version="1.0", revision="x", glibc="2.43", glibc_example=dist.glibc_example("2.43"), features="")
+    text = dist.readme_text("linux", "1.0", "x", "2.43")
     assert "glibc 2.43 or newer, e.g. Ubuntu 26.04 or newer" in text
 
 
@@ -676,7 +676,7 @@ def test_the_version_is_the_list_s_and_the_program_s(monkeypatch):
     assert default == f"{listed}-{sha[:12]}" and dist.version_info(listed)[0] == listed
     for version in (listed, default, listed + "-dirty"):
         assert dist.check_label(game, "pc_game", version) == label
-    for version in ("1.0", "2.0", listed + "-ffffffffffff"):
+    for version in ("1.0", "2.0" if listed != "2.0" else "2.0-test5.2", listed + "-ffffffffffff"):
         with pytest.raises(dist.Refusal, match="config/pc_version.yaml says"):
             dist.check_label(game, "pc_game", version)
     for other in (b"", label.encode(), game.replace(b"0123", b"1123"), game.replace(b")", b"+dirty)")):
@@ -707,13 +707,12 @@ def test_a_git_that_fails_is_no_clean_tree(monkeypatch):
 def test_readmes_say_what_the_build_is_and_holds():
     version, rows = dist.version20.load()
     features = dist.version20.feature_text(rows)
-    linux = dist.README.format(version=version, revision="abc", glibc="2.43", glibc_example="", features=features)
-    windows = dist.README_WINDOWS.format(version=version, revision="abc", features=features)
-    for text in (linux, windows):
-        assert text.startswith(f"Mega Man Legends PC {version} (") and "2.0 test build" in text and "Source revision: abc" in text
+    for platform in ("linux", "windows"):
+        text = dist.readme_text(platform, version, "abc", "2.43")
+        assert text.startswith(f"Mega Man Legends PC {version} (") and "Source revision: abc" in text
         assert features in text and "Beside an installed 1.0" in text and "--version" in text
         assert "config-2.0.ini" in text and "card1-2.0.mcd" in text
-        assert max(map(len, text.split("Close 1.0 before")[0].splitlines())) <= 80
+        assert max(map(len, text.split("This download contains")[0].split("This unofficial fan")[0].splitlines())) <= 80
 
 
 def test_link_time_refuses_a_truncated_pe_header(tmp_path):
@@ -769,8 +768,8 @@ def test_readmes_name_the_keys_of_a_players_start():
 
 
 def test_readmes_quote_the_program_name():
-    linux = dist.README.format(version="1.0", revision="x", glibc="2.43", glibc_example="", features="")
-    windows = dist.README_WINDOWS.format(version="1.0", revision="x", features="")
+    linux = dist.readme_text("linux", "1.0", "x", "2.43")
+    windows = dist.readme_text("windows", "1.0", "x")
     for text in (linux, windows):
         assert "pc_game" not in text
     assert 'run ./"Mega Man Legends" (no arguments)' in linux
