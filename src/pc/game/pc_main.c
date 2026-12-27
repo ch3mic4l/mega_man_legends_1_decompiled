@@ -1995,7 +1995,8 @@ int main(int argc, char **argv) {
         }
     }
     if (pc_cd_open_image(cue, err, sizeof(err)) != 0) {
-        return setup_error("the disc image", err);
+        fprintf(stderr, "pc_game: setup error: the disc image: %s: %s\n", cue, err);
+        return 2;
     }
     if (pc_exe_boot_load(EXE_NAME, want_sha, ps1_from_host(pc_main_bss_start), ps1_from_host(pc_main_bss_end), &exe, err,
                          sizeof(err)) != 0) {

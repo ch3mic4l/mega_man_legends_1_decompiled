@@ -597,7 +597,7 @@ START = b"INDEX 01 00:00:00\n"
     (SHEET + b"TITLE X\rINDEX 01 00:00:01\r" + START, "line 4: INDEX 01"),
     (SHEET + b"FLAGSX DCP\n" + START, "line 3: unknown command"),
     (SHEET + START, "BIN size 2353 bytes"),
-])
+], ids=lambda value: f"input-{len(value)}" if isinstance(value, bytes) else None)
 def test_disc_reason_matches_player_cli(disc_check, tmp_path, player_env, data, reason):
     cue = tmp_path / "image.cue"
     cue.write_bytes(data)
