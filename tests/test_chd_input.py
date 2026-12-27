@@ -190,6 +190,17 @@ def test_pbp_blocks(checker, tmp_path):
     assert "track 1: 33 sectors, byte equality and SHA-1 equality" in run(checker, path, "--raw", ref)
 
 
+@pytest.mark.parametrize("a2", [0, 0x10, 0x32, 0x48])
+def test_pbp_full_blocks(checker, tmp_path, a2):
+    raw = frames(33)
+    image = pbp_image(raw)
+    image[80 + 2048 + 29] = a2
+    path, ref = tmp_path / "full.pbp", tmp_path / "full.bin"
+    path.write_bytes(image)
+    ref.write_bytes(raw + bytes(15 * 2352))
+    assert "track 1: 48 sectors, byte equality and SHA-1 equality" in run(checker, path, "--raw", ref)
+
+
 def test_pbp_damage(checker, tmp_path):
     raw = frames(33)
     ref = tmp_path / "ref.bin"
@@ -213,7 +224,10 @@ def test_pbp_damage(checker, tmp_path):
         (toc+17, b"\2", "one data track"), (toc+30, b"\1", "one data track"),
         (toc+38, b"\3", "one data track"), (toc+27, b"\xfa", "lead-out"),
         (toc+28, b"\x60", "lead-out"), (toc+29, b"\x75", "lead-out"),
-        (toc+29, b"\0", "invalid disc size"), (toc+29, b"\x32", "block count"),
+        (toc+29, b"\x49", "lead-out extends beyond"),
+        (index, bytes(96), "empty block index"), (index+32, bytes(32), "block offset"),
+        (index+64, bytes(32), "lead-out extends beyond"),
+        (index+96, b"\1", "block offset"), (data-28, b"\1", "block offset"),
         (toc+29, b"\x34", "reference size"), (index+32, b"\xff"*4, "block offset"),
         (index+4, b"\xff\xff", "block offset"), (index+36, b"\0\0", "block offset"),
         (data, b"\xff", "damaged compressed"),

@@ -103,30 +103,37 @@ static const char *read_index(PcPbp *pbp, u32 *sectors) {
         return "invalid lead-out time";
     }
     uint64_t count = (pc_cd_from_bcd(toc[27]) * 60 + pc_cd_from_bcd(toc[28])) * 75 + pc_cd_from_bcd(toc[29]);
-    uint64_t blocks = (count + BLOCK_SECTORS - 1) / BLOCK_SECTORS;
-    if (!count || blocks > MAX_BLOCKS || fseeko(file, (off_t)(psar + INDEX_START), SEEK_SET)) {
-        return "invalid disc size or index";
+    if (fseeko(file, (off_t)(psar + INDEX_START), SEEK_SET)) {
+        return "cannot seek to the block index";
     }
+    u32 blocks = 0;
     uint64_t expected = 0;
     for (u32 i = 0; i < MAX_BLOCKS; i++) {
         if (fread(row, 1, sizeof(row), file) != sizeof(row)) {
             return "incomplete block index";
         }
         uint64_t offset = le32(row), bytes = row[4] | ((u32)row[5] << 8);
-        if (i >= blocks) {
-            if (offset || bytes) {
-                return "block count exceeds disc size";
-            }
+        if (!offset && !bytes) {
             continue;
         }
-        if (offset != expected || !bytes || bytes > BLOCK_BYTES || pbp->data + offset + bytes > length) {
+        if (i != blocks || offset != expected || !bytes || bytes > BLOCK_BYTES ||
+            pbp->data + offset + bytes > length) {
             return "invalid block offset or size";
         }
         pbp->index[i].offset = (u32)offset;
         pbp->index[i].length = (u32)bytes;
         expected += bytes;
+        blocks++;
     }
-    *sectors = (u32)count;
+    if (!blocks) {
+        return "empty block index";
+    }
+    /* Some converters supply a fixed A2. Only trust it within the final block. */
+    u32 capacity = blocks * BLOCK_SECTORS;
+    if (count > capacity) {
+        return "The lead-out extends beyond the indexed disc data.";
+    }
+    *sectors = count > capacity - BLOCK_SECTORS ? (u32)count : capacity;
     return NULL;
 }
 
