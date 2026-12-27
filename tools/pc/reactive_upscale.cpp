@@ -941,7 +941,7 @@ static void replay(const char *name, bool jittered, char **files) {
         }
         // the ghost less with the mask, nothing else worse, and an empty mask as none; a full one is only shown
         const bool good = got[1].on < got[0].on && got[1].rest <= 1.01*got[0].rest && near(got[2], got[0]);
-        if (jittered) REQUIRE(got.size() == 22 && near(got[9], got[1]));    // the remaking gives the mask back: its variants say something
+        if (jittered) REQUIRE(got.size() == 23 && near(got[9], got[1]));    // the remaking gives the mask back: its variants say something
         if (!jittered) {
             std::printf("%-12s %s still: %s, shown and not judged\n", name, name_of(version), good ? "inside the limits" : "outside the limits");
             continue;

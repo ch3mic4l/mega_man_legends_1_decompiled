@@ -134,29 +134,48 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
     return moved;
 }
 
-static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, int side) {
+/* `reactive` narrowed (the least of the nine, as far as the picture goes; 2: only beside a wide change), with the sums of the
+   cover all as far off as `side` says. own: the pixel's "changed"; core: the largest "least" of the nine. */
+static double narrowed(const VkReactiveTable *t, int n, int x, int y, int side, double *own, double *core) {
+    double least = *own = moved_at(t, n, x, y, side);
+    *core = 0;
+    for (int cy = y-1; cy <= y+1; ++cy) for (int cx = x-1; cx <= x+1; ++cx) {
+        double low;
+        if (cx < 0 || cy < 0 || cx >= W*n || cy >= H*n) continue;
+        low = moved_at(t, n, cx, cy, side);
+        for (int j = cy-1; j <= cy+1; ++j) for (int i = cx-1; i <= cx+1; ++i)
+            if (i >= 0 && j >= 0 && i < W*n && j < H*n) low = fmin(low, moved_at(t, n, i, j, side));
+        *core = fmax(*core, low);
+        if (cx == x && cy == y) least = low;
+    }
+    return least;
+}
+
+/* The byte the definition gives (side 0), and between which two bytes the picture's may lie. Every pixel's sums are off on their
+   own, each between its two far sides (moved_at grows with `side`), so "only beside a wide change", a comparison of two such
+   values, is decided only where their ranges do not meet; where they meet, either branch may be the picture's. */
+static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, double *from, double *to) {
     const Dot *d = &now.at[y/n][x/n];
     int kind = d->cls == 0 ? REACTIVE_NONE : d->cls == 1 ? REACTIVE_KNOWN : d->cls == 2 ? REACTIVE_NO_RECORD : REACTIVE_LOST;
-    double moved = moved_at(t, n, x, y, side), share = d->cover * t->gain, v[2];
-    if (t->narrow != 0 && mask == 0) {      /* the least of the nine, as far as the picture goes; 2: only beside a wide change */
-        double own = moved, core = 0;
-        for (int cy = y-1; cy <= y+1; ++cy) for (int cx = x-1; cx <= x+1; ++cx) {
-            double low;
-            if (cx < 0 || cy < 0 || cx >= W*n || cy >= H*n) continue;
-            low = moved_at(t, n, cx, cy, side);
-            for (int j = cy-1; j <= cy+1; ++j) for (int i = cx-1; i <= cx+1; ++i)
-                if (i >= 0 && j >= 0 && i < W*n && j < H*n) low = fmin(low, moved_at(t, n, i, j, side));
-            core = fmax(core, low);
-            if (cx == x && cy == y) moved = low;
-        }
-        if (t->narrow == 2 && core < own) moved = own;
+    double moved[3], share = d->cover * t->gain, v[2], out[3];
+    for (int side = -1; side <= 1; ++side) moved[side+1] = moved_at(t, n, x, y, side);
+    if (t->narrow != 0 && mask == 0) {
+        double own[3], core[3], least[3];
+        for (int side = -1; side <= 1; ++side) least[side+1] = narrowed(t, n, x, y, side, &own[side+1], &core[side+1]);
+        moved[1] = t->narrow == 2 && core[1] < own[1] ? own[1] : least[1];
+        if (t->narrow != 2 || core[0] >= own[2]) moved[0] = least[0], moved[2] = least[2];     /* narrowed for certain */
+        else if (core[2] < own[0]) moved[0] = own[0], moved[2] = own[2];                       /* thin for certain */
+        else moved[0] = least[0], moved[2] = own[2];                                           /* either */
     }
     if (share > 1) share = 1;
     for (int k = 0; k < 2; ++k) {
         double a = t->value[kind][2*mask + k], b = t->value[REACTIVE_SEMI][2*mask + k];
         v[k] = a + (b - a) * share;
     }
-    return 255 * (v[0] + (v[1] - v[0]) * moved);
+    for (int k = 0; k < 3; ++k) out[k] = 255 * (v[0] + (v[1] - v[0]) * moved[k]);
+    *from = fmin(out[1], fmin(out[0], out[2]));
+    *to = fmax(out[1], fmax(out[0], out[2]));
+    return out[1];
 }
 
 static void judge(const char *what, int top, const VkReactiveTable *t, int fresh) {
@@ -177,11 +196,9 @@ static void judge(const char *what, int top, const VkReactiveTable *t, int fresh
                 exit(1);
             }
             for (int m = 0; m < 2; ++m) {
-                double want = wanted(t, m, n, x, y, 0), a = wanted(t, m, n, x, y, -1), b = wanted(t, m, n, x, y, 1);
-                /* half a step for the byte, one and a half for this and the last cover, added up in 16-bit floats;
-                   the exact sums count as a third side: "only beside a wide change" is a comparison, so both
-                   far sides may fall on its other branch while the picture is on this one */
-                if (got[m][y*W*n + x] < fmin(want, fmin(a, b)) - 2 || got[m][y*W*n + x] > fmax(want, fmax(a, b)) + 2) {
+                double a, b, want = wanted(t, m, n, x, y, &a, &b);
+                /* half a step for the byte, one and a half for this and the last cover, added up in 16-bit floats */
+                if (got[m][y*W*n + x] < a - 2 || got[m][y*W*n + x] > b + 2) {
                     fprintf(stderr, "FAIL %s %dx mask %d (%d,%d) class %d got %d expected %.2f\n", what, n, m, x, y, d->cls, got[m][y*W*n + x], want);
                     exit(1);
                 }
