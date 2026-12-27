@@ -72,9 +72,9 @@ typedef struct {
 int pc_precise_lookup_enable(int on);
 
 /* The same for a feature: on while anyone wants it. The first user switches it on and the last one off; between those two a
- * user that comes or goes changes nothing for the others. pc_precise_lookup_enable is the developer's switch and the tests':
- * its 0 is for everyone. 0, or -1 when this call switched it on without memory for the table. */
-typedef enum { PC_PRECISE_DEVELOPER, PC_PRECISE_STEADY, PC_PRECISE_BETWEEN } PcPreciseUser;
+ * user that comes or goes changes nothing for the others. The game itself calls nothing else: pc_precise_lookup_enable is the
+ * tests' switch, its 0 is for everyone. 0, or -1 when this call switched it on without memory for the table. */
+typedef enum { PC_PRECISE_DEVELOPER, PC_PRECISE_STEADY, PC_PRECISE_BETWEEN, PC_PRECISE_LAYERS } PcPreciseUser;
 int pc_precise_lookup_use(PcPreciseUser user, int on);
 int pc_precise_lookup_on(void);
 

@@ -240,18 +240,13 @@ void pc_steady_models_pass(u32 pass, int stage) {
     int steady = can && pc_steady_models_option() != 0;
     g.depth_only = gpu_select_mode() == GPU_SELECT_VULKAN && vk_depth_requested() && (!steady || g.measure);
     /* U2-7 needs the record even at 1x, without asking for subpixel drawing. */
-    static int own_lookup;
     /* Not at 60 FPS: the pictures in between have no layers, and text enlarged in two ways by turns would flicker. */
     int layers = gpu_select_mode() == GPU_SELECT_VULKAN && pc_option(PC_OPT_UPSCALER) && pc_option(PC_OPT_FRAME_RATE) != 1;
     int recorded = pc_precise_lookup_on();
+    /* Taken before Steady models may give its part back and given back after it took one: the table is not made twice in a pass. */
+    if (layers) (void)pc_precise_lookup_use(PC_PRECISE_LAYERS, 1);
     switch_work(g.depth_only || steady || (can && g.measure));
-    if (layers && !pc_precise_lookup_on()) {
-        (void)pc_precise_lookup_enable(1);
-        own_lookup = 1;
-    } else if (own_lookup && !layers && !g.active) {
-        (void)pc_precise_lookup_enable(0);
-        own_lookup = 0;
-    }
+    if (!layers) (void)pc_precise_lookup_use(PC_PRECISE_LAYERS, 0);
     /* The incoming OT was built on the preceding pass. */
     gpu_select_layers(layers && recorded && pc_precise_lookup_stats()->capacity != 0);
     g.st.passes_on += g.active != 0;

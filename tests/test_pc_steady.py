@@ -69,6 +69,13 @@ MUTANTS = {
         STEADY, "        (void)pc_precise_lookup_use(PC_PRECISE_STEADY, 0);", "", ("off",), True),
     "switched off, a lookup somebody else switched on goes off": (
         STEADY, "        (void)pc_precise_lookup_use(PC_PRECISE_STEADY, 0);", "        (void)pc_precise_lookup_enable(0);", ("off",), True),
+    "the text layers' end takes the lookup from the pictures in between": (
+        STEADY, "    if (!layers) (void)pc_precise_lookup_use(PC_PRECISE_LAYERS, 0);", "    if (!layers && !g.active) (void)pc_precise_lookup_enable(0);",
+        ("owners", "3"), True),
+    "the text layers never give the lookup back": (
+        STEADY, "    if (!layers) (void)pc_precise_lookup_use(PC_PRECISE_LAYERS, 0);", "", ("owners", "3"), True),
+    "the text layers ask for no lookup": (
+        STEADY, "    if (layers) (void)pc_precise_lookup_use(PC_PRECISE_LAYERS, 1);", "", ("owners", "3"), True),
     "the row is not greyed with the original renderer": (
         TABLE, "        TOGGLE, .needs = NEEDS_RENDERER, .built = 1},\n    [PC_OPT_SCALING]", "        TOGGLE, .built = 1},\n    [PC_OPT_SCALING]", ("option",), False),
     "the row is not greyed at scale 1": (
@@ -212,6 +219,12 @@ def test_the_row_is_off_by_default_and_greyed_with_its_reason_where_it_does_noth
 def test_off_and_where_it_does_nothing_no_lookup_no_record_no_count(program):
     p = run(program, "off")
     assert "steady:" not in p.stderr, p.stderr
+
+
+@vulkan
+@pytest.mark.parametrize("seed", [3, 58, 4711])
+def test_the_lookup_stays_with_every_user_that_wants_it(program, seed):
+    print(run(program, "owners", seed).stdout)
 
 
 @vulkan
@@ -394,6 +407,6 @@ def test_every_case_of_the_program_is_run_here():
     usage = re.search(r'usage: pc_steady ([^\\]+?)   \(draw', (ROOT / "tests/pc_steady.c").read_text()).group(1)
     cases = {part.split()[0] for part in usage.split(" | ")}
     here = Path(__file__).read_text()
-    assert cases == {"corner", "off", "option", "draw", "ring", "trace"}
+    assert cases == {"corner", "off", "option", "owners", "draw", "ring", "trace"}
     for case in cases:
         assert f'"{case}"' in here, case
