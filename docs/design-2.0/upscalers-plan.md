@@ -382,7 +382,7 @@ where it was in the last ten pictures, the ghost. The wall alone has about 12, w
 | all still: glass | 6.880 -> 6.884 | - | - | 6.825 -> 6.859 | - | - |
 
 Sharpness where all stands (the mean step from a pixel to its right neighbour, over the wall): 10.84 -> 10.81 with 2.3.4, 9.13 -> 9.20 with 3.1.6.
-The same mode holds these scenes and forty random ones (other places, sizes, speeds, directions, a moving wall) to written rules,
+The same mode holds these scenes and eighty random ones (other places, sizes, speeds, directions, a moving wall) to written rules,
 and a full mask must break them, and where there is a ghost an empty one and the last picture's too: `refusal` in `tools/pc/reactive_upscale.cpp`.
 
 The table above and its 3.1.6 columns were measured before `narrow`; the 2.3.4 columns hold as they are.
@@ -395,13 +395,20 @@ mask in the ghost's own measure. With the mask as wide as the change every one o
 refused or, where there is no ghost, not asked: seeds 0 to 59, both versions (MJS 261227-010457-18f8ed at `8e9179f04c`; random
 scene 35 with 3.1.6 among them, whose last picture's mask and empty mask the rule of the first round let through).
 
-**Open, a decision (m7-reactive20afix1): with `narrow` 2 sixteen of those runs are red with 3.1.6**, all at "the ghost at its
+Seeds 60 to 79 were added after every rule and limit of the judge stood (`6537188756`; seeds 40 to 59 are not fresh for the
+last rule, which was written after 41 and 56 had been red with 2.3.4) and no rule was changed for them (MJS 261227-132205-452d6b,
+with `narrow` 2 in the 3.1.6 table). With 2.3.4, whose mask is as wide as the change, all twenty pass and every planted mask is
+refused. With 3.1.6 every planted mask is refused or, where there is no ghost, not asked (three scenes), and the mask in use is
+red in four of the twenty (60, 62, 67, 70), as below.
+
+**Open, a decision (m7-reactive20afix1): with `narrow` 2 sixteen of the runs of seeds 0 to 59 are red with 3.1.6, and four of the twenty fresh seeds**, all at "the ghost at its
 front stays": the shadow and the random scenes 7 12 13 15 17 18 25 27 30 37 39 47 49 50 57 (MJS 261227-094356-defb72 at
 `baae511dab`, again 261227-102221-7117f8 at `7db82631c6`; 2.3.4 is green in all). The shadow's front: 41.61 without a mask, 14.86
 with it, 12.29 with a full one, 10.85 for the twin without a ghost; before `narrow` 12.4. Of the ghost a full mask takes away,
 the mask leaves 9 % there and 9 to 71 % in the random scenes (limit 2.5 of 255 or the parts above). A pixel narrower everywhere
 (`narrow` 1, the first repair) had 27 red runs; a weaker value instead of a narrower one leaves more (shadow front 18.1 at 0.9;
-MJS 261226-171950-abc94d). The limits are as they were. Which of the two stays is the user's or the orchestrator's choice:
+MJS 261226-171950-abc94d). The fresh four, front without a mask -> with it: 60 27.9 -> 24.4, 62 23.9 -> 18.8, 67 9.6 -> 7.5,
+70 55.5 -> 24.6. The limits are as they were. Which of the two stays is the user's or the orchestrator's choice:
 the mask as wide as the change (these scenes green, the scripted scene 19.7 % further off in its rest) or `narrow` 2 (the
 scripted scene inside, these fronts keep a part of their ghost). `narrow` 2 is in the table, because the game's own pictures
 were to decide.
