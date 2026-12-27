@@ -858,11 +858,16 @@ game made no packet for them, so the quad on the middle lends colour, state and 
 **A wall in front of the player.** `Model_draw_entry_mode1` and `_mode2` make a map model face nearer than the player
 see-through when its corners reach over the middle of the picture (x 151 to 169, y 121 to 159). When the camera swings, a
 wall can cross the middle in one step: neither finished picture has it there, but half way it stood solid over the player
-(seen on 2026-12-26 with a turning camera in a night fight). `PC_HOOK(interp_veil)` marks the faces the game may ask about;
+(seen on 2026-12-26 in a turn on the third Sub-City street). `PC_HOOK(interp_veil)` marks the faces the game may ask about;
 `veiled()` in `between.c` asks the same questions at the places half way, at the four corners of the whole face when it is
 cut up. The game's questions about depth (all of the face nearer than the player, some kinds nearer than 0x181 besides) are
-asked half way too: the wall that was seen had already swung behind the player's depth in the newest pass. So the hook marks
-every face that may be asked, wherever it is. A face that is see-through in the newest picture stays so (tests `wall`, `wall-cut`).
+asked half way too, so the hook marks every face that may be asked, wherever it is. A face that is see-through in the newest
+picture stays so (tests `wall`, `wall-cut`).
+
+**An object that turns solid.** The game also makes whole objects see-through while they stand before the player (a booth in
+the third Sub-City street), and solid in the pass that has them beside him. Such a booth moved 150 pixels in one pass of a fast
+turn, so half way it was still before the player, and solid (seen on 2026-12-26). `clear_parts()` in `between.c` notes which
+corners the pass before drew see-through; half way an object is see-through if either finished picture has it so (test `fade`).
 
 **The picture's edge.** The game does not send a tile that lies outside the picture. When the camera turns, a tile of
 pass N-1 that is outside in pass N is therefore missing in N's list, and half way back a bare strip showed at the side

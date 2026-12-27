@@ -736,6 +736,55 @@ static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *resul
     assert(alone && solid && refused && depth);
 }
 
+/* AN OBJECT THAT TURNS SOLID: the quad is see-through or solid at random in each pass, sometimes another object in the same place of memory
+ * (which has no pass before). Half way it is see-through if either finished picture of the same object has it so. */
+static void fade(unsigned scale, unsigned seed, u32 *live, u32 *result) {
+    PcInterpPass pass = {.full_clear=true, .vblanks=2};
+    static const u32 env[] = {0xe1000400, 0xe2000000, 0xe3000000, 0xe407ffff, 0xe5000000, 0xe6000000}, clear[] = {0x02f80000, 0, 0x01000200};
+    u32 colour[2] = {0, 0};     /* solid, see-through: of the finished pictures */
+    bool was = false;
+    unsigned kept = 0, solid = 0, other = 0;
+    srand(seed);
+    play_on();
+    copies = 1;
+    for (unsigned i = 0; i < 200; ++i) {
+        const unsigned bank = i & 1, at = bank ? 48 : 16, from = bank ? 16 : 48;
+        const bool see = i < 2 ? i : rand() % 2, fresh = i > 1 && rand() % 4 == 0;
+        if (fresh) pc_hook_key_take(player, 0);
+        build(bank);
+        quad[bank][0] |= see ? 0x02000000u : 0;
+        flip(pass);
+        gpu_select_gp0(env, 6);
+        gpu_select_gp0(clear, 3);
+        GpuPrimSink sink = gpu_set_prim_sink(NULL, NULL);
+        gpu_set_prim_sink(sink, NULL);
+        sink(quad[bank], 5, NULL);
+        assert(vkback_picture_pixels(live, 0));
+        const size_t line = (size_t)12*scale*1024*scale;
+        const u32 ground = live[line + 200*scale];
+        if (i < 2) colour[see] = live[line + (at + 4)*scale];
+        if (i == 1) assert(colour[0] != colour[1] && colour[0] != ground && colour[1] != ground);
+        if (i > 1) {
+            const double t = (1 + rand() % 3) / 4.0;
+            const unsigned place = fresh ? at : from + (unsigned)lround(t * ((double)at - from));
+            const bool want = see || (was && !fresh);
+            assert(pc_between_replay(t));
+            assert(gpu_vk_between_pixels(result));
+            for (size_t x = 0; x < 320*(size_t)scale; ++x) {
+                const bool in = x >= place*(size_t)scale && x < (place + 8)*(size_t)scale;
+                assert(result[line + x] == (in ? colour[want] : ground));
+            }
+            kept += want && !see;
+            solid += !want;
+            other += was && fresh && !see;
+        }
+        was = see;
+    }
+    play_off();
+    fprintf(stderr, "fade: see-through from the pass before=%u solid=%u another object=%u\n", kept, solid, other);
+    assert(kept && solid && other);
+}
+
 static int by_size(const void *a, const void *b) {
     const double x = *(const double *)a, y = *(const double *)b;
     return (x > y) - (x < y);
@@ -922,6 +971,11 @@ int main(int argc, char **argv) {
     if (CASE("wall") || CASE("wall-cut")) {
         assert(argc == 4);
         walls(scale, (unsigned)atoi(argv[3]), CASE("wall-cut"), live, result);
+        return 0;
+    }
+    if (CASE("fade")) {
+        assert(argc == 4);
+        fade(scale, (unsigned)atoi(argv[3]), live, result);
         return 0;
     }
     if (CASE("bench-pairs")) {

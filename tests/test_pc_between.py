@@ -263,6 +263,22 @@ def test_wall_fault(tmp_path, case, old, new, diagnostic):
     cut_fault(tmp_path, case, old, new, diagnostic)
 
 
+@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("scale", [1, 2, 4])
+def test_an_object_that_turns_solid_is_see_through_half_way(between, scale, seed):
+    """198 random passes: see-through half way exactly if one of the two finished pictures of the same object is."""
+    play(between, "fade", scale, seed)
+
+
+@pytest.mark.parametrize("old,new", [
+    ("if (clear) words[0] |= 0x02000000u;", "(void)clear;"),                               # solid over the player
+    ("!(e->code & 2)) continue;\n        const u32 *words = framelist_words(0, e);\n        for", "(e->code & 0x80)) continue;\n        const u32 *words = framelist_words(0, e);\n        for"),   # one that was solid too
+    ("part->clear = false;", "(void)0;"),                                                   # what an older pass had there
+])
+def test_fade_fault(tmp_path, old, new):
+    cut_fault(tmp_path, "fade", old, new, "result[line + x] ==")
+
+
 def cut_fault(tmp_path, case, old, new, diagnostic, **env):
     src = Path("src/pc/features/interp/between.c")
     original = src.read_text()

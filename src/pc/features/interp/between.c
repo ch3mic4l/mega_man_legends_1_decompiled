@@ -20,6 +20,7 @@ typedef struct {
     unsigned group, shift, corner;
     unsigned scale;             /* the draw scale its corners were projected with */
     PcInterpPoint origin;
+    bool clear;                 /* clear_parts(): the game drew it see-through in this pass */
     unsigned next;
 } Part;
 
@@ -29,6 +30,7 @@ typedef struct {
     GpuVkCorner previous;       /* at motion.from */
     unsigned char inner;        /* PcSample.inner */
     unsigned char veil;         /* PcSample.veil */
+    bool clear;                 /* its object was see-through in the pass before */
     bool flat;                  /* flat_faces(): a corner of a triangle without area that the game sent */
     unsigned char why;  /* PcMotionClass: the corner has a place in the pass before, or why it has none */
 } Answer;
@@ -143,6 +145,7 @@ static void observe(size_t index) {
     const PcInterpKey *key = pc_interp_key_current();
     Part *part = &building->parts[index];
     part->key.object = NULL;
+    part->clear = false;
     if (!key || !key->object || key->site == PC_KEY_UNFLAGGED) return;
     const u8 *owner = key->object;
     unsigned id = key->site < PC_KEY_BILLBOARD ? owner[1] : 0; /* PS1-layout */
@@ -238,7 +241,7 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
     a->motion.rule = PC_INTERP_NONE;
     a->inner = s->inner;
     a->veil = s->veil;
-    a->flat = false;
+    a->flat = a->clear = false;
     if (!s->stored) return PC_MOTION_NO_RECORD;
     if (s->wrapped) return PC_MOTION_UNRESOLVED;
     const PcProjection *p = &now->matrix[v->number - 1];
@@ -248,6 +251,7 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
         const PcInterpTransform *prior = pc_interp_key_previous(&part->key, NULL);
         const Part *q = prior ? previous_part(part) : NULL;
         if (!q) return PC_MOTION_NEW_OBJECT;
+        a->clear = q->clear;
         if (!pc_interp_key_kept(&part->key)) {
             stand(now, old, index);
             return PC_MOTION_UNRESOLVED;
@@ -403,7 +407,26 @@ static bool veiled(const Answer *a) {
     return high[0] >= 0x97 && low[0] < 0xAA && high[1] >= 0x79 && low[1] < 0xA0;
 }
 
+/* AN OBJECT THAT TURNS SOLID. The game itself makes a door or a booth see-through while it stands before the player, and solid again in the
+ * pass that has it beside him. Half way it is still before him: so an object is see-through there if either finished picture has it so.
+ * The list walked last belongs to the pass before, whose parts `display` holds. */
+static void clear_parts(const PcHistory *old, const FrameListInfo *list) {
+    for (u32 i = 0; i < list->entries; ++i) {
+        const FrameListEntry *e = framelist_entry(0, i);
+        if (e->kind != FRAMELIST_DRAW || e->code >> 5 != 1 || !(e->code & 2)) continue;
+        const u32 *words = framelist_words(0, e);
+        for (unsigned c = 0; c < corners_of(words[0]); ++c) {
+            const PcVertex *v = e->record[c] ? pc_precise_vertex(e->record[c]) : NULL;
+            if (!v || !v->projection || v->projection > old->count) continue;
+            if (!memcmp(v, &old->sample[v->projection - 1].point, sizeof *v)) display->parts[v->projection - 1].clear = true;
+        }
+    }
+}
+
 static void veil(u32 *words, const Answer *const *a, unsigned count) {
+    bool clear = true;
+    for (unsigned i = 0; i < count; ++i) clear &= a[i] && a[i]->clear;
+    if (clear) words[0] |= 0x02000000u;
     if (words[0] >> 26 != 9 && words[0] >> 26 != 11) return;        /* map models are textured and flat */
     const Answer *from = a[0];
     for (unsigned i = 0; i < count; ++i) {
@@ -861,6 +884,7 @@ void pc_between_frame(PcInterpPass pass) {
     if (verdict == PC_INTERP_OK && (!lists || old->lost)) verdict = PC_INTERP_RESET;
     building->eligible = verdict == PC_INTERP_OK;
     building->count = now ? now->count : 0;
+    if (building->eligible) clear_parts(old, list);
     if (building->eligible)
         for (unsigned i = 0; i < now->count; ++i) {
             PcMotionClass why = resolve(now, old, i);
