@@ -8,6 +8,7 @@
 //   pc_reactive_upscale replay NAME still|moving LOW0 LOW1 HIGH     recorded passes of the game (tools/pc/reactive_play.py);
 //                                         `moving`: drawn with the moving sample point, and judged; `still`: shown only
 //   pc_reactive_upscale floors            the smallest value a pixel without a vector may have
+//   pc_reactive_upscale remade            the replay's remaking of a mask gives the mask back (no renderer; REACTIVE_FAULT=max must fail)
 //   pc_reactive_upscale check RUN         the values in use, held to the rules of `refusal` below; an empty, a full and the last
 //                                         picture's mask must break them
 #include <algorithm>
@@ -709,6 +710,11 @@ static const char *shifts_wrong(const std::vector<Pass> low[2], bool jittered) {
 // "changed" is read from whichever of the two pictures shows more of it: `narrow` makes one of them a pixel narrower, and that is
 // done again here ("marks as wide as the change": not done, the mask before `narrow`; "marks a pixel narrower everywhere": `narrow`
 // 1 whatever the table says, the first repair).
+static bool remade_fault(const char *name) {
+    const char *fault = std::getenv("REACTIVE_FAULT");
+    return fault && !std::strcmp(fault, name);
+}
+
 static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &p, int image, int t, uint32_t w, uint32_t h) {
     const size_t n = size_t(w)*h;
     std::vector<float> still(n), moved(n), changed(n), narrow;
@@ -720,12 +726,21 @@ static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &
         const float veil = std::min(v[2]*table.gain, 1.f);
         still[at] = table.value[kind][2*image] + (table.value[REACTIVE_SEMI][2*image] - table.value[kind][2*image])*veil;
         moved[at] = table.value[kind][2*image+1] + (table.value[REACTIVE_SEMI][2*image+1] - table.value[kind][2*image+1])*veil;
-        float c = 0;
+        // A byte says "changed" only to half a step: every value of [lo, hi] makes it. One both pictures' bytes allow is taken
+        // (the middle of what they share), so an unmarked pixel stays unmarked in both; where they share none (`narrow`: one
+        // picture shows less), the picture that shows more. REACTIVE_FAULT=max is the planted fault: the larger of the two
+        // readings, which marks every pixel whose other picture's "still" byte was rounded up (2.3: 0.1 is byte 26).
+        float c = 0, lo = 0, hi = 1, most = 0;
         for (int i = 0; i < 2; ++i) {
             const float a = table.value[kind][2*i] + (table.value[REACTIVE_SEMI][2*i] - table.value[kind][2*i])*veil;
             const float b = table.value[kind][2*i+1] + (table.value[REACTIVE_SEMI][2*i+1] - table.value[kind][2*i+1])*veil;
-            if (b > a) c = std::max(c, std::clamp((p.mask[i][at]/255.f - a)/(b - a), 0.f, 1.f));
+            if (!(b > a)) continue;
+            const float least = std::clamp(((p.mask[i][at] - .5f)/255 - a)/(b - a), 0.f, 1.f), top = std::clamp(((p.mask[i][at] + .5f)/255 - a)/(b - a), 0.f, 1.f);
+            lo = std::max(lo, least), hi = std::min(hi, top);
+            most = std::max(most, (least + top)/2);
+            c = std::max(c, std::clamp((p.mask[i][at]/255.f - a)/(b - a), 0.f, 1.f));
         }
+        if (!remade_fault("max")) c = lo <= hi ? (lo + hi)/2 : most;
         if (is("marks in the judged passes alone") && !judged) c = 0;
         if (is("marks before them alone") && judged) c = 0;
         if (is("no marks where it begins anew") && (!t || p.shift[2] != 0)) c = 0;
@@ -774,6 +789,59 @@ static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &
         }
     }
     return out;
+}
+
+// How many bytes of `made` are other than the game's own mask: "marks as they are" must give it back, or the variants beside it
+// say nothing. With `narrow` the first picture is narrowed again by this file's working-out, so only the second is held to it.
+static size_t other_bytes(const Bytes &made, const Bytes &game) {
+    REQUIRE(made.size() == game.size() && !game.empty());
+    size_t other = 0;
+    for (size_t i = 0; i < game.size(); ++i) other += made[i] != game[i];
+    return other;
+}
+
+// `remade` on masks worked out here from the definition (reactive.h, `value`), no renderer and no library: every class, veils,
+// unmarked and marked pixels; with `narrow` a picture without marks, or one "changed" for all of it. First by hand the
+// pixel the scripted scene's figure stretch is full of: no vector, no veil, unmarked.
+static void remade_check() {
+    constexpr uint32_t rw = 64, rh = 48;
+    size_t pictures = 0;
+    for (int version = 0; version < 2; ++version) {
+        const VkReactiveTable &table = vk_reactive_tables[version];
+        for (u32 seed = 0; seed < 8; ++seed) {
+            Pass p;
+            const size_t n = size_t(rw)*rh;
+            p.velocity.assign(4*n, 0), p.mask[0].resize(n), p.mask[1].resize(n);
+            u32 state = 0x9E3779B9u*(seed + 1) + u32(version);
+            const auto next = [&state] { state = state*1664525u + 1013904223u; return (state >> 8)/double(1 << 24); };
+            const double one = .25 + .75*next();
+            for (size_t at = 0; at < n; ++at) {
+                const bool hand = !seed && !at;
+                const int kind = hand ? REACTIVE_NONE : int(next()*4);
+                const double cover = hand || next() < .5 ? 0 : next()*.25;
+                const double c = hand ? 0 : table.narrow != 0 ? (seed & 1 ? one : 0) : next() < .5 ? 0 : next();
+                p.velocity[4*at+2] = float(cover), p.velocity[4*at+3] = float(kind);
+                const double veil = std::min(double(float(cover))*table.gain, 1.0);
+                for (int i = 0; i < 2; ++i) {
+                    const double a = table.value[kind][2*i] + (double(table.value[REACTIVE_SEMI][2*i]) - table.value[kind][2*i])*veil;
+                    const double b = table.value[kind][2*i+1] + (double(table.value[REACTIVE_SEMI][2*i+1]) - table.value[kind][2*i+1])*veil;
+                    p.mask[i][at] = uint8_t(std::floor((a + (b - a)*c)*255 + .5));
+                }
+            }
+            if (!seed && !version) REQUIRE(p.mask[0][0] == 0 && p.mask[1][0] == 26);    // 2.3 by hand: 0 and 0.1
+            for (int i = 0; i < 2; ++i) {
+                const Bytes made = remade("marks as they are", table, p, i, FRAMES - 1, rw, rh);
+                if (!seed) REQUIRE(made[0] == p.mask[i][0]);        // the unmarked pixel without a vector stays unmarked
+                // with `narrow` and marks, the first picture is narrowed from readings that differ a little from pixel to pixel
+                const bool held = i == 1 || table.narrow == 0 || !(seed & 1);
+                if (held) REQUIRE(other_bytes(made, p.mask[i]) == 0);
+                const Bytes none = remade("marks in the judged passes alone", table, p, i, 0, rw, rh);     // altered: really other bytes
+                if (seed & 1 || table.narrow == 0) REQUIRE(other_bytes(none, p.mask[i]) > n/8);
+                pictures += held;
+            }
+        }
+    }
+    std::printf("remade: %zu masks given back byte for byte, each another one with its marks taken away\n", pictures);
 }
 
 // A picture to look at, the last pass: above, the pass drawn at 4x, upscaled without a mask, upscaled with it; below, where each
@@ -866,7 +934,7 @@ static void replay(const char *name, bool jittered, char **files) {
             if ((told || again) && !jittered) continue;
             Errors e;
             double sum[3]{};
-            size_t count[3]{};
+            size_t count[3]{}, back[2]{};
             Part part[PARTS];
             Bytes shown;
             REQUIRE(!upscale_open(&ground.dev, version, {w, h, 2*w, 2*h}));
@@ -879,6 +947,8 @@ static void replay(const char *name, bool jittered, char **files) {
                         if (!std::strcmp(what, "empty")) std::fill(used.begin(), used.end(), 0);
                         if (!std::strcmp(what, "full")) std::fill(used.begin(), used.end(), 255);
                         if (again) used = remade(what, vk_reactive_tables[version], p, i, t, w, h);
+                        if (!std::strcmp(what, "marks as they are") && (i == 1 || vk_reactive_tables[version].narrow == 0))
+                            back[0] += other_bytes(used, p.mask[i]), back[1] += used.size();
                         // one of a version's two images holds "changed" as it is, the other has the small values too (vk_reactive_tables)
                         for (size_t at = 0; at < used.size(); ++at) {
                             const int a = p.mask[i][at], b = p.mask[1-i][at];
@@ -938,6 +1008,10 @@ static void replay(const char *name, bool jittered, char **files) {
             std::printf("%-12s %s %-18s the whole picture %7.3f: on %zu pixels a pass, behind %zu, rest %zu\n", name, name_of(version), what, e.all,
                         count[0]/JUDGED, count[1]/JUDGED, count[2]/JUDGED);
             got.push_back(std::move(e));
+            if (!std::strcmp(what, "marks as they are")) {
+                std::printf("%-12s %s the marks made again: %zu of %zu bytes other than the game's mask (limit one in a thousand)\n", name, name_of(version), back[0], back[1]);
+                REQUIRE(back[1] >= size_t(FRAMES)*w*h && back[0]*1000 <= back[1]);
+            }
         }
         // the ghost less with the mask, nothing else worse, and an empty mask as none; a full one is only shown
         const bool good = got[1].on < got[0].on && got[1].rest <= 1.01*got[0].rest && near(got[2], got[0]);
@@ -974,6 +1048,7 @@ static void floors() {
 int main(int argc, char **argv) {
     REQUIRE(argc >= 2);
     if (!std::strcmp(argv[1], "floors")) return floors(), 0;
+    if (!std::strcmp(argv[1], "remade")) return remade_check(), 0;
     if (!std::strcmp(argv[1], "replay")) {
         REQUIRE(argc == 7 && (!std::strcmp(argv[3], "still") || !std::strcmp(argv[3], "moving")));
         replay(argv[2], !std::strcmp(argv[3], "moving"), argv + 4);

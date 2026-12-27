@@ -3,6 +3,7 @@
 #   reactive_unit.sh mask              tests/vk_reactive.c and its planted faults
 #   reactive_unit.sh link              tools/pc/fsr_link_test.cpp with its refusals
 #   reactive_unit.sh measure|edges|check     tools/pc/reactive_upscale.cpp
+#   reactive_unit.sh remade            the replay's remaking of a mask (reactive_upscale.cpp, `remade`) and its planted fault
 set -euo pipefail
 : "${MJS_JOB_ID:?}"
 py=.venv/bin/python
@@ -31,6 +32,17 @@ icd=$("$py" tools/pc/vk_sdk.py swdriver)
 export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=1
 if [[ $1 == link ]]; then exec make pc-fsr-link-test; fi
 make pc-fsr-reactive
+if [[ $1 == remade ]]; then
+    build/pc/pc_reactive_upscale remade
+    # the planted fault: the larger of the two pictures' readings; it must be refused at the unmarked pixel worked out by hand
+    if REACTIVE_FAULT=max build/pc/pc_reactive_upscale remade >build/pc/remade-fault.log 2>&1; then
+        echo "reactive_unit: FAIL remade: the planted fault passed" >&2; exit 1
+    fi
+    cat build/pc/remade-fault.log
+    grep -q '^FAIL line [0-9]*: made\[0\] == p.mask\[i\]\[0\]$' build/pc/remade-fault.log || { echo "reactive_unit: FAIL remade: the planted fault was refused elsewhere" >&2; exit 1; }
+    echo "reactive_unit: remade: 1 planted fault refused"
+    exit 0
+fi
 # the runs (a scene with a version) do not depend on each other: one process each, as many at a time as the job has processors;
 # each one's lines are printed when it ends
 mkdir -p build/reactive
