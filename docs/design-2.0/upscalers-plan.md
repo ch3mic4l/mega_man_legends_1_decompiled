@@ -482,8 +482,18 @@ The window continuation permits just three changed probes outside docs.
 The Git blobs below pin the capture header, Python comparison and shell
 launcher in that order for the two retained weapon groups.
 
+The pins record a review; they do not prove one, because this file is left out
+of the comparison, so a probe and its pin can change in one commit. They did in
+m7-reactive20afix1: the comparison now holds the count of image rebuilds in the
+views to the renderer's own `image-rebuild` lines (exactly one move onto the
+presenter in the window's schedule; tests/test_jitter_play.py), and the launcher
+says why it refuses. On the branch that joins the mask with the sample point the
+`window` mode refuses, rightly: that tree is no longer the one of 3065923ca9
+plus three probes, so the kept rows are not about its program. The new check has
+its made-up tests only; no window run of the jitter tool was made with it.
+
 <!-- jitter probes
 32b2a78f8d640ce7e3b93824d62674d0a9492c36
-06b8888105df3f3f565c09b7dca8279475462eb6
-e2fb9a244ea61ff7ec2144c9945b87c9bd9467a4
+e581536eeb9a76a8668be84d37f081e3439b5ff2
+315756b41550797c074f2ae3f81a48d695cd5967
 -->

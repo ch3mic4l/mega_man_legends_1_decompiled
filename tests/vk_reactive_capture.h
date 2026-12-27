@@ -13,13 +13,16 @@
  * after the boundary of pass P-2 (the game shows a picture one pass after drawing it), so it belongs to what was begun there:
  *   `J pass begun x y reset cuts`      begun: 1 when the picture begun two boundaries ago went to this display area and the
  *                                      one begun at the last boundary did not; x y: its sample point's shift in drawn pixels
- * A dumped pass whose picture is not `begun` ends the run (abort): its shift would be a guess. */
+ * A dumped pass whose picture is not `begun` ends the run (abort): its shift would be a guess.
+ * RV_JUMP=1 (REACTIVE_TIP): `jump pass action height` on the passes 5700..6120, the player's record as the game keeps it
+ * (tools/pc/reactive_play.py, the jump of the group `weapons`). */
 #include "display.h"
 #include "runtime.h"
 #include <stdint.h>
 #include <time.h>
 #ifdef REACTIVE_TIP
 #include "../src/pc/features/upscale/game_view.h"
+#include "plwork.h"
 
 typedef struct { int begun, x, y, cuts; UpscaleFrame frame; } RvPicture;
 static RvPicture rv_pictures[2];        /* begun at the last boundary, and at the one before */
@@ -76,6 +79,12 @@ static void rv_pass(u32 pass) {
     printf("R %u %u %u %u %u %d %d %016llx %016llx %zu %llu\n", pass, a.x, a.y, a.w, a.h, a.depth24, a.blank,
            (unsigned long long)rv_hash(ps1ram, sizeof ps1ram), (unsigned long long)rv_hash(colour, 2*(size_t)w*h),
            (size_t)g.allocated, rv_draws);
+#ifdef REACTIVE_TIP
+    if (getenv("RV_JUMP") && pass >= 5700 && pass <= 6120) {        /* the jump of the group `weapons`: his action and height */
+        const PL_WORK *p = (const PL_WORK *)Player_work;
+        printf("jump %u %u %d\n", pass, p->f09, p->pos.y);
+    }
+#endif
     file = a.depth24 ? NULL : rv_file(pass, w, h);
     if (file && fwrite(colour, 2, (size_t)w*h, file) != (size_t)w*h) abort();
 #ifdef REACTIVE_TIP

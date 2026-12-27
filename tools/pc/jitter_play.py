@@ -68,6 +68,26 @@ def cuts(trace):
     return counts
 
 
+def rebuilds(stats, text):
+    """The image sets made during the run, counted twice: the generation steps the views show (`recreated`) and the renderer's own
+    `image-rebuild` lines of a move onto the presenter. This schedule has one: the window's first picture. Without it any number of
+    steps passed, each with its own reset (m7-jitter20c review, finding 1)."""
+    printed = [s for s in text.splitlines() if s.startswith("image-rebuild ") and " presenter=1 " in s]
+    require(stats["recreated"] == len(printed) == 1,
+            f"image rebuilds: {stats['recreated']} in the views, {len(printed)} printed by the renderer onto the presenter, 1 expected")
+    return f"image rebuilds: {stats['recreated']} in the views, the renderer printed {printed}"
+
+
+def extra_rebuild(trace):
+    """The planted fault of rebuilds(): one more generation step with its own reset, at a pass that had none. cuts() accepts it."""
+    at = next(i for i in range(len(trace)-1, 0, -1) if trace[i][1:3] == ["0", "0"] and trace[i-1][-1] == trace[-1][-1])
+    bad = [r.copy() for r in trace]
+    bad[at][1:3] = ["1", "1"]
+    for r in bad[at:]:
+        r[-1] = str(int(r[-1])+1)
+    return bad
+
+
 def plant(trace, text):
     for broken in ("", text.partition("\nview 2 ")[0]):
         reject(lambda: rows(broken,"view",18,len(trace)), "view count")
@@ -402,6 +422,10 @@ def window():
                 persisted(saved_trace)
                 stats = cuts(trace)
                 print("focus and pause twins",dict(stats))
+                if "J_REV" in os.environ:       # only that build prints the renderer's lines (jitter_play.sh)
+                    print(rebuilds(stats,run[2]))
+                    reject(lambda: rebuilds(cuts(extra_rebuild(trace)),run[2]),"image rebuilds: 2 in the views")
+                    reject(lambda: rebuilds(stats,run[2].replace("image-rebuild ","image-rebuilt ")),"0 printed by the renderer")
                 reject(lambda: persisted(saved_trace.replace("view 1 1 ","view 1 0 ",1)),"saved views differ")
                 plant(trace,run[2])
                 bad = [r.copy() for r in trace]

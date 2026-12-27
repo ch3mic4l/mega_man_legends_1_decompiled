@@ -144,3 +144,62 @@ def test_the_moving_sample_point_is_refused_unless_every_pass_has_its_own_shift_
     with pytest.raises(ValueError, match="standing run's in all but 5 passes"):     # the picture did not move in half of them
         rp.shifts(moving(still=range(3, 8)), ref, 3, 12)
     assert "in 6" in rp.shifts(moving(still=range(3, 7)), ref, 3, 12)
+
+
+def test_a_pass_with_a_24_bit_picture_is_refused():
+    rows = rp.table(played(6), 6)
+    assert rp.no_movie(rows, "x") == 6
+    rows[3][rp.FIELDS.index("movie")] = "1"
+    with pytest.raises(ValueError, match=r"x: a 24-bit picture \(a movie\) at pass \['4'\], 1 passes"):
+        rp.no_movie(rows, "x")
+
+
+def jump_lines(heights):
+    return "".join(f"jump {p} 0 {heights(p)}\n" for p in range(5700, 6121))
+
+
+def test_the_jump_needs_a_take_off_and_a_landing(capsys):
+    """the game's height grows downwards: in the air it is below the ground's number"""
+    air = lambda p: -900 if 5815 <= p <= 5840 else -700      # noqa: E731
+    samples = rp.jumped("R 1\n" + jump_lines(air), "x")
+    assert len(samples) == 421 and samples[110] == (5810, 0, -700)
+    assert "jump ground -700 peak 5815 -900 landed 5841" in capsys.readouterr().out
+    for heights, told in ((lambda p: -700, "no takeoff"), (lambda p: -900 if p >= 5815 else -700, "no landing"),
+                          (lambda p: -700 + p % 7, "unstable jump start")):
+        with pytest.raises(ValueError, match=told):
+            rp.jumped(jump_lines(heights), "x")
+    with pytest.raises(ValueError, match="x: no jump line"):
+        rp.jumped(played(), "x")
+    with pytest.raises(ValueError, match="jump gap"):
+        rp.jumped(jump_lines(air).replace("jump 5900 0 -700\n", ""), "x")
+    assert 'printf("jump %u %u %d\\n"' in (ROOT / "tests/vk_reactive_capture.h").read_text()
+
+
+def test_a_quit_is_one_only_when_the_question_was_asked_and_the_program_ended_in_the_menu():
+    states = {p: (4 if p >= 820 else 3, 0, 1, 2, 3) for p in range(1, 893)}
+    text = "R 1\npc_game: window closed\nquestion-stops 9\n"
+    assert rp.quit_run(states, text, 960, True) == (892, 9)
+    for change, told in ((lambda s, t: (s, t.replace("pc_game: window closed\n", "")), "did not end by the question: 0 closing lines, 892 passes of 960"),
+                         (lambda s, t: ({**s, **{p: s[1] for p in range(893, 961)}}, t), "did not end by the question: 1 closing lines, 960 passes"),
+                         (lambda s, t: (s, t.replace("question-stops 9", "question-stops 0")), "never asked"),
+                         (lambda s, t: (s, t.replace("question-stops 9\n", "")), "never asked"),
+                         (lambda s, t: ({**s, 892: s[1]}, t), "last pass 892 is in main state 3")):
+        with pytest.raises(ValueError, match=told):
+            rp.quit_run(*change(states, text), 960, True)
+    full = {p: (4 if p >= 820 else 3, 0, 1, 2, 3) for p in range(1, 961)}
+    assert rp.quit_run(full, "question-stops 9\n", 960, False) == (960, 9)
+    with pytest.raises(ValueError, match="the answer No ended the game"):
+        rp.quit_run(states, text, 960, False)
+
+
+def test_the_quit_keys_are_the_window_drivers_and_answer_inside_the_question():
+    """Up twice and OK between the driver's START and its second START; Yes needs Right before OK, No has none"""
+    import steady_window_game as swg
+    assert all(0 < after < swg.RESUME - swg.PAUSE for after, _, _ in (*rp.QUIT_KEYS, rp.NO_AFTER))
+    assert [k for _, k, down in rp.QUIT_KEYS if down] == ["Up", "Up", "Z"]
+    assert [(k, d) for _, k, d in rp.YES] == [("Z", 0), ("Right", 1), ("Right", 0), ("Z", 1)] and "Right" not in [k for _, k, _ in rp.NO]
+    assert [s for s, _, _ in rp.YES] == sorted(s for s, _, _ in rp.YES) and rp.YES[-1][0] >= 8
+    source = (ROOT / "tests/steady_window_game.py").read_text()
+    assert 'gdb.Breakpoint("pc_video_question_buttons")' in source and 'print(f"question-stops {asked}")' in source
+    front = (ROOT / "src/pc/game/frontend.c").read_text()
+    assert front.count("pc_video_question_buttons(") == 1 and "if (yes) close_window();" in front

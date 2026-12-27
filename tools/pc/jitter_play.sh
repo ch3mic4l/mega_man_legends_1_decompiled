@@ -25,7 +25,10 @@ if [[ ${1:-} == window ]]; then
     dependencies() {
         git diff --quiet "$prior" "$1" -- . ':!docs' "${probes[@]/#/:!}"
     }
-    dependencies HEAD
+    dependencies HEAD || {
+        echo "jitter_play.sh window: this tree differs from $prior outside docs and the three probes; the mode is for the tree of 89110e961d only, a later tree runs the full jitter_play.sh" >&2
+        exit 1
+    }
     if dependencies "$prior^"; then exit 1; else test "$?" = 1; fi
     echo "planted: changed velocity_play.py refused"
     pins=$(git rev-parse "${probes[@]/#/HEAD:}")

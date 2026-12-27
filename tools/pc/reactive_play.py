@@ -9,7 +9,13 @@ switch off also: the same memory taken by the renderer and the same number of dr
 printed. Then two stretches of the route are upscaled with and without the mask, against the same passes drawn at 4x: first drawn
 with the moving sample point (RV_JITTER, tests/vk_reactive_capture.h), as a temporal upscaler will have them, and judged; then
 with the points standing, shown only. Each group's lines are also kept as $GAME_WORK/reactive-groups/GROUP.log when it ends, so a
-job that is cut off loses only the groups still running."""
+job that is cut off loses only the groups still running.
+
+Three situations more (m7-reactive20afix1). A jump: the group `weapons` presses CROSS at pass 5810, and the height the game keeps
+for the player must leave the ground and come back (jitter_play.jump). Quitting: the window is run twice more to the START menu's
+"Quit game" and Yes, so the program ends inside the question, by the player's own way; a third run answers No and must be told
+apart. A movie: no pass of any run shows a 24-bit picture (the game has no movie: its only one is the logo program's, which the
+PC game does not run), and the column is checked on every run."""
 import os
 import subprocess
 import sys
@@ -18,6 +24,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import jitter_play as jp
 import velocity_play as v
 from velocity_play import reject, require
 
@@ -26,6 +33,13 @@ WITH_BASE = ("played", "boss", "weapons")
 REPLAYED = ("scene", "boss")
 SIDE = 6
 STRETCH = 36        # passes replayed: reactive_upscale's FRAMES
+JUMP = {"spec": "pass:5810", "button": "CROSS", "hold": 18}     # in the first weapon's stretch, before its presses (jitter_play.play)
+# the window's way out: Up twice in the START menu (the cursor on "Quit game"), then OK; passes after swg.PAUSE
+QUIT_KEYS = ((50, "Up", 1), (54, "Up", 0), (70, "Up", 1), (74, "Up", 0), (90, "Z", 1))
+# inside the question (the stop is the question's n-th reading of the buttons): OK let go, Right (Yes), OK
+YES = ((2, "Z", 0), (4, "Right", 1), (6, "Right", 0), (8, "Z", 1))
+NO = ((2, "Z", 0), (8, "Z", 1))                 # the game goes on: OK is let go at a pass (NO_AFTER)
+NO_AFTER = (99, "Z", 0)
 CLASSES = v.CLASSES
 stages = defaultdict(Counter)
 
@@ -62,6 +76,36 @@ def marks(text, passes, floors):
     return out
 
 
+def no_movie(rows, what):
+    """No pass shows a 24-bit picture. With one the capture keeps no colour for the replay and the masks have nothing to say."""
+    shown = [r[0] for r in rows if r[FIELDS.index("movie")] != "0"]
+    require(not shown, f"{what}: a 24-bit picture (a movie) at pass {shown[:1]}, {len(shown)} passes: nothing here was made for one")
+    return len(rows)
+
+
+def jumped(text, what):
+    """The jump of the group `weapons`: the lines `jump PASS ACTION HEIGHT` of the passes 5700..6120 hold a take-off and a landing."""
+    samples = [(int(p), int(a), int(y)) for p, a, y in (line.split()[1:] for line in text.splitlines() if line.startswith("jump "))]
+    require(samples, f"{what}: no jump line")
+    jp.jump(samples)
+    return samples
+
+
+def quit_run(states, text, end, yes):
+    """A window run that was sent to "Quit game": the passes it had. The START menu was up when the passes stopped, the question
+    read the buttons, and with `yes` the program then ended by its own words before `end`; without, it went on to the end."""
+    last = max(states)
+    stops = [int(line.split()[1]) for line in text.splitlines() if line.startswith("question-stops ")]
+    require(stops and stops[0] >= 8, f"the Quit question was never asked ({stops} readings of its buttons)")
+    closed = text.count("pc_game: window closed")
+    if yes:
+        require(closed == 1 and last < end - 2, f"the game did not end by the question: {closed} closing lines, {last} passes of {end}")
+        require(states[last][0] == 4, f"the game's last pass {last} is in main state {states[last][0]}, not in the START menu (4)")
+    else:
+        require(closed == 0 and last >= end - 2, f"the answer No ended the game: {closed} closing lines, {last} passes of {end}")
+    return last, stops[0]
+
+
 def shifts(text, ref, first, last):
     """The J lines of the passes first..last of a run with the moving sample point: every picture was begun for the place it is
     shown at, with its own shift, and its colour is not the standing run's (ref: that run's R rows) in most passes."""
@@ -94,12 +138,17 @@ def play(label, floors, replay):
     base, tip, ms, presses, opts, windows, plan, at, states, end, frames = v.prepare(label, 1907)
     require(ms, f"no moments for {label}")
     passes = frames + 1
+    if label == "weapons":
+        require(at[min(at)] == 5700 and v.W_CHANGE == 420, f"the first weapon's stretch moved: {at}")
+        presses = presses + [JUMP]
 
     def game(program, name, reactive, n=2, velocity=True, dump=None, version=0, moving=False):
         until = dump[1] + 1 if dump else frames     # a dump ends early: the moments' pictures are the full run's
         os.environ.update(RV_MODE="1", MML_VK_REACTIVE=str(int(reactive)), RV_TABLE=str(version), MML_VK_DEPTH=str(int(velocity)))
-        for key in ("RV_DUMP", "RV_FILE", "RV_JITTER"):
+        for key in ("RV_DUMP", "RV_FILE", "RV_JITTER", "RV_JUMP"):
             os.environ.pop(key, None)
+        if label == "weapons" and program == tip:
+            os.environ["RV_JUMP"] = "1"
         if moving:
             os.environ["RV_JITTER"] = "1"
         if dump:
@@ -109,6 +158,7 @@ def play(label, floors, replay):
         require(one.ok, one.text[-1500:])
         require(not v.sp.judge_vulkan(one, [n]), v.sp.judge_vulkan(one, [n]))
         one.rows = table(one.text, until + 1)
+        no_movie(one.rows, f"{label} {name}")
         return one
 
     def judge(ref, one, fields, what):
@@ -132,6 +182,18 @@ def play(label, floors, replay):
         judge(game(base, "base-plain", False, velocity=False), game(tip, "off-plain", False, velocity=False), FIELDS, "BASE and off, no velocity picture")
     on = game(tip, "on", True)
     judge(off, on, FIELDS[:9], "off and on")
+    print(f"movie   {label}: no pass of {no_movie(on.rows, label)} shows a 24-bit picture, off and on")
+    if label == "played":
+        bad = [r.copy() for r in on.rows]
+        bad[40][5] = "1"
+        reject(lambda: no_movie(bad, "planted"), "a 24-bit picture (a movie) at pass ['41'], 1 passes")
+    if label == "weapons":
+        for one in (off, on):
+            samples = jumped(one.text, f"{label} {one.name}")
+        require(jumped(off.text, "off") == samples, "the jump differs between off and on")
+        reject(lambda: jumped(off.text.replace("\njump ", "\nJump "), "planted"), "no jump line")
+        reject(lambda: jp.jump([(p, a, samples[110][2]) for p, a, y in samples]), "no takeoff")
+        reject(lambda: jp.jump([(p, a, y if p <= 5810 else -50000) for p, a, y in samples]), "no landing")
     rows = marks(on.text, passes, floors[0])
     if label == "played":
         reject(lambda: marks(on.text, passes, (256, 0)), "below 256")
@@ -204,6 +266,38 @@ def window():
     marks(b[2], swg.END+1, limits[0])
     print(v.window_sound(sound, other))
     print(f"twin    window: {len(rows)} passes, the focus lost and back, equal in {' '.join(FIELDS[1:9])}")
+    print(f"movie   window: no pass of {no_movie(rows, 'window off')} and {no_movie(more, 'window on')} shows a 24-bit picture")
+    quitting(swg)
+
+
+def quitting(swg):
+    """The player quits with the masks made on every pass: START, "Quit game", Yes. Off and on must be twins up to the last pass
+    and end there; the run that answers No is the planted fault of the check that the game ended by the question."""
+    keys = [e for e in swg.events() if e[0] < swg.RESUME] + [(swg.PAUSE + after, "key", name, down) for after, name, down in QUIT_KEYS]
+    got = {}
+    with tempfile.TemporaryDirectory(dir=v.PC) as folder:
+        for name, answer in (("quit-off", YES), ("quit-on", YES), ("quit-no", NO)):
+            os.environ["MML_VK_REACTIVE"] = str(int(name != "quit-off"))
+            late = [(swg.PAUSE + NO_AFTER[0], "key", *NO_AFTER[1:])] if answer is NO else []
+            run = swg.game(Path(folder).resolve(), name, [], sorted(keys + late), question=[list(k) for k in answer])
+            elsewhere = v.sp.game_run.gpu_run.check_run(run[2], ["--window", "--renderer", "vulkan"], f"window {name}")
+            require(elsewhere is None, elsewhere)
+            got[name] = run
+    (_, a, text, _), (_, b, other, _), (_, c, third, _) = got["quit-off"], got["quit-on"], got["quit-no"]
+    last, stops = quit_run(a, text, swg.END, True)
+    require(quit_run(b, other, swg.END, True) == (last, stops) and a == b, "the quitting runs differ in their passes, states or question")
+    had = sum(line.startswith("R ") for line in text.splitlines())      # the capture's passes: the question came within one
+    require(abs(had - last) <= 1, f"the capture had {had} passes, the game {last}")
+    rows, more = table(text, had), table(other, had)
+    twins(rows, more, FIELDS[:9], "quit off and on")
+    marks(other, had, limits[0])
+    no_movie(rows, "quit off")
+    print(f"twin    window quit: the START menu from pass {min(p for p in a if a[p][0] == 4)}, the question read the buttons {stops} times, "
+          f"Yes: `pc_game: window closed` after pass {last} of {swg.END}, exit 0; {len(rows)} passes equal in {' '.join(FIELDS[1:9])}, a mask line on each")
+    reject(lambda: quit_run(c, third, swg.END, True), "the game did not end by the question")
+    went, _ = quit_run(c, third, swg.END, False)
+    reject(lambda: quit_run(a, text.replace("question-stops", "stops"), swg.END, True), "was never asked")
+    print(f"planted fault (the answer No): the run went on to pass {went}")
 
 
 def floors_of():
