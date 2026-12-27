@@ -11,7 +11,7 @@
 //   pc_reactive_upscale remade            the replay's remaking of a mask gives the mask back (no renderer; REACTIVE_FAULT=max must fail)
 //   pc_reactive_upscale check RUN         the values in use, held to the rules of `refusal` below; an empty, a full and the last
 //                                         picture's mask must break them. The mask in use is held to `mask_wrong`: the rules, or
-//                                         for a run of the list `remainder` its written figures (REACTIVE_FAULT=wide|last|empty
+//                                         for a run of the list `REMAINDERS` its written figures (REACTIVE_FAULT=wide|last|empty
 //                                         puts another mask in its place: the planted faults of reactive_unit.sh check)
 #include <algorithm>
 #include <array>
@@ -560,7 +560,7 @@ static double noise(double x, double y) { return .005*std::max(x, y) + .01; }
 //   - the mask does not lower the front against no mask by more than that noise.
 // A run outside the list is held to `refusal` as before.
 struct Remainder { const char *run; double none, front, full; };
-constexpr Remainder remainder[] = {
+constexpr Remainder REMAINDERS[] = {
     {"shadow 3.1", 41.610, 14.856, 12.292},    {"random 7 3.1", 20.513, 16.108, 14.144},  {"random 12 3.1", 13.323, 11.201, 10.184},
     {"random 13 3.1", 58.728, 33.111, 30.152}, {"random 15 3.1", 61.874, 28.318, 21.231}, {"random 17 3.1", 22.310, 20.814, 18.663},
     {"random 18 3.1", 57.510, 28.534, 25.617}, {"random 25 3.1", 26.239, 21.203, 17.061}, {"random 27 3.1", 25.681, 22.769, 18.350},
@@ -575,7 +575,7 @@ constexpr const char *STALE_GREEN = "a known remainder that the rule of the fron
                      *NOT_LOWER = "the mask does not lower the ghost at its front against no mask";
 
 static const Remainder *remainder_of(const std::string &run) {
-    for (const Remainder &r : remainder) if (run == r.run) return &r;
+    for (const Remainder &r : REMAINDERS) if (run == r.run) return &r;
     return nullptr;
 }
 
@@ -708,7 +708,7 @@ static bool fault_is(const char *name) {
 static void check(Ground &ground, const std::string &only) {
     rules_hold();
     // every row of the list is a run of `list`, once
-    for (const Remainder &r : remainder) {
+    for (const Remainder &r : REMAINDERS) {
         int runs = 0;
         for (const Scene &scene : scenes) runs += run_name(scene, UPSCALE_31) == r.run;
         REQUIRE(runs == 1 && remainder_of(r.run) == &r);

@@ -67,7 +67,9 @@ make all -j4 >build/pc/all.log || { tail -40 build/pc/all.log; exit 1; }
 gpu=src/pc/gpu/vk/gpu_vk.c
 game=src/pc/game/pc_main.c
 if [[ -z ${J_REV:-} ]]; then
-git diff "$base" HEAD -- src >build/pc/tip.patch
+# the sources and the list the build takes its files from (a shader the base has not: the base is built from its own list)
+built=(src tools/pc/configure_pc.py)
+git diff "$base" HEAD -- "${built[@]}" >build/pc/tip.patch
 test -s build/pc/tip.patch
 fi
 build() {
@@ -108,7 +110,7 @@ sed -i '/jitter_draws/d' "$gpu"
 sed -i '$d' "$gpu"
 sed -i '$d' "$gpu"
 patch -p1 --no-backup-if-mismatch <build/pc/tip.patch
-git diff --quiet HEAD -- src
+git diff --quiet HEAD -- "${built[@]}"
 fi
 build tip '#define JITTER_TIP'
 if [[ ${1:-} == window ]]; then

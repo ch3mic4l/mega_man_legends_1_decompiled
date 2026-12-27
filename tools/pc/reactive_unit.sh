@@ -75,7 +75,7 @@ while read -r scene; do
     [[ -e build/reactive/$scene.passed ]] || { echo "reactive_unit: FAIL $1 $scene" >&2; rc=1; }
 done <build/reactive/scenes
 [[ $1 == check ]] || exit $rc
-# The list of known remainders (reactive_upscale.cpp, `remainder`): the number of runs that passed as one, counted here from the
+# The list of known remainders (reactive_upscale.cpp, `REMAINDERS`): the number of runs that passed as one, counted here from the
 # logs and held to the number written here, and the list's four rules, each with its planted fault: another mask in the place of
 # the one in use (REACTIVE_FAULT), in one run, which must end red with exactly that rule's line.
 known=$(cat build/reactive/*.log | grep -c ' mask  *right: known remainder: the ghost at its front stays, ' || true)
