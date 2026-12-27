@@ -143,6 +143,8 @@ static struct {
     const u32 *watch_source;        /* the words of the ordering-table packet the call in hand came in, or NULL (a libgpu call) */
     int watch_layers;
     int watch_live;                 /* the call in hand is the game's input (not a frame list drawn again) */
+    GpuSelectMotionFn motion_fn;    /* gpu_select_draw_motion: NULL (the default), nobody is asked */
+    void *motion_user;
     GpuSelectExactFn exact_fn;      /* gpu_select_draw_exact: NULL (the default), nobody is asked */
     void *exact_user;
     GpuSelectStats stats;
@@ -1764,13 +1766,21 @@ static u32 vk_feed(const u32 *words, u32 count, GpuSoftXfer *up0, u32 *env0) {
             if (e != NULL) {
                 memcpy(e->record, record, sizeof(record));
             }
-            if (s.exact_fn != NULL && s.mode == GPU_SELECT_VULKAN) {    /* plan row P3: this one polygon's exact corners */
-                GpuVkCorner at[4];
+            GpuVkCorner at[4];
+            int placed = 0;
 
+            if (s.exact_fn != NULL && s.mode == GPU_SELECT_VULKAN) {    /* plan row P3: this one polygon's exact corners */
                 if (s.exact_fn(s.exact_user, words + i, n, record, at, 0)) {
                     if (e != NULL) e->exact = 1;
                     vkback_exact((words[i] & 0x08000000u) != 0 ? 4u : 3u, at);
+                    placed = 1;
                 }
+            }
+            if (s.motion_fn != NULL && s.mode == GPU_SELECT_VULKAN) {   /* plan row P6: and their motion, for the velocity picture */
+                GpuVkMotion by[4];
+                u32 cls = s.motion_fn(s.motion_user, words + i, n, record, placed ? at : NULL, by);
+
+                vkback_motion((words[i] & 0x08000000u) != 0 ? 4u : 3u, cls, by);
             }
         }
         if (group == 4) {
@@ -1941,6 +1951,11 @@ void gpu_select_draw_exact(GpuSelectExactFn fn, void *user) {
     s.exact_user = fn != NULL ? user : NULL;
 }
 
+void gpu_select_draw_motion(GpuSelectMotionFn fn, void *user) {
+    s.motion_fn = fn;
+    s.motion_user = fn != NULL ? user : NULL;
+}
+
 void gpu_select_layers(int enabled) {
     s.watch_layers = enabled;
     vkback_layers(enabled);
@@ -1984,6 +1999,7 @@ static u32 picture_scale;
 static u32 list_scale;
 static u32 list_shrink;
 static int motion_only;
+static int motion_seed;     /* the private picture is wanted: its starting images are copied at every flip */
 static int split_start[2];
 static GpuBetweenFn between_fn;
 static GpuBetweenSpriteFn between_sprite;
@@ -2294,7 +2310,7 @@ static void list_flip(u32 word) {
     if (motion_only && s.mode == GPU_SELECT_VULKAN) {
         between_ready = draw_between();
         between_fn = NULL;
-        if (!upload_pending()) (void)vkback_between_seed();
+        if (motion_seed && !upload_pending()) (void)vkback_between_seed();
         else vkback_between_discard();
     }
 }
@@ -2326,7 +2342,12 @@ void gpu_select_framelist(int on, u32 check_every) {
 }
 
 void gpu_select_motion_lists(void) {
+    motion_seed = 1;
     keep_lists(1, 0, 1);
+}
+
+void gpu_select_answer_lists(void) {
+    if (!motion_only) keep_lists(1, 0, 1);
 }
 
 int gpu_select_framelist_on(void) {

@@ -27,8 +27,10 @@ TOGETHER = {0: 1}      # how many commands a tool starts side by side: the trap 
 sys.path[:0] = [str(ROOT / "tools/pc/win"), str(ROOT / "tests"), str(ROOT / "tools/pc")]
 
 DIR = r"C:\MML1\mml-test"
-EIGHT = ["controls.scheme=1.0", "game.run_and_shoot=off", "game.fast_loading=off", "game.save_anywhere=off", "game.play_timer=off",
-         "game.skip_cutscenes=off", "game.mash_text=off", "game.long_drops=off"]
+# the old rows, written out here: the scheme and the eight of the Game page (`game.pause_background` came with mml1-2.0's "Pause in background",
+# m7-padcross20afix2: a replay whose window is not in front must not stop)
+NINE = ["controls.scheme=1.0", "game.run_and_shoot=off", "game.fast_loading=off", "game.save_anywhere=off", "game.play_timer=off",
+        "game.skip_cutscenes=off", "game.mash_text=off", "game.long_drops=off", "game.pause_background=off"]
 ORIGINAL, VULKAN = (["original"], ["off"]), (["vulkan"], ["on"])       # the renderer words and the Fix flicker words of one command
 # caller: what its command must name. The renderer is the one the tool's own text says it draws with.
 EXPECT = {
@@ -64,20 +66,39 @@ PLAY_AND_RENDERER = {
     "tests/test_original_callers.py": "this file"}
 
 
+# The files that take the helper's table (ROWS) or its settings file (CONFIG) instead of options(): file, and what its runs draw with and why
+# Fix flicker is right there. CONFIG and ROWS say nothing of Fix flicker or the renderer (test_the_settings_file_names_neither below).
+TABLE_USERS = {
+    "tests/long_drops_game.py": "a player's start with every other row the old way; it counts drops, no picture is compared",
+    "tests/steady_window_game.py": "--renderer vulkan beside CONFIG: Fix flicker on, as before (Vulkan) and as a player has it (test_the_window_run below)",
+    "tests/test_bind_names.py": "the names on the bindings page, read from the game's text rows",
+    "tests/test_bindings_page.py": "an old settings file that is read back; no picture is compared",
+    "tests/test_fix_flicker_screen.py": "names Fix flicker itself in every settings file it writes",
+    "tests/test_gfx_rows_live.py": "a player's settings file and the rows of the Options screen: the player's default is what it is about",
+    "tests/test_option_table.py": "the table's own test",
+    "tests/test_options_live.py": "a player's run and a developer's, each with its own default",
+    "tests/test_options_screen.py": "the Options screen's rows as text and what it writes back",
+    # new with mml1-2.0 at db4f97009f (m7-padcross20afix2): tools/pc/velocity_play.py's group `window` starts steady_window_game.game(), and this test of it reads CONFIG
+    "tests/test_velocity_play.py": "reads the scheme's line of CONFIG only; the run it stands for is steady_window_game's (above)",
+    "tests/test_original_callers.py": "this file"}
+# who starts tests/steady_window_game.py's game(): by search (test_every_caller_has_its_row)
+WINDOW_RUNS = ["tests/steady_window_game.py", "tests/test_original_callers.py", "tests/test_velocity_play.py", "tools/pc/velocity_play.py"]
+
+
 class Captured(Exception):
     """Raised where the program would start; the command is its argument."""
 
 
 def reading(words):
-    """This file's own reading of a command: (the values after --renderer, the values of the Fix flicker row), and the eight old rows are there, each
+    """This file's own reading of a command: (the values after --renderer, the values of the Fix flicker row), and the nine old rows are there, each
     first as the helper gives it."""
     words = [str(word) for word in words]
     assert not any(word.startswith("graphics.renderer=") for word in words), words
     first = {}      # a case's own word after the helper's may turn one row on again (crosshair_join's skip_cutscenes, lock_aim's KEEN): the first is the helper's
     for word in words:
-        if word.split("=")[0] in [row.split("=")[0] for row in EIGHT[1:]]:
+        if word.split("=")[0] in [row.split("=")[0] for row in NINE[1:]]:
             first.setdefault(word.split("=")[0], word)
-    assert list(first.values()) == [row for row in EIGHT[1:] if not ("--cd-timing" in words and row.startswith("game.fast_loading"))], words
+    assert list(first.values()) == [row for row in NINE[1:] if not ("--cd-timing" in words and row.startswith("game.fast_loading"))], words
     assert "--play" in words, words
     return ([words[i + 1] for i, word in enumerate(words[:-1]) if word == "--renderer"],
             [word.split("=", 1)[1] for word in words if word.startswith("graphics.fix_flicker=")])
@@ -267,6 +288,8 @@ def test_every_caller_has_its_row():
     assert set(CALLS) == set(EXPECT) == {row for rows in FILES.values() for row in rows}
     assert callers(r"\boriginal\.options\(") == sorted(FILES)
     assert callers(r"--play\b", r"--renderer\b|graphics\.renderer") == sorted(PLAY_AND_RENDERER)
+    assert callers(r"\boriginal\.(CONFIG|ROWS)\b") == sorted(TABLE_USERS)
+    assert callers(r"\bsteady_window_game\b") == sorted(WINDOW_RUNS)
     # a caller cannot leave the renderer out: the helper has no default for it
     import original
     for call in (lambda: original.options(), lambda: original.options(True), lambda: original.options("vulkan"), lambda: original.options(renderer="high")):
@@ -274,7 +297,29 @@ def test_every_caller_has_its_row():
             call()
 
 
-OLD = [word for row in EIGHT for word in ("--option", row)]
+def test_the_settings_file_names_neither():
+    """CONFIG and ROWS are the nine old rows, written out here, and say nothing of Fix flicker or the renderer: a run with that file alone has
+    the player's Fix flicker, whatever draws."""
+    import original
+    assert original.CONFIG.splitlines() == ["[options]", *NINE] and [f"{key}={value}" for key, value in original.ROWS.items()] == NINE
+    assert not [word for word in original.CONFIG.split() if "flicker" in word or "renderer" in word]
+
+
+def test_the_window_run(trap, inside, monkeypatch):
+    """tests/steady_window_game.py game(), which tools/pc/velocity_play.py's group `window` starts (mml1-2.0 at db4f97009f): a player's start that
+    draws with Vulkan, beside the settings file of the nine old rows. Its command names Vulkan once and no Fix flicker, and the file it has
+    written names none: the player's On, which is also what the Vulkan renderer had before m7-padcross20a."""
+    import steady_window_game as swg
+    monkeypatch.chdir(ROOT)
+    command = caught(swg.game, inside, "plain", ["--audio-wav", str(inside / "sound.wav")], swg.events())
+    assert command[:5] == ["gdb-multiarch", "-nx", "-batch", "-x", swg.__file__]
+    words = [str(word) for word in command[command.index("--args") + 1:]]
+    assert "--play" in words and [words[i + 1] for i, word in enumerate(words[:-1]) if word == "--renderer"] == ["vulkan"], words
+    assert not [word for word in words if "fix_flicker" in word or word.startswith("graphics.renderer") or word == "--option"], words
+    assert (inside / "plain/mml-pc/config-2.0.ini").read_text().splitlines() == ["[options]", *NINE]
+
+
+OLD = [word for row in NINE for word in ("--option", row)]
 GOOD = {"original": [*OLD, "--option", "graphics.fix_flicker=off", "--renderer", "original"],
         "vulkan": [*OLD, "--option", "graphics.fix_flicker=on", "--renderer", "vulkan"]}
 

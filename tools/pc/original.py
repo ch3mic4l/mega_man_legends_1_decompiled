@@ -1,16 +1,16 @@
-"""1.0's way for a run with --play, which since 2.0-test4 starts with control scheme 2.0 and seven game options on (docs/pc-port.md, "Option table").
+"""1.0's way for a run with --play, which starts with control scheme 2.0, Fix flicker and eight game options on (docs/pc-port.md, "Option table").
 A tool or test that replays recorded buttons or compares with the original names the old way itself, with these.
 
-"Fix flicker" is the ninth a player starts with on (m7-padcross20a), and it alone changes pictures only. Its old way is not one value: it followed the
+"Fix flicker" is on for a player too (m7-padcross20a), and it alone changes pictures only. Its old way is not one value: it followed the
 renderer that DRAWS, off with the original one and on with the High resolution one, as a developer run's still does. So options() is told the renderer
 (by name: no call without it), and names both together: the renderer's own word and Fix flicker as it was with it. A caller names no renderer of its
 own beside it; checked() refuses a whole command whose words do not fit each other (m7-padcross20afix1: tools/pc/backdrop_play.py drew with Vulkan
 beside the original renderer's Off). The window's presenter (MML_VK_PRESENT) is no renderer: tools/pc/win/vk_run.ps1 draws with the original one.
-CONFIG is the eight and says nothing of Fix flicker or the renderer, so a run with that file alone has the player's Fix flicker, on."""
+CONFIG is the nine rows of ROWS and says nothing of Fix flicker or the renderer, so a run with that file alone has the player's Fix flicker, on."""
 import re
 
 ROWS = {"controls.scheme": "1.0", **{f"game.{name}": "off" for name in (
-    "run_and_shoot", "fast_loading", "save_anywhere", "play_timer", "skip_cutscenes", "mash_text", "long_drops")}}
+    "run_and_shoot", "fast_loading", "save_anywhere", "play_timer", "skip_cutscenes", "mash_text", "long_drops", "pause_background")}}
 CONFIG = "[options]\n" + "".join(f"{key}={value}\n" for key, value in ROWS.items())     # for config-2.0.ini
 
 

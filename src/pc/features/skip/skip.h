@@ -36,7 +36,7 @@ PcSkipState pc_skip_state(void);
 /* What is known of a scene's own skip (skip_scenes.c), by stage and scene mode. */
 typedef struct {
     u8 stage, mode;
-    u8 own;                     /* 1: it passed the watched-against-skipped test; 0: never use it, not even in a seen scene */
+    u8 seen_only;               /* 1 when the comparison covered only a repeat viewing */
 } PcSkipScene;
 NATIVE_ONLY(PcSkipScene);
 extern const PcSkipScene pc_skip_own_scenes[];

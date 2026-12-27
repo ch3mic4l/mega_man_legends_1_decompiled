@@ -51,16 +51,17 @@ ROWS = {
     "game.skip_cutscenes": ("off|on", "on", "off", "Game", "Skip cutscenes", "now"),
     "game.mash_text": ("off|on", "on", "off", "Game", "Mash through text", "now"),
     "game.long_drops": ("off|on", "on", "off", "Game", "Drops last longer", "now"),
+    "game.pause_background": ("off|on", "on", "off", "Game", "Pause in background", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
 HIGH = ("graphics.resolution", "graphics.smooth_edges", "graphics.steady_models")        # in the build, and usable while the High resolution renderer runs
 IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.fix_flicker",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
-FLICKER = "graphics.fix_flicker"       # the ninth a player starts with on; a developer run's follows the renderer, so it has no one old value
-PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2] and row[0] in ("off|on", "1.0|2.0")]     # the nine a player starts with on
+FLICKER = "graphics.fix_flicker"       # on for a player too; a developer run's follows the renderer, so it has no one old value
+PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2] and row[0] in ("off|on", "1.0|2.0")]     # the ten a player starts with on
 PLAYER_OTHER = [key for key, row in ROWS.items() if row[1] != row[2] and key not in PLAYER_ON]              # first-fix: the button pictures follow the controller
-OLD_WAY = [key for key in PLAYER_ON if key != FLICKER]      # the eight whose old way is one value (tools/pc/original.py ROWS); Fix flicker's goes by the renderer
+OLD_WAY = [key for key in PLAYER_ON if key != FLICKER]      # the nine whose old way is one value (tools/pc/original.py ROWS: the scheme and the eight of the Game page, `game.pause_background` the newest); Fix flicker's goes by the renderer
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 
@@ -124,17 +125,17 @@ def test_every_feature_reads_as_off_in_a_developer_run(run, build):
 
 @pytest.mark.parametrize("build", ["shipped", "all"])
 def test_the_default_of_every_row_for_a_player_and_for_a_developer(run, build):
-    assert PLAYER_ON == ["controls.scheme", "graphics.fix_flicker", *(key for key in ROWS if key.startswith("game."))] and len(PLAYER_ON) == 9
+    assert PLAYER_ON == ["controls.scheme", "graphics.fix_flicker", *(key for key in ROWS if key.startswith("game."))] and len(PLAYER_ON) == 10
     assert PLAYER_OTHER == ["controls.button_pictures"]
-    assert original.ROWS == {key: ROWS[key][2] for key in OLD_WAY} and len(OLD_WAY) == 8       # what the tools with --play name
+    assert original.ROWS == {key: ROWS[key][2] for key in OLD_WAY} and len(OLD_WAY) == 9 and "game.pause_background" in OLD_WAY       # what the tools with --play name
     assert original.FLICKER == FLICKER and FLICKER not in original.ROWS and [key for key, row in ROWS.items() if row[1] != row[2]] == [
         *PLAYER_ON[:1], *PLAYER_OTHER, *PLAYER_ON[1:]] and PLAYER_ON[1] == FLICKER
-    eight = [arg for key in OLD_WAY for arg in ("--option", f"{key}={ROWS[key][2]}")]
+    nine = [arg for key in OLD_WAY for arg in ("--option", f"{key}={ROWS[key][2]}")]
     # Fix flicker as a developer run has it with the renderer that draws, which the helper names with it (tests/test_original_callers.py)
-    assert original.options(renderer="original") == [*eight, "--option", f"{FLICKER}=off", "--renderer", "original"]
-    assert original.options(renderer="vulkan") == [*eight, "--option", f"{FLICKER}=on", "--renderer", "vulkan"]
+    assert original.options(renderer="original") == [*nine, "--option", f"{FLICKER}=off", "--renderer", "original"]
+    assert original.options(renderer="vulkan") == [*nine, "--option", f"{FLICKER}=on", "--renderer", "vulkan"]
     assert original.options(renderer="original", cd_timing=True) == [*original.options(renderer="original")[:4], *original.options(renderer="original")[6:]]
-    assert original.CONFIG.splitlines() == ["[options]", *eight[1::2]]
+    assert original.CONFIG.splitlines() == ["[options]", *nine[1::2]]
     gets = [step for key in ROWS for step in ("get", key)]
     for steps, column in ((["player", "start"], 1), (["start"], 2)):
         for (key, row), line in zip(ROWS.items(), run(*steps, *gets, build=build), strict=True):

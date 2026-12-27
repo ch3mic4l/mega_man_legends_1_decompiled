@@ -22,11 +22,23 @@ already there, and edits port 1's buffer just before the game reads it.
   layer names OK's buttons (`pc_input_ok_bits`): Cross while OK follows it, none for a key or a mouse button that is OK alone, and that button for
   one that is OK and a button. Once a skip runs, all buttons are kept from the game, and one held then stays kept until it is let go.
 - **For the prompt** (`src/pc/features/skip/skip.h`): `pc_skip_state` gives hidden, shown or skipping, and 0 to 1.
-- **The game's own skip** is used for a scene whose seen flag (`0x380` + mode) is set and for those marked 1 in `skip_scenes.c` (stage and mode; none
-  until the census says which are safe; 06/13 is marked 0, never: its own skip crashes). `Game_scene_skip_allowed` does not count: it is 1 from New Game
-  on, so without the option Start skips a first viewing too, with whatever that scene's skip leaves out. Start is given every other pass until the scene moves to another step, so an answer that comes too early is given again. Not taken in 2
+- **The game's own skip** is limited to repeat viewings of the stage and mode pairs in `skip_scenes.c`. The flag at
+  `0x380 + mode` identifies a repeat. Neither that flag alone nor `Game_scene_skip_allowed` proves a safe skip.
+  In the charged replays below, watching and skipping agreed at the first return of control on flags, items, zenny,
+  chapter, stage request, save data and pose. Music agreed after 120 passes. To repeat the comparison use
+  `tools/pc/skip_compare.py --seen` with the corresponding `--scene` arguments.
+
+  | Stage/mode | Replay | Passes watching / skipping (m7-skipseen20a) |
+  | --- | --- | --- |
+  | 00/01 | `death-continue-title:00/01` (also `first-fights:00/01`) | 3164 / 222 |
+  | 07/24 | `seg_lake_takeoff:07/24` | 2287 / 283 |
+  | 18/30 | `seg_lake_takeoff:18/30` | 3084 / 277 |
+
+  Every other viewing runs fast, including scenes with a choice. For example, the native skip in 06/1A bypassed
+  a question and changed the player's position. In 09/17 it left a different scenario flag. With the option off,
+  Start goes to the game as usual. For an approved skip, Start is given every other pass until the scene moves to another step, so an answer that comes too early is given again. Not taken in 2
   seconds, or not over 5 seconds later: the rest is run fast.
-- **Run fast:** Cross and Triangle are held, never newly pressed, so boxes close and voiced lines are cut but nothing can be confirmed. The window is black
+- **Run fast:** In the Downtown raid (05/0C), dialogue keeps its normal pass count so the script has time to set flag 61E. Elsewhere Cross and Triangle are held, never newly pressed, so boxes close and voiced lines are cut but nothing can be confirmed. The window is black
   (30 pictures a second), what only the frame buffers would show is not drawn (below), nothing waits for the clock, and the sound is mixed but not sent to the device, which fades out and in as after a stall.
 - **What is not drawn:** while the window is black, a polygon, line or rectangle whose draw area ends left of x 320, where the two frame buffers are, is
   read and not drawn. One rule (`gpu_soft_unseen_at`) for the software GPU and the Vulkan GPU. Uploads, copies, fills, reads by the game, and drawing
