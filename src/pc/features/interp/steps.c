@@ -33,7 +33,7 @@ extern u8 D_8009F108[], Pool_class40_records[], Pool_child_effect_records[], Poo
           Pool_classC0_records[], Pool_classE0_records[];
 extern u32 Actor_kind_handlers[], Effect_kind_handlers[];
 
-enum { STAGES = 64, NOTES = 4096, MARKS = 8192, OWNERS = 256, CALLERS = 2048, DEPTH = 8, ROWS = 1u << 15, SET = 1u << 17, REASONS = 32,
+enum { KINDS = 1024, STEP = 1024, STAGES = 64, NOTES = 4096, MARKS = 8192, OWNERS = 256, CALLERS = 2048, DEPTH = 8, ROWS = 1u << 15, SET = 1u << 17, REASONS = 32,
        QUEUE = 256, SHADOWS = 64, HANDLERS = 4096, PLACES = 1024 };
 
 /* One thing that drew. `site`: PcInterpSite, or 0 for what no drawer announced; `kind` is then the class of the pool stepped last. */
@@ -72,8 +72,16 @@ typedef struct {
 
 typedef struct {
     float own;
-    unsigned char why, shown, moved;
+    unsigned char shown, moved, unlimited;
 } Point;
+
+/* How far the parts of one kind of model moved from pass to pass, in world units: what a limit is made from. */
+typedef struct {
+    unsigned stage, group, kind;
+    bool unlimited;
+    uint64_t parts;
+    unsigned step[2][STEP + 1];     /* the object's own, the part's against its object; the last: STEP or more */
+} Kind;
 
 typedef struct {
     const void *owner;
@@ -111,6 +119,8 @@ typedef struct {
     unsigned rows;
     Handler handler[HANDLERS];
     unsigned handlers;
+    Kind kind[KINDS];
+    unsigned kinds;
     Stage of[STAGES];
     uint64_t heard, lost, disorder;
     GpuSoftStats from;
@@ -119,7 +129,7 @@ typedef struct {
 
 static Steps *g;
 
-static const char *const results[PC_STEPS_RESULTS] = {"smooth", "camera", "still", "fresh", "jump", "part", "refused", "no-key", "no-record"};
+static const char *const results[PC_STEPS_RESULTS] = {"smooth", "camera", "still", "fresh", "jump", "no-limit", "part", "refused", "no-key", "no-record"};
 
 static uint64_t mix(uint64_t h, uint64_t v) {
     h = (h ^ v) * 0x9E3779B97F4A7C15ull;
@@ -359,11 +369,30 @@ static void on_pass(PcInterpReason verdict, const PcInterpPass *pass) {
     between_steps();
 }
 
-static void on_point(unsigned index, PcMotionClass why, bool shown, bool moved, double own) {
+static void on_kind(const PcBetweenPoint *p) {
+    unsigned i = 0;
+
+    while (i < g->kinds && (g->kind[i].stage != g->stage || g->kind[i].group != p->group || g->kind[i].kind != p->kind)) i++;
+    if (i == KINDS) {
+        g->lost++;
+        return;
+    }
+    Kind *k = &g->kind[i];
+    if (i == g->kinds) {
+        g->kinds++;
+        *k = (Kind){.stage = g->stage, .group = p->group, .kind = p->kind, .unlimited = p->unlimited};
+    }
+    k->parts++;
+    k->step[0][p->root < STEP ? (unsigned)ceil(p->root) : STEP]++;
+    k->step[1][p->offset < STEP ? (unsigned)ceil(p->offset) : STEP]++;
+}
+
+static void on_point(unsigned index, const PcBetweenPoint *p) {
     if (index >= PC_HISTORY_POINTS) return;
-    g->point[index] = (Point){(float)own, (unsigned char)why, shown, moved};
+    g->point[index] = (Point){(float)p->own, p->shown, p->moved, p->unlimited};
     g->points = index + 1;
     g->of[g->stage].projected++;
+    if (p->first) on_kind(p);
 }
 
 static const Note *writer(const u8 *tag) {
@@ -525,7 +554,8 @@ static void primitive(const u32 *words, u32 count_words) {
             } else if (!known) {
                 one = PC_STEPS_FRESH;
             } else {
-                one = p->shown && own >= 1 ? PC_STEPS_JUMP : why == PC_MOTION_NEW_OBJECT ? PC_STEPS_PART :
+                one = why == PC_MOTION_OBJECT_JUMP || (p->shown && own >= 1) ? p->unlimited ? PC_STEPS_NO_LIMIT : PC_STEPS_JUMP :
+                      why == PC_MOTION_NEW_OBJECT ? PC_STEPS_PART :
                       who->why == PC_ELEMENT_KEYED ? PC_STEPS_REFUSED : PC_STEPS_NO_KEY;
                 shifts = true;
             }
@@ -559,7 +589,7 @@ static void on_command(int kind, const u32 *words, u32 count_words, void *user) 
 
 /* ---- the switch ----------------------------------------------------------------------------------------------------------------- */
 
-bool pc_steps_begin(FILE *out) {
+bool pc_steps_begin(FILE *out, bool pixels) {
     static const PcInterpKeyListener keys = {on_step, on_queued, on_draw, between_steps};
     static const PcBetweenListener answers = {on_pass, on_point};
 
@@ -573,6 +603,7 @@ bool pc_steps_begin(FILE *out) {
     g->callers = 1;             /* 0: no place */
     gpu_soft_stats(&g->from);
     gpu_soft_set_tap(on_command, NULL);
+    if (gpu_select_mode() == GPU_SELECT_SOFT && !pixels) gpu_soft_set_drawing(0);
     pc_interp_key_listen(&keys);
     pc_between_listen(&answers);
     return true;
@@ -582,6 +613,27 @@ void pc_steps_pass(unsigned pass, unsigned vblanks) {
     if (!g) return;
     g->pass = pass;
     if (!pc_frame_rate_60() && pc_between_answers()) pc_between_pass(vblanks, true);    /* else frame_rate.c calls it, and draws */
+}
+
+/* the smallest step that `share` thousandths of the parts did not pass */
+static unsigned within_share(const Kind *k, unsigned which, unsigned share) {
+    uint64_t sum = 0;
+
+    for (unsigned i = 0; i < STEP; ++i)
+        if ((sum += k->step[which][i]) * 1000 >= k->parts * share) return i;
+    return STEP;
+}
+
+static void write_kinds(FILE *f) {
+    for (unsigned i = 0; i < g->kinds; ++i) {
+        const Kind *k = &g->kind[i];
+        fprintf(f, "kind stage=%u group=%02x kind=%02x limit=%s parts=%llu", k->stage, k->group, k->kind, k->unlimited ? "none" : "measured",
+                (unsigned long long)k->parts);
+        for (unsigned w = 0; w < 2; ++w)
+            fprintf(f, " %s50=%u %s95=%u %s99=%u %smost=%u", w ? "part" : "root", within_share(k, w, 500), w ? "part" : "root", within_share(k, w, 950),
+                    w ? "part" : "root", within_share(k, w, 990), w ? "part" : "root", within_share(k, w, 1000));
+        fputc('\n', f);
+    }
 }
 
 static void write_rows(FILE *f) {
@@ -616,6 +668,7 @@ void pc_steps_close(void) {
         fputc('\n', f);
     }
     write_rows(f);
+    write_kinds(f);
     for (unsigned i = 0; i < g->handlers; ++i)
         fprintf(f, "handler stage=%u group=%02x kind=%02x handler=%08x passes=%llu\n", g->handler[i].stage, g->handler[i].group, g->handler[i].kind,
                 g->handler[i].handler, (unsigned long long)g->handler[i].passes);

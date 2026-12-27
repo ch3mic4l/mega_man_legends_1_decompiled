@@ -22,6 +22,11 @@ def row(result="jump", site=3, handler="8010e418", n=4, outside=0, area=768):
     return ROW.format(result=result, site=site, handler=handler, n=n, outside=outside, area=area)
 
 
+def kind(name="0b", limit="none", root=9, parts=50):
+    return (f"kind stage=5 group=20 kind={name} limit={limit} parts={parts} root50=1 root95={root} root99=12 rootmost=1024 "
+            "part50=0 part95=3 part99=4 partmost=7\n")
+
+
 def write(folder, name, text):
     folder.mkdir(exist_ok=True)
     doc = {"entry": name, "revision": "r", "dirty": [], **ss.named(ss.read(text), ss.Names())}
@@ -86,6 +91,27 @@ def test_stages_no_route_reached_are_named(tmp_path, capsys):
     assert "| 5 | 0, 2 | 10 | 80.0 % | 40 | 75.00 % | 60.0 % | 1 | 1 | jump 4 |" in out
 
 
+def test_a_kind_without_a_limit_is_listed_with_its_steps(tmp_path, capsys):
+    write(tmp_path / "a", "one", log(kind() + kind("0a", "measured")))
+    write(tmp_path / "b", "two", log(kind(root=11)))
+    ss.main(["table", str(tmp_path / "a"), str(tmp_path / "b")])
+    out = capsys.readouterr().out
+    assert "| 20/0b | 5 | 100 | 1 / 11 / 12 / 1024 | 0 / 3 / 4 / 7 |" in out and "20/0a" not in out
+
+
+def test_what_is_new_in_every_pass_is_listed_and_nothing_else(tmp_path, capsys):
+    write(tmp_path / "a", "one", log(row("fresh", handler="80100001") + row("fresh", handler="80100002") + row("smooth", handler="80100002")))
+    ss.main(["table", str(tmp_path / "a")])
+    out = capsys.readouterr().out.split("Never seen in two passes")[1]
+    assert "func_80100001" in out and "func_80100002" not in out
+
+
+def test_why_whole_passes_were_not_blended_is_said(tmp_path, capsys):
+    write(tmp_path / "a", "one", log())
+    ss.main(["table", str(tmp_path / "a")])
+    assert "| 5 | first 1, stage 1 |" in capsys.readouterr().out
+
+
 def test_routes_are_added_up_and_one_is_not_counted_twice(tmp_path, capsys):
     write(tmp_path / "a", "one", log(row()))
     write(tmp_path / "b", "two", log(row()))
@@ -103,7 +129,7 @@ def test_two_runs_with_other_numbers_differ(tmp_path, capsys):
     write(tmp_path / "b", "one", log(row(), mode="pictures"))
     assert ss.main(["same", str(tmp_path / "a"), str(tmp_path / "b")]) == 0
     assert "the same numbers" in capsys.readouterr().out
-    for text in (log(row(n=5)), log(row(), usable=29), log()):
+    for text in (log(row(n=5)), log(row(), usable=29), log(), log(row() + kind())):
         write(tmp_path / "b", "one", text)
         assert ss.main(["same", str(tmp_path / "a"), str(tmp_path / "b")]) == 1
     (tmp_path / "b/one.json").unlink()

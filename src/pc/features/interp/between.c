@@ -190,7 +190,12 @@ static const Part *previous_part(const Part *p) {
 }
 
 /* N8 measured kinds. Both bounds are inclusive, in world units. */
-static bool continuous(const Part *a, const Part *b) {
+typedef struct {
+    bool limited;           /* the kind has a row */
+    double root, offset;    /* the largest component of the object's own step, and of the part's step against its object */
+} Taken;
+
+static bool continuous(const Part *a, const Part *b, Taken *taken) {
     static const unsigned limits[][3] = {
         {0,216,192}, {0x2000,30,32}, {0x2003,256,160}, {0x2005,24,32}, {0x200a,256,32},
         {0x2011,0,16}, {0x201d,186,96}, {0x201f,0,8}, {0x2025,18,32}, {0x2027,0,0},
@@ -198,16 +203,19 @@ static bool continuous(const Part *a, const Part *b) {
         {0x4007,0,8}, {0x4008,6,144}, {0x600a,240,0}, {0x8080,0,0}, {0xe001,0,0},
         {0xe002,0,0}, {0xe003,0,0}, {0xe005,0,0}, {0xe007,0,0}, {0xe008,0,0}, {0xe00d,256,0}
     };
+    int x[] = {a->origin.x, a->origin.y, a->origin.z};
+    int y[] = {b->origin.x, b->origin.y, b->origin.z};
+    *taken = (Taken){0};
+    for (int j = 0; j < 3; ++j) {
+        int root = b->root[j] - a->root[j];
+        double step = ldexp(y[j], -(int)b->shift) - ldexp(x[j], -(int)a->shift);
+        taken->root = fmax(taken->root, fabs((double)root));
+        taken->offset = fmax(taken->offset, fabs(step - root));
+    }
     for (unsigned i = 0; i < sizeof limits / sizeof *limits; ++i) {
         if (limits[i][0] != a->group * 256 + a->key.kind) continue;
-        int x[] = {a->origin.x, a->origin.y, a->origin.z};
-        int y[] = {b->origin.x, b->origin.y, b->origin.z};
-        for (int j = 0; j < 3; ++j) {
-            int root = b->root[j] - a->root[j];
-            double step = ldexp(y[j], -(int)b->shift) - ldexp(x[j], -(int)a->shift);
-            if (fabs((double)root) > limits[i][1] || fabs(step - root) > limits[i][2]) return false;
-        }
-        return true;
+        taken->limited = true;
+        return taken->root <= limits[i][1] && taken->offset <= limits[i][2];
     }
     return false;
 }
@@ -261,7 +269,10 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
         }
         if (part->key.site >= PC_KEY_BILLBOARD) {
             if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return PC_MOTION_OBJECT_JUMP;
-        } else if (!continuous(q, part)) return PC_MOTION_OBJECT_JUMP;
+        } else {
+            Taken taken;
+            if (!continuous(q, part, &taken)) return PC_MOTION_OBJECT_JUMP;
+        }
         const PcSample *last = &old->sample[q - display->parts];
         const PcProjection *lens = &old->matrix[last->point.number - 1];
         if (!lens->normal || last->wrapped) return PC_MOTION_UNRESOLVED;
@@ -867,9 +878,22 @@ static void tell(const PcHistory *old, unsigned index, PcMotionClass why) {
     const PcInterpMotion *m = &building->answers[index].motion;
     const Part *q = part->key.object ? previous_part(part) : NULL;
     const PcSample *last = q ? &old->sample[q - display->parts] : NULL;
-    bool shown = m->rule != PC_INTERP_NONE;
-    listener->point(index, why, shown, shown && m->from.screen != m->to.screen,
-                    shown && last ? hypot(m->from.x - last->point.x, m->from.y - last->point.y) : -1);
+    bool model = part->key.object && part->key.site < PC_KEY_BILLBOARD;
+    PcBetweenPoint p = {.why = why, .shown = m->rule != PC_INTERP_NONE, .own = -1};
+
+    p.moved = p.shown && m->from.screen != m->to.screen;
+    if (p.shown && last) p.own = hypot(m->from.x - last->point.x, m->from.y - last->point.y);
+    if (model && q) {
+        Taken taken;
+        (void)continuous(q, part, &taken);
+        p.unlimited = !taken.limited;
+        p.first = !index || memcmp(&part->key, &building->parts[index - 1].key, sizeof part->key) != 0;
+        p.group = part->group;
+        p.kind = part->key.kind;
+        p.root = taken.root;
+        p.offset = taken.offset;
+    }
+    listener->point(index, &p);
 }
 
 void pc_between_frame(PcInterpPass pass) {

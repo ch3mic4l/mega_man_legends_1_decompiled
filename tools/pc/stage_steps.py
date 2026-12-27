@@ -7,7 +7,8 @@
         smallest set of routes that reaches every stage a route reaches. `pictures` draws the in-between pictures too (a build with
         the Vulkan renderer, a card or a CPU driver); `answers` needs neither.
   stage_steps.py table DIR... [--objects N]
-        adds the tables up: a line per stage, then what steps, by how much of the picture it covers.
+        adds the tables up: a line per stage, why whole passes were not blended, then what steps, by how much of the picture it
+        covers, what is never seen twice, and the steps of the kinds of model that have no limit yet.
   stage_steps.py same DIR DIR
         whether two runs of the same routes (answers and pictures) have the same numbers.
 
@@ -29,8 +30,9 @@ STAGES = 31
 # the routes of docs/pc-playthrough.md's stage table that together reach every stage with an entry there
 COVER = ("seg_lake_earned_mb_maingate_omega_through", "museum-open-earned", "card-clozer-chained-area0", "card-lake-earned-life-takeoff-survey",
          "boss-kattelox", "death-continue-title", "area2-barrier")
-RESULTS = ("smooth", "camera", "still", "fresh", "jump", "part", "refused", "no-key", "no-record")
+RESULTS = ("smooth", "camera", "still", "fresh", "jump", "no-limit", "part", "refused", "no-key", "no-record")
 STEPS = RESULTS[4:]
+STEP_SHARES = ("root50", "root95", "root99", "rootmost", "part50", "part95", "part99", "partmost")
 SITES = ("outside the drawers", "player", "air part", "jointed part", "placed part", "part without flags", "billboard", "stage model", "effect sprite",
          "effect line", "effect square", "shadow")
 WHY = ("keyed", "no step owner", "no record", "unknown owner", "full", "no identity", "ambiguous", "kind withheld", "-")
@@ -64,7 +66,7 @@ def read(text):
     m = re.fullmatch(r"heard=(\d+) commands=(\d+) lost=(\d+) banks=(\d+)", lines[-2])
     if not m or m[1] != m[2] or m[3] != "0" or m[1] == "0":
         raise LogError(f"commands were lost or none came: {lines[-2]}")
-    doc = {"mode": lines[0].split("=")[1], "commands": int(m[1]), "banks": int(m[4]), "stages": {}, "rows": [], "handlers": [], "callers": {0: []}}
+    doc = {"mode": lines[0].split("=")[1], "commands": int(m[1]), "banks": int(m[4]), "stages": {}, "rows": [], "kinds": [], "handlers": [], "callers": {0: []}}
     for line in lines[1:-2]:
         kind = line.split(" ", 1)[0]
         if kind == "stage":
@@ -80,6 +82,8 @@ def read(text):
             if row["result"] not in RESULTS:
                 raise LogError(f"unknown result: {line}")
             doc["rows"].append(row)
+        elif kind == "kind":
+            doc["kinds"].append({k: v if k in ("group", "kind", "limit") else int(v) for k, v in fields(line).items()})
         elif kind == "handler":
             doc["handlers"].append(fields(line))
         elif kind == "caller":
@@ -142,7 +146,7 @@ def named(doc, names):
     handlers = [{"stage": int(h["stage"]), "id": f"{h['group']}/{h['kind']}", "handler": names.handler(int(h["stage"]), h["handler"]), "passes": h["passes"]}
                 for h in doc["handlers"]]
     return {"mode": doc["mode"], "commands": doc["commands"], "banks": doc["banks"], "stages": {str(k): v for k, v in doc["stages"].items()},
-            "rows": list(rows.values()), "handlers": handlers}
+            "rows": list(rows.values()), "kinds": doc["kinds"], "handlers": handlers}
 
 
 def closure(entries, ids):
@@ -202,7 +206,7 @@ def tables(folders):
 
 def add_up(docs):
     """Per stage: the counts; per thing that steps: where, how often and how large."""
-    stages, things = {}, {}
+    stages, things, seen_as = {}, {}, defaultdict(Counter)
     for doc in docs.values():
         for number, s in doc["stages"].items():
             t = stages.setdefault(int(number), {"entries": 0, "areas": 0, "cut": Counter(), "results": Counter(), "alive": set(), **dict.fromkeys(
@@ -217,9 +221,11 @@ def add_up(docs):
         for r in doc["rows"]:
             seen = r["primitives"] - r["outside"]
             stages[r["stage"]]["results"][r["result"]] += seen
+            key = (r["stage"], r["site"], r["id"], r["handler"], r["caller"], r["why"], r["command"])
+            if seen:
+                seen_as[key][r["result"]] += seen
             if r["result"] not in STEPS or not seen:
                 continue
-            key = (r["stage"], r["site"], r["id"], r["handler"], r["caller"], r["why"], r["command"])
             t = things.setdefault(key, {"results": Counter(), "area": 0, "passes": defaultdict(int), "own": -1.0, "entry": doc["entry"], "first": r["first"], "most": 0})
             t["results"][r["result"]] += seen
             t["area"] += r["area"]
@@ -227,12 +233,26 @@ def add_up(docs):
             t["own"] = max(t["own"], r["own"])
             if r["area"] > t["most"]:
                 t["most"], t["entry"], t["first"] = r["area"], doc["entry"], r["first"]
-    return stages, things
+    return stages, things, {k: v["fresh"] for k, v in seen_as.items() if set(v) == {"fresh"}}
+
+
+def limits(docs):
+    """The kinds of model that have no limit: over all routes, the parts and the largest of each share of their steps."""
+    out = {}
+    for doc in docs.values():
+        for k in doc["kinds"]:
+            if k["limit"] == "none":
+                t = out.setdefault(f"{k['group']}/{k['kind']}", {"stages": set(), "parts": 0, **dict.fromkeys(STEP_SHARES, 0)})
+                t["stages"].add(k["stage"])
+                t["parts"] += k["parts"]
+                for s in STEP_SHARES:
+                    t[s] = max(t[s], k[s])
+    return out
 
 
 def table(a):
     docs = tables(a.folders)
-    stages, things = add_up(docs)
+    stages, things, only_new = add_up(docs)
     print(f"{len(docs)} routes, revision {', '.join(sorted({d['revision'] for d in docs.values()}))}\n")
     print("| Stage | Areas | Passes | Blended | Moved corners | With a place before | Projected, then drawn | Handlers alive | Slots reused | Steps (primitives) |")
     print("|---:|---|---:|---:|---:|---:|---:|---:|---:|---|")
@@ -247,6 +267,9 @@ def table(a):
         drawn = f"{100 * s['drawn'] / s['projected']:.1f} %" if s["projected"] else "-"
         print(f"| {n} | {areas} | {s['passes']} | {100 * s['pairs'] / s['passes']:.1f} % | {s['moved']} | {share} | {drawn} | {len(s['alive'])} | {s['reused']} | {steps} |")
     print("\nnot covered:", ", ".join(str(n) for n in range(STAGES) if n not in stages) or "none")
+    print("\n| Stage | Passes not blended (the whole picture steps) |\n|---:|---|")
+    for n in sorted(stages):
+        print(f"| {n} | {', '.join(f'{k} {v}' for k, v in stages[n]['cut'].most_common()) or 'none'} |")
     print("\n| Stage | Object | Kind | Handler | Queued by | Why | Results | Passes | Picture a pass | Own step | Seen at |")
     print("|---:|---|---|---|---|---|---|---:|---:|---:|---|")
     ranked = sorted(things.items(), key=lambda kv: -kv[1]["area"])
@@ -256,6 +279,13 @@ def table(a):
         print(f"| {stage} | {site} ({command}) | {kind} | {handler or '-'} | {caller or '-'} | {why} | {', '.join(f'{k} {v}' for k, v in t['results'].items())} | "
               f"{passes} | {100 * t['area'] / passes / 76800:.1f} % | {own} | {t['entry']} {t['first']} |")
     print(f"\n{len(ranked)} things step, {min(len(ranked), a.objects)} shown")
+    print("\n| Stage | Never seen in two passes | Kind | Handler | Queued by | Why | Primitives |\n|---:|---|---|---|---|---|---:|")
+    for (stage, site, kind, handler, caller, why, command), n in sorted(only_new.items(), key=lambda kv: -kv[1]):
+        print(f"| {stage} | {site} ({command}) | {kind} | {handler or '-'} | {caller or '-'} | {why} | {n} |")
+    print("\n| Kind without a limit | Stages | Parts | Own step 50 / 95 / 99 % / most | Part's step 50 / 95 / 99 % / most |\n|---|---|---:|---|---|")
+    for kind, t in sorted(limits(docs).items(), key=lambda kv: -kv[1]["parts"]):
+        print(f"| {kind} | {', '.join(map(str, sorted(t['stages'])))} | {t['parts']} | {' / '.join(str(t[s]) for s in STEP_SHARES[:4])} | "
+              f"{' / '.join(str(t[s]) for s in STEP_SHARES[4:])} |")
     return 0
 
 
@@ -267,7 +297,7 @@ def same(a):
         if one["stages"] != two["stages"]:
             bad += [f"{name}: stage {n}: {one['stages'].get(n)} | {two['stages'].get(n)}" for n in sorted(set(one["stages"]) | set(two["stages"]))
                     if one["stages"].get(n) != two["stages"].get(n)]
-        rows = [Counter(json.dumps(r, sort_keys=True) for r in d["rows"] + d["handlers"]) for d in (one, two)]
+        rows = [Counter(json.dumps(r, sort_keys=True) for r in d["rows"] + d["kinds"] + d["handlers"]) for d in (one, two)]
         bad += [f"{name}: {len(list((rows[i] - rows[1 - i]).elements()))} rows only in {a.folders[i]}, first {next(iter(rows[i] - rows[1 - i]))}"
                 for i in (0, 1) if rows[i] - rows[1 - i]]
         print(f"{name}: {sum(s['pairs'] for s in one['stages'].values())} blended passes, {len(one['rows'])} rows, modes {one['mode']} and {two['mode']}")

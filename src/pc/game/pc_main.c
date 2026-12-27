@@ -2204,7 +2204,7 @@ int main(int argc, char **argv) {
         FILE *f = pc_out_open(out_name[steps_name].path, err, sizeof(err));
 
         if (f == NULL) return setup_error("--steps-log", err);
-        if (!pc_steps_begin(f)) return setup_error("--steps-log", "no memory for the table");
+        if (!pc_steps_begin(f, frontend != NULL || fbcensus_active() || flicker_log != NULL || pace_log != NULL)) return setup_error("--steps-log", "no memory for the table");
         atexit(pc_steps_close);
     }
     if (between_draw && !pc_between_enable(between_at)) {
