@@ -118,7 +118,8 @@ def run(probe, home, *args, code=0, **extra):
     p = subprocess.run([str(probe), *args], env=env, capture_output=True, timeout=30, **who)
     assert p.returncode == code, p
     out = p.stdout.decode("utf-8", "replace")      # a damaged file's value may hold any byte; the tests compare whole files as bytes
-    return dict(line.split("=", 1) for line in out.splitlines()), p.stderr.decode("utf-8", "replace")
+    # split at the line feed only: a value read from a damaged file may hold a carriage return, a form feed or another of splitlines' ends
+    return dict(line.split("=", 1) for line in out.split("\n") if line), p.stderr.decode("utf-8", "replace")
 
 
 DISC = "/games/Jeux \u00e9t\u00e9/\u30ed\u30c3\u30af.chd"
