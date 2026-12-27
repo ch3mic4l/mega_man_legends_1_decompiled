@@ -62,9 +62,12 @@ scale, word for word what scale 1 has; the scaled image is a second view that on
 ## The path of a picture
 
 1. The renderer and the presenter share **one device**: the presenter (`present.c`) opens it for the window, and at
-   the first picture the renderer moves onto it (`gpu_vk_move`: VRAM read as words, its objects made again on the new
-   device, the words written back). When the presenter closes or is lost the renderer moves back to a device of its
-   own first. A renderer that cannot be moved has failed, and the switch falls back by its own rule. A renderer that **has
+   the first picture shown, whatever it is, the renderer moves onto it (`bring_renderer`, `gpu_vk_move`: VRAM read as
+   words, its objects made again on the new device, the words written back). The words are original pixels, so the move
+   has to come before the game's first own picture: until m7-speed4x20a it came with it, and the
+   first two pictures (vblanks 430 to 433 from power-on) had a few pixels in blocks of the original size: 2 and 26 at
+   scale 2, 12 and 135 at scale 4. The case `opening` below pins it; the ruling is in
+   [renderer-plan.md](renderer-plan.md#where-the-time-of-a-picture-goes). When the presenter closes or is lost the renderer moves back to a device of its own first. A renderer that cannot be moved has failed, and the switch falls back by its own rule. A renderer that **has
    failed** leaves too: its objects stay on the presenter's device until then, and the switch may notice the failure only
    after the presenter has closed. So `vkpresent_close` asks who has objects on its device (`gpu_vk_borrows`), not whether
    the renderer is well (`gpu_vk_on`). It is the one place that closes a presenter's device: a restart, other picture
@@ -122,7 +125,7 @@ allocation at every allocation of a short play in turn.
 ## Tests
 
 - `make pc-vk-scaleplay-test [VK_SWDRIVER=1]` (`tests/test_pc_scaleplay.py`, `tests/pc_scaleplay.c`): synthetic frames
-  through the switch, the game's window code and the presenter on SDL's offscreen driver; eighteen planted faults, each
+  through the switch, the game's window code and the presenter on SDL's offscreen driver; planted faults (`MUTANTS`), each
   failing its case. Where a case asks whether a change of scale or a move to another device kept VRAM it reads the
   Vulkan GPU's own VRAM (`gpu_vk_read_vram`): the switch's copy (`gpu_select_vram`) is renewed only after a command,
   and neither is one.

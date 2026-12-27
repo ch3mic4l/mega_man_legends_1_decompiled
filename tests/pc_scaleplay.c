@@ -11,6 +11,9 @@
  *                  start: VRAM word for word after every frame, the scaled image equal once both pages are drawn again
  *   alloc MODE     a failed memory allocation planted at each allocation in turn (MODE once: that one; from: it and all later)
  *   limit          a device without room above scale 3: the largest scale that fits is used
+ *   opening N A B  seeds A..A+B-1: film pictures from memory, then the game's own at scale N, the first ones drawn before one of them
+ *                  is shown, with the renderer's move to the window's device at three moments and with no window at all: every picture
+ *                  the same pixel for pixel, and finer than the original size (at N = 1 nothing is: the case must fail there)
  *   waiting        a picture asked for while triangles still wait to be drawn and the image was last sampled: they are in it
  *   lost           the presenter's device lost once, then for good: the renderer keeps its VRAM and its scale
  *   order OPS N    a play written as letters (case_order), at scale N: the renderer's or the presenter's submit fails, the presenter
@@ -120,8 +123,8 @@ static void start_display(void) {
     gpu_select_gp1(0x03000000u);    /* display on */
 }
 
-/* page k & 1 cleared, `count` primitives of `seed` drawn into it */
-static void paint_quads(u32 k, u32 seed, u32 count, int exact) {
+/* frame k: page k & 1 cleared, `count` primitives of `seed` drawn into it, not yet on display */
+static void draw_page(u32 k, u32 seed, u32 count, int exact) {
     const u32 py = (k & 1u) * LH;
     u32 i;
 
@@ -134,10 +137,14 @@ static void paint_quads(u32 k, u32 seed, u32 count, int exact) {
     }
 }
 
-/* frame k: that, then shown (GP1(05h) ends the frame) */
+/* page k & 1 on display (GP1(05h) ends the frame) */
+static void flip(u32 k) {
+    gpu_select_gp1(0x05000000u | (((k & 1u) * LH) << 10));
+}
+
 static void frame(u32 k, u32 seed, u32 count, int exact) {
-    paint_quads(k, seed, count, exact);
-    gpu_select_gp1(0x05000000u | ((k & 1u) * LH << 10));
+    draw_page(k, seed, count, exact);
+    flip(k);
 }
 
 /* The exit report loses the device when a case switches back to software.
@@ -733,6 +740,151 @@ static void case_edge(void) {
     }
     pc_video_close(v);
     printf("edge: %u changes, %u window pixels compared\n", (u32)SDL_arraysize(steps), n_pixels);
+}
+
+/* ---- opening ------------------------------------------------------------------------------------------------------------- */
+
+/* The opening film ends and the game draws its first own pictures while the film's last one is still in the window (vblanks 430 to
+ * 433 from power-on). The renderer's move to the window's device carries VRAM as original pixels, so a move that comes after that
+ * drawing leaves enlarged original pixels in the first pictures. */
+
+#define FILMS 4u
+#define OWN 5u
+
+/* when the renderer comes to the window's device */
+enum { WITH_THE_FIRST_FILM, WITH_THE_LAST_FILM, BEFORE_THE_FILM, NEVER, MOMENTS };
+static const char *const moments[MOMENTS] = {"with the first film picture", "with the last film picture", "with a game picture before the film",
+                                             "never (no window)"};
+
+/* a film picture: 320 x 240 words sent to page f & 1 */
+static void film(u32 f, u32 seed) {
+    static u32 words[3 + LW * LH / 2];
+    u32 i;
+
+    rnd_state = seed * 69069u + f * 7u + 5u;
+    words[0] = 0xA0000000u;
+    words[1] = XY(0, (f & 1u) * LH);
+    words[2] = XY(LW, LH);
+    for (i = 0; i < LW * LH / 2; i++) {
+        words[3 + i] = rnd() & 0x7FFF7FFFu;
+    }
+    (void)gpu_select_gp0(words, 3 + LW * LH / 2);
+    flip(f);
+}
+
+/* the window as shown, which has exactly the picture's size in samples, without its fourth byte */
+static u8 *window_rgb(PcVideo *v, u32 scale) {
+    u32 w = 0, h = 0, i;
+    const u8 *shown = pc_video_shown(v, &w, &h);
+    u8 *rgb;
+
+    CHECK(shown != NULL && w == LW * scale && h == LH * scale, "shown %ux%u at scale %u", w, h, scale);
+    CHECK(pc_video_direct(v) == scale, "direct %u at scale %u", pc_video_direct(v), scale);
+    rgb = malloc((size_t)w * h * 3);
+    CHECK(rgb != NULL, "memory");
+    for (i = 0; i < w * h; i++) {
+        memcpy(rgb + (size_t)i * 3, shown + (size_t)i * 4, 3);
+    }
+    return rgb;
+}
+
+/* one play; `ahead` of the game's pictures are drawn before the first of them is shown */
+static void play_opening(u32 scale, u32 seed, u32 ahead, int moment, u8 *own[OWN]) {
+    PcVideo *v = NULL;
+    u32 f, k, drawn = 0;
+    char what[96];
+
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(scale);
+    if (moment != NEVER) {
+        v = open_window(PC_USER_FIT_4_3, PC_USER_FILTER_NEAREST);
+        resize((int)(LW * scale), (int)(LH * scale));
+    }
+    if (moment == BEFORE_THE_FILM) {
+        show(v, 1);
+    }
+    for (f = 0; f < FILMS; f++) {
+        film(f, seed);
+        if (moment == WITH_THE_FIRST_FILM || moment == BEFORE_THE_FILM || (moment == WITH_THE_LAST_FILM && f == FILMS - 1)) {
+            show(v, 0);
+            snprintf(what, sizeof(what), "scale %u seed %u film picture %u", scale, seed, f);
+            check_window(v, native_rgb, LW, LH, PC_USER_FIT_4_3, PC_USER_FILTER_NEAREST, what);
+        }
+    }
+    for (k = 0; k < OWN; k++) {
+        while (drawn < OWN && drawn < k + ahead) {
+            draw_page(drawn++, seed, 24, 0);
+        }
+        flip(k);
+        if (v != NULL) {
+            show(v, 1);
+            own[k] = window_rgb(v, scale);
+        } else {
+            pc_display_area(&area);
+            own[k] = scaled_rgb(scale);
+        }
+    }
+    if (v != NULL) {
+        pc_video_close(v);
+    }
+    to_mode(GPU_SELECT_SOFT);
+}
+
+/* original pixels of the picture whose scale x scale samples are not all the same */
+static u32 finer(const u8 *rgb, u32 scale) {
+    const u32 w = LW * scale;
+    u32 x, y, i, n = 0;
+
+    for (y = 0; y < LH; y++) {
+        for (x = 0; x < LW; x++) {
+            const u8 *first = rgb + ((size_t)y * scale * w + (size_t)x * scale) * 3;
+
+            for (i = 1; i < scale * scale && memcmp(first, first + ((size_t)(i / scale) * w + i % scale) * 3, 3) == 0; i++) {
+            }
+            n += i < scale * scale;
+        }
+    }
+    return n;
+}
+
+static void case_opening(u32 scale, u32 first, u32 count) {
+    u32 seed, k, m, compared = 0, least = 0xFFFFFFFFu;
+
+    for (seed = first; seed < first + count; seed++) {
+        const u32 ahead = 1 + seed % 2;     /* the page not on display, or both pages */
+        u8 *own[MOMENTS][OWN];
+
+        for (m = 0; m < MOMENTS; m++) {
+            play_opening(scale, seed, ahead, (int)m, own[m]);
+        }
+        for (k = 0; k < OWN; k++) {
+            const u32 detail = finer(own[NEVER][k], scale);
+
+            /* a picture without detail would be the same however it was carried */
+            CHECK(detail > 0, "scale %u seed %u picture %u has nothing finer than an original pixel", scale, seed, k);
+            least = detail < least ? detail : least;
+            for (m = 1; m < MOMENTS; m++) {
+                u32 i, differ = 0, at = 0;
+
+                for (i = 0; i < LW * scale * LH * scale; i++) {
+                    if (memcmp(own[0][k] + (size_t)i * 3, own[m][k] + (size_t)i * 3, 3) != 0) {
+                        at = differ++ == 0 ? i : at;
+                    }
+                }
+                CHECK(differ == 0, "scale %u seed %u, the game's picture %u (%u drawn ahead): %u pixels differ, first %u,%u, between a move %s and %s",
+                      scale, seed, k, ahead, differ, at % (LW * scale), at / (LW * scale), moments[0], moments[m]);
+                compared++;
+            }
+        }
+        for (m = 0; m < MOMENTS; m++) {
+            for (k = 0; k < OWN; k++) {
+                free(own[m][k]);
+            }
+        }
+    }
+    printf("opening: scale %u, %u seeds, %u pairs of pictures equal, at least %u original pixels with finer detail in each\n", scale, count,
+           compared, least);
 }
 
 /* ---- waiting ------------------------------------------------------------------------------------------------------------- */
@@ -1563,7 +1715,7 @@ static void case_between(u32 scale) {
 
         seeds_wanted = n;
         gpu_select_gp1(0x05000000u | (((k - 1) & 1u) * LH << 10));      /* the flip: the copies are made here */
-        paint_quads(k, 7, 24, 0);
+        draw_page(k, 7, 24, 0);
         area.y = (u16)((k & 1u) * LH);                                    /* the page drawn, which the display does not show yet */
         CHECK(gpu_vk_picture_pixels(own, 0), "frame %u: the picture could not be read", k);
         for (i = 0; i < n; i++) {
@@ -1613,7 +1765,7 @@ static void case_between(u32 scale) {
         gpu_select_gp1(0x05000000u | ((k & 1u) * LH << 10));
         alloc_from = 0xFFFFFFFFu;
         k++;
-        paint_quads(k, 7, 24, 0);
+        draw_page(k, 7, 24, 0);
         area.y = (u16)((k & 1u) * LH);
         CHECK(gpu_select_mode() == GPU_SELECT_VULKAN && !gpu_vk_error(), "allocation %u refused: the renderer is lost", i);
         if (alloc_refused == 0) break;
@@ -1724,6 +1876,7 @@ int main(int argc, char **argv) {
     else if (strcmp(name, "change") == 0 && argc == 4) case_change((u32)atoi(argv[2]), (u32)atoi(argv[3]));
     else if (strcmp(name, "alloc") == 0 && argc == 3) case_alloc(argv[2]);
     else if (strcmp(name, "limit") == 0) case_limit();
+    else if (strcmp(name, "opening") == 0 && argc == 5) case_opening((u32)atoi(argv[2]), (u32)atoi(argv[3]), (u32)atoi(argv[4]));
     else if (strcmp(name, "waiting") == 0) case_waiting();
     else if (strcmp(name, "lost") == 0) case_lost();
     else if (strcmp(name, "order") == 0 && argc == 4) case_order(argv[2], (u32)atoi(argv[3]));

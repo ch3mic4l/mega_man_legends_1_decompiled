@@ -40,6 +40,7 @@ void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window
 #include "vk_device.h"
 #include "gpu_vk.h"
 #include "gpu_vk_share.h"
+#include "vk_clock.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -658,11 +659,26 @@ static int fit_window(VkPresent *p, u32 window_w, u32 window_h) {
     return 0;
 }
 
+/* The renderer comes to the window's device with the first picture shown, whatever it is: the move makes all its objects again
+ * (60 to 110 ms), which nobody sees before the window has a picture. Left to the game's first own picture it fell into the end of
+ * the opening film. If it cannot come, it has failed and its caller falls back by its own rule. */
+static void bring_renderer(VkPresent *p) {
+    char why[256];
+
+    if (gpu_vk_running() && !gpu_vk_on(&p->dev)) {
+        (void)gpu_vk_move(&p->dev, why, sizeof(why));
+    }
+}
+
 int vkpresent_draw(VkPresent *p, const u8 *rgb, u32 w, u32 h, u32 window_w, u32 window_h) {
     const Rgb8 *in = (const Rgb8 *)rgb;
     u32 i;
 
-    if (!wait_frame(p) || !make_picture(p, w, h) || !make_staging(p, w, h)) {
+    if (!wait_frame(p)) {
+        return -1;
+    }
+    bring_renderer(p);
+    if (!make_picture(p, w, h) || !make_staging(p, w, h)) {
         return -1;
     }
     for (i = 0; i < w * h; i++) {
@@ -797,10 +813,7 @@ int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 step, u32 x, u32 y, u32
     if (!wait_frame(p)) {
         return -1;
     }
-    if (gpu_vk_running() && !gpu_vk_on(&p->dev)) {
-        /* the renderer comes to the window's device; if it cannot, it has failed and its caller falls back by its own rule */
-        (void)gpu_vk_move(&p->dev, why, sizeof(why));
-    }
+    bring_renderer(p);
     for (;;) {
         int fits;
 
@@ -1736,6 +1749,7 @@ static int make_commands(VkPresent *p) {
     if (!ok(p, vkAllocateCommandBuffers(d, &ai, &p->cmd), "vkAllocateCommandBuffers")) {
         return 0;
     }
+    vkclock_presenter(p->cmd);
     memset(&fi, 0, sizeof(fi));
     fi.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
     if (!ok(p, vkCreateFence(d, &fi, NULL, &p->fence), "vkCreateFence")) {
