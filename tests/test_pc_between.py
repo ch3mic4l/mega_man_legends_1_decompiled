@@ -210,7 +210,7 @@ def test_the_maps_own_gap_triangles_are_drawn_half_way(between, scale, seed, ste
 
 
 @pytest.mark.parametrize("old,new,diagnostic", [
-    ("if (index == 0) flat_find(which);", "", "!holes"),                                                                       # none made
+    ("if (index == 0) flat_find(which);", "if (index > 99) flat_find(which);", "!holes"),                                                                       # none made
     ("if (!middle || !memcmp(at[0], at[1]", "if (middle || !memcmp(at[0], at[1]", "!holes"),                                 # not known as one
     ("off = 4;\n                if (done", "off = 4;\n                if (c || done", "!holes"),                              # only the first corner is looked at
     ("building->answers[k + i].flat = true;", "building->answers[k + i].flat = false;", "!strange"),                         # one the game sent, closed since
@@ -229,7 +229,15 @@ def test_cut_up_fault(tmp_path, old, new, diagnostic):
     cut_fault(tmp_path, "cut-up", old, new, diagnostic)
 
 
-def cut_fault(tmp_path, case, old, new, diagnostic):
+@pytest.mark.parametrize("case,old,new", [
+    ("cut-map", "if (index == 0) flat_find(which);", "if (index > 99) flat_find(which);"),
+    ("cut-up", "if (fraction != 1)\n        for (unsigned i = 0, found = gaps", "if (fraction > 1)\n        for (unsigned i = 0, found = gaps"),
+])
+def test_cut_fault_with_steady_corners(tmp_path, case, old, new):
+    cut_fault(tmp_path, case, old, new, "cut_total[1].holes <= cut_total[0].holes", N4_STEADY="1")
+
+
+def cut_fault(tmp_path, case, old, new, diagnostic, **env):
     src = Path("src/pc/features/interp/between.c")
     original = src.read_text()
     assert original.count(old) == 1
@@ -238,7 +246,7 @@ def cut_fault(tmp_path, case, old, new, diagnostic):
     out = tmp_path / "mutant"
     p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
     assert p.returncode == 0, p.stdout + p.stderr
-    runs = [play(out, case, 2, seed, good=False) for seed in range(4)]
+    runs = [play(out, case, 2, seed, good=False, **env) for seed in range(4)]
     assert any(p.returncode != 0 and f"Assertion `{diagnostic}'" in p.stderr for p in runs)
 
 

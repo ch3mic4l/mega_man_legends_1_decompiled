@@ -561,6 +561,10 @@ static void cut_up(unsigned scale, unsigned seed, u32 *live, u32 *result) {
     for (int half = 0; half < 2; ++half)
         fprintf(stderr, "cut-up: %s holes=%u strange=%u worst=%u\n", half ? "half-way" : "finished", cut_total[half].holes,
                 cut_total[half].strange, cut_total[half].worst);
+    /* With steady corners the finished pictures have pinholes of their own (the game asks NCLIP about whole pixels): then the
+     * rule is that the pictures half way, as many as the finished ones, have no more of them. */
+    assert(cut_total[1].holes <= cut_total[0].holes);
+    assert(cut_total[1].strange <= cut_total[0].strange);
 }
 
 static int by_size(const void *a, const void *b) {
