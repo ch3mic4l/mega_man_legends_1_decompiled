@@ -1274,6 +1274,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | title-trim | m7-titletrim20a r1: tests/test_title_mouse.py, tests/pc_options_live.c, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | title-trim | m7-titletrim20afix1 r1: tests/test_title_mouse.py | released (local test: lane tip, orchestrator) |
 | focus-pause | m7-focuspause20afix2 r1: Paused picture: src/pc/sdl/*, src/pc/gpu/vk/present.*, tests/*, docs/playing.md, docs/design-2.0/options-menu.md, docs/pc-port.md, docs/claims.md (own row), local test: lane tip (orchestrator) | released |
+| focus-pause | m7-join20c r1: Join of Pause in background, the final 2.0 texts and mml1-2.0: src/pc/*, tests/*, tools/pc/*, config/pc_version.yaml, docs/playing.md, docs/pc-port.md, docs/design-2.0/*, docs/commands/pc.md, docs/building-from-your-disc.md, docs/claims.md (own row), local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
