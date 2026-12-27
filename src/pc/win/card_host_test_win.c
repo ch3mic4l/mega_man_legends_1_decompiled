@@ -291,8 +291,12 @@ static int app_start(const char *mode, const char *folder) {
         NEED(cm_import_save(model, 0, changed, 2, 3, 0) == MCD_E_EXISTS); /* the save of the start before */
         SAY("read: ok, the save and the setting are there");
     } else if (!strcmp(mode, "empty")) {
-        NEED(memcmp(pc_cardhost_image(0), blank, MCD_SIZE) == 0);
-        SAY("empty: ok, the new card is whole");
+        /* formatted: no save is listed; the data blocks keep what they held (cm_format), which is what the same save makes of the new card 2 */
+        const uint8_t *cut = pc_cardhost_image(0), *twin = pc_cardhost_image(1);
+        NEED(memcmp(cut, blank, MCD_BLOCK) == 0 && memcmp(twin, blank, MCD_SIZE) == 0);
+        NEED(cm_import_save(model, 1, changed, 2, 3, 0) == MCD_OK && memcmp(twin, blank, MCD_BLOCK) != 0);
+        NEED(memcmp(cut + MCD_BLOCK, twin + MCD_BLOCK, MCD_SIZE - MCD_BLOCK) == 0);
+        SAY("empty: ok, the formatted card is whole");
     } else if (!strcmp(mode, "hold")) {
         SAY("hold: ok, the card is open");
         Sleep(12000);
