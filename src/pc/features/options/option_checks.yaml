@@ -24,8 +24,10 @@
 # the width. The recorder judges these four fields as the game wrote them, in every run; any other field of a sprite is judged as it is.
 # `same`: a value that is as the default on the test's machine, which is checked, with what is therefore not covered.
 # `grows`: {value: why}, of an option that draws only: the value draws only where the picture's place in the window is larger than the picture in
-# both directions (the recorder writes both sizes down for every picture shown). In a row where no picture has such a place the value has to show
-# nothing and hides nothing (`hidden` beside it does not hold there); a row in which some have it and some have not is a failing GAP.
+# both directions (the recorder writes both sizes down for every picture shown, and hashes the pictures with such a place and the others apart).
+# Among the pictures without such a place the value has to show nothing and hides nothing (`hidden` beside it does not hold there, and what it
+# would hide has to be seen); among those with one it has to be seen. A row with both kinds (the start-up text from memory, then the High
+# resolution renderer's 4x) is judged for each; there the pictures from memory alone need not show the value (a black picture enlarged is black).
 version: 1
 options:
   graphics.upscaler:

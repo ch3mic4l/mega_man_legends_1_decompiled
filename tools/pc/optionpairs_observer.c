@@ -46,8 +46,10 @@ static uint64_t pictures_hash = 1;
 static unsigned presents, pictures, passes;
 static int shown_w, shown_h;
 static PcVideo *window;         /* the player's window, for what it says of a picture it showed */
-static unsigned told[6];        /* the last S line */
-static int told_any;
+static unsigned told[7], held[7], held_at; /* the last S line; the picture now in the window, whose line waits for what the program calls it */
+static int told_any, held_any, grows_now;
+static uint64_t place_hash[2] = {1, 1}; /* the pictures hashed, apart: [1] those whose place in the window was larger in both directions */
+static unsigned place_pictures[2];
 #define WINDOW_W 960            /* the test's window: not 4:3 (above) */
 #define WINDOW_H 500
 
@@ -311,26 +313,55 @@ static void move_hands(const PcPassEvent *ev) {
     }
 }
 
-/* How a picture came to the window, one line whenever one of the six numbers is another one than at the picture before (so also a change in
+/* How a picture came to the window, one line whenever one of the seven numbers is another one than at the picture before (so also a change in
  * the middle of a run): the scale it was shown at straight from the High resolution renderer (0: from memory, at the original size), how
- * many times larger "Smooth edges" had it drawn, the picture's size before the window's filters and the size of its place in the window.
+ * many times larger "Smooth edges" had it drawn, the picture's size before the window's filters, the size of its place in the window, and
+ * 1 if the frame loop then called it a picture of the game (pc_render_scale_shown; 0: the start-up text, a black picture, a film's frame,
+ * a picture a menu showed in between). The line of a picture is written when the next one comes, or the end: only then is the last known.
  * The tool holds the row against these (the Resolution really shown; whether FSR 1 had anything to enlarge), not against what was asked. */
 PcVideo *optionpairs_window(void); /* for tests/data/optionpairs_mutant.c */
 PcVideo *optionpairs_window(void) {
     return window;
 }
 
-static void shown_as(unsigned direct, unsigned in_w, unsigned in_h, unsigned out_w, unsigned out_h) {
-    unsigned now[6] = {direct, gpu_select_shrink(), in_w, in_h, out_w, out_h};
-
-    if (out == NULL || (told_any && memcmp(now, told, sizeof(now)) == 0)) return; /* before the first pass there is no record yet */
-    memcpy(told, now, sizeof(now));
+static void tell(unsigned game) {
+    if (!held_any) return;
+    held_any = 0;
+    held[6] = game;
+    if (told_any && memcmp(held, told, sizeof(held)) == 0) return;
+    memcpy(told, held, sizeof(held));
     told_any = 1;
-    fprintf(out, "S %u %u %u %u %u %u %u\n", presents, now[0], now[1], now[2], now[3], now[4], now[5]);
+    fprintf(out, "S %u %u %u %u %u %u %u %u\n", held_at, held[0], held[1], held[2], held[3], held[4], held[5], held[6]);
+}
+
+static void shown_as(unsigned direct, unsigned in_w, unsigned in_h, unsigned out_w, unsigned out_h) {
+    unsigned now[7] = {direct, gpu_select_shrink(), in_w, in_h, out_w, out_h, 0};
+
+    grows_now = out_w > in_w && out_h > in_h;
+    if (out == NULL) return; /* before the first pass there is no record yet */
+    tell(0);                 /* the picture before this one was not called the game's */
+    memcpy(held, now, sizeof(now));
+    held_at = presents;
+    held_any = 1;
+}
+
+/* The frame loop's own word for the picture it has just shown (frontend.c, after pc_video_present): a picture of the game, with what the
+ * window says it was shown at. A call without a picture of the window before it (the window left the picture out) says nothing. */
+void __real_pc_render_scale_shown(u32 direct);
+void __wrap_pc_render_scale_shown(u32 direct) {
+    if (out != NULL && held_any) {
+        if (held[0] != direct) {
+            fprintf(stderr, "optionpairs: the game's picture is called one at scale %u, and the window showed it at %u\n", (unsigned)direct, held[0]);
+            exit(3);
+        }
+        tell(1);
+    }
+    __real_pc_render_scale_shown(direct);
 }
 
 /* A run that ends any other way than through exit() has no E line, and the tool refuses it. */
 static void finish(void) {
+    tell(0);
     for (int i = 0; i < PC_OPT_COUNT; i++) { /* the options again, as they are in force at the end: one that follows the window is not at pass 1 */
         char stored[32] = "-", used[32] = "-";
 
@@ -338,6 +369,7 @@ static void finish(void) {
         pc_option_name((PcOptionId)i, pc_option((PcOptionId)i), used, sizeof(used));
         fprintf(out, "Q %s %s %s\n", pc_option_row((PcOptionId)i)->key, stored, used);
     }
+    fprintf(out, "H %016" PRIx64 " %u %016" PRIx64 " %u\n", place_hash[1], place_pictures[1], place_hash[0], place_pictures[0]);
     fprintf(out, "E %u %u %u %016" PRIx64 " %llu\n", passes, presents, pictures, pictures_hash, put_back); /* the last: words of sprites put back, all passes */
     if (ferror(out) || fclose(out) != 0) {
         fprintf(stderr, "optionpairs: the record cannot be written\n");
@@ -441,7 +473,11 @@ uint64_t __wrap_pc_video_ticks_ms(void) {
 
 /* One picture of the window, as the player's screen got it, into the hash of all pictures. */
 static void picture(const u8 *pixels, int w, int h, size_t pitch, size_t pixel) {
-    for (int y = 0; y < h; y++) pictures_hash = hash(pixels + (size_t)y * pitch, (size_t)w * pixel, pictures_hash);
+    for (int y = 0; y < h; y++) {
+        pictures_hash = hash(pixels + (size_t)y * pitch, (size_t)w * pixel, pictures_hash);
+        place_hash[grows_now] = hash(pixels + (size_t)y * pitch, (size_t)w * pixel, place_hash[grows_now]);
+    }
+    place_pictures[grows_now]++;
     if (w != shown_w || h != shown_h) {
         shown_w = w;
         shown_h = h;
@@ -458,7 +494,10 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer) {
     SDL_FRect place;
     int w = 0, h = 0;
 
-    if (pc_skip_state().show == PC_SKIP_SKIPPING) return __real_SDL_RenderPresent(renderer);
+    if (pc_skip_state().show == PC_SKIP_SKIPPING) {
+        if (out != NULL) tell(0); /* this picture is left out: a word of the frame loop after it is not about the one before */
+        return __real_SDL_RenderPresent(renderer);
+    }
     if (!SDL_GetRenderLogicalPresentation(renderer, &w, &h, &fit) || !SDL_GetRenderLogicalPresentationRect(renderer, &place)) {
         fprintf(stderr, "optionpairs: no place of the picture in the window: %s\n", SDL_GetError());
         exit(3);
@@ -481,20 +520,35 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer) {
  * The presenter keeps the window's pixels because __wrap_pc_video_open_player asked it to (pc_video_keep_shown) before the window was opened. */
 struct PcVideoVk;
 const u8 *pc_video_vk_shown(struct PcVideoVk *vk, u32 *w, u32 *h);
+u32 pc_video_vk_direct(const struct PcVideoVk *vk);
+
+/* The size of the picture the frame loop hands to the window now. Inside the presenter's call the window's own answers (pc_video_direct,
+ * pc_video_last) are still those of the picture before: video.c writes them after the picture is drawn. */
+static u32 now_w, now_h;
+int __real_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size);
+int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size) {
+    now_w = w;
+    now_h = h;
+    return __real_pc_video_present(v, rgb, w, h, err, err_size);
+}
+
 int __real_pc_video_vk_show(struct PcVideoVk *vk, char *err, size_t err_size);
 int __wrap_pc_video_vk_show(struct PcVideoVk *vk, char *err, size_t err_size) {
     int status = __real_pc_video_vk_show(vk, err, err_size);
 
-    if (status != 0 || pc_skip_state().show == PC_SKIP_SKIPPING) return status;
+    if (status != 0 || pc_skip_state().show == PC_SKIP_SKIPPING) {
+        if (out != NULL) tell(0);
+        return status;
+    }
     {
-        u32 direct = pc_video_direct(window), pw = 0, ph = 0, ow = 0, oh = 0, times = direct != 0 ? direct : 1;
+        u32 direct = pc_video_vk_direct(vk), ow = 0, oh = 0, times = direct != 0 ? direct : 1; /* the presenter's own, of this picture */
 
-        if (pc_video_last(window, &pw, &ph) == NULL) {
-            fprintf(stderr, "optionpairs: the window shows a picture and has none\n");
+        if (now_w == 0 || now_h == 0) {
+            fprintf(stderr, "optionpairs: the window shows a picture that nobody handed to it\n");
             exit(3);
         }
         pc_video_picture_size(window, &ow, &oh); /* the place of a 320x240 picture: the tool refuses another shape where the place decides */
-        shown_as(direct, pw * times, ph * times, ow, oh);
+        shown_as(direct, now_w * times, now_h * times, ow, oh);
     }
     if (presents++ % PICTURE_EVERY == 0) {
         u32 w = 0, h = 0;

@@ -19,9 +19,10 @@ What must hold for an option is its `kind` in src/pc/features/options/option_che
                 that route judges this row (its settings, its recorded runs), or the state at the marks is the same. No such entry: a GAP
 A value under an entry's `same` has to run as the option's off value does, pictures too; what it does elsewhere is printed as not covered. One under `hidden` has to
 show nothing beside the value of the other option it names there (and something wherever that one is not set). One under `grows` draws only where
-the picture's place in the window is larger than the picture in both directions (the recorder writes both sizes down for every picture shown): where
-it is not, the value has to show nothing and hides nothing. A row is also held to how its pictures were shown: straight from the High resolution
-renderer at the row's Resolution, drawn as many times larger as Smooth edges says, or from memory without that renderer. An entry's `seen` names the routes on
+the picture's place in the window is larger than the picture in both directions (the recorder writes both sizes down for every picture shown, and
+hashes the pictures of the two kinds apart): where it is not, the value has to show nothing and hides nothing. A row is also held to how its pictures
+were shown: what the program calls a picture of the game straight from the High resolution renderer at the row's Resolution, drawn as many times
+larger as Smooth edges says (the start-up text and black pictures may come from memory), or everything from memory without that renderer. An entry's `seen` names the routes on
 which its pictures have to be other ones than without it, and the moment before which they may not; `pairs` the values that stand in the rows of several
 options (each value still runs alone; the others are printed as not covered beside other options).
 The rules themselves need no program: every row of option_table.c that is built has an entry, and no entry is there for anything else (`rules`,
@@ -78,7 +79,8 @@ BUILT_WORD = re.compile(r"[01]|PC_[A-Z0-9_]+")    # what a row's `.built` may ho
 NEW_ENTRY = ("add `{key}: {{kind: draws only | changes time | changes play, why: ...}}` to src/pc/features/options/option_checks.yaml in the option's own "
              "commit (docs/commands/pc.md, \"A new option's entry\")")
 SHRINK = 64         # at most so many smaller sets are tried for one failing row
-WRAPS = ("pc_jev_top", "pc_hook_key_name", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent", "pc_video_vk_show", "pc_render_scale_start")
+WRAPS = ("pc_jev_top", "pc_hook_key_name", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent", "pc_video_vk_show", "pc_render_scale_start",
+         "pc_render_scale_shown", "pc_video_present")
 MUTANT_WRAPS = ("vkback_set_picture",)      # what tests/data/optionpairs_mutant.c wraps besides (--mutant room)
 GAVE_UP = re.compile(r"^pc_game: (?:.*; using the (?:original|standard) renderer|Vulkan: .*; started again on .*)$", re.M)    # renderer_opt.c, gpu_select.c, video.c, video_vk.c
 ON_VULKAN = re.compile(r"^pc_game: renderer=vulkan \(.*\)$", re.M)     # renderer_opt.c, start()
@@ -117,7 +119,7 @@ PASS_LINE = re.compile("P " + " ".join(f"{name}=({form})" for name, form in FIEL
 BYTES = {"player": 0x5F4, "game": 0x210}
 SHARED = {}         # each value of a pass once, whatever run it is of: hundreds of runs of thousands of passes are held at a time
 PART = re.compile(r"(player|game)\+0x([0-9A-F]+)\.\.0x([0-9A-F]+)")
-SHOWN = ("after", "picture", "direct", "larger", "in_w", "in_h", "out_w", "out_h")      # an S line of the recorder, after the pass it follows
+SHOWN = ("after", "picture", "direct", "larger", "in_w", "in_h", "out_w", "out_h", "game")      # an S line of the recorder, after the pass it follows
 
 
 class SetupError(Exception):
@@ -599,10 +601,11 @@ def wrong_fields(line):
 
 
 def parse_record(text, keys, marks):
-    """(options {key: (stored, used)}, passes [{field: value}], end {passes, presents, pictures, hash, parts, shown, last}) of a recorder file;
+    """(options {key: (stored, used)}, passes [{field: value}], end {passes, presents, pictures, hash, parts, shown, last, places}) of a recorder file;
     ValueError when it is not whole: `keys` are the options it has to name, at the first pass and again at the end (`last`), `marks` the moments at
-    which it has to hold the two records' bytes, if it came there; `shown`: how the pictures came to the window, a dict of SHOWN for every change."""
-    options, passes, end, parts, shown, last = {}, [], None, {}, [], {}
+    which it has to hold the two records' bytes, if it came there; `shown`: how the pictures came to the window, a dict of SHOWN for every change;
+    `places`: {True: (hash, pictures) of the pictures seen whose place in the window was larger in both directions, False: of the others}."""
+    options, passes, end, parts, shown, last, places = {}, [], None, {}, [], {}, None
     for line in text.splitlines():
         kind, _, rest = line.partition(" ")
         if end is not None:
@@ -626,8 +629,11 @@ def parse_record(text, keys, marks):
             if name in at or len(bytes.fromhex(data)) != BYTES.get(name):
                 raise ValueError(f"the bytes of {name}: twice, of another size or of no record this tool knows")
             at[name] = bytes.fromhex(data)
-        elif kind == "S" and options and not last and re.fullmatch(r"\d+(?: \d+){6}", rest):
+        elif kind == "S" and options and not last and re.fullmatch(r"\d+(?: \d+){6} [01]", rest):
             shown.append(dict(zip(SHOWN, (len(passes), *map(int, rest.split())))))
+        elif kind == "H" and last and places is None and re.fullmatch(rf"{HASH} \d+ {HASH} \d+", rest):
+            grown, n, flat, m = rest.split()
+            places = {True: (grown, int(n)), False: (flat, int(m))}
         elif kind == "Q" and passes and len(rest.split()) == 3:
             key, stored, used = rest.split()
             if key in last or key not in keys:
@@ -643,11 +649,16 @@ def parse_record(text, keys, marks):
         raise ValueError(f"no line of the options {', '.join(sorted(set(keys) - set(options))) or 'at the end: ' + ', '.join(sorted(set(keys) - set(last)))}")
     if end["pictures"] and not shown:
         raise ValueError("pictures were seen, and no line says how one came to the window")
+    if places is None or places[True][1] + places[False][1] != end["pictures"]:
+        raise ValueError("the pictures with a larger place in the window and the others are not counted, or are not all the pictures seen")
+    for grows in (True, False):
+        if places[grows][1] and not any(larger(s) == grows for s in shown):
+            raise ValueError(f"pictures were seen {'with' if grows else 'without'} a larger place in the window, and no line says how one came there")
     marked = {int(p["pass"]): m for p in passes if (m := f"cd:{p['cd']}+{p['since']}") in marks}
     if set(parts) != set(marked) or any(set(at) != set(BYTES) for at in parts.values()):
         raise ValueError("the bytes of the two records are not there at every mark, or somewhere else")
     end["parts"] = {marked[n]: parts[n] for n in sorted(parts, reverse=True)}      # of two passes at one moment the first, as in at_marks
-    end["shown"], end["last"] = shown, last
+    end["shown"], end["last"], end["places"] = shown, last, places
     return options, passes, end
 
 
@@ -677,11 +688,19 @@ def fits(out_w, out_h):
     return max(1, min(LARGEST, max(-(-out_w // PICTURE[0]), -(-out_h // PICTURE[1]))))
 
 
+def larger(s):
+    """Is the place of this picture (an S line) in the window larger than the picture in both directions? What FSR 1 needs to draw at all
+    (docs/pc-port.md, "FSR 1")."""
+    return s["out_w"] > s["in_w"] and s["out_h"] > s["in_h"]
+
+
 def shown_wrong(row, shown):
     """What the pictures of a run were shown at that the row does not say: [finding]. `row` holds every option (what is not set, at its off value);
-    `shown`: the recorder's S lines. With the High resolution renderer every picture comes straight from it at the row's Resolution (a number of
-    times; display: `fits` of the place that very line names; original: once), drawn as many times larger as Smooth edges says; without it every
-    picture comes from memory. A renderer that had no room and went on smaller is found here, whatever it printed."""
+    `shown`: the recorder's S lines. With the High resolution renderer a picture that the program calls the game's comes straight from the renderer,
+    and whatever comes straight from it is at the row's Resolution (a number of times; display: `fits` of the place that very line names; original:
+    once), drawn as many times larger as Smooth edges says; what is not the game's picture (the start-up text, a black picture, a film's frame) may
+    come from memory, and a run without any picture of the game shows nothing of the row. Without the renderer every picture comes from memory.
+    A renderer that had no room and went on smaller is found here, whatever it printed."""
     high, value, smooth = row.get("graphics.renderer") == HIGH, row.get("graphics.resolution"), row.get("graphics.smooth_edges")
     number = re.fullmatch(r"([1-9])x", value or "")
     if high and (smooth not in SMOOTH or not (number or value in ("original", "display"))):
@@ -689,29 +708,59 @@ def shown_wrong(row, shown):
     bad = []
     for s in shown:
         want = (0, 1) if not high else (int(number[1]) if number else 1 if value == "original" else fits(s["out_w"], s["out_h"]), SMOOTH[smooth])
-        if (s["direct"], s["larger"]) != want:
+        if high and not s["game"] and not s["direct"]:
+            continue
+        if (s["direct"], s["larger"]) != want or (s["game"] and not high):
             was, to = ("at %dx" % n if n else "from memory at the original size" for n in (s["direct"], want[0]))
-            bad.append("shown {}, drawn {} times larger (picture {}, after pass {}: {}x{} into {}x{} of the window), not {}, drawn {} times larger, as "
+            bad.append("{}shown {}, drawn {} times larger (picture {}, after pass {}: {}x{} into {}x{} of the window), not {}, drawn {} times larger, as "
                        "graphics.renderer={} graphics.resolution={} graphics.smooth_edges={} say".format(
-                           was, s["larger"], s["picture"], s["after"], s["in_w"], s["in_h"], s["out_w"], s["out_h"], to, want[1],
-                           row.get("graphics.renderer"), value, smooth))
-    return bad[:1] + ([f"and {len(bad) - 1} more changes of how the pictures were shown that the row does not say"] if len(bad) > 1 else [])
+                           "the game's picture " if s["game"] else "", was, s["larger"], s["picture"], s["after"], s["in_w"], s["in_h"], s["out_w"],
+                           s["out_h"], to, want[1], row.get("graphics.renderer"), value, smooth))
+    bad = bad[:1] + ([f"and {len(bad) - 1} more changes of how the pictures were shown that the row does not say"] if len(bad) > 1 else [])
+    if high and shown and not any(s["game"] for s in shown):
+        bad.append("no picture of the game came to the window (the program called none one), so nothing shows what the High resolution renderer "
+                   "was shown at")
+    return bad
 
 
-def grew(runs):
-    """(True, sizes): in these runs every picture's place in the window was larger than the picture in both directions (what FSR 1 needs to draw at
-    all: docs/pc-port.md, "FSR 1"); (False, sizes): none was; (None, why): the records do not say, or say both. A picture that came straight from
-    the High resolution renderer has to be 4:3, or the place the recorder names (that of a 320x240 picture) is not its place."""
-    lines = [s for run in runs for s in ((run.get("end") or {}).get("shown") or [None])]
-    if not lines or None in lines:
-        return None, "a run has no record of how its pictures were shown"
-    odd = next((s for s in lines if s["direct"] and s["in_w"] * PICTURE[1] != s["in_h"] * PICTURE[0]), None)
-    if odd:
-        return None, f"a picture of {odd['in_w']}x{odd['in_h']} is not 4:3, so its place in the window is not known"
-    sizes = sorted({(s["out_w"] > s["in_w"] and s["out_h"] > s["in_h"], f"{s['in_w']}x{s['in_h']} into {s['out_w']}x{s['out_h']}") for s in lines})
-    states = {state for state, _ in sizes}
-    said = ", ".join(f"{size}{'' if state else ' (no larger)'}" for state, size in sizes)
-    return (states.pop(), said) if len(states) == 1 else (None, f"some pictures have a larger place in the window and some have not ({said})")
+def placed(runner, row, less, names, key, by, show):
+    """[(route, finding)] of `key` in `row` against the runs of `less` (the row without it), for a value that draws only where a picture's place
+    in the window is larger than the picture in both directions (`by` None), or that such a value `by` hides. The recorder hashes the pictures
+    with such a place and the others apart, so a row that has both gets a verdict for each: the first value has to show nothing among the others
+    and something among those with a larger place; the hidden one the other way round. With the High resolution renderer the pictures that came
+    from memory alone (the start-up text, black) need not show a change: only a kind of place that held a picture straight from the renderer has to."""
+    what, beside, high = f"{key}={row[key]}", f" beside {by}" if by else "", row.get("graphics.renderer") == HIGH
+    out, could, seen = [], 0, False
+    for name in names:
+        ref, bad = compared(runner, less, name)
+        if bad:
+            return [(name, f) for f in bad]
+        ends = [r.get("end") or {} for r in (runner.get(row, name), ref)]
+        if any(not e.get("shown") or "places" not in e for e in ends):
+            return [("all", f"GAP: a run has no record of how its pictures were shown, so nothing says whether {what}{beside} has to be seen")]
+        odd = next((s for e in ends for s in e["shown"] if s["direct"] and s["in_w"] * PICTURE[1] != s["in_h"] * PICTURE[0]), None)
+        if odd:     # the place the recorder names is that of a 320x240 picture
+            return [("all", f"GAP: a picture of {odd['in_w']}x{odd['in_h']} is not 4:3, so its place in the window is not known and nothing says "
+                            f"whether {what}{beside} has to be seen")]
+        for grows in (True, False):
+            (a, n), (b, m) = (e["places"][grows] for e in ends)
+            lines = [s for s in ends[0]["shown"] if larger(s) == grows]
+            sizes = ", ".join(sorted({f"{s['in_w']}x{s['in_h']} into {s['out_w']}x{s['out_h']}{'' if grows else ' (no larger)'}" for s in lines}))
+            if n != m:
+                return [(name, f"GAP: {n} pictures {'with' if grows else 'without'} a larger place in the window, {m} with {show(less)}, so nothing "
+                               f"says whether {what}{beside} has to be seen")]
+            if not n:
+                continue
+            if grows == (by is None):       # here it has to be seen
+                if not high or any(s["direct"] for s in lines):
+                    could, seen = could + 1, seen or a != b
+            elif a != b:
+                out.append(("all", f"{what} has to show nothing beside {by} (`hidden` in the checks file), and does" if by else
+                                   f"{what} has to show nothing where no picture has a larger place in the window than its own size "
+                                   f"(`grows` in the checks file; {sizes}), and does"))
+    if could and not seen:
+        out.append(("all", f"GAP: no picture is another one than with {show(less)}, so nothing shows that {key} ran"))
+    return sorted(set(out))
 
 
 class Runner:
@@ -1199,22 +1248,20 @@ def judge(runner, checks, waits, row, names, singles, ask):
                 break
         if same is None:
             continue
-        by, room, sizes = hidden_by(checks, row, key), True, ""
+        by = hidden_by(checks, row, key)
         if needs_room(checks, f"{key}={row[key]}") or needs_room(checks, by):
-            # a value that draws only where the picture grows in the window: has it room in this row's runs? Without it this value shows
-            # nothing, and it hides nothing either; a row whose runs do not say, or say both, is not judged
-            room, sizes = grew([runner.get(row, n) for n in names])
-            if room is None:
-                out.append(("all", f"GAP: {sizes}, so nothing says whether {key}={row[key]}{f' beside {by}' if by else ''} has to be seen"))
-                continue
+            # a value that draws only where the picture grows in the window, or one that such a value hides: judged apart for the pictures
+            # that had a larger place in this row's runs and for the others
+            if needs_room(checks, f"{key}={row[key]}") and by:
+                out.append(("all", f"GAP: {key}={row[key]} draws only where the picture grows (`grows`) and is hidden by {by} (`hidden`): the "
+                                   "tool has no rule for both"))
+            else:
+                out += placed(runner, row, less, names, key, by, show)
+            continue
         if row[key] in checks[key].get("same", {}):
             if not same:
                 out.append(("all", f"{key}={row[key]} has to be as {show(less)} here (`same` in the checks file), and is not"))
-        elif not room and needs_room(checks, f"{key}={row[key]}"):
-            if not same:
-                out.append(("all", f"{key}={row[key]} has to show nothing where no picture has a larger place in the window than its own size "
-                                   f"(`grows` in the checks file; {sizes}), and does"))
-        elif by and (room or not needs_room(checks, by)):
+        elif by:
             if not same:
                 out.append(("all", f"{key}={row[key]} has to show nothing beside {by} (`hidden` in the checks file), and does"))
         elif same:

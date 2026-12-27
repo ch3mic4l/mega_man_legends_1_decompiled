@@ -390,7 +390,7 @@ LINE = ("P pass=1 vblank=9 cd=0 since=0 ram=00000000000000a1 pad=00000000000000a
         " flag605=0 flag606=0 flag608=0 flag609=0 flag7e1=0 flag21=0 flag44=0 flag53=0 flag534=0 flag535=0 flag536=0 flag49=0 flag607=0 flag2a=0 flag44b=0"
         " flag563=0 flag4c8=0 wsel=0 flag604=0 flag521=0 jump=0")
 LINE2 = LINE.replace("pass=1 ", "pass=2 ").replace("cd=0 since=0", "cd=1 since=1").replace("a1 pad", "b1 pad")
-RECORD = f"O g.a off off\n{LINE}\n{LINE2}\nS 2 0 1 320 240 666 500\nQ g.a off off\nE 2 9 3 {'c' * 16} 0\n"
+RECORD = f"O g.a off off\n{LINE}\n{LINE2}\nS 2 0 1 320 240 666 500 0\nQ g.a off off\nH {'d' * 16} 3 {'1' * 16} 0\nE 2 9 3 {'c' * 16} 0\n"
 AT_MARK = RECORD.replace("\nS 2", f"\nB player {'0a' * 0x5F4}\nB game {'01' * 0x210}\nS 2")
 
 
@@ -408,8 +408,13 @@ def test_a_record_is_whole_or_refused():
                 "".join([lines[0], lines[2], lines[1], *lines[3:]]), RECORD.replace("P pass=2", "Q pass=2"),
                 # m7-pairsdist20afix1: how a picture came to the window and the options at the end are part of a whole record
                 RECORD.replace(lines[3], ""), RECORD.replace(lines[4], ""), RECORD.replace(lines[4], lines[4] * 2), RECORD.replace("Q g.a", "Q g.b"),
-                RECORD.replace("S 2 0 1 320", "S 2 0 320"), RECORD.replace("S 2 0", "S 2 -1"), "".join([*lines[:2], lines[4], lines[2], lines[3], lines[5]]),
-                "".join([lines[3], *lines[:3], *lines[4:]]), "".join([*lines[:3], lines[4], lines[3], lines[5]]), RECORD.replace("Q g.a off off", "Q g.a off"), lines[0] + f"E 0 0 0 {'c' * 16} 0\n", RECORD.replace(f"{'c' * 16} 0", "c" * 16),
+                RECORD.replace("S 2 0 1 320", "S 2 0 320"), RECORD.replace("S 2 0", "S 2 -1"), "".join([*lines[:2], lines[4], lines[2], lines[3], *lines[5:]]),
+                "".join([lines[3], *lines[:3], *lines[4:]]), "".join([*lines[:3], lines[4], lines[3], *lines[5:]]),
+                # the pictures with a larger place and the others, hashed apart: the line once, after the options at the end, its two counts all
+                # the pictures seen, and a kind of place that held pictures named by a line
+                RECORD.replace(lines[5], ""), RECORD.replace(lines[5], lines[5] * 2), "".join([*lines[:4], lines[5], lines[4], lines[6]]),
+                RECORD.replace(f"{'d' * 16} 3", f"{'d' * 16} 2"), RECORD.replace(f"{'d' * 16} 3 {'1' * 16} 0", f"{'d' * 16} 2 {'1' * 16} 1"),
+                RECORD.replace(f"H {'d' * 16}", "H d"), RECORD.replace("666 500 0\n", "666 500 2\n"), RECORD.replace("666 500 0\n", "666 500\n"), RECORD.replace("Q g.a off off", "Q g.a off"), lines[0] + f"E 0 0 0 {'c' * 16} 0\n", RECORD.replace(f"{'c' * 16} 0", "c" * 16),
                 RECORD.replace("c" * 16, "c"), lines[0] + RECORD, RECORD.replace("O g.a", "O g.b")):
         with pytest.raises(ValueError):
             op.parse_record(bad, ["g.a"], [])
@@ -417,8 +422,11 @@ def test_a_record_is_whole_or_refused():
         op.parse_record(RECORD, ["g.a", "g.b"], [])
     with pytest.raises(ValueError, match="no line of the options at the end: g.b"):
         op.parse_record(RECORD.replace("O g.a off off\n", "O g.a off off\nO g.b on on\n"), ["g.a", "g.b"], [])
-    assert end["last"] == {"g.a": ("off", "off")} and end["shown"] == [dict(after=2, picture=2, direct=0, larger=1, in_w=320, in_h=240, out_w=666, out_h=500)]
-    blind = RECORD.replace(lines[3], "").replace("E 2 9 3", "E 2 9 0")       # no picture was seen: nothing to say of one (the run is a gap elsewhere)
+    assert end["last"] == {"g.a": ("off", "off")} and end["shown"] == [dict(after=2, picture=2, direct=0, larger=1, in_w=320, in_h=240, out_w=666, out_h=500, game=0)]
+    assert end["places"] == {True: ("d" * 16, 3), False: ("1" * 16, 0)}
+    mixed = RECORD.replace(lines[3], lines[3] + "S 5 4 1 1280 960 666 500 1\n").replace(f"{'d' * 16} 3 {'1' * 16} 0", f"{'d' * 16} 2 {'1' * 16} 1")
+    assert op.parse_record(mixed, ["g.a"], [])[2]["places"][False] == ("1" * 16, 1)
+    blind = RECORD.replace(lines[3], "").replace(f"{'d' * 16} 3", f"{'d' * 16} 0").replace("E 2 9 3", "E 2 9 0")       # no picture was seen: nothing to say of one (the run is a gap elsewhere)
     assert op.parse_record(blind, ["g.a"], [])[2]["shown"] == []
 
 
@@ -886,9 +894,14 @@ high, res = vals.get("graphics.renderer") == "high", vals.get("graphics.resoluti
 direct = 0 if not high else 3 if res == "display" else int(res[0]) if res[0].isdigit() else 1      # the window of the test: 666x500 for the picture
 direct = min(direct, 3) if mode == "shown low" else 0 if mode == "shown memory" else 2 if mode == "shown high" else direct
 larger = 2 if (high and vals.get("graphics.smooth_edges") == "on" and mode != "not smooth") or mode == "smooth unasked" else 1
-shown = "" if mode == "no shown" else "S 1 %d %d %d %d 666 500" % (direct, larger, 320 * max(direct, 1), 240 * max(direct, 1)) + chr(10)
+game = 0 if mode == "no game" else 1 if high or direct else 0       # what the frame loop calls a picture of the game: one the renderer drew
+shown = "S 0 0 %d 320 240 666 500 0" % larger + chr(10) if mode in ("start-up", "no game") else ""    # the start-up text, from memory
+shown += "" if mode == "no shown" else "S 1 %d %d %d %d 666 500 %d" % (direct, larger, 320 * max(direct, 1), 240 * max(direct, 1), game) + chr(10)
 if mode == "shown later":       # the first picture as the row says, a later one not
-    shown += "S 2 0 1 320 240 666 500" + chr(10)
+    shown += "S 2 0 1 320 240 666 500 1" + chr(10)
+if mode == "menu low":          # a picture a menu showed in between, straight from the renderer at another scale: not called the game's
+    shown += "S 2 2 1 640 480 666 500 0" + chr(10)
+seen = 0 if mode == "blind" else 1
 ram = "%016x" % (random.getrandbits(60) if mode == "unsteady" else 2 if on and mode == "touches" else 1)
 line = {line!r}.replace("00000000000000a1", ram).replace("vblank=9", "vblank=" + str(9 + 2 * ("g.b" in row) + 4 * ("g.c" in row)))
 if mode == "no field":
@@ -897,6 +910,7 @@ record = "O g.a " + ("on " if on else "off ") + used + chr(10)
 record += "".join("O " + k + " " + vals[k] + " " + vals[k] + chr(10) for k in keys[1:]) + line + chr(10) + "B player " + "00" * 0x5F4 + chr(10) + "B game " + "00" * 0x210 + chr(10)
 record += shown + "Q g.a " + ("on " if on else "off ") + ("on" if on and mode not in ("option", "ends off") else "off") + chr(10)
 record += "".join("Q " + k + " " + vals[k] + " " + ("off" if mode == "other ends off" else vals[k]) + chr(10) for k in keys[1:])
+record += "H " + (("f" if on else "e") * 16 + " %d " + "1" * 16 + " %d") % ((seen, 0) if max(direct, 1) < 3 else (0, seen)) + chr(10)
 record += "" if mode == "cut" else "E 1 2 " + ("0" if mode == "blind" else "1") + " " + ("f" if on else "e") * 16 + (" 5" if mode == "named" else " 0") + chr(10)
 if mode != "no record":
     pathlib.Path(os.environ["OPTIONPAIRS_LOG"]).write_text(record)
@@ -2100,7 +2114,13 @@ def test_the_scale_of_the_window_is_the_programs_rule():
     ("not fit later", dict(resolution="8x"), "the renderer drew smaller than asked: pc_game: scale 8 does not fit this graphics device; using scale 3 after the display's change"),
     ("window original", dict(resolution="8x"), "the renderer drew smaller than asked: pc_game: the window shows the picture at the original size: it is not shown through Vulkan"),
     ("no smooth", dict(resolution="4x", smooth_edges="on"), "Smooth edges did not draw: pc_game: no Smooth edges: this graphics device has no memory for the larger picture"),
-    ("no smooth", dict(resolution="4x"), None)])
+    ("no smooth", dict(resolution="4x"), None),
+    # what the program does not call the game's picture may come from memory (the start-up text); a run with nothing else shows nothing of the row,
+    # and a picture straight from the renderer is held to the row whoever showed it
+    ("start-up", dict(resolution="4x"), None), ("start-up", dict(resolution="8x"), None), ("start-up", dict(), None),
+    ("no game", dict(resolution="4x"), "no picture of the game came to the window (the program called none one)"),
+    ("menu low", dict(resolution="4x"), "shown at 2x, drawn 1 times larger (picture 2, after pass 1: 640x480 into 666x500 of the window), not at 4x"),
+    ("menu low", dict(resolution="2x"), None)])
 def test_a_row_is_shown_at_its_scale_or_it_is_found(tmp_path, mode, more, says):
     """Review finding 4: a renderer without room goes on at a smaller scale and the option stays stored and chosen (tests/pc_options_live.c,
     *room:3). Planted: 8x drawn at 3x, beside a true 8x and a true 3x; shown from memory; Smooth edges that did not draw, or drew unasked; a later
@@ -2110,7 +2130,7 @@ def test_a_row_is_shown_at_its_scale_or_it_is_found(tmp_path, mode, more, says):
 
 
 def test_a_row_without_the_renderer_is_shown_from_memory(tmp_path):
-    for mode, says in (("", None), ("shown high", "shown at 2x"), ("smooth unasked", "drawn 2 times larger")):
+    for mode, says in (("", None), ("shown high", "the game's picture shown at 2x"), ("smooth unasked", "drawn 2 times larger"), ("start-up", None)):
         folder = tmp_path / (mode or "good").replace(" ", "")
         folder.mkdir()
         found = high_run(folder, mode, "original")
@@ -2136,28 +2156,38 @@ def test_an_option_that_follows_the_window_may_come_into_force_after_the_first_p
 
 
 def sized(run, *sizes, direct=0):
-    """A made-up run whose pictures came to the window at these sizes: (in_w, in_h, out_w, out_h)."""
-    return {**run, "end": {**run["end"], "shown": [dict(zip(op.SHOWN, (1, n, direct, 1, *s))) for n, s in enumerate(sizes, 1)]}}
+    """A made-up run whose pictures came to the window at these sizes: (in_w, in_h, out_w, out_h[, direct]); its pictures' hash is that of the
+    pictures with a larger place and of the others, or a pair (with a larger place, the others)."""
+    lines = [dict(zip(op.SHOWN, (1, n, s[4] if len(s) > 4 else direct, 1, *s[:4], 1 if (s[4] if len(s) > 4 else direct) else 0))) for n, s in enumerate(sizes, 1)]
+    both = run["end"]["hash"] if isinstance(run["end"]["hash"], tuple) else (run["end"]["hash"],) * 2
+    places = {grows: (both[not grows], sum(op.larger(s) == grows for s in lines)) for grows in (True, False)}
+    return {**run, "end": {**run["end"], "shown": lines, "places": places}}
 
 
 GROWS = (320, 240, 666, 500)
 FULL = (1280, 960, 666, 500)
+MIXED = (GROWS, FULL)
+HIGH_MIXED = (GROWS, (*FULL, 4))        # the start-up text from memory, the game at 4x straight from the renderer
+HIGH_GROWS = (GROWS, (640, 480, 666, 500, 2))
 
 
 @pytest.mark.parametrize("sizes,room", [([GROWS], True), ([FULL], False), ([(960, 720, 960, 720)], False), ([(960, 720, 961, 720)], False), ([(960, 720, 961, 721)], True),
-                                        ([(640, 480, 1024, 480)], False), ([GROWS, (640, 480, 666, 500)], True), ([GROWS, FULL], None), ([], None)])
+                                        ([(640, 480, 1024, 480)], False), ([GROWS, (640, 480, 666, 500)], True), ([GROWS, FULL], None)])
 def test_whether_a_picture_grows_in_the_window_is_counted_from_both_sizes(sizes, room):
     """Larger in both directions, as src/pc/sdl/fsr1_sdl.c and src/pc/gpu/vk/present.c ask (read here from the source); as large in one is not."""
     assert "if (out_w <= w || out_h <= h) return false;" in (ROOT / "src/pc/sdl/fsr1_sdl.c").read_text()
     assert "pc_fsr1_on() && at->w > (s32)(out.w / p->shrink) && at->h > (s32)(out.h / p->shrink)" in (ROOT / "src/pc/gpu/vk/present.c").read_text()
-    assert op.grew([sized(made(), *sizes)])[0] is room
-    assert op.grew([sized(made(), *sizes), made()])[0] is None       # a run without its record says nothing
-    assert op.grew([sized(made(), (1280, 900, 666, 500), direct=4)])[0] is None       # not 4:3: its place is not the one the recorder names
-    assert op.grew([sized(made(), (1280, 900, 666, 500))])[0] is False
+    assert "if (!pc_fsr1_on() || at->w <= (s32)in.w || at->h <= (s32)in.h) {" in (ROOT / "src/pc/gpu/vk/present.c").read_text()     # a picture from memory too
+    kinds = {op.larger(s) for s in sized(made(), *sizes)["end"]["shown"]}
+    assert (kinds.pop() if len(kinds) == 1 else None) is room
+    places = sized(made(), *sizes)["end"]["places"]
+    assert places[True][1] + places[False][1] == len(sizes) and (places[True][1] > 0, places[False][1] > 0) == {True: (True, False), False: (False, True), None: (True, True)}[room]
+    # the recorder's own rule, read from its source: the same comparison, of the same four numbers
+    assert "grows_now = out_w > in_w && out_h > in_h;" in (ROOT / "tools/pc/optionpairs_observer.c").read_text()
 
 
 FSR = {"g.up": {"kind": "draws only", "grows": {"fsr": "only enlarges"}}, "g.filter": {"kind": "draws only", "hidden": {"linear": {"g.up=fsr": "FSR draws in its place"}}},
-       "g.by": {"kind": "draws only"}}
+       "g.by": {"kind": "draws only"}, "graphics.renderer": {"kind": "draws only"}}
 
 
 @pytest.mark.parametrize("size,row,runs,says", [
@@ -2172,9 +2202,25 @@ FSR = {"g.up": {"kind": "draws only", "grows": {"fsr": "only enlarges"}}, "g.fil
     (FULL, {"g.up": "fsr", "g.filter": "linear"}, {"up": made(), "filter_up": made(pictures="p2")}, None),
     (FULL, {"g.up": "fsr", "g.filter": "linear"}, {"up": made(), "filter_up": made()}, "no picture is another one than with g.up=fsr, so nothing shows that g.filter ran"),
     (FULL, {"g.up": "fsr", "g.filter": "linear"}, {"up": made(), "filter_up": made(pictures="p9")}, "g.up=fsr has to show nothing where no picture has a larger place"),
-    # some do and some do not, or nothing says: no verdict
-    ((GROWS, FULL), {"g.up": "fsr"}, {}, "GAP: some pictures have a larger place in the window and some have not (1280x960 into 666x500 (no larger), 320x240 into 666x500), so nothing says whether g.up=fsr has to be seen"),
-    ((GROWS, FULL), {"g.up": "fsr", "g.filter": "linear"}, {}, "so nothing says whether g.filter=linear beside g.up=fsr has to be seen"),
+    # some do and some do not (the start-up text from memory, then the High resolution renderer's 4x): each kind of place has its verdict.
+    # A pair of hashes: (the pictures with a larger place, the others). Right: FSR 1 changes the first and not the others, the filter beside it
+    # the others and not the first
+    (MIXED, {"g.up": "fsr"}, {"none": made(pictures=("a", "b")), "up": made(pictures=("A", "b"))}, None),
+    (MIXED, {"g.up": "fsr"}, {"none": made(pictures=("a", "b")), "up": made(pictures=("A", "B"))}, "g.up=fsr has to show nothing where no picture has a larger place in the window than its own size (`grows` in the checks file; 1280x960 into 666x500 (no larger)), and does"),
+    (MIXED, {"g.up": "fsr"}, {"none": made(pictures=("a", "b")), "up": made(pictures=("a", "B"))}, "g.up=fsr has to show nothing where no picture has a larger place"),
+    (MIXED, {"g.up": "fsr"}, {"none": made(pictures=("a", "b")), "up": made(pictures=("a", "b"))}, "no picture is another one than with everything off, so nothing shows that g.up ran"),
+    (MIXED, {"g.up": "fsr", "g.filter": "linear"}, {"up": made(pictures=("A", "b")), "filter": made(pictures=("f", "F")), "filter_up": made(pictures=("A", "F"))}, None),
+    (MIXED, {"g.up": "fsr", "g.filter": "linear"}, {"up": made(pictures=("A", "b")), "filter": made(pictures=("f", "F")), "filter_up": made(pictures=("A", "b"))}, "no picture is another one than with g.up=fsr, so nothing shows that g.filter ran"),
+    (MIXED, {"g.up": "fsr", "g.filter": "linear"}, {"up": made(pictures=("A", "b")), "filter": made(pictures=("f", "F")), "filter_up": made(pictures=("f", "F"))}, "g.filter=linear has to show nothing beside g.up=fsr (`hidden` in the checks file), and does"),
+    (MIXED, {"g.up": "fsr", "g.filter": "linear"}, {"up": made(pictures=("A", "b")), "filter": made(pictures=("f", "F")), "filter_up": made(pictures=("f", "F"))}, "no picture is another one than with g.filter=linear, so nothing shows that g.up ran"),
+    # with the High resolution renderer the pictures from memory alone need not show FSR 1 (a black picture enlarged is black), the renderer's must
+    (HIGH_MIXED, {"g.up": "fsr", "graphics.renderer": "high"}, {"aphics.renderer": made(pictures=("a", "b")), "aphics.renderer_up": made(pictures=("a", "b"))}, None),
+    (HIGH_MIXED, {"g.up": "fsr", "graphics.renderer": "high"}, {"aphics.renderer": made(pictures=("a", "b")), "aphics.renderer_up": made(pictures=("a", "B"))}, "g.up=fsr has to show nothing where no picture has a larger place"),
+    (HIGH_GROWS, {"g.up": "fsr", "graphics.renderer": "high"}, {"aphics.renderer": made(pictures=("a", "b")), "aphics.renderer_up": made(pictures=("a", "b"))}, "so nothing shows that g.up ran"),
+    (HIGH_MIXED, {"g.up": "fsr", "g.filter": "linear", "graphics.renderer": "high"}, {"aphics.renderer_up": made(pictures=("A", "b")), "aphics.renderer_filter": made(pictures=("f", "F")), "aphics.renderer_filter_up": made(pictures=("A", "b"))}, "so nothing shows that g.filter ran"),
+    # a kind of place with another number of pictures than in the run it is compared with, or a picture of another shape: no verdict
+    (MIXED, {"g.up": "fsr"}, {"none": sized(made(), GROWS, GROWS, FULL)}, "GAP: 1 pictures with a larger place in the window, 2 with everything off, so nothing says whether g.up=fsr has to be seen"),
+    (((1280, 900, 666, 500, 4),), {"g.up": "fsr"}, {}, "GAP: a picture of 1280x900 is not 4:3, so its place in the window is not known"),
     (None, {"g.up": "fsr"}, {}, "GAP: a run has no record of how its pictures were shown, so nothing says whether g.up=fsr has to be seen"),
     # the nearest cases the rule leaves alone: the filter alone, and another option beside FSR 1
     (FULL, {"g.filter": "linear"}, {}, None), (FULL, {"g.filter": "linear"}, {"filter": made()}, "nothing shows that g.filter ran"),
@@ -2184,7 +2230,7 @@ def test_fsr_1_is_judged_by_whether_the_picture_grows(size, row, runs, says):
     bypassed and the filter draws. Both cases, and in each the wrong effect planted in both directions."""
     all_runs = {"none": made(), "up": made(pictures="p1"), "filter": made(pictures="p2"), "by": made(pictures="p3"), "filter_up": made(pictures="p1"), **runs}
     if size is not None:
-        all_runs = {k: sized(r, *(size if isinstance(size[0], tuple) else (size,))) for k, r in all_runs.items()}
+        all_runs = {k: r if "shown" in r["end"] else sized(r, *(size if isinstance(size[0], tuple) else (size,))) for k, r in all_runs.items()}
     found = [f for _, f in op.judge(Runs(**all_runs), FSR, WAITS, row, ["r"], [], free)]
     assert any(says in f for f in found) if says else found == [], found
 
@@ -2225,5 +2271,84 @@ def test_the_command_says_what_an_empty_row_is(capsys):
 def test_every_wrap_has_its_function():
     """--mutant room wraps the renderer's own call for memory (linked only with a mutant: `link`); the recorder holds every other one."""
     text = (ROOT / "tests/data/optionpairs_mutant.c").read_text()
-    assert op.MUTANT_WRAPS == ("vkback_set_picture",) and "pc_render_scale_start" in op.WRAPS
+    assert op.MUTANT_WRAPS == ("vkback_set_picture",) and "pc_render_scale_start" in op.WRAPS and "pc_render_scale_shown" in op.WRAPS
     assert all(f"__wrap_{w}(" in text for w in op.MUTANT_WRAPS) and all(f"__wrap_{w}(" in (ROOT / "tools/pc/optionpairs_observer.c").read_text() for w in op.WRAPS)
+
+
+# Row lines of a real list (MJS 261227-091100-490660, f704009085, `make pc-options-test VK=1 VK_SWDRIVER=1 OPTIONS_ARGS=--list`), some of the 62
+CARD_LIST = """optionpairs: 26 options; 49 values besides off can be used; rows: everything off, the defaults, 49 alone, 12 for the other pairs (seed 20)
+optionpairs: row 0: (everything off)
+optionpairs: row 6: graphics.display=fullscreen
+optionpairs: row 7: graphics.renderer=high
+optionpairs: row 8: graphics.upscaler=fsr1
+optionpairs: row 43: graphics.renderer=high graphics.resolution=2x
+optionpairs: row 47: graphics.renderer=high graphics.resolution=8x
+optionpairs: row 48: graphics.renderer=high graphics.resolution=display
+optionpairs: row 49: graphics.renderer=high graphics.smooth_edges=on
+optionpairs: row 50: graphics.renderer=high graphics.resolution=2x graphics.steady_models=on
+optionpairs: row 57: controls.button_pictures=xaby controls.crosshair_size=10 controls.invert_stick=on controls.mouse_sensitivity=10 controls.scheme=2.0 controls.stick_sensitivity=1 game.fast_loading=on game.skip_cutscenes=on graphics.fix_flicker=on graphics.renderer=high graphics.resolution=4x graphics.scaling=stretch graphics.upscaler=fsr1
+optionpairs: row 60: graphics.renderer=high graphics.smooth_edges=on graphics.steady_models=on
+optionpairs: row 62: controls.button_pictures=auto controls.mouse_sensitivity=10 controls.scheme=2.0 controls.stick_sensitivity=10 game.long_drops=on game.mash_text=on game.play_timer=on graphics.fix_flicker=on graphics.renderer=high graphics.resolution=display graphics.scaling=stretch graphics.steady_models=on
+optionpairs: not covered: graphics.upscaler=fsr2.3: Needs the High resolution renderer
+"""
+CARD_OWN = ("graphics.renderer=high graphics.renderer=high,graphics.resolution=2x graphics.renderer=high,graphics.resolution=8x "
+            "graphics.renderer=high,graphics.resolution=display graphics.renderer=high,graphics.smooth_edges=on "
+            "graphics.renderer=high,graphics.resolution=2x,graphics.steady_models=on graphics.renderer=high,graphics.smooth_edges=on,graphics.steady_models=on")
+CARD_MAKE = """#!/bin/bash
+echo "$*" >> "$CARD_CALLS"
+case "$*" in
+    -j4) echo "the build's last line"; exit ${FAIL_BUILD:-0};;
+    pc-vk-sdk) exit 0;;
+    *--list*) cat "$CARD_LIST"; exit ${FAIL_LIST:-0};;
+    *"--jobs 1 "*) sleep ${SLOW_1A:-0}; echo "optionpairs: ok   the control"; echo "noise of the build"; exit ${FAIL_1A:-0};;
+    *"--jobs 2 "*) mkdir -p build/pc/optionpairs/run-x; echo "nothing the filter keeps"; exit ${FAIL_1B:-0};;
+    *"--jobs 4 "*) echo "optionpairs: PASS: 7 rows over 1 routes, 0 failed"; echo "gpu-run: PASS"; exit ${FAIL_2:-0};;
+esac
+exit 99
+"""
+
+
+def card_script(tmp_path, rows="7", script=None, **env):
+    """(exit status, output, the stand-in make's calls) of tools/pc/optionpairs_card.sh, started as the job starts it (bash, the worktree's
+    folder: here a folder of its own), with a stand-in for make and none for the card's launcher."""
+    make = tmp_path / "make"
+    make.write_text(CARD_MAKE)
+    make.chmod(0o755)
+    (tmp_path / "real.txt").write_text(CARD_LIST)
+    calls = tmp_path / "calls"
+    calls.write_text("")
+    run = subprocess.run(["bash", str(script or ROOT / "tools/pc/optionpairs_card.sh"), *([rows] if rows else [])], cwd=tmp_path, capture_output=True, text=True, timeout=60,
+                         env={"PATH": os.environ["PATH"], "OPTIONPAIRS_CARD_MAKE": str(make), "OPTIONPAIRS_CARD_RUN": "env", "CARD_CALLS": str(calls),
+                              "CARD_LIST": str(tmp_path / "real.txt"), **env})
+    return run.returncode, run.stdout + run.stderr, calls.read_text().splitlines()
+
+
+def test_the_card_job_keeps_each_steps_status_and_stops_after_a_red_control(tmp_path):
+    """Review finding 5 (m7-pairsdist20a): the step function echoed the status and returned the tidy-up's, so a red control did not stop the job,
+    and step 3 asked `door` for a verdict it cannot give. The rows of step 2 are chosen by rule from a real list, and their number is the caller's."""
+    code, said, calls = card_script(tmp_path)
+    assert code == 0 and [c.split()[0] for c in calls] == ["-j4", "pc-vk-sdk", "pc-options-test", "pc-options-test", "pc-options-test", "pc-options-test"], said
+    assert "1a the control, one run at a time EXIT 0" in said and "1b the control, two runs side by side EXIT 0" in said and said.rstrip().endswith("CARD EXIT 0")
+    assert "2 the 7 rows of the renderer and its own options EXIT 0" in said and "optionpairs: PASS: 7 rows over 1 routes, 0 failed\ngpu-run: PASS" in said
+    assert calls[3] == "pc-options-test VK=1 OPTIONS_ARGS=--jobs 1 --routes door --only graphics.display=fullscreen,graphics.renderer=high"
+    assert calls[5] == f"pc-options-test VK=1 OPTIONS_ARGS=--jobs 4 --routes door --only {CARD_OWN}" and f"ROWS 7: {CARD_OWN}" in said
+    assert "noise of the build" not in said and not (tmp_path / "build/pc/optionpairs/run-x").exists()       # filtered, and tidied after each step
+    # a red control ends the job with the control's own status, and nothing runs after it; a filter that keeps no line (1b) is no red step
+    for env, status, last, runs in ((dict(FAIL_1A="1"), 1, "1a the control, one run at a time EXIT 1", 4), (dict(FAIL_1B="3"), 3, "1b the control, two runs side by side EXIT 3", 5),
+                                    (dict(FAIL_2="2"), 2, "2 the 7 rows of the renderer and its own options EXIT 2", 6),
+                                    (dict(SLOW_1A="5", OPTIONPAIRS_CARD_SECONDS="1 1 1"), 124, "1a the control, one run at a time EXIT 124", 4),
+                                    (dict(FAIL_BUILD="2"), 2, "the build's last line", 1), (dict(FAIL_LIST="2"), 2, "optionpairs: not covered: graphics.upscaler=fsr2.3: Needs the High resolution renderer", 3)):
+        code, said, calls = card_script(tmp_path, **env)
+        assert code == status and said.rstrip().endswith(last) and len(calls) == runs and "CARD EXIT" not in said, (env, said)
+    # another number of rows than the caller counted, or none given: no run
+    code, said, calls = card_script(tmp_path, rows="9")
+    assert code == 2 and "ROWS EXIT 2: 7 rows of the list hold the renderer with its own options only, not 9" in said and len(calls) == 3
+    code, said, calls = card_script(tmp_path, rows="")
+    assert code != 0 and "usage: optionpairs_card.sh ROWS" in said and calls == []
+    # planted: the step function as it was (the status echoed, the tidy-up's returned): the job goes on after a red control
+    old = tmp_path / "old.sh"
+    text = (ROOT / "tools/pc/optionpairs_card.sh").read_text()
+    assert text.count('    return "$status"\n') == 1
+    old.write_text(text.replace('    return "$status"\n', ""))
+    code, said, calls = card_script(tmp_path, script=old, FAIL_1A="1")
+    assert code == 0 and "1a the control, one run at a time EXIT 1" in said and "CARD EXIT 0" in said and len(calls) == 6

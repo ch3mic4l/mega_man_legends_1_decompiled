@@ -2557,6 +2557,22 @@ real SDL events and a virtual controller). One line there is no hand of the play
 beside the player, at the top of the moment's first pass, as a fight leaves drops (the route `drops`, for Drops last longer; it draws `rand()` the same in every run).
 Every run also writes the trace of its drops (`pc_game --drop-trace`, "Drops last longer"), which the test of that option reads. `turn` moves the mouse until the player faces a heading, whatever a count turns; one that does not get there is a finding.
 A picture shown while Skip cutscene runs a scene fast is not counted: it is black, and how many there are depends on the real clock. The window is 960x500 and not 4:3, or Scaling would show nothing.
+
+**What a row is held to besides its own entries (m7-pairsdist20afix1).**
+- *A pair is left out only after it was tried.* Before two values go to the `never together:` lines, the program is asked about them beside what
+  the two need, in a full row, and beside each usable value of every other option; the line says how many settings were tried. The program is
+  asked with the size of the test's window, so `Resolution = display` answers as it does in a run (3x there). Steady models beside Original
+  with Smooth edges, and beside `display`, are rows of the list; 8x beside Smooth edges stays refused (the program greys it).
+- *The scale really shown.* The recorder writes a line whenever a picture comes to the window in another way than the one before: the scale it
+  was shown at straight from the High resolution renderer (0: from memory), how many times larger Smooth edges had it drawn, its size, the size of
+  its place in the window, and whether the frame loop called it a picture of the game. A picture of the game has to come straight from the
+  renderer, and whatever comes straight from it has to be at the row's Resolution (`display`: the smallest whole scale that covers the place),
+  with Smooth edges' factor. A renderer that had no room for 8x and went on at 3x keeps `8x` stored and chosen; this line is what finds it.
+  The start-up text and black pictures come from memory with every renderer; a run with the renderer and no picture of the game fails.
+- *FSR 1 and Filter by the place in the window.* FSR 1 draws only where a picture's place is larger than the picture in both directions; where
+  it is not, Filter draws as without FSR 1. The recorder hashes the pictures of the two kinds apart, and each kind has its verdict: among the
+  larger places FSR 1 has to be seen and Filter beside it not; among the others Filter has to be seen and FSR 1 not. A row with the renderer at
+  4x has both kinds (the start-up text from memory, then 1280x960 into 666x500).
 A row with the High resolution renderer (`graphics.renderer=high`; the program of `make pc-options-test VK=1`) runs in a window on SDL's offscreen video driver,
 which Vulkan shows; the recorder reads its pictures back from the presenter (`pc_video_vk_shown`), every 31st as from SDL's renderer. Such a run has to say
 `pc_game: renderer=vulkan (DEVICE)` and may not fall back, and a run of any other row may not have drawn on it. A line that a renderer gave up is a finding in every row.
