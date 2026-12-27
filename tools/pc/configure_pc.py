@@ -130,7 +130,7 @@ GPUVK_DIR = "src/pc/gpuvk/"
 GPUVK_NAME = "pc_gpuvkcmp"
 VK_ENV = "MML_VK"
 VK_SHADERS = ("prim.vert", "prim.frag", "present.vert", "present.frag", "present_vram.frag", "shrink.frag", "overlay.frag", "easu.frag",
-              "rcas.frag")
+              "rcas.frag", "reactive.vert", "reactive.frag")
 GTETEST_NAME = "pc_gtetest"
 LIBGTETEST_NAME = "pc_libgtetest"
 SNDTEST_NAME = "pc_sndtest"
@@ -1099,6 +1099,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
                                        variables={"vn": f"depth_{stem}_spv", "defines": "-DDEPTH_PICTURE"}))
                 vk_headers.append(edge(f"{b}/vk/velocity_{stem}.spv.h", "glsl", f"{VK_SRC_DIR}shaders/{shader}",
                                        variables={"vn": f"velocity_{stem}_spv", "defines": "-DVELOCITY_PICTURE"}))
+            if shader == "prim.frag":
+                vk_headers.append(edge(f"{b}/vk/reactive_{stem}.spv.h", "glsl", f"{VK_SRC_DIR}shaders/{shader}",
+                                       variables={"vn": f"reactive_{stem}_spv", "defines": "-DREACTIVE_PICTURE"}))
         vk_flags = ["-DMML_VK", "-isystem", f"{vk['sdk']}/include", f"-I{b}/vk"]
     if fsr:
         vk_flags.append("-DMML_FSR")

@@ -24,6 +24,9 @@ typedef struct {
     struct VkImage_T *colour, *depth, *motion, *output;
     float jitter_x, jitter_y, milliseconds, projection_h;
     int reset;
+    /* The masks for what has no motion data (src/pc/gpu/vk/reactive.h), both or neither: R8 UNORM, drawn size, in shader
+     * read layout, of this same picture. NULL: the library takes them as empty. */
+    struct VkImage_T *reactive, *transparency;
 } UpscaleFrame;
 
 /* NULL means success. Otherwise the returned static string explains why.

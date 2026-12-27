@@ -18,7 +18,7 @@ compile). This step needs no driver, no card and no disc data. In order:
             shader header. Each file of src/pc/gpu/vk/shaders/ must have its header.
   programs  the C programs of the Vulkan tests, each compiled by ITS TEST'S OWN build function (no second list of flags):
             pytest runs the test files under tools/pc/vk_compile_plugin.py, which starts compilers and nothing else. The
-            programs of the shell scripts and of the Makefile are compiled by the script's own function (`build_depth`, `build_scale`,
+            programs of the shell scripts and of the Makefile are compiled by the script's own function (`build_depth`, `build_reactive`, `build_scale`,
             `compile` with its `flags=`: the function's text is taken from the script and called) and by the recipe line
             `make -n pc-vk-test` prints.
   fsr       MML_VK=1 MML_FSR=1 tools/pc/configure_pc.py in the same build/pc, then the same targets and the kit's library for
@@ -113,9 +113,10 @@ SCRIPTS = (
     ("tools/pc/vk_speed.sh", ("flags",), "compile", "compile src/pc/gpu/vk/gpu_vk.c vk-compile-speed"),
     ("tools/pc/vk_depth.sh", (), "build_depth", "build_depth"),
     ("tools/pc/vk_velocity.sh", (), "build_velocity", "build_velocity"),
+    ("tools/pc/vk_reactive.sh", (), "build_reactive", "build_reactive"),
 )
 MAKE_PROGRAMS = (("pc-vk-test", "tests/vk_prim.c"),)
-FSR_PROGRAMS = (("pc-fsr-link-test", "tools/pc/fsr_link_test.cpp"),)     # linked against the MML_FSR=1 build
+FSR_PROGRAMS = (("pc-fsr-link-test", "tools/pc/fsr_link_test.cpp"), ("pc-fsr-reactive", "tools/pc/reactive_upscale.cpp"))     # linked against the MML_FSR=1 build
 # The test files whose build functions the step calls, written out here: the rule `named` reads the tree, so a test file that
 # is deleted (or loses its mark) would take its programs out of the census with it and the step would stay green. The files
 # the rule finds must be exactly these: one more or one less FAILS (a new Vulkan test file gets its line here in its commit).

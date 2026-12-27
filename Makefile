@@ -461,6 +461,16 @@ pc-fsr-link-test:
 	    build/pc/fsr/libmml_ffx_fsr_vk.a -Wl,--end-group -ldl -pthread -o build/pc/pc_fsr_link_test
 	$(PC_FSR_ENV) LP_NUM_THREADS=1 build/pc/pc_fsr_link_test
 
+# The mask for what has no motion data in front of both upscaler versions (after the build lines of pc-fsr-link-test): vk_compile takes the line too.
+.PHONY: pc-fsr-reactive
+pc-fsr-reactive:
+	sdk="$$($(PYTHON) tools/pc/fsr_sdk.py path)" && vk="$$($(PYTHON) tools/pc/vk_sdk.py path)" && \
+	    kit="$$sdk/src/kit/Kits/FidelityFX" && g++ -std=c++20 -DVERSION_PC -DMML_VK -D_Static_assert=static_assert \
+	    -D'__declspec(x)=' -Wno-literal-suffix -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk -I"$$vk/include" -I"$$kit/api/include" \
+	    -I"$$kit/upscalers/include" -O2 -Isrc/pc/features/upscale -no-pie tools/pc/reactive_upscale.cpp \
+	    -Wl,--start-group build/pc/libpcrt.a build/pc/fsr/libmml_ffx_fsr_vk.a -Wl,--end-group \
+	    -T src/pc/runtime/arena.ld -ldl -pthread -o build/pc/pc_reactive_upscale
+
 .PHONY: pc-fsr-sdk pc-fsr-test pc-fsr-gpu
 FSR_TARGET ?= linux
 pc-fsr-sdk:

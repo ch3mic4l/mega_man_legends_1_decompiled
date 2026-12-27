@@ -1,0 +1,352 @@
+// The mask for what has no motion data (src/pc/gpu/vk/reactive.h) in front of both upscaler versions, on made-up pictures:
+// the game's renderer draws them at 2x with a moving sample point, both libraries make 4x of it, and the same picture drawn at
+// 4x by the renderer is what it should be. What is measured is the mean distance of a colour byte from that picture, over the thing
+// that moves ("on it"), over the places it left in the last ten pictures ("behind it": the ghost) and over the rest.
+//   pc_reactive_upscale measure     every scene, both versions, a grid of values: where the table's values come from
+//   pc_reactive_upscale check       the values in use, against no mask and against an empty, a full and the last picture's mask
+#include <algorithm>
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+extern "C" {
+#include "vk_device.h"
+#include "ffx_loader.h"
+#include "gpu_vk.h"
+#include "gpu_vk_share.h"
+}
+#include "upscale.h"
+#define MML_UPSCALE_TEST
+#include "fsr/fsrtest.cpp"
+
+#define REQUIRE(x) do { if (!(x)) { std::fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
+
+constexpr int PW = 160, PH = 120, LOW = 2, HIGH = 4;    // PS1 pixels, the two drawing scales
+constexpr int w = PW*LOW, h = PH*LOW, W = PW*HIGH, H = PH*HIGH;
+constexpr int FRAMES = 36, JUDGED = 4;                  // pictures of a run; the last ones are compared
+
+using Bytes = std::vector<uint8_t>;
+
+static void send(std::initializer_list<u32> words) {
+    std::vector<u32> packet(words);
+    REQUIRE(gpu_vk_gp0(packet.data(), u32(packet.size())) > 0);
+}
+
+static u32 xy(double x, double y) {
+    return (u32(int(std::floor(x + .5))) & 0xffff) | u32(int(std::floor(y + .5))) << 16;
+}
+
+struct Box { double x0, y0, x1, y1; };
+struct Shift { double x = 0, y = 0; };                  // of the sample point, in PS1 pixels
+struct Paint { int u0 = 0, v0 = 0, u1 = 0, v1 = 0; u32 colour = 0; int mix = -1; bool texture = false; };
+
+// A projected quad: corners between the pixels, a distance, and what is known of its motion.
+static void quad(Shift s, Box b, double z, Paint p, u32 cls, double dx = 0, double dy = 0) {
+    const double x[] = {b.x0, b.x1, b.x0, b.x1}, y[] = {b.y0, b.y0, b.y1, b.y1};
+    GpuVkCorner at[4]{};
+    GpuVkMotion by[4];
+    for (int i = 0; i < 4; ++i) {
+        at[i].x = float(x[i] + s.x);
+        at[i].y = float(y[i] + s.y);
+        at[i].depth = float(z);
+        by[i] = {float(dx), float(dy)};
+    }
+    if (p.mix >= 0) send({0xe1000000u | u32(p.mix) << 5});      // before the corners: any command forgets them
+    gpu_vk_exact(4, at);
+    gpu_vk_motion(4, cls, by);
+    u32 command = (p.texture ? 0x2d000000 : 0x28000000) | (p.mix >= 0 ? 0x02000000 : 0);
+    if (!p.texture) {
+        send({command | p.colour, xy(x[0], y[0]), xy(x[1], y[1]), xy(x[2], y[2]), xy(x[3], y[3])});
+        return;
+    }
+    const u32 page = 10 | 2u << 7;      // the 15-bit page at (640, 0)
+    auto uv = [](int u, int v) { return u32(u) | u32(v) << 8; };
+    send({command, xy(x[0], y[0]), uv(p.u0, p.v0), xy(x[1], y[1]), uv(p.u1, p.v0) | page << 16,
+          xy(x[2], y[2]), uv(p.u0, p.v1), xy(x[3], y[3]), uv(p.u1, p.v1)});
+}
+
+// v 0..127: a wall with fine grain and joints; 128..255: a figure's cloth, in other colours
+static void textures() {
+    std::vector<u16> t(256*256);
+    u32 r = 12345;
+    for (int y = 0; y < 256; ++y) {
+        for (int x = 0; x < 256; ++x) {
+            r = r*1664525 + 1013904223;
+            int grain = int(r >> 28) - 8, c[3];
+            if (y < 128) {
+                bool joint = y % 16 == 0 || (x + (y/16 % 2)*12) % 24 < 2;
+                c[0] = (joint ? 5 : 15) + grain/2;
+                c[1] = (joint ? 5 : 13) + grain/2;
+                c[2] = (joint ? 6 : 10) + grain/2;
+            } else {
+                bool stripe = (x/6 + y/10) % 2;
+                c[0] = (stripe ? 27 : 6) + grain/3;
+                c[1] = (stripe ? 9 : 14) + grain/3;
+                c[2] = (stripe ? 5 : 27) + grain/3;
+            }
+            for (int &v : c) v = std::clamp(v, 1, 31);
+            t[size_t(y)*256 + size_t(x)] = u16(c[0] | c[1] << 5 | c[2] << 10);
+        }
+    }
+    REQUIRE(gpu_vk_write_vram(640, 0, 256, 256, t.data()));
+}
+
+static void wall(Shift s, double pan = 0, double step = 0) {
+    for (int i = -1; i < 3; ++i) {
+        double x = i*80 + pan;
+        quad(s, {x, 0, x + 80, 60}, 900, {0, 0, 239, 63, 0, -1, true}, GPU_VK_MOTION_KNOWN, step);
+        quad(s, {x, 60, x + 80, PH}, 900, {0, 64, 239, 127, 0, -1, true}, GPU_VK_MOTION_KNOWN, step);
+    }
+}
+
+static const Paint cloth{0, 128, 59, 255, 0, -1, true};
+
+struct Scene {
+    const char *name;
+    bool still;
+    Box (*where)(int t);                    // what has no motion data, at picture t
+    void (*draw)(Shift s, int t);
+};
+
+static Box run_to(int t, double x, double y, double wide, double tall, double step) {
+    return {x + step*t, y, x + step*t + wide, y + tall};
+}
+
+static const Scene scenes[] = {
+    // light added to the wall, moving
+    {"glow", false, [](int t) { return run_to(t, 8, 40, 26, 30, 2.75); }, [](Shift s, int t) {
+        wall(s); quad(s, run_to(t, 8, 40, 26, 30, 2.75), 500, {0, 0, 0, 0, 0x2060a0, 1}, GPU_VK_MOTION_NO_RECORD); }},
+    // half of the wall, half of its own colour, moving
+    {"smoke", false, [](int t) { return run_to(t, 8, 40, 26, 30, 2.75); }, [](Shift s, int t) {
+        wall(s); quad(s, run_to(t, 8, 40, 26, 30, 2.75), 500, {0, 0, 0, 0, 0xe8e8e8, 0}, GPU_VK_MOTION_NO_RECORD); }},
+    // a shadow: the wall minus a colour
+    {"shadow", false, [](int t) { return run_to(t, 8, 40, 26, 30, 2.75); }, [](Shift s, int t) {
+        wall(s); quad(s, run_to(t, 8, 40, 26, 30, 2.75), 500, {0, 0, 0, 0, 0x404040, 2}, GPU_VK_MOTION_NO_RECORD); }},
+    // a figure walking whose motion the recorder lost: class "object jump"
+    {"person", false, [](int t) { return run_to(t, 10, 30, 20, 60, 2.25); }, [](Shift s, int t) {
+        wall(s); quad(s, run_to(t, 10, 30, 20, 60, 2.25), 400, cloth, GPU_VK_MOTION_OBJECT_JUMP); }},
+    // the same standing in the picture's middle while the camera follows it: the wall moves and says so
+    {"follow", false, [](int) { return Box{70, 30, 90, 90}; }, [](Shift s, int t) {
+        wall(s, -1.75*t, 1.75); quad(s, {70, 30, 90, 90}, 400, cloth, GPU_VK_MOTION_UNRESOLVED); }},
+    // a picture on a wall that says it stands still while its texture runs
+    {"water", false, [](int) { return Box{50, 30, 110, 90}; }, [](Shift s, int t) {
+        wall(s); quad(s, {50, 30, 110, 90}, 890, {(5*t) % 120, 128, (5*t) % 120 + 120, 188, 0, -1, true}, GPU_VK_MOTION_KNOWN); }},
+    // a bar that runs over the picture without a record, on whole pixels, as the 2D layer is drawn
+    {"bar", false, [](int t) { return run_to(t, 8, 50, 30, 10, 3); }, [](Shift s, int t) {
+        wall(s); Box b = run_to(t, 8, 50, 30, 10, 3);
+        send({0x60000000u | 0x30e030, xy(b.x0, b.y0), xy(b.x1 - b.x0, b.y1 - b.y0)}); }},
+    // everything stands: a figure without motion data, one the resolver gave up on, glass, a bar
+    {"still figure", true, [](int) { return Box{20, 20, 60, 100}; }, [](Shift s, int) {
+        wall(s); quad(s, {20, 20, 60, 100}, 400, {0, 128, 119, 255, 0, -1, true}, GPU_VK_MOTION_OBJECT_JUMP); }},
+    {"still glass", true, [](int) { return Box{40, 20, 120, 100}; }, [](Shift s, int) {
+        wall(s); quad(s, {40, 20, 120, 100}, 500, {0, 0, 0, 0, 0xe8e8e8, 0}, GPU_VK_MOTION_NO_RECORD); }},
+};
+
+static double halton(int i, int base) {
+    double v = 0, f = 1;
+    for (; i; i /= base) { f /= base; v += f*(i % base); }
+    return v - .5;
+}
+
+static void picture(const Scene &scene, int t, Shift s) {
+    send({0xe3000000, 0xe4000000u | u32(PW-1) | u32(PH-1) << 10, 0xe5000000, 0xe6000000});
+    send({0x02000000, 0, xy(PW, PH)});
+    scene.draw(s, t);
+}
+
+static Bytes colour(int wide, int tall) {
+    std::vector<u16> px(size_t(wide)*size_t(tall));
+    Bytes out(px.size()*4, 255);
+    REQUIRE(gpu_vk_read_display(0, 0, u32(wide), u32(tall), px.data()));
+    for (size_t i = 0; i < px.size(); ++i)
+        for (int k = 0; k < 3; ++k) out[4*i + size_t(k)] = uint8_t(((px[i] >> 5*k) & 31)*255/31);
+    return out;
+}
+
+struct Ground {     // one device for the renderer and the upscaler, as in the game
+    VkDev dev{};
+    Gpu g{};
+    Image colour, depth, motion, output;
+    Buffer c, z, m, read;
+
+    Ground() {
+        char error[512]{};
+        REQUIRE(!setenv("MML_VK_DEPTH", "1", 1) && !setenv("MML_VK_VELOCITY", "1", 1) && !setenv("MML_VK_REACTIVE", "1", 1));
+        REQUIRE(!vkdev_open(&dev, VK_FORMAT_R8G8B8A8_UNORM, nullptr, error, sizeof error));
+        REQUIRE(!gpu_vk_init(LOW, nullptr, error, sizeof error));
+        REQUIRE(!gpu_vk_move(&dev, error, sizeof error));
+        g.dev = dev.device;
+        g.mem = dev.memory;
+        g.queue = dev.queue;
+        VkCommandPoolCreateInfo pool{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
+        pool.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+        pool.queueFamilyIndex = dev.queue_family;
+        vk_ok(vkCreateCommandPool(g.dev, &pool, nullptr, &g.pool), "pool");
+        VkCommandBufferAllocateInfo alloc{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
+        alloc.commandPool = g.pool;
+        alloc.commandBufferCount = 1;
+        vk_ok(vkAllocateCommandBuffers(g.dev, &alloc, &g.cmd), "commands");
+        VkFenceCreateInfo fence{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+        vk_ok(vkCreateFence(g.dev, &fence, nullptr, &g.fence), "fence");
+        begin(g);
+        const auto usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+        colour = make_image(g, w, h, VK_FORMAT_R8G8B8A8_UNORM, usage);
+        depth = make_image(g, w, h, VK_FORMAT_R32_SFLOAT, usage);
+        motion = make_image(g, w, h, VK_FORMAT_R32G32_SFLOAT, usage);
+        output = make_image(g, W, H, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+        c = make_buffer(g, w*h*4), z = make_buffer(g, w*h*4), m = make_buffer(g, w*h*8), read = make_buffer(g, W*H*4);
+        to_layout(g, output, VK_IMAGE_LAYOUT_GENERAL);
+        textures();
+    }
+    ~Ground() {
+        vkDestroyCommandPool(g.dev, g.pool, nullptr);
+        vkDestroyFence(g.dev, g.fence, nullptr);
+        for (Image *i : {&colour, &depth, &motion, &output}) destroy(g, *i);
+        for (Buffer *b : {&c, &z, &m, &read}) destroy(g, *b);
+        gpu_vk_shutdown();
+        vkdev_close(&dev);
+    }
+    void scale(u32 n) {
+        char error[512]{};
+        REQUIRE(!gpu_vk_set_scale(n, error, sizeof error));
+    }
+};
+
+enum Mask { WITHOUT, MASK, LAST };          // LAST: the mask of the picture before, the planted mix-up
+struct Errors { double on = 0, behind = 0, rest = 0; Bytes last; };
+
+static double gap(const Bytes &a, const Bytes &b, size_t i) {
+    return (std::abs(a[4*i] - b[4*i]) + std::abs(a[4*i+1] - b[4*i+1]) + std::abs(a[4*i+2] - b[4*i+2])) / 3.0;
+}
+
+static bool inside(Box b, double x, double y, double wider) {
+    return x >= b.x0 - wider && x < b.x1 + wider && y >= b.y0 - wider && y < b.y1 + wider;
+}
+
+static Errors run(Ground &ground, const Scene &scene, const std::vector<Bytes> &truth, UpscaleVersion version, Mask mode, const VkReactiveTable *table) {
+    Gpu &g = ground.g;
+    Errors e;
+    double sum[3]{};
+    size_t count[3]{};
+    REQUIRE(!upscale_open(&ground.dev, version, {w, h, W, H}));
+    std::vector<float> depth(w*h), velocity(w*h*4), motion(w*h*2);
+    VkImage mask[2]{};
+    for (int t = 0; t < FRAMES; ++t) {
+        double jx = halton(1 + t % 32, 2), jy = halton(1 + t % 32, 3);
+        picture(scene, t, {jx/LOW, jy/LOW});
+        Bytes low = colour(w, h);
+        REQUIRE(gpu_vk_read_depth(0, 0, w, h, depth.data()) && gpu_vk_read_velocity(0, 0, w, h, velocity.data()));
+        for (size_t i = 0; i < w*h; ++i) motion[2*i] = velocity[4*i], motion[2*i+1] = velocity[4*i+1];
+        bool late = mode == LAST && t;
+        if (mode != WITHOUT && !late) REQUIRE(gpu_vk_reactive(0, 0, w, h, table, !t, mask));
+        upload(g, ground.colour, ground.c, low.data(), low.size());
+        upload(g, ground.depth, ground.z, depth.data(), w*h*4);
+        upload(g, ground.motion, ground.m, motion.data(), w*h*8);
+        submit(g);
+        UpscaleFrame f{};
+        f.commands = g.cmd;
+        f.colour = ground.colour.image;
+        f.depth = ground.depth.image;
+        f.motion = ground.motion.image;
+        f.output = ground.output.image;
+        f.jitter_x = float(jx);
+        f.jitter_y = float(jy);
+        f.milliseconds = 33;
+        f.projection_h = 320;
+        f.reset = !t;
+        f.reactive = mask[0];
+        f.transparency = mask[1];
+        REQUIRE(!upscale_run(&f));
+        VkMemoryBarrier barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr, VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT};
+        vkCmdPipelineBarrier(g.cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &barrier, 0, nullptr, 0, nullptr);
+        VkBufferImageCopy copy{};
+        copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        copy.imageExtent = ground.output.info.extent;
+        vkCmdCopyImageToBuffer(g.cmd, ground.output.image, VK_IMAGE_LAYOUT_GENERAL, ground.read.buffer, 1, &copy);
+        submit(g);
+        if (late) REQUIRE(gpu_vk_reactive(0, 0, w, h, table, 0, mask));
+        int judged = t - (FRAMES - JUDGED);
+        if (judged < 0) continue;
+        auto p = static_cast<uint8_t *>(ground.read.map);
+        e.last.assign(p, p + W*H*4);
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                double px = (x + .5)/HIGH, py = (y + .5)/HIGH;
+                int place = 2;
+                if (inside(scene.where(t), px, py, .5)) place = 0;
+                else for (int back = 1; back <= 10 && place == 2; ++back) if (inside(scene.where(t - back), px, py, .5)) place = 1;
+                if (px < 2 || py < 2 || px > PW-2 || py > PH-2) continue;
+                sum[place] += gap(e.last, truth[size_t(judged)], size_t(y*W + x));
+                ++count[place];
+            }
+        }
+    }
+    REQUIRE(!upscale_close());
+    REQUIRE(count[0] && count[2]);
+    e.on = sum[0]/double(count[0]);
+    e.behind = count[1] ? sum[1]/double(count[1]) : 0;
+    e.rest = sum[2]/double(count[2]);
+    return e;
+}
+
+static std::vector<Bytes> truth_of(Ground &ground, const Scene &scene) {
+    std::vector<Bytes> out;
+    ground.scale(HIGH);
+    for (int t = FRAMES - JUDGED; t < FRAMES; ++t) {
+        picture(scene, t, {});
+        out.push_back(colour(W, H));
+    }
+    ground.scale(LOW);
+    return out;
+}
+
+static VkReactiveTable even(float still_r, float moved_r, float still_t, float moved_t, bool known_too = true) {
+    VkReactiveTable t = vk_reactive_tables[0];
+    for (int i = 0; i < REACTIVE_KINDS; ++i) {
+        const float v[] = {still_r, moved_r, still_t, moved_t};
+        std::copy(v, v + 4, t.value[i]);
+    }
+    if (known_too) return t;
+    t.value[REACTIVE_KNOWN][0] = t.value[REACTIVE_KNOWN][2] = 0;
+    return t;
+}
+
+static const char *name_of(UpscaleVersion v) { return v == UPSCALE_23 ? "2.3" : "3.1"; }
+
+static void print(const char *scene, UpscaleVersion v, const char *what, const Errors &e) {
+    std::printf("%-12s %s %-32s on %7.3f behind %7.3f rest %7.3f\n", scene, name_of(v), what, e.on, e.behind, e.rest);
+    std::fflush(stdout);
+}
+
+static void measure(Ground &ground) {
+    for (const Scene &scene : scenes) {
+        auto truth = truth_of(ground, scene);
+        for (auto v : {UPSCALE_23, UPSCALE_31}) {
+            print(scene.name, v, "without", run(ground, scene, truth, v, WITHOUT, nullptr));
+            for (float r : {0.f, .3f, .6f, .9f}) {
+                for (float t : {0.f, .5f, 1.f}) {
+                    char what[64];
+                    std::snprintf(what, sizeof what, "%s reactive %.1f transparency %.1f", scene.still ? "still" : "moved", r, t);
+                    // a standing scene is given the "still" value, a moving one the "moved" value and nothing elsewhere
+                    auto table = scene.still ? even(r, r, t, t, false) : even(0, r, 0, t);
+                    print(scene.name, v, what, run(ground, scene, truth, v, MASK, &table));
+                }
+            }
+            if (scene.still) for (float small : {.05f, .1f, .2f}) {
+                char what[64];
+                auto table = even(small, small, small, small, false);
+                std::snprintf(what, sizeof what, "still both %.2f", small);
+                print(scene.name, v, what, run(ground, scene, truth, v, MASK, &table));
+            }
+            print(scene.name, v, "table", run(ground, scene, truth, v, MASK, &vk_reactive_tables[v]));
+        }
+    }
+}
+
+int main(int argc, char **argv) {
+    REQUIRE(argc == 2);
+    Ground ground;
+    if (!std::strcmp(argv[1], "measure")) measure(ground);
+    else REQUIRE(!"a known mode");
+    std::puts("reactive upscale: done");
+}

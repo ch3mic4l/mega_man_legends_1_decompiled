@@ -1,0 +1,73 @@
+#ifndef PC_VK_REACTIVE_H
+#define PC_VK_REACTIVE_H
+
+#include "velocity.h"
+
+/* The mask for what has no motion data (docs/design-2.0/upscalers-plan.md, "The mask"; plan row U2-6): two pictures of one
+ * byte a pixel (R8_UNORM), the size of the drawn picture, that a temporal upscaler takes beside colour, depth and motion:
+ * `reactive` and `transparency`. Definition, for the pixel p of the picture just drawn:
+ *   cover    how much the semi-transparent fragments since the last solid write changed the pixel: the sum over them of the
+ *            largest channel's change, 0..1 a fragment. It lies in the velocity picture's third channel (prim.frag,
+ *            REACTIVE_PICTURE), which is 0 while this switch is off.
+ *   changed  0..1: how far p's colour lies outside the colours the last picture had in the 3 x 3 pixels around the place the
+ *            vector names (p itself without a vector): the largest channel's distance to their range, 0 up to `low`, 1 from
+ *            `high` on. 1 when there is no last picture or the place is outside it.
+ *   value    for each picture and each class a pair (still, moved): still + (moved - still) * changed. The class is the
+ *            velocity picture's; REACTIVE_SEMI's pair is mixed in by cover * gain (at most 1).
+ * The last picture is a copy this file keeps, never the game's other display buffer.
+ * Developer switch, fixed for the life of the process; needs the velocity picture. Off: no image, no pipeline, no draw. */
+static inline int vk_reactive_requested(void) {
+    const char *value = getenv("MML_VK_REACTIVE");
+    return value && !strcmp(value, "1") && vk_velocity_requested();
+}
+
+enum { REACTIVE_NONE, REACTIVE_KNOWN, REACTIVE_NO_RECORD, REACTIVE_LOST, REACTIVE_SEMI, REACTIVE_KINDS };
+
+/* pushed to reactive.frag as it stands */
+typedef struct {
+    float value[REACTIVE_KINDS][4];     /* reactive still, moved; transparency still, moved */
+    float low, high, gain;
+} VkReactiveTable;
+
+/* The values in use, by UpscaleVersion (src/pc/features/upscale/upscale.h): the two versions read the pictures differently. */
+extern const VkReactiveTable vk_reactive_tables[2];
+
+#ifdef MML_VK
+typedef struct {
+    VkImage image;
+    VkDeviceMemory memory;
+    VkImageView view;
+    VkImageLayout layout;
+} VkReactiveImage;
+
+typedef struct {
+    VkPipeline cover;               /* draws into the velocity picture's third channel */
+    VkShaderModule cover_fs;
+    VkReactiveImage image[3];       /* reactive, transparency, the last picture's colour */
+    VkRenderPass pass;
+    VkFramebuffer fb;
+    VkDescriptorSetLayout set_layout;
+    VkDescriptorPool pool;
+    VkDescriptorSet set;
+    VkPipelineLayout layout;
+    VkPipeline pipeline;
+    VkShaderModule vs, fs;
+    VkSampler sampler;
+    VkExtent2D size;
+    int kept;                       /* image[2] holds a picture */
+    int built;                      /* the two masks hold one */
+} VkReactive;
+
+/* The images and the pipeline for pictures of `size`; `colour` and `velocity` are the whole drawing pictures. Adds the memory
+ * taken to *allocated. A Vulkan failure is returned; what was made is still there (reactive_drop). */
+VkResult reactive_make(VkReactive *r, const VkDev *dev, VkExtent2D size, VkImageView colour, VkImageView velocity, VkDeviceSize *allocated);
+/* everything but the cover pipeline, which lives with the other drawing pipelines */
+void reactive_drop(VkReactive *r, VkDevice device);
+/* Outside a render pass, colour and velocity in shader-read layout. The masks end in shader-read layout. */
+void reactive_build(VkReactive *r, VkCommandBuffer cmd, unsigned x, unsigned y, const VkReactiveTable *table);
+/* Afterwards, with the colour in transfer-source layout: keeps the picture at (x, y) as the last one. */
+void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, unsigned x, unsigned y);
+/* mask 0 or 1 into the buffer, one byte a pixel; ends in shader-read layout again */
+void reactive_read(VkReactive *r, VkCommandBuffer cmd, int mask, VkBuffer buffer);
+#endif
+#endif

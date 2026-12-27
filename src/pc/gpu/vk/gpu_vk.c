@@ -40,6 +40,8 @@
 #include "velocity_prim_vert.spv.h"
 #include "velocity_prim_frag.spv.h"
 #include "velocity.h"
+#include "reactive_prim_frag.spv.h"
+#include "reactive.h"
 
 #define VRAM_W 1024
 #define VRAM_H 512
@@ -133,6 +135,8 @@ static struct {
     VkBuffer mbuf;              /* its vertices, one per vertex of vbuf */
     VkDeviceMemory mbuf_mem;
     VkVelocityVertex *mmap;
+    VkReactive reactive;        /* the mask for what has no motion data (reactive.h), when asked for */
+    int batch_semi;             /* a waiting vertex is a semi-transparent primitive's */
     VkDescriptorPool dpool;
     VkDescriptorSet dset;
     VkCommandPool cpool;
@@ -458,6 +462,10 @@ static void draw_batch(u32 n) {
             pass_end();
             velocity_draw(&g.velocity, g.cmd, g.mbuf, g.batch_start, g.vtx_count - g.batch_start);
             g.stats.velocity_draws++;
+            if (g.reactive.cover && g.batch_semi) {     /* the solid ones again too: the order within the batch counts */
+                depth_draw_with(&g.velocity, g.cmd, g.reactive.cover, g.batch_start, g.vtx_count - g.batch_start);
+                g.stats.reactive_draws++;
+            }
             g.bound = 0;
         }
     }
@@ -471,6 +479,7 @@ static void batch_emit(void) {
     }
     draw_batch(g.scale);
     g.batch_start = g.vtx_count;
+    g.batch_semi = 0;
 }
 
 /* sends what was recorded and waits for it; the vertex and staging buffers are free again afterwards */
@@ -784,6 +793,7 @@ static void put_triangle(const Vtx *a, const Vtx *b, const Vtx *c, const Tex *t)
     tri[0] = a;
     tri[1] = b;
     tri[2] = c;
+    g.batch_semi |= (t->mode & MODE_SEMI) != 0;
     for (i = 0; i < 3; i++) {
         put_vertex(tri[i], tri, t);
     }
@@ -1652,6 +1662,48 @@ int gpu_vk_read_velocity(u32 x, u32 y, u32 w, u32 h, float *out) {
     return 1;
 }
 
+int gpu_vk_reactive(u32 x, u32 y, u32 w, u32 h, const VkReactiveTable *table, int fresh, VkImage out[2]) {
+    VkReactive *r = &g.reactive;
+
+    if (!g.ready || g.failed || between.active || g.velocity_aside || !r->cover || !table || !w || !h ||
+        x >= g.velocity.size.width || y >= g.velocity.size.height ||
+        w > g.velocity.size.width - x || h > g.velocity.size.height - y) return 0;
+    if (r->size.width != w || r->size.height != h) {
+        submit_wait();
+        if (g.failed) return 0;
+        reactive_drop(r, g.dev.device);
+        if (!ok(reactive_make(r, &g.dev, (VkExtent2D){w, h}, g.rt_view, g.velocity.view, &g.allocated), "the mask's pictures")) return 0;
+    }
+    if (fresh) r->kept = 0;
+    if (!transfer_begin()) return 0;
+    prepare_images(SAMPLE, 0, 0, 0);
+    depth_sample(&g.velocity, g.cmd);
+    reactive_build(r, g.cmd, x, y, table);
+    prepare_images(SOURCE, 0, 0, 0);
+    reactive_keep(r, g.cmd, g.rt, x, y);
+    g.stats.reactive_draws++;
+    g.bound = 0;
+    submit_wait();
+    if (g.failed) return 0;
+    out[0] = r->image[0].image;
+    out[1] = r->image[1].image;
+    return 1;
+}
+
+int gpu_vk_read_reactive(u32 mask, u8 *out) {
+    VkReactive *r = &g.reactive;
+    size_t bytes = (size_t)r->size.width * r->size.height;
+
+    if (!g.ready || g.failed || mask > 1 || !r->built || !out || bytes > STAGE_BYTES) return 0;
+    submit_wait();  /* free the entire staging buffer before reusing offset zero */
+    if (!transfer_begin()) return 0;
+    reactive_read(r, g.cmd, (int)mask, g.sbuf);
+    submit_wait();
+    if (g.failed) return 0;
+    memcpy(out, g.smap, bytes);
+    return 1;
+}
+
 void gpu_vk_motion(u32 corners, u32 cls, const GpuVkMotion *by) {
     u32 i;
 
@@ -2091,6 +2143,21 @@ static int make_pipeline(void) {
             return 0;
         }
     }
+    if (g.velocity.image && vk_reactive_requested()) {      /* adds up in the third channel only, a solid fragment empties it */
+        memset(&ba, 0, sizeof(ba));
+        ba.colorWriteMask = VK_COLOR_COMPONENT_B_BIT;
+        ba.blendEnable = VK_TRUE;
+        ba.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
+        ba.dstColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+        ba.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+        if (!make_shader(reactive_prim_frag_spv, sizeof(reactive_prim_frag_spv), &g.reactive.cover_fs)) return 0;
+        stages[1].module = g.reactive.cover_fs;
+        ci.renderPass = g.velocity.pass;
+        if (!ok(vkCreateGraphicsPipelines(g.dev.device, VK_NULL_HANDLE, 1, &ci, NULL, &g.reactive.cover), "cover pipeline")) {
+            g.reactive.cover = VK_NULL_HANDLE;
+            return 0;
+        }
+    }
     if (g.velocity.image) {     /* the same draw with the velocity vertices beside it (binding 1, location 10) */
         memset(&ba, 0, sizeof(ba));     /* written, not blended: the ink pipelines above left their blend in `ba` */
         ba.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
@@ -2418,6 +2485,9 @@ static void objects_drop(void) {
         vkDestroyDescriptorPool(d, g.dpool, NULL);
         depth_drop(&g.depth, d);
         depth_drop(&g.velocity, d);
+        reactive_drop(&g.reactive, d);
+        vkDestroyPipeline(d, g.reactive.cover, NULL);
+        vkDestroyShaderModule(d, g.reactive.cover_fs, NULL);
         vkDestroyBuffer(d, g.mbuf, NULL);
         vkFreeMemory(d, g.mbuf_mem, NULL);
         vkDestroyPipeline(d, g.pipeline, NULL);
@@ -2468,6 +2538,8 @@ static void objects_drop(void) {
     g.mbuf = VK_NULL_HANDLE;
     g.mbuf_mem = VK_NULL_HANDLE;
     g.mmap = NULL;
+    memset(&g.reactive, 0, sizeof(g.reactive));
+    g.batch_semi = 0;
     g.motion_n = 0;
     /* what was kept about the objects goes with them: the next images start UNDEFINED, the next command buffer unbound */
     g.recording = g.in_pass = g.bound = g.pending = 0;

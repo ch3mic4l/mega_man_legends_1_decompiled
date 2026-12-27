@@ -18,6 +18,7 @@
 
 #include "common.h"
 #include "vk_backend.h"      /* GpuVkCorner */
+#include "reactive.h"
 
 #include <stddef.h>
 
@@ -106,7 +107,7 @@ void gpu_vk_exact(u32 corners, const GpuVkCorner *at);
 /* R32_SFLOAT, drawing-scale VRAM coordinates. Returns zero when disabled or unavailable. */
 int gpu_vk_read_depth(u32 x, u32 y, u32 w, u32 h, float *out);
 
-/* The velocity picture (velocity.h; docs/design-2.0/motion-vectors.md): four floats per pixel (x, y, 0, class), drawing-scale
+/* The velocity picture (velocity.h; docs/design-2.0/motion-vectors.md): four floats per pixel (x, y, 0 or the cover of reactive.h, class), drawing-scale
  * VRAM coordinates as gpu_vk_read_depth. Returns zero when disabled (MML_VK_VELOCITY is not 1) or unavailable. */
 int gpu_vk_read_velocity(u32 x, u32 y, u32 w, u32 h, float *out);
 
@@ -115,6 +116,15 @@ int gpu_vk_read_velocity(u32 x, u32 y, u32 w, u32 h, float *out);
  * the reason there is none (`by` is not read). Without this call a primitive's pixels are GPU_VK_MOTION_NO_RECORD. Nothing
  * happens without the velocity picture. */
 void gpu_vk_motion(u32 corners, u32 cls, const GpuVkMotion *by);
+
+/* The mask for what has no motion data (reactive.h; docs/design-2.0/upscalers-plan.md, "The mask"). gpu_vk_reactive: once
+ * per drawn picture, after its last command and before the next picture's first: makes both masks of the w x h rectangle
+ * at (x, y) in drawing-scale VRAM coordinates with `table`, keeps that rectangle's colour as the last picture, and gives the
+ * two images (R8_UNORM, w x h, shader-read layout, gone with the next size, scale or device). `fresh`: there is no last
+ * picture (a cut). 1, or 0 when disabled (MML_VK_REACTIVE is not 1), on a bad rectangle or after a Vulkan failure: the caller
+ * then has no mask. gpu_vk_read_reactive: mask 0 (reactive) or 1 (transparency) of the last call, w * h bytes. */
+int gpu_vk_reactive(u32 x, u32 y, u32 w, u32 h, const VkReactiveTable *table, int fresh, VkImage out[2]);
+int gpu_vk_read_reactive(u32 mask, u8 *out);
 
 /* While on, a kept list drawn again for its check writes its depth to a picture of its own: the check puts the colour back
  * itself, and its whole-VRAM writes would clear the live depth. 1 also without a depth picture, 0 after a Vulkan failure. */
@@ -148,6 +158,7 @@ typedef struct {
     u32 skipped;        /* reserved for unsupported drawing commands */
     u32 between_draw_calls; /* vkCmdDraw on private targets only */
     u32 velocity_draws; /* vkCmdDraw into the velocity picture */
+    u32 reactive_draws; /* vkCmdDraw for the mask: the cover's and the mask pictures' */
     u32 motion_refused; /* gpu_vk_motion: a vector that was not a number or beyond +-4096, drawn as "unresolved" */
     u32 submits;        /* command buffers sent to the device */
     u32 tex_syncs;      /* copies of drawn pixels into the texture copy of VRAM (for a texture, or for a blend or mask test) */

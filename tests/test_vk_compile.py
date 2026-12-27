@@ -70,12 +70,12 @@ def test_the_census_by_both_rules(tmp_path):
 
 
 def test_the_census_of_this_tree_is_the_counted_one():
-    """The numbers the report gives (24 programs, 17 test files), taken here from the lists written out below, not from the tool."""
+    """The numbers the report gives (25 programs, 17 test files), taken here from the lists written out below, not from the tool."""
     named, marked, missing = vc.census(ROOT)
     want = {"pc_flickcap.c", "pc_gpuselect.c", "pc_overlay.c", "pc_overlay_layers.c", "pc_overlay_window.c", "pc_timer_display.c",
             "pc_scaleplay.c", "pc_smoothedges.c", "pc_vkpresent.c", "vk_fake_loader.c", "vk_prim.c", "vk_scale.c", "vk_speed.c",
             "pc_backdrop.c", "pc_between.c", "pc_framelist.c", "pc_precise.c", "pc_renderall.c", "pc_steady.c", "vk_depth.c", "vk_velocity.c", "pc_motion.c",
-            "pc_gfx_rows.c", "pc_options_live.c"}
+            "pc_gfx_rows.c", "pc_options_live.c", "vk_reactive.c"}
     assert {Path(n).name for n in set(named) | set(marked)} == want
     assert not missing
     assert set(vc.test_files(ROOT)) == {"tests/test_pc_flickcap.py", "tests/test_pc_gpuselect.py", "tests/test_pc_overlay.py",
@@ -85,7 +85,7 @@ def test_the_census_of_this_tree_is_the_counted_one():
                                         "tests/test_options_live.py", "tests/test_title_mouse.py", "tests/test_vk_live_programs.py"}
     for name in marked:                                             # rule `marked` finds nothing rule `named` does not: no orphan today
         assert name in named, name
-    assert len(set(named) | set(marked)) == 24 and len(vc.test_files(ROOT)) == 17
+    assert len(set(named) | set(marked)) == 25 and len(vc.test_files(ROOT)) == 17
     assert "tests/test_vk_compile.py" not in vc.test_files(ROOT)
     paths = vc.census_paths(ROOT)
     assert {"config/pc_play_road_stage10_shop.press", "config/pc_scale_play_moments.yaml"} <= paths
@@ -359,11 +359,13 @@ DEPTH = 'build_depth() {\n    cc tests/vk_depth.c "$@" -isystem "$sdk/include" -
 
 
 VELOCITY = DEPTH.replace("depth", "velocity")
+REACTIVE = DEPTH.replace("depth", "reactive")
 
 
-def script_tree(tmp_path, scale=SCRIPT, speed=SCRIPT, depth=DEPTH, velocity=VELOCITY):
+def script_tree(tmp_path, scale=SCRIPT, speed=SCRIPT, depth=DEPTH, velocity=VELOCITY, reactive=REACTIVE):
     return tree(tmp_path / "root", {"tools/pc/vk_scale.sh": scale, "tools/pc/vk_speed.sh": speed, "tools/pc/vk_depth.sh": depth, "tests/vk_depth.c": "",
                                     "tools/pc/vk_velocity.sh": velocity, "tests/vk_velocity.c": "",
+                                    "tools/pc/vk_reactive.sh": reactive, "tests/vk_reactive.c": "",
                                     "tests/vk_scale.c": "", "tests/vk_speed.c": "", "src/pc/gpu/vk/gpu_vk.c": ""})
 
 
@@ -378,8 +380,10 @@ def test_the_scripts_own_functions_compile_their_programs(tmp_path, monkeypatch)
         "-O2 -DMML_VK -Iinclude -isystem /kit/include -c src/pc/gpu/vk/gpu_vk.c -o build/cost.o",
         "-O2 -DMML_VK -Iinclude -isystem /kit/include tests/vk_speed.c build/cost.o -o build/vk-compile-speed",
         "tests/vk_depth.c -isystem /kit/include -o build/pc/pc_vkdepth",
-        "tests/vk_velocity.c -isystem /kit/include -o build/pc/pc_vkvelocity"]
-    assert vc.compiled_programs(records, root) == {"tests/vk_scale.c", "tests/vk_speed.c", "tests/vk_depth.c", "tests/vk_velocity.c", "src/pc/gpu/vk/gpu_vk.c"}
+        "tests/vk_velocity.c -isystem /kit/include -o build/pc/pc_vkvelocity",
+        "tests/vk_reactive.c -isystem /kit/include -o build/pc/pc_vkreactive"]
+    assert vc.compiled_programs(records, root) == {"tests/vk_scale.c", "tests/vk_speed.c", "tests/vk_depth.c", "tests/vk_velocity.c", "tests/vk_reactive.c",
+                                                       "src/pc/gpu/vk/gpu_vk.c"}
 
 
 def test_what_a_script_compiles_outside_build_pc_is_gone_afterwards(tmp_path, monkeypatch):
@@ -394,10 +398,10 @@ def test_what_a_script_compiles_outside_build_pc_is_gone_afterwards(tmp_path, mo
     f = findings()
     vc.script_programs(f, "/kit", root)
     built = lambda: sorted(p.relative_to(root).as_posix() for p in (root / "build").rglob("*") if p.is_file())  # noqa: E731
-    assert not f.items and built() == ["build/cost.o", "build/pc/pc_vkdepth", "build/pc/pc_vkvelocity"], texts(f)
+    assert not f.items and built() == ["build/cost.o", "build/pc/pc_vkdepth", "build/pc/pc_vkreactive", "build/pc/pc_vkvelocity"], texts(f)
     (root / "build/cost.o").unlink()
     vc.script_programs(f, "/kit", root)
-    assert not f.items and built() == ["build/pc/pc_vkdepth", "build/pc/pc_vkvelocity"], texts(f)
+    assert not f.items and built() == ["build/pc/pc_vkdepth", "build/pc/pc_vkreactive", "build/pc/pc_vkvelocity"], texts(f)
 
 
 def test_a_script_whose_compiler_fails_is_a_finding(tmp_path, monkeypatch):
@@ -405,8 +409,9 @@ def test_a_script_whose_compiler_fails_is_a_finding(tmp_path, monkeypatch):
     root = script_tree(tmp_path)
     f = findings()
     records = vc.script_programs(f, "/kit", root)
-    assert len(f.items) == 4 and "`build_scale` ended with exit status 3" in f.items[0]      # one per script of SCRIPTS written out in script_tree
+    assert len(f.items) == 5 and "`build_scale` ended with exit status 3" in f.items[0]      # one per script of SCRIPTS written out in script_tree
     assert "`build_velocity` ended with exit status 3" in f.items[3]
+    assert "`build_reactive` ended with exit status 3" in f.items[4]
     assert vc.compiled_programs(records, root) == set()
 
 

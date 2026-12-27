@@ -287,9 +287,14 @@ const char *record(const UpscaleFrame *f) {
     if (!f || !f->commands || !f->colour || !f->depth || !f->motion || !f->output ||
         f->colour == f->output || f->motion == f->output || f->depth == f->output ||
         f->colour == f->depth || f->colour == f->motion || f->depth == f->motion ||
+        !f->reactive != !f->transparency ||
         !std::isfinite(f->jitter_x) || !std::isfinite(f->jitter_y) ||
         !std::isfinite(f->milliseconds) || f->milliseconds <= 0 || !std::isfinite(f->projection_h) ||
         f->projection_h <= 0) return "Invalid upscaler frame";
+    if (f->reactive) {
+        for (auto other : {f->colour, f->depth, f->motion, f->output, f->transparency})
+            if (f->reactive == other || (other != f->transparency && f->transparency == other)) return "Invalid upscaler frame";
+    }
     auto [w, h, W, H] = current.size;
     ffxDispatchDescUpscale d{};
     d.header.type = FFX_API_DISPATCH_DESC_TYPE_UPSCALE;
@@ -297,6 +302,11 @@ const char *record(const UpscaleFrame *f) {
     d.color = image(f->colour, VK_FORMAT_R8G8B8A8_UNORM, w, h);
     d.depth = image(f->depth, VK_FORMAT_R32_SFLOAT, w, h);
     d.motionVectors = image(f->motion, VK_FORMAT_R32G32_SFLOAT, w, h);
+    // Every device can sample R8 UNORM (the specification's required formats): nothing to ask at opening.
+    if (f->reactive) {
+        d.reactive = image(f->reactive, VK_FORMAT_R8_UNORM, w, h);
+        d.transparencyAndComposition = image(f->transparency, VK_FORMAT_R8_UNORM, w, h);
+    }
     d.output = image(f->output, VK_FORMAT_R8G8B8A8_UNORM, W, H, true);
     d.jitterOffset = {f->jitter_x, f->jitter_y};
     d.motionVectorScale = {1, 1};

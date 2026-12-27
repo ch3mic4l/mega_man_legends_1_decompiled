@@ -1,0 +1,269 @@
+/* The mask for what has no motion data (src/pc/gpu/vk/reactive.h) at the renderer's own door. Two oracles, both worked out
+ * here from the packets sent and never read from the renderer: values written out by hand, and a model on the processor of the
+ * definition in reactive.h (every PS1 pixel's colour, class, vector and cover), compared with both masks on every pixel of
+ * random pictures with random tables. Everything drawn is a flat quad with whole corners: x0 <= x < x1, y0 <= y < y1. */
+#include "gpu_vk.h"
+#include "gpu_vk_share.h"
+#include "vk_backend.h"
+#include "reactive.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CHECK(c) do { if (!(c)) { fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #c); exit(1); } } while (0)
+#define XY(x,y) ((u32)(x) | ((u32)(y) << 16))
+#define SEND(...) do { const u32 packet[] = {__VA_ARGS__}; CHECK(gpu_vk_gp0(packet, sizeof(packet)/4) > 0); } while (0)
+enum { W = 48, H = 40, MOST = 4 };     /* the picture in PS1 pixels, and the largest drawing scale tried */
+static char error[256];
+static unsigned long compared;
+
+typedef struct { int c[3], cls, dx, dy; double cover; } Dot;
+typedef struct { Dot at[H][W]; } Picture;
+static Picture now;
+static unsigned char before[H*MOST][W*MOST][3];
+static int kept;
+
+/* psx-spx, "Semi-transparency", on 5-bit channels */
+static int mix5(int b, int f, int how) {
+    int v = how == 0 ? (b + f) / 2 : how == 1 ? b + f : how == 2 ? b - f : b + f / 4;
+    return v < 0 ? 0 : v > 31 ? 31 : v;
+}
+
+static void clear(int top) {
+    memset(&now, 0, sizeof(now));
+    SEND(0xe3000000, 0xe407ffff, 0xe5000000, 0xe6000000);
+    SEND(0x02000000, XY(0, top), XY(W, H));
+}
+
+/* how: -1 solid, 0..3 the four mixes; cls 0: no motion given (the class is then "no record") */
+static void quad(int top, int x0, int y0, int x1, int y1, const int c[3], int how, int cls, int dx, int dy) {
+    GpuVkMotion by[4];
+    u32 word = (u32)(c[0]*8) | (u32)(c[1]*8) << 8 | (u32)(c[2]*8) << 16;
+    for (int i = 0; i < 4; ++i) by[i] = (GpuVkMotion){(float)dx, (float)dy};
+    if (how >= 0) SEND(0xe1000000u | (u32)how << 5);
+    if (cls) gpu_vk_motion(4, (u32)cls, by);
+    SEND((how >= 0 ? 0x2a000000u : 0x28000000u) | word, XY(x0, top + y0), XY(x1, top + y0), XY(x0, top + y1), XY(x1, top + y1));
+    for (int y = y0; y < y1; ++y) {
+        for (int x = x0; x < x1; ++x) {
+            Dot *d = &now.at[y][x];
+            int most = 0;
+            for (int k = 0; k < 3; ++k) {
+                int v = how < 0 ? c[k] : mix5(d->c[k], c[k], how);
+                if (abs(v - d->c[k]) > most) most = abs(v - d->c[k]);
+                d->c[k] = v;
+            }
+            if (how >= 0) {
+                d->cover += most / 31.0;
+            } else {
+                d->cover = 0;
+                d->cls = cls ? cls : GPU_VK_MOTION_NO_RECORD;
+                d->dx = cls == GPU_VK_MOTION_KNOWN ? dx : 0;
+                d->dy = cls == GPU_VK_MOTION_KNOWN ? dy : 0;
+            }
+        }
+    }
+}
+
+/* a 5-bit channel as the picture's byte holds it (c / 31 in RGBA8) */
+static int stored(int c) {
+    return (int)(c * 255 / 31.0 + 0.5);
+}
+
+/* The definition again, on the processor. */
+static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y) {
+    const Dot *d = &now.at[y/n][x/n];
+    int kind = d->cls == 0 ? REACTIVE_NONE : d->cls == 1 ? REACTIVE_KNOWN : d->cls == 2 ? REACTIVE_NO_RECORD : REACTIVE_LOST;
+    int qx = x + d->dx*n, qy = y + d->dy*n;
+    double moved = 1, share = d->cover * t->gain, v[2];
+    if (kept && qx >= 0 && qy >= 0 && qx < W*n && qy < H*n) {
+        double far = 0;
+        for (int k = 0; k < 3; ++k) {
+            int low = 255, high = 0;
+            for (int j = qy-1; j <= qy+1; ++j) {
+                for (int i = qx-1; i <= qx+1; ++i) {
+                    if (i < 0 || j < 0 || i >= W*n || j >= H*n) continue;
+                    if (before[j][i][k] < low) low = before[j][i][k];
+                    if (before[j][i][k] > high) high = before[j][i][k];
+                }
+            }
+            far = fmax(far, fmax(low - stored(d->c[k]), stored(d->c[k]) - high) / 255.0);
+        }
+        moved = fmin(fmax((far - t->low) / (t->high - t->low), 0), 1);
+    }
+    if (share > 1) share = 1;
+    for (int k = 0; k < 2; ++k) {
+        double a = t->value[kind][2*mask + k], b = t->value[REACTIVE_SEMI][2*mask + k];
+        v[k] = a + (b - a) * share;
+    }
+    return 255 * (v[0] + (v[1] - v[0]) * moved);
+}
+
+static void judge(const char *what, int top, const VkReactiveTable *t, int fresh) {
+    static u8 got[2][H*MOST*W*MOST];
+    static float velocity[H*MOST*W*MOST*4];
+    int n = (int)gpu_vk_scale();
+    VkImage image[2];
+    if (fresh) kept = 0;
+    CHECK(gpu_vk_reactive(0, (u32)(top*n), (u32)(W*n), (u32)(H*n), t, fresh, image));
+    CHECK(image[0] && image[1] && image[0] != image[1]);
+    CHECK(gpu_vk_read_reactive(0, got[0]) && gpu_vk_read_reactive(1, got[1]));
+    CHECK(gpu_vk_read_velocity(0, (u32)(top*n), (u32)(W*n), (u32)(H*n), velocity));
+    for (int y = 0; y < H*n; ++y) {
+        for (int x = 0; x < W*n; ++x) {
+            const Dot *d = &now.at[y/n][x/n];
+            if (fabs(velocity[4*(y*W*n + x) + 2] - d->cover) > 0.002) {
+                fprintf(stderr, "FAIL cover %s %dx (%d,%d) got %g expected %g\n", what, n, x, y, velocity[4*(y*W*n + x) + 2], d->cover);
+                exit(1);
+            }
+            for (int m = 0; m < 2; ++m) {
+                double want = wanted(t, m, n, x, y);
+                /* half a step for the byte, one for the cover, which is added up in 16-bit floats */
+                if (fabs(got[m][y*W*n + x] - want) > 1.5) {
+                    fprintf(stderr, "FAIL %s %dx mask %d (%d,%d) class %d got %d expected %.2f\n", what, n, m, x, y, d->cls, got[m][y*W*n + x], want);
+                    exit(1);
+                }
+                ++compared;
+            }
+        }
+    }
+    for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) for (int k = 0; k < 3; ++k) before[y][x][k] = (unsigned char)stored(now.at[y/n][x/n].c[k]);
+    kept = 1;
+}
+
+/* one byte of a mask, against a number written out by hand */
+static void byte(const char *what, int mask, int x, int y, double want) {
+    static u8 got[H*MOST*W*MOST];
+    int n = (int)gpu_vk_scale();
+    CHECK(gpu_vk_read_reactive((u32)mask, got));
+    if (fabs(got[y*n*W*n + x*n] - 255*want) > 1.01) {
+        fprintf(stderr, "FAIL %s %dx mask %d (%d,%d) got %d expected %g\n", what, n, mask, x, y, got[y*n*W*n + x*n], 255*want);
+        exit(1);
+    }
+}
+
+static void by_hand(void) {
+    static const int grey[3] = {10, 10, 10}, red[3] = {20, 0, 0}, white[3] = {31, 31, 31};
+    /* every number of its own, so that a mix-up shows */
+    static const VkReactiveTable t = {{{.10f, .60f, .15f, .65f}, {.00f, .50f, .05f, .55f}, {.20f, .70f, .25f, .75f},
+                                       {.30f, .80f, .35f, .85f}, {.40f, .90f, .45f, .95f}}, .05f, .15f, 8};
+    for (int turn = 0; turn < 3; ++turn) {      /* the first picture, the same again, then one with everything changed */
+        int top = turn & 1 ? 256 : 0;           /* the game's two buffers in turn */
+        const int *paint = turn == 2 ? white : grey;
+        clear(top);
+        quad(top, 8, 0, 16, 40, paint, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+        quad(top, 16, 0, 24, 40, paint, -1, 0, 0, 0);
+        quad(top, 24, 0, 32, 40, paint, -1, GPU_VK_MOTION_OBJECT_JUMP, 0, 0);
+        quad(top, 32, 0, 40, 40, paint, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+        quad(top, 32, 0, 40, 20, red, turn == 2 ? 2 : 1, GPU_VK_MOTION_KNOWN, 0, 0);
+        judge("by hand", top, &t, turn == 0);
+        for (int m = 0; m < 2; ++m) {
+            double add = .05*m, moved = turn == 1 ? 0 : .5;
+            byte("known", m, 12, 20, .00 + add + moved);
+            byte("no record", m, 20, 20, .20 + add + moved);
+            byte("lost", m, 28, 20, .30 + add + moved);
+            byte("semi", m, 36, 10, .40 + add + moved);     /* turn 2: (31-20, 31, 31) against (30, 10, 10) */
+        }
+    }
+}
+
+static void random_pictures(unsigned seed) {
+    srand(seed);
+    for (int turn = 0; turn < 8; ++turn) {
+        int top = turn & 1 ? 256 : 0;
+        VkReactiveTable t;
+        for (int i = 0; i < REACTIVE_KINDS; ++i) for (int k = 0; k < 4; ++k) t.value[i][k] = (float)(rand() % 101) / 100;
+        t.low = (float)(rand() % 10) / 100;
+        t.high = t.low + (float)(1 + rand() % 40) / 100;
+        t.gain = (float)(1 + rand() % 3);
+        clear(top);
+        for (int i = 0; i < 24; ++i) {
+            int x0 = rand() % (W-1), y0 = rand() % (H-1), c[3] = {rand() % 32, rand() % 32, rand() % 32};
+            int x1 = x0 + 1 + rand() % (W-x0), y1 = y0 + 1 + rand() % (H-y0);
+            quad(top, x0, y0, x1, y1, c, rand() % 8 - 4 < 0 ? -1 : rand() % 4, rand() % GPU_VK_MOTION_CLASSES, rand() % 13 - 6, rand() % 13 - 6);
+        }
+        judge("random", top, &t, turn == 0 || rand() % 6 == 0);
+    }
+}
+
+static u32 hash_picture(void) {
+    static u16 px[W*H*4];
+    u32 h = 2166136261u;
+    CHECK(gpu_vk_read_display(0, 0, 2*W, 2*H, px));
+    for (unsigned i = 0; i < 4*W*H; ++i) h = (h ^ px[i]) * 16777619u;
+    return h;
+}
+
+/* The same pictures without the switch: nothing of the mask exists, no draw and no byte more than without this file. */
+static void off(GpuVkStats *s, u32 *colour) {
+    static const int grey[3] = {10, 10, 10}, red[3] = {20, 0, 0};
+    VkImage image[2];
+    static u8 mask[4*W*H];
+    CHECK(!gpu_vk_init(2, NULL, error, sizeof(error)));
+    clear(0);
+    quad(0, 4, 4, 40, 36, grey, -1, GPU_VK_MOTION_KNOWN, 1, 1);
+    quad(0, 8, 8, 30, 30, red, 1, GPU_VK_MOTION_KNOWN, 0, 0);
+    *colour = hash_picture();
+    CHECK(vk_reactive_requested() == gpu_vk_reactive(0, 0, 2*W, 2*H, &vk_reactive_tables[0], 1, image));
+    CHECK(vk_reactive_requested() == gpu_vk_read_reactive(0, mask));
+    gpu_vk_stats(s);
+    gpu_vk_shutdown();
+}
+
+static void tables(void) {
+    for (int v = 0; v < 2; ++v) {
+        const VkReactiveTable *t = &vk_reactive_tables[v];
+        for (int i = 0; i < REACTIVE_KINDS; ++i) {
+            for (int k = 0; k < 4; ++k) CHECK(t->value[i][k] >= 0 && t->value[i][k] <= 1);
+            CHECK(t->value[i][1] >= t->value[i][0] && t->value[i][3] >= t->value[i][2]);
+            /* what has no vector reaches a mask even where nothing changed */
+            if (i != REACTIVE_KNOWN) CHECK(t->value[i][0] > 0 || t->value[i][2] > 0);
+        }
+        /* a known surface that did not change is left to the upscaler */
+        CHECK(t->value[REACTIVE_KNOWN][0] == 0 && t->value[REACTIVE_KNOWN][2] == 0);
+        CHECK(t->low > 0 && t->high > t->low && t->gain > 0);
+    }
+}
+
+int main(void) {
+    GpuVkStats s, velocity_only;
+    VkImage image[2];
+    u32 colour[3];
+    tables();
+    CHECK(!unsetenv("MML_VK_VELOCITY") && !setenv("MML_VK_REACTIVE", "1", 1));
+    CHECK(!vk_reactive_requested());        /* it needs the velocity picture */
+    off(&s, &colour[0]);
+    CHECK(!s.reactive_draws && !s.velocity_draws);
+    CHECK(!setenv("MML_VK_VELOCITY", "1", 1) && !setenv("MML_VK_REACTIVE", "0", 1));
+    off(&velocity_only, &colour[1]);
+    CHECK(!velocity_only.reactive_draws && velocity_only.velocity_draws);
+    CHECK(!setenv("MML_VK_REACTIVE", "1", 1));
+    off(&s, &colour[2]);
+    CHECK(s.reactive_draws == 2 && s.velocity_draws == velocity_only.velocity_draws);
+    CHECK(s.allocation_bytes >= velocity_only.allocation_bytes + 2*(2*W*2*H) + 4*(2*W*2*H));
+    CHECK(colour[0] == colour[1] && colour[0] == colour[2]);
+    printf("switch: colour %08x three times; bytes %zu without, %zu with; draws %u and %u PASS\n", colour[0], velocity_only.allocation_bytes,
+           s.allocation_bytes, velocity_only.reactive_draws, s.reactive_draws);
+    for (unsigned n = 1; n <= MOST; n *= 2) {
+        CHECK(!gpu_vk_init(n, NULL, error, sizeof(error)));
+        CHECK(gpu_vk_device_is_cpu());
+        CHECK(!gpu_vk_read_reactive(0, (u8 *)before));      /* none made yet */
+        by_hand();
+        for (unsigned seed = 1; seed <= 12; ++seed) random_pictures(seed);
+        /* refused: no size, outside, no table; the last masks stay */
+        CHECK(!gpu_vk_reactive(0, 0, 0, H, &vk_reactive_tables[0], 0, image));
+        CHECK(!gpu_vk_reactive(1024*n - 1, 0, 2, 2, &vk_reactive_tables[0], 0, image));
+        CHECK(!gpu_vk_reactive(0, 512*n - 1, 2, 2, &vk_reactive_tables[0], 0, image));
+        CHECK(!gpu_vk_reactive(0, 0, W, H, NULL, 0, image));
+        CHECK(!gpu_vk_read_reactive(2, (u8 *)before));
+        /* another size: other images, and no last picture */
+        clear(0);
+        CHECK(gpu_vk_reactive(0, 0, 8, 8, &vk_reactive_tables[0], 0, image));
+        kept = 0;
+        by_hand();
+        gpu_vk_shutdown();
+        printf("%ux PASS\n", n);
+    }
+    printf("reactive mask PASS (%lu mask pixels compared)\n", compared);
+    return 0;
+}

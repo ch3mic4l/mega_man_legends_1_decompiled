@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# The mask for what has no motion data at the renderer's door (tests/vk_reactive.c), then its planted faults: each a wrong
+# copy of the renderer, of the mask's file or of a shader, which the same program must refuse at the named check.
+# Run after make pc-vk-sdk and a Vulkan build of libpcrt.a (docs/commands/pc.md).
+set -euo pipefail
+sdk=$(.venv/bin/python tools/pc/vk_sdk.py path)
+icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
+export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=4
+src=src/pc/gpu/vk
+# vk_compile.py (the gate's step `vk compile`) takes this function and gives it $sdk only.
+build_reactive() {
+    cc -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie \
+        -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk -Ibuild/pc/vk -isystem "$sdk/include" \
+        tests/vk_reactive.c "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkreactive
+}
+build_reactive
+stdbuf -oL build/pc/pc_vkreactive
+refused=0
+# fault NAME EXPECTED FILE SED: FILE (under src/pc/gpu/vk) with SED applied, in a folder whose headers come first
+fault() {
+    local name=$1 expected=$2 file=$3 edit=$4 dir=build/reactive-$1 rc=0
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    cp "$src/gpu_vk.c" "$src/reactive.c" "$src/shaders/prim.frag" "$src/shaders/reactive.frag" "$dir/"
+    sed -i "$edit" "$dir/$file"
+    if cmp -s "$dir/$file" "$src/$file" || cmp -s "$dir/$file" "$src/shaders/$file"; then
+        echo "vk_reactive: the planted fault '$name' did not change $file" >&2
+        exit 1
+    fi
+    "$sdk/bin/glslang" -V --quiet -DREACTIVE_PICTURE --vn reactive_prim_frag_spv -o "$dir/reactive_prim_frag.spv.h" "$dir/prim.frag"
+    "$sdk/bin/glslang" -V --quiet --vn reactive_frag_spv -o "$dir/reactive_frag.spv.h" "$dir/reactive.frag"
+    build_reactive "-I$dir" "$dir/gpu_vk.c" "$dir/reactive.c"
+    build/pc/pc_vkreactive >"$dir/log" 2>&1 || rc=$?
+    if [[ $rc != 1 ]] || ! grep -q "^FAIL $expected" "$dir/log"; then
+        tail -5 "$dir/log"
+        echo "vk_reactive: the planted fault '$name' was not refused at '$expected' (exit $rc)" >&2
+        exit 1
+    fi
+    echo "vk_reactive: planted fault '$name' refused: $(grep -m1 '^FAIL' "$dir/log")"
+    refused=$((refused + 1))
+}
+fault empty   'by hand'  reactive.frag 's/o_reactive = mix(value.x, value.y, changed);/o_reactive = 0.0;/'
+fault full    'by hand'  reactive.frag 's/o_transparency = mix(value.z, value.w, changed);/o_transparency = 1.0;/'
+fault last    'by hand'  gpu_vk.c      's/^    reactive_build(r, g.cmd, x, y, table);/    if (!r->built) reactive_build(r, g.cmd, x, y, table);/'
+fault stale   '.*mask'   gpu_vk.c      's/^    reactive_keep(r, g.cmd, g.rt, x, y);/    if (!r->kept) reactive_keep(r, g.cmd, g.rt, x, y);/'
+fault buffer  '.*mask'   reactive.frag 's/texelFetch(u_from\[0\], p + pc.place, 0)/texelFetch(u_from[0], p, 0)/'
+fault size    '.*2x mask' reactive.frag 's/ivec2 p = ivec2(gl_FragCoord.xy);/ivec2 p = ivec2(gl_FragCoord.xy) \/ 2 * 2;/'
+fault record  'by hand'  reactive.frag 's/int kind = min(int(v.a + 0.5), 3);/int kind = v.a > 0.5 ? 1 : 0;/'
+fault vector  'random'   reactive.frag 's/ivec2 q = p + ivec2(floor(v.xy + 0.5));/ivec2 q = p;/'
+fault around  'random'   reactive.frag 's/for (int y = -1; y <= 1; y++)/for (int y = 0; y <= 0; y++)/'
+fault cover   'cover'    gpu_vk.c      's/g.batch_semi |= (t->mode \& MODE_SEMI) != 0;/(void)0;/'
+fault over    'cover'    prim.frag     's/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0);/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);/'
+fault fresh   'random'   gpu_vk.c      's/^    if (fresh) r->kept = 0;//'
+fault always  'line'     gpu_vk.c      's/if (g.velocity.image \&\& vk_reactive_requested()) {/if (g.velocity.image) {/'
+echo "vk_reactive: $refused planted faults refused"
