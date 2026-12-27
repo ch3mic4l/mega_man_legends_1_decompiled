@@ -777,12 +777,15 @@ def test_short_data_track_names_both_reasons(disc_check, tmp_path):
     short = ("Track 1 BIN is too short for Mega Man Legends (USA). Choose that game, or check your copy.\n"
              "Game (Track 1).bin\n")
     other = "Cannot verify this disc. Choose Mega Man Legends (USA).\n"
-    for sheet, sectors, expected in ((two, 20, short), (two, 207144, short), (two, 207145, other), (one, 20, other)):
+    # At the US length the reader takes the disc for the US one and also names the short audio track on stderr.
+    audio_note = "CD: audio track in Game (Track 2).bin is shorter than the US disc\n"
+    for sheet, sectors, expected, note in ((two, 20, short, ""), (two, 207144, short, ""), (two, 207145, other, audio_note),
+                                           (one, 20, other, "")):
         cue.write_bytes(sheet)
         with data.open("wb") as f:
             f.truncate(sectors * 2352)  # sparse
         p = run([disc_check, cue])
-        assert (p.returncode, p.stdout, p.stderr) == (1, expected, ""), (sectors, p)
+        assert (p.returncode, p.stdout, p.stderr) == (1, expected, note), (sectors, p)
 
 
 def test_picked_binary_or_denied_sheet(disc_check, tmp_path):
