@@ -83,6 +83,19 @@ expected on Wayland. Use `--launcher` in that case. An explicit `--chd` or `--cu
 starts directly by default. `--no-launcher` starts directly using the configured
 disc if needed. Headless runs go directly to the game.
 
+### My disc image is refused
+
+If Skip is on and the saved disc no longer works, the launcher opens again.
+Choose your US Mega Man Legends **.chd** or the small **.cue** text file.
+Extract archives first. For a CUE, check that its FILE name matches the BIN
+exactly, including upper and lower case, and that both files are readable.
+Save UTF-16 sheets as UTF-8. A line number points to the part to check
+against the original sheet.
+
+Use one MODE2/2352 track with INDEX 01 at 00:00:00. If the BIN is incomplete
+or starts at another position, make a fresh copy from your disc. Changing
+the numbers in the sheet won't move the data.
+
 ### Dock name and icon
 
 GNOME's dock, the app grid and other Wayland desktops name a window after an installed desktop
