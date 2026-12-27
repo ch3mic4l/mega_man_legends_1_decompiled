@@ -136,10 +136,11 @@ In a source checkout `make install-desktop` (and `make uninstall-desktop`) does 
 Config is `$XDG_CONFIG_HOME/mml-pc/config-2.0.ini`, falling back to `$HOME/.config/mml-pc/config-2.0.ini`
 (Windows with HOME unset: `%APPDATA%\mml-pc\config-2.0.ini`).
 
-The game starts whatever state that file is in. If it cannot be read as settings (another program wrote over it, it is a folder,
-you may not read it), the game keeps it beside itself as `config-2.0.ini.damaged`, starts with the default settings and says so
-once, on a line above the launcher's Start button. If the folder cannot be written, it says that the settings cannot be saved and
-plays with them as they are. If the disc was moved or deleted, the launcher opens on its disc page: choose it again.
+The game starts whatever state that file is in. If it cannot be read as settings (another program wrote over it), the game keeps it
+beside itself as `config-2.0.ini.damaged`, makes a fresh file, starts with the default settings and says so once, on a line above
+the launcher's Start button. If the file is not the game's own to change (it is a link, a folder, the same file as version 1.0's
+settings, or its folder cannot be written), the game changes nothing on the disk, plays with what it could read or the defaults,
+saves no settings that time and says so. If the disc was moved or deleted, the launcher opens on its disc page: choose it again.
 Every such message: [start-messages.md](start-messages.md).
 
 ### Beside an installed 1.0
