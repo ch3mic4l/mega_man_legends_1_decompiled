@@ -505,6 +505,9 @@ static void start_options(const PcUserConfig *config, const char *config_path, c
 
 static int setup_error(const char *what, const char *why) {
     fprintf(stderr, "pc_game: setup error: %s: %s\n", what, why);
+#ifdef _WIN32
+    pc_win_hold_console();
+#endif
     return 2;
 }
 
@@ -1201,7 +1204,7 @@ int main(int argc, char **argv) {
     if (PC_DATA_ROOT == NULL ||
         snprintf(win_default_cue, sizeof(win_default_cue), "%s/disks/us/MML.cue", PC_DATA_ROOT) >= (int)sizeof(win_default_cue) ||
         snprintf(win_default_chd, sizeof(win_default_chd), "%s/disks/us/MEGAMAN_LEGENDS.chd", PC_DATA_ROOT) >= (int)sizeof(win_default_chd)) {
-        return setup_error("data root", "cannot resolve the executable's directory");
+        return setup_error("data root", "the path of the game's folder is too long. Move the folder to a shorter place, such as C:\\Games");
     }
     printf("pc_game: data root: %s\n", PC_DATA_ROOT);
 #endif
@@ -1876,6 +1879,9 @@ int main(int argc, char **argv) {
                                 "or run pc_game --play --chd FILE or --play --cue FILE. See %s.\n",
                         config_created ? "created player settings" : "no disc is set in", user_paths.config,
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
+#ifdef _WIN32
+                pc_win_hold_console();
+#endif
                 return 2;
             }
             if (pc_user_path_no_folder(user_config.disc)) {
