@@ -26,6 +26,8 @@ static double veil[H*MOST][W*MOST];     /* the last picture's cover */
 static char vector[H*MOST][W*MOST];     /* and whether it had a vector */
 static double haze[H*MOST][W*MOST];     /* and how far its cover may be off (haze_of) */
 static int kept;
+static double unsure;   /* the largest part of a cover's haze in the values moved_at gave since it was last set to 0 */
+static double told[4];  /* the last pixel judged with `narrow` 2: from where to where its own value and the nine's largest least may lie */
 
 /* psx-spx, "Semi-transparency", on 5-bit channels */
 static int mix5(int b, int f, int how) {
@@ -129,6 +131,7 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
             }
         }
         moved = fmax(moved, fmin(fmax(fabs(sum) - 5*(most - least) + side*(loose + 10*most_loose), 0), most - least));
+        unsure = fmax(unsure, fmax(most_loose, haze_of(d) * t->gain));
         if (abs(with) >= 6) moved = 1;
     }
     return moved;
@@ -153,7 +156,13 @@ static double narrowed_at(const VkReactiveTable *t, int n, int x, int y, int sid
 
 /* The byte the definition gives (side 0), and between which two bytes the picture's may lie. Every pixel's sums are off on their
    own, each between its two far sides (moved_at grows with `side`), so "only beside a wide change", a comparison of two such
-   values, is decided only where their ranges do not meet; where they meet, either branch may be the picture's. */
+   values, is decided only where their ranges do not meet; where they meet, either branch may be the picture's. The ranges
+   meet too where they are nearer than the floats tell apart: two pixels whose values are the same number here come from
+   different bytes in the picture (a/255 - b/255 and c/255 - d/255 with a - b = c - d differ in their last bit, and the
+   division by high - low makes that up to a hundred times more), and a cover is read from a 16-bit float (`unsure`). What
+   the picture does with two values that are the same float is not judged here but by hand (thin_kept, and its planted
+   fault `ties`). */
+#define APART (1e-4 + 2*unsure)
 static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, double *from, double *to) {
     const Dot *d = &now.at[y/n][x/n];
     int kind = d->cls == 0 ? REACTIVE_NONE : d->cls == 1 ? REACTIVE_KNOWN : d->cls == 2 ? REACTIVE_NO_RECORD : REACTIVE_LOST;
@@ -161,11 +170,13 @@ static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, do
     for (int side = -1; side <= 1; ++side) moved[side+1] = moved_at(t, n, x, y, side);
     if (t->narrow != 0 && mask == 0) {
         double own[3], core[3], least[3];
+        unsure = 0;
         for (int side = -1; side <= 1; ++side) least[side+1] = narrowed_at(t, n, x, y, side, &own[side+1], &core[side+1]);
         moved[1] = t->narrow == 2 && core[1] < own[1] ? own[1] : least[1];
-        if (t->narrow != 2 || core[0] >= own[2]) moved[0] = least[0], moved[2] = least[2];     /* narrowed for certain */
-        else if (core[2] < own[0]) moved[0] = own[0], moved[2] = own[2];                       /* thin for certain */
-        else moved[0] = least[0], moved[2] = own[2];                                           /* either */
+        if (t->narrow != 2 || core[0] >= own[2] + APART) moved[0] = least[0], moved[2] = least[2];  /* narrowed for certain */
+        else if (core[2] < own[0] - APART) moved[0] = own[0], moved[2] = own[2];                    /* thin for certain */
+        else moved[0] = least[0], moved[2] = own[2];                                                /* either */
+        told[0] = own[0], told[1] = own[2], told[2] = core[0], told[3] = core[2];
     }
     if (share > 1) share = 1;
     for (int k = 0; k < 2; ++k) {
@@ -200,6 +211,8 @@ static void judge(const char *what, int top, const VkReactiveTable *t, int fresh
                 /* half a step for the byte, one and a half for this and the last cover, added up in 16-bit floats */
                 if (got[m][y*W*n + x] < a - 2 || got[m][y*W*n + x] > b + 2) {
                     fprintf(stderr, "FAIL %s %dx mask %d (%d,%d) class %d got %d expected %.2f\n", what, n, m, x, y, d->cls, got[m][y*W*n + x], want);
+                    fprintf(stderr, "  allowed %.4f to %.4f; narrow %g: own %.9f to %.9f, the nine's largest least %.9f to %.9f, apart %.9f\n", a, b,
+                            (double)t->narrow, told[0], told[1], told[2], told[3], APART);
                     exit(1);
                 }
                 ++compared;
