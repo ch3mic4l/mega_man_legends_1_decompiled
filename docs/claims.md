@@ -1285,6 +1285,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | save-rescue | m7-saverescue20a r1: docs/claims.md (own row), docs/playing.md, docs/pc-card-t9.md, src/pc/features/save_rescue.c, src/pc/features/save_rescue.h, src/pc/features/start_menu_save.c (the one call in pc_hook_save_spawn), tests/save_rescue.c, tests/test_save_rescue.py, tests/start_menu_save.c, tests/test_start_menu_save.py; local test: lane tip (orchestrator) | released |
 | save-rescue | m7-saverescue20afix1 r1: docs/claims.md (own row), tests/test_save_rescue.py; local test: lane tip (orchestrator) | released |
 | fsr-jitter | m7-jitter20b r1: U2-4 continuation in `tools/pc/jitter_play.py`, `tools/pc/jitter_play.sh`, `tools/pc/velocity_play.py`, `tests/vk_jitter_capture.h`, `tests/velocity_weapons_probe.c`, `tests/test_jitter_play.py`, `docs/commands/pc.md`, `docs/design-2.0/upscalers-plan.md` | released |
+| fsr-jitter | m7-jitter20c r1: U2-4 window and aggregate in `tools/pc/jitter_play.py`, `tools/pc/jitter_play.sh`, `tests/vk_jitter_capture.h`, `docs/commands/pc.md`, `docs/design-2.0/upscalers-plan.md` | live |
 
 ## Coordination point: `game_80037534.c`
 
