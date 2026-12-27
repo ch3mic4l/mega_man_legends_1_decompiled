@@ -1198,7 +1198,7 @@ int main(int argc, char **argv) {
     if (PC_DATA_ROOT == NULL ||
         snprintf(win_default_cue, sizeof(win_default_cue), "%s/disks/us/MML.cue", PC_DATA_ROOT) >= (int)sizeof(win_default_cue) ||
         snprintf(win_default_chd, sizeof(win_default_chd), "%s/disks/us/MEGAMAN_LEGENDS.chd", PC_DATA_ROOT) >= (int)sizeof(win_default_chd)) {
-        return setup_error("data root", "cannot resolve the executable's directory");
+        return setup_error("data root", "the path of the game's folder is too long. Move the folder to a shorter place, such as C:\\Games");
     }
     printf("pc_game: data root: %s\n", PC_DATA_ROOT);
 #endif

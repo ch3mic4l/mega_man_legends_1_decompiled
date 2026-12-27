@@ -195,7 +195,9 @@ The default card is `%LOCALAPPDATA%/mml-port/cards/card1.mcd`; explicit paths wo
 when that variable is unavailable.
 
 A start that fails (m7-winpack20a) tells the player what to do: allow the folder, choose a card
-whose folders are not links, or close the other copy. After a double click the console window
+whose folders are not links, or close the other copy. The path of the
+game's folder may have 229 characters; a longer one is refused with the advice to move the folder
+to a shorter place. After a double click the console window
 belongs to the program alone and would close with it, so `pc_win_hold_console`
 (`src/pc/win/start_error_win.c`) keeps it open until Enter. From a prompt or a script nothing waits.
 
