@@ -1,7 +1,7 @@
 """Skip cutscene (src/pc/features/skip/; docs/pc-port.md, "Skip cutscene").
 
 Most tests drive the state machine on a made-up game (tests/pc_skip.c) and need only gcc. The last skips the opening scene of the real
-game, headless and in a dummy window, and compares each with watching it (tools/pc/skip_compare.py); it needs `make pc` and the disc.
+game, headless and in a dummy window, and compares the option off and on (tools/pc/skip_compare.py); it needs `make pc` and the disc.
 """
 import concurrent.futures
 import functools
@@ -90,12 +90,12 @@ def game(tmp_path_factory):
 
 
 @pytest.mark.parametrize("change, shops", [(None, ["04/09", "10/1D"]), (("&& !in_shop()", ""), [])], ids=["the rule", "m7-skipcore20a"])
-def test_only_the_shops_and_the_title_have_no_prompt(tmp_path, change, shops):
+def test_opening_shops_and_title_have_no_prompt(tmp_path, change, shops):
     """Start and OK in every scene of every stage, with the list the game has."""
     p = run(build(tmp_path / "skip", change, real=True), "scenes")
     never = {f"{stage:02X}/{mode}" for stage in range(0x1F) for mode in ("0A", "47", "FF")}      # demo, title, no scene
     assert p.returncode == 0, p.stderr
-    assert sorted(p.stdout.split()) == sorted(never | set(shops))
+    assert sorted(p.stdout.split()) == sorted(never | set(shops) | {"00/01"})
 
 
 def run(program, *args):
@@ -113,9 +113,9 @@ def test_only_proven_repeats_use_start(tmp_path):
                 for mode in range(256):
                     pair = f"{stage:02X}/{mode:02X}"
                     prefix = f"{seen}{allowed} {pair}"
-                    if mode in (0x0A, 0x47, 0xFF) or pair in ("04/09", "10/1D"):
+                    if mode in (0x0A, 0x47, 0xFF) or pair in ("00/01", "04/09", "10/1D"):
                         expected.append(f"{prefix} 0 4000")
-                    elif seen and pair in ("00/01", "07/24", "18/30"):
+                    elif seen and pair in ("07/24", "18/30"):
                         expected.append(f"{prefix} 0 0008")
                     elif pair == "05/0C":
                         expected.append(f"{prefix} 1 0000")
@@ -700,7 +700,7 @@ def test_the_opening_scene(capfd):
     windowed = out[out.index("windowed)"):]
     info = [dict(re.findall(r'"(\w+)": "([^"]*)"', line)) for line in windowed.splitlines() if "INFO" in line or '"began"' in line]
     watched, skipped = info[-2:]
-    assert watched["picture"] == skipped["picture"]         # what was not drawn meanwhile does not show afterwards
-    assert skipped["pictures"] == "0"                       # nothing of the game was shown meanwhile
+    assert watched["picture"] == skipped["picture"]         # same picture after the fade
+    assert skipped["pictures"] == "0"                       # no hold-to-skip phase
     # afterwards the window paces the game again: 60 vertical blanks a second
     assert float(skipped["settle"]) > 0.9 * int(skipped["settlevblanks"]) / 60

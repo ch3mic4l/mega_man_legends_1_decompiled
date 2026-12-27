@@ -33,10 +33,10 @@ ACTED = r'(?m)^PROMPT the option is on$'
 DUMMY = {'SDL_VIDEO_DRIVER': 'dummy', 'SDL_RENDER_DRIVER': 'software', 'SDL_AUDIODRIVER': 'dummy', 'MML_PC_MISSING': 'abort'}
 # name: the route, the scene, what the probe is told. XBOX360 is SDL's gamepad type 2.
 SHOTS = {
-    'pad': ('first-fights', '00/01', {'DEVICE': 'pad'}),
-    'pad-letters': ('first-fights', '00/01', {'DEVICE': 'pad', 'PAD': '2', 'OPTION': 'controls.button_pictures=auto'}),
-    'keyboard': ('first-fights', '00/01', {'DEVICE': 'key'}),
-    'mouse': ('first-fights', '00/01', {'DEVICE': 'mouse'}),
+    'pad': ('boss-kattelox', '00/02', {'DEVICE': 'pad'}),
+    'pad-letters': ('boss-kattelox', '00/02', {'DEVICE': 'pad', 'PAD': '2', 'OPTION': 'controls.button_pictures=auto'}),
+    'keyboard': ('boss-kattelox', '00/02', {'DEVICE': 'key'}),
+    'mouse': ('boss-kattelox', '00/02', {'DEVICE': 'mouse'}),
 }
 
 

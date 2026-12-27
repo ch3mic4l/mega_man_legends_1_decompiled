@@ -345,6 +345,8 @@ static int waiting(void) {
 
 /* Skip cutscene is on from the tested scene only: the route's own Start presses before it must do what they did when it was recorded. */
 static PcSkipHost host;
+/* Opening trials 3 (off) and 4 (on) give exactly the same single Start press. */
+static unsigned start_pass, fade_pass, installed;
 static int idle, prompts, first_prompt;         /* idle: 1 on from the start, 2 from the first walk */
 static u8 saw_state[16], saw_scene[256];
 static unsigned lens_in[257];                  /* passes with the lens effect, by scene (256: outside one) */
@@ -408,6 +410,10 @@ void __wrap_pc_skip_start(const PcSkipHost *h) {
     const char *trial = getenv("SKIP_TRIAL");
 
     host = *h;
+    if (trial != NULL && strncmp(trial, "00:01:4:", 8) == 0) {
+        installed++;
+        turn_on();
+    }
     if (trial != NULL && strcmp(trial, "idle:boot") == 0) turn_on();
 }
 
@@ -416,6 +422,10 @@ static u16 source(void) {
     static unsigned wait, question, asking;
     unsigned t = pc_clock_vblanks() - began_vblank;
 
+    if (skip == 3 || skip == 4) {
+        if (t >= 300 && !start_pass) start_pass = pass;
+        return held = start_pass && pass < start_pass + 2 ? PC_PAD_START : 0;
+    }
     if (play_passes != 0 && settle != 0 && pass - settle >= SETTLE) return held = play_buttons(pc_clock_vblanks() - settle_vblank);
     if (skip == 2 && t < 180 && waiting() != 2) return held = t >= 30 && t < 34 ? PC_PAD_START : t >= 60 ? PC_PAD_CROSS : 0;
     if (skip == 1 && !skipped && t >= late && waiting() != 2) {
@@ -520,7 +530,8 @@ static void end(void) {
     for (i = 0; i < 4; i++) printf("%02x/%02x/%02x%02x,", Sound_player_slots[i * 8 + 2], Sound_player_slots[i * 8 + 4], Sound_player_slots[i * 8 + 7],
                                    Sound_player_slots[i * 8 + 6]);
     printf("%02x%02x\n", Sound_sequence_level[1], Sound_sequence_level[0]);
-    printf("INFO began=%u wasseen=%u allowed=%u passes=%u wall=%.2f skipped=%u skipwall=%.2f settle=%.2f settlevblanks=%u voice=%d choice=%d stages=%d pictures=%d picture=%u plays=%d playsbegan=%d"
+    printf("INFO start=%u fade=%u prompts=%d installed=%u ", start_pass, fade_pass, prompts, installed);
+    printf("began=%u wasseen=%u allowed=%u passes=%u wall=%.2f skipped=%u skipwall=%.2f settle=%.2f settlevblanks=%u voice=%d choice=%d stages=%d pictures=%d picture=%u plays=%d playsbegan=%d"
            " flag=%d flags=%d lithidden=%u blacks=%u blackreads=%u direct=%u blackdirect=%u hidden=%.2f reads=%u read=%.2f gp0=%.2f drawn=%u submits=%u syncs=%u lens=%u uploads=%u fills=%u lower=%u mode=%d\n",
            began, was_seen, was_allowed, settle - began, t_settle - t_began, skipped, skipped ? t_settle - t_skipped : 0.0, now() - t_settle,
            pc_clock_vblanks() - settle_vblank, voice, choice, stages, pictures, picture, plays, plays_began,
@@ -568,11 +579,12 @@ void __wrap_pc_hook_frame(void) {
         play_passes = getenv("SKIP_PLAY") != NULL ? (unsigned)strtoul(getenv("SKIP_PLAY"), NULL, 10) : 0;
         if (getenv("SKIP_TRACE") != NULL && (trace = fopen(getenv("SKIP_TRACE"), "w")) == NULL) _Exit(2);
         atexit(quit_line);
-        if (skip) start_skip();
+        if (skip == 1 || skip == 2) start_skip();
     }
     if (running) {
         static unsigned last = ~0u;
         int play = pc_skip_player_plays();
+        if (!fade_pass && scene == 1 && D_800C4C48[4] == 7) fade_pass = pass;
         unsigned at = (unsigned)play << 31 | (unsigned)(scene & 0x7FFF) << 16 | (unsigned)waiting() << 12 | (unsigned)(Game_work[0] & 15) << 8 |
                       (unsigned)(Game_work[1] & 15) << 4 | (Player_work[0] & Player_work[6] & 1);
 

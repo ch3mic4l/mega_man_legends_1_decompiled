@@ -152,7 +152,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Your play time in START and the save lists. Works at once.",
         TOGGLE, PLAYER_ON, .built = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
-        .help = "In a cutscene press Start, then hold OK 3 seconds. Works at once.",
+        .help = "Start skips the opening. For other scenes press Start, then hold OK 3 seconds.",
         TOGGLE, PLAYER_ON, .built = 1},
     [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "All four face buttons move texts on. Works at once.",
         TOGGLE, PLAYER_ON, .built = 1},

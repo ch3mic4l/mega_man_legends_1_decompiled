@@ -1,7 +1,7 @@
 """The Skip Cutscene prompt on screen (src/pc/features/skip/skip_prompt.c; docs/pc-skip.md, "The prompt on screen").
 
 The layer test runs it on the real overlay lists with everything else made up (tests/pc_skip_prompt.c); each planted fault is a change of one
-line of the source that this program must refuse. The game tests play New Game into the opening scene with a scripted pad, in a window without a
+line of the source that this program must refuse. The game tests reach a ruin scene with a scripted pad, in a window without a
 screen (tools/pc/skip_prompt_shots.py, skip_prompt_probe.c); they need `make pc` and the disc. The prompt's checks for a whole run are
 `faults`, and the probe can break the prompt to show that they see it.
 """
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src/pc/features/skip/skip_prompt.c"
 START, CROSS = "30-34:8", "4000"
 LIFE = {"HOLD": f"{START},60-150:{CROSS},200-420:{CROSS}", "AFTER": 90, "END": 40000}     # to 90 vertical blanks after the scene
-ROUTES = {"dark": ("first-fights", "00/01"), "box": ("card-earned-woods-license", "06/1a"), "bright": ("seg_lake_takeoff", "07/24")}
+ROUTES = {"dark": ("boss-kattelox", "00/02"), "box": ("card-earned-woods-license", "06/1a"), "bright": ("seg_lake_takeoff", "07/24")}
 YELLOW = (255, 208, 64)
 
 
@@ -141,7 +141,7 @@ def alone(tmp_path_factory):
         out = folder / name
         out.mkdir()
         route, scene = ROUTES[place]
-        text = shots.run(commands[route], out / "trace", **{"SCENE": scene, "SHOTS": out, "QUICK": "" if place == "dark" else 1, **told})
+        text = shots.run(commands[route], out / "trace", **{"SCENE": scene, "SHOTS": out, "QUICK": 1, **told})
         return text, shots.rows(out / "trace"), out
     play.commands, play.folder = commands, folder
     return play
@@ -154,7 +154,7 @@ def game(alone):
     try:
         for place, (route, scene) in ROUTES.items():
             (alone.folder / f"served-{place}").mkdir()
-            served[place] = shots.Served(alone.commands[route], alone.folder / f"served-{place}", SCENE=scene, QUICK="" if place == "dark" else 1)
+            served[place] = shots.Served(alone.commands[route], alone.folder / f"served-{place}", SCENE=scene, QUICK=1)
 
         def play(name, place="dark", **told):
             out = alone.folder / name
@@ -169,6 +169,25 @@ def game(alone):
 
 def in_scene(rows):
     return [r for r in rows if r["t"] is not None]
+
+
+@SCENES
+@pytest.mark.parametrize("scheme,start", [("2.0", "300-900:8"), ("1.0", "330-334:8,340-344:8,352-356:8")])
+def test_opening_twins(alone, scheme, start):
+    """Same pad, same RAM and picture every pass through the return to play."""
+    rng = random.Random(scheme)
+    other = [f"{t}-{t + rng.randrange(4, 20)}:{rng.choice(('10', '20', '40', '80', '4000', '1000'))}" for t in range(80, 440, 25)]
+    runs = []
+    for on in (False, True):
+        text, rows, _ = alone(f"opening-{scheme}-{on}", on=on, SCENE="00/01", FROM="boot",
+                              OPTION=f"controls.scheme={scheme}", HOLD=",".join([start, *other]), END=960, AFTER=180)
+        assert bool(re.search(shots.ACTED, text)) == on
+        assert any(r["scene"] == 1 for r in rows)
+        assert all(not r["show"] and not r["drawn"] and not r["unseen"] for r in rows)
+        assert rows[-1]["scene"] == -1 and rows[-1]["play"] == 3 and rows[-1]["t"] < 960
+        runs.append(rows)
+    for off, on in zip(*runs, strict=True):
+        assert off == on, f"first difference at pass {off['pass']}"
 
 
 @SCENES
@@ -378,7 +397,7 @@ def windows(pool, play, place, suffix="", **more):
 @SCENES
 def test_window_sizes_and_scaling(game, alone):
     """With and without the prompt over the same picture: only its own rectangle changes, that lies in the picture, and it can be read. The bright
-    scene lies minutes into its route: its runs open their windows at the scene, from one game start. The dark one is at the start of the game, so
+    scene lies minutes into its route: its runs open their windows at the scene, from one game start. The dark one is in the first ruin, so
     each of its windows is opened both ways, and the two must give the same rows and the same pictures."""
     with ThreadPoolExecutor(6) as pool:
         runs = windows(pool, alone, "dark") | windows(pool, game, "bright")
@@ -448,7 +467,7 @@ def test_a_trace_of_a_shared_start_that_cannot_be_written_fails(game, alone, tmp
     with pytest.raises(RuntimeError, match="exit 1: (.|\n)*PROMPT the trace could not be written"):
         game.served["dark"].play(tmp_path, HOLD="", END=20)
     assert in_scene(game("after-full-disk", HOLD="", END=20)[1])
-    route, scene = ROUTES["dark"]
+    route, scene = "boss-kattelox", "00/01"
     start = shots.Served(alone.commands[route], tmp_path, SCENE=scene)
     try:
         with pytest.raises(RuntimeError, match="SERVE the trace could not be written"):
