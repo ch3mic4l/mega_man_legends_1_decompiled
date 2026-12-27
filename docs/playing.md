@@ -286,6 +286,7 @@ binding. Escape and F11 are reserved. Escape cancels a binding wait.
 2.0 is the default; choose 1.0 (original) under Options, Controls. The table below shows the keys of both. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on. On a controller hold R2.
+The crosshair marks where a shot goes. With the mouse it is there whenever you can shoot. With a controller it shows while you aim (the right stick, the aim stance on R2, or a shot) and for a second after, and not while you only walk.
 While you hold lock-on, Mega Man stands still, turns to the nearest target and your shots go at it. When you let go, he keeps facing that way.
 With the mouse, your shots then return to the height you set with the mouse.
 On a controller, pressing R2 or L2 levels your aim. If the target disappears while you still hold lock-on, shots go straight ahead

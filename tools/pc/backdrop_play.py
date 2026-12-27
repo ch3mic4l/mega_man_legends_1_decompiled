@@ -121,10 +121,11 @@ def live_run(game, folder, scheme, words, card, presses, mode):
     env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE_LOG": str(home / "live.log"),
            "LIVE": turn_aim.script(words, scheme == "2.0", True), "LIVE_TWIN": "1",
            **{k: os.environ[k] for k in ("VK_ICD_FILENAMES", "VK_DRIVER_FILES") if k in os.environ}}
-    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-audio", *original.options(), "--renderer", "vulkan",
-                           "--jev-record", "--jev-log", str((home / "pad").relative_to(ROOT)), "--press-file", str(script), "--card1", str(card),
-                           "--card1-scratch", "--option", f"controls.scheme={scheme}", *(["--between-draw", "--between-backdrop"] if mode == "on" else [])],
-                          cwd=ROOT, env=env, capture_output=True, text=True, timeout=3000)
+    done = subprocess.run(original.checked(
+        [str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-audio", *original.options(renderer="vulkan"),
+         "--jev-record", "--jev-log", str((home / "pad").relative_to(ROOT)), "--press-file", str(script), "--card1", str(card),
+         "--card1-scratch", "--option", f"controls.scheme={scheme}", *(["--between-draw", "--between-backdrop"] if mode == "on" else [])]),
+        cwd=ROOT, env=env, capture_output=True, text=True, timeout=3000)
     (folder / f"{mode}.log").write_text(done.stdout + done.stderr)
     if done.returncode or "gpu_select: renderer=vulkan" not in done.stderr or not re.search(r"fallbacks=0\b", done.stderr):
         raise ValueError(f"{mode}: exit {done.returncode}, or not on the Vulkan renderer to the end\n{done.stdout[-400:]}\n{done.stderr[-1200:]}")

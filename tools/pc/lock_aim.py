@@ -631,8 +631,9 @@ def play(game, folder, name, case):
     env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script, "LIVE_LOG": str(log)}
     if "--press-file" in args:      # beside a window only the recorder takes a press file
         args = ["--jev-record", "--jev-log", str((folder / f"{name}.pad").relative_to(ROOT)), *args]
-    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in args else ["--no-card1"]), "--no-audio", "--scale", "2",
-                           *original.options("--cd-timing" in args), *args, "--option", f"controls.scheme={scheme}"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=1500)
+    done = subprocess.run(original.checked([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in args else ["--no-card1"]), "--no-audio", "--scale", "2",
+                                            *original.options(renderer="original", cd_timing="--cd-timing" in args), *args, "--option", f"controls.scheme={scheme}"]),
+                          cwd=ROOT, env=env, capture_output=True, text=True, timeout=1500)
     if done.returncode:
         raise ValueError(f"{name}: exit {done.returncode}\n{done.stdout[-500:]}\n{done.stderr[-800:]}")
     return read(log.read_text())

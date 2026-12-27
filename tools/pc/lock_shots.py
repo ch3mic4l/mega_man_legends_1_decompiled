@@ -286,7 +286,8 @@ def l2_first(alone):
     return s
 
 
-PLAYER, ORIGINAL = [], original.options()
+# the original's runs draw with the original renderer and name it and Fix flicker (off, as it was with it) themselves; a player's run names neither
+PLAYER, ORIGINAL = [], original.options(renderer="original")
 CASES = {
     "first": (meet(LOCK), PLAYER), "first_original": (meet(OLD_LOCK), ORIGINAL),
     "first_r2": (meet(OLD_LOCK), PLAYER),
@@ -400,7 +401,10 @@ def play(game, folder, name, case):
     env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script, "LIVE_LOG": str(log)}
     if "--press-file" in args:      # beside a window only the recorder takes a press file
         args = ["--jev-record", "--jev-log", str((folder / f"{name}.pad").relative_to(ROOT)), *args]
-    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in args else ["--no-card1"]), "--no-audio", "--scale", "2", *args],
+    command = [str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in args else ["--no-card1"]), "--no-audio", "--scale", "2", *args]
+    if "controls.scheme=1.0" in args:       # a run with the helper's rows: the renderer and Fix flicker must be its pair too
+        command = original.checked(command)
+    done = subprocess.run(command,
                           cwd=ROOT, env=env, capture_output=True, text=True, timeout=1500)
     if done.returncode:
         raise ValueError(f"{name}: exit {done.returncode}\n{done.stdout[-500:]}\n{done.stderr[-800:]}")
