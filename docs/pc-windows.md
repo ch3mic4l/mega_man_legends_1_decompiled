@@ -284,8 +284,9 @@ A program that is installed as an app runs in an app container, on a console alw
 or a volume id is told (error 5), but the name on the volume (`FileNameInfo`), the volume's serial number, the attributes
 and the file number are. The rule, only when `pc_win_app_container()` says 1:
 
-- A parent that answers "access denied" is passed over. From the first readable folder down everything is checked, and
-  pinned against renaming, as in an ordinary program. The folder a file or folder is made in must be readable.
+- A parent that answers "access denied" is passed over. Everything readable is checked, and pinned against renaming, as in an
+  ordinary program, so from below the last closed folder down nothing is left out. The folder a file or folder is made in must
+  be readable.
 - Since a closed folder cannot be pinned, each card file (`.mcd`, `.lock`, `.tmp`, a 1.0 card's lock) must lie, once
   open, in the pinned folder by volume serial number and real name; the folder is compared again after the locks are taken.
 - **One card, two names.** Cards that exist are compared by volume serial number and file number, as ever. A card that is
