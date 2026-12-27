@@ -103,7 +103,7 @@ class Names:
                 at, kind, name = line.split()
                 if kind in "tT":
                     rows.add((int(at, 16), name))
-                elif name == "__executable_start":
+                if name == "__executable_start":
                     self.base = int(at, 16)
             self.at, self.name = map(list, zip(*sorted(rows)))
 
