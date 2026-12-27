@@ -59,3 +59,50 @@ def test_replay_evidence(monkeypatch):
     ]:
         with pytest.raises(sp.Problem, match=message):
             trial(**bad)
+
+
+# The window line of a real run on the card (MJS 261224-041850-4bcace, `gpu_run.py -- fsr_play.py shop`), and its form on the other drivers.
+X11 = "pc_game: video=x11 renderer=vulkan (NVIDIA GeForce RTX 2080)\n"
+CARD_RUN = {play.gpu_run.CARD: "NVIDIA GeForce RTX 2080", play.gpu_run.SCREEN: ":77"}
+
+
+@pytest.mark.parametrize("env,line,says", [
+    ({}, X11.replace("x11", "offscreen"), None), ({}, X11, "expected one offscreen Vulkan window"), ({}, X11.replace("x11", "wayland"), "expected one offscreen"),
+    (CARD_RUN, X11, None), (CARD_RUN, X11.replace("x11", "offscreen"), "expected one x11 Vulkan window"), (CARD_RUN, X11.replace("x11", "wayland"), "expected one x11"),
+    (CARD_RUN, X11.replace("x11", "dummy"), "expected one x11"), (CARD_RUN, X11 + X11, "expected one x11"), (CARD_RUN, "", "expected one x11"),
+    (CARD_RUN, X11.replace("renderer=vulkan (NVIDIA GeForce RTX 2080)", "renderer=software startup=default"), "expected one x11"),
+    ({**CARD_RUN, play.gpu_run.DESKTOP: "wayland-9"}, X11.replace("x11", "wayland"), None), ({**CARD_RUN, play.gpu_run.DESKTOP: "wayland-9"}, X11, "expected one wayland"),
+    ({**CARD_RUN, play.gpu_run.PLANT: "no-surface"}, X11, "expected one dummy")])
+def test_the_replays_window_is_on_the_driver_its_launcher_asked_for(monkeypatch, env, line, says):
+    """m7-pairsdist20a review, finding 3: `gpu_run.py -- fsr_play.py` puts the window on the hidden X screen (game_run.run, gpu_run.child_env), and
+    the check wanted `offscreen` whoever called. Through play.replay itself: outside a card run only offscreen, in one only the screen's driver."""
+    sp = play.sp
+    for k in (play.gpu_run.CARD, play.gpu_run.SCREEN, play.gpu_run.DESKTOP, play.gpu_run.PLANT):
+        monkeypatch.delenv(k, raising=False)
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(sp, "probe", lambda *args: (120, {"demo": 100}, 100))
+    pages = ("00000000",)*512
+    chain = [(0, "main", 0, 0, 0, pages), (1, "cd_finish", 50, 0, 0, pages)]
+    text = (line + "pc_game: dumped the window of vblank 100 (640x480, scale 1) to out\n"
+            "gpu_select: renderer=vulkan (NVIDIA GeForce RTX 2080) frames=0 commands=1076 fallbacks=0\n")
+
+    def run(*params, **kwargs):
+        return SimpleNamespace(name="demo", ok=True, text=text, passes=[(i, "ok") for i in range(1, 302)], chain=chain, trace_wrong=[], sound=(200000, "ok"),
+                               line=lambda: "test", window=lambda v: (640, 480, bytes([int(params[4].endswith("-fsr1"))])))
+    monkeypatch.setattr(sp, "Run", run)
+    args = (SimpleNamespace(scheme="1.0", sheets=None), "demo", [{"name": "demo"}], [], [])
+    if says:
+        with pytest.raises(sp.Problem, match=says):
+            play.replay(*args)
+    else:
+        play.replay(*args)
+    # the driver expected is the one a window's run is really given
+    given = play.gpu_run.child_env({**play.os.environ, "SDL_VIDEO_DRIVER": "offscreen"}, ["--window"])["SDL_VIDEO_DRIVER"]
+    assert play.gpu_run.window_driver() == given == ("offscreen" if not env else "wayland" if play.gpu_run.DESKTOP in env else "dummy" if play.gpu_run.PLANT in env else "x11")
+
+
+@pytest.mark.parametrize("driver", [None, "", "x11|offscreen", ".*", "x11 ", 3])
+def test_a_driver_that_is_no_name_is_no_window(driver):
+    text = X11 + "gpu_select: renderer=vulkan (NVIDIA GeForce RTX 2080) frames=0 commands=1076 fallbacks=0\n"
+    assert play.vk_window.problem(text, "x11") is None and "no video driver to expect" in play.vk_window.problem(text, driver)

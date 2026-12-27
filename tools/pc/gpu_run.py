@@ -224,6 +224,11 @@ def child_env(env, args):
     return env
 
 
+def window_driver(env=os.environ):
+    """The video driver a test's window is on: SDL's `offscreen` outside a card run, in one the driver child_env sends a window to."""
+    return child_env({**env, "SDL_VIDEO_DRIVER": "offscreen"}, ["--window"])["SDL_VIDEO_DRIVER"]
+
+
 def screen_time(args, env=os.environ):
     """Seconds of processor time the hidden screen has taken so far, when a window of this run is on it; else None."""
     if CARD not in env or DESKTOP in env or SCREEN_PID not in env or "--window" not in [str(a) for a in args]:

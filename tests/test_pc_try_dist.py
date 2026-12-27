@@ -36,6 +36,9 @@ FINISH = "pc_game: frames 120 reached\n"
     (OK.replace(VIDEO, ""), "expected one offscreen"),
     (OK.replace(VIDEO, "pc_game: video=offscreen renderer=software startup=default\n"), "expected one offscreen"),
     (OK.replace("offscreen", "dummy"), "expected one offscreen"),
+    # m7-pairsdist20afix1: the hidden screen's driver, which tools/pc/fsr_play.py takes in a card run, is none of the package check's (below)
+    (OK.replace(VIDEO, "pc_game: video=x11 renderer=vulkan (NVIDIA GeForce RTX 2080)\n"), "expected one offscreen"),
+    (OK.replace("offscreen", "wayland"), "expected one offscreen"),
     (OK.replace(VIDEO, "pc_game: video=offscreen renderer=vulkan (CPU\n"), "expected one offscreen"),
     (OK + VIDEO, "expected one offscreen"),
     (OK.replace(END, ""), "renderer fallback"),
@@ -87,6 +90,9 @@ def test_packed_runs(tmp_path, monkeypatch, capsys, fault, reason):
                                           OK if refusal or fault in ("none", "exit", "second", "short") else fault)
 
     monkeypatch.setattr(subprocess, "run", run)
+    if "x11" in fault or "wayland" in fault:    # even inside a card run the package starts on `offscreen` (run_once sets it), and only that passes
+        monkeypatch.setenv("MML_CARD", "NVIDIA GeForce RTX 2080")
+        monkeypatch.setenv("MML_CARD_SCREEN", ":77")
     rc = try_dist.main([str(archive), "--chd", str(tmp_path / "disc.chd"), "--icd", str(tmp_path / "driver")])
     assert len(calls) == (2 if refusal or fault in ("none", "second", "windowed") else 1)
     captured = capsys.readouterr()
