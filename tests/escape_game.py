@@ -35,6 +35,8 @@ TALK = LOAD + "{CIR} ?text .20 @8~{SQU}:200 .60 "
 SAVE = LOAD + "menu~Return .60 {D} {D} {D} {D} {D} {OK} ?main6 .400 =card "
 SCORES = {"race": ("st05_00.msg", 2), "raceFE": ("st05_fe.msg", 2),
           "ball": ("st08_03.msg", 28), "ball36": ("st08_03.msg", 36)}
+BANKS = {name: bank for name, (bank, _) in SCORES.items()}
+BANKS["mandatory"] = "st06_01.msg"
 
 
 @cache
@@ -44,7 +46,7 @@ def banks():
     for path in sorted((places.ROOT / "extract/us/disc/CDDATA/DAT").glob("*.BIN")):
         for ent in walk_archive(path.read_bytes()):
             key = ent.header.path.lower().replace("\\", "/").split("/")[-1]
-            if key in {bank for bank, _ in SCORES.values()}:
+            if key in BANKS.values():
                 data = ent.payload[:ent.header.size]
                 if not 0 < len(data) == ent.header.size <= 65536 or found.setdefault(key, data) != data:
                     raise ValueError(f"invalid or ambiguous bank {key}")
@@ -52,7 +54,7 @@ def banks():
 
 
 def build(folder, names):
-    if not SCORES.keys() & set(names):
+    if not BANKS.keys() & set(names):
         return live.build(folder)
     banks()
     source = (places.ROOT / "tests/pc_options_live.c").read_text()
@@ -75,6 +77,9 @@ PLACES = {
     # a question with the cancel bit: Triangle takes its last answer
     "question": (None, OPEN + "text~{U} =text @8~{SQU}:800 .30 =ask BACK .60 =out Escape .60 =start",
                  "ask 3 9700000000 + out 3 0000000000 + start 4 97* +"),
+    # City Hall's compulsory choice stays open through a hold and a tap. Only OK answers it.
+    "mandatory": (places.shop, LOAD + "*message:48 .300 =asked {D} .18 =no Escape:47 .50 =held {U} .20 Escape .40 =tap {OK} .80 =ok",
+                  "asked 3 9700000000 + no 3 9700000000 = held 3 9700000000 = tap 3 9700000000 = ok 3 0000000000 +"),
     "save": (places.gate, SAVE + "BACK .200 =out Escape .200 =start", "card 6 9595970000 + out 3 0000000000 + start 4 97* +"),
     "save2": (places.gate, SAVE + "{OK} .400 =slot BACK .200 =s0 {OK} .400 =f0 {OK} .400 =over BACK .200 =s1 BACK .200 =s2 BACK .200 =out",
               "card 6 9595970000 + slot 6 9595d9* + s0 6 9595970000 + f0 6 9595d9* + over 6 9595959700 + s1 6 9595d9* + s2 6 9595970000 + out 3 0000000000 +"),
@@ -89,7 +94,7 @@ for place, (_, entry) in SCORES.items():
     edit = " ".join(p if p.startswith("=") else f"{p} .{rng.randrange(9, 23)}" for p in presses)
     PLACES[place] = (places.shop, LOAD + f"*score:{entry} .300 =ready " + edit + " .30",
                      "ready 3 ce* + second 3 ce* = back 3 ce* = edge 3 ce* = saved 3 * +")
-ALONE = ("words", "kick")
+ALONE = ("words", "kick", "mandatory")
 SHOWN = ("main", "ops", "leaves", "card", "act", "x", "z", "text", "moves")
 SOURCE = "src/pc/features/start_menu_save.c"
 RANGE = "Game_work[0] >= START_MENU && Game_work[0] <= ISLAND_MAP"
@@ -123,13 +128,19 @@ def play(folder, program, name, place, card, back):
     if card is not None:
         shutil.copy(card, home / "card.mcd")
         options = ["--card1", str(home / "card.mcd")]
-    script = place[1].replace("BACK", K["TRI"] if back == "triangle" else "Escape").format(**K)
-    env = {}
+    script = place[1]
     if name in SCORES:
+        # menu_sample injects Escape directly. Triangle waits for the next pad refresh.
+        # A .0 word takes one pass. Keep both the sample and the following marks aligned.
+        script = script.replace("BACK", ".0 BACK" if back == "escape" else "BACK .0")
+    script = script.replace("BACK", K["TRI"] if back == "triangle" else "Escape").format(**K)
+    env = {}
+    if name in BANKS:
         bank = home / "score.msg"
-        bank.write_bytes(banks()[SCORES[name][0]])
+        bank.write_bytes(banks()[BANKS[name]])
         env["LIVE_BANK"] = str(bank)
-    run = live.play(program, home, script, *options, new=True, timeout=1500, more=env)
+    # The harness's *score loader opens any stage message. Keep the score oracle specific to name entry.
+    run = live.play(program, home, script.replace("*message:", "*score:"), *options, new=True, timeout=1500, more=env)
     run.script, run.same_card = script, card is None or (home / "card.mcd").read_bytes() == card.read_bytes()
     return run
 
