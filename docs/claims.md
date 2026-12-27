@@ -1273,6 +1273,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-h | m7-neonsmall20hfix1 r1: m7-neonsmall20hfix1 r1: tools/mjs/run.py, tests/test_mjs_contract.py | released |
 | title-trim | m7-titletrim20a r1: tests/test_title_mouse.py, tests/pc_options_live.c, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | title-trim | m7-titletrim20afix1 r1: tests/test_title_mouse.py | released (local test: lane tip, orchestrator) |
+| motion-vectors | m7-motionvec20b r1: m7-motionvec20b r1 (mml-m7-motionvec20b-r1, BASE `265ee73d3d`): the velocity shader headers in the list Linux and Windows share: the merge of rel-prep52 ed3ebadce7 (conflict: `tools/pc/configure_pc.py`), `tools/pc/configure_pc.py` (`shader_headers`, the order of `gv_objs`), `tests/test_vk_shaders.py`, `tools/orch/mergetests.py` (its SCANS row), `docs/claims.md` | live |
 
 ## Coordination point: `game_80037534.c`
 
