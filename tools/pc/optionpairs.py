@@ -81,7 +81,7 @@ NEW_ENTRY = ("add `{key}: {{kind: draws only | changes time | changes play, why:
 SHRINK = 64         # at most so many smaller sets are tried for one failing row
 WRAPS = ("pc_jev_top", "pc_hook_key_name", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent", "pc_video_vk_show", "pc_render_scale_start",
          "pc_render_scale_shown", "pc_video_present")
-MUTANT_WRAPS = ("vkback_set_picture",)      # what tests/data/optionpairs_mutant.c wraps besides (--mutant room)
+MUTANT_WRAPS = ("vkback_set_picture", "pc_video_set_picture")      # what tests/data/optionpairs_mutant.c wraps besides (--mutant room, sharp)
 GAVE_UP = re.compile(r"^pc_game: (?:.*; using the (?:original|standard) renderer|Vulkan: .*; started again on .*)$", re.M)    # renderer_opt.c, gpu_select.c, video.c, video_vk.c
 ON_VULKAN = re.compile(r"^pc_game: renderer=vulkan \(.*\)$", re.M)     # renderer_opt.c, start()
 HIGH = "high"       # the value of graphics.renderer that is the High resolution renderer (option_table.c, `renderers`)

@@ -9,9 +9,11 @@
  *             pictures are drawn and shown at 3x
  *   plain     Filter = linear moves the picture in the window (another Scaling) while FSR 1 draws: beside FSR 1 it has to show nothing
  *   sharp     Filter = linear is never drawn (the window keeps the sharp filter): where FSR 1 has nothing to enlarge it has to be seen, and so
- *             it has alone. Without the High resolution renderer the window is made sharp when it opens (optionpairs_mutant_window): the
- *             start-up pictures before the first pass are enlarged too, and one of them drawn smooth would be a picture that differs. With
- *             the renderer it is made sharp at the first pass, as before: the pictures before it come from memory alone and are not counted */
+ *             it has alone. Without the High resolution renderer every request to the window is made sharp (__wrap_pc_video_set_picture) and
+ *             so is the window when it opens (optionpairs_mutant_window): the start-up pictures before the first pass are enlarged too, and
+ *             one of them drawn smooth would be a picture that differs. The hook at the opening alone was not enough: the frontend asks for
+ *             the option's filter again right after it (frontend.c, start_display_options), and the row passed (MJS 261227-140512-ce09ef).
+ *             With the renderer it is made sharp at the first pass, as before: the pictures before it come from memory alone and are not counted */
 #include "hooks.h"
 #include "pc_hooks.h"
 #include "plwork.h"
@@ -43,6 +45,16 @@ int __wrap_vkback_set_picture(u32 shown, u32 shrink, char *err, size_t err_size)
     u32 room = name != NULL && strcmp(name, "room") == 0 ? 3 : 8;
 
     return __real_vkback_set_picture(shown < room ? shown : room, shown * shrink <= room ? shrink : 1, err, err_size);
+}
+
+/* Only linked with --mutant (MUTANT_WRAPS): every caller's request for the window's fit and filter, the frontend's own included. */
+void __real_pc_video_set_picture(PcVideo *v, PcUserFit fit, PcUserFilter filter);
+void __wrap_pc_video_set_picture(PcVideo *v, PcUserFit fit, PcUserFilter filter);
+void __wrap_pc_video_set_picture(PcVideo *v, PcUserFit fit, PcUserFilter filter) {
+    const char *name = getenv("OPTIONPAIRS_MUTANT");
+
+    if (name != NULL && strcmp(name, "sharp") == 0 && pc_option(PC_OPT_RENDERER) == 0) filter = PC_USER_FILTER_NEAREST;
+    __real_pc_video_set_picture(v, fit, filter);
 }
 
 /* Called by the recorder when the player's window is open and before a picture is shown (tools/pc/optionpairs_observer.c). */

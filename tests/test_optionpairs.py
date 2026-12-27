@@ -1769,7 +1769,8 @@ BYPASSED = "graphics.filter=linear,graphics.renderer=high,graphics.resolution=4x
     pytest.param("sharp", ["door"], [BYPASSED], [], ["so nothing shows that graphics.filter ran"], id="sharp-filter-not-drawn-where-fsr1-is-bypassed"),
     pytest.param("", ["door"], [BYPASSED], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-fsr1-bypassed"),
     # the same fault in the row of Filter alone, on the original renderer (the reviewer's question "can a missing effect still pass?", tried
-    # in MJS 261227-123115-a8fa26: there the window was made sharp at the first pass only, and the row passed)
+    # in MJS 261227-123115-a8fa26: there the window was made sharp at the first pass only, and the row passed; in 261227-140512-ce09ef it was
+    # made sharp at its opening, the frontend asked for the smooth filter right after, and the row passed again: the mutant now wraps the request)
     pytest.param("sharp", ["door"], ["graphics.filter=linear"], ["graphics.filter=linear"], ["so nothing shows that graphics.filter ran"], id="sharp-filter-alone-never-drawn"),
     pytest.param("", ["door"], ["graphics.filter=linear"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-filter-alone")])
 def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
@@ -2276,7 +2277,7 @@ def test_the_command_says_what_an_empty_row_is(capsys):
 def test_every_wrap_has_its_function():
     """--mutant room wraps the renderer's own call for memory (linked only with a mutant: `link`); the recorder holds every other one."""
     text = (ROOT / "tests/data/optionpairs_mutant.c").read_text()
-    assert op.MUTANT_WRAPS == ("vkback_set_picture",) and "pc_render_scale_start" in op.WRAPS and "pc_render_scale_shown" in op.WRAPS
+    assert op.MUTANT_WRAPS == ("vkback_set_picture", "pc_video_set_picture") and "pc_render_scale_start" in op.WRAPS and "pc_render_scale_shown" in op.WRAPS
     assert all(f"__wrap_{w}(" in text for w in op.MUTANT_WRAPS) and all(f"__wrap_{w}(" in (ROOT / "tools/pc/optionpairs_observer.c").read_text() for w in op.WRAPS)
 
 
