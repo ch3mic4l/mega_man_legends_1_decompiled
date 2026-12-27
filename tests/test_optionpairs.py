@@ -887,9 +887,11 @@ if mode.startswith("card"):   # a run with every line tools/pc/gpu_run.py reads:
     pathlib.Path({asked!r}).with_name("screen").write_text(" ".join(os.environ.get(k, "-") for k in ("SDL_VIDEO_DRIVER", "DISPLAY", "__GL_SHADER_DISK_CACHE")))
 elif ("graphics.renderer=high" in settings and mode != "not vulkan") or mode == "vulkan unasked":
     print("pc_game: renderer=vulkan (llvmpipe)")
+if mode == "exit loud":     # a library ends the program in its exit handlers: its line stands before the program's last ones
+    print("X Error of failed request:  BadWindow (invalid Window parameter)")
 if mode != "early":
     print("pc_game: frames 5 reached")
-sys.exit(3 if mode in ("exit", "exit row") or mode == "only " + " ".join(row) else 0)
+sys.exit(3 if mode in ("exit", "exit row", "exit loud") or mode == "only " + " ".join(row) else 0)
 """
 
 
@@ -914,7 +916,9 @@ def one_run(tmp_path, mode, routes=("r",)):
 
 
 @pytest.mark.parametrize("mode,says", [
-    ("", None), ("exit", "exit status 3"), ("slow", "did not end in time"), ("early", "last pass was not reached"), ("sanitizer", "sanitizer: runtime error"),
+    ("", None), ("exit", "exit status 3: ['pc_game: frames 5 reached']; every line of the log is the program's own"),
+    ("exit loud", "exit status 3: ['pc_game: frames 5 reached']; 1 lines of the log are not the program's own, the first: ['X Error of failed request:  BadWindow (invalid Window parameter)']"),
+    ("slow", "did not end in time"), ("early", "last pass was not reached"), ("sanitizer", "sanitizer: runtime error"),
     ("press", "1 of 1 presses never went down"), ("no hand", "1 of 2 hands never came to their moment"), ("no hands", "2 of 2 hands never"), ("astray", "hand 2: the player never faced"), ("old card", "files of 1.0 changed"), ("old settings", "files of 1.0 changed"),
     ("settings", "not as it was written"), ("settings broken", "cannot be read back"), ("no sound", "GAP: no summary of the sound"),
     ("no record", "GAP: the record"), ("cut", "GAP: the record"), ("blind", "GAP: no picture"), ("option", "but the game has ('on', 'off')"),

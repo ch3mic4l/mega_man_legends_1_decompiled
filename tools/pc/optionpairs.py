@@ -605,6 +605,16 @@ def press_without(path, button, out):
     return out, len(kept)
 
 
+OWN_LINE = re.compile(r"(pc_game|gpu_select|optionpairs): |\s*$")
+
+
+def foreign(text, most=6):
+    """The lines of a run's log that are not the program's own (a library's error, written where the program's last line says nothing: a
+    window system that ends the program in its exit handlers prints before the buffered report lines), for a run with a bad exit status."""
+    lines = [line.strip()[:200] for line in text.splitlines() if not OWN_LINE.match(line)]
+    return f"; {len(lines)} lines of the log are not the program's own, the first: {lines[:most]}" if lines else "; every line of the log is the program's own"
+
+
 class Runner:
     """Runs of one program; a (row, first route) is run once and its later routes (`after`) follow in the same home."""
 
@@ -698,7 +708,7 @@ class Runner:
         seconds = time.monotonic() - started
         text = log.read_text(errors="replace")
         if code != 0:
-            found.append("it did not end in time" if code is None else f"exit status {code}: {text.strip().splitlines()[-1:]}")
+            found.append("it did not end in time" if code is None else f"exit status {code}: {text.strip().splitlines()[-1:]}{foreign(text)}")
         if f"pc_game: frames {route['frames']} reached" not in text.splitlines():
             found.append("the route's last pass was not reached")
         if SANITIZER.search(text):
