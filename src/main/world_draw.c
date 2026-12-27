@@ -2551,11 +2551,11 @@ void Model_draw_entry_mode1(u32 *pair) {
         }
         z2 = col[0];
         z3 = col[1];
+        PC_HOOK(interp_veil, fl > 0 && !(FL_BIT(fl, 29) && FL_BIT(fl, 24)), FL_BIT(fl, 29));
         if (FL_BIT(fl, 29) && (near >= 0x181 || FL_BIT(fl, 24))) {
             goto draw;
         }
         if (fl > 0 && far < (s32)SW(0x1C0)) {
-            PC_HOOK(interp_veil);
             if (*(s16 *)SPAD(0x160) < *(s16 *)SPAD(0x164)) {
                 n2 = *(s16 *)SPAD(0x160);
                 f2 = *(s16 *)SPAD(0x164);
@@ -2909,11 +2909,11 @@ void Model_draw_entry_mode2(u8 *pair) {
                 goto draw;
             }
         }
+        PC_HOOK(interp_veil, fl > 0, FL_BIT(fl, 29));
         if (FL_BIT(fl, 29) && near >= 0x181) {
             goto draw;
         }
         if (fl > 0 && far < (s32)SW(0x1C0)) {
-            PC_HOOK(interp_veil);
             if (*(s16 *)SPAD(0x160) < *(s16 *)SPAD(0x164)) {
                 n2 = *(s16 *)SPAD(0x160);
                 f2 = *(s16 *)SPAD(0x164);

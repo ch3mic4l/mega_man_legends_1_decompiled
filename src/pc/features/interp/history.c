@@ -127,14 +127,17 @@ void pc_hook_interp_split(void) {
     if (recording) tile.inner = 6;
 }
 
-/* Model_draw_entry_mode1 and _mode2 make such a face see-through when its
- * place in the picture covers the player's (scratchpad 0x7C holds the bit;
- * 0 in a scripted scene). The face's own four corners. */
-void pc_hook_interp_veil(void) {
-    if (!recording || !(g_scratch[0x7F] & 2) || now->count < 4 || tile.next != 4 || tile.end != 4) return;
+/* Model_draw_entry_mode1 and _mode2 make such a face see-through when it is
+ * nearer than the player and covers the player's place in the picture
+ * (scratchpad 0x7C holds the bit; 0 in a scripted scene). Both can be so
+ * only between two passes, so every face that may be asked is marked,
+ * wherever it is now. Its own four corners. */
+void pc_hook_interp_veil(int asked, int near_only) {
+    if (!recording || !asked || !(g_scratch[0x7F] & 2) || now->count < 4 || tile.next != 4 || tile.end != 4) return;
     for (unsigned i = 1; i <= 4; i++)
         if (now->sample[now->count-i].face != tile.face) return;
-    for (unsigned i = 1; i <= 4; i++) now->sample[now->count-i].veil = true;
+    memcpy(&now->veil_depth, g_scratch + 0x1C0, sizeof now->veil_depth);
+    for (unsigned i = 1; i <= 4; i++) now->sample[now->count-i].veil = near_only ? PC_VEIL_NEAR : PC_VEIL_ANY;
 }
 
 static bool same_lens(const PcProjection *a, const PcProjection *b) {

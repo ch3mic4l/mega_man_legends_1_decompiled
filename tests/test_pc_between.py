@@ -250,7 +250,11 @@ def test_a_wall_over_the_player_is_see_through_half_way_too(between, case, scale
 @pytest.mark.parametrize("case,old,new,diagnostic", [
     ("wall", "if (veiled(from)) words[0]", "if (0 && veiled(from)) words[0]", "!other"),                                # solid over the player
     ("wall", "pc_interp_blend(&c->motion, fraction).screen", "pc_interp_blend(&c->motion, 1).screen", "!other"),          # asked at the finished place
-    ("wall", "if (!c->veil || c->motion", "if (c->motion", "!other"),                                                   # one behind the player too
+    ("wall", "if (!c->veil || c->motion", "if (c->motion", "!other"),                                                   # one the game never asks about too
+    ("wall", "if (farthest >= (1 - fraction)*player[0] + fraction*player[1]) return false;", "(void)player;", "!other"),    # one behind the player too
+    ("wall", "const double depth = depth_at(&c->motion, fraction);", "const double depth = depth_at(&c->motion, 1);", "!other"),  # its depth at the finished place
+    ("wall", "(1 - fraction)*player[0] + fraction*player[1]", "player[1]", "!other"),                                    # the player's depth in the newest pass
+    ("wall", "armed->answers[last-1].veil == PC_VEIL_NEAR", "false", "!other"),                                          # far ones of the near kind too
     ("wall", "high[1] >= 0x79", "high[1] >= 0", "!other"),                                                              # over his head
     ("wall-cut", "a->inner ? a->vertex.projection - a->inner :", "a->inner > 9 ? 0 :", "!other"),                    # an inner point is taken for the first corner
     ("wall-cut", "veil(filling.out[n++].words, middle, 1);", "n++; (void)middle;", "!other"),                           # its gap triangles stay solid

@@ -21,6 +21,9 @@ typedef struct {
     bool normal;
 } PcProjection;
 
+/* Where such a face must be: nearer than the player (veil_depth), or besides that nearer than the game's 0x181. */
+enum { PC_VEIL_ANY = 1, PC_VEIL_NEAR };
+
 typedef struct {
     PcVertex point;
     uintptr_t model, face;
@@ -28,7 +31,7 @@ typedef struct {
     unsigned corner, line;
     unsigned char inner;    /* an inner point of a cut-up face: PC_INNER_AB ... in the order of projection; 0: none */
     bool wrapped, stored;
-    bool veil;              /* a corner of a face nearer than the player: see-through where it covers the player */
+    unsigned char veil;     /* a corner of a face that is see-through in front of the player: PC_VEIL_ANY or _NEAR; 0: never */
 } PcSample;
 
 typedef struct {
@@ -36,6 +39,7 @@ typedef struct {
     PcInterpCamera camera;
     unsigned views, count, matrices, lost, store_misses;
     bool mixed_lenses;
+    int32_t veil_depth;     /* the player's (scratchpad 0x1C0), 0: no face asked */
     PcProjection matrix[PC_HISTORY_MATRICES];
     PcSample sample[PC_HISTORY_POINTS];
 } PcHistory;

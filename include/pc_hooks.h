@@ -16,7 +16,7 @@ void pc_backdrop_chain(unsigned n, const void *record, const void *chain, const 
 #define pc_hook_interp_target(...) ((void)(pc_between_recording && (pc_between_target(__VA_ARGS__), 1)))
 void pc_hook_interp_tile(const void *model, const void *face, const void *pos, unsigned flags, unsigned shift, unsigned first, unsigned line);
 void pc_hook_interp_split(void);    /* before the two projections of a cut-up face's inner points */
-void pc_hook_interp_veil(void);     /* after the four projections of a map model face that is see-through where it covers the player */
+void pc_hook_interp_veil(int asked, int near_only); /* after the four projections of a map model face: may it be see-through in front of the player, and only when near */
 
 /* N8. Do not evaluate the model or scratchpad arguments when disabled. */
 extern int pc_interp_keys_enabled;

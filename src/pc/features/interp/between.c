@@ -28,7 +28,7 @@ typedef struct {
     PcInterpMotion motion;
     GpuVkCorner previous;       /* at motion.from */
     unsigned char inner;        /* PcSample.inner */
-    bool veil;                  /* PcSample.veil */
+    unsigned char veil;         /* PcSample.veil */
     bool flat;                  /* flat_faces(): a corner of a triangle without area that the game sent */
     unsigned char why;  /* PcMotionClass: the corner has a place in the pass before, or why it has none */
 } Answer;
@@ -58,6 +58,7 @@ typedef struct {
     unsigned heads[4096];
     Answer answers[PC_HISTORY_POINTS];
     unsigned count;
+    double veil_depth[2], veil_near[2];     /* veiled(): the player's depth and the game's 0x181 in the older and the newer pass */
     bool eligible;
     unsigned prior_list;
 } Frame;
@@ -372,14 +373,16 @@ PcMotionClass pc_between_motion(const PcVertex *v, u32 word, const GpuVkCorner *
     return PC_MOTION_KNOWN;
 }
 
-/* THE WALL IN FRONT OF THE PLAYER. Model_draw_entry_mode1 and _mode2 make a map model face between the camera and the player see-through
- * when its four corners reach over the middle of the picture (x 151..169, y 121..159), where the player stands. A wall that passes in one
- * step is over the middle in no finished picture, but half way it is, and hid the player for that picture. So the same question is asked
- * at the places of the picture in between, for a cut-up face at the corners of the whole face. What is see-through stays so. */
+/* THE WALL IN FRONT OF THE PLAYER. Model_draw_entry_mode1 and _mode2 make a map model face see-through when all of it is nearer than the
+ * player (some kinds only when it is near the camera besides) and its four corners reach over the middle of the picture (x 151..169,
+ * y 121..159), where the player stands. A wall that passes in one step is so in no finished picture, but half way it is, and hid the
+ * player for that picture. So the same questions, the depths too, are asked at the places of the picture in between, for a cut-up face
+ * at the corners of the whole face. What is see-through stays so. */
 static bool veiled(const Answer *a) {
     /* 1-based: a cut-up face's inner points follow its fourth corner; else `a` is the first corner */
     const unsigned last = a->inner ? a->vertex.projection - a->inner : a->vertex.projection + 3;
     int low[2] = {INT32_MAX, INT32_MAX}, high[2] = {INT32_MIN, INT32_MIN};
+    double nearest = INFINITY, farthest = 0;
     if (last < 4 || last > armed->count) return false;
     for (unsigned i = last - 4; i < last; ++i) {
         const Answer *c = &armed->answers[i];
@@ -390,7 +393,13 @@ static bool veiled(const Answer *a) {
             if (at[k] < low[k]) low[k] = at[k];
             if (at[k] > high[k]) high[k] = at[k];
         }
+        const double depth = depth_at(&c->motion, fraction);
+        nearest = fmin(nearest, depth);
+        farthest = fmax(farthest, depth);
     }
+    const double *player = armed->veil_depth, *close = armed->veil_near;
+    if (farthest >= (1 - fraction)*player[0] + fraction*player[1]) return false;
+    if (armed->answers[last-1].veil == PC_VEIL_NEAR && nearest >= (1 - fraction)*close[0] + fraction*close[1]) return false;
     return high[0] >= 0x97 && low[0] < 0xAA && high[1] >= 0x79 && low[1] < 0xA0;
 }
 
@@ -858,6 +867,14 @@ void pc_between_frame(PcInterpPass pass) {
             building->answers[i].why = why;
             if (building->parts[i].key.object && (why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP)) stand(now, old, i);
         }
+    if (building->eligible) {
+        const PcHistory *const pass_of[2] = {old, now};
+        for (unsigned i = 0; i < 2; ++i) {
+            const int shift = -(int)(pass_of[i]->camera.shift & 31);
+            building->veil_near[i] = ldexp(0x181, shift);
+            building->veil_depth[i] = pass_of[i]->veil_depth ? ldexp(pass_of[i]->veil_depth, shift) : ldexp(now->veil_depth, -(int)(now->camera.shift & 31));
+        }
+    }
     building->flats = 0;
     if (building->eligible) flat_faces(now, old);
     building->edges = 0;

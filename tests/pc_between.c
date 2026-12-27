@@ -358,9 +358,10 @@ static int cut_camera[2][2];
 static const int CUT[4][3] = {{-60, 10, 500}, {60, 10, 620}, {-60, 50, 260}, {60, 50, 380}};
 
 static void cut_project(const int at[3], const int camera[2], const u32 ctrl[32], u32 *slot, bool store) {
+    const int vz = at[2] + (int)ctrl[7];
     const int vx = at[0] + camera[0], vy = at[1] + camera[1];
-    const u32 n = 65536u*256u/(unsigned)at[2];
-    int64_t view[] = {4096LL*vx, 4096LL*vy, 4096LL*at[2]}, input[] = {at[0], at[1], at[2]};
+    const u32 n = 65536u*256u/(unsigned)vz;
+    int64_t view[] = {4096LL*vx, 4096LL*vy, 4096LL*vz}, input[] = {at[0], at[1], at[2]};
     *slot = (u32)(((int64_t)n*vy >> 16) << 16) | (u32)(((int64_t)n*vx >> 16) & 0xffff);
     pc_hook_precise_project(view, n, vx, vy, ctrl, *slot, input, 1);
     if (store) pc_hook_precise_store(14, slot, *slot);
@@ -574,19 +575,21 @@ static void cut_up(unsigned scale, unsigned seed, u32 *live, u32 *result) {
 }
 
 /* THE WALL IN FRONT OF THE PLAYER: a map model face, whole or cut up, see-through in a finished picture where its corners reach over
- * the middle (the game's rule, Model_draw_entry_mode1), and half way by its place there. At random it stands behind the player (the game
- * does not ask then) or a scripted scene runs (scratchpad 0x7C is 0). Every pixel is the ground or the wall as it must be. */
+ * the middle and all of it is nearer than the player (the game's rule, Model_draw_entry_mode1), and half way by its place there. Camera
+ * and player change their depth from pass to pass, so either question can have its yes only between two passes. At random the face is
+ * one that is asked only near the camera (0x181) or never, or a scripted scene runs (scratchpad 0x7C is 0). Every pixel is the ground
+ * or the wall as it must be. */
 static const int WALL[4][3] = {{-32, 0, 256}, {32, 0, 272}, {-32, 40, 256}, {32, 40, 272}};
-static struct { int camera[2]; bool front, scene, clear; } wall[2];
+static struct { int camera[3], player; bool asked, close, scene, clear; } wall[2];
 
 /* 1: over the middle, 0: not, -1: within a pixel of the limit */
-static int wall_over(const double at[2]) {
+static int wall_over(const double at[3]) {
     double low[2] = {1e9, 1e9}, high[2] = {-1e9, -1e9};
     static const double from[2] = {151, 121}, to[2] = {170, 160};
     int over = 1;
     for (int i = 0; i < 4; ++i)
         for (int k = 0; k < 2; ++k) {
-            const double p = (WALL[i][k] + at[k]) * 256 / WALL[i][2];
+            const double p = (WALL[i][k] + at[k]) * 256 / (WALL[i][2] + at[2]);
             low[k] = fmin(low[k], p);
             high[k] = fmax(high[k], p);
         }
@@ -597,6 +600,12 @@ static int wall_over(const double at[2]) {
     return over;
 }
 
+/* The same answers: is a wall whose corners are 256 and 272 deep before the camera moved by z nearer than the player, and near enough? */
+static int wall_front(double z, double player, bool close) {
+    if (fabs(272 + z - player) < 0.5 || (close && fabs(256 + z - 385) < 0.5)) return -1;
+    return 272 + z < player && !(close && 256 + z >= 385);
+}
+
 static unsigned wall_scene(unsigned bank, bool cut, u32 *p) {
     static u32 grid[2][9];
     static const s8 face[12] = {-8, 10, 0, 8, 10, 4, -8, 0, 0, 8, 0, 4};
@@ -604,17 +613,18 @@ static unsigned wall_scene(unsigned bank, bool cut, u32 *p) {
     static const u8 quads[4][4] = {{0, 4, 5, 7}, {4, 1, 7, 6}, {5, 7, 2, 8}, {7, 6, 8, 3}};
     static const u8 ends[6][2] = {{0, 1}, {0, 2}, {3, 1}, {0, 3}, {3, 2}, {3, 1}};
     const int *camera = wall[bank].camera;
-    u32 ctrl[32] = {[0]=4096, [2]=4096, [4]=4096, [5]=(u32)camera[0], [6]=(u32)camera[1], [26]=256}, repeat;
+    u32 ctrl[32] = {[0]=4096, [2]=4096, [4]=4096, [5]=(u32)camera[0], [6]=(u32)camera[1], [7]=(u32)camera[2], [26]=256}, repeat;
     g_scratch[0] = bank;
     memcpy(g_scratch + 8, ctrl, 32);
     memcpy(g_scratch + 0x140, origin, sizeof origin);
     g_scratch[0x7F] = wall[bank].scene ? 0 : 2;
+    memcpy(g_scratch + 0x1C0, &wall[bank].player, 4);
     pc_hook_interp_camera();
     for (unsigned c = 0; c < 4; ++c) {
         if (c % 3 == 0) pc_hook_interp_tile(face, face, NULL, 0, 2, c, 1);
         cut_point(WALL[c], camera, ctrl, &grid[bank][c]);
     }
-    if (wall[bank].front) pc_hook_interp_veil();
+    pc_hook_interp_veil(wall[bank].asked, wall[bank].close);
     if (cut) pc_hook_interp_split();
     for (int i = 0; cut && i < 6; ++i) {
         int at[3];
@@ -629,7 +639,8 @@ static unsigned wall_scene(unsigned bank, bool cut, u32 *p) {
             if (at[k] > high[k]) high[k] = at[k];
         }
     }
-    wall[bank].clear = wall[bank].front && !wall[bank].scene && high[0] >= 0x97 && low[0] < 0xAA && high[1] >= 0x79 && low[1] < 0xA0;
+    wall[bank].clear = wall[bank].asked && !wall[bank].scene && 272 + camera[2] < wall[bank].player && !(wall[bank].close && 256 + camera[2] >= 385) &&
+                        high[0] >= 0x97 && low[0] < 0xAA && high[1] >= 0x79 && low[1] < 0xA0;
     for (int q = 0; q < (cut ? 4 : 1); ++q, p += 9) {
         p[0] = 0x2c808080 | (wall[bank].clear ? 0x02000000 : 0);
         for (int c = 0; c < 4; ++c) {
@@ -653,7 +664,7 @@ static void wall_check(const u32 *picture, unsigned scale, u32 want) {
         }
     if (!seen || other) fprintf(stderr, "wall: %zu pixels as they must be, %zu others\n", seen, other);
     assert(!other);
-    assert(seen > 1000*(size_t)scale*scale);
+    assert(seen > 500*(size_t)scale*scale);
 }
 
 static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *result) {
@@ -662,7 +673,7 @@ static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *resul
     static const u32 env[] = {0xe1000400, 0xe2000000, 0xe3000000, 0xe407ffff, 0xe5000000, 0xe6000000}, clear[] = {0x02f80000, 0, 0x01000200};
     static u32 packet[2][4*9];
     u32 colour[2] = {0, 0};     /* solid, see-through: of the finished pictures */
-    unsigned alone = 0, solid = 0, refused = 0;
+    unsigned alone = 0, solid = 0, refused = 0, depth = 0;
     srand(seed);
     gpu_select_gp0(texel, 5);
     play_on();
@@ -671,7 +682,10 @@ static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *resul
         const unsigned bank = i & 1;
         wall[bank].camera[0] = i < 2 ? 170 : 40 + rand() % 220;
         wall[bank].camera[1] = i < 2 ? 120 : 40 + rand() % 150;
-        wall[bank].front = i == 0 || (i > 1 && rand() % 5);
+        wall[bank].camera[2] = i < 2 ? 0 : rand() % 150;
+        wall[bank].player = i < 2 ? 300 : 200 + rand() % 260;
+        wall[bank].asked = i == 0 || (i > 1 && rand() % 8);
+        wall[bank].close = i > 1 && rand() % 3 == 0;
         wall[bank].scene = i > 1 && rand() % 6 == 0;
         const unsigned n = wall_scene(bank, cut, packet[bank]);
         flip(pass);
@@ -686,9 +700,13 @@ static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *resul
         if (i < 2) continue;
         wall_check(live, scale, colour[wall[bank].clear]);
         const double t = (1 + rand() % 7) / 8.0;
-        const double way[2] = {(1-t)*wall[!bank].camera[0] + t*wall[bank].camera[0], (1-t)*wall[!bank].camera[1] + t*wall[bank].camera[1]};
-        const int over = wall_over(way);
-        const bool asked = wall[bank].front && !wall[bank].scene;
+        double way[3];
+        for (int k = 0; k < 3; ++k) way[k] = (1-t)*wall[!bank].camera[k] + t*wall[bank].camera[k];
+        const bool asked = wall[bank].asked && !wall[bank].scene;
+        /* a pass that asked for no face does not say where the player was: he is taken to be where he is now */
+        const int before = wall[!bank].asked && !wall[!bank].scene ? wall[!bank].player : wall[bank].player;
+        const int in_front = wall_front(way[2], (1-t)*before + t*wall[bank].player, wall[bank].close);
+        const int over = !in_front ? 0 : in_front < 0 ? -1 : wall_over(way);
         assert(pc_between_replay(t));
         assert(gpu_vk_between_pixels(result));
         if (over < 0 && asked && !wall[bank].clear) continue;
@@ -697,10 +715,11 @@ static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *resul
         alone += want && !wall[bank].clear && !wall[!bank].clear;
         solid += asked && !want;
         refused += !asked && over == 1;
+        depth += asked && want && !wall_front(wall[bank].camera[2], wall[bank].player, wall[bank].close);
     }
     play_off();
-    fprintf(stderr, "wall: see-through only half way=%u solid=%u behind or in a scene=%u\n", alone, solid, refused);
-    assert(alone && solid && refused);
+    fprintf(stderr, "wall: see-through only half way=%u solid=%u never or in a scene=%u behind the player in the newest pass=%u\n", alone, solid, refused, depth);
+    assert(alone && solid && refused && depth);
 }
 
 static int by_size(const void *a, const void *b) {
