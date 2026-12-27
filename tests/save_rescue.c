@@ -16,6 +16,20 @@ static void put(unsigned n, int on) {
     flags[n >> 3] |= (on ? 0x80 : 0) >> n % 8;
 }
 
+/* The six doors of Uptown, a bit each, in the order of their numbers. */
+static unsigned doors;
+int Stage_choice_set(int stage, int record, int state) {
+    static const int cells[] = {0x1B, 0x1C, 0x1D, 0x25, 0x26, 0x27};
+    assert(stage == 0x19 && state == 3);
+    for (int i = 0; i < 6; ++i)
+        if (cells[i] == record) {
+            doors |= 1u << i;
+            return 1;
+        }
+    fprintf(stderr, "save rescue: cell %x is no door\n", record);
+    assert(!"door");
+}
+
 static unsigned seed = 1226;
 static unsigned roll(unsigned below) {
     seed = seed * 1103515245 + 12345;
@@ -39,7 +53,9 @@ static void check(const char *name, int stage, int area, int restoring, int set,
         if (!again && !given && other) put(other, 1);
         memcpy(before, flags, sizeof flags);
         memcpy(work, Game_work, sizeof work);
+        doors = 0;
         assert(pc_save_rescue() == (given ? given : again));
+        assert(doors == (again == 0x34 ? 63 : 0));
         assert(!memcmp(work, Game_work, sizeof work));
         for (int n = 0; n < 0x800; ++n) {
             int was = before[n >> 3] >> (7 - n % 8) & 1;

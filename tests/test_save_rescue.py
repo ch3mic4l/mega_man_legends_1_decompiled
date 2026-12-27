@@ -1,6 +1,7 @@
-"""Saves made during the Downtown attack in 2.0-test5 start the attack again on Continue."""
+"""Saves that 2.0-test5 made in the middle of four fights can be finished after Continue."""
 from concurrent.futures import ThreadPoolExecutor
 import functools
+import hashlib
 import os
 from pathlib import Path
 import random
@@ -51,6 +52,11 @@ FAULTS = {
     "Uptown given": ("{0x19, 0, RESTART", "{0x19, 0, WIN", "Uptown fight"),
     "Uptown begun": ("0x34, 0x52", "0x35, 0x52", "Uptown fight"),
     "Uptown won": ("0x34, 0x52", "0x34, 0x53", "Uptown fight"),
+    "Uptown doors shut": ("                Stage_choice_set(UPTOWN, uptown_doors[n], AS_ON_DISC);\n", "                ;\n", "Uptown fight"),
+    "Uptown one door shut": ("0x26, 0x27}", "0x26}", "Uptown fight"),
+    "Uptown wrong cell": ("{0x1B, ", "{0x1A, ", "Uptown fight"),
+    "Uptown doors broken": ("AS_ON_DISC = 3", "AS_ON_DISC = 0", "Uptown fight"),
+    "Uptown doors in every fight": ("        if (missions[i].stage == UPTOWN)\n", "", "Downtown attack"),
 }
 
 
@@ -82,7 +88,7 @@ def test_planted_fault(tmp_path, name):
 
 # ---- The real game. A person or a brief's MJS job starts this with --play PART, in a checkout
 # it may change, after make pc. The parts need nothing from each other: picture (one Continue, timed), item (the save before the item
-# scene and the control without the repair), mission (item and two more saves), more, twins.
+# scene and the control without the repair), mission (item and two more saves), more, twins; raid, woods, uptown (the three other fights).
 
 # Every pass: the attack's flags, what the player owns and what changed. HAVE says for each channel what there is now (how many, or the
 # value): on the first pass in play and after each change, so an empty channel speaks too. RESCUE_* in the environment takes one thing out.
@@ -191,10 +197,10 @@ def state(text):
             "items": {i: v for i, v in items.items() if v}, "texts": sorted(v for v in texts.values() if v), "life": life, "zenny": zenny}
 
 
-def continued(text):
-    """The log up to the end of the first pass in the attack's area: what Continue brought back. The title's own scene (1.0) runs before."""
+def continued(text, place="5.1"):
+    """The log up to the end of the first pass in the fight's area: what Continue brought back. The title's own scene (1.0) runs before."""
     lines = text.splitlines()
-    first = next((x.split()[1] for x in lines if x.startswith("FLAG ") and x.split()[2] == "5.1"), None)
+    first = next((x.split()[1] for x in lines if x.startswith("FLAG ") and x.split()[2] == place), None)
     assert first, "never in the attack's area"
     last = max(i for i, x in enumerate(lines) if x.split()[1:2] == [first] and x.split()[0] in (*CHANNELS, "HAVE"))
     return "\n".join(lines[:last + 1])
@@ -287,7 +293,7 @@ class Plays:
                               env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", MML_PC_MISSING="abort", **dict(env)))
         text = done.stdout.decode(errors="replace")
         assert not done.returncode, f"{name}: exit {done.returncode}: {text[-1500:]}"
-        why = rc.judge(e, a, paths, text, done.returncode, self.work / (name + ".jev")) if cut is None and set(extra) <= {"--save-anywhere"} else "not judged"
+        why = rc.judge(e, a, paths, text, done.returncode, self.work / (name + ".jev")) if cut is None and "_presses" not in changed and set(extra) <= {"--save-anywhere"} else "not judged"
         assert not e.get("card") or paths[name].is_file(), f"{name}: no card was written"
         print(f"== {name}: {time.monotonic() - begin:.0f} s, release check: {why or 'all facts'}", flush=True)
         return text, why
@@ -326,6 +332,9 @@ class Plays:
         assert (have["611"], have["620"], have["52d"]) == {"first": (0, 0, 0), "item": (0, 0, 0), "boss": (1, 1, 1)}[moment], f"{moment}: another moment: {have}"
         return card
 
+    def fight_save(self, fight, moment, seed):
+        return fight_save(self, fight, moment, seed)
+
     def forged(self, name, stage, entry, pos, cut=9196):
         """The state of pass CUT, in the attack, saved at another place."""
         self.run(name, "card-attack-unforged-win", {"card-attack": self.seed}, cut=cut, frames=cut + 10, without=("checks",),
@@ -360,11 +369,182 @@ class Plays:
         return first is None
 
 
+# ---- The three other fights, a part each. Every save is made by START in the recorded play, at a pass where 2.0-test5.1 offered Save, and
+# won after Continue by the presses in tests/data/save_rescue. The same presses without the repair are the control.
+# SAVES: name -> (pass of START, presses up to it when they are not the recorded ones, presses of the win).
+# WON: the flags the player reaches. BACK and GIVEN: the flags below 600 Continue takes back and sets. OTHER: what may differ from the
+# recorded play at the end, because it hangs on how the player fights: shots left and flag 2E1 (it follows step 629 of the raid).
+# MISSED: what the recorded play has and the repaired save has not. In the Woods these are two scenes the player does not see: the talk
+# after the fight (395) and the Bonnes' scene on the way to City Hall (19, 396). The fight's own visit alone starts them.
+FIGHT_PRESSES = ROOT / "tests/data/save_rescue"
+SHOTS = {0xE, 0x5E}
+FIGHTS = {
+    "raid": dict(link="route-cityhall_raid", place=(6, 2), says="flag 626 cleared", have=(0x626,), won=(0x640, 0x641, 0x630, 0x2C), back=set(), given=set(),
+                 keep_steps=False, other={0x2E1}, missed=set(), saves={"lost": (20959, "raid-to-save", "raid-lost"), "late": (30456, None, "raid-late")}),
+    "woods": dict(link="card-earned-woods-license", place=(10, 0), says="flag 10 set", have=(0x26, 0x604), won=(0x10, 0x13), back=set(), given={0x10},
+                  keep_steps=True, other=set(), missed={0x19, 0x395, 0x396}, saves={"kill": (34404, None, "woods")}),
+    "uptown": dict(link="card-lake-earned-mb-uptown-win", place=(25, 0), says="flag 34 cleared", have=(0x34,), won=(0x34, 0x52), back={0x34}, given=set(),
+                   keep_steps=False, other=set(), missed=set(), saves={"first": (29716, None, "uptown"), "late": (29825, None, "uptown")}),
+}
+
+
+def fight_presses(name):
+    return rc.pressscript.parse_script((FIGHT_PRESSES / f"{name}.press").read_text(), min_hold=rc.MIN_HOLD)
+
+
+def until(text, place, n):
+    """The log up to the end of the pass in which flag N came, after the first pass in PLACE (what the save itself has is there on that
+    pass). None: it never came."""
+    lines = text.splitlines()
+    start = next((int(x.split()[1]) for x in lines if x.startswith("FLAG ") and x.split()[2] == place), None)
+    if start is None:
+        return None
+    at = next((x.split()[1] for x in lines if x.startswith("FLAG ") and x.split()[3] == f"{n:x}=1" and int(x.split()[1]) > start), None)
+    if at is None:
+        return None
+    return "\n".join(lines[:1 + max(i for i, x in enumerate(lines) if x.split()[1:2] == [at] and x.split()[0] in (*CHANNELS, "HAVE"))])
+
+
+def last_frame(presses):
+    return max(int(p["spec"].partition(":")[2]) for p in presses if p["spec"].startswith("pass:")) + 600
+
+
+def fight_save(g, fight, moment, seed):
+    """The card START wrote at the pass of MOMENT, and the state it was written in."""
+    f, name = FIGHTS[fight], f"{fight}-{moment}"
+    at, before, _ = f["saves"][moment]
+    source = g.cards / f"src-{name}.mcd"
+    shutil.copyfile(seed, source)
+    changed = {"_presses": fight_presses(before)} if before else {}
+    text, _ = g.run("save-" + name, f["link"], {g.entries[f["link"]]["start"]: source}, env={"RESCUE_ANY_SAVE": "1"}, cut=None if before else at,
+                    frames=at + 5000, without=("card", "checks"), extra=["--save-anywhere", *presses(at, ["START"]),
+                    *presses(at + 400, ["DOWN"] * 5 + ["CROSS"], 100), *presses(at + 1300, SAVE + CANCEL)], **changed)
+    packed = "START packing entrance for stage={} area={} slot=0".format(*f["place"])
+    assert packed in text, f"{name}: START saved nothing in the fight"
+    was = state(text[:text.index(packed)])
+    written, card = Path(rc.gr.card20_name(source)), g.cards / f"old-{name}.mcd"
+    assert written.is_file(), f"{name}: no card was written"
+    shutil.copyfile(written, card)
+    wrong = savesum_check.check_card(card.read_bytes(), "BASLUS-00603-DASH00")
+    assert wrong == [("BASLUS-00603-DASH00", [])], f"{name}: the save is damaged: {wrong}"
+    begun, won = [bool(g.flag(card, n)) for n in f["have"]], g.flag(card, FIGHT_END[fight])
+    print("save", name, "at pass", at, "sha256", hashlib.sha256(card.read_bytes()).hexdigest(), "steps", sorted(f"{n:x}" for n in was["steps"]), flush=True)
+    assert all(begun) and not won, f"{name}: not a save of the fight"
+    if name == "raid-lost":  # these two make the raid impossible to win
+        assert g.flag(card, 0x622) and not g.flag(card, 0x640), f"{name}: the raid could still be won"
+    return card, was
+
+
+FIGHT_END = {"raid": 0x640, "woods": 0x10, "uptown": 0x52}
+
+
+def fight_continue_faults(fight, now, was, unrepaired):
+    """What Continue brought back (NOW) that is not the saved state with the fight's own flags taken back or given. Every Continue fills
+    life and shots, so those two are held to what the same save brings back without the repair (UNREPAIRED)."""
+    f = FIGHTS[fight]
+    items = {i: v for i, v in {**was["items"], **{i: unrepaired["items"].get(i, 0) for i in SHOTS}}.items() if v}
+    return [name for name, wrong in (("flags lost", was["flags"] - now["flags"] - {STAGE_READY} != f["back"]), ("flags added", now["flags"] - was["flags"] != f["given"]),
+                                     ("steps", now["steps"] != (was["steps"] if f["keep_steps"] else set())), ("items", now["items"] != items),
+                                     ("zenny", now["zenny"] != was["zenny"]), ("life", now["life"] != unrepaired["life"])) if wrong]
+
+
+def fight_end_faults(fight, now, recorded):
+    """What the player has at the win that the recorded play has not, or the other way round."""
+    other, missed = FIGHTS[fight]["other"], FIGHTS[fight]["missed"]
+    owned = [{i: v for i, v in s["items"].items() if i not in SHOTS} for s in (now, recorded)]
+    return [name for name, wrong in (("flags", now["flags"] - recorded["flags"] - other or recorded["flags"] - now["flags"] - other != missed), ("items", owned[0] != owned[1]),
+                                     ("texts", now["texts"] != recorded["texts"])) if wrong]
+
+
+def seeds(g, last):
+    """The recorded play from New Game up to the card LAST, every card judged by the release check."""
+    route = [last]
+    while (before := g.entries[route[0]].get("start", "new_game")) != "new_game":
+        route.insert(0, before)
+    for name in route:
+        start = g.entries[name].get("start", "new_game")
+        _, why = g.run(name, name, {} if start == "new_game" else {start: g.cards / f"{start}.mcd"}, "plain")
+        assert why is None, f"{name}: {why}"
+
+
+def fight_part(g, fight):
+    """Continue, win and compare each old save of FIGHT; the control without the repair never wins; a twin on the save before the fight."""
+    bad, fights = [], {fight: FIGHTS[fight]}
+    seeds(g, g.entries[FIGHTS[fight]["link"]]["start"])
+    seed = {k: g.cards / (g.entries[f["link"]]["start"] + ".mcd") for k, f in fights.items()}
+    names = [(k, m) for k, f in fights.items() for m in f["saves"]]
+    made = g.pool({**{(k, m): (lambda k=k, m=m: g.fight_save(k, m, seed[k])) for k, m in names},
+                   **{k: (lambda k=k, f=f: g.run("recorded-" + k, f["link"], {g.entries[f["link"]]["start"]: seed[k]})) for k, f in fights.items()}})
+    for k in fights:
+        assert made[k][1] is None, f"the recorded {k}: {made[k][1]}"
+
+    def won(k, m, off):
+        rows = fight_presses(FIGHTS[k]["saves"][m][2])
+        # Uptown's win also leaves a card, from which the recorded play goes on.
+        card = {"card": dict(generate=True, at=last_frame(rows) - 20, files=1, chain="copy")} if k == "uptown" else {}
+        return g.run(f"win-{k}-{m}{'-off' if off else ''}", FIGHTS[k]["link"], {g.entries[FIGHTS[k]["link"]]["start"]: made[k, m][0]}, _presses=rows,
+                     env={"RESCUE_OFF": "1"} if off else {}, frames=last_frame(rows), without=("checks",) if card else ("card", "checks"), **card)[0]
+
+    played = g.pool({(k, m, off): (lambda k=k, m=m, off=off: won(k, m, off)) for k, m in names for off in (False, True)})
+    for k, m in names:
+        f, was = FIGHTS[k], made[k, m][1]
+        place, end = "{}.{}".format(*f["place"]), f["won"][-1]
+        on, off = played[k, m, False], played[k, m, True]
+        says = "save rescue: stage={} area={} {}".format(*f["place"], f["says"])
+        for text, repaired in ((on, True), (off, False)):
+            came = {f"{n:x}": until(text, place, n) is not None for n in f["won"]}
+            print("FIGHT", k, m, "with" if repaired else "without", "the repair:", changes(text, *f["have"], *f["won"]), "places",
+                  [(v["stage"], v["area"]) for v in rc.stage_visits(text)], flush=True)
+            # Woods: Continue itself sets 10, so it is there from the first pass on.
+            wanted = {n: repaired and not (int(n, 16) in f["given"]) for n in came}
+            if came != wanted:
+                bad.append(f"{k} {m}: {'not won' if repaired else 'won without the repair'}")
+            if (says in text) != repaired:
+                bad.append(f"{k} {m}: {'not repaired' if repaired else 'repaired in the control'}")
+        now, unrepaired = state(continued(on, place)), state(continued(off, place))
+        faults = fight_continue_faults(k, now, was, unrepaired)
+        print("CONTINUE", k, m, faults or "as saved but for the repair", "life", was["life"], "->", now["life"], "zenny", now["zenny"], len(was["items"]), "items, shots",
+              {f"{i:x}": (was["items"].get(i, 0), now["items"].get(i, 0)) for i in sorted(SHOTS)}, flush=True)
+        if faults:
+            bad.append(f"continue {k} {m}: {faults}")
+        if fight_continue_faults(k, unrepaired, was, unrepaired) == []:
+            bad.append(f"continue {k} {m}: the check does not see the missing repair")
+        ends = [until(t, place, end) for t in (on, made[k][0])]
+        if None in ends:
+            bad.append(f"end {k} {m}: no flag {end:x}")
+            continue
+        mine, recorded = map(state, ends)
+        faults = fight_end_faults(k, mine, recorded)
+        print("END", k, m, "at flag", f"{end:x}:", faults or "as recorded", *(f"{key} {mine[key]} (recorded {recorded[key]})" for key in ("life", "zenny")),
+              "flags", sorted(f"{n:x}" for n in mine["flags"] ^ recorded["flags"]), "items (mine, recorded)",
+              {f"{i:x}": (mine["items"].get(i, 0), recorded["items"].get(i, 0)) for i in {*mine["items"], *recorded["items"]} if mine["items"].get(i) != recorded["items"].get(i)}, flush=True)
+        if faults:
+            bad.append(f"end {k} {m}: {faults}")
+
+    # What follows Uptown: the recorded play goes on from the won card into the sub-city.
+    after, start = "card-lake-earned-mb-subcity1", FIGHTS["uptown"]["link"]
+    for m in fights.get("uptown", {"saves": ()})["saves"]:
+        text, why = g.run(f"next-uptown-{m}", after, {start: g.cards / f"win-uptown-{m}.mcd"}, "plain")
+        print("NEXT uptown", m, [(v["stage"], v["area"]) for v in rc.stage_visits(text)], why or "all facts", flush=True)
+        if why:
+            bad.append(f"next uptown {m}: {why}")
+
+    twins = {**{f"{k}-before": seed[k] for k in fights}, **{f"{k}-{m}": made[k, m][0] for k, m in names}}
+    same = g.pool({name: (lambda name=name, card=card: g.twin(name, card, 1)) for name, card in twins.items()})
+    bad += [f"twin {name}" for name, equal in same.items() if equal != name.endswith("-before")]
+    print("not as wanted:", bad, flush=True)
+    assert not bad, bad
+    print("save rescue: every old save of this fight can be finished:", *(f"{k}-{m}" for k, m in names), flush=True)
+
+
 def play(part):
     cards, work = ROOT / "build/pc/cards", ROOT / "build/pc/rescue"
     work.mkdir(parents=True)
     cards.mkdir(parents=True, exist_ok=True)
     g = Plays(build_programs(ROOT, work), cards, work)
+    if part in FIGHTS:
+        fight_part(g, part)
+        return
     g.attack_card()
     {"picture": picture_part, "twins": twins_part}.get(part, lambda g: mission_part(g, part))(g)
 
@@ -820,6 +1000,138 @@ class MadeUp(Plays):
         return (name != "rescued") != (self.wrong == (name, seed))
 
 
+SEEDS = {"raid": "card-attack-unforged-win", "woods": "card-road-stage10", "uptown": "card-lake-earned-mb-city-gauge"}
+COMMON = {0x100, STAGE_READY}
+OLD = {"raid": COMMON | {0x626, 0x622}, "woods": COMMON | {0x26, 0x604}, "uptown": COMMON | {0x34}}
+
+
+class MadeFights(MadeUp):
+    """The same for the three other fights: each save, what Continue brings back and what the win adds."""
+    def __init__(self, tmp_path, *wrong):
+        super().__init__(tmp_path, *wrong)
+        self.entries = entries()
+
+    def result(self, name):
+        kind, _, rest = name.partition("-")
+        fight = rest.partition("-")[0]
+        f, off = FIGHTS.get(fight), name.endswith("-off")
+        r = dict(back=SAVED, end=SAVED, card=set(), places=[(25, 3)], why=None, says="")
+        if kind == "win":
+            old = OLD[fight] - {STAGE_READY}
+            kept = {n for n in old if n < 0x600 or f["keep_steps"]}
+            back = old if off else kept - f["back"] - {n for n in f["have"] if not f["keep_steps"]} | f["given"]
+            r["back"] = dict(SAVED, flags=back)
+            r["end"] = dict(SAVED, flags=back if off else back | set(f["won"]) | {STAGE_READY}, life=60, zenny=33)
+            r["says"] = "" if off else "save rescue: stage={} area={} {}\n".format(*f["place"], f["says"])
+        elif kind == "recorded":
+            r["back"] = dict(SAVED, flags=set(COMMON) | ({0x26} if fight == "woods" else set()))
+            r["end"] = dict(r["back"], flags=r["back"]["flags"] | set(f["won"]) | f["missed"], zenny=45)
+        if self.wrong and self.wrong[0] == name:
+            r[self.wrong[1]] = self.wrong[2]
+        return r
+
+    def run(self, name, *a, **k):
+        r = self.result(name)
+        fight = name.partition("-")[2].partition("-")[0]
+        place = "{}.{}".format(*FIGHTS[fight]["place"]) if fight in FIGHTS else "5.1"
+        return made_log((3139, "1.0", dict(NOTHING, life=80)), (3140, place, r["back"]), (9000, place, r["end"])) + r["says"] + "".join(
+            f"pc_game: stage visit pass=1 stage={s} win={19 + s} area={a} play=1 input=1\n" for s, a in r["places"]), r["why"]
+
+    def fight_save(self, fight, moment, seed):
+        assert seed.name == SEEDS[fight] + ".mcd"
+        return self.cards / f"old-{fight}-{moment}.mcd", state(made_log((1, "5.1", dict(SAVED, flags=OLD[fight]))))
+
+    def twin(self, name, card, seed):
+        return name.endswith("-before") != (self.wrong == (name, seed))
+
+
+RAID, RAID_END = {0x100}, {0x100, STAGE_READY, 0x640, 0x641, 0x630, 0x2C}
+FIGHT_FAULTS = {
+    "seed not earned": ("card-road-stage10", "why", "life 3", "card-road-stage10: life 3"),
+    "recorded play fails": ("recorded-woods", "why", "life 3", "the recorded woods: life 3"),
+    "raid lost again": ("win-raid-lost", "end", dict(SAVED, flags=RAID), "raid lost: not won"),
+    "raid without its scene": ("win-raid-lost", "end", dict(SAVED, flags=RAID_END - {0x630}), "raid lost: not won"),
+    "raid won anyway": ("win-raid-lost-off", "end", dict(SAVED, flags=RAID_END), "raid lost: won without the repair"),
+    "raid not repaired": ("win-raid-late", "says", "", "raid late: not repaired"),
+    "control repaired": ("win-raid-late-off", "says", "save rescue: stage=6 area=2 flag 626 cleared", "raid late: repaired in the control"),
+    "raid keeps a step": ("win-raid-lost", "back", dict(SAVED, flags={0x100, 0x622}), "continue raid lost: ['steps']"),
+    "Woods loses a step": ("win-woods-kill", "back", dict(SAVED, flags={0x100, 0x26, 0x10}), "continue woods kill: ['steps']"),
+    "Woods win not given": ("win-woods-kill", "back", dict(SAVED, flags={0x100, 0x26, 0x604}), "continue woods kill: ['flags added']"),
+    "Woods walk does not end": ("win-woods-kill", "end", dict(SAVED, flags={0x100, 0x26, 0x604, 0x10}), "woods kill: not won"),
+    "Uptown not begun again": ("win-uptown-first", "back", dict(SAVED, flags={0x100, 0x34}), "continue uptown first: ['flags lost']"),
+    "Uptown scene without a win": ("win-uptown-first", "end", dict(SAVED, flags={0x100, 0x34}), "uptown first: not won"),
+    "Continue costs Zenny": ("win-uptown-late", "back", dict(SAVED, flags={0x100}, zenny=0), "continue uptown late: ['zenny']"),
+    "Continue costs an item": ("win-uptown-late", "back", dict(SAVED, flags={0x100}, items={1: 2}), "continue uptown late: ['items']"),
+    "Continue costs life": ("win-uptown-late", "back", dict(SAVED, flags={0x100}, life=1), "continue uptown late: ['life']"),
+    "Continue costs shots": ("win-raid-late", "back", dict(SAVED, flags=RAID, items={**SAVED["items"], 0x5E: 4}), "continue raid late: ['items']"),
+    "Woods loses a flag": ("win-woods-kill", "back", dict(SAVED, flags={0x26, 0x604, 0x10}), "continue woods kill: ['flags lost']"),
+    "Woods misses a third scene": ("win-woods-kill", "end", dict(SAVED, flags={0x26, 0x604, 0x10, 0x13}), "end woods kill: ['flags']"),
+    "Woods misses no scene": ("win-woods-kill", "end", dict(SAVED, flags={0x100, 0x26, 0x604, 0x10, 0x13, 0x19, 0x395, 0x396}), "end woods kill: ['flags']"),
+    "blind control": ("win-uptown-late-off", "back", dict(SAVED, flags={0x100}), "continue uptown late: the check does not see the missing repair"),
+    "item twice": ("win-raid-late", "end", dict(SAVED, flags=RAID_END, items={1: 3, 0xFF: 1}), "end raid late: ['items']"),
+    "flag too many": ("win-raid-late", "end", dict(SAVED, flags=RAID_END | {0x5FF}), "end raid late: ['flags']"),
+    "text lost": ("win-raid-late", "end", dict(SAVED, flags=RAID_END, texts=[7]), "end raid late: ['texts']"),
+    "Uptown leads nowhere": ("next-uptown-first", "why", "stage 25", "next uptown first: stage 25"),
+    "twin differs": ("woods-before", 1, "twin woods-before"),
+    "twin sees no repair": ("raid-lost", 1, "twin raid-lost"),
+}
+
+
+@pytest.mark.parametrize("fight", FIGHTS)
+def test_fight_won(tmp_path, fight):
+    fight_part(MadeFights(tmp_path), fight)
+
+
+@pytest.mark.parametrize("name", FIGHT_FAULTS)
+def test_fight_part(tmp_path, name):
+    *wrong, why = FIGHT_FAULTS[name]
+    fight = next(k for k in FIGHTS if k in why or SEEDS[k] in why)
+    with pytest.raises(AssertionError, match=re.escape(why)) as stop:
+        fight_part(MadeFights(tmp_path, *wrong), fight)
+    print(name, "->", str(stop.value).splitlines()[0])
+
+
+def test_fight_allowance():
+    """Only the shots left, flag 2E1 of the raid and the two missed scenes of the Woods may differ from the recorded play."""
+    end = dict(SAVED, flags={1})
+    assert fight_end_faults("raid", dict(end, flags={1, 0x2E1}, items={**SAVED["items"], 0x5E: 7, 0xE: 1}), end) == []
+    assert fight_end_faults("raid", dict(end, flags={1, 0x2E2}), end) == ["flags"]
+    seen = dict(end, flags={1, 0x19, 0x395, 0x396})
+    assert fight_end_faults("woods", end, seen) == [] and fight_end_faults("woods", seen, end) == ["flags"]
+    assert fight_end_faults("woods", dict(end, flags={1, 0x2E1}), seen) == ["flags"]
+    assert fight_end_faults("uptown", end, seen) == ["flags"]
+    # Ready or not when the save was made: only that flag may be gone.
+    was, now = dict(SAVED, flags={1, 0x604}, steps=set()), dict(SAVED, flags={1, 0x604, 0x10}, steps=set())
+    assert fight_continue_faults("woods", now, was, now) == [] == fight_continue_faults("woods", now, dict(was, flags={1, 0x604, STAGE_READY}), now)
+    assert fight_continue_faults("woods", now, dict(was, flags={1, 0x604, STAGE_READY + 1}), now) == ["flags lost"]
+    assert fight_end_faults("raid", dict(end, items={**SAVED["items"], 0x5F: 1}), end) == ["items"]
+
+
+FIGHT_LOG = made_log((1, "6.2", dict(SAVED, flags=OLD["raid"])))
+FIGHT_PACKED = FIGHT_LOG + "pc_game: START packing entrance for stage=6 area=2 slot=0\n"
+FIGHT_SAVES = {
+    "good": (dict(log=FIGHT_PACKED, card=made_card({0x626, 0x622})), None),
+    "nothing saved": (dict(log=FIGHT_LOG, card=made_card({0x626, 0x622})), "START saved nothing in the fight"),
+    "no card": (dict(log=FIGHT_PACKED), "no card was written"),
+    "damaged card": (dict(log=FIGHT_PACKED, card=made_card({0x626, 0x622}, damaged=True)), "the save is damaged"),
+    "not begun": (dict(log=FIGHT_PACKED, card=made_card({0x622})), "not a save of the fight"),
+    "won": (dict(log=FIGHT_PACKED, card=made_card({0x626, 0x622, 0x640})), "not a save of the fight"),
+    "raid not lost": (dict(log=FIGHT_PACKED, card=made_card({0x626})), "the raid could still be won"),
+}
+
+
+@pytest.mark.parametrize("name", FIGHT_SAVES)
+def test_fight_save(g, name):
+    made, why = FIGHT_SAVES[name]
+    g.make(**made)
+    if why is None:
+        card, was = g.fight_save("raid", "lost", g.seed)
+        assert g.flag(card, 0x626) and was["steps"] == {0x622, 0x626}
+        return
+    with pytest.raises(AssertionError, match=re.escape("raid-lost: " + why)):
+        g.fight_save("raid", "lost", g.seed)
+
+
 PARTS = {
     "item": ("item",), "mission": ("mission",), "more": ("more",),
     "item not won": ("item", "again-item", "card", {9}, "['item']"),
@@ -883,5 +1195,5 @@ def test_picture_part(tmp_path, monkeypatch):
 
 
 if __name__ == "__main__":
-    assert len(sys.argv) == 3 and sys.argv[1] == "--play" and sys.argv[2] in ("picture", "item", "mission", "more", "twins"), __doc__
+    assert len(sys.argv) == 3 and sys.argv[1] == "--play" and sys.argv[2] in ("picture", "item", "mission", "more", "twins", *FIGHTS), __doc__
     play(sys.argv[2])

@@ -7,9 +7,12 @@
  * then waits for something only an earlier scene makes. Continue brings back
  * the locked doors but not what opens them. With `begun` set and `won` clear,
  * such a save is repaired in one of two ways:
- * - Continue takes `begun` back, so the mission starts again.
+ * - Continue takes `begun` back, so the mission starts again. In Uptown it
+ *   also opens the doors the mission shut behind the player.
  * - WIN: the fight is already won and only its last cue is lost, so Continue
- *   sets `won`.
+ *   sets `won`. The talk after the fight and the Bonnes' scene on the way out
+ *   are not shown: only the visit that starts the fight can start them
+ *   (St0a_step_woods_entry_flags).
  * Life, money, items and all other story flags stay as saved.
  *
  * No save of the original meets a row. It saves in the support car or when a
@@ -28,6 +31,14 @@ static const struct {
     {0xA, 0, WIN, 0x604, 0x10},      /* Woods, the boss is dead: Stg_step_woods_boss_exit_cue */
     {0x19, 0, RESTART, 0x34, 0x52},  /* Uptown, scene 41 makes the boss: St19_set_flag_34_transition_41 */
 };
+
+/* The doors between Uptown's street and the square with the boss. The end of
+ * scene 41 breaks these map cells (St19_finish_cd_scene_and_request_entry),
+ * and the save keeps that. Choice 3 is the cell as it is on the disc.
+ * Continue loads the map after the repair, so the doors are open at once. */
+enum { UPTOWN = 0x19, AS_ON_DISC = 3 };
+static const unsigned char uptown_doors[] = {0x1B, 0x1C, 0x1D, 0x25, 0x26, 0x27};
+s32 Stage_choice_set(s32 stage, s32 record, s32 state);
 
 int pc_save_rescue(void) {
     enum { STAGE = 0x50, AREA = 0x51, RESTORING = 0x82 }; /* PS1-layout: Game_work */
@@ -51,6 +62,9 @@ int pc_save_rescue(void) {
          * late save would skip the scenes that wait for them. */
         for (unsigned n = STEPS; n < STEPS_END; ++n)
             Sce_flag_clear(n);
+        if (missions[i].stage == UPTOWN)
+            for (unsigned n = 0; n < sizeof uptown_doors; ++n)
+                Stage_choice_set(UPTOWN, uptown_doors[n], AS_ON_DISC);
         return missions[i].begun;
     }
     return 0;
