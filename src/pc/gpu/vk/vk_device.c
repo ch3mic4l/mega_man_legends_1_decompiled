@@ -27,6 +27,25 @@ VKDEV_SURFACE_FUNCS(VKDEV_DEFINE)
 static PFN_vkGetInstanceProcAddr get_proc;
 static PFN_vkCreateInstance create_instance;
 
+#ifdef MML_FSR
+/* The renderer can borrow the presenter's device. Keep handle snapshots
+ * (never ownership) for the two opens, invalidated before either closes.
+ * A fresh generation distinguishes a driver reusing the very same handle. */
+static struct { VkDev dev; unsigned generation; } opened[2];
+static unsigned serial;
+
+VkDev *vkdev_find(int (*matches)(const VkDev *), unsigned *generation) {
+    for (int i = 0; i < 2; i++) {
+        if (opened[i].dev.device && matches(&opened[i].dev)) {
+            *generation = opened[i].generation;
+            return &opened[i].dev;
+        }
+    }
+    *generation = 0;
+    return NULL;
+}
+#endif
+
 #define MAX_DEVICES 16u
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
@@ -322,12 +341,21 @@ int vkdev_open_surface(VkDev *dev, VkFormat format, const char *want, const VkDe
     vkGetDeviceQueue(dev->device, dev->queue_family, 0, &dev->queue);
 #ifdef MML_FSR
     ffx_loader_open(dev->instance, get_proc);
+    for (int i = 0; i < 2; i++) {
+        if (!opened[i].dev.device) {
+            opened[i].dev = *dev;
+            opened[i].generation = ++serial;
+            break;
+        }
+    }
 #endif
     return 0;
 }
 
 void vkdev_close(VkDev *dev) {
 #ifdef MML_FSR
+    for (int i = 0; i < 2; i++)
+        if (opened[i].dev.device == dev->device) memset(&opened[i], 0, sizeof(opened[i]));
     ffx_loader_close(dev->instance);
 #endif
     if (dev->device != VK_NULL_HANDLE) {

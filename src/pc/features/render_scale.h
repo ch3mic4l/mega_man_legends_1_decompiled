@@ -66,6 +66,8 @@ int pc_render_scale_direct(void);
 /* After a picture of the game went to the window: `direct` is pc_video_direct's answer. While the scale is above 1 and the
  * window could not take the picture from the graphics device, it shows the original size; one line says so, once. */
 void pc_render_scale_shown(u32 direct);
+/* The first game picture settles which device the window uses, even on SDL fallback. */
+int pc_render_scale_has_picture(void);
 
 /* The top of a pass of the frame loop: the `--trace-passes` line. */
 void pc_render_scale_pass(u32 pass);
