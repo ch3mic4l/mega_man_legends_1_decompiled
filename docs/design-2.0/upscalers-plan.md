@@ -328,8 +328,11 @@ Nobody calls it in the game yet: the option is U2-5's and `PC_FSR_JOINED` stays 
 - The **class** of the velocity picture: known, or why not (nothing drawn, no record, a cut, a new object, a jump, unresolved).
 - The **cover**: the sum of what each semi-transparent fragment since the last solid write changed in the pixel, in the
   velocity picture's third channel. A solid fragment empties it. It is drawn only for a batch that holds a semi-transparent primitive.
-- **Changed**, 0 to 1: how far the colour lies outside the colours the last picture had in the 3 x 3 pixels around the
-  place the vector names; 0 up to a distance of 0.1 of full scale, 1 from 0.2 on, and 1 without a last picture.
+- **Changed**, 0 to 1, the largest of three. The colour: how far it lies outside the colours the last picture had in the 3 x 3
+  pixels around the place the vector names; 0 up to a distance of 0.1 of full scale, 1 from 0.2 on. The cover: how far it
+  lies outside the covers of the same 3 x 3 pixels, so that a veil's edge counts where the wall's grain hides its colour. The
+  vector: 1 where the pixel has one and none of the nine had, or the other way round, so that a thing without motion data
+  counts when it comes or goes, whatever its colour. And 1 without a last picture.
 
 A texture animation leaves no mark in the drawing commands that is not also left by an ordinary change of texture page, so it is
 **not told by itself**: it is seen through "changed", and one that changes less than 0.1 between two pictures is not seen.
@@ -338,30 +341,38 @@ A texture animation leaves no mark in the drawing commands that is not also left
 
 | Class | FSR 2.3.4 reactive | transparency | FSR 3.1.6 reactive | transparency | Why |
 |---|---|---|---|---|---|
-| known vector | 0 -> 0.9 | 0 -> 1 | 0 -> 0.9 | 0 -> 1 | nothing where the vector is right; the ground a glow has just left is known and changed: without this the ghost behind the thing stays (smoke, 3.1: 19.19 against 15.88) |
-| none, no record, lost | 0 -> 0.9 | 0.1 -> 1 | 0.05 -> 0.9 | 0 -> 1 | what stands loses least sharpness with the small value in `transparency` for 2.3 and in `reactive` for 3.1 |
-| semi-transparent | 0 -> 0.9 | 0.1 -> 1 | 0.05 -> 0.9 | 0 -> 1 | the same; mixed in by the cover times 8, so a faint veil counts less |
+| known vector | 0 -> 1 | 0 -> 1 | 0 -> 1 | 0 -> 1 | nothing where the vector is right; the ground a glow has just left is known and changed: without this the ghost behind the thing stays |
+| none, no record, lost | 0 -> 1 | 0.1 -> 1 | 0.05 -> 1 | 0 -> 1 | what stands loses least sharpness with the small value in `transparency` for 2.3 and in `reactive` for 3.1 |
+| semi-transparent | 0 -> 1 | 0.1 -> 1 | 0.05 -> 1 | 0 -> 1 | the same; mixed in by the cover times 8, so a faint veil counts less |
 
-0.9 and not 1: AMD's advice for both versions is to stay under 1. Of 0, 0.3, 0.6 and 0.9 the largest left the smallest error
-on and behind every moving thing, in both versions (MJS 261226-171950-abc94d). The bounds of "changed": from 0.05 to 0.15 the
-grain of a textured wall counts as change under the jitter and 3.1 loses sharpness where all stands (12.55 against 12.38 without a
-mask); from 0.1 to 0.2 it is 12.42; from 0.1 to 0.3 a shadow's ghost comes back (MJS 261226-173343-493870).
+1 and not 0.9: AMD's advice for both versions is to keep `reactive` under 1. Measured here, 0.9 leaves part of the ghost: at the
+front of a walking person 24.9 against 22.5 (3.1) and 27.5 against 22.6 (2.3), behind smoke 15.8 against 13.8 (3.1), and what stands is the
+same with both (MJS 261226-181916-bf46a7; the first grid of 0, 0.3, 0.6 and 0.9, where the largest was best: 261226-171950-abc94d).
+The bounds of "changed": from 0.05 to 0.15 the grain of a textured wall counts as change under the jitter, and 3.1 is further off where all
+stands (12.60 against 12.38 without a mask; from 0.1 to 0.2 it is 12.46). Wider bounds are no better at a shadow's ghost (behind it 13.94
+from 0.2 to 0.4, 13.72 from 0.1 to 0.2) and see less of a texture that runs.
 
 **Measured** (`tools/pc/reactive_upscale.cpp`, made-up scenes, 320x240 to 640x480, 36 pictures with a moving sample point, the software
 driver): mean error of a colour byte against the same picture drawn at the output size. "On": where the thing is; "behind":
 where it was in the last ten pictures, the ghost. The wall alone has about 12, which is what the upscaler makes of its grain.
 
-| Scene | 2.3.4 on, without -> with | behind | 3.1.6 on | behind |
-|---|---|---|---|---|
-| a light added to the wall, moving | 24.5 -> 13.4 | 21.0 -> 13.8 | 21.9 -> 14.9 | 15.9 -> 13.8 |
-| smoke, half and half | 16.9 -> 9.2 | 20.7 -> 13.8 | 19.7 -> 10.8 | 19.7 -> 15.9 |
-| a shadow (the wall minus a colour) | 19.7 -> 14.7 | 20.9 -> 13.6 | 28.2 -> 17.4 | 18.7 -> 15.2 |
-| a person of class 5 (object jump), walking | 53.4 -> 30.4 | 18.6 -> 13.1 | 56.7 -> 27.9 | 15.2 -> 13.2 |
-| a bar of the 2D layer, running | 11.6 -> 4.6 | 17.4 -> 13.2 | 6.3 -> 3.9 | 13.4 -> 13.2 |
-| a texture that runs on a standing wall | 48.0 -> 26.5 | - | 57.3 -> 25.2 | - |
-| a person standing in the picture, the wall moving | 19.2 -> 19.1 | - | 18.2 -> 18.1 | - |
-| all still: a person without a vector | 17.31 -> 17.29 | - | 16.59 -> 16.70 | - |
-| all still: glass | 6.880 -> 6.883 | - | 6.825 -> 6.854 | - |
+"Front": the part the thing reached since the last picture, where the ghost is strongest.
+
+| Scene | 2.3.4 on, without -> with | front | behind | 3.1.6 on | front | behind |
+|---|---|---|---|---|---|---|
+| a light added to the wall, moving | 24.5 -> 13.0 | 51.3 -> 13.3 | 21.0 -> 13.7 | 21.9 -> 13.5 | 39.7 -> 12.9 | 15.9 -> 13.6 |
+| smoke, half and half | 16.9 -> 9.4 | 31.0 -> 9.0 | 20.7 -> 13.7 | 19.7 -> 9.6 | 38.3 -> 8.8 | 19.7 -> 13.8 |
+| a shadow (the wall minus a colour) | 19.7 -> 12.8 | 37.4 -> 13.8 | 20.9 -> 13.6 | 28.2 -> 13.3 | 41.6 -> 13.4 | 18.7 -> 13.7 |
+| a person of class 5 (object jump), walking | 53.4 -> 24.2 | 50.4 -> 22.6 | 18.6 -> 13.0 | 56.7 -> 24.4 | 54.6 -> 22.5 | 15.2 -> 13.2 |
+| a bar of the 2D layer, running | 11.6 -> 3.9 | 22.4 -> 2.1 | 17.4 -> 13.3 | 6.3 -> 3.8 | 19.0 -> 2.8 | 13.4 -> 13.4 |
+| a texture that runs on a standing wall | 48.0 -> 22.5 | - | - | 57.3 -> 21.7 | - | - |
+| a person standing in the picture, the wall moving | 19.20 -> 19.14 | - | - | 18.18 -> 18.19 | - | - |
+| all still: a person without a vector | 17.31 -> 17.29 | - | - | 16.59 -> 16.70 | - | - |
+| all still: glass | 6.880 -> 6.884 | - | - | 6.825 -> 6.859 | - | - |
+
+Sharpness where all stands (the mean step from a pixel to its right neighbour, over the wall): 10.84 -> 10.81 with 2.3.4, 9.13 -> 9.20 with 3.1.6.
+The same mode holds these scenes and twenty random ones (other places, sizes, speeds, directions, a moving wall) to written rules,
+and a full mask must break them, and where there is a ghost an empty one and the last picture's too: `refusal` in `tools/pc/reactive_upscale.cpp`.
 
 A full mask is no answer: the error of everything else rises from about 12 to 14 (3.1) and 15 (2.3).
 
