@@ -165,7 +165,7 @@ int pc_exe_boot_load(const char *name, const char *want_sha1, u32 linked_bss_sta
 int pc_user_disc_check(const char *path, char *err, size_t size) {
     struct stat st;
     PcExeLoad exe;
-    char why[PC_CD_ERR_SIZE];
+    char why[PC_CD_OPEN_ERR_SIZE];
 
     if (stat(path, &st) != 0) {
         set_err(err, size, "%s", errno == ENOENT || errno == ENOTDIR ? "file not found" : "cannot access this file");
@@ -178,11 +178,9 @@ int pc_user_disc_check(const char *path, char *err, size_t size) {
     PcCdImage *image = pc_cd_image_open(path, why, sizeof(why));
     if (image == NULL) {
         const char *ext = strrchr(path, '.');
-        const char *msg = "not a CHD or CUE file";
-        if (strncmp(why, "cannot open the image ", sizeof("cannot open the image ") - 1) == 0) {
-            msg = "cannot open the BIN file named by this CUE";
-        } else if (strncmp(why, "drive-relative ", sizeof("drive-relative ") - 1) == 0) {
-            msg = why;
+        const char *msg = why;
+        if (strncmp(why, "cue line ", 9) == 0 && strstr(why, "unknown command")) {
+            msg = "not a CHD or CUE file";
         } else if (ext != NULL && strcasecmp(ext, ".chd") == 0) {
             msg = "cannot open this CHD file";
         }
@@ -190,6 +188,10 @@ int pc_user_disc_check(const char *path, char *err, size_t size) {
         return -1;
     }
     int read_status;
+    if (pc_cd_image_check_us_data(image, err, size) != 0) {
+        pc_cd_image_close(image);
+        return -1;
+    }
     u8 *buf = read_exe(image, "ROCK_NEO.EXE", US_EXE_SHA1, &exe, &read_status, why, sizeof(why));
     pc_cd_image_close(image);
     if (buf == NULL) {

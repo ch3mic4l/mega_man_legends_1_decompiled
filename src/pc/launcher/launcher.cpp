@@ -511,7 +511,7 @@ private:
             return;
         }
 #endif
-        char error[512];
+        char error[640];  // room for the reason and a 511-byte CUE name
         disc_valid = pc_user_disc_check(config.disc, error, sizeof(error)) == 0;
         disc_status = disc_valid ? "Mega Man Legends (USA) disc verified." : error;
     }

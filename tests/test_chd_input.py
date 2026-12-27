@@ -87,6 +87,81 @@ def test_generated_gaps(checker, tmp_path):
     assert "PASS: 196 sectors" in run(checker, chd, "--raw", reference)
 
 
+DATA_TRACK = "TRACK 01 MODE2/2352\nINDEX 01 00:00:00\n"
+
+
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("gap", ["stored", "generated", "none"])
+def test_cue_tracks(checker, tmp_path, split, gap):
+    data, audio = frames(101), frames(87, 89)
+    raw = tmp_path / "reference.bin"
+    expand = gap == "generated"
+    raw.write_bytes(data + bytes(5 * 2352 * expand) + audio + bytes(3 * 2352 * expand))
+    (tmp_path / "data.bin").write_bytes(data if split else data + audio)
+    sheet = "FILE data.bin BINARY\n" + DATA_TRACK
+    if split:
+        (tmp_path / "café [02].bin").write_bytes(audio)
+        sheet += 'FILE "café [02].bin" BINARY\n'
+    sheet += "TRACK 02 AUDIO\n"
+    if gap == "stored":
+        sheet += "INDEX 00 " + ("00:00:00" if split else "00:01:26") + "\n"
+        sheet += "INDEX 01 " + ("00:00:05" if split else "00:01:31") + "\n"
+    else:
+        if expand:
+            sheet += "PREGAP 00:00:05\n"
+        sheet += "INDEX 01 " + ("00:00:00" if split else "00:01:26") + "\n"
+        if expand:
+            sheet += "POSTGAP 00:00:03\n"
+    cue = tmp_path / "mixed.cue"
+    cue.write_text(sheet, encoding="utf-8")
+    output = run(checker, cue, "--raw", raw)
+    assert "track 1: 101 sectors" in output
+    assert f"track 2: {95 if expand else 87} sectors" in output
+    assert f"PASS: {196 if expand else 188} sectors" in output
+    if shutil.which("chdman"):
+        # Encode the contiguous equivalent, independent of the split file's offsets.
+        layout = {"stored": "INDEX 00 00:01:26\nINDEX 01 00:01:31\n",
+                  "generated": "PREGAP 00:00:05\nINDEX 01 00:01:26\nPOSTGAP 00:00:03\n",
+                  "none": "INDEX 01 00:01:26\n"}[gap]
+        chd, _ = create(tmp_path, data + audio, DATA_TRACK + "TRACK 02 AUDIO\n" + layout, "cdlz")
+        assert f"PASS: {196 if expand else 188} sectors" in run(checker, cue, chd)
+
+
+@pytest.mark.parametrize("length", [None, 0, 2351, 2352, 5 * 2352])
+def test_optional_audio(checker, tmp_path, length):
+    data = tmp_path / "data.bin"
+    data.write_bytes(frames(7))
+    cue = tmp_path / "split.cue"
+    cue.write_text("FILE data.bin BINARY\n" + DATA_TRACK +
+                   "FILE missing.bin BINARY\nTRACK 02 AUDIO\nINDEX 00 00:00:00\nINDEX 01 00:00:05\n")
+    if length is not None:
+        (tmp_path / "missing.bin").write_bytes(bytes(length))
+    p = subprocess.run([checker, cue, "--raw", data], capture_output=True, text=True, check=True)
+    assert "PASS: 7 sectors" in p.stdout and "missing.bin" in p.stderr and "audio" in p.stderr
+
+
+def test_cue_offsets_and_limits(checker, tmp_path):
+    raw = tmp_path / "raw.bin"
+    raw.write_bytes(frames(99))
+    (tmp_path / "data.bin").write_bytes(bytes(4 * 2352) + frames(1))
+    (tmp_path / "more.bin").write_bytes(bytes(2 * 2352) + frames(99)[2352:])
+    cue = tmp_path / "many.cue"
+    sheet = ("FILE data.bin BINARY\nTRACK 01 MODE2/2352\nINDEX 00 00:00:01\nINDEX 01 00:00:04\n"
+             "FILE more.bin BINARY\n")
+    for i in range(2, 100):
+        sheet += f"TRACK {i:02} AUDIO\nINDEX 01 00:{i // 75:02}:{i % 75:02}\n"
+    cue.write_text(sheet)
+    output = run(checker, cue, "--raw", raw)
+    assert "track 99: 1 sectors" in output and "PASS: 99 sectors" in output
+    cue.write_text(sheet + "TRACK 100 AUDIO\nINDEX 01 00:01:25\n")
+    p = subprocess.run([checker, cue, "--raw", raw], capture_output=True, text=True)
+    assert p.returncode == 1 and "more than 99 tracks" in p.stderr
+    cue.write_text(sheet)
+    (tmp_path / "data.bin").write_bytes(bytes(4 * 2352))
+    p = subprocess.run([checker, cue, "--raw", raw], capture_output=True, text=True)
+    assert p.returncode == 1 and 'Track 1 BIN is too short for the CUE.\ndata.bin' in p.stderr
+
+
 def test_missing_and_malformed_chd_fail(checker, tmp_path):
     for name, content in (("bad.chd", b"MComprHD" + b"\0" * 128), ("missing.chd", None)):
         path = tmp_path / name

@@ -433,17 +433,17 @@ static void test_cue(void) {
         {"FILE \"a.bin\" BINARY\n", "missing TRACK"},
         {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\n", "missing INDEX"},
         {"FILE \"a.wav\" WAVE\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n", "WAVE"},
-        {"FILE \"a.bin\" BINARY\nFILE \"b.bin\" BINARY\n", "line 2: a second FILE"},
-        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nTRACK 02 AUDIO\n", "line 3: a second TRACK"},
+        {"FILE \"a.bin\" BINARY\nFILE \"b.bin\" BINARY\n", "line 2: missing TRACK"},
+        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nTRACK 02 AUDIO\n", "line 3: missing INDEX 01"},
         {"FILE \"a.bin\" BINARY\nTRACK 01 MODE1/2352\nINDEX 01 00:00:00\n", "MODE1/2352"},
         {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2048\nINDEX 01 00:00:00\n", "MODE2/2048"},
-        {"FILE \"a.bin\" BINARY\nTRACK 02 MODE2/2352\nINDEX 01 00:00:00\n", "only track 1"},
-        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 00 00:00:00\n", "only INDEX 01"},
-        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:01\n", "00:00:01 is not supported"},
+        {"FILE \"a.bin\" BINARY\nTRACK 02 MODE2/2352\nINDEX 01 00:00:00\n", "expected TRACK 01"},
+        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 00 00:00:00\n", "missing INDEX 01"},
+        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:60:01\n", "expected INDEX"},
         {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 0:0:0\n", "expected INDEX 01 mm:ss:ff"},
         {"TRACK 01 MODE2/2352\n", "line 1: TRACK before FILE"},
         {"FILE \"a.bin\" BINARY\nINDEX 01 00:00:00\n", "line 2: INDEX before TRACK"},
-        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nPREGAP 00:02:00\n", "unsupported command \"PREGAP\""},
+        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nPREGAP 00:02:00\n", "missing INDEX 01"},
         {"\"FILE a BINARY\n", "unterminated quote"},
         {"FILE \"a.bin BINARY\n", "expected FILE"},
         {"FILE \"a.bin\"\n", "expected FILE"},
@@ -455,7 +455,7 @@ static void test_cue(void) {
 
     for (i = 0; i < sizeof(good) / sizeof(good[0]); i++) {
         CHECK(pc_cd_cue_parse(good[i][0], &cue, err, sizeof(err)) == 0);
-        CHECK(strcmp(cue.file, good[i][1]) == 0);
+        CHECK(strcmp(cue.file[0], good[i][1]) == 0);
     }
     for (i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
         err[0] = 0;
@@ -554,14 +554,14 @@ static void test_image(void) {
     /* failures of the open */
     CHECK(pc_cd_image_open(path_of("nothing.cue"), err, sizeof(err)) == NULL && strstr(err, "cannot open cue"));
     CHECK(write_text("nobin.cue", "FILE \"nobin.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n") == 0);
-    CHECK(pc_cd_image_open(path_of("nobin.cue"), err, sizeof(err)) == NULL && strstr(err, "cannot open the image"));
+    CHECK(pc_cd_image_open(path_of("nobin.cue"), err, sizeof(err)) == NULL && strstr(err, "Cannot open BIN"));
     memset(big, 0, 2353);
     CHECK(write_file("odd.bin", big, 2353) == 0);
     CHECK(write_text("odd.cue", "FILE \"odd.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n") == 0);
-    CHECK(pc_cd_image_open(path_of("odd.cue"), err, sizeof(err)) == NULL && strstr(err, "not a whole number"));
+    CHECK(pc_cd_image_open(path_of("odd.cue"), err, sizeof(err)) == NULL && strstr(err, "BIN size"));
     CHECK(write_file("empty.bin", big, 0) == 0);
     CHECK(write_text("empty.cue", "FILE \"empty.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n") == 0);
-    CHECK(pc_cd_image_open(path_of("empty.cue"), err, sizeof(err)) == NULL && strstr(err, "not a whole number"));
+    CHECK(pc_cd_image_open(path_of("empty.cue"), err, sizeof(err)) == NULL && strstr(err, "BIN size"));
     CHECK(write_text("bad.cue", "FILE \"disc.bin\" BINARY\nTRACK 01 MODE1/2352\nINDEX 01 00:00:00\n") == 0);
     CHECK(pc_cd_image_open(path_of("bad.cue"), err, sizeof(err)) == NULL && strstr(err, "MODE1/2352"));
     /* an absolute FILE name is used as it is */

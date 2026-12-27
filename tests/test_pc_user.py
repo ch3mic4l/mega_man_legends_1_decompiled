@@ -433,7 +433,7 @@ int __wrap_pc_cd_image_read(PcCdImage *image, s32 lba, u8 *out, char *err, size_
     return __real_pc_cd_image_read(image, lba, out, err, size);
 }
 int main(int argc, char **argv) {
-    char err[512] = "unchanged";
+    char err[PC_CD_OPEN_ERR_SIZE] = "unchanged";
     if (argc != 2) return 2;
     int r = pc_user_disc_check(argv[1], err, sizeof(err));
     if (err[0]) puts(err);
@@ -462,11 +462,12 @@ def test_disc_check_rejects_bad_inputs(disc_check, tmp_path):
     non_disc.write_text("Synthetic text file.\n")
     cue = tmp_path / "test.cue"
     cue.write_text('FILE "track.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
-    cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "not a CHD or CUE file"),
-             (cue, "cannot open the BIN file named by this CUE")]
+    cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "not a CHD or CUE file")]
     for path, expected in cases:
         p = run([disc_check, path], cwd=tmp_path)
         assert p.returncode == 1 and p.stdout == f"{expected}\n" and not p.stderr
+    p = run([disc_check, cue], cwd=tmp_path)
+    assert p.returncode == 1 and p.stdout.startswith("Cannot open BIN:") and p.stdout.endswith("\ntrack.bin\n")
     (tmp_path / "track.bin").write_bytes(bytes(2352 * 20))
     p = run([disc_check, cue], cwd=tmp_path)
     assert p.returncode == 1 and p.stdout == "this is not Mega Man Legends (USA)\n" and not p.stderr
@@ -898,3 +899,33 @@ def test_a_failed_save_tells_its_own_reason(disturbed_save, tmp_path, left):
     p = run([disturbed_save, path, left, "/discs/game.chd", 1])
     assert p.returncode == 1 and p.stdout.splitlines()[1] == f"cannot save config {path}: {os.strerror(errno.EXDEV)}"
     assert path.read_text() == "[game]\nscale=3\n" and sorted(os.listdir(tmp_path)) == ["config.ini", "file"]
+
+
+@pytest.mark.parametrize("name", ["track.bin", "é" * 120 + "/" + "x" * 246 + ".bin"])
+def test_disc_check_whole_bin_name(disc_check, tmp_path, name):
+    cue = tmp_path / "mixed.cue"
+    cue.write_text(f'FILE "{name}" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n'
+                   'FILE audio.bin BINARY\nTRACK 02 AUDIO\nINDEX 01 00:00:00\n', encoding="utf-8")
+    (tmp_path / "audio.bin").write_bytes(bytes(2352))
+    data = tmp_path / name
+    data.parent.mkdir(exist_ok=True)
+    for content, reason in [(None, "Cannot open BIN:"), (b"x", "BIN size 1 byte"),
+                            (bytes(2352 * 20), "Track 1 BIN is too short for Mega Man Legends (USA)")]:
+        if content is not None:
+            data.write_bytes(content)
+        p = run([disc_check, cue], cwd=tmp_path)
+        assert p.returncode == 1 and p.stdout.startswith(reason) and p.stdout.endswith(f"\n{name}\n")
+
+
+@pytest.mark.parametrize("track,reason", [
+    ("TRACK 02 MODE2/2352\nINDEX 01 00:00:01", "only AUDIO"),
+    ("TRACK 02 AUDIO\nINDEX 01 00:00:00", "track times must increase"),
+    ("TRACK 02 AUDIO\nINDEX 00 00:01:00\nINDEX 01 00:00:01", "earlier than INDEX 00"),
+    ("FILE music.wav WAVE", "only BINARY"),
+    ("FILE music.mp3 MP3", "only BINARY"),
+])
+def test_disc_check_mixed_errors(disc_check, tmp_path, track, reason):
+    cue = tmp_path / "mixed.cue"
+    cue.write_text(f"FILE a.bin BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n{track}\n")
+    p = run([disc_check, cue], cwd=tmp_path)
+    assert p.returncode == 1 and reason in p.stdout

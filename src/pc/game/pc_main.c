@@ -769,7 +769,7 @@ int main(int argc, char **argv) {
 #endif
     const char *cue = DEFAULT_CUE, *want_sha = NULL, *ramhash_file = NULL, *ramlines_file = NULL, *rammask_file = NULL, *ramowned_file = NULL;
     int checkpoints = 0, margin = 1, i, disc_option = 0;
-    char err[512];                  /* room for two long paths in a message of the output checks */
+    char err[PC_CD_OPEN_ERR_SIZE];     /* room for two long paths in a message of the output checks */
     const char *save_card = NULL;   /* --save-card: the generator's card, a plain name in build/pc/cards/ */
     const char *save_card_from = NULL; /* --save-card-from: the card --save-card starts as (a copy; Continue reads it), else blank */
     int save_stage_text[PC_SAVE_MAX], nsave_stages = 0;      /* the --save-stage values, in order */
@@ -1405,7 +1405,8 @@ int main(int argc, char **argv) {
             }
         }
     }
-    if (pc_cd_open_image(cue, err, sizeof(err)) != 0) {
+    if (pc_cd_open_image(cue, err, sizeof(err)) != 0 ||
+        pc_cd_image_check_us_data(pc_cd_image(), err, sizeof(err)) != 0) {
         return setup_error("the disc image", err);
     }
     if (pc_exe_boot_load(EXE_NAME, want_sha, ps1_from_host(pc_main_bss_start), ps1_from_host(pc_main_bss_end), &exe, err,
