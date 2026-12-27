@@ -218,6 +218,16 @@ void gpu_select_framelist(int on, u32 check_every);
 /* Keep commands without diagnostic image snapshots. Manual scaled checks
  * return -1 in this mode and at either end of a split scaled upload. */
 void gpu_select_motion_lists(void);
+/* The same lists for a reader that only asks which list is which (the velocity picture's answers): nothing is copied at a
+ * flip and no private picture is drawn. gpu_select_motion_lists before or after it wins. */
+void gpu_select_answer_lists(void);
+/* Plan row P6: asked for every polygon right after gpu_select_draw_exact's function, with the same words and record words
+ * and with the exact corners it gave (NULL: none, the polygon is drawn whole-pixel). It fills `by` and answers the class
+ * (vk/vk_backend.h, GPU_VK_MOTION_*), which the Vulkan GPU is given for this one polygon (vkback_motion). Direct draws only: a
+ * list drawn again draws no velocity. NULL (the default): nobody is asked. */
+typedef u32 (*GpuSelectMotionFn)(void *user, const u32 *words, u32 count, const u32 record[4], const GpuVkCorner *exact,
+                                 GpuVkMotion by[4]);
+void gpu_select_draw_motion(GpuSelectMotionFn fn, void *user);
 /* Arm the next flip only. The callback gets a private copy of a polygon
  * and may change its position words and, for a steady polygon, its corners.
  * A NULL callback disarms replay. Pixels are for the test reader only. */

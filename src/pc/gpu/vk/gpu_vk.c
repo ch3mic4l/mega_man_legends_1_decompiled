@@ -37,10 +37,14 @@
 #include "depth_prim_vert.spv.h"
 #include "depth_prim_frag.spv.h"
 #include "depth.h"
+#include "velocity_prim_vert.spv.h"
+#include "velocity_prim_frag.spv.h"
+#include "velocity.h"
 
 #define VRAM_W 1024
 #define VRAM_H 512
 #define VRAM_FORMAT VK_FORMAT_R8G8B8A8_UNORM
+#define VELOCITY_FORMAT VK_FORMAT_R16G16B16A16_SFLOAT
 
 #define MAX_VERTICES 49152u                         /* a multiple of 3 */
 #define STAGE_BYTES (3u * VRAM_W * VRAM_H * 4u)     /* snapshot, updates and readback */
@@ -125,6 +129,10 @@ static struct {
     VkPipelineLayout layout;
     VkPipeline pipeline;
     VkDepthPicture depth;
+    VkDepthPicture velocity;    /* the velocity picture (velocity.h), when asked for */
+    VkBuffer mbuf;              /* its vertices, one per vertex of vbuf */
+    VkDeviceMemory mbuf_mem;
+    VkVelocityVertex *mmap;
     VkDescriptorPool dpool;
     VkDescriptorSet dset;
     VkCommandPool cpool;
@@ -149,6 +157,10 @@ static struct {
     /* the exact corners of the next polygon (gpu_vk_exact): for that one command only */
     u32 exact_n;
     GpuVkCorner exact[4];
+    /* the same for its corners' motion (gpu_vk_motion) */
+    u32 motion_n, motion_class;
+    int velocity_aside;         /* gpu_vk_depth_aside is on: the list check's drawing is not the game's */
+    GpuVkMotion motion[4];
     GpuVkStats stats;
 } g;
 
@@ -382,6 +394,12 @@ static void pass_end(void) {
     g.in_pass = 0;
 }
 
+/* The velocity picture follows the game's own drawing only: a private picture (between) and a list drawn again for its
+ * check (aside) neither draw into it nor clear it. */
+static int velocity_live(void) {
+    return g.velocity.image != VK_NULL_HANDLE && !between.active && !g.velocity_aside;
+}
+
 /* records the waiting vertices as one draw, under the draw area as it stands (every change of the area emits first) */
 static void draw_batch(u32 n) {
     Rect a = draw_area();
@@ -434,6 +452,12 @@ static void draw_batch(u32 n) {
         if (g.depth.image && n == g.scale) {
             pass_end();
             depth_draw(&g.depth, g.cmd, g.batch_start, g.vtx_count - g.batch_start);
+            g.bound = 0;
+        }
+        if (velocity_live() && n == g.scale) {
+            pass_end();
+            velocity_draw(&g.velocity, g.cmd, g.mbuf, g.batch_start, g.vtx_count - g.batch_start);
+            g.stats.velocity_draws++;
             g.bound = 0;
         }
     }
@@ -626,6 +650,15 @@ static void write_region(u32 x, u32 y, u32 w, u32 h, const u16 *src, u32 stride)
         clear.layerCount = 1;
         depth_clear(&g.depth, g.cmd, 1, &clear);
     }
+    if (velocity_live()) {
+        VkClearRect clear = {0};
+        clear.rect.offset.x = (s32)(x * g.scale);
+        clear.rect.offset.y = (s32)(y * g.scale);
+        clear.rect.extent.width = w * g.scale;
+        clear.rect.extent.height = h * g.scale;
+        clear.layerCount = 1;
+        depth_clear(&g.velocity, g.cmd, 1, &clear);
+    }
     g.stage_used += bytes;
     dirty_add(r);
 }
@@ -639,6 +672,8 @@ typedef struct {
     const Vtx *sprite;
     const Vtx *first;           /* the polygon's vertex 0, when `exact` is set */
     const GpuVkCorner *depth_only;
+    const GpuVkMotion *motion;  /* NULL: no vector (class `motion_class`, or "no record" when that is 0) */
+    u32 motion_class;
     const GpuVkCorner *exact;   /* NULL: whole-pixel corners; else one exact place per vertex, the drawing offset added */
 } Tex;
 
@@ -729,6 +764,16 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
     } else {
         o->exact[0] = o->exact[1] = o->exact[3] = 0.0f;
         o->exact[2] = t->depth_only ? t->depth_only[v - t->first].depth : 0.0f;
+    }
+    if (g.mmap != NULL) {
+        VkVelocityVertex *m = &g.mmap[g.vtx_count - 1];
+
+        m->dx = m->dy = m->spare = 0.0f;
+        m->cls = (float)(t->motion_class ? t->motion_class : GPU_VK_MOTION_NO_RECORD);
+        if (t->motion != NULL && t->motion_class == GPU_VK_MOTION_KNOWN) {
+            m->dx = t->motion[v - t->first].dx;
+            m->dy = t->motion[v - t->first].dy;
+        }
     }
 }
 
@@ -966,6 +1011,11 @@ static void exec_polygon(const u32 *w) {
         t.first = v;
         t.depth_only = g.exact;
     }
+    if (g.motion_n == nv) {
+        t.first = v;
+        t.motion = g.motion;
+        t.motion_class = g.motion_class;
+    }
     put_primitive(v, nv, &t);
 }
 
@@ -1091,6 +1141,10 @@ static void exec_fill(const u32 *w) {
     if (g.depth.image) {
         pass_end();
         depth_clear(&g.depth, g.cmd, count, rects);
+    }
+    if (velocity_live()) {
+        pass_end();
+        depth_clear(&g.velocity, g.cmd, count, rects);
     }
     if (g.scale > 1) {
         pass_end();
@@ -1307,6 +1361,7 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
         avail = count - i;
         if ((cmd >> 5) != 1) {
             g.exact_n = 0;      /* gpu_vk_exact names the next command only if it is a polygon */
+            g.motion_n = 0;
         }
         switch (cmd >> 5) {     /* the command lengths: gpu_soft_gp0 */
         case 0:
@@ -1369,6 +1424,7 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
             if (!layers.polygon) layers.polygon = -2;  /* no watcher or no packet address */
             exec_polygon(words + i);
             g.exact_n = 0;
+            g.motion_n = 0;
             layers.polygon = 0;
             break;
         case 3:
@@ -1576,6 +1632,48 @@ int gpu_vk_read_depth(u32 x, u32 y, u32 w, u32 h, float *out) {
     return 1;
 }
 
+int gpu_vk_read_velocity(u32 x, u32 y, u32 w, u32 h, float *out) {
+    if (!g.ready || g.failed || between.active || !g.velocity.image || !out || !w || !h ||
+        x >= g.velocity.size.width || y >= g.velocity.size.height ||
+        w > g.velocity.size.width - x || h > g.velocity.size.height - y) return 0;
+    submit_wait();  /* free the entire staging buffer before reusing offset zero */
+    while (h) {
+        u32 rows = STAGE_BYTES / (8 * w);
+        if (rows > h) rows = h;
+        if (!transfer_begin()) return 0;
+        depth_read(&g.velocity, g.cmd, g.sbuf, x, y, w, rows);
+        submit_wait();
+        if (g.failed) return 0;
+        velocity_unpack(g.smap, out, (size_t)rows * w);
+        y += rows;
+        h -= rows;
+        out += (size_t)4 * rows * w;
+    }
+    return 1;
+}
+
+void gpu_vk_motion(u32 corners, u32 cls, const GpuVkMotion *by) {
+    u32 i;
+
+    g.motion_n = 0;
+    if (!g.ready || g.failed || !g.velocity.image || (corners != 3 && corners != 4) || cls == 0 || cls >= GPU_VK_MOTION_CLASSES) {
+        return;
+    }
+    for (i = 0; i < corners; i++) {     /* a vector no two places of the picture can give (or not a number): no vector */
+        g.motion[i].dx = g.motion[i].dy = 0.0f;
+        if (cls != GPU_VK_MOTION_KNOWN || by == NULL) continue;
+        if (!(fabsf(by[i].dx) <= 4096.0f) || !(fabsf(by[i].dy) <= 4096.0f)) {
+            cls = GPU_VK_MOTION_UNRESOLVED;
+            g.stats.motion_refused++;
+            i = (u32)-1;    /* again, all zero */
+            continue;
+        }
+        g.motion[i] = by[i];
+    }
+    g.motion_class = cls;
+    g.motion_n = corners;
+}
+
 void gpu_vk_filter_3d(int enabled) {
     g.filter = enabled != 0;
 }
@@ -1604,6 +1702,7 @@ const char *gpu_vk_error(void) {
 
 void gpu_vk_exact(u32 corners, const GpuVkCorner *at) {
     g.exact_n = 0;
+    g.motion_n = 0;     /* a vector is given after its polygon's corners */
     u32 i;
 
     if (!g.ready || g.failed || at == NULL || (corners != 3 && corners != 4)) {
@@ -1662,7 +1761,8 @@ static int make_image(u32 w, u32 h, VkImageUsageFlags usage, VkImage *image, VkD
     memset(&ci, 0, sizeof(ci));
     ci.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     ci.imageType = VK_IMAGE_TYPE_2D;
-    ci.format = image == &g.depth.image || image == &between.depth.image ? VK_FORMAT_R32_SFLOAT : VRAM_FORMAT;
+    ci.format = image == &g.depth.image || image == &between.depth.image ? VK_FORMAT_R32_SFLOAT :
+                image == &g.velocity.image ? VELOCITY_FORMAT : VRAM_FORMAT;
     ci.extent.width = w;
     ci.extent.height = h;
     ci.extent.depth = 1;
@@ -1704,7 +1804,8 @@ static int make_view(VkImage image, VkImageView *view) {
     ci.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
     ci.image = image;
     ci.viewType = VK_IMAGE_VIEW_TYPE_2D;
-    ci.format = image == g.depth.image || image == between.depth.image ? VK_FORMAT_R32_SFLOAT : VRAM_FORMAT;
+    ci.format = image == g.depth.image || image == between.depth.image ? VK_FORMAT_R32_SFLOAT :
+                image == g.velocity.image ? VELOCITY_FORMAT : VRAM_FORMAT;
     ci.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     ci.subresourceRange.levelCount = 1;
     ci.subresourceRange.layerCount = 1;
@@ -1763,9 +1864,11 @@ static int make_shader(const uint32_t *code, size_t bytes, VkShaderModule *out) 
     return 1;
 }
 
+/* `depth`: 0 the colour pass, 1 the depth picture's, 2 the velocity picture's */
 static int make_pass(int depth) {
-    VkRenderPass *pass = depth ? &g.depth.pass : &g.pass;
-    VkFramebuffer *fb = depth ? &g.depth.fb : &g.fb;
+    VkDepthPicture *picture = depth == 2 ? &g.velocity : &g.depth;
+    VkRenderPass *pass = depth ? &picture->pass : &g.pass;
+    VkFramebuffer *fb = depth ? &picture->fb : &g.fb;
     VkAttachmentDescription att;
     VkAttachmentReference ref;
     VkSubpassDescription sub;
@@ -1773,7 +1876,7 @@ static int make_pass(int depth) {
     VkFramebufferCreateInfo fi;
 
     memset(&att, 0, sizeof(att));
-    att.format = depth ? VK_FORMAT_R32_SFLOAT : VRAM_FORMAT;
+    att.format = depth == 2 ? VELOCITY_FORMAT : depth ? VK_FORMAT_R32_SFLOAT : VRAM_FORMAT;
     att.samples = VK_SAMPLE_COUNT_1_BIT;
     att.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
     att.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -1801,7 +1904,7 @@ static int make_pass(int depth) {
     fi.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
     fi.renderPass = *pass;
     fi.attachmentCount = 1;
-    fi.pAttachments = depth ? &g.depth.view : &g.rt_view;
+    fi.pAttachments = depth ? &picture->view : &g.rt_view;
     fi.width = VRAM_W * g.scale;
     fi.height = VRAM_H * g.scale;
     fi.layers = 1;
@@ -1828,8 +1931,8 @@ static int make_pipeline(void) {
     VkPushConstantRange range;
     VkPipelineLayoutCreateInfo pl;
     VkPipelineShaderStageCreateInfo stages[2];
-    VkVertexInputBindingDescription vb;
-    VkVertexInputAttributeDescription va[10];
+    VkVertexInputBindingDescription vb[2];
+    VkVertexInputAttributeDescription va[11];
     VkPipelineVertexInputStateCreateInfo vi;
     VkPipelineInputAssemblyStateCreateInfo ia;
     VkPipelineViewportStateCreateInfo vp;
@@ -1880,9 +1983,9 @@ static int make_pipeline(void) {
     stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
     stages[1].module = g.fs;
     stages[1].pName = "main";
-    vb.binding = 0;
-    vb.stride = sizeof(Vertex);
-    vb.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
+    vb[0].binding = 0;
+    vb[0].stride = sizeof(Vertex);
+    vb[0].inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
     memset(va, 0, sizeof(va));
     va[0].location = 0;
     va[0].format = VK_FORMAT_R16G16_SINT;
@@ -1917,7 +2020,7 @@ static int make_pipeline(void) {
     memset(&vi, 0, sizeof(vi));
     vi.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
     vi.vertexBindingDescriptionCount = 1;
-    vi.pVertexBindingDescriptions = &vb;
+    vi.pVertexBindingDescriptions = vb;
     vi.vertexAttributeDescriptionCount = 10;
     vi.pVertexAttributeDescriptions = va;
     memset(&ia, 0, sizeof(ia));
@@ -1985,6 +2088,26 @@ static int make_pipeline(void) {
         ba.colorBlendOp = take ? VK_BLEND_OP_REVERSE_SUBTRACT : VK_BLEND_OP_ADD;
         if (!ok(vkCreateGraphicsPipelines(g.dev.device, VK_NULL_HANDLE, 1, &ci, NULL, &layers.compose[take]), "ink pipeline")) {
             layers.compose[take] = VK_NULL_HANDLE;
+            return 0;
+        }
+    }
+    if (g.velocity.image) {     /* the same draw with the velocity vertices beside it (binding 1, location 10) */
+        memset(&ba, 0, sizeof(ba));     /* written, not blended: the ink pipelines above left their blend in `ba` */
+        ba.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+        vb[1].binding = 1;
+        vb[1].stride = sizeof(VkVelocityVertex);
+        vb[1].inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
+        va[10].location = 10;
+        va[10].binding = 1;
+        va[10].format = VK_FORMAT_R32G32B32A32_SFLOAT;
+        va[10].offset = 0;
+        vi.vertexBindingDescriptionCount = 2;
+        vi.vertexAttributeDescriptionCount = 11;
+        stages[0].module = g.velocity.vs;
+        stages[1].module = g.velocity.fs;
+        ci.renderPass = g.velocity.pass;
+        if (!ok(vkCreateGraphicsPipelines(g.dev.device, VK_NULL_HANDLE, 1, &ci, NULL, &g.velocity.pipeline), "velocity pipeline")) {
+            g.velocity.pipeline = VK_NULL_HANDLE;
             return 0;
         }
     }
@@ -2262,6 +2385,10 @@ int gpu_vk_between_depth(u32 x, u32 y, u32 w, u32 h, float *out) {
 
 int gpu_vk_depth_aside(int on) {
     if (!g.ready || g.failed) return 0;
+    if (g.velocity.image && (on != 0) != g.velocity_aside) {
+        batch_emit();   /* what waits was drawn under the other answer */
+        g.velocity_aside = on != 0;
+    }
     if (!g.depth.image || on == between.aside) return 1;
     between.seeded = 0;     /* the seed's depth is drawn over */
     if (!make_alternate(&between.depth, g.scale) || !transfer_begin()) return 0;
@@ -2290,6 +2417,9 @@ static void objects_drop(void) {
         vkDestroyCommandPool(d, g.cpool, NULL);
         vkDestroyDescriptorPool(d, g.dpool, NULL);
         depth_drop(&g.depth, d);
+        depth_drop(&g.velocity, d);
+        vkDestroyBuffer(d, g.mbuf, NULL);
+        vkFreeMemory(d, g.mbuf_mem, NULL);
         vkDestroyPipeline(d, g.pipeline, NULL);
         vkDestroyPipelineLayout(d, g.layout, NULL);
         vkDestroyDescriptorSetLayout(d, g.dsl, NULL);
@@ -2335,6 +2465,10 @@ static void objects_drop(void) {
     g.words_mem = g.rt_mem = g.tex_mem = g.stage_mem = VK_NULL_HANDLE;
     g.vmap = NULL;
     g.smap = NULL;
+    g.mbuf = VK_NULL_HANDLE;
+    g.mbuf_mem = VK_NULL_HANDLE;
+    g.mmap = NULL;
+    g.motion_n = 0;
     /* what was kept about the objects goes with them: the next images start UNDEFINED, the next command buffer unbound */
     g.recording = g.in_pass = g.bound = g.pending = 0;
     memset(g.layouts, 0, sizeof(g.layouts));
@@ -2368,9 +2502,24 @@ static int make_depth(u32 scale) {
         && make_shader(depth_prim_frag_spv, sizeof(depth_prim_frag_spv), &p->fs);
 }
 
+/* Only when asked for (velocity.h): else no image, no buffer, no shader module and no draw. */
+static int make_velocity(u32 scale, void **map) {
+    VkDepthPicture *p = &g.velocity;
+    if (!vk_velocity_requested()) return 1;
+    p->size.width = VRAM_W * scale;
+    p->size.height = VRAM_H * scale;
+    return make_image(p->size.width, p->size.height, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
+                      VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &p->image, &p->memory)
+        && make_view(p->image, &p->view) && make_pass(2)
+        && make_buffer((VkDeviceSize)MAX_VERTICES * sizeof(VkVelocityVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, &g.mbuf,
+                       &g.mbuf_mem, map)
+        && make_shader(velocity_prim_vert_spv, sizeof(velocity_prim_vert_spv), &p->vs)
+        && make_shader(velocity_prim_frag_spv, sizeof(velocity_prim_frag_spv), &p->fs);
+}
+
 static int objects_make(u32 scale) {
     VkSamplerCreateInfo sc;
-    void *vmap = NULL, *smap = NULL;
+    void *vmap = NULL, *smap = NULL, *mmap = NULL;
     const VkImageUsageFlags transfer = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     const VkPhysicalDeviceLimits *limits = &g.dev.props.limits;
     u32 width = limits->maxImageDimension2D, height = width;
@@ -2421,10 +2570,12 @@ static int objects_make(u32 scale) {
         && make_buffer((VkDeviceSize)MAX_VERTICES * sizeof(Vertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, &g.vbuf, &g.vbuf_mem, &vmap)
         && make_buffer(STAGE_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, &g.sbuf, &g.sbuf_mem, &smap)
         && ok(vkCreateSampler(g.dev.device, &sc, NULL, &g.sampler), "vkCreateSampler") && make_pass(0) && make_depth(scale)
+        && make_velocity(scale, &mmap)
         && make_shader(prim_vert_spv, sizeof(prim_vert_spv), &g.vs) && make_shader(prim_frag_spv, sizeof(prim_frag_spv), &g.fs)
         && make_pipeline() && make_commands()) {
         g.vmap = vmap;
         g.smap = smap;
+        g.mmap = mmap;
         g.ready = 1;
         generation++;
     }
