@@ -212,6 +212,7 @@ static void closed_folders(void) {
     CHECK(RemoveDirectoryA("closed/alias") && system("cmd /d /c rmdir /s /q closed") == 0 && !exists("closed"));
 }
 
+int pc_user_renderer_available(const char *name) { return name[0] != 0; } /* the real one is in the video code, which this program has not */
 /* One start of a program in an app, as the game does it (tools/pc/win/run_remote.py --app): settings and cards in the app's own folder. */
 #define SAY(...) do { printf("app-start: " __VA_ARGS__); printf("\n"); fflush(stdout); } while (0)
 #define NEED(x) do { if (!(x)) { SAY("%s: FAIL line %d: %s (%s)", mode, __LINE__, #x, error_text); return 20; } } while (0)
