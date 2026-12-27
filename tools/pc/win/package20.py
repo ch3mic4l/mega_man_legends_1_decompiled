@@ -132,6 +132,7 @@ SET10 = {'keyboard': {'cross': 'K'}, 'display': {'fit': 'stretch', 'filter': 'li
 SET20 = {'keyboard': {'cross': 'K'}, 'options': {**original.ROWS, 'game.save_anywhere': 'on', 'controls.mouse_sensitivity': '9',
                                                  'graphics.renderer': 'high', 'graphics.resolution': '3x'}}
 OK_KEYS = [(235, 'START')] + [(TITLE + 10 + t, 'K' if k == 'CROSS' else k) for t, k in CONTINUE_AT]
+LAST = 11             # the last checkpoint of --ramhash: the file loaded for the saved area
 RUIN = 3451           # the pass of the recorded route (pc_play_area2.press) where the save is made: 20 zenny from the first fight
 ROUTE = 483262        # the passes of config/release_inputs/jev58-*.press
 FAR = 95048           # and of config/pc_play_stage12door.press
@@ -171,8 +172,8 @@ def seed(p, exe, home, ident):
 
 
 def ramhash(ident):
-    """The RAM's hash at every loaded file up to the saved area's own (11): a file under the program's own build folder."""
-    return ['--ramhash', f'build/{ident}.hash', '--checkpoints', '11']
+    """The RAM's hash at every loaded file up to the saved area's own: a file under the program's own build folder."""
+    return ['--ramhash', f'build/{ident}.hash', '--checkpoints', str(LAST)]
 
 
 def case_up10(p):
@@ -553,6 +554,18 @@ def ran(c, name, side, ident, frames):
     return lines
 
 
+def hashed(c, name, side, ident, data):
+    """The --ramhash run ended by itself behind its last checkpoint, and that is the last one in its file DATA. The program rewrites the file at
+    every checkpoint, so two runs that broke off at the same place leave equal files."""
+    done = found(side.lines(ident), rf'^pc_game: ramhash: {LAST + 1} checkpoints written to ')
+    try:
+        last = [x['n'] for x in json.loads(data)['checkpoints']][-1]
+    except (ValueError, KeyError, TypeError, IndexError):
+        last = None
+    c.true(name, side.exit(ident) == 0 and done and last == LAST,
+           f"exit {side.exit(ident)}; {'all written' if done else 'last line: ' + (side.lines(ident) or ['nothing'])[-1]}; last checkpoint {last}")
+
+
 def continued(lines):
     """Where Continue put the player: the saved values at the load, and the pose of the first pass in the area."""
     spawn, placed = world(lines, 'spawn'), world(lines, 'placed', after='spawn')
@@ -586,8 +599,8 @@ def keyed(c, name, side, ident, frames, saved):
 def judge_up10(c, win, lin):
     ini10, card10 = win.kept('u10-before').get(INI10), win.kept('u10-before').get(CARD10)
     made = found(win.lines('u10-make'), r'^pc_game: saved (\S+) on card 1 .*: result (\d+)')
-    c.true('up10: 1.0.3 saved the game', made and made[1] == SAVE and made[2] == '0' and not card_fault(win.data('u10-before', CARD10)),
-           made[0] if made else 'no save')
+    c.true('up10: 1.0.3 saved the game', win.exit('u10-make') == 0 and made and made[1] == SAVE and made[2] == '0' and not card_fault(win.data('u10-before', CARD10)),
+           f"exit {win.exit('u10-make')}; {made[0] if made else 'no save'}")
     playing(c, 'up10: 1.0.3 plays its own save', ran(c, 'up10: 1.0.3 runs to its end', win, 'u10-old', PLAYS))
     first = ran(c, 'up10: the first start of the new version', win, 'u10-first', 30)
     c.true('up10: the first start says it took the settings over', found(first, r'settings copied once from the 1\.0 file'), 'the line is there')
@@ -598,7 +611,10 @@ def judge_up10(c, win, lin):
     lines = ran(c, 'up10: the new version plays, with the disc from the 1.0.3 settings', win, 'u10-play', PLAYS)
     here = continued(lines)
     c.same('up10: Continue has the zenny of the first fight', here.get('zenny'), ZENNY)
-    c.same('up10: behind the load the RAM is the one 1.0.3 has', win.data('u10-new-build', 'u10-same.hash'), win.data('u10-old-build', 'u10-same.hash'))
+    old_ram, new_ram = win.data('u10-old-build', 'u10-same.hash'), win.data('u10-new-build', 'u10-same.hash')
+    hashed(c, 'up10: 1.0.3 runs on to the saved area', win, 'u10-same-old', old_ram)
+    hashed(c, 'up10: the new version runs on to the saved area', win, 'u10-same-new', new_ram)
+    c.same('up10: behind the load the RAM is the one 1.0.3 has', new_ram, old_ram)
     playing(c, 'up10: the loaded game is in play', lines)
     after = win.kept('u10-after')
     c.true('up10: the 1.0 settings and card are untouched', ini10 and card10 and after.get(INI10) == ini10 and after.get(CARD10) == card10,
@@ -620,7 +636,8 @@ def judge_up20(c, win, lin):
     lines = ran(c, 'up20: the new version plays, with the disc from the settings', win, 'u20-play', PLAYS)
     c.same('up20: Continue has the saved zenny, life, items and place', continued(lines), saved)
     playing(c, 'up20: the loaded game is in play', lines)
-    given, other = passes(win.lines('u20-given')), passes(win.lines('u20-other'))
+    given = passes(ran(c, 'up20: the run with the settings given by hand', win, 'u20-given', PLAYS))
+    other = passes(ran(c, 'up20: the run with the other scheme', win, 'u20-other', PLAYS))
     c.same('up20: the game runs by the scheme and game options of the file', digest(passes(lines)), digest(given))
     split = next((x[0] for x, y in zip(given, other) if x[1] != y[1]), None)
     c.true('up20: the other scheme alone plays another way', split and split > PLAY, f'from pass {split} on')
@@ -690,8 +707,9 @@ def judge_two(c, win, lin):
     c.same('two: its settings are the player\'s', settings(win.data('two-a', INI20)), settings(win.data('two-a-before', INI20)))
     codes = sorted(str(win.exit(x)) for x in ('two-first', 'two-second'))
     refused = [x for x in ('two-first', 'two-second') if win.exit(x) != 0]
-    c.true('two: of two new copies one plays and the other says why not', codes == ['0', '2'] and found(win.lines(refused[0]), IN_USE),
-           f"exits {codes}; {' | '.join(win.lines(refused[0])[-2:]) if refused else 'both played'}")
+    ended = [x for x in ('two-first', 'two-second') if 'pc_game: frames 7700 reached' in win.lines(x)]
+    c.true('two: of two new copies one plays and the other says why not', codes == ['0', '2'] and len(ended) == 1 and ended != refused and found(win.lines(refused[0]), IN_USE),
+           f"exits {codes}, to the end {ended}; {' | '.join(win.lines(refused[0])[-2:]) if refused else 'both played'}")
     c.same('two: the card both wanted is whole', card_fault(win.data('two-b', CARD20)) or 'whole', 'whole')
     c.same('two: and so are the settings', settings(win.data('two-b', INI20)), settings(win.data('two-a-before', INI20)))
     lines = ran(c, 'two: the profile plays on afterwards', win, 'two-alone', PLAYS)
@@ -762,7 +780,7 @@ def other_press(run):
 
 
 FAULTS = {
-    'up10-card': Fault('u10-first', ['up10: Continue has', 'up10: the loaded game', 'up10: the 1.0 settings and card', 'up10: the 2.0 card', 'up10 window: the changed key'], damaged(f'u10/home/{CARD10}')),
+    'up10-card': Fault('u10-first', ['up10: Continue has', 'up10: 1.0.3 runs on', 'up10: the new version runs on', 'up10: the loaded game', 'up10: the 1.0 settings and card', 'up10: the 2.0 card', 'up10 window: the changed key'], damaged(f'u10/home/{CARD10}')),
     'up10-settings': Fault('u10-first', ['up10: every changed setting', 'up10: the 1.0 settings and card', 'up10 window: the changed key'],
                            {'op': 'write', 'to': f'u10/home/{INI10}', 'text': ini('@u10/disc/' + DISC, {'keyboard': {'cross': 'Z'}})}),
     'up20-card': Fault('u20-play', ['up20: Continue has', 'up20: the loaded game', 'up20: the other scheme', 'up20: the settings and the card',

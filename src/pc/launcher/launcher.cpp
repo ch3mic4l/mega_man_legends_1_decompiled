@@ -571,6 +571,7 @@ public:
                 save_error = std::string("These settings could not be saved (") + error + "). Press Start again to play without saving them.";
 #ifdef PC_LAUNCHER_TEST
                 SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_UNSAVED", save_error.c_str(), true);
+                SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAVE_ERROR", error, true);
 #endif
             } else {
                 save_error = disc_status;
