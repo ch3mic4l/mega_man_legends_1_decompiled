@@ -66,7 +66,8 @@ def test_a_real_row_without_its_entry_and_a_real_entry_without_its_row_are_named
 
 
 HEADER = "typedef enum {\n    PC_OPT_A,\n    PC_OPT_B,\n    PC_OPT_C,\n    PC_OPT_COUNT\n} PcOptionId;\n"
-SOURCE = ('static const PcOptionRow rows[PC_OPT_COUNT] = {\n    [PC_OPT_A] = {.key = "g.a", .label = "A",\n        TOGGLE, .built = 1},\n'
+LATER = "#ifndef PC_OPTION_LATER\n#define PC_OPTION_LATER 0\n#endif\n"       # the switch the made-up table uses, defined as the real file defines it
+SOURCE = (LATER + 'static const PcOptionRow rows[PC_OPT_COUNT] = {\n    [PC_OPT_A] = {.key = "g.a", .label = "A",\n        TOGGLE, .built = 1},\n'
           '    [PC_OPT_B] = {.key = "g.b", TOGGLE, .built = PC_OPTION_LATER},\n\n    [PC_OPT_C] = {.key = "g.c", .kind = PC_OPTION_ACTION, .built = 1},\n};\n')
 
 
@@ -77,7 +78,7 @@ def test_the_rows_of_the_table_are_read_from_its_source():
     assert op.built(SOURCE.replace("PC_OPTION_LATER", "1").replace(".kind = PC_OPTION_ACTION, ", ""), HEADER) == {"g.a": True, "g.b": True, "g.c": True}
 
 
-SWITCHES = "#ifndef PC_OPTION_LATER\n#define PC_OPTION_LATER 0\n#endif\n#ifndef PC_FSR_JOINED\n#define PC_FSR_JOINED %s\n#endif\n"
+SWITCHES = "#ifndef PC_FSR_JOINED\n#define PC_FSR_JOINED %s\n#endif\n"        # the second switch; SOURCE defines the first
 
 
 @pytest.mark.parametrize("joined,text,is_built", [
@@ -1840,7 +1841,7 @@ def test_a_program_that_does_not_say_what_is_off_stops(tmp_path, monkeypatch, ca
 
 def test_a_default_that_stays_in_force_is_found(tmp_path):
     """Planted: the settings file says g.b=off, and the program runs with its default, on. The twin: the same program without the fault."""
-    for mode, found in (("stays on", ["g.b=off (off) in the settings file, but the game has ('on', 'on')"]), ("", [])):
+    for mode, found in (("stays on", ["g.b=off (off) in the settings file, but the game has ('on', 'on'), at the end ('on', 'on')"]), ("", [])):
         folder = tmp_path / (mode or "good")
         folder.mkdir()
         runner = one_run(folder, mode)
@@ -1858,7 +1859,6 @@ def test_a_row_with_the_high_resolution_renderer_really_ran_on_it(tmp_path, mode
     The value's name is the table's own (option_table.c), read here from the source and not from the tool."""
     names = re.search(r"static const PcOptionValue renderers\[\] = \{\{\.name = \"(\w+)\".*?\{\.name = \"(\w+)\"", (ROOT / "src/pc/features/options/option_table.c").read_text())
     assert names and names.groups() == ("original", "high") == ("original", op.HIGH)
-    runner = one_run(tmp_path, mode)
     found = high_run(tmp_path, mode, row)
     assert any(says in f for f in found) if says else found == [], found
 
@@ -2142,7 +2142,8 @@ def test_an_option_that_follows_the_window_may_come_into_force_after_the_first_p
     in force at the end, and the run's line names it. One that never comes into force, or goes out of force, is a finding as before."""
     for mode, found, late in (("late", [], ["g.a"]), ("", [], []), ("option", ["g.a=on in the settings file, but the game has ('on', 'off')"], []),
                               ("ends off", ["g.a=on in the settings file, but at the end the game has ('on', 'off')"], []),
-                              ("other ends off", ["graphics.smooth_edges=on in the settings file, but at the end the game has ('on', 'off')"], [])):
+                              ("other ends off", [f"{k}={v} in the settings file, but at the end the game has ('{v}', 'off')" for k, v in
+                                                  (("graphics.renderer", "high"), ("graphics.resolution", "4x"), ("graphics.smooth_edges", "on"))], [])):
         folder = tmp_path / (mode or "good").replace(" ", "")
         folder.mkdir()
         runner = one_run(folder, mode)
