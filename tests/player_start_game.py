@@ -1,4 +1,4 @@
-"""What a new player meets with the defaults of a player's start: scheme 2.0 and the six Game options on, together (docs/pc-port.md, "Option table").
+"""What a new player meets with the defaults of a player's start: scheme 2.0, Fix flicker and the Game options on, together (docs/pc-port.md, "Option table").
 
 Run in an MJS game-data job after `make` and `make pc`, outside pytest: .venv/bin/python tests/player_start_game.py FOLDER [NAME...]
 Developer runs of kept press files make the cards: each is the save of the moment before a talk, a shop or a fight. Then tests/pc_options_live.c plays the

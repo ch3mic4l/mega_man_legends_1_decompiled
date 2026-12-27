@@ -6,8 +6,8 @@
 # when a built option has no row here. A new test archive gets a new `version`.
 version: 2.0-test5.2
 features:
-  - text: Its own memory cards. The first start copies your 1.0 card and marks the copied saves as imported; your 1.0 saves are never changed.
-  - text: Its own settings file. The first start copies your 1.0 settings; changing them here does not change 1.0.
+  - text: Its own memory cards. When you first use each card, 2.0 can copy the corresponding 1.0 card and mark its saves as imported. This can happen later for card 2. Your 1.0 saves stay unchanged.
+  - text: Its own settings file. If you have no 2.0 settings, the game can copy your 1.0 settings. Changes here leave 1.0 alone.
   - option: game.fast_loading
     text: Fast loading, on unless you turn it off. The game waits less for the disc than the console did.
   - option: game.save_anywhere
@@ -18,8 +18,10 @@ features:
     text: 'Skip cutscenes, on unless you turn it off: press Start in a cutscene and hold OK for three seconds. A prompt shows the button or key to hold and a ring that fills.'
   - option: game.mash_text
     text: 'Mash through text, on unless you turn it off: finish or advance text with any of the four face buttons.'
+  - option: game.pause_background
+    text: Pause in background is on by default. The game, sound and play timer pause when you change windows or minimise the game. You can turn this off on the Game page in Options.
   - option: game.long_drops
-    text: Dropped items stay twice as long before they vanish. Drops last longer is on when you start the game to play, and can be turned off on the Game page.
+    text: Drops last longer is on by default. After landing, items can stay twice as long. They may disappear sooner to make room for other items or effects.
   - option: graphics.upscaler
     text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges, and shows only where the window is larger than the drawn picture.
   - option: graphics.renderer
@@ -29,20 +31,20 @@ features:
   - option: graphics.smooth_edges
     text: Smooth edges, off unless you turn it on. With the new renderer, at up to four times the size, the scene is drawn larger and shrunk, so edges look smoother.
   - option: graphics.steady_models
-    text: Steady models, off unless you turn it on. With the new renderer at 2x or more, or at the original resolution with Smooth edges on, the corners of 3D models no longer snap to whole pixels of the original picture, so edges and textures stop shaking as the camera moves.
+    text: Steady models is off by default. With High resolution, it reduces wobble at 2x or higher and at Original with Smooth edges on. Clipped shapes can still wobble. Changes take effect at once.
   - option: controls.button_pictures
     text: Show button prompts as shapes or letters, or let the game choose for your controller. Using the keyboard or mouse shows your assigned keys or buttons.
   - text: The game's own Options screen has new pages for the 2.0 settings. L2 and R2 turn the pages, on the title and in the START menu.
   - option: graphics.display
     text: Fullscreen or window can be chosen on the Graphics page of the Options screen, while the game runs.
   - option: graphics.fix_flicker
-    text: Fix flicker can be turned on or off on the Graphics page of the Options screen, while the game runs. Until you choose, it follows the renderer, off with the original one. Shapes below the screen no longer flash across the picture in some scenes, such as the door scene at the start.
+    text: Fix flicker, on with either renderer unless you turn it off on the Graphics page of the Options screen. Changes take effect at once. Shapes below the screen no longer flash across the picture in some scenes, such as the door scene at the start.
   - option: graphics.scaling
     text: How the picture fills the window can be chosen on the Graphics page of the Options screen, while the game runs.
   - option: graphics.filter
     text: Sharp or smooth enlarging can be chosen on the Graphics page of the Options screen, while the game runs.
   - option: controls.scheme
-    text: New controls with mouse and right stick aim. 2.0 is the default; choose 1.0 (original) under Options, Controls. You can assign mouse buttons and the wheel in the settings file.
+    text: Choose 2.0 (mouse and stick aim), the default, or 1.0 (original) under Options, Controls. The change takes effect when you leave Options.
   - option: controls.bindings
     text: Change keys, mouse buttons and controller buttons inside the game. Open Key bindings on the Controls page of the Options screen. Keys and buttons are shown there with their full names.
   - option: controls.mouse_sensitivity
@@ -60,8 +62,8 @@ features:
   - option: game.run_and_shoot
     text: 'Run and shoot, on unless you turn it off: keep moving while firing the buster with either control scheme.'
   - text: Escape never closes the game. In play it opens the START menu, and in a menu it goes back one step. To leave, choose Quit game in the START menu and answer Yes. At the title, Escape or Select asks the same question.
-  - text: With control scheme 2.0, holding lock-on makes Mega Man stand still, turn to the nearest target and shoot at it. When you let go, he keeps facing that way and your shots go as high or low as you aimed before.
-  - text: Menus and questions also take the arrow keys and a mouse click, with either control scheme. Every line of help on the Options pages says what the setting does and when it takes effect.
+  - text: In 2.0, hold lock-on to face a target. On a controller, pressing lock levels your aim and shots go straight ahead if you lose the target while holding lock. With a mouse, shots return to the height you set. Loading restores the Lock-On setting. When it is off, you cannot track enemies.
+  - text: Use the arrow keys in menus and the mouse OK button to confirm. In 1.0, a mouse button assigned to a game button keeps that action instead.
   - text: Where the game names a key, the keyboard's own name for it is shown, also after you change a key on the Key bindings page.
   - text: The talk with a shopkeeper shows no skip prompt, because there is nothing to skip there. Start and OK do in a shop what they always did.
   - text: On Windows, the disc, the settings and the memory cards also work in folders whose names have letters of any language.

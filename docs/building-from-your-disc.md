@@ -195,8 +195,8 @@ Run the release checklist at the tag revision. Release 1.0 keeps the original ga
 scratch directories for `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. Run from an empty directory outside the
 clone and set `R` to its absolute checkout path. The first command skips the interactive disc picker.
 The button files of the later rows were recorded with 1.0's options, and a player's start has 2.0's: before them add
-`[options]` with `controls.scheme=1.0`, and `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`,
-`game.play_timer`, `game.skip_cutscenes`, `game.mash_text` and `game.long_drops` each `=off`, to the new `config-2.0.ini`.
+`[options]` with `controls.scheme=1.0`, and `graphics.fix_flicker`, `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`,
+`game.play_timer`, `game.skip_cutscenes`, `game.mash_text`, `game.long_drops` and `game.pause_background` each `=off`, to the new `config-2.0.ini`.
 
 | Step | Command (from the scratch working directory) | Result |
 | --- | --- | --- |

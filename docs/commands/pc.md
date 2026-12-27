@@ -3,6 +3,24 @@
 Detail rows moved verbatim from `docs/commands.md` on 2026-12-07 (m7-docsplit1); the index there has one line per command.
 Safety rules for all commands: [the index](../commands.md).
 
+## Pause in background
+
+In Game options, **Pause in background** stops play, the timer and sound when you switch windows or minimise the game.
+Return to the window to continue. Release and press held controls again. The setting starts on for players and off for
+developer runs. Use `pc_game --window --option game.pause_background=on` or `off` for one run.
+The window must first have had focus. This lets a window opened behind another application finish starting.
+Headless play, scripted presses, recordings, replays and frame-limited runs continue without focus.
+
+`tools/pc/focus_pause.py` runs the focus tests in a disposable MJS GPU checkout with its own X server.
+Run `make JOBS=4`, `.venv/bin/python tools/pc/functest_mjs.py --prepare-checkout` and
+`.venv/bin/python tools/pc/configure_pc.py` there first. The probe temporarily instruments the game build,
+compares per-pass RAM hashes and saves against an uninterrupted run and checks the clocks during real window switches.
+Use a fresh job for normal builds afterwards. A failing comparison exits nonzero.
+For the paused window comparison, run `make JOBS=4`, `make pc-vk-game PC_JOBS=4` and
+`.venv/bin/python tools/pc/gpu_run.py --window-manager -- .venv/bin/python -m pytest -n 4 --dist loadgroup tests/test_focus_live.py`
+in a fresh MJS GPU job. Without the private screen only the held-control cases run.
+
+
 ## Buster movement
 
 `pc_game --run-shoot` (the option `game.run_and_shoot` for one run) enables movement while firing the equipped buster, including starts from rest, walks and backward runs. It works with the original pad controls. Omit the switch for the default movement rules. The kick and special weapons keep their original movement.

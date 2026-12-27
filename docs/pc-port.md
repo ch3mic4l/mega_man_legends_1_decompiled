@@ -2482,13 +2482,13 @@ Every setting of a 2.0 feature is one row of `src/pc/features/options/option_tab
 (design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and the options
 pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
 
-* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. Ten rows keep "nobody chose" (`PC_OPTION_FOLLOWS`) until
-  the player chooses, and `pc_option_default` alone decides what that reads as. Eight are on for a player and off (`off`, 1.0's behaviour) in a developer run:
-  `controls.scheme`, `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`, `game.play_timer`, `game.skip_cutscenes`, `game.mash_text`, `game.long_drops` (the
-  user, 2026-12-24; the row's `player`). `controls.button_pictures` is Auto for a player and the shapes in a developer run (the row's `player` too).
+* **Default and off.** `fallback` is the row's default and `off` gives the 1.0 behaviour. For rows with
+  `PC_OPTION_FOLLOWS`, `pc_option_default` resolves the value until the player chooses. The row's `player` field
+  selects control scheme 2.0, enables all Game toggles including `game.pause_background` and sets `controls.button_pictures`
+  to Auto for players. Developer runs use original controls, disable those toggles and show the shapes.
   `pc_main.c` says which it is, once (`pc_option_player_start`): `--play`, the launcher or no arguments is a player.
   `--list-options` prints the player's. A tool with `--play` that replays or compares names 1.0's values itself (`tools/pc/original.py`).
-  The tenth, `graphics.fix_flicker`, defaults to On for players with either renderer (FLICKER-Q1). Developer runs keep Off
+  `graphics.fix_flicker` defaults to On for players with either renderer (FLICKER-Q1). Developer runs keep Off
   with Original and On with High resolution. A saved choice always takes precedence.
 * **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
   has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept.
