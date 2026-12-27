@@ -161,7 +161,8 @@ in-between picture with each 3D vertex at `previous + t * (newest - previous)`, 
   steps at 30 Hz. (2) Depth order, culling and the detail level are the
   newest pass's: a face seen edge-on may show half a pass early. (3) Screen points made by hand (the radial
   mesh) stay still. The inner points of cut-up faces did too until 2026-12-26: beside their moved corners a turning
-  camera then bent walls into zigzags and opened holes in the ground. (4) Stages drawn at a scale (scratchpad byte `0x74`) have view space in other units;
+  camera then bent walls into zigzags and opened holes in the ground. Their thin gap triangles are made
+  anew for each picture in between: see "The gaps of a cut-up face" below. (4) Stages drawn at a scale (scratchpad byte `0x74`) have view space in other units;
   the camera record carries the scale. (5) Animated textures still step at 30.
 - **Game-state risk: low.** Hooks read; the records live outside `ps1ram`; the game cannot observe the renderer.
   The proof is the same as P1's: the RAM hash per pass is equal with the feature on and off.
@@ -838,6 +839,15 @@ logic, its timing and its sound do not know of it.
 between two walks the window shows k/p of the way from N-1 to N at V+k and N
 itself at V+p, out of the buffer it was drawn in, before the game's own flip
 turns to it. At 30 the window shows N from V+p+1 on.
+
+**The gaps of a cut-up face.** `Tile_split_quad`, `Model_split_quad` and `Model_split_quad_copy` send a near face as
+four quads. The middle of a side is rounded for itself and can fall inside the straight side of an uncut neighbour. The
+game closes the gaps of its own picture with up to four thin triangles, only where NCLIP says there is one. Half way
+between two pictures other sides gape: bright lines across the grass, dark ones across a wall. So `gaps()` in
+`between.c` finds the four quads of a face in the list by their records (`PcSample.inner`), tests each side at its place
+in the picture in between and adds the triangle that is missing, with the quads' own colour, texture and state. A
+triangle the game sent whose gap is closed half way is left out: on see-through water it would be blended twice.
+`tests/test_pc_between.py` (`cut-up`) holds it to random camera steps.
 
 **The picture's edge.** The game does not send a tile that lies outside the picture. When the camera turns, a tile of
 pass N-1 that is outside in pass N is therefore missing in N's list, and half way back a bare strip showed at the side
