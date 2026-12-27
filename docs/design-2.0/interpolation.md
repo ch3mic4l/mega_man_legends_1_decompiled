@@ -995,33 +995,33 @@ vertical blanks), counted from the walk of pass N-1, after which the pads for N 
 | 4x | 0.062 to 0.064 | 0.57 to 0.58 |
 
 **The whole picture in scenes of the game**, RTX 5080, 30 and 60 by turns in one job, unpaced: the
-time from one picture to the next, in ms, median / worst 1% / most (MJS 261225-203926-eb12f9 for 1x to 4x,
-261225-213751-efeabf for 6x and 8x).
+time from one picture to the next, in ms, median / worst 1% / most (MJS 261227-092925-dbfef7).
 
 | Scene | Resolution | 30 FPS | 60 FPS |
 |---|---|---|---|
-| town walk | 1x | 2.37 / 4.26 / 6.15 | 3.00 / 6.27 / 8.70 |
-| town walk | 2x | 2.38 / 4.16 / 6.04 | 2.94 / 6.56 / 8.03 |
-| town walk | 3x | 2.39 / 4.22 / 5.31 | 2.99 / 6.21 / 8.27 |
-| town walk | 4x | 2.44 / 4.11 / 5.57 | 3.14 / 6.85 / 9.40 |
-| town walk | 6x | 2.41 / 4.13 / 4.75 | 2.91 / 6.59 / 10.82 |
-| town walk | 8x | 2.53 / 4.28 / 6.99 | 3.04 / 7.54 / 9.47 |
-| arena fight | 1x | 2.05 / 4.86 / 6.12 | 2.19 / 4.82 / 5.22 |
-| arena fight | 2x | 2.06 / 6.50 / 7.29 | 2.23 / 6.20 / 6.82 |
-| arena fight | 3x | 2.07 / 6.57 / 7.44 | 2.29 / 6.14 / 7.51 |
-| arena fight | 4x | 2.05 / 6.56 / 7.80 | 2.23 / 6.23 / 6.84 |
-| arena fight | 6x | 2.28 / 7.01 / 10.25 | 2.46 / 7.34 / 8.31 |
-| arena fight | 8x | 2.05 / 6.86 / 7.74 | 2.22 / 6.71 / 7.39 |
-| shop street | 1x | 2.34 / 3.87 / 5.08 | 2.68 / 4.89 / 6.48 |
-| shop street | 2x | 2.19 / 3.64 / 4.48 | 2.54 / 4.24 / 6.03 |
-| shop street | 3x | 2.37 / 4.38 / 6.03 | 2.79 / 6.26 / 7.09 |
-| shop street | 4x | 2.33 / 4.21 / 5.03 | 2.70 / 5.43 / 6.90 |
-| shop street | 6x | 2.24 / 3.97 / 5.88 | 2.58 / 5.18 / 7.75 |
-| shop street | 8x | 2.32 / 4.32 / 6.80 | 2.71 / 5.86 / 6.76 |
+| town walk | 1x | 2.33 / 4.68 / 17.51 | 3.01 / 7.26 / 10.29 |
+| town walk | 2x | 2.33 / 4.18 / 17.36 | 3.00 / 6.83 / 8.34 |
+| town walk | 3x | 2.35 / 4.17 / 16.99 | 3.12 / 7.74 / 14.76 |
+| town walk | 4x | 2.34 / 4.12 / 16.68 | 3.11 / 6.63 / 7.76 |
+| town walk | 6x | 2.38 / 4.36 / 17.22 | 3.25 / 7.14 / 9.32 |
+| town walk | 8x | 2.53 / 4.45 / 17.63 | 3.54 / 7.85 / 9.79 |
+| arena fight | 1x | 2.21 / 5.05 / 21.36 | 2.46 / 6.00 / 11.17 |
+| arena fight | 2x | 2.36 / 6.92 / 21.59 | 2.57 / 6.47 / 7.07 |
+| arena fight | 3x | 2.14 / 6.87 / 20.80 | 2.51 / 6.54 / 6.81 |
+| arena fight | 4x | 2.05 / 6.77 / 18.49 | 2.44 / 6.22 / 6.97 |
+| arena fight | 6x | 2.26 / 6.96 / 18.76 | 2.54 / 6.60 / 7.26 |
+| arena fight | 8x | 2.10 / 6.93 / 19.29 | 2.44 / 6.58 / 7.19 |
+| shop street | 1x | 2.37 / 4.20 / 17.33 | 3.12 / 4.71 / 5.59 |
+| shop street | 2x | 2.18 / 4.00 / 16.87 | 3.03 / 4.38 / 5.13 |
+| shop street | 3x | 2.16 / 4.05 / 16.97 | 3.03 / 4.72 / 5.36 |
+| shop street | 4x | 2.32 / 4.11 / 18.37 | 3.18 / 5.24 / 6.28 |
+| shop street | 6x | 2.18 / 4.00 / 16.67 | 3.07 / 5.35 / 6.23 |
+| shop street | 8x | 2.18 / 4.11 / 16.50 | 3.10 / 5.98 / 6.55 |
 
-A picture has 16.67 ms at 60 a second. No picture of the three scenes took longer at any resolution, up to 8x: on this
-card there is none at which 60 a second is no longer reached. Most of the time is the
-processor's (medians of 1.8 to 2.7 ms), which is why the resolution hardly shows. Slower cards were not measured.
+A picture has 16.67 ms at 60 a second. At 60 no picture of the three scenes took longer at any resolution, up to 8x: on
+this card there is none at which 60 a second is no longer reached. At 30 one picture a run did (17 of the 18 runs, 21.6 ms
+at most). Most of the time is the processor's (medians of 1.8 to 2.8 ms), which is why the resolution hardly shows. Slower
+cards were not measured.
 
 A loading screen keeps the last pass N on the display: `Load_screen_begin_step` points both display records at the
 buffer N was drawn in, and nothing is drawn or cleared after that. The log has no number for that picture, so the tool
