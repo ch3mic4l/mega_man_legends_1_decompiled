@@ -178,8 +178,10 @@ static void judge(const char *what, int top, const VkReactiveTable *t, int fresh
             }
             for (int m = 0; m < 2; ++m) {
                 double want = wanted(t, m, n, x, y, 0), a = wanted(t, m, n, x, y, -1), b = wanted(t, m, n, x, y, 1);
-                /* half a step for the byte, one and a half for this and the last cover, added up in 16-bit floats */
-                if (got[m][y*W*n + x] < fmin(a, b) - 2 || got[m][y*W*n + x] > fmax(a, b) + 2) {
+                /* half a step for the byte, one and a half for this and the last cover, added up in 16-bit floats;
+                   the exact sums count as a third side: "only beside a wide change" is a comparison, so both
+                   far sides may fall on its other branch while the picture is on this one */
+                if (got[m][y*W*n + x] < fmin(want, fmin(a, b)) - 2 || got[m][y*W*n + x] > fmax(want, fmax(a, b)) + 2) {
                     fprintf(stderr, "FAIL %s %dx mask %d (%d,%d) class %d got %d expected %.2f\n", what, n, m, x, y, d->cls, got[m][y*W*n + x], want);
                     exit(1);
                 }
