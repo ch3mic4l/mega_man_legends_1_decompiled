@@ -374,7 +374,7 @@ where it was in the last ten pictures, the ghost. The wall alone has about 12, w
 | all still: glass | 6.880 -> 6.884 | - | - | 6.825 -> 6.859 | - | - |
 
 Sharpness where all stands (the mean step from a pixel to its right neighbour, over the wall): 10.84 -> 10.81 with 2.3.4, 9.13 -> 9.20 with 3.1.6.
-The same mode holds these scenes and thirty random ones (other places, sizes, speeds, directions, a moving wall) to written rules,
+The same mode holds these scenes and forty random ones (other places, sizes, speeds, directions, a moving wall) to written rules,
 and a full mask must break them, and where there is a ghost an empty one and the last picture's too: `refusal` in `tools/pc/reactive_upscale.cpp`.
 
 A full mask is no answer: the error of everything else rises from about 12 to 14 (3.1) and 15 (2.3).

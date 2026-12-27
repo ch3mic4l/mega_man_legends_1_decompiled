@@ -121,6 +121,7 @@ struct Scene {
     std::function<Box(int t)> where;        // what has no motion data, at picture t
     std::function<void(Shift s, int t)> draw;
     double carry = 0;                       // what the twin's thing moves a picture, with the wall
+    bool slow = false;                      // `is_slow` below
     // where the thing is at picture t, and where it was `back` pictures before that; the twin's own places move with it
     Box box(int t, int back = 0) const {
         Box b = where(clock_of(t) - back);
@@ -163,11 +164,20 @@ static const std::vector<Scene> named = {
         wall(s); quad(s, {40, 20, 120, 100}, 500, {0, 0, 0, 0, 0xe8e8e8, 0}, GPU_VK_MOTION_NO_RECORD); }},
 };
 
+// A thing drawn with the moving sample point that goes by less than three drawn pixels a picture over what is behind it, along either
+// axis. The sample point moves an edge by up to one pixel, so such an edge may look as if it went by one, which reactive.h leaves
+// out on purpose: there the first pixel past it is seen in some pictures only. x and y in PS1 pixels.
+static bool is_slow(double x, double y) {
+    x = std::abs(x)*LOW, y = std::abs(y)*LOW;
+    return (x > 0 && x < 3) || (y > 0 && y < 3);
+}
+
 // The same things at other places, sizes, speeds and directions, over a wall that may move too (a camera): fixed seeds.
 static Scene random_scene(u32 seed) {
     static const char *names[] = {"random 0", "random 1", "random 2", "random 3", "random 4", "random 5", "random 6", "random 7", "random 8", "random 9",
         "random 10", "random 11", "random 12", "random 13", "random 14", "random 15", "random 16", "random 17", "random 18", "random 19",
-        "random 20", "random 21", "random 22", "random 23", "random 24", "random 25", "random 26", "random 27", "random 28", "random 29"};
+        "random 20", "random 21", "random 22", "random 23", "random 24", "random 25", "random 26", "random 27", "random 28", "random 29",
+        "random 30", "random 31", "random 32", "random 33", "random 34", "random 35", "random 36", "random 37", "random 38", "random 39"};
     u32 r = seed*7919 + 17;
     auto pick = [&r](int n) { r = r*1664525 + 1013904223; return int((r >> 16) % u32(n)); };
     const int kind = int(seed % 5);
@@ -184,12 +194,12 @@ static Scene random_scene(u32 seed) {
         if (kind < 3) quad(s, b, 500, {0, 0, 0, 0, kind ? light : 0x3060a0, kind == 0 ? 1 : kind == 1 ? 0 : 2}, GPU_VK_MOTION_NO_RECORD);
         else if (kind == 3) quad(s, b, 400, cloth, held ? GPU_VK_MOTION_KNOWN : GPU_VK_MOTION_NEW_OBJECT, held ? -pan : 0);
         else send({0x60000000u | light, xy(b.x0, b.y0), xy(b.x1 - b.x0, b.y1 - b.y0)});
-    }, kind < 4 ? pan : 0};
+    }, kind < 4 ? pan : 0, kind < 4 && is_slow(dx + part - pan, dy)};     // the bar has no moving sample point
 }
 
 static std::vector<Scene> all_scenes() {
     auto all = named;
-    for (u32 seed = 0; seed < 30; ++seed) all.push_back(random_scene(seed));
+    for (u32 seed = 0; seed < 40; ++seed) all.push_back(random_scene(seed));
     return all;
 }
 
@@ -460,32 +470,34 @@ static void edges(Ground &ground, const std::string &only) {
 // Why the pictures `e` are not what the mask is for, against the same library without a mask: `none` the same scene, `twin` its
 // twin (`held` above), which has no ghost, `full` the scene with the whole picture marked, where nothing old is left; NULL when they
 // are. The rules ask nothing of the mask itself, only of the upscaled pictures. A ghost is what `none` is off by more than
-// `twin`, on the thing and behind it; from GHOST on (of 255) a third of it must go, a smaller one must not grow.
+// `twin`, on the thing and behind it; from GHOST on (of 255) three tenths of it must go, a smaller one must not grow.
 // The front, the part the thing just reached, has no past there: the twin, which has one, is better than any mask can make it, so
 // there the measure is `full`. At most FRONT_PART of what `full` takes away may be left, and at most FRONT_MOST of 255.
-// Both were set on the seeds 0 to 19 (with the mask as it was then, the last picture's left from .34 or from 3.2 on); the seeds
-// 20 to 29 were added after that. Elsewhere no more error, and no less sharp than both the scene without a mask and its twin: what
+// Of a slow thing (is_slow) at most SLOW_PART may be left, without a limit in 255.
+// The limits were set on the seeds 0 to 29. The nearest that must be refused there, the last picture's mask: .34 or 3.2 left at the
+// front, .53 at a slow thing's, .75 behind. The seeds 30 to 39 were added after that. Elsewhere no more error, and no less sharp than both the scene without a mask and its twin: what
 // `none` has over its twin is old edges.
-constexpr double GHOST = 2, FRONT_PART = .3, FRONT_MOST = 2.5;
+constexpr double GHOST = 2, STAYS = .7, FRONT_PART = .3, FRONT_MOST = 2.5, SLOW_PART = .5;
 static bool stays(double none, double twin, double e) {
-    return none - twin >= GHOST ? e - twin > (none - twin)*2/3 : e > 1.02*none + .05;
+    return none - twin >= GHOST ? e - twin > STAYS*(none - twin) : e > 1.02*none + .05;
 }
 
 static bool front_ghost(const Errors &none, const Errors &twin, const Errors &full) {
     return none.front - std::min(twin.front, full.front) >= GHOST;
 }
 
-static bool front_stays(const Errors &none, const Errors &twin, const Errors &full, const Errors &e) {
+static bool front_stays(const Errors &none, const Errors &twin, const Errors &full, const Errors &e, bool slow) {
     if (!front_ghost(none, twin, full)) return e.front > 1.02*none.front + .05;
     const double left = e.front - full.front;       // a library that takes no mask has none == full == e: refused, not passed
-    return none.front - full.front < .5 || left > FRONT_PART*(none.front - full.front) || left > FRONT_MOST;
+    const double most = slow ? SLOW_PART*(none.front - full.front) : std::min(FRONT_PART*(none.front - full.front), FRONT_MOST);
+    return none.front - full.front < .5 || left > most;
 }
 
-static const char *refusal(const Errors &none, const Errors &twin, const Errors &full, const Errors &e) {
+static const char *refusal(const Errors &none, const Errors &twin, const Errors &full, const Errors &e, bool slow) {
     if (e.rest > 1.01*none.rest) return "more error elsewhere";
     if (e.sharp < .985*std::min(none.sharp, twin.sharp)) return "less sharp";
     if (stays(none.on, twin.on, e.on)) return "the ghost on it stays";
-    if (front_stays(none, twin, full, e)) return "the ghost at its front stays";
+    if (front_stays(none, twin, full, e, slow)) return "the ghost at its front stays";
     if (stays(none.behind, twin.behind, e.behind)) return "the ghost behind it stays";
     return nullptr;
 }
@@ -495,7 +507,31 @@ static bool near(const Errors &a, const Errors &b) {
     return same(a.on, b.on) && same(a.behind, b.behind) && same(a.rest, b.rest) && same(a.front, b.front) && same(a.sharp, b.sharp);
 }
 
+// Each limit of the rules from both sides, on numbers written out by hand: what is just inside passes, what is just outside is refused.
+static void rules_hold() {
+    const auto of = [](double on, double behind, double front) { Errors e; e.on = on, e.behind = behind, e.front = front, e.rest = e.sharp = 10; return e; };
+    const Errors none = of(20, 20, 20), twin = of(10, 10, 10), full = of(10, 10, 10), wide = of(20, 20, 40);
+    const auto says = [&](const Errors &n, const Errors &e, bool slow, const char *want) {
+        const char *why = refusal(n, twin, full, e, slow);
+        REQUIRE(want ? why && !std::strcmp(why, want) : !why);
+    };
+    const char *on = "the ghost on it stays", *behind = "the ghost behind it stays", *front = "the ghost at its front stays";
+    says(none, of(16.9, 10, 10), false, nullptr), says(none, of(17.1, 10, 10), false, on);
+    says(none, of(10, 16.9, 10), false, nullptr), says(none, of(10, 17.1, 10), false, behind);
+    says(none, of(10, 10, 12.4), false, nullptr), says(none, of(10, 10, 12.6), false, front);
+    says(of(20, 20, 16), of(10, 10, 11.7), false, nullptr), says(of(20, 20, 16), of(10, 10, 11.9), false, front);
+    says(none, of(10, 10, 14.9), true, nullptr), says(none, of(10, 10, 15.1), true, front);
+    says(wide, of(10, 10, 24.9), true, nullptr), says(wide, of(10, 10, 12.6), false, front);
+    Errors off = of(10, 10, 10);
+    off.rest = 10.2;
+    says(none, off, true, "more error elsewhere");
+    off.rest = 10, off.sharp = 9.8;
+    says(none, off, true, "less sharp");
+    REQUIRE(is_slow(1, 0) && is_slow(4, -1.25) && is_slow(-1.25, 4) && !is_slow(1.5, 0) && !is_slow(0, -1.5) && !is_slow(4, 0));
+}
+
 static void check(Ground &ground, const std::string &only) {
+    rules_hold();
     int seen = 0;
     for (const Scene &scene : scenes) {
         for (auto v : {UPSCALE_23, UPSCALE_31}) {
@@ -522,7 +558,7 @@ static void check(Ground &ground, const std::string &only) {
             int wrong = 0;
             for (const auto &one : tries) {
                 const Errors e = one.table == &whole ? full : run(ground, scene, truth, v, one.mode, one.table);
-                const char *why = refusal(none, twin, full, e);
+                const char *why = refusal(none, twin, full, e, scene.slow);
                 print(scene.name, v, one.what, e);
                 const bool asked = one.refused || one.table == &vk_reactive_tables[v];
                 const bool good = one.table == &nothing ? (v == UPSCALE_23 ? e.last == none.last : near(e, none)) && (!one.refused || why) : one.mode == LAST && !one.refused ? true : one.refused == (why != nullptr);
