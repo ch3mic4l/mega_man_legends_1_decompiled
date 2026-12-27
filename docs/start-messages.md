@@ -27,10 +27,10 @@ with the reason. No text sends a player to a file when a menu can do it. Code: `
 | `The settings file could not be read (WHY). The game starts with the default settings. The old file is kept as PATH` with WHY one of `it is a folder`, `it is not a text file`, `nothing in it is a setting`, or the system's reason (`Permission denied`) | `settings_open.c:89` | launcher line and terminal, once | the file was overwritten by another program, saved as something else, lost its rights, or a folder took its name | yes: the launcher opens, Start plays and writes a new file |
 | `The settings file could not be read (it is a link to the 1.0 settings file). The game starts with the 1.0 settings. The old file is kept as PATH` | `settings_open.c:77` | the same | the player linked `config-2.0.ini` to `config.ini` (Linux) | yes: the link is kept under the other name, the 1.0 settings are copied |
 | `The settings file could not be read (WHY) and could not be moved aside (WHY2). The game starts with the default settings and cannot save them.` | `settings_open.c:83` (`:63` for the link) | launcher line and terminal, every start | the folder takes no new name: read-only folder, no rights to it | yes: the first Start says the next row's text, the second plays |
-| `The settings cannot be saved (cannot open config PATH: WHY). The game starts with the default settings.` | `settings_open.c:97`, `pc_main.c:1883` | the same | the settings folder cannot be made or written: its place is a file, a read-only home | yes, the same way |
+| `The settings cannot be saved (cannot open config PATH: WHY). The game starts with the default settings.` (when the folder itself cannot be made: `cannot create player directory PATH: WHY`, `user_paths.c:100`) | `settings_open.c:97`, `pc_main.c:1883` | the same | the settings folder cannot be made or written: its place is a file, a read-only home | yes, the same way |
 | `These settings could not be saved (WHY). Press Start again to play without saving them.` | `launcher.cpp:571` | launcher line under the notice | Start in the launcher when the file cannot be written | yes: Start again |
 | `The 1.0 settings were not taken over (WHY).` | `settings_open.c:70` (WHY from `settings_import.c:66`, `:82`, `:87`, `:107`, `:110`) | launcher line and terminal | the 1.0 file cannot be read or copied | yes: defaults |
-| `pc_game: config PATH:LINE: invalid KEY; using default` | `user_config.c:133` | terminal | a value out of range or of another kind | yes: that value's default; the launcher's page sets it |
+| `pc_game: config PATH:LINE: invalid KEY; using default` (`invalid section` for a section, `invalid line (expected key=value)` for a line without `=`) | `user_config.c:134` | terminal | a value out of range or of another kind; a key or a section this version does not know; a line cut in the middle of its key | yes: that value's default, the unknown line is passed over; the launcher's page sets a value |
 | `pc_game: config PATH: SECTION.KEY has an input that another button needs; using default` | `features/options/bindings.c:231` | terminal | two buttons on one input | yes: the launcher's controls page |
 | `pc_game: config PATH:LINE: KEY needs a drive and a folder (for example D:/Games/)`, `... two files fit this KEY: using "A" as version 1.0.1 did, not "B"` | `user_config.c:392`, `:395` | terminal | Windows: a path without a folder; letters 1.0 wrote differently | yes: the launcher's disc and card pages |
 | `pc_game: settings copied once from the 1.0 file A to B` | `pc_main.c:1837` | terminal (stdout) | first 2.0 start beside a 1.0 | yes (information) |
@@ -38,8 +38,9 @@ with the reason. No text sends a player to a file when a menu can do it. Code: `
 | `pc_game: the settings could not be saved: WHY` | `pc_main.c:416` | terminal | an option changed in the game's Options screen cannot be written | yes: the game goes on, the option holds until it ends |
 | `pc_game: setup error: player settings: WHY` | `pc_main.c:1824` | terminal; **stops the start** | no place for the player's files can be named: neither `HOME` nor `XDG_CONFIG_HOME` (Windows: nor `APPDATA`) is set, or the path is longer than the program's limit | no menu can help: there is no folder to keep a choice in. A desktop session always sets these. |
 
-Unknown keys and sections are skipped without a word; an empty file, a byte-order mark, UTF-16 (Notepad's "Unicode"), Windows line
-ends and a file cut in the middle are read as they are (a cut line gives what is left of it, or its default).
+Unknown keys and sections get the terminal line above and are passed over (the launcher says nothing of them); an empty file, a
+byte-order mark, UTF-16 (Notepad's "Unicode"), Windows line ends and a file cut in the middle are read as they are (a cut line
+gives what is left of it, or its default).
 
 ## The disc
 
