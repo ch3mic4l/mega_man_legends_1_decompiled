@@ -1396,3 +1396,8 @@ def test_the_merge_job_names_the_kit_once_per_key(kit, tmp_path, monkeypatch):
     old = root / ".team/orch/mjs-inputs" / (hashlib.sha256(b"key-old").hexdigest() + ".json")
     old.write_text(json.dumps({"times": "", "forced_gate": False}))                                        # a snapshot written before this field
     assert mjs_job.submission_inputs(root, "key-old", "merge", ["a"], publisher) == ("", ["a"], "", "")
+
+
+def test_jitter_programs_are_both_in_the_build():
+    assert ("pc-vk-jitter", "tests/vk_jitter.c") in vc.MAKE_PROGRAMS
+    assert ("pc-fsr-jitter-replay", "tools/pc/jitter_replay.cpp") in vc.FSR_PROGRAMS

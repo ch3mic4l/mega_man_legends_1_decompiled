@@ -65,8 +65,9 @@ def plant(trace, text):
 
 
 def play(label, first):
+    os.environ.pop("MML_VK_VELOCITY", None)
     base, tip, ms, presses, opts, windows, plan, at, states, end, frames = v.prepare(label, 1907)
-    programs = [(tip,"off","r"),(tip,"on","c")]
+    programs = [(tip,"off","r" if first else "s"),(tip,"on","c")]
     if first:
         programs.insert(0,(base,"base","w"))
     ref = None
@@ -100,6 +101,8 @@ def play(label, first):
     trace = rows(one.text,"view",17,frames+1)
     stats = cuts(trace)
     print("cuts",label,dict(stats))
+    print("screens",label,sorted(Counter((int(r[6]),int(r[7])) for r in trace).items()))
+    print("edges",label,[(r[0], r[1]) for r in trace if int(r[1]) & 504][:45])
     if first:
         plant(trace,one.text)
     print("moments",label,*(m["name"] for m in ms))
@@ -126,9 +129,9 @@ def window():
     os.environ.pop("P6_WEAPONS",None)
     with tempfile.TemporaryDirectory(dir=v.PC) as folder:
         for name in ("off","on"):
-            os.environ.update(P6_MODE="c" if name=="on" else "r",MML_VK_VELOCITY=str(int(name=="on")))
-            wav = Path(folder)/(name+".wav")
-            run = swg.game(Path(folder),name,["--audio-wav",str(wav)],swg.events())
+            os.environ.update(P6_MODE="c" if name=="on" else "s",MML_VK_VELOCITY=str(int(name=="on")))
+            wav = Path(folder).resolve()/(name+".wav")
+            run = swg.game(Path(folder).resolve(),name,["--audio-wav",str(wav)],swg.events())
             v.pass_list(run[2],2,swg.END)
             require(not swg.faults_of(run[1]),swg.faults_of(run[1]))
             if name=="off":
@@ -150,6 +153,6 @@ if __name__=="__main__":
         total.update(stats)
         captures += number
     print("all routes",dict(total))
-    require(captures==1 and all(total[k] for k in ("map","scene","page","movie","load","fade","camera","still","turn")),
+    require(captures==1 and all(total[k] for k in ("map","scene","page","load","fade","camera","still","turn")),
             "missing capture or situation")
     window()

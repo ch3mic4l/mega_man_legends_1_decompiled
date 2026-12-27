@@ -87,6 +87,15 @@ int main(void) {
     CHANGE(yaw,1488,0);
     CHANGE(pitch,-1489,CUT_CAMERA);
     CHANGE(yaw,4095,0);
+    CHANGE(eye.y,-1393,0);
+    CHANGE(eye.x,65535,0);
+    CHANGE(yaw,1489,CUT_CAMERA);
+    CHANGE(pitch,-1488,0);
+    b=a; b.size.width=0;
+    CHECK(upscale_begin(&s,&b,&f) == -1);
+    CHECK(upscale_begin(&s,&a,&f)==CUT_FIRST && f.reset);
+    upscale_stop(&s);
+    CHECK(upscale_begin(&s,&a,&f)==CUT_FIRST && f.reset);
     for (int i=0;i<2;i++) {
         coverage(.375f,-.25f,i);
         coverage(-.25f,.375f,i);

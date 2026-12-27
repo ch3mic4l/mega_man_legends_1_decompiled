@@ -1,8 +1,8 @@
 /* Included at the end of gpu_vk.c only in jitter_play.sh. */
 #include "display.h"
-#include "../../cd/sha1.h"
+#include "../src/pc/cd/sha1.h"
 #ifdef JITTER_TIP
-#include "../../features/upscale/game_view.h"
+#include "../src/pc/features/upscale/game_view.h"
 
 enum { PIXELS = 640*480 };
 typedef struct {
@@ -52,6 +52,7 @@ void capture_pass(u32 pass) {
     pc_display_area(&a);
     if (n!=2 || gpu_vk_device_is_cpu()) abort();
     printf("P6 %u %u\n",pass,n);
+    if (*mode=='s') return;
     if (*mode!='c') {
         static u16 colour[640*480*4];
         unsigned w=n*a.w*(a.depth24?3u:2u)/2, h=n*a.h;

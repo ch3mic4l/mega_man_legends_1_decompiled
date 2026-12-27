@@ -22,7 +22,8 @@ static inline UpscaleView upscale_game_view(UpscaleSize size, unsigned settings)
         page = 256u + 2u * (unsigned)pc_options_menu_page() + (unsigned)pc_options_menu_sub();
     return (UpscaleView){
         .size=size, .settings=settings, .stage=Game_work[0x50], .area=Game_work[0x51],
-        .scene=D_800C4C48[0], .screen=screen, .page=page, .movie=Display_buffers[g_scratch[0] & 1].disp.isrgb24,
+        .scene=D_800C4C48[0] ? 1u + D_800C4C48[1] : 0,
+        .screen=screen, .page=page, .movie=Display_buffers[g_scratch[0] & 1].disp.isrgb24,
         .loading=Fade_timer[0] < 0, .fading=Fade_timer[0] > 0, .placement=pc_between_camera_reset(),
         .eye={Camera_position_block[0], Camera_position_block[1], Camera_position_block[2]},
         .yaw=Camera_view_angles[1], .pitch=Camera_view_angles[0]

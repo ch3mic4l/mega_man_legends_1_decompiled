@@ -50,6 +50,12 @@ static inline unsigned upscale_cuts(const UpscaleView *a, const UpscaleView *b) 
     return cuts;
 }
 
+/* Call on disable or abandonment, before ordinary drawing resumes. */
+static inline void upscale_stop(UpscaleSequence *s) {
+    *s = (UpscaleSequence){0};
+    gpu_vk_jitter(0, 0);
+}
+
 /* Before the first primitive, once per rendered picture. Keep this frame
  * with that picture until upscale_run (including across a display flip).
  * -1 means do not dispatch, never reuse the previous history. */
@@ -59,7 +65,7 @@ static inline int upscale_begin(UpscaleSequence *s, const UpscaleView *view, Ups
     unsigned index = cuts ? 0 : s->next;
     int phases = upscale_jitter(view->size, index, &frame->jitter_x, &frame->jitter_y);
     if (!phases || !gpu_vk_jitter(frame->jitter_x, frame->jitter_y)) {
-        *s = (UpscaleSequence){0};
+        upscale_stop(s);
         return -1;
     }
     frame->reset = cuts != 0;
