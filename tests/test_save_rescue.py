@@ -1,0 +1,875 @@
+"""Saves made during the Downtown attack in 2.0-test5 start the attack again on Continue."""
+from concurrent.futures import ThreadPoolExecutor
+import functools
+import os
+from pathlib import Path
+import random
+import re
+import shutil
+import subprocess
+import sys
+import time
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tools/pc"), str(ROOT / "tests")]
+import mcd_inspect  # noqa: E402
+import release_check as rc  # noqa: E402
+import savesum_check  # noqa: E402
+from test_start_menu_save import CANCEL, SAVE, presses  # noqa: E402
+
+FEATURE = "src/pc/features/save_rescue.c"
+CALL = "    int again = pc_save_rescue();\n"
+
+# Planted fault: what the save it breaks is called in tests/save_rescue.c.
+FAULTS = {
+    "whole row": ("    {5, 1, 9, 0x59},", "", "Downtown attack"),
+    "Continue only": ("!(Game_work[RESTORING] & 1)", "0", "walking in"),
+    "stage": ("(u8)Game_work[STAGE] != missions[i].stage || ", "", "other stage"),
+    "stage or later": ("!= missions[i].stage", "< missions[i].stage", "other stage"),
+    "stage or earlier": ("!= missions[i].stage", "> missions[i].stage", "other stage below"),
+    "area": ("(u8)Game_work[AREA] != missions[i].area ||", "", "other area"),
+    "area or later": ("!= missions[i].area", "< missions[i].area", "other area above"),
+    "area or earlier": ("!= missions[i].area", "> missions[i].area", "other area"),
+    "begun": ("!Sce_flag_test(missions[i].begun) || ", "", "attack neither begun nor won"),
+    "won": (" || Sce_flag_test(missions[i].won)", "", "attack won"),
+    "flag taken back": ("        Sce_flag_clear(missions[i].begun);\n", "", "Downtown attack"),
+    "steps cleared": ("            Sce_flag_clear(n);\n", "            ;\n", "Downtown attack"),
+    "steps start": ("STEPS = 0x600", "STEPS = 0x5F0", "Downtown attack"),
+    "steps end": ("STEPS_END = 0x800", "STEPS_END = 0x7F8", "Downtown attack"),
+}
+
+
+def build(tmp_path, source):
+    exe = tmp_path / "rescue"
+    path = tmp_path / "save_rescue.c"
+    path.write_text(source)
+    subprocess.run(["gcc", "-std=gnu17", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude", "-iquote", str(ROOT / "src/pc/features"),
+                    "-funsigned-char", "-fno-strict-aliasing", "-fwrapv", "-O1", path, "tests/save_rescue.c", "-o", exe],
+                   cwd=ROOT, check=True)
+    return subprocess.run([exe], cwd=tmp_path, capture_output=True, text=True)
+
+
+def test_rescue(tmp_path):
+    result = build(tmp_path, (ROOT / FEATURE).read_text())
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("name", FAULTS)
+def test_planted_fault(tmp_path, name):
+    old, new, where = FAULTS[name]
+    source = (ROOT / FEATURE).read_text()
+    assert source.count(old) == 1
+    result = build(tmp_path, source.replace(old, new))
+    last = [x for x in result.stderr.splitlines() if x.startswith("save rescue: ") and " is " not in x][-1]
+    print(name, "->", result.stderr.splitlines()[-2:])
+    assert result.returncode == -6 and last == "save rescue: " + where, result.stderr
+
+
+# ---- The real game. A person or a brief's MJS job starts this with --play PART, in a checkout
+# it may change, after make pc. The parts need nothing from each other: picture (one Continue, timed), item (the save before the item
+# scene and the control without the repair), mission (item and two more saves), more, twins.
+
+# Every pass: the attack's flags, what the player owns and what changed. HAVE says for each channel what there is now (how many, or the
+# value): on the first pass in play and after each change, so an empty channel speaks too. RESCUE_* in the environment takes one thing out.
+OBSERVER = r"""
+#include <stdlib.h>
+#include "../runtime/kernel.h"
+extern u8 Moji_scenario_list[];
+static void rescue_have(unsigned count, const char *channel, int value, int say) {
+    if (say) fprintf(stderr, "\nHAVE %u %s %d\n", count, channel, value);
+}
+static void rescue_watch(void) {
+    static u8 flags[256], items[256], list[32];
+    static unsigned count;
+    static int life, zenny, live, given;
+    PL_WORK *who = (PL_WORK *)Player_work;
+    const u8 *own = (const u8 *)&who->f4F4;
+    const char *hash = getenv("RESCUE_HASH");
+    ++count;
+    if (hash) {
+        const u32 *ram = PS1_P(u32, 0x80000000u);
+        unsigned long long sum = 1469598103934665603ull;
+        for (int i = 0; i < 0x80000; ++i)
+            sum = (sum ^ ram[i]) * 1099511628211ull;
+        fprintf(stderr, "\nHASH %u %d.%d %d/%d %016llx %x\n", count, (u8)Game_work[0x50], (u8)Game_work[0x51], Game_work[0], Game_work[1],
+                sum, pc_rand_state());
+    }
+    if (Game_work[0] != 3) return;
+    int first = !live, on = 0, owned = 0, listed = 0;
+    if (first) {
+        live = 1;
+        fprintf(stderr, "\nWATCH %u from life=%d zenny=%d\n", count, who->life, Game_zenny[0]);
+    }
+    /* A planted gift: one item and one story flag more than the player earned. It comes before the comparison, so that it is seen. */
+    if (getenv("RESCUE_GIFT") && !given && count >= 26500) {
+        given = 1;
+        int i = 0x80;
+        while (own[i]) ++i;
+        ((u8 *)own)[i] = 1;
+        Sce_flag_set(0x5FF);
+    }
+    for (int n = 0; n < 0x700; ++n)
+        if ((flags[n >> 3] ^ Sce_flag[n >> 3]) & 0x80 >> n % 8)
+            fprintf(stderr, "\nFLAG %u %d.%d %x=%d life=%d zenny=%d\n", count, (u8)Game_work[0x50], (u8)Game_work[0x51], n,
+                    !!(Sce_flag[n >> 3] & 0x80 >> n % 8), who->life, Game_zenny[0]);
+    for (int i = 0; i < 256; ++i)
+        if (items[i] != own[i])
+            fprintf(stderr, "\nITEM %u %x %d %d\n", count, i, items[i], own[i]);
+    for (int i = 0; i < 32; ++i)
+        if (list[i] != Moji_scenario_list[i])
+            fprintf(stderr, "\nLIST %u %x %d %d\n", count, i, list[i], Moji_scenario_list[i]);
+    if (life != who->life) fprintf(stderr, "\nLIFE %u %d\n", count, who->life);
+    if (zenny != Game_zenny[0]) fprintf(stderr, "\nZENNY %u %d\n", count, Game_zenny[0]);
+    for (int n = 0; n < 0x700; ++n) on += !!(Sce_flag[n >> 3] & 0x80 >> n % 8);
+    for (int i = 0; i < 256; ++i) owned += !!own[i];
+    for (int i = 0; i < 32; ++i) listed += !!Moji_scenario_list[i];
+    rescue_have(count, "FLAG", on, first || memcmp(flags, Sce_flag, 0x700 / 8));
+    rescue_have(count, "ITEM", owned, first || memcmp(items, own, sizeof items));
+    rescue_have(count, "LIST", listed, first || memcmp(list, Moji_scenario_list, sizeof list));
+    rescue_have(count, "LIFE", who->life, first || life != who->life);
+    rescue_have(count, "ZENNY", Game_zenny[0], first || zenny != Game_zenny[0]);
+    memcpy(flags, Sce_flag, sizeof flags);
+    memcpy(items, own, sizeof items);
+    memcpy(list, Moji_scenario_list, sizeof list);
+    life = who->life;
+    zenny = Game_zenny[0];
+}
+"""
+SWAPS = {
+    "src/pc/features/start_menu_save.c": [
+        ("static const char *reason(void) {\n", OBSERVER + 'static const char *reason(void) {\n    if (getenv("RESCUE_ANY_SAVE")) return NULL;\n'),
+        ("void pc_hook_save_modal(void) {\n", "void pc_hook_save_modal(void) {\n    rescue_watch();\n")],
+    FEATURE: [
+        ('#include "save_rescue.h"\n', '#include "save_rescue.h"\n#include <stdlib.h>\n'),
+        ("    if (!(Game_work[RESTORING] & 1))\n", '    if (!(Game_work[RESTORING] & 1) || getenv("RESCUE_OFF"))\n'),
+        ("n < STEPS_END; ++n)", 'n < STEPS_END && !getenv("RESCUE_KEEP_STEPS"); ++n)')],
+}
+
+
+CHANNELS = ("FLAG", "ITEM", "LIST", "LIFE", "ZENNY")
+
+
+def state(text):
+    """What a run ends with: flags below 600 (600 and up are the steps of the scene), items, the list of texts, life and Zenny. Each
+    channel must have spoken, and what its changes add up to must be what the observer last counted there."""
+    flags, items, texts, life, zenny, have = {}, {}, {}, 0, 0, {}
+    for line in text.splitlines():
+        p = line.split()
+        if line.startswith("FLAG "):
+            n, _, on = p[3].partition("=")
+            flags[int(n, 16)] = int(on)
+        elif line.startswith("ITEM "):
+            items[int(p[2], 16)] = int(p[4])
+        elif line.startswith("LIST "):
+            texts[int(p[2], 16)] = int(p[4])
+        elif line.startswith("LIFE "):
+            life = int(p[2])
+        elif line.startswith("ZENNY "):
+            zenny = int(p[2])
+        elif line.startswith("HAVE "):
+            have[p[2]] = int(p[3])
+    silent = [c for c in CHANNELS if c not in have]
+    assert not silent, f"not watched: {silent}"
+    found = dict(zip(CHANNELS, (sum(flags.values()), sum(map(bool, items.values())), sum(map(bool, texts.values())), life, zenny)))
+    assert found == have, f"changes add up to {found}, there is {have}"
+    return {"flags": {n for n in flags if flags[n] and n < 0x600}, "steps": {n for n in flags if flags[n] and n >= 0x600},
+            "items": {i: v for i, v in items.items() if v}, "texts": sorted(v for v in texts.values() if v), "life": life, "zenny": zenny}
+
+
+def continued(text):
+    """The log up to the end of the first pass in the attack's area: what Continue brought back. The title's own scene (1.0) runs before."""
+    lines = text.splitlines()
+    first = next((x.split()[1] for x in lines if x.startswith("FLAG ") and x.split()[2] == "5.1"), None)
+    assert first, "never in the attack's area"
+    last = max(i for i, x in enumerate(lines) if x.split()[1:2] == [first] and x.split()[0] in (*CHANNELS, "HAVE"))
+    return "\n".join(lines[:last + 1])
+
+
+# "The area's opening handler is done": the game itself clears it at every stage start (Stage_enter_selected_area), Continue or not.
+STAGE_READY = 0x1FF
+
+
+def continue_faults(now, was, life):
+    """What Continue brought back (NOW) that is not the saved state (WAS) with flag 9 and the steps of the scene taken back. LIFE: what
+    the same save brings back without the repair."""
+    return [name for name, wrong in (("flag 9 or other flags lost", was["flags"] - now["flags"] != {9, STAGE_READY}), ("flags added", now["flags"] - was["flags"]),
+                                     ("steps left", now["steps"]), ("items", now["items"] != was["items"]), ("zenny", now["zenny"] != was["zenny"]),
+                                     ("life", now["life"] != life)) if wrong]
+
+
+def changes(text, *numbers):
+    """The passes at which each flag was set or cleared after the player was first placed."""
+    return {f"{n:x}": [f"{m[1]}:{m[3]}" for m in re.finditer(r"^FLAG (\d+) \S+ ([0-9a-f]+)=(\d)", text, re.M) if int(m[2], 16) == n]
+            for n in numbers}
+
+
+STEPS = (9, 0x611, 0x620, 0x52D, 0x621, 0x660, 0x59)
+# Two places in the area for saves whose state is taken at another pass: the recorded entrance and the middle of the map.
+PLACES = ("5634,-1,-1599,2048", "0,-1,0,0")
+# The recorded play of config/pc_play_attack_unforged_win.press: START first opens in the attack; every robot is down and the
+# item still lies there; START first opens in front of the boss, after the item scene.
+MOMENTS = {"first": 9196, "item": 27880, "boss": 31960}
+
+
+def build_programs(root, work):
+    """The program as shipped (plain) and with SWAPS (watched), copied to WORK. The sources are put back, also when a build fails."""
+    def make(name):
+        subprocess.run(["ninja", "-f", "build/pc/build.ninja", "-j8", "build/pc/pc_game"], cwd=root, check=True, stdout=subprocess.DEVNULL)
+        return Path(shutil.copy2(root / "build/pc/pc_game", work / f"pc_game.{name}"))
+
+    programs = {"plain": make("plain")}
+    kept = {root / name: (root / name).read_text() for name in SWAPS}
+    try:
+        for name, swaps in SWAPS.items():
+            text = kept[root / name]
+            for old, new in swaps:
+                assert text.count(old) == 1, old
+                text = text.replace(old, new)
+            (root / name).write_text(text)
+        programs["watched"] = make("watched")
+    finally:
+        for path, text in kept.items():
+            path.write_text(text)
+    return programs
+
+
+@functools.cache
+def entries():
+    """The release check's entries by name. Read once: it takes many seconds. Plays.run changes copies only."""
+    return {e["id"]: e for e in rc.load(charged=True)[0]["milestones"]}
+
+
+class Plays:
+    """Plays of release check entries by PROGRAMS, with their cards in CARDS and their scripts in WORK."""
+    limit = 1500  # seconds for one play
+
+    def __init__(self, programs, cards, work):
+        self.programs, self.cards, self.work = programs, cards, work
+        self.entries = entries()
+        self.seed = cards / "card-attack.mcd"
+        self.saved = {}
+
+    def run(self, name, base, paths, program="watched", env=(), cut=None, extra=(), frames=None, **changed):
+        """Entry BASE of the release check under another NAME. CUT leaves out its presses from that pass on. Returns the log and the
+        release check's own verdict on the entry (None: all facts)."""
+        begin = time.monotonic()
+        e = {k: v for k, v in self.entries[base].items() if k not in changed.get("without", ())}
+        e.update(id=name, **{k: v for k, v in changed.items() if k != "without"})
+        e.pop("input_sha256", None)
+        e.pop("press_count", None)
+        if frames:
+            e["frames"] = frames
+        if cut is not None:
+            script = rc.pressscript.format_script(self.entries[base]["_presses"], min_hold=rc.MIN_HOLD).splitlines()
+            keep = [x for x in script if not x.startswith("pass:") or int(re.match(r"pass:(\d+)", x)[1]) < cut]
+            e["_presses"] = rc.pressscript.parse_script("\n".join(keep), min_hold=rc.MIN_HOLD)
+        a = SimpleNamespace(program=self.programs[program], cue=None, chd=None, cd_timing="cpu", timeout=1800)
+        paths = dict(paths, **({name: self.cards / (name + ".mcd")} if e.get("card") else {}))
+        cmd = [*rc.command(e, a, self.work, paths), *extra]
+        if name.startswith("save-"):  # rc.command mounts a card without writing it: these cards must be written
+            cmd.remove("--card1-scratch")
+        done = subprocess.run(cmd, cwd=ROOT, timeout=self.limit, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", MML_PC_MISSING="abort", **dict(env)))
+        text = done.stdout.decode(errors="replace")
+        assert not done.returncode, f"{name}: exit {done.returncode}: {text[-1500:]}"
+        why = rc.judge(e, a, paths, text, done.returncode, self.work / (name + ".jev")) if cut is None and set(extra) <= {"--save-anywhere"} else "not judged"
+        assert not e.get("card") or paths[name].is_file(), f"{name}: no card was written"
+        print(f"== {name}: {time.monotonic() - begin:.0f} s, release check: {why or 'all facts'}", flush=True)
+        return text, why
+
+    def flag(self, card, n):
+        return Path(card).read_bytes()[0x2000 + 0x380 + (n >> 3)] >> (7 - n % 8) & 1
+
+    def pool(self, jobs):
+        with ThreadPoolExecutor(8) as ex:
+            started = {k: ex.submit(f) for k, f in jobs.items()}
+            return {k: f.result() for k, f in started.items()}
+
+    def attack_card(self):
+        """The recorded save in front of the attack."""
+        _, why = self.run("card-attack", "card-attack", {}, "plain")
+        assert why is None, f"card-attack: {why}"
+
+    def kept_save(self, moment):
+        """The card with the save START made at MOMENT, as test5 could write it, its flags checked."""
+        source, start = self.cards / f"src-{moment}.mcd", MOMENTS[moment]
+        shutil.copyfile(self.seed, source)
+        text, _ = self.run("save-" + moment, "card-attack-unforged-win", {"card-attack": source}, env={"RESCUE_ANY_SAVE": "1"}, cut=start,
+                           frames=start + 5000, without=("card", "checks"), extra=["--save-anywhere", *presses(start, ["START"]),
+                           *presses(start + 400, ["DOWN"] * 5 + ["CROSS"], 100), *presses(start + 1300, SAVE + CANCEL)])
+        packed = "START packing entrance for stage=5 area=1 slot=0"
+        assert packed in text, f"{moment}: START saved nothing in the attack"
+        self.saved[moment] = state(text[:text.index(packed)])  # the attack goes on after the save
+        written, card = Path(rc.gr.card20_name(source)), self.cards / f"late-{moment}.mcd"
+        assert written.is_file(), f"{moment}: no card was written"
+        shutil.copyfile(written, card)
+        wrong = savesum_check.check_card(card.read_bytes(), "BASLUS-00603-DASH00")
+        assert wrong == [("BASLUS-00603-DASH00", [])], f"{moment}: the save is damaged: {wrong}"
+        have = {f"{n:x}": self.flag(card, n) for n in STEPS}
+        print("save", moment, "at pass", MOMENTS[moment], "flags", have, flush=True)
+        assert have["9"] and not have["59"] and not have["660"], f"{moment}: not a save of the attack: {have}"
+        assert (have["611"], have["620"], have["52d"]) == {"first": (0, 0, 0), "item": (0, 0, 0), "boss": (1, 1, 1)}[moment], f"{moment}: another moment: {have}"
+        return card
+
+    def forged(self, name, stage, entry, pos, cut=9196):
+        """The state of pass CUT, in the attack, saved at another place."""
+        self.run(name, "card-attack-unforged-win", {"card-attack": self.seed}, cut=cut, frames=cut + 10, without=("checks",),
+                 card=dict(generate=True, at=cut, files=1, chain="copy", stage=stage, entry=entry, pos=pos))
+        return self.cards / (name + ".mcd")
+
+    def won_play(self):
+        text, why = self.run("won", "card-attack-unforged-win", {"card-attack": self.seed})
+        assert why is None, f"the recorded play: {why}"
+        return text
+
+    def twin(self, name, card, seed):
+        """Whether the same random presses give the same passes with and without the repair."""
+        rng = random.Random(seed)
+        keys = "UP DOWN LEFT RIGHT CROSS SQUARE CIRCLE TRIANGLE START L1 R1".split()
+        at, moves = 5300, []
+        while at < 8300:
+            moves += ["--press", f"pass:{at}", rng.choice(keys)]
+            at += rng.randrange(20, 90)
+        rows = []
+        for off in (False, True):
+            env = {"RESCUE_HASH": "1", **({"RESCUE_OFF": "1"} if off else {})}
+            text, _ = self.run(f"twin-{name}-{seed}-{'off' if off else 'on'}", "card-attack-unforged-win", {"card-attack": card}, env=env, cut=0,
+                               frames=8500, without=("card", "checks"), extra=[*moves, "--save-anywhere"])
+            rows.append([x.split()[1:] for x in text.splitlines() if x.startswith("HASH ")])
+        in_play = [r for r in rows[0] if r[2].startswith("3/")]
+        assert len(rows[0]) == len(rows[1]), f"twin {name} {seed}: {len(rows[0])} and {len(rows[1])} passes"
+        assert len(in_play) > 2000, f"twin {name} {seed}: only {len(in_play)} passes in play"
+        first = next((i for i, (a, b) in enumerate(zip(*rows)) if a != b), None)
+        print("TWIN", name, "seed", seed, "passes", len(rows[0]), len(rows[1]), "in play", len(in_play), "at", sorted({r[1] for r in in_play}),
+              "equal" if first is None else f"first different {rows[0][first]} {rows[1][first]}", flush=True)
+        return first is None
+
+
+def play(part):
+    cards, work = ROOT / "build/pc/cards", ROOT / "build/pc/rescue"
+    work.mkdir(parents=True)
+    cards.mkdir(parents=True, exist_ok=True)
+    g = Plays(build_programs(ROOT, work), cards, work)
+    g.attack_card()
+    {"picture": picture_part, "twins": twins_part}.get(part, lambda g: mission_part(g, part))(g)
+
+
+def picture_part(g):
+    first = g.kept_save("first")
+    picture = g.work / "after-continue.png"
+    g.run("picture", "card-attack-unforged-win", {"card-attack": first}, "plain", frames=7000, cut=7000, without=("card", "checks"),
+          extra=["--dump-at", "pass:5700", str(picture)])
+    assert picture.is_file() and picture.stat().st_size > 1000, "no picture"
+    out = Path(os.environ.get("MJS_INPUTS", g.work)) / "rescue-out"
+    out.mkdir(exist_ok=True)
+    shutil.copy(picture, out)
+    print("picture in", out, flush=True)
+
+
+def mission_part(g, part):
+    """Continue saves made in the attack and play the recorded mission to its end. The parts "mission" and "item" take the saves START
+    made, all three or the one before the item scene, and walk on through the opened doors; "more" takes saves of other passes and places."""
+    bad, more = [], part == "more"
+    moments = {"more": ("first",), "item": ("item",), "mission": tuple(MOMENTS)}[part]
+    begin = moments[0]
+    late = g.pool({**{m: (lambda m=m: g.kept_save(m)) for m in moments}, "won": g.won_play})
+    recorded = late.pop("won")
+    original = state(recorded)
+    assert {9, 0x59} <= original["flags"] and 0x660 in original["steps"], "the recorded play did not win"
+    print("channels when the player is first placed:", *re.findall(r"^HAVE \d+ (\w+ -?\d+)$", recorded, re.M)[:len(CHANNELS)], sep=" ", flush=True)
+    print("the recorded mission:", changes(recorded, *STEPS), "life", original["life"], "zenny", original["zenny"], flush=True)
+
+    def mission(name, card, **k):
+        return g.run("again-" + name, "card-attack-unforged-win", {"card-attack": card}, **k)
+
+    if more:
+        # The state of other passes of the attack, saved at other places of the area: the opening scene must not depend on either.
+        rng = random.Random(1226)
+        others = {f"pass{at}": (at, pos) for at, pos in zip(sorted(rng.sample(range(9196, 31960), 4)), PLACES * 2)}
+        late.update(g.pool({name: (lambda name=name, at=at, pos=pos: g.forged(name, 5, 1, pos, cut=at)) for name, (at, pos) in others.items()}))
+        print("other saves (pass, place):", others, flush=True)
+        good, lost = (*others, "any"), ()
+        runs = {"any": lambda: mission("any", late["first"], extra=["--save-anywhere"]),
+                "gift": lambda: mission("gift", late["first"], env={"RESCUE_GIFT": "1"}),
+                **{m: (lambda m=m: mission(m, late[m])) for m in others}}
+    else:
+        good, lost = moments, ("off", "keep")
+        runs = {"off": lambda: mission("off", late[begin], env={"RESCUE_OFF": "1"}),
+                **{m: (lambda m=m: mission(m, late[m])) for m in moments}}
+        if part == "mission":
+            runs.update(plain=lambda: mission("plain", late["first"], program="plain"),
+                        keep=lambda: mission("keep", late["boss"], env={"RESCUE_KEEP_STEPS": "1"}))
+    played = g.pool(runs)
+    for name, (text, why) in played.items():
+        card = g.cards / f"again-{name}.mcd"
+        won = g.flag(card, 0x59) and g.flag(card, 0x660)
+        print("MISSION", name, "WON" if won else "NOT WON", "rescued" if "save rescue: stage=5 area=1 flag 9 cleared" in text else "not rescued",
+              changes(text, *STEPS) if name != "plain" else "", flush=True)
+        if (name in lost) == bool(won):
+            bad.append(name)
+        if name in (*good, "gift"):
+            now = state(text)
+            # Nothing given twice, nothing lost.
+            differs = [key for key in ("flags", "items", "texts") if now[key] != original[key]]
+            if differs != (["flags", "items"] if name == "gift" else []):
+                bad.append(f"end state {name}: {differs}")
+            for key in original:
+                print("  ", key, "as recorded" if now[key] == original[key] else
+                      f"now {now[key] if key in ('life', 'zenny') else sorted(set(now[key]) ^ set(original[key]))}"
+                      f" recorded {original[key] if key in ('life', 'zenny') else ''}")
+            if now["texts"] != original["texts"]:
+                print("   texts", now["texts"], original["texts"])
+    if more:
+        print("not as wanted:", bad, flush=True)
+        assert not bad, bad
+        print("save rescue: saves of other passes and places can be finished", flush=True)
+        return
+
+    # What Continue brought back, before anything is played.
+    unrepaired = state(continued(played["off"][0]))
+    gone = g.saved[begin]["flags"] - unrepaired["flags"]
+    print("CONTINUE without the repair: flags lost", sorted(f"{n:x}" for n in gone), flush=True)
+    if gone != {STAGE_READY}:
+        bad.append("continue off")
+    for name in moments:
+        now, was = state(continued(played[name][0])), g.saved[name]
+        faults = continue_faults(now, was, unrepaired["life"])
+        print("CONTINUE", name, faults or "as saved, flag 9 and the steps taken back", "life", was["life"], "->", now["life"], "zenny", was["zenny"],
+              "->", now["zenny"], len(was["items"]), "items", len(was["flags"]), "flags, lost", sorted(f"{n:x}" for n in was["flags"] - now["flags"]),
+              "added", sorted(f"{n:x}" for n in now["flags"] - was["flags"]), "saved steps", sorted(f"{n:x}" for n in was["steps"]), flush=True)
+        if faults:
+            bad.append(f"continue {name}: {faults}")
+    # Planted faults: the run without the repair, and one thing at a time changed in what Continue really brought back.
+    now, was = state(continued(played[begin][0])), g.saved[begin]
+    item = next(iter(was["items"]))
+    planted = {"no repair": (unrepaired, "flag 9 or other flags lost"),
+               "a flag lost": (dict(now, flags=now["flags"] - {min(now["flags"])}), "flag 9 or other flags lost"),
+               "a flag added": (dict(now, flags=now["flags"] | {0x59}), "flags added"), "a step left": (dict(now, steps={0x611}), "steps left"),
+               "an item lost": (dict(now, items={i: v for i, v in now["items"].items() if i != item}), "items"),
+               "an item twice": (dict(now, items=now["items"] | {item: now["items"].get(item, 0) + 1}), "items"),
+               "zenny": (dict(now, zenny=now["zenny"] + 1), "zenny"), "life": (dict(now, life=now["life"] - 1), "life")}
+    for name, (fault, want) in planted.items():
+        found = continue_faults(fault, was, unrepaired["life"])
+        print("PLANTED", name, "->", found, flush=True)
+        if want not in found or (name != "no repair" and found != [want]):
+            bad.append("planted " + name)
+
+    # 4. The doors open: the recorded play goes on from the won card into City Hall.
+    def city_hall(name, card):
+        text, why = g.run(name, "route-cityhall_raid", {"card-attack-unforged-win": card}, "plain")
+        return [(v["stage"], v["area"]) for v in rc.stage_visits(text)], why
+
+    doors = g.pool({m: (lambda m=m: city_hall("hall-" + m, g.cards / f"again-{m}.mcd")) for m in (*moments, "off")})
+    print("places visited after the win:", doors, flush=True)
+    for m, (visits, _) in doors.items():
+        if ((6, 2) in visits) == (m == "off"):
+            bad.append("doors " + m)
+    print("not as wanted:", bad, flush=True)
+    assert not bad, bad
+    print("save rescue: every save START made can be finished:", *moments, flush=True)
+
+
+def twins_part(g):
+    """The same random presses with and without the repair, compared on every pass."""
+    bad = []
+    made = g.pool({"first": lambda: g.kept_save("first"), "won": g.won_play,
+                   "other-area": lambda: g.forged("other-area", 5, 0, "5654,-1,-1408,2048"),
+                   "other-stage": lambda: g.forged("other-stage", 6, 1, "0,-1,-140,0")})
+
+    twins = g.pool({(name, s): (lambda name=name, card=card, s=s: g.twin(name, card, s))
+                  for name, card in (("before", g.seed), ("won", g.cards / "won.mcd"), ("other-area", g.cards / "other-area.mcd"),
+                                     ("other-stage", g.cards / "other-stage.mcd"), ("rescued", made["first"]))
+                  for s in ((1, 2) if name != "rescued" else (1,))})
+    for (name, s), same in twins.items():
+        if same == (name == "rescued"):
+            bad.append(f"twin {name} {s}")
+    assert not bad, bad
+    print("save rescue: twins equal", flush=True)
+
+
+# ---- The checks of the plays above, each made to fail once. No game runs: the logs, cards and programs are made up.
+
+NOTHING = dict(flags=set(), items={}, texts=[], life=0, zenny=0)
+SAVED = dict(flags={9, 0x100, STAGE_READY, 0x607}, items={1: 2, 0xFF: 1}, texts=[7, 3], life=80, zenny=20)
+BACK = dict(SAVED, flags={0x100})
+UNREPAIRED = dict(SAVED, flags={9, 0x100, 0x607})
+END = dict(SAVED, flags={9, 0x59, 0x100, STAGE_READY, 0x52D, 0x660}, zenny=45)
+WON = {9, 0x59, 0x660}
+
+
+def made_log(*passes):
+    """What the observer prints for made-up passes (number, stage.area, what there is). test_observer holds the real observer to it."""
+    was, out = None, []
+    for number, place, now in passes:
+        old, first = was or NOTHING, was is None
+        if first:
+            out.append(f"WATCH {number} from life={now['life']} zenny={now['zenny']}")
+        out += [f"FLAG {number} {place} {n:x}={int(n in now['flags'])} life={now['life']} zenny={now['zenny']}" for n in sorted(old["flags"] ^ now["flags"])]
+        for kind, key in (("ITEM", "items"), ("LIST", "texts")):
+            a, b = (w[key] if key == "items" else dict(enumerate(w[key])) for w in (old, now))
+            out += [f"{kind} {number} {i:x} {a.get(i, 0)} {b.get(i, 0)}" for i in sorted({*a, *b}) if a.get(i, 0) != b.get(i, 0)]
+        out += [f"{c} {number} {now[c.lower()]}" for c in ("LIFE", "ZENNY") if old[c.lower()] != now[c.lower()]]
+        for channel, key in zip(CHANNELS, ("flags", "items", "texts", "life", "zenny")):
+            if first or old[key] != now[key]:
+                out.append(f"HAVE {number} {channel} {now[key] if channel in ('LIFE', 'ZENNY') else len(now[key])}")
+        was = now
+    return "\n".join(out) + "\n"
+
+
+WATCHER = r"""
+#include "../runtime/kernel.h"
+#include "plwork.h"
+#include "startscr.h"
+#include "scene.h"
+#include <stdio.h>
+#include <string.h>
+s8 Game_work[0x210];
+s32 Game_zenny[4];
+u8 Player_work[sizeof(PL_WORK)] __attribute__((aligned(16)));
+u8 Sce_flag[256], Moji_scenario_list[32];
+void Sce_flag_set(u32 n) { Sce_flag[n >> 3] |= 0x80 >> n % 8; }
+u32 pc_rand_state(void) { return 0; }
+void *ps1_to_host(u32 a) { return NULL; }
+""" + OBSERVER + r"""
+int main(void) {
+    PL_WORK *who = (PL_WORK *)Player_work;
+    u8 *own = (u8 *)&who->f4F4;
+    Game_work[0x50] = 5;
+    Game_work[0x51] = 1;
+    rescue_watch(); /* not in play */
+    Game_work[0] = 3;
+    rescue_watch(); /* nothing at all */
+    Sce_flag_set(9), Sce_flag_set(0x6FF);
+    own[1] = 2, own[0xFF] = 1, Moji_scenario_list[0] = 7, who->life = 80, Game_zenny[0] = 20;
+    rescue_watch();
+    rescue_watch(); /* no change */
+    own[1] = 0, Game_zenny[0] = 0;
+    rescue_watch();
+    return 0;
+}
+"""
+WATCHED = dict(flags={9, 0x6FF}, items={1: 2, 0xFF: 1}, texts=[7], life=80, zenny=20)
+
+
+def watched(tmp_path, source):
+    path = tmp_path / "watcher.c"
+    path.write_text(source)
+    subprocess.run(["gcc", "-std=gnu17", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude", "-iquote", str(ROOT / "src/pc/features"),
+                    "-funsigned-char", "-fno-strict-aliasing", "-fwrapv", "-O1", path, "-o", tmp_path / "watcher"], cwd=ROOT, check=True)
+    done = subprocess.run([tmp_path / "watcher"], check=True, capture_output=True, text=True)
+    return "".join(x + "\n" for x in done.stderr.splitlines() if x)
+
+
+def test_observer(tmp_path):
+    """The real observer, compiled alone: empty channels speak, and the made-up logs below look like its own."""
+    text = watched(tmp_path, WATCHER)
+    passes = (2, "5.1", NOTHING), (3, "5.1", WATCHED), (5, "5.1", dict(WATCHED, items={0xFF: 1}, zenny=0))
+    assert text == made_log(*passes)
+    assert state(text) == {"flags": {9}, "steps": {0x6FF}, "items": {0xFF: 1}, "texts": [7], "life": 80, "zenny": 0}
+    assert state(made_log(passes[0])) == {"flags": set(), "steps": set(), "items": {}, "texts": [], "life": 0, "zenny": 0}
+
+
+@pytest.mark.parametrize("channel", CHANNELS)
+def test_silent_observer(tmp_path, channel):
+    """An observer that says nothing about one empty channel is refused."""
+    line = next(x for x in WATCHER.splitlines() if x.startswith(f'    rescue_have(count, "{channel}"'))
+    assert "first || " in line
+    text = watched(tmp_path, WATCHER.replace(line, line.replace("first || ", "")))
+    with pytest.raises(AssertionError, match=re.escape(f"not watched: ['{channel}']")):
+        state("\n".join(x for x in text.splitlines() if x.split()[1] == "2"))
+
+
+@pytest.mark.parametrize("channel", CHANNELS)
+def test_partial_observation(channel):
+    text = made_log((1, "5.1", SAVED))
+    assert state(text)["zenny"] == 20
+    lines = text.splitlines()
+    for keep, why in ((lambda x: channel not in x.split()[:3], f"not watched: ['{channel}']"),
+                      (lambda x: not x.startswith(channel), "changes add up to")):
+        with pytest.raises(AssertionError, match=re.escape(why)):
+            state("\n".join(x for x in lines if keep(x)))
+
+
+def test_absent_observation():
+    with pytest.raises(AssertionError, match=re.escape(f"not watched: {list(CHANNELS)}")):
+        state("pc_game: frames 38202 reached\n")
+    with pytest.raises(AssertionError, match="never in the attack's area"):
+        continued(made_log((1, "1.0", SAVED)))
+
+
+@pytest.mark.parametrize("key,channel", (("flags", "FLAG"), ("items", "ITEM"), ("texts", "LIST"), ("life", "LIFE"), ("zenny", "ZENNY")))
+def test_real_zero(key, channel):
+    """Nothing in a channel, from the start or taken away later, is a state like any other."""
+    empty = dict(SAVED, **{key: NOTHING[key]})
+    for passes in (((1, "5.1", empty),), ((1, "5.1", SAVED), (2, "5.1", empty))):
+        assert f"HAVE {len(passes)} {channel} 0\n" in made_log(*passes)
+        assert state(made_log(*passes))[key] == NOTHING[key]
+
+
+def made_card(on, damaged=False):
+    """A card with one save of the game in which only the flags ON are set."""
+    image = bytearray(savesum_check.IMAGE)
+    for n in on:
+        image[0x380 + (n >> 3)] |= 0x80 >> n % 8
+    card = bytearray(mcd_inspect.build_formatted())
+    mcd_inspect.put_file(card, 1, 1, "BASLUS-00603-DASH00", 0)
+    card[savesum_check.BLOCK:savesum_check.BLOCK + savesum_check.IMAGE] = savesum_check.seal(bytes(image))
+    if damaged:
+        card[savesum_check.BLOCK + 0x3F0] ^= 4
+    return bytes(card)
+
+
+# In place of pc_game: it prints the log, leaves the card and ends as the files beside it say.
+STAND_IN = r"""#!/usr/bin/env python3
+import os, pathlib, sys, time
+here = pathlib.Path(__file__).parent
+off = here / "log-off"
+sys.stdout.write((off if "RESCUE_OFF" in os.environ and off.exists() else here / "log").read_text())
+sys.stdout.flush()
+if "--card1" in sys.argv and "--card1-scratch" not in sys.argv and (here / "card").exists():
+    stem, ext = os.path.splitext(sys.argv[sys.argv.index("--card1") + 1])
+    pathlib.Path(stem + "-2.0" + ext).write_bytes((here / "card").read_bytes())
+if "--save-card" in sys.argv and (here / "card").exists():
+    (here / "cards" / sys.argv[sys.argv.index("--save-card") + 1]).write_bytes((here / "card").read_bytes())
+time.sleep(float((here / "wait").read_text()))
+sys.exit(int((here / "exit").read_text()))
+"""
+
+
+@pytest.fixture
+def g(tmp_path, monkeypatch):
+    """Plays whose program is STAND_IN. g.make(log, ...) says what it does."""
+    monkeypatch.setattr(rc.gr, "disc_args", lambda *a, **k: [])
+    program, cards, work = tmp_path / "game", tmp_path / "cards", tmp_path / "work"
+    program.write_text(STAND_IN)
+    program.chmod(0o755)
+    cards.mkdir()
+    work.mkdir()
+    plays = Plays({"plain": program, "watched": program}, cards, work)
+    plays.seed.write_bytes(made_card({0x100}))
+
+    def make(log="", card=None, code=0, wait=0, off=None):
+        for name, text in (("log", log), ("exit", str(code)), ("wait", str(wait)), ("log-off", off)):
+            if text is not None:
+                (tmp_path / name).write_text(text)
+        if card is not None:
+            (tmp_path / "card").write_bytes(card)
+    plays.make = make
+    return plays
+
+
+PACKED = made_log((1, "5.1", SAVED)) + "pc_game: START packing entrance for stage=5 area=1 slot=0\n"
+SAVES = {
+    "good": (dict(log=PACKED, card=made_card({9})), None),
+    "game fails": (dict(log=PACKED, card=made_card({9}), code=3), "save-item: exit 3"),
+    "nothing saved": (dict(log=made_log((1, "5.1", SAVED)), card=made_card({9})), "item: START saved nothing in the attack"),
+    "nothing watched": (dict(log=PACKED[PACKED.index("pc_game"):], card=made_card({9})), "not watched: ['FLAG', 'ITEM', 'LIST', 'LIFE', 'ZENNY']"),
+    "no card": (dict(log=PACKED), "item: no card was written"),
+    "damaged card": (dict(log=PACKED, card=made_card({9}, damaged=True)), "item: the save is damaged"),
+    "not begun": (dict(log=PACKED, card=made_card({0x100})), "item: not a save of the attack"),
+    "won": (dict(log=PACKED, card=made_card({9, 0x59})), "item: not a save of the attack"),
+    "boss down": (dict(log=PACKED, card=made_card({9, 0x660})), "item: not a save of the attack"),
+    "another moment": (dict(log=PACKED, card=made_card({9, 0x611})), "item: another moment"),
+}
+
+
+@pytest.mark.parametrize("name", SAVES)
+def test_kept_save(g, name):
+    made, why = SAVES[name]
+    g.make(**made)
+    if why is None:
+        assert g.flag(g.kept_save("item"), 9) and g.saved["item"]["zenny"] == 20
+        return
+    with pytest.raises(AssertionError, match=re.escape(why)) as stop:
+        g.kept_save("item")
+    print(name, "->", str(stop.value).splitlines()[0][:200])
+
+
+PLAYS = {
+    "card-attack": lambda g: g.attack_card(),
+    "won": lambda g: g.won_play(),
+    "forged": lambda g: g.forged("forged", 5, 1, PLACES[0]),
+    "twin-won-1-on": lambda g: g.twin("won", g.seed, 1),
+}
+
+
+@pytest.mark.parametrize("name", PLAYS)
+def test_game_fails(g, name):
+    g.make(code=4)
+    with pytest.raises(AssertionError, match=f"^{name}: exit 4"):
+        PLAYS[name](g)
+
+
+@pytest.mark.parametrize("name,why", (("card-attack", "card-attack: save did not succeed"), ("won", "the recorded play: save did not succeed")))
+def test_facts_missing(g, name, why):
+    g.make("the game ended well\n", made_card(WON))
+    with pytest.raises(AssertionError, match=why):
+        PLAYS[name](g)
+
+
+def test_card_missing(g):
+    g.make()
+    for name, start in (("again-x", lambda: g.run("again-x", "card-attack-unforged-win", {"card-attack": g.seed})), ("forged", lambda: PLAYS["forged"](g))):
+        with pytest.raises(AssertionError, match=f"^{name}: no card was written"):
+            start()
+    g.make(card=made_card(WON))
+    g.run("again-x", "card-attack-unforged-win", {"card-attack": g.seed})
+    assert g.flag(PLAYS["forged"](g), 0x59)
+
+
+def test_game_hangs(g):
+    g.make(wait=30)
+    g.limit = 1
+    with pytest.raises(subprocess.TimeoutExpired):
+        g.won_play()
+
+
+def test_twin(g):
+    rows = [f"HASH {i} 5.1 {'3/1' if i > 9 else '1/0'} {i:016x} 0\n" for i in range(2011)]
+    text = "".join(rows)
+    g.make(text, off=text)
+    assert g.twin("made", g.seed, 1)
+    g.make(text, off=text.replace(rows[1500], "HASH 1500 5.1 3/1 0 0\n"))
+    assert not g.twin("made", g.seed, 1)
+    for on, off, why in ((rows[:-1], rows[:-1], "only 2000 passes in play"), ([], [], "only 0 passes in play"),
+                         (rows, rows[:-1], "2011 and 2010 passes"), (rows, [], "2011 and 0 passes")):
+        g.make("".join(on), off="".join(off))
+        with pytest.raises(AssertionError, match=why) as stop:
+            g.twin("made", g.seed, 1)
+        print("twin ->", stop.value)
+
+
+def test_build_programs(tmp_path, monkeypatch):
+    """A failed build stops the plays, the first one and the one with the observer, and the sources are as before."""
+    ninja = tmp_path / "bin/ninja"
+    ninja.parent.mkdir()
+    ninja.write_text('#!/bin/sh\ngrep -q rescue_watch src/pc/features/start_menu_save.c && n=2 || n=1\n'
+                     '[ "$n" = "$FAILS" ] && exit 5\necho "$n" > build/pc/pc_game\n')
+    ninja.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{ninja.parent}:{os.environ['PATH']}")
+    root, work = tmp_path / "tree", tmp_path / "work"
+    work.mkdir()
+    (root / "build/pc").mkdir(parents=True)
+    for name in SWAPS:
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, root / name)
+
+    def same():
+        return all((root / name).read_text() == (ROOT / name).read_text() for name in SWAPS)
+
+    monkeypatch.setenv("FAILS", "0")
+    assert [p.read_text() for p in build_programs(root, work).values()] == ["1\n", "2\n"] and same()
+    for fails in "12":
+        monkeypatch.setenv("FAILS", fails)
+        with pytest.raises(subprocess.CalledProcessError, match="exit status 5"):
+            build_programs(root, work)
+        assert same()
+    old = SWAPS[FEATURE][0][0]
+    (root / FEATURE).write_text((ROOT / FEATURE).read_text().replace(old, ""))
+    with pytest.raises(AssertionError, match="save_rescue.h"):
+        build_programs(root, work)
+
+
+class MadeUp(Plays):
+    """Plays with made-up results for the parts. WRONG: (play, what of it, what it is instead)."""
+    def __init__(self, tmp_path, *wrong):
+        self.cards = self.work = tmp_path
+        self.seed, self.saved, self.wrong = tmp_path / "seed", {}, wrong
+
+    def result(self, name):
+        won = name not in ("again-off", "again-keep")
+        r = dict(back=BACK if won else UNREPAIRED, end=END if won else UNREPAIRED, card=WON if won else {9},
+                 places=[(5, 1), (6, 2)] if name != "hall-off" else [(5, 1)])
+        if name == "again-gift":
+            r["end"] = dict(END, flags=END["flags"] | {0x5FF}, items={**END["items"], 0x80: 1})
+        if self.wrong and self.wrong[0] == name:
+            r[self.wrong[1]] = self.wrong[2]
+        return r
+
+    def run(self, name, *a, **k):
+        r = self.result(name)
+        (self.cards / (name + ".mcd")).write_bytes(made_card(r["card"]))
+        return made_log((3139, "1.0", dict(NOTHING, life=80)), (3140, "5.1", r["back"]), (9000, "5.1", r["end"])) + "".join(
+            f"pc_game: stage visit pass=1 stage={s} win={19 + s} area={a} play=1 input=1\n" for s, a in r["places"]), None
+
+    def kept_save(self, moment):
+        self.saved[moment] = state(made_log((1, "5.1", SAVED)))
+
+    def forged(self, *a, **k):
+        pass
+
+    def won_play(self):
+        return self.run("won")[0]
+
+    def twin(self, name, card, seed):
+        return (name != "rescued") != (self.wrong == (name, seed))
+
+
+PARTS = {
+    "item": ("item",), "mission": ("mission",), "more": ("more",),
+    "item not won": ("item", "again-item", "card", {9}, "['item']"),
+    "boss left": ("item", "again-item", "card", {9, 0x59}, "['item']"),
+    "won without the repair": ("item", "again-off", "card", WON, "['off']"),
+    "won with the steps kept": ("mission", "again-keep", "card", WON, "['keep']"),
+    "plain not won": ("mission", "again-plain", "card", {9}, "['plain']"),
+    "any not won": ("more", "again-any", "card", {9}, "['any']"),
+    "gift not seen": ("more", "again-gift", "end", END, "end state gift: []"),
+    "end flag": ("item", "again-item", "end", dict(END, flags=END["flags"] | {0x5FF}), "end state item: ['flags']"),
+    "end item": ("item", "again-item", "end", dict(END, items={1: 2}), "end state item: ['items']"),
+    "end text": ("item", "again-item", "end", dict(END, texts=[7]), "end state item: ['texts']"),
+    **{f"recorded play without {n:x}": ("item", "won", "end", dict(END, flags=END["flags"] - {n}), "the recorded play did not win") for n in sorted(WON)},
+    "flag lost at every Continue": ("item", "again-off", "back", dict(UNREPAIRED, flags={9, 0x607}), "'continue off'"),
+    "Continue adds a flag": ("item", "again-item", "back", dict(BACK, flags={0x100, 0x200}), "continue item: ['flags added']"),
+    "Continue keeps a step": ("item", "again-item", "back", dict(BACK, flags={0x100, 0x607}), "continue item: ['steps left']"),
+    "Continue costs life": ("item", "again-item", "back", dict(BACK, life=79), "continue item: ['life']"),
+    "Continue costs all Zenny": ("item", "again-item", "back", dict(BACK, zenny=0), "continue item: ['zenny']"),
+    "doors shut": ("item", "hall-item", "places", [(5, 1)], "['doors item']"),
+    "doors never shut": ("item", "hall-off", "places", [(6, 2)], "['doors off']"),
+}
+
+
+@pytest.mark.parametrize("name", PARTS)
+def test_mission_part(tmp_path, name):
+    part, *wrong = PARTS[name]
+    if not wrong:
+        mission_part(MadeUp(tmp_path), part)
+        return
+    with pytest.raises(AssertionError, match=re.escape(wrong[-1])) as stop:
+        mission_part(MadeUp(tmp_path, *wrong[:-1]), part)
+    print(name, "->", str(stop.value).splitlines()[0])
+
+
+def test_blind_continue_check(tmp_path, monkeypatch, capsys):
+    """The part notices a Continue check that finds nothing."""
+    monkeypatch.setitem(globals(), "continue_faults", lambda *a: [])
+    with pytest.raises(AssertionError, match="planted no repair"):
+        mission_part(MadeUp(tmp_path), "item")
+    wrong = capsys.readouterr().out.split("not as wanted: ")[1]
+    names = ("no repair", "a flag lost", "a flag added", "a step left", "an item lost", "an item twice", "zenny", "life")
+    assert wrong == str(["planted " + n for n in names]) + "\n"
+
+
+def test_twins_part(tmp_path):
+    twins_part(MadeUp(tmp_path))
+    for wrong in (("before", 2), ("other-stage", 1), ("rescued", 1)):
+        with pytest.raises(AssertionError, match=f"twin {wrong[0]} {wrong[1]}"):
+            twins_part(MadeUp(tmp_path, *wrong))
+
+
+def test_picture_part(tmp_path, monkeypatch):
+    monkeypatch.delenv("MJS_INPUTS", raising=False)
+    for size in (None, 1000):
+        if size:
+            (tmp_path / "after-continue.png").write_bytes(b"x" * size)
+        with pytest.raises(AssertionError, match="no picture"):
+            picture_part(MadeUp(tmp_path))
+    (tmp_path / "after-continue.png").write_bytes(b"x" * 1001)
+    picture_part(MadeUp(tmp_path))
+
+
+if __name__ == "__main__":
+    assert len(sys.argv) == 3 and sys.argv[1] == "--play" and sys.argv[2] in ("picture", "item", "mission", "more", "twins"), __doc__
+    play(sys.argv[2])
