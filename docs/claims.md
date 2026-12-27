@@ -1304,7 +1304,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-quiet | m7-flowquiet20a r1: tools/flowreport.py, tests/test_flowreport.py | released |
 | flow-quiet | m7-flowquiet20afix1 r1: tools/flowreport.py, tests/test_flowreport.py, docs/team.md | released |
 | pass-cost | m7-passcost20a r1: tests/pc_options_live.c tests/test_menu_keys_live.py tests/test_title_mouse.py tests/test_options_live.py (profile and remove unused pass work) | released |
-| frame-rate | m7-pace60x20afix1 r2: 60 FPS, the cost table gets its second card (2026-12-27, BASE `60b8e8d20e`): `docs/claims.md` (own row), `docs/design-2.0/interpolation.md`; the round's earlier r2 commits stood under the r1 row above | live |
+| frame-rate | m7-pace60x20afix1 r2: 60 FPS, the cost table gets its second card (2026-12-27, BASE `60b8e8d20e`): `docs/claims.md` (own row), `docs/design-2.0/interpolation.md`; the round's earlier r2 commits stood under the r1 row above | released |
 
 ## Coordination point: `game_80037534.c`
 

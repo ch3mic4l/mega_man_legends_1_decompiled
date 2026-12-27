@@ -1020,8 +1020,23 @@ time from one picture to the next, in ms, median / worst 1% / most (MJS 261227-0
 
 A picture has 16.67 ms at 60 a second. At 60 no picture of the three scenes took longer at any resolution, up to 8x: on
 this card there is none at which 60 a second is no longer reached. At 30 one picture a run did (17 of the 18 runs, 21.6 ms
-at most). Most of the time is the processor's (medians of 1.8 to 2.8 ms), which is why the resolution hardly shows. Slower
-cards were not measured.
+at most). Most of the time is the processor's (medians of 1.8 to 2.8 ms), which is why the resolution hardly shows.
+
+The same on an **RTX 2080** in another computer, where the processor's part took longer too (MJS 261227-100415-6dc2a5; other sizes
+were not measured there):
+
+| Scene | Resolution | 30 FPS | 60 FPS | Pictures over 16.67 ms at 60 |
+|---|---|---|---|---|
+| town walk | 1x | 3.45 / 8.58 / 19.14 | 4.82 / 13.47 / 23.47 | 3 of 1,586 |
+| town walk | 4x | 3.96 / 9.26 / 16.34 | 5.72 / 20.36 / 24.57 | 111 of 1,586 |
+| arena fight | 1x | 2.98 / 11.18 / 18.84 | 3.40 / 10.26 / 11.45 | 0 |
+| arena fight | 4x | 3.37 / 13.09 / 25.72 | 4.24 / 15.47 / 15.98 | 0 |
+| shop street | 1x | 3.77 / 7.40 / 18.06 | 4.96 / 8.95 / 10.93 | 0 |
+| shop street | 4x | 2.63 / 6.09 / 17.29 | 4.04 / 11.09 / 12.40 | 0 |
+
+There 60 is not held everywhere at 4x: 7 % of the pictures of the town walk took longer, each a picture in between that waits
+for the game's pass and its own drawing one after the other (medians of those pictures: 9.1 and 9.8 ms). The one long picture at 30 is on this
+card the last pass of the second stretch at 30 in every run (14 to 22 ms in the game's own part); why is not known.
 
 A loading screen keeps the last pass N on the display: `Load_screen_begin_step` points both display records at the
 buffer N was drawn in, and nothing is drawn or cleared after that. The log has no number for that picture, so the tool
