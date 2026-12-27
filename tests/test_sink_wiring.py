@@ -70,7 +70,8 @@ def test_the_drawing_nobody_sees_is_one_flag_and_one_rule():
     assert "gpu_soft_set_unseen(s.unseen && s.mode != GPU_SELECT_SHADOW);" in body(select, "static void unseen_place(void) {")
     assert select.count("gpu_soft_set_unseen(") == 5 and "gpu_soft_set_unseen(0);" in body(select, "static void journal_replay(void) {")
     private = body(select, "static int draw_between(u32 which, GpuBetweenFn blend) {")
-    assert private.count("gpu_soft_set_unseen(0);") == 2     # the polygons that left the picture, and the list's own drawing
+    assert private.count("gpu_soft_set_unseen(0);") == 1     # the list's own drawing; the polygons beside it:
+    assert "gpu_soft_set_unseen(0);" in body(select, "static int draw_beside(u32 sent[6], const GpuBetweenPolygon *p, u32 n) {")
     assert private.index("if (e->unseen ||") < private.index("gpu_soft_set_unseen(0);") < private.index("vkback_gp0(words,") < private.index("unseen_place();")
     replay = body(select, "static void redraw_vulkan(void *user,")
     assert replay.index("if (entry) gpu_soft_set_unseen(entry->unseen);") < replay.index("vk_feed(") < replay.index("if (entry) unseen_place();")

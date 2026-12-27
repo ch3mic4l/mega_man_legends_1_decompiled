@@ -849,6 +849,12 @@ in the picture in between and adds the triangle that is missing, with the quads'
 triangle the game sent whose gap is closed half way is left out: on see-through water it would be blended twice.
 `tests/test_pc_between.py` (`cut-up`) holds it to random camera steps.
 
+Farther away the map itself has such triangles: where a tile of four quads meets a tile of one quad, a face on the two
+ends of the shared side and its middle. It has no area, and `Tile_draw` culls it unless the finished picture has a gap
+there. Half way the gap can be open although neither finished picture has it: a white line far off on the grass while
+the camera turned. `flat_faces()` keeps the culled ones with their places, `flat_find()` draws those that are open. The
+game made no packet for them, so the quad on the middle lends colour, state and the texture of that side (test `cut-map`).
+
 **The picture's edge.** The game does not send a tile that lies outside the picture. When the camera turns, a tile of
 pass N-1 that is outside in pass N is therefore missing in N's list, and half way back a bare strip showed at the side
 it left by (seen in the town, the arena and the shop street on 2026-12-26). `between.c` looks for such polygons in the

@@ -28,6 +28,7 @@ typedef struct {
     PcInterpMotion motion;
     GpuVkCorner previous;       /* at motion.from */
     unsigned char inner;        /* PcSample.inner */
+    bool flat;                  /* flat_faces(): a corner of a triangle without area that the game sent */
     unsigned char why;  /* PcMotionClass: the corner has a place in the pass before, or why it has none */
 } Answer;
 
@@ -41,9 +42,17 @@ typedef struct {
 } Edge;
 enum { EDGES = 1024 };
 
+/* A triangle without area that the game did not send: two ends of a side and its middle, in this order: end, middle, end. */
+typedef struct {
+    Answer corner[3];
+} Flat;
+enum { FLATS = 2048, FLAT_SLOTS = 1024 };
+
 typedef struct {
     Edge edge[EDGES];
     unsigned edges;
+    Flat flat[FLATS];
+    unsigned flats;
     Part parts[PC_HISTORY_POINTS];
     unsigned heads[4096];
     Answer answers[PC_HISTORY_POINTS];
@@ -58,17 +67,21 @@ static bool ahead;      /* the window's in-between pictures: drawn right after t
 static PcInterpReason verdict = PC_INTERP_FIRST;
 static bool replaying;  /* the private picture is wanted (pc_between_enable); else only the answers (pc_between_answers) */
 static unsigned long long completed, moved_corners, pending_corners;
-static unsigned long long edges_drawn, edges_lost, gaps_drawn;
+static unsigned long long edges_drawn, edges_lost, gaps_drawn, flats_drawn, flats_lost;
 static struct {
     unsigned next;      /* the armed frame's edges drawn so far in this replay */
     u32 last;           /* the list's last polygon of the world */
     bool any;
-    GpuBetweenPolygon out[EDGES + 4];
+    GpuBetweenPolygon flat[FLATS];      /* those with a gap under them half way, in the order of the list */
+    u32 before[FLATS];                  /* the entry each is drawn before */
+    unsigned flats, next_flat;
+    GpuBetweenPolygon out[EDGES + 4 + FLATS];
 } filling;
 
 void pc_between_report(void) {
     fprintf(stderr, "between: completed=%llu moved-corners=%llu\n", completed, moved_corners);
-    fprintf(stderr, "between: edge-polygons=%llu left-out=%llu gap-triangles=%llu\n", edges_drawn, edges_lost, gaps_drawn);
+    fprintf(stderr, "between: edge-polygons=%llu left-out=%llu gap-triangles=%llu flat-triangles=%llu flat-left-out=%llu\n",
+            edges_drawn, edges_lost, gaps_drawn, flats_drawn, flats_lost);
     pc_backdrop_report();
 }
 int pc_between_recording;
@@ -222,6 +235,7 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
     Answer *a = &building->answers[index];
     a->motion.rule = PC_INTERP_NONE;
     a->inner = s->inner;
+    a->flat = false;
     if (!s->stored) return PC_MOTION_NO_RECORD;
     if (s->wrapped) return PC_MOTION_UNRESOLVED;
     const PcProjection *p = &now->matrix[v->number - 1];
@@ -325,9 +339,11 @@ static double area(const double p[2], const double q[2], const double r[2]) {
     return (q[0]-p[0])*(r[1]-p[1]) - (q[1]-p[1])*(r[0]-p[0]);
 }
 
-/* A moved textured triangle of the world on two corners and one middle of a cut-up face: is there no gap under it any more? */
+/* A moved textured triangle of the world on two corners and one middle of a cut-up face, or one of the map's own (flat_faces): is
+ * there no gap under it any more? */
 static bool closed(const Answer *const a[3], const u32 *words, const GpuVkCorner *exact) {
-    if (words[0] >> 26 != 9 || !a[0] || !a[1] || !a[2] || !!a[0]->inner + !!a[1]->inner + !!a[2]->inner != 1) return false;
+    if (words[0] >> 26 != 9 || !a[0] || !a[1] || !a[2]) return false;
+    if (!(a[0]->flat && a[1]->flat && a[2]->flat) && !!a[0]->inner + !!a[1]->inner + !!a[2]->inner != 1) return false;
     double at[3][2];
     for (unsigned i = 0; i < 3; ++i) spot(words[1 + 2*i], exact ? &exact[i] : NULL, at[i]);
     return area(at[0], at[1], at[2]) <= 0;
@@ -467,6 +483,114 @@ static unsigned gaps(u32 which, u32 index, const Edge *answers, Edge out[4]) {
     return n;
 }
 
+/* THE MAP'S OWN GAP TRIANGLES. Where a tile of four quads meets a tile of one, the map holds a triangle on the two ends of the
+ * shared side and its middle. It has no area in the world; the game culls it (NCLIP) unless its own picture has a gap there. Half way
+ * the gap can be open although neither picture has it: so the unsent ones are kept with their places, and flat_find() draws those
+ * that are open. The game never made their packet: the quad on the middle lends its colour, its state and the texture of that side. */
+static bool in_line(const int16_t a[3], const int16_t b[3], const int16_t p[3]) {
+    int64_t u[3], v[3];
+    for (int i = 0; i < 3; ++i) {
+        u[i] = b[i] - a[i];
+        v[i] = p[i] - a[i];
+    }
+    return u[1]*v[2] == u[2]*v[1] && u[2]*v[0] == u[0]*v[2] && u[0]*v[1] == u[1]*v[0];
+}
+
+static void flat_faces(const PcHistory *now, const PcHistory *old) {
+    building->flats = 0;
+    for (unsigned k = 0; k + 2 < now->count; ++k) {
+        const PcSample *s = &now->sample[k];
+        if (!s->face || s[0].corner || s[1].face != s->face || s[1].corner != 1 || s[2].face != s->face || s[2].corner != 2) continue;
+        if (s[0].wrapped || s[1].wrapped || s[2].wrapped || building->parts[k].key.object) continue;
+        for (unsigned m = 0; m < 3; ++m) {
+            const unsigned order[3] = {(m + 1) % 3, m, (m + 2) % 3};
+            const int16_t *at[3];
+            bool middle = true;
+            for (unsigned i = 0; i < 3; ++i) at[i] = s[order[i]].point.input;
+            for (unsigned i = 0; i < 3; ++i) middle &= 2*at[1][i] == at[0][i] + at[2][i];
+            if (!middle || !memcmp(at[0], at[1], 3 * sizeof *at[0])) continue;
+            if (s[0].stored) {      /* the packet was made: NCLIP is asked before it */
+                for (unsigned i = 0; i < 3; ++i) building->answers[k + i].flat = true;
+            } else if (building->flats == FLATS) {
+                flats_lost++;
+            } else {
+                Flat *f = &building->flat[building->flats];
+                bool known = true;
+                for (unsigned i = 0; i < 3 && known; ++i) {
+                    f->corner[i].motion = pc_history_resolve(k + order[i], SIZE_MAX, PC_UNKNOWN_FORM).motion;
+                    known = f->corner[i].motion.rule != PC_INTERP_NONE;
+                    if (known) settle(&f->corner[i], &s[order[i]].point, old->matrix[0].h);
+                }
+                building->flats += known;
+            }
+            break;
+        }
+    }
+}
+
+static unsigned flat_slot(const int16_t at[3]) {
+    return ((unsigned)(at[0]*31 + at[1])*31 + (unsigned)at[2]) % FLAT_SLOTS;
+}
+
+/* The open ones of the armed frame, each behind the first polygon that has its middle for a corner and a side on its line. */
+static void flat_find(u32 which) {
+    static unsigned heads[FLAT_SLOTS], chain[FLATS];
+    static bool done[FLATS];
+    filling.flats = filling.next_flat = 0;
+    if (fraction == 1 || !armed->flats) return;
+    memset(heads, 0, sizeof heads);
+    for (unsigned i = 0; i < armed->flats; ++i) {
+        unsigned slot = flat_slot(armed->flat[i].corner[1].vertex.input);
+        chain[i] = heads[slot];
+        heads[slot] = i + 1;
+        done[i] = false;
+    }
+    for (u32 index = 0; index < framelist_info(which)->entries; ++index) {
+        const FrameListEntry *e = framelist_entry(which, index);
+        if (e->kind != FRAMELIST_DRAW || (e->code >> 2 != 9 && e->code >> 2 != 11) || e->unseen) continue;
+        const u32 *w = framelist_words(which, e);
+        const unsigned n = corners_of(w[0]);
+        const Answer *a[4];
+        bool world = true;
+        for (unsigned c = 0; c < n && world; ++c) {
+            a[c] = answer(e->record[c], w[1 + 2*c]);
+            world = a[c] && a[c]->motion.rule == PC_INTERP_WORLD;
+        }
+        if (!world) continue;
+        for (unsigned c = 0; c < n; ++c)
+            for (unsigned next = heads[flat_slot(a[c]->vertex.input)]; next; next = chain[next - 1]) {
+                const Flat *f = &armed->flat[next - 1];
+                const int16_t *from = f->corner[0].vertex.input, *to = f->corner[2].vertex.input;
+                unsigned side = 4, off = 4;
+                if (done[next - 1] || memcmp(f->corner[1].vertex.input, a[c]->vertex.input, sizeof f->corner[1].vertex.input)) continue;
+                for (unsigned i = 0; i < n; ++i)
+                    if (!in_line(from, to, a[i]->vertex.input)) off = i;
+                    else if (memcmp(a[i]->vertex.input, a[c]->vertex.input, sizeof a[i]->vertex.input)) side = i;
+                if (side == 4 || off == 4) continue;
+                done[next - 1] = true;
+                Edge g = {.gap = true, .corner = {f->corner[0], f->corner[1], f->corner[2], *a[off]}};
+                GpuVkCorner at[4];
+                if (e->exact) {
+                    if (!gpu_select_exact_corners(e, w, at)) continue;
+                    g.drawn.at[3] = at[off];
+                    for (unsigned i = 0; i < 3; ++i) (void)pc_steady_place(&f->corner[i].vertex, &g.drawn.at[i]);
+                }
+                g.drawn.entry = *e;
+                g.drawn.entry.code &= (u8)~8;
+                g.drawn.entry.vertices = 3;
+                g.drawn.entry.count = 7;
+                u32 *words = g.drawn.words;
+                words[0] = w[0] & ~0x08000000u;
+                for (unsigned i = 0; i < 4; ++i) words[1 + 2*i] = g.corner[i].vertex.screen;
+                words[2] = (w[2 + 2*side] & 0xffff) | (w[2] & 0xffff0000u);
+                words[4] = (w[2 + 2*c] & 0xffff) | (w[4] & 0xffff0000u);
+                words[6] = w[2 + 2*side] & 0xffff;
+                if (!placed(&g, fraction, &filling.flat[filling.flats])) continue;
+                filling.before[filling.flats++] = index + 1;
+            }
+    }
+}
+
 /* THE PICTURE'S EDGE. The newest list has no tile that left the picture with this pass, but half way back it is still partly in
  * view: without it a turning camera showed a bare strip at that side. So the polygons of the world that the pass before drew and
  * that lie wholly beyond one side of the newest picture are taken from its list, moved ahead, and drawn at their depth. */
@@ -570,9 +694,13 @@ static u32 fill(u32 which, u32 index, GpuBetweenPolygon *out) {
 static u32 beside_list(u32 which, u32 index, const GpuBetweenPolygon **out) {
     Edge gap[4];
     u32 n = 0;
+    if (index == 0) flat_find(which);
+    while (filling.next_flat < filling.flats && filling.before[filling.next_flat] == index) filling.out[n++] = filling.flat[filling.next_flat++];
+    flats_drawn += n;
+    const u32 flat = n;
     if (fraction != 1)
         for (unsigned i = 0, found = gaps(which, index, NULL, gap); i < found; ++i) n += placed(&gap[i], fraction, &filling.out[n]);
-    gaps_drawn += n;
+    gaps_drawn += n - flat;
     *out = filling.out;
     return n + fill(which, index, filling.out + n);
 }
@@ -691,6 +819,8 @@ void pc_between_frame(PcInterpPass pass) {
             building->answers[i].why = why;
             if (building->parts[i].key.object && (why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP)) stand(now, old, i);
         }
+    building->flats = 0;
+    if (building->eligible) flat_faces(now, old);
     building->edges = 0;
     if (building->eligible)
         for (u32 i = 0, run = 0; i < list->entries; ++i) {

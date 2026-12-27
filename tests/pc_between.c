@@ -351,18 +351,54 @@ static void edges(unsigned scale, bool inside, u32 *live, u32 *result) {
  * camera shifts at random. In no picture, finished or half way, may the blue ground show along the two shared sides; the face is
  * see-through, so a triangle that lies on its own quads makes a fourth colour. */
 enum { CUT_WORDS = 4*9 + 4*7 + 2*5 };
+static bool cut_map;     /* the map's own four quads and gap triangles, each projected as a face of its own */
 static u32 cut_words[2][CUT_WORDS];
 static unsigned cut_count[2], cut_fillers;
 static int cut_camera[2][2];
 static const int CUT[4][3] = {{-60, 10, 500}, {60, 10, 620}, {-60, 50, 260}, {60, 50, 380}};
 
-static void cut_point(const int at[3], const int camera[2], const u32 ctrl[32], u32 *slot) {
+static void cut_project(const int at[3], const int camera[2], const u32 ctrl[32], u32 *slot, bool store) {
     const int vx = at[0] + camera[0], vy = at[1] + camera[1];
     const u32 n = 65536u*256u/(unsigned)at[2];
     int64_t view[] = {4096LL*vx, 4096LL*vy, 4096LL*at[2]}, input[] = {at[0], at[1], at[2]};
     *slot = (u32)(((int64_t)n*vy >> 16) << 16) | (u32)(((int64_t)n*vx >> 16) & 0xffff);
     pc_hook_precise_project(view, n, vx, vy, ctrl, *slot, input, 1);
-    pc_hook_precise_store(14, slot, *slot);
+    if (store) pc_hook_precise_store(14, slot, *slot);
+}
+
+static void cut_point(const int at[3], const int camera[2], const u32 ctrl[32], u32 *slot) {
+    cut_project(at, camera, ctrl, slot, true);
+}
+
+/* Tile_draw's order: three points, NCLIP, and only a face that passes it is stored. */
+static bool cut_face(const u8 *corner, unsigned n, const int camera[2], const u32 ctrl[32], u32 *slot) {
+    static s8 face[8][12];
+    static unsigned turn;
+    static const s16 origin[3] = {0, 50, 500};
+    s8 *bytes = face[turn++ % 8];
+    int at[4][3];
+    for (unsigned c = 0; c < n; ++c) {
+        static const u8 ends[9][2] = {{0, 0}, {1, 1}, {2, 2}, {3, 3}, {0, 1}, {0, 2}, {3, 1}, {0, 3}, {3, 2}};
+        for (int k = 0; k < 3; ++k) {
+            at[c][k] = (CUT[ends[corner[c]][0]][k] + CUT[ends[corner[c]][1]][k]) / 2;
+            bytes[3*c + k] = (s8)((k == 1 ? origin[k] - at[c][k] : at[c][k] - origin[k]) / 4);
+        }
+    }
+    memcpy(g_scratch + 0x140, origin, sizeof origin);
+    pc_hook_interp_tile(bytes, bytes, NULL, 0, 2, 0, 1);
+    s32 x[3], y[3];
+    for (unsigned c = 0; c < 3; ++c) {
+        cut_project(at[c], camera, ctrl, &slot[c], false);
+        x[c] = (s16)slot[c];
+        y[c] = (s32)slot[c] >> 16;
+    }
+    if (n == 3 && x[0]*(y[1]-y[2]) + x[1]*(y[2]-y[0]) + x[2]*(y[0]-y[1]) <= 0) return false;
+    for (unsigned c = 0; c < 3; ++c) pc_hook_precise_store(12 + c, &slot[c], slot[c]);
+    if (n == 4) {
+        pc_hook_interp_tile(bytes, bytes, NULL, 0, 2, 3, 1);
+        cut_point(at[3], camera, ctrl, &slot[3]);
+    }
+    return true;
 }
 
 static void cut_scene(unsigned bank) {
@@ -378,6 +414,24 @@ static void cut_scene(unsigned bank) {
     pc_hook_interp_camera();
     const s8 face[12] = {-15, 10, 0, 15, 10, 30, -15, 0, -60, 15, 0, -30};
     const s16 origin[3] = {0, 50, 500};
+    u32 *p = cut_words[bank];
+    if (cut_map) {
+        static u32 own[2][8][4];
+        for (int k = 0; k < 8; ++k) {
+            const unsigned n = k < 4 ? 4 : 3;
+            u32 *slot = own[bank][k];
+            if (!cut_face(k < 4 ? quads[k] : sides[k - 4], n, camera, ctrl, slot)) continue;
+            p[0] = k < 4 ? 0x2e808080 : 0x26808080;
+            for (unsigned c = 0; c < n; ++c) {
+                p[1 + 2*c] = slot[c];
+                pc_hook_precise_copy(&p[1 + 2*c], &slot[c]);
+                p[2 + 2*c] = c == 1 ? 0x010a0000 : 0;
+            }
+            p += 1 + 2*n;
+            cut_fillers += n == 3;
+        }
+        goto neighbours;
+    }
     memcpy(g_scratch + 0x140, origin, sizeof origin);
     pc_hook_interp_tile(face, face, NULL, 0, 2, 0, 1);
     for (int i = 0; i < 3; ++i) cut_point(CUT[i], camera, ctrl, &grid[bank][i]);
@@ -391,7 +445,6 @@ static void cut_scene(unsigned bank) {
         for (int k = 0; k < 3; ++k) at[k] = (CUT[ends[i][0]][k] + CUT[ends[i][1]][k]) / 2;
         cut_point(at, camera, ctrl, i < 5 ? &grid[bank][slot[i]] : &repeat);
     }
-    u32 *p = cut_words[bank];
     for (int q = 0; q < 4; ++q, p += 9) {
         p[0] = 0x2e808080;
         for (int c = 0; c < 4; ++c) {
@@ -416,6 +469,7 @@ static void cut_scene(unsigned bank) {
         p += 7;
         cut_fillers++;
     }
+neighbours:;
     static const int far[4][3] = {{160, 10, 620}, {160, 50, 380}, {-60, 110, 260}, {60, 110, 380}};
     static const s8 whole[2][12] = {{15, 10, 30, 40, 10, 30, 15, 0, -30, 40, 0, -30}, {-15, 15, -60, 15, 15, -30, -15, 0, -60, 15, 0, -30}};
     static const s16 low[3] = {0, 110, 500};
@@ -686,7 +740,8 @@ int main(int argc, char **argv) {
         edges(scale, CASE("edge-inside"), live, result);
         return 0;
     }
-    if (CASE("cut-up")) {
+    if (CASE("cut-up") || CASE("cut-map")) {
+        cut_map = CASE("cut-map");
         assert(argc == 4);
         cut_up(scale, (unsigned)atoi(argv[3]), live, result);
         return 0;

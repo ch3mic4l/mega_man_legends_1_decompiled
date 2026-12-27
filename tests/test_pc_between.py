@@ -199,6 +199,26 @@ def test_a_cut_up_face_has_no_gap_half_way(between, scale, seed, steady):
     assert drawn or steady, out
 
 
+@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("scale", [1, 2, 4])
+@pytest.mark.parametrize("steady", [False, True])
+def test_the_maps_own_gap_triangles_are_drawn_half_way(between, scale, seed, steady):
+    """The same twin for a face that is four tiles of the map: its gap triangles are the map's, culled where the finished picture has no gap."""
+    out = play(between, "cut-map", scale, seed, **({"N4_STEADY": "1"} if steady else {})).stderr
+    assert int(re.search(r"flat-triangles=(\d+)", out)[1]) or steady, out
+    assert re.search(r"gap-triangles=0 .*flat-left-out=0", out), out
+
+
+@pytest.mark.parametrize("old,new,diagnostic", [
+    ("if (index == 0) flat_find(which);", "", "!holes"),                                                                       # none made
+    ("if (!middle || !memcmp(at[0], at[1]", "if (middle || !memcmp(at[0], at[1]", "!holes"),                                 # not known as one
+    ("off = 4;\n                if (done", "off = 4;\n                if (c || done", "!holes"),                              # only the first corner is looked at
+    ("building->answers[k + i].flat = true;", "building->answers[k + i].flat = false;", "!strange"),                         # one the game sent, closed since
+])
+def test_cut_map_fault(tmp_path, old, new, diagnostic):
+    cut_fault(tmp_path, "cut-map", old, new, diagnostic)
+
+
 @pytest.mark.parametrize("old,new,diagnostic", [
     ("if (fraction != 1)\n        for (unsigned i = 0, found = gaps", "if (fraction > 1)\n        for (unsigned i = 0, found = gaps", "!holes"),     # none made
     ("area(at[0], at[2], at[1]) * area(at[0], at[2], at[3]) > 0", "area(at[0], at[2], at[1]) * area(at[0], at[2], at[3]) < 0", "!holes"),       # the sides without a gap
@@ -206,6 +226,10 @@ def test_a_cut_up_face_has_no_gap_half_way(between, scale, seed, steady):
     ("if (count == 3 && closed(a, words, exact))", "if (count == 3 && 0 && closed(a, words, exact))", "!strange"),      # one the game sent, closed since
 ])
 def test_cut_up_fault(tmp_path, old, new, diagnostic):
+    cut_fault(tmp_path, "cut-up", old, new, diagnostic)
+
+
+def cut_fault(tmp_path, case, old, new, diagnostic):
     src = Path("src/pc/features/interp/between.c")
     original = src.read_text()
     assert original.count(old) == 1
@@ -214,7 +238,7 @@ def test_cut_up_fault(tmp_path, old, new, diagnostic):
     out = tmp_path / "mutant"
     p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
     assert p.returncode == 0, p.stdout + p.stderr
-    runs = [play(out, "cut-up", 2, seed, good=False) for seed in range(4)]
+    runs = [play(out, case, 2, seed, good=False) for seed in range(4)]
     assert any(p.returncode != 0 and f"Assertion `{diagnostic}'" in p.stderr for p in runs)
 
 
