@@ -1789,7 +1789,7 @@ def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
         (tmp_path / "checks.yaml").write_text(text.replace(mutant, mutant + PLANTED[mutant]))
         how = ["--checks", str(tmp_path / "checks.yaml")]
     p = subprocess.run([sys.executable, "tools/pc/optionpairs.py", *how, "--routes", *routes, "--only", *rows], cwd=ROOT, capture_output=True,
-                       text=True, timeout=1800)
+                       text=True, timeout=3600)     # a row with the renderer on the processor's driver: 1676 s measured (MJS 261227-140512-ce09ef), over 1800 s beside three others (261227-150541-6c7f12)
     assert p.returncode == (wrong is not None), p.stdout + p.stderr
     for row in rows:
         shown = " ".join(sorted(row.split(",")))
