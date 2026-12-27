@@ -514,7 +514,8 @@ Run natively at `e0134dab17`, programs built for the task's own folders:
 
 Letters outside the PC's own code page failed before `utf8.manifest`. The runs above were made without the real 1.0.1 program. With it
 (`--old`, m7-testbuild20a, the release program of `d9ee8aa76b`), 34 checks pass: 1.0.1, 2.0 and 1.0.1 again start on one set of folders, neither
-changes the other's files, and 1.0.1 warns about nothing of 2.0's. Not covered: a pad in the hand, the launcher window, a CUE disc named by a `\` or drive path.
+changes the other's files, and 1.0.1 warns about nothing of 2.0's. Not covered: a pad in the hand, a CUE disc named by a `\` or drive path.
+The launcher of the published package is started and used by `player20_run.py --package`, case `new` (m7-newstart20a, 2026-12-27).
 
 ## The published packages on Windows (m7-winpack20a, 2026-12-26)
 
@@ -534,7 +535,7 @@ hidden window. On 1.0.3, 2.0-test5.1 and 2.0-test5.2:
   say what to do, and after a double click the window stays until Enter.
 
 Not proven: a real desktop (no job of these gets the keyboard focus, so mouse aiming is not driven), the player's own `%APPDATA%` folder
-(the runs set `HOME`), and a graphics card other than the PC's Intel Iris Xe.
+(the runs set `HOME`; the case `new` sets no `HOME` and a made-up `%APPDATA%`), and a graphics card other than the PC's Intel Iris Xe.
 
 ## The Vulkan presenter (m7-winvk20a, 2026-12-22)
 

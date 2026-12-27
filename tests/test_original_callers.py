@@ -259,8 +259,8 @@ def package_replays(trap, tmp_path, monkeypatch):
     z = archives(tmp_path)
     plans = {}
 
-    def linux(plan_file, archive, out, rerun):
-        plans["linux"] = plan_file
+    def linux(plan_file, archive, out, rerun, screen=False):
+        plans["new" if screen else "linux"] = plan_file       # the first starts on a hidden screen are a job of their own
 
     def windows(label, folder, commands, **kw):
         plans["windows"] = kw["inputs"]["plan/plan.json"]

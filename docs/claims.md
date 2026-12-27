@@ -1338,6 +1338,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | disc-p3 | m7-discp3a r1: docs/building-from-your-disc.md (First run), src/pc/cd/cd_image.c (CUE file advice and BIN name display), src/pc/launcher/launcher.cpp (refusal footer and demo geometry), src/pc/launcher/demo.cpp, tests/test_pc_user.py (disc message regressions). local test: lane tip (orchestrator) | released |
 | cue-tracks | m7-cuetracks20a r1: src/pc/cd/cd_image.c src/pc/cd/cd_image.h src/pc/cd/cd_exe.c src/pc/cdtest/cdtest.c tests/test_chd_input.py tests/test_pc_user.py docs/playing.md docs/building-from-your-disc.md; local test: lane tip (orchestrator) | released |
 | cross-red | m7-crossred20a r1: tools/pc/crosshair_join.py, tools/pc/backdrop_play.py, tests/pc_crosshair_live.c, tests/test_pc_crosshair_join.py, tests/test_pc_backdrop.py, docs/commands/pc.md | released |
+| new-start | m7-newstart20a r1: docs/claims.md (own row), tools/pc/win/package20.py, tools/pc/win/package20.ps1, tools/pc/win/player20_run.py, tools/pc/win/newstart20.py (new), tests/test_package20.py, tests/test_newstart20.py (new), docs/commands/release.md, docs/pc-windows.md | released |
 
 ## Coordination point: `game_80037534.c`
 
