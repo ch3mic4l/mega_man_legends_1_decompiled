@@ -13,6 +13,7 @@ static BOOL told_information(HANDLE h, BY_HANDLE_FILE_INFORMATION *info) {
 #include "../runtime/outpath.h"
 #include "../game/user_config.h"
 #include "../game/user_paths.h"
+#include "../features/settings/settings_open.h"
 #include <errno.h>
 #include <pthread.h>
 #include <string.h>
@@ -269,6 +270,30 @@ static void hidden_parents(const char *root) {
     CHECK(pc_user_config_load(user.config, &config, &created, err, sizeof(err)) == 0 && created);
     config.scale = 3; CHECK(pc_user_config_save(user.config, &config, err, sizeof(err)) == 0);
     CHECK(pc_user_config_load(user.config, &config, &created, err, sizeof(err)) == 0 && !created && config.scale == 3);
+    /* m7-inimsg20ajoin: the start's own opener in the app's folder, its parents closed. A good file is read as it is; a damaged one gets
+     * the name beside itself and a fresh file is there at once; without a file the first start makes one. None of the three ends in a
+     * session that saves nothing. */
+    static const char junk[] = "these lines are\nno settings at all\n";
+    static char notice[1024], note[1024];
+    char kept[PATH_MAX + 16];
+    int imported = 0, races = race_calls;
+    FILE *bad;
+    CHECK(pc_settings_open(&user, &config, &created, &imported, note, sizeof(note), notice, sizeof(notice)) == 0 && !created && !imported &&
+          notice[0] == 0 && config.scale == 3);
+    bad = fopen(user.config, "wb"); CHECK(bad != NULL); if (bad != NULL) { fputs(junk, bad); fclose(bad); }
+    snprintf(kept, sizeof(kept), "%s.damaged", user.config);
+    CHECK(pc_settings_open(&user, &config, &created, &imported, note, sizeof(note), notice, sizeof(notice)) == 0 && created && config.scale == 2);
+    printf("pc-winpaths: app folder, damaged settings: %s\n", notice);
+    CHECK(strstr(notice, "(nothing in it is a setting)") != NULL && strstr(notice, "The old file is kept as ") != NULL && strstr(notice, kept) != NULL);
+    CHECK(file_is(kept, junk) && !file_is(user.config, junk));
+    config.scale = 3; CHECK(pc_user_config_save(user.config, &config, err, sizeof(err)) == 0);
+    CHECK(pc_settings_open(&user, &config, &created, &imported, note, sizeof(note), notice, sizeof(notice)) == 0 && !created && notice[0] == 0 &&
+          config.scale == 3);
+    CHECK(unlink(kept) == 0 && unlink(user.config) == 0);
+    CHECK(pc_settings_open(&user, &config, &created, &imported, note, sizeof(note), notice, sizeof(notice)) == 0 && created && !imported &&
+          notice[0] == 0);
+    CHECK(GetFileAttributesA(user.config) != INVALID_FILE_ATTRIBUTES && !pc_user_config_writes_off());
+    race_calls = races;
     CHECK(unlink(user.config) == 0); AT(p, "up/app/mml-pc"); CHECK(_rmdir(p) == 0);
     AT(p, "up/config.ini"); CHECK(pc_user_ensure_parent(p, err, sizeof(err)) != 0);
     AT(p, "up/made/config.ini"); CHECK(pc_user_ensure_parent(p, err, sizeof(err)) != 0);
