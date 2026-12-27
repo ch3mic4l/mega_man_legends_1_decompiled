@@ -63,7 +63,7 @@ int __wrap_link(const char *from, const char *to) {
     return __real_link(from, to);
 }
 #endif
-/* probe open | create | save VOLUME | identity KNOWN VOLUME INDEX KNOWN VOLUME INDEX; an older program's: write [DISC] (its first start,
+/* probe open | create | gone | save VOLUME | identity KNOWN VOLUME INDEX KNOWN VOLUME INDEX; an older program's: write [DISC] (its first start,
  * with DISC also its launcher's Start: the file as that program leaves it) */
 int main(int argc, char **argv) {
     PcUserPaths paths;
@@ -86,6 +86,14 @@ int main(int argc, char **argv) {
     int unsaved = pc_settings_open(&paths, &config, strcmp(argv[1], "open") == 0 ? NULL : &created, &imported, err, sizeof(err), notice,
                                    sizeof(notice));
     printf("unsaved=%d\ncreated=%d\nimported=%d\nnotice=%s\n", unsaved, created, imported, notice);
+    if (strcmp(argv[1], "gone") == 0) {     /* the file goes away after the start read it; pc_main looks again (its start without the launcher) */
+        static PcUserConfig again;
+        int made = 0;
+        remove(paths.config);
+        printf("again=%d\n", pc_user_config_load(paths.config, &again, &made, err, sizeof(err)));
+        printf("made=%d\n", made);
+        return 0;
+    }
 #else
     const char *file = paths.config;     /* the program's own file: config.ini in 1.0, config-2.0.ini in 2.0 */
     if (pc_user_config_load(file, &config, &created, err, sizeof(err)) != 0) { fprintf(stderr, "%s\n", err); return 3; }
@@ -589,6 +597,21 @@ def test_nothing_is_written_all_session_when_the_settings_are_not_ours_to_write(
             assert tree(root) == before, (args, changed(before, tree(root)))
     finally:
         home.chmod(0o755)
+
+
+@pytest.mark.parametrize("ours", [False, True])
+def test_a_file_that_goes_away_is_made_again_only_when_the_session_saves(probes, home, ours):
+    """The second look of a start without the launcher (pc_main.c: pc_user_config_load with `created` when the file is not there): in a
+    session that saves nothing it makes no file either; the nearest case that must still make one is a session whose file was its own."""
+    if ours:
+        (home / "config-2.0.ini").write_text(GOOD)
+        notice = ""
+    else:
+        _, notice = no_right_to_read(home)
+    got, _ = run(probes / "new", home, "gone")
+    assert got["notice"] == notice and got["unsaved"] == ("0" if ours else "1")
+    assert (got["again"], got["made"]) == ("0", "1" if ours else "0")
+    assert sorted(p.name for p in home.iterdir()) == (["config-2.0.ini"] if ours else [])
 
 
 def test_a_link_to_good_settings_elsewhere_is_used_as_always(probes, home):
