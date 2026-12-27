@@ -1840,6 +1840,7 @@ static void case_between_text(void) {
     gpu_select_between_ahead(seeds);
     seeds_wanted = 0;
     frame(0, 7, 24, 0);
+    show(v, 1);     /* the first picture shown brings the renderer to the window's device: a copy made before it is gone */
     seeds_wanted = 1;
     seeds_shift = 40;
     gpu_select_gp1(0x05000000u);
