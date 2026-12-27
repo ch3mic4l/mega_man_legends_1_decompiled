@@ -179,6 +179,80 @@ def run(probe, home, *args, code=0, **extra):
     return dict(line.split("=", 1) for line in out.split("\n") if line), p.stderr.decode("utf-8", "replace")
 
 
+def folder_report(folder, lock=None, rename=None, link=os.link):
+    """What the folder itself answers to the three steps a damaged file's move is made of (settings_open.c: flock, renameat2 with
+    RENAME_NOREPLACE, link), asked without the program. '' when the folder has them, else the errno numbers, shortest first:
+    `lock N` (no start can have the file to itself), `mv N ln M` (no step that refuses an existing name), `mv N` alone for an errno
+    that does not mean "this file system has no such rename" (ENOSYS, EINVAL, EOPNOTSUPP: only after those is the link tried)."""
+    import ctypes
+    import errno
+    import fcntl
+
+    def exclusive_rename(a, b):
+        libc = ctypes.CDLL(None, use_errno=True)
+        if libc.renameat2(-100, os.fsencode(a), -100, os.fsencode(b), 1) != 0:      # AT_FDCWD, RENAME_NOREPLACE
+            raise OSError(ctypes.get_errno(), os.strerror(ctypes.get_errno()))
+
+    lock = lock or (lambda f: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB))
+    rename = rename or exclusive_rename
+    a, b, c = folder / "ask-a", folder / "ask-b", folder / "ask-c"
+    a.write_bytes(b"x")
+    said = []
+    try:
+        with open(a, "rb") as f:
+            try:
+                lock(f)
+            except OSError as e:
+                said.append(f"lock {e.errno}")
+        try:
+            rename(a, b)
+            if not b.exists() or a.exists():
+                said.append("mv 0 but the file did not move")
+        except OSError as e:
+            try:
+                link(a, b)
+                if e.errno not in (errno.ENOSYS, errno.EINVAL, errno.EOPNOTSUPP):
+                    said.append(f"mv {e.errno}")
+            except OSError as e2:
+                said.append(f"mv {e.errno} ln {e2.errno}")
+    finally:
+        for path in (a, b, c):
+            path.unlink(missing_ok=True)
+    return " ".join(said)
+
+
+def test_folder(home):
+    """Asked first, and named shortly so that a gate's last lines show the answer: the made-up folder has a lock and a move that
+    refuses an existing name. Without them the program is right to move nothing ("touch nothing"), and every test below that expects
+    a moved file is red for the folder's reason, not the program's (tip gate MJS 261227-125902-6eda9b: 23 such tests on one host)."""
+    said = folder_report(home)
+    if said:
+        fs = subprocess.run(["stat", "-f", "-c", "%T", str(home)], capture_output=True, text=True).stdout.strip()
+        pytest.fail(f"{said} (errno numbers) in {home}, file system {fs or 'not known'}: this folder cannot hold the moved-file tests")
+
+
+def refuses(number):
+    def step(*_):
+        raise OSError(number, os.strerror(number))
+    return step
+
+
+@pytest.mark.parametrize("fault,want", [
+    ({"lock": refuses(37)}, "lock 37"),                                       # ENOLCK: a network folder without its lock service
+    ({"rename": refuses(38), "link": refuses(1)}, "mv 38 ln 1"),              # no exclusive rename and no link
+    ({"rename": refuses(1)}, "mv 1"),                                         # EPERM is not "no such rename": the link is not tried
+    ({"lock": refuses(37), "rename": refuses(22), "link": refuses(95)}, "lock 37 mv 22 ln 95"),
+    ({"rename": refuses(38)}, ""), ({"rename": refuses(22)}, ""), ({"rename": refuses(95)}, ""),      # the link way is enough
+    ({}, ""),
+])
+def test_planted_fault_the_folders_answer_names_each_missing_step(home, fault, want):
+    """The check above can fail: each step refused in turn, and the nearest folders that must still pass."""
+    if folder_report(home):
+        pytest.skip("this folder lacks a step itself: test_folder says which")
+    assert folder_report(home, **fault) == want
+    assert sorted(p.name for p in home.iterdir()) == []
+
+
 DISC = "/games/Jeux \u00e9t\u00e9/\u30ed\u30c3\u30af.chd"
 GOOD = f"# my settings\n[game]\ndisc={DISC}\nscale=3\n[audio]\nvolume=35\n[keyboard]\ncross=K\n[launcher]\nskip=1\n"
 WANT = {"disc": DISC, "scale": "3", "volume": "35", "cross": "K", "skip": "1"}
