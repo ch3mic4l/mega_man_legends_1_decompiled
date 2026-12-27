@@ -234,7 +234,7 @@ def test_cut_up_fault(tmp_path, old, new, diagnostic):
     ("cut-up", "if (fraction != 1)\n        for (unsigned i = 0, found = gaps", "if (fraction > 1)\n        for (unsigned i = 0, found = gaps"),
 ])
 def test_cut_fault_with_steady_corners(tmp_path, case, old, new):
-    cut_fault(tmp_path, case, old, new, "cut_total[1].holes <= cut_total[0].holes", N4_STEADY="1")
+    cut_fault(tmp_path, case, old, new, "cut_total[1].holes <= 4", N4_STEADY="1")
 
 
 def cut_fault(tmp_path, case, old, new, diagnostic, **env):
