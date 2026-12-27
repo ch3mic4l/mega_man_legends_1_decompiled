@@ -602,10 +602,10 @@ def test_cue_file_advice(disc_check, tmp_path, data, reason):
 @pytest.mark.parametrize("directory", [False, True], ids=["missing", "directory"])
 @pytest.mark.parametrize("name,shown", [
     ("a" * 44 + ".bin", "a" * 44 + ".bin"),
-    ("a" * 45 + ".bin", "a" * 45 + "..."),
-    ("é" * 40 + ".bin", "é" * 22 + "..."),
-    ("a" * 44 + "界é.bin", "a" * 44 + "..."),
-    ("a" * 43 + "🎵.bin", "a" * 43 + "..."),
+    ("a" * 45 + ".bin", "a" * 45 + ".bin"),
+    ("é" * 40 + ".bin", "see CUE"),
+    ("a" * 44 + "界é.bin", "a" * 44 + "界é.bin"),
+    ("a" * 43 + "🎵.bin", "a" * 43 + "🎵.bin"),
 ], ids=["exact", "over", "accent", "three", "four"])
 def test_bin_error_shows_whole_characters(disc_check, tmp_path, directory, name, shown):
     cue = tmp_path / "sheet.cue"
@@ -621,25 +621,33 @@ def test_bin_error_shows_whole_characters(disc_check, tmp_path, directory, name,
 @pytest.mark.parametrize("data,reason", [
     (b"", "Empty file"), (b"PK\x03\x04" + bytes(66000), "Extract it"),
     ("FILE x".encode("utf-16"), "UTF-16"), (bytes(2352), "Binary file"),
-    (b"x" * 65537, "64 KiB"), (SHEET + b"UNEXPECTED " + b"X" * 180, "[UNEXPECTED "),
-    (SHEET + b"TRACK 02 AUDIO", "second TRACK"), (SHEET + b"FILE other.bin BINARY", "second FILE"),
+    (b"x" * 65537, "64 KiB"), (SHEET + b"UNEXPECTED " + b"X" * 180, "unknown command"),
+    (SHEET + b"TRACK 02 AUDIO", "missing INDEX 01"), (SHEET + b"FILE other.bin BINARY", "missing INDEX 01"),
     (SHEET.replace(b"MODE2/2352", b"AUDIO"), "use MODE2/2352, not AUDIO"),
-    (SHEET + b"INDEX 00 00:00:00\nINDEX 01 00:00:01", "00:00:01 is not supported"),
-    (SHEET + b"INDEX 00 00:00:01\n" + START, "only INDEX 01"),
+    (SHEET + b"INDEX 00 00:00:00\nINDEX 01 00:00:01", "BIN size 2353 bytes"),
+    (SHEET + b"INDEX 00 00:00:01\n" + START, "earlier than INDEX 00"),
     (SHEET + START + START, "second INDEX"), (SHEET + START + b"INDEX 00 00:00:00", "second INDEX"),
     (SHEET + b"PREGAP 00:02:01\n" + START, "invalid or misplaced"),
     (SHEET + START + b"POSTGAP 00:00:75", "invalid or misplaced"),
     (SHEET + b"POSTGAP 00:00:00\n" + START, "invalid or misplaced"),
-    (SHEET + b"TITLE X\rINDEX 01 00:00:01\r" + START, "line 4: INDEX 01"),
+    (SHEET + b"TITLE X\rINDEX 01 00:00:01\r" + START, "line 5: second INDEX"),
     (SHEET + b"FLAGSX DCP\n" + START, "line 3: unknown command"),
-    (SHEET + START, "BIN size 2353 bytes"),
+    (SHEET + START + b'FILE "Mega Man Legends (USA) (Track 2).bin" MP3', "MP3"),
+    (SHEET + START + b'FILE "audio.wav" WAVE', "WAVE"),
+    (SHEET + START + b"TRACK 02 MODE2/2352", "only AUDIO"),
+    (SHEET + START + b"TRACK 02 AUDIO\n" + START, "times must increase"),
+    (SHEET + START + b"TRACK 03 AUDIO", "expected TRACK 02"),
+    (SHEET + START + b"FILE audio.bin BINARY\nTRACK 02 AUDIO", "missing INDEX 01"),
+    (SHEET + b"INDEX 02 00:00:00", "only INDEX 00"),
+    (SHEET + b"INDEX 00 00:00:00\n" * 2, "duplicate INDEX"),
+    (SHEET + START, 'BIN size 2353 bytes is invalid. Check "track.bin"'),
 ], ids=lambda value: f"input-{len(value)}" if isinstance(value, bytes) else None)
 def test_disc_reason_matches_player_cli(disc_check, tmp_path, player_env, data, reason):
     cue = tmp_path / "image.cue"
     cue.write_bytes(data)
     (tmp_path / "track.bin").write_bytes(bytes(2353))
     p = run([disc_check, cue], cwd=tmp_path)
-    assert p.returncode == 1 and reason in p.stdout and len(p.stdout) < 140, p
+    assert p.returncode == 1 and reason in p.stdout and len(p.stdout) < 140 and "[" not in p.stdout, p
     print(p.stdout.strip())
     if PROGRAM.is_file():
         cli = run([PROGRAM, "--play", "--cue", cue], cwd=tmp_path, env=player_env)

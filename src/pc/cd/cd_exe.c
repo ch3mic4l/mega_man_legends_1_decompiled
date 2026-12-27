@@ -182,7 +182,12 @@ int pc_user_disc_check(const char *path, char *err, size_t size) {
     }
     int read_status;
     u8 *buf = read_exe(image, "ROCK_NEO.EXE", US_EXE_SHA1, &exe, &read_status, why, sizeof(why));
+    int short_data = buf && pc_cd_image_check_us_data(image, err, size);
     pc_cd_image_close(image);
+    if (short_data) {
+        free(buf);
+        return -1;
+    }
     if (buf == NULL) {
         if (read_status == PC_CD_ISO_IO_ERROR)
             set_err(err, size, "cannot read this disc image: %.66s. Check your copy.", why);

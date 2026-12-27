@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 
-/* The disc image reader: CHD, or a CUE sheet and the one BIN file it names; raw 2352-byte sectors read by LBA
+/* The disc image reader: CHD, or a CUE sheet and the BIN files it names; raw 2352-byte sectors read by LBA
  * (docs/pc-port.md, "CD layer"). Sources: psx-spx, "CDROM File Formats" (CUE/BIN) and "CDROM Sector Encoding"
  * (the sector formats and the MSF/LBA relation). */
 
@@ -21,24 +21,30 @@
 
 typedef struct PcCdImage PcCdImage;
 
-/* What a CUE sheet names. Only the one shape the game's disc has is accepted: `FILE "name" BINARY`, `TRACK 01
- * MODE2/2352`, `INDEX 01 00:00:00`, optional UTF-8 BOM, descriptive metadata, generated gaps and a coincident
- * INDEX 00. No stored lead-in or additional tracks. */
+/* File offsets in raw sectors. INDEX 00, if present, begins the stored audio pause. */
+#define PC_CD_MAX_TRACKS 99
 typedef struct {
-    char file[512];    /* the FILE name as written (quotes removed), not yet joined with the cue's directory */
+    u32 file, start, index_one, pregap, postgap;
+} PcCueTrack;
+
+typedef struct {
+    char file[PC_CD_MAX_TRACKS][512];
+    PcCueTrack track[PC_CD_MAX_TRACKS];
+    u32 files, tracks;
 } PcCdCue;
 
 /* Parses the text of a CUE sheet. 0 on success; -1 with a message ("cue line N: ...") in err. */
 int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size);
 
-/* Opens a CHD (identified by its magic or .chd suffix), or a CUE sheet and its BIN file (read-only;
+/* Opens a CHD (identified by its magic or .chd suffix), or a CUE sheet and its BIN files (read-only;
  * a relative FILE name is relative to the cue's directory). The BIN
  * must hold a whole number of sectors. NULL with a message in err on any failure. */
 PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size);
+int pc_cd_image_check_us_data(const PcCdImage *image, char *err, size_t size);
 void pc_cd_image_close(PcCdImage *image);
 u32 pc_cd_image_sector_count(const PcCdImage *image);
 
-/* Track extents exclude CHD's four-frame storage padding. The CUE reader has one track. */
+/* Track extents exclude CHD's four-frame storage padding. CUE and CHD share the same logical coordinates. */
 u32 pc_cd_image_track_count(const PcCdImage *image);
 int pc_cd_image_track(const PcCdImage *image, u32 track, u32 *start, u32 *frames);
 
