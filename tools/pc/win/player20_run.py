@@ -56,11 +56,13 @@ RUNS = Path('/mjs/runs/mml-package20')
 PS = r'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File bin\package20.ps1 -Plan plan\plan.json -Out build\package20.zip'
 
 
-def linux_job(plan_file, archive, out, rerun):
-    """Start the Linux side of the plan in a job of its own at HEAD; a function that waits for it and leaves its result archive in OUT."""
+def linux_job(plan_file, archive, out, rerun, screen=False):
+    """Start the Linux side of the plan in a job of its own at HEAD; a function that waits for it and leaves its result archive in OUT.
+    SCREEN: with a hidden screen, which only the image of the --gpu jobs has."""
     rev = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=rr.ROOT, text=True).strip()
     digest = package20.file_sha(plan_file)[:16] + package20.file_sha(archive)[:16]
-    key = f'mml-package20-linux-{rev[:12]}-{digest}' + (f'-{time.time_ns()}' if rerun else '')
+    label = 'new' if screen else 'linux'
+    key = f'mml-package20-{label}-{rev[:12]}-{digest}' + (f'-{time.time_ns()}' if rerun else '')
     shared = RUNS / key                 # a job of the game-data route takes no --input: its files lie in a folder that its command names
     shared.mkdir(parents=True, exist_ok=True)
     for source, name in ((plan_file, 'plan.json'), (archive, archive.name)):
@@ -69,12 +71,12 @@ def linux_job(plan_file, archive, out, rerun):
             (shared / (name + '.part')).rename(shared / name)
     command = (f'python3 tools/pc/win/package20.py linux {shared}/plan.json --zips {shared} --disc disks/us/MEGAMAN_LEGENDS.chd '
                f'--out {shared}/linux.zip')
-    done = subprocess.run([sys.executable, str(rr.ROOT / 'tools/mjs/run.py'), rev, '--game-data', '-d', '-c', '2', '-m', '4G', '-t', '2h', '-n',
-                           'mml-package20-linux', '--key', key, '--', 'bash', '-ec', command], cwd=rr.ROOT, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, str(rr.ROOT / 'tools/mjs/run.py'), rev, *(['--gpu'] if screen else ['--game-data']), '-d', '-c', '2', '-m', '4G', '-t', '15m' if screen else '2h', '-n',
+                           f'mml-package20-{label}', '--key', key, '--', 'bash', '-ec', command], cwd=rr.ROOT, capture_output=True, text=True)
     job = (done.stdout.split() or [''])[-1]
     if done.returncode or not re.fullmatch(r'\d{6}-\d{6}-[0-9a-f]{6}', job):
         raise package20.SetupError(f'the Linux job was not submitted: {(done.stderr or done.stdout).strip()[-500:]}')
-    print(f'MJS ID: {job} (package20 linux)', flush=True)
+    print(f'MJS ID: {job} (package20 {label})', flush=True)
 
     def collect():
         subprocess.run([sys.executable, str(rr.win.WAKE), job], stdout=subprocess.DEVNULL)
@@ -95,17 +97,18 @@ def packages(args, wdir):
         raise package20.SetupError('--from takes the 1.0 archive and the older 2.0 archive, in that order')
     versions.update(zip(('old10', 'old20'), args.older))
     routes = [c for c in cases if c in ('route', 'far')]
-    if routes and not args.linux:
-        raise package20.SetupError('the routes need --linux, the Linux archive of the same set')
-    folder = rr.ROOT / 'build/win/package20' / ('-'.join(args.fault) or 'full')
+    if (routes or 'new' in cases) and not args.linux:
+        raise package20.SetupError('the routes and the case new need --linux, the Linux archive of the same set')
+    folder = rr.ROOT / 'build/win/package20' / args.package.stem / ('-'.join(args.fault) or 'full')       # two packages may be checked at once
     folder.mkdir(parents=True, exist_ok=True)
-    collect = lin = None
-    if routes:
-        text = package20.plan({'new': (args.linux, package20.program(args.linux))}, False, routes, route_frames=args.route_frames)
-        (folder / 'linux').mkdir(exist_ok=True)
-        package20.write_changed(folder / 'linux/plan.json', text)
-        collect = linux_job(folder / 'linux/plan.json', args.linux, folder / 'linux.zip', args.rerun)
-        lin = text
+    linux = {}          # {'linux' | 'new': (the plan, what waits for its job)}: the routes, and the first starts on a hidden screen
+    for name, part in (('linux', routes), ('new', [c for c in cases if c == 'new'])):
+        if part:
+            text = package20.plan({'new': (args.linux, package20.program(args.linux))}, False, part, route_frames=args.route_frames,
+                                  faults=[f for f in args.fault if f.startswith('new-')] if name == 'new' else ())
+            (folder / name).mkdir(exist_ok=True)
+            package20.write_changed(folder / name / 'plan.json', text)
+            linux[name] = text, linux_job(folder / name / 'plan.json', args.linux, folder / f'{name}.zip', args.rerun, screen=name == 'new')
     text = package20.plan({k: (v, package20.program(v)) for k, v in versions.items()}, True, cases, cue=bool(args.cue), route_frames=args.route_frames, faults=args.fault,
                           work=len(wdir))
     package20.write_changed(folder / 'plan.json', text)
@@ -118,10 +121,12 @@ def packages(args, wdir):
     print('\n'.join(log))
     if rc:
         raise package20.SetupError('the Windows side did not finish its plan')
-    if collect:
+    side = dict.fromkeys(('linux', 'new'))
+    for name, (its, collect) in linux.items():
         collect()
-        lin = package20.Result(folder / 'linux.zip', lin)
-    return package20.verdict(package20.judge(cases, package20.Result(folder / 'windows.zip', text), lin, cue=bool(args.cue), route_frames=args.route_frames), args.fault)
+        side[name] = package20.Result(folder / f'{name}.zip', its)
+    rows = package20.judge(cases, package20.Result(folder / 'windows.zip', text), side['linux'], cue=bool(args.cue), route_frames=args.route_frames, new=side['new'])
+    return package20.verdict(rows, args.fault)
 
 
 def main(argv=None):
