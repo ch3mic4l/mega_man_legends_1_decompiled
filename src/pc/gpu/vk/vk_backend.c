@@ -96,6 +96,12 @@ void vkback_exact(u32 corners, const GpuVkCorner *at) {
     }
 }
 
+void vkback_motion(u32 corners, u32 cls, const GpuVkMotion *by) {
+    if (injected == NULL) {
+        gpu_vk_motion(corners, cls, by);
+    }
+}
+
 void vkback_exact_counts(u32 out[3]) {
     GpuVkStats stats;
 
@@ -165,6 +171,12 @@ u32 vkback_gp0(const u32 *words, u32 count) {
 void vkback_exact(u32 corners, const GpuVkCorner *at) {
     (void)corners;
     (void)at;
+}
+
+void vkback_motion(u32 corners, u32 cls, const GpuVkMotion *by) {
+    (void)corners;
+    (void)cls;
+    (void)by;
 }
 
 void vkback_exact_counts(u32 out[3]) {

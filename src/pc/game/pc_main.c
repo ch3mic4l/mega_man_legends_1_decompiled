@@ -813,6 +813,10 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
     }
 }
 
+static void motion_report(void) {
+    pc_motion_report(stderr);
+}
+
 /* Interactive play needs load boundaries and glyph updates even without a script. */
 static int between_draw;
 static int between_trace;
@@ -840,7 +844,8 @@ static void on_feature_pass(const PcPassEvent *ev) {
         else between_first++;
     }
     /* A capture is held against the window's pictures (tools/pc/frame_rate_play.py), which judge the time at the walk. */
-    if (between_draw) pc_between_pass(pc_clock_vblanks(), between_last != 0);
+    if (between_draw || pc_motion_on()) pc_between_pass(pc_clock_vblanks(), between_last != 0);
+    pc_motion_pass(Game_stage);         /* 2.0, developers (MML_VK_VELOCITY=1): the stage the velocity picture's counts go to */
     pc_frame_rate_pass(ev->pass, pc_clock_vblanks());    /* 2.0 "Frame rate"; off: nothing */
     pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
@@ -2139,7 +2144,8 @@ int main(int argc, char **argv) {
         }
         int pictures = pace_log != NULL || pc_frame_rate_60() || pc_frame_rate_changes();      /* 60 FPS without a window: tests */
 
-        if (frontend == NULL && (fbcensus_active() || flicker_log != NULL || between_draw || between_trace || pictures)) {
+        if (frontend == NULL && (fbcensus_active() || flicker_log != NULL || between_draw || between_trace || pictures ||
+                                 pc_motion_wanted())) {
             gpu_select_reset();
             gpu_select_install();
         }
@@ -2174,6 +2180,11 @@ int main(int argc, char **argv) {
         return setup_error("--between-draw", "cannot allocate the interpolation history");
     }
     if (between_draw) atexit(pc_between_report);
+    /* the velocity picture (features/interp/motion.h; plan row P6): after --between-draw, which must ask for its private picture first */
+    if (pc_motion_wanted() && !pc_motion_enable()) {
+        return setup_error("MML_VK_VELOCITY", "cannot allocate the interpolation history");
+    }
+    if (pc_motion_on()) atexit(motion_report);
     if (between_path) {
         between_file = pc_out_open(out_name[between_name].path, err, sizeof(err));
         if (!between_file) return setup_error("--between-capture", err);

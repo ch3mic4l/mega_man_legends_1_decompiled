@@ -43,6 +43,28 @@ typedef struct {
     int whole;      /* depth only: retain packet geometry and sprite classification */
 } GpuVkCorner;
 
+/* One corner's motion for the velocity picture (vk/velocity.h): its place in the previous game frame minus its place in
+ * this one, in PS1 pixels. */
+typedef struct {
+    float dx, dy;
+} GpuVkMotion;
+
+/* What a pixel of the velocity picture says in its fourth channel. PcMotionClass (features/interp/motion.h) has the same
+ * numbers and says who gives which. */
+enum {
+    GPU_VK_MOTION_NONE = 0,     /* nothing drawn here since the last clear (a fill, an upload, a copy, a reset) */
+    GPU_VK_MOTION_KNOWN,
+    GPU_VK_MOTION_NO_RECORD,
+    GPU_VK_MOTION_CUT,
+    GPU_VK_MOTION_NEW_OBJECT,
+    GPU_VK_MOTION_OBJECT_JUMP,
+    GPU_VK_MOTION_UNRESOLVED,
+    GPU_VK_MOTION_CLASSES
+};
+
+/* gpu_vk_motion: the motion of the polygon the next vkback_gp0 call begins with, after vkback_exact */
+void vkback_motion(u32 corners, u32 cls, const GpuVkMotion *by);
+
 /* Transfer the whole drawing attachment, in unconverted RGBA bytes. */
 int vkback_picture_pixels(u32 *pixels, int write);
 

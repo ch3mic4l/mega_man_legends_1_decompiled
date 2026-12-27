@@ -1040,7 +1040,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | P3 | Precise positions and depth as new vertex fields, read by the vertex shader, integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged; **built** (m7-steady20a: [steady-models.md](steady-models.md); the option `graphics.steady_models`) |
 | P4 | **Done (m7-depthimage20a).** Optional reciprocal depth in packet order | `gpu_vk.c`, `src/pc/gpu/vk/depth.c` | P3 | paired stage pictures and a slanted plane checked per pixel |
 | P5 | **Done (m7-precisewriters20a, joined in m7-precisejoin20a).** The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
-| P6 | Motion vectors from two frames of records; the velocity attachment | `src/pc/gpu/vk/velocity.c` (new), `framelist.c` | P4, V10 | a velocity picture of a moving camera that looks right |
+| P6 | **Done (m7-motionvec20a: [motion-vectors.md](motion-vectors.md); a developer switch, no option reads it yet).** Motion vectors from two frames of records; the velocity attachment | `src/pc/gpu/vk/velocity.c` (new), `framelist.c` | P4, V10 | a velocity picture of a moving camera that looks right |
 
 ### P4 depth picture
 
