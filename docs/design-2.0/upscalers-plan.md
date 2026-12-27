@@ -401,17 +401,67 @@ with `narrow` 2 in the 3.1.6 table). With 2.3.4, whose mask is as wide as the ch
 refused. With 3.1.6 every planted mask is refused or, where there is no ghost, not asked (three scenes), and the mask in use is
 red in four of the twenty (60, 62, 67, 70), as below.
 
-**Open, a decision (m7-reactive20afix1): with `narrow` 2 sixteen of the runs of seeds 0 to 59 are red with 3.1.6, and four of the twenty fresh seeds**, all at "the ghost at its
-front stays": the shadow and the random scenes 7 12 13 15 17 18 25 27 30 37 39 47 49 50 57 (MJS 261227-094356-defb72 at
-`baae511dab`, again 261227-102221-7117f8 at `7db82631c6`; 2.3.4 is green in all). The shadow's front: 41.61 without a mask, 14.86
-with it, 12.29 with a full one, 10.85 for the twin without a ghost; before `narrow` 12.4. Of the ghost a full mask takes away,
-the mask leaves 9 % there and 9 to 71 % in the random scenes (limit 2.5 of 255 or the parts above). A pixel narrower everywhere
-(`narrow` 1, the first repair) had 27 red runs; a weaker value instead of a narrower one leaves more (shadow front 18.1 at 0.9;
-MJS 261226-171950-abc94d). The fresh four, front without a mask -> with it: 60 27.9 -> 24.4, 62 23.9 -> 18.8, 67 9.6 -> 7.5,
-70 55.5 -> 24.6. The limits are as they were. Which of the two stays is the user's or the orchestrator's choice:
-the mask as wide as the change (these scenes green, the scripted scene 19.7 % further off in its rest) or `narrow` 2 (the
-scripted scene inside, these fronts keep a part of their ghost). `narrow` 2 is in the table, because the game's own pictures
-were to decide.
+**The known remainder of the 3.1.6 mask (decided, m7-reactive20afix2).** With `narrow` 2 the mask in use fails the judge of
+made-up scenes with 3.1.6 in twenty runs, all at one rule, "the ghost at its front stays": where a thing has just arrived, a
+part of its old picture is still seen for a moment. These are the shadow and the random scenes 7 12 13 15 17 18 25 27 30 37 39
+47 49 50 57 (of the seeds 0 to 59) and 60 62 67 70 (of the fresh seeds 60 to 79); 2.3.4 is green in all. The orchestrator ruled
+on 2026-12-27 that `narrow` 2 stays and that there is no third repair: the game's own scripted scene decided (its rest is at
+0.891 of the rest without a mask, inside the unchanged 1 % limit; the mask as wide as the change, which is green in these
+made-up scenes, put it 19.7 % outside), and in the red fronts the mask still takes most of the ghost away. The judge is not
+loosened for it. No limit changed, no scene and no seed was dropped.
+
+What remains, in plain words: with FSR 3.1.6 the front edge of a thing that has no motion data keeps a part of its ghost in
+these twenty made-up scenes. Of the ghost that marking the whole picture would take away there, the mask takes away 91 % in the
+shadow and between 29 % (random 49) and 91 % in the others (the table's last column is the part left; marking the whole picture
+is not a choice: the judge refuses it in every scene for the error it adds to the rest of the picture).
+Nothing else is wrong in these runs: the rest of the picture, its sharpness, and the ghost on the thing and behind it pass.
+
+The twenty runs are written down as an exact list in `tools/pc/reactive_upscale.cpp` (`REMAINDERS`), each with the error at its
+front (mean distance of a colour byte from the picture drawn at 4x, of 255) without a mask, with the mask in use and with the
+whole picture marked, as MJS 261227-132205-452d6b measured them at `6537188756` (the software driver with one thread prints the
+same digits every time: MJS 261227-102221-7117f8 had them for the seeds 0 to 59):
+
+| Run (3.1.6) | Front without a mask | With the mask in use | Whole picture marked | Ghost left (in use less whole) | Part of the ghost left |
+|---|---|---|---|---|---|
+| shadow | 41.610 | 14.856 | 12.292 | 2.564 | 9 % |
+| random 7 | 20.513 | 16.108 | 14.144 | 1.964 | 31 % |
+| random 12 | 13.323 | 11.201 | 10.184 | 1.017 | 32 % |
+| random 13 | 58.728 | 33.111 | 30.152 | 2.959 | 10 % |
+| random 15 | 61.874 | 28.318 | 21.231 | 7.087 | 17 % |
+| random 17 | 22.310 | 20.814 | 18.663 | 2.151 | 59 % |
+| random 18 | 57.510 | 28.534 | 25.617 | 2.917 | 9 % |
+| random 25 | 26.239 | 21.203 | 17.061 | 4.142 | 45 % |
+| random 27 | 25.681 | 22.769 | 18.350 | 4.419 | 60 % |
+| random 30 | 24.337 | 21.959 | 17.999 | 3.960 | 62 % |
+| random 37 | 20.145 | 19.358 | 17.579 | 1.779 | 69 % |
+| random 39 | 3.302 | 2.792 | 1.863 | 0.929 | 65 % |
+| random 47 | 44.009 | 27.134 | 19.106 | 8.028 | 32 % |
+| random 49 | 3.135 | 2.752 | 1.829 | 0.923 | 71 % |
+| random 50 | 27.228 | 22.919 | 18.608 | 4.311 | 50 % |
+| random 57 | 23.228 | 16.964 | 13.853 | 3.111 | 33 % |
+| random 60 | 27.918 | 24.423 | 19.528 | 4.895 | 58 % |
+| random 62 | 23.933 | 18.786 | 14.834 | 3.952 | 43 % |
+| random 67 | 9.634 | 7.464 | 6.530 | 0.934 | 30 % |
+| random 70 | 55.518 | 24.589 | 19.025 | 5.564 | 15 % |
+
+`reactive_unit.sh check` is red when
+- a run outside the list is refused by any rule (as before the list);
+- a listed run is refused by another rule than the front's: all rules are asked of it, not only the first that refuses, so a
+  new ghost on the thing, behind it or in the rest of the picture cannot hide behind the known one;
+- a listed run passes the rule of the front, or its front without a mask or with the whole picture marked is no longer the
+  figure written down: the list is stale and must be measured and written again;
+- a listed front is worse than its written figure by more than the judge's own noise (0.5 % of the figure and 0.01, the measure
+  by which the judge calls two figures the same since the first round);
+- the mask does not lower a listed front against no mask by more than that noise;
+- the number of runs that passed as known remainders is not twenty.
+Each of the first four rules about the list has a planted fault in that command, another mask put in the place of the one in
+use in one run (`REACTIVE_FAULT`): an empty mask in `glow` (outside the list, red at "the ghost on it stays"), the mask as wide
+as the change in the shadow (green at its front: the list would be stale), the last picture's mask in the shadow (worse than
+written, though it lowers the ghost) and an empty mask in the shadow (lowers nothing). Each must end red with exactly its
+rule's line. The rules themselves are also held from both sides on numbers written out by hand (`rules_hold`).
+At `d616ac7489` (MJS 261227-151123-6730e4, the whole `reactive_unit.sh check`, green): every one of the twenty printed its written
+front to the last digit, `reactive_unit: check: 20 runs passed as known remainders, 20 written down`, and
+`reactive_unit: check: 4 of 4 planted faults of the known remainders refused`.
 
 **In the game** (`tools/pc/reactive_play.sh`, a card; 36 passes drawn at 2x with the moving sample point and upscaled to 4x, the
 last four held against the same passes drawn at 4x; MJS 261227-114513-c11afa at `20af67e5bf`, RTX 2080; the mask is the one in use):
