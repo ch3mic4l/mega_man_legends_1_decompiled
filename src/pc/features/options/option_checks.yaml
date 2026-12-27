@@ -23,11 +23,18 @@
 # follows the bindings, so the control scheme) are written into the message's own sprites in the game's memory: the place, the piece of the font page and
 # the width. The recorder judges these four fields as the game wrote them, in every run; any other field of a sprite is judged as it is.
 # `same`: a value that is as the default on the test's machine, which is checked, with what is therefore not covered.
+# `grows`: {value: why}, of an option that draws only: the value draws only where the picture's place in the window is larger than the picture in
+# both directions (the recorder writes both sizes down for every picture shown). In a row where no picture has such a place the value has to show
+# nothing and hides nothing (`hidden` beside it does not hold there); a row in which some have it and some have not is a failing GAP.
 version: 1
 options:
   graphics.upscaler:
     kind: draws only
-    why: it enlarges the finished picture in the window (src/pc/sdl/fsr1_sdl.c) and gives nothing back to the game
+    why: it enlarges the finished picture in the window (src/pc/sdl/fsr1_sdl.c; src/pc/gpu/vk/present.c with the High resolution renderer) and gives
+      nothing back to the game
+    grows:
+      fsr1: FSR 1 only enlarges. A picture that is already as wide or as high as its place in the window (4x in the test's window of 960x500, or
+        in full screen on its screen of 1024x768) is drawn with the Filter setting, as without FSR 1 (docs/pc-port.md, "FSR 1")
   game.fast_loading:
     kind: changes time
     why: it takes the disc's and the loader's modelled time away, so loads end earlier; what is loaded and what the player does stay the same
@@ -190,7 +197,8 @@ options:
     why: it is how the finished picture is enlarged into the window (src/pc/sdl/video.c)
     hidden:
       linear:
-        graphics.upscaler=fsr1: FSR 1 draws the picture in place of this filter (docs/pc-port.md, "FSR 1")
+        graphics.upscaler=fsr1: FSR 1 draws the picture in place of this filter wherever it has something to enlarge (docs/pc-port.md, "FSR 1"); the
+          entry of graphics.upscaler says under `grows` where that is, and in a row where it is not the filter has to be seen
   game.skip_cutscenes:
     kind: changes play
     why: START in a scene asks, and OK held for three seconds runs the scene to its end unseen (docs/pc-skip.md); without it START is the game's own skip

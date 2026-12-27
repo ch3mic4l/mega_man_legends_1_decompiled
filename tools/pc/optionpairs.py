@@ -2,7 +2,7 @@
 """The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
 
   .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list] [--rules]
-                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names] [--checks FILE]
+                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names|room|plain|sharp] [--checks FILE]
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
 each choice is tried with `--option`, and one the program greys is tried again beside every usable value until it works. What stays greyed is
@@ -18,7 +18,10 @@ What must hold for an option is its `kind` in src/pc/features/options/option_che
   changes play  the same on every pass as without it on a route where it is not used, and before it is used; from there on the test its entry names for
                 that route judges this row (its settings, its recorded runs), or the state at the marks is the same. No such entry: a GAP
 A value under an entry's `same` has to run as the option's off value does, pictures too; what it does elsewhere is printed as not covered. One under `hidden` has to
-show nothing beside the value of the other option it names there (and something wherever that one is not set). An entry's `seen` names the routes on
+show nothing beside the value of the other option it names there (and something wherever that one is not set). One under `grows` draws only where
+the picture's place in the window is larger than the picture in both directions (the recorder writes both sizes down for every picture shown): where
+it is not, the value has to show nothing and hides nothing. A row is also held to how its pictures were shown: straight from the High resolution
+renderer at the row's Resolution, drawn as many times larger as Smooth edges says, or from memory without that renderer. An entry's `seen` names the routes on
 which its pictures have to be other ones than without it, and the moment before which they may not; `pairs` the values that stand in the rows of several
 options (each value still runs alone; the others are printed as not covered beside other options).
 The rules themselves need no program: every row of option_table.c that is built has an entry, and no entry is there for anything else (`rules`,
@@ -71,14 +74,20 @@ KINDS = ("draws only", "changes time", "changes play")   # from the strongest pr
 SEED = 20
 OPTION_TABLE = ROOT / "src/pc/features/options/option_table.c"
 OPTION_HEADER = ROOT / "src/pc/features/options/option_table.h"
-BUILT = {"1": True, "0": False, "PC_OPTION_LATER": False}      # what a row's `.built` may say; PC_OPTION_LATER is 0 in the program (option_table.c)
+BUILT_WORD = re.compile(r"[01]|PC_[A-Z0-9_]+")    # what a row's `.built` may hold: 1, 0 or a switch of option_table.c, and several of them joined by ||
 NEW_ENTRY = ("add `{key}: {{kind: draws only | changes time | changes play, why: ...}}` to src/pc/features/options/option_checks.yaml in the option's own "
              "commit (docs/commands/pc.md, \"A new option's entry\")")
 SHRINK = 64         # at most so many smaller sets are tried for one failing row
-WRAPS = ("pc_jev_top", "pc_hook_key_name", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent", "pc_video_vk_show")
+WRAPS = ("pc_jev_top", "pc_hook_key_name", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent", "pc_video_vk_show", "pc_render_scale_start")
+MUTANT_WRAPS = ("vkback_set_picture",)      # what tests/data/optionpairs_mutant.c wraps besides (--mutant room)
 GAVE_UP = re.compile(r"^pc_game: (?:.*; using the (?:original|standard) renderer|Vulkan: .*; started again on .*)$", re.M)    # renderer_opt.c, gpu_select.c, video.c, video_vk.c
 ON_VULKAN = re.compile(r"^pc_game: renderer=vulkan \(.*\)$", re.M)     # renderer_opt.c, start()
 HIGH = "high"       # the value of graphics.renderer that is the High resolution renderer (option_table.c, `renderers`)
+# What a row has to be shown at, written down here and not taken from the program: the picture a Resolution multiplies and the largest factor
+# (render_scale.c: PICTURE_W, PICTURE_H, PC_RENDER_SCALE_MAX), and how many times larger Smooth edges draws (smooth_edges.c).
+PICTURE, LARGEST, SMOOTH = (320, 240), 8, {"off": 1, "on": 2}
+NOT_FIT = re.compile(r"^pc_game: (?:scale \d+ does not fit this graphics device; using scale \d+.*|the window shows the picture at the original size: .*)$", re.M)   # render_scale.c
+NOT_SMOOTH = re.compile(r"^pc_game: no Smooth edges.*$", re.M)      # smooth_edges.c
 CARD_ARGS = ("--window", "--option", "graphics.renderer=high")   # what gpu_run.py is told of a run with the High resolution renderer: it has a window
 SLOW = 10           # so many times a run's time limit when it draws with the High resolution renderer: the test's machines draw on the CPU
 SLOW_CARD = 3       # and on a graphics card (inside tools/pc/gpu_run.py): a pass takes about 35 ms there at every Resolution, 7 ms without the
@@ -108,6 +117,7 @@ PASS_LINE = re.compile("P " + " ".join(f"{name}=({form})" for name, form in FIEL
 BYTES = {"player": 0x5F4, "game": 0x210}
 SHARED = {}         # each value of a pass once, whatever run it is of: hundreds of runs of thousands of passes are held at a time
 PART = re.compile(r"(player|game)\+0x([0-9A-F]+)\.\.0x([0-9A-F]+)")
+SHOWN = ("after", "picture", "direct", "larger", "in_w", "in_h", "out_w", "out_h")      # an S line of the recorder, after the pass it follows
 
 
 class SetupError(Exception):
@@ -146,10 +156,11 @@ def load_checks(path=CHECKS, root=ROOT):
     `hidden`: {value: {OPTION=VALUE: why it shows nothing beside that one}}, of an option that draws only; `once`: {OPTION=VALUE: {fields, why}},
     of one that changes play: beside that other value, these fields may differ on one single pass where this option is not used; `seen`:
     {route: {from, why}}, of one that draws only: there its pictures are other ones than without it, and not before that moment; `pairs`: {values, why},
-    of one that draws only: the values that stand in the rows of several options."""
+    of one that draws only: the values that stand in the rows of several options; `grows`: {value: why}, of one that draws only: the value draws
+    only where the picture's place in the window is larger than the picture in both directions."""
     out = load_yaml(path, ["options"])["options"]
     for key, e in (out or {}).items():
-        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same", "hidden", "once", "seen", "pairs"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
+        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same", "hidden", "once", "seen", "pairs", "grows"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
             raise SetupError(f"{path}: {key}: want a kind of {KINDS} and a why")
         if "used" in e and (e["kind"] != "changes play" or not isinstance(e["used"], dict) or not e["used"]):
             raise SetupError(f"{path}: {key}: used: routes of a `changes play` option")
@@ -179,6 +190,9 @@ def load_checks(path=CHECKS, root=ROOT):
                 or not isinstance(pairs["values"], list) or not pairs["values"] or not all(isinstance(v, str) for v in pairs["values"])
                 or len(set(pairs["values"])) != len(pairs["values"])):
             raise SetupError(f"{path}: {key}: pairs: want {{values: [VALUE, ...], why}}, the values as text, for an option that draws only")
+        grows = e.get("grows", {"-": "-"})
+        if not isinstance(grows, dict) or not grows or ("grows" in e and e["kind"] != "draws only") or not all(isinstance(t, str) and t.strip() for kv in grows.items() for t in kv):
+            raise SetupError(f"{path}: {key}: grows: want VALUE: why, both as text, for an option that draws only")
         for route, use in e.get("used", {}).items():
             if (not isinstance(use, dict) or not set(use) <= {"from", "test", "marks", "twin", "with", "leaves"} or ("test" in use) == ("marks" in use)
                     or not MOMENT.fullmatch(str(use.get("from"))) or not str(use.get("test", use.get("marks")) or "").strip()
@@ -327,6 +341,20 @@ def not_in_options(source, keys):
     return {k for k, rest in rows if re.search(r"\.(setting|game_byte)\b", rest)}
 
 
+def switches_of(source):
+    """{name: is it on} of the build switches of option_table.c: `#ifndef NAME`, `#define NAME 0|1`, `#endif`, the value a program has that is
+    built without -DNAME."""
+    return {name: value == "1" for name, value in re.findall(r"^#ifndef (PC_[A-Z0-9_]+)\n#define \1 ([01])\n#endif$", source, re.M)}
+
+
+def built_value(text, switches):
+    """Is a row built, by the whole of its `.built = ...`: 1, 0, a switch of the file, or several of these joined by `||`. None: anything else."""
+    words = [w.strip() for w in text.split("||")]
+    if not all(BUILT_WORD.fullmatch(w) and (w in ("0", "1") or w in switches) for w in words):
+        return None
+    return any(w == "1" or switches.get(w, False) for w in words)
+
+
 def built(source, header):
     """{key: is its row built} of the rows of option_table.c that hold a value, read from the source: no program is needed. The ids of
     option_table.h say which rows there are; a row that cannot be read is an error, never a row left out."""
@@ -334,13 +362,15 @@ def built(source, header):
     rows = re.findall(r'^    \[(PC_OPT_\w+)\] = \{\.key = "([^"]+)"(.*?)(?=^    \[PC_OPT_|^\};)', source, re.M | re.S)
     if not ids or [i for i, _, _ in rows] != re.findall(r"PC_OPT_\w+", ids[1]):
         raise SetupError("option_table.c: its rows are not the ids of option_table.h, each once and in their order")
-    out, keys = {}, [key for _, key, _ in rows]
+    out, keys, switches = {}, [key for _, key, _ in rows], switches_of(source)
     for _, key, rest in rows:
-        state = re.findall(r"\.built = ([^,}\s]+)", rest)
-        if len(state) != 1 or state[0] not in BUILT or keys.count(key) != 1:
-            raise SetupError(f"option_table.c: {key}: want one row with one `.built = 1`, `0` or `PC_OPTION_LATER`")
+        state = re.findall(r"\.built = ([^,}]*)[,}]", rest)       # the whole initializer, up to the next field or the row's end
+        value = built_value(state[0], switches) if len(state) == 1 else None
+        if value is None or rest.count(".built") != 1 or keys.count(key) != 1:
+            raise SetupError(f"option_table.c: {key}: want one row with one `.built = ` of 1, 0 or a switch the file defines "
+                             f"({', '.join(switches) or 'none'}), or several joined by ||; found {state}")
         if not re.search(r"\.kind = PC_OPTION_ACTION\b", rest):       # an action holds no value: nothing to set, nothing to compare
-            out[key] = BUILT[state[0]]
+            out[key] = value
     return out
 
 
@@ -365,7 +395,8 @@ def refusals(program, row, cache={}):  # noqa: B006
     at = (str(program), tuple(sorted(row.items())))
     if at not in cache:
         args = [str(program), *itertools.chain(*(("--option", f"{k}={v}") for k, v in sorted(row.items()))), "--chd", "no-disc.chd"]
-        p = subprocess.run(args, capture_output=True, text=True, timeout=60)
+        # OPTIONPAIRS_ASKED: the recorder tells the scale the size of the test's window, which a program without a disc never opens
+        p = subprocess.run(args, capture_output=True, text=True, timeout=60, env={**os.environ, "OPTIONPAIRS_ASKED": "1"})
         drew = gpu_run.check_asked(p.stderr, args, f"optionpairs asks about {show(row)}")   # in a card run gpu_run.py sees this program too
         if drew:
             raise SetupError(f"asking the program about {show(row)}: {drew}")
@@ -434,7 +465,9 @@ def pairs_of(row, keys):
 
 def cover(options, needs, ask, seed=SEED, only=None, first=()):
     """(rows, impossible): full rows that together with everything off, each value alone and the rows `first` hold every pair of usable values;
-    impossible: {pair: reason} for two values the program itself does not take together. `only`: {key: values}, of an option the values that stand
+    impossible: {pair: reason} for two values the program itself does not take together: beside what the two need, beside a full row, and beside
+    each usable value of every other option in turn (with what that one needs), the fewest options first. The reason names how many settings were
+    tried. `only`: {key: values}, of an option the values that stand
     in pairs (and its off value); its other values run alone. "default" below is the off value, what a row starts from."""
     default = {k: d for k, _, d, _ in options if any(o == k for o, _ in needs)}
     domain = {k: [v for v in values if (k, v) in needs and (k not in (only or {}) or v in only[k] or v == default[k])] for k, values, _, _ in options if k in default}
@@ -474,9 +507,21 @@ def cover(options, needs, ask, seed=SEED, only=None, first=()):
                 todo -= held(row)
                 break
         else:
-            no = ask(small)
-            impossible[pair] = "; ".join(sorted(set(no.values())))
-            todo.discard(pair)
+            tried, both = 2, dict(pair)
+            for (k, v), more in sorted(needs.items(), key=lambda n: (len(n[1]), n[0])):
+                extra = {**more, k: v}
+                if v == default[k] or any(n in both for n in extra):      # the pair's own two values stay as they are
+                    continue
+                row, tried = {**small, **extra}, tried + 1
+                if pair in held(row):
+                    no = ask(row)
+                    rows.append({k: v for k, v in row.items() if v != default[k] and k not in no})
+                    todo -= held(row)
+                    break
+            else:
+                no = ask(small)
+                impossible[pair] = "; ".join(sorted(set(no.values()))) + f" ({tried} settings tried: what the two need, a full row, and each usable value of every other option beside them)"
+                todo.discard(pair)
     return rows, impossible
 
 
@@ -527,7 +572,7 @@ def link(build, out, mutant=False):
     if mutant:
         first.append(compiled("tests/data/optionpairs_mutant.c"))
     at = args.index("-o") + 2
-    subprocess.run([*args[:at], *first, *args[at:], *(f"-Wl,--wrap={w}" for w in WRAPS)], cwd=ROOT, check=True)
+    subprocess.run([*args[:at], *first, *args[at:], *(f"-Wl,--wrap={w}" for w in (*WRAPS, *(MUTANT_WRAPS if mutant else ())))], cwd=ROOT, check=True)
     return out / "pc_game"
 
 
@@ -554,9 +599,10 @@ def wrong_fields(line):
 
 
 def parse_record(text, keys, marks):
-    """(options {key: (stored, used)}, passes [{field: value}], end {passes, presents, pictures, hash, parts}) of a recorder file; ValueError when it
-    is not whole: `keys` are the options it has to name, `marks` the moments at which it has to hold the two records' bytes, if it came there."""
-    options, passes, end, parts = {}, [], None, {}
+    """(options {key: (stored, used)}, passes [{field: value}], end {passes, presents, pictures, hash, parts, shown, last}) of a recorder file;
+    ValueError when it is not whole: `keys` are the options it has to name, at the first pass and again at the end (`last`), `marks` the moments at
+    which it has to hold the two records' bytes, if it came there; `shown`: how the pictures came to the window, a dict of SHOWN for every change."""
+    options, passes, end, parts, shown, last = {}, [], None, {}, [], {}
     for line in text.splitlines():
         kind, _, rest = line.partition(" ")
         if end is not None:
@@ -566,7 +612,7 @@ def parse_record(text, keys, marks):
             if key in options or key not in keys:
                 raise ValueError(f"the option {key} is {'named twice' if key in options else 'not one of the program'}")
             options[key] = (stored, used)
-        elif kind == "P":
+        elif kind == "P" and not last:
             whole = PASS_LINE.fullmatch(line)
             if not whole:
                 raise ValueError(f"a pass line after pass {len(passes)}: {wrong_fields(line)}")
@@ -574,24 +620,34 @@ def parse_record(text, keys, marks):
             if fields["pass"] != str(int(passes[-1]["pass"]) + 1 if passes else 1):
                 raise ValueError(f"pass {fields['pass']} is out of order")
             passes.append(fields)
-        elif kind == "B" and passes and len(rest.split()) == 2:
+        elif kind == "B" and passes and not last and len(rest.split()) == 2:
             name, data = rest.split()
             at = parts.setdefault(int(passes[-1]["pass"]), {})
             if name in at or len(bytes.fromhex(data)) != BYTES.get(name):
                 raise ValueError(f"the bytes of {name}: twice, of another size or of no record this tool knows")
             at[name] = bytes.fromhex(data)
+        elif kind == "S" and options and not last and re.fullmatch(r"\d+(?: \d+){6}", rest):
+            shown.append(dict(zip(SHOWN, (len(passes), *map(int, rest.split())))))
+        elif kind == "Q" and passes and len(rest.split()) == 3:
+            key, stored, used = rest.split()
+            if key in last or key not in keys:
+                raise ValueError(f"at the end the option {key} is {'named twice' if key in last else 'not one of the program'}")
+            last[key] = (stored, used)
         elif kind == "E" and re.fullmatch(rf"\d+ \d+ \d+ {HASH} \d+", rest):
             end = dict(zip(("passes", "presents", "pictures"), map(int, rest.split()[:3])), hash=rest.split()[3], named=int(rest.split()[4]))
         else:
             raise ValueError(f"not a line of the recorder: {line[:80]!r}")
     if end is None or end["passes"] != len(passes) or not passes or not options:
         raise ValueError("the record has no end")
-    if set(options) != set(keys):
-        raise ValueError(f"no line of the options {', '.join(sorted(set(keys) - set(options)))}")
+    if set(options) != set(keys) or set(last) != set(keys):
+        raise ValueError(f"no line of the options {', '.join(sorted(set(keys) - set(options))) or 'at the end: ' + ', '.join(sorted(set(keys) - set(last)))}")
+    if end["pictures"] and not shown:
+        raise ValueError("pictures were seen, and no line says how one came to the window")
     marked = {int(p["pass"]): m for p in passes if (m := f"cd:{p['cd']}+{p['since']}") in marks}
     if set(parts) != set(marked) or any(set(at) != set(BYTES) for at in parts.values()):
         raise ValueError("the bytes of the two records are not there at every mark, or somewhere else")
     end["parts"] = {marked[n]: parts[n] for n in sorted(parts, reverse=True)}      # of two passes at one moment the first, as in at_marks
+    end["shown"], end["last"] = shown, last
     return options, passes, end
 
 
@@ -613,6 +669,49 @@ def foreign(text, most=6):
     window system that ends the program in its exit handlers prints before the buffered report lines), for a run with a bad exit status."""
     lines = [line.strip()[:200] for line in text.splitlines() if not OWN_LINE.match(line)]
     return f"; {len(lines)} lines of the log are not the program's own, the first: {lines[:most]}" if lines else "; every line of the log is the program's own"
+
+
+def fits(out_w, out_h):
+    """The scale that Resolution = display stands for where a picture's place in the window is out_w x out_h: the smallest whole number of times
+    the game's picture that covers the place, the largest scale at most (docs/pc-port.md, "Options together")."""
+    return max(1, min(LARGEST, max(-(-out_w // PICTURE[0]), -(-out_h // PICTURE[1]))))
+
+
+def shown_wrong(row, shown):
+    """What the pictures of a run were shown at that the row does not say: [finding]. `row` holds every option (what is not set, at its off value);
+    `shown`: the recorder's S lines. With the High resolution renderer every picture comes straight from it at the row's Resolution (a number of
+    times; display: `fits` of the place that very line names; original: once), drawn as many times larger as Smooth edges says; without it every
+    picture comes from memory. A renderer that had no room and went on smaller is found here, whatever it printed."""
+    high, value, smooth = row.get("graphics.renderer") == HIGH, row.get("graphics.resolution"), row.get("graphics.smooth_edges")
+    number = re.fullmatch(r"([1-9])x", value or "")
+    if high and (smooth not in SMOOTH or not (number or value in ("original", "display"))):
+        return [f"GAP: the tool does not know what graphics.resolution={value} and graphics.smooth_edges={smooth} are shown at"]
+    bad = []
+    for s in shown:
+        want = (0, 1) if not high else (int(number[1]) if number else 1 if value == "original" else fits(s["out_w"], s["out_h"]), SMOOTH[smooth])
+        if (s["direct"], s["larger"]) != want:
+            was, to = ("at %dx" % n if n else "from memory at the original size" for n in (s["direct"], want[0]))
+            bad.append("shown {}, drawn {} times larger (picture {}, after pass {}: {}x{} into {}x{} of the window), not {}, drawn {} times larger, as "
+                       "graphics.renderer={} graphics.resolution={} graphics.smooth_edges={} say".format(
+                           was, s["larger"], s["picture"], s["after"], s["in_w"], s["in_h"], s["out_w"], s["out_h"], to, want[1],
+                           row.get("graphics.renderer"), value, smooth))
+    return bad[:1] + ([f"and {len(bad) - 1} more changes of how the pictures were shown that the row does not say"] if len(bad) > 1 else [])
+
+
+def grew(runs):
+    """(True, sizes): in these runs every picture's place in the window was larger than the picture in both directions (what FSR 1 needs to draw at
+    all: docs/pc-port.md, "FSR 1"); (False, sizes): none was; (None, why): the records do not say, or say both. A picture that came straight from
+    the High resolution renderer has to be 4:3, or the place the recorder names (that of a 320x240 picture) is not its place."""
+    lines = [s for run in runs for s in ((run.get("end") or {}).get("shown") or [None])]
+    if not lines or None in lines:
+        return None, "a run has no record of how its pictures were shown"
+    odd = next((s for s in lines if s["direct"] and s["in_w"] * PICTURE[1] != s["in_h"] * PICTURE[0]), None)
+    if odd:
+        return None, f"a picture of {odd['in_w']}x{odd['in_h']} is not 4:3, so its place in the window is not known"
+    sizes = sorted({(s["out_w"] > s["in_w"] and s["out_h"] > s["in_h"], f"{s['in_w']}x{s['in_h']} into {s['out_w']}x{s['out_h']}") for s in lines})
+    states = {state for state, _ in sizes}
+    said = ", ".join(f"{size}{'' if state else ' (no larger)'}" for state, size in sizes)
+    return (states.pop(), said) if len(states) == 1 else (None, f"some pictures have a larger place in the window and some have not ({said})")
 
 
 class Runner:
@@ -660,7 +759,8 @@ class Runner:
         for name in [n for n in self.routes if self.group[n] == first and (not less or n == first)]:
             out[name] = self.route_run(row, name, folder, settings, data, less)
             print(f"optionpairs: ran {name}{' again' if again else ''}{f' without {less}' if less else ''} | {show(row)} | {out[name].get('seconds', 0):.0f} s | "
-                  + ("; ".join(out[name]["found"]) or "nothing found in the run itself") + "\n", end="", flush=True)    # a job that is stopped still says how far it came
+                  + ("; ".join(out[name]["found"]) or "nothing found in the run itself")
+                  + (f"; in force only after the first pass: {', '.join(out[name]['late'])}" if out[name].get("late") else "") + "\n", end="", flush=True)    # a job that is stopped still says how far it came
             if out[name]["found"] and any(r.get("after") == name for r in self.routes.values()):
                 for later in [n for n in self.routes if self.group[n] == first and n not in out]:
                     out[later] = {"found": [f"GAP: not run, {name} before it failed"], "passes": None}
@@ -715,6 +815,10 @@ class Runner:
             found.append(f"sanitizer: {SANITIZER.search(text)[0]} ({os.path.relpath(log, ROOT)})")
         if GAVE_UP.search(text):     # in any row: a renderer that fell back draws another row's pictures
             found.append(f"the renderer gave up: {GAVE_UP.search(text)[0]}")
+        if NOT_FIT.search(text):     # and one that went on smaller draws another Resolution's
+            found.append(f"the renderer drew smaller than asked: {NOT_FIT.search(text)[0]}")
+        if row.get("graphics.smooth_edges") == "on" and NOT_SMOOTH.search(text):
+            found.append(f"Smooth edges did not draw: {NOT_SMOOTH.search(text)[0]}")
         elsewhere = gpu_run.check_run(text, CARD_ARGS, f"optionpairs {name} {show(row)}") if high else None
         if elsewhere:       # a card run: drawn and shown on the card from start to end; a --gpu job without gpu_run.py: nobody can tell
             found.append(elsewhere)
@@ -748,16 +852,24 @@ class Runner:
             found.append("GAP: no summary of the sound")
         try:
             options, result["passes"], result["end"] = parse_record(record.read_text(), self.keys, env["OPTIONPAIRS_MARKS"].split())
+            last, result["late"] = result["end"]["last"], []
             for key, value in row.items():
                 if key in self.switches:        # the table does not know of it: the option's own test says that it is on
                     continue
-                if options.get(key) != (value, value):
+                # in force at the first pass and at the end. One that is stored and still at its off value at the first pass (it follows the
+                # window, which the game has not looked at yet) has to be in force at the end, and is named in the run's line
+                if options.get(key) != (value, value) and (options.get(key) != (value, self.off.get(key)) or last.get(key) != (value, value)):
                     found.append(f"{key}={value} in the settings file, but the game has {options.get(key)}")
+                elif last.get(key) != (value, value):
+                    found.append(f"{key}={value} in the settings file, but at the end the game has {last.get(key)}")
+                elif options.get(key) != (value, value):
+                    result["late"].append(key)
             for key, value in self.off.items():     # what the row does not set is off, and not a player's default
-                if key not in row and key not in self.by_command and options.get(key) != (value, value):
-                    found.append(f"{key}={value} (off) in the settings file, but the game has {options.get(key)}")
+                if key not in row and key not in self.by_command and not options.get(key) == last.get(key) == (value, value):
+                    found.append(f"{key}={value} (off) in the settings file, but the game has {options.get(key)}, at the end {last.get(key)}")
             if not result["end"]["pictures"]:
                 found.append("GAP: no picture was seen")
+            found += shown_wrong({**self.off, **row}, result["end"]["shown"])
         except (OSError, ValueError, KeyError) as e:
             found.append(f"GAP: the record: {e}")
         try:
@@ -1021,6 +1133,12 @@ def hidden_by(checks, row, key):
     return next((o for o in checks[key].get("hidden", {}).get(row[key], {}) if o in held), None)
 
 
+def needs_room(checks, value):
+    """Does OPTION=VALUE draw only where the picture grows in the window (`grows` in its entry)?"""
+    option, _, v = (value or "=").partition("=")
+    return v in checks.get(option, {}).get("grows", {})
+
+
 def not_seen(run, ref, moment):
     """Why the pictures of a run are not other ones than those of `ref` from `moment` on, as an entry's `seen` says they are; None when they are. Both
     runs have the same passes (the option draws only), and a pass line holds the pictures up to it."""
@@ -1081,10 +1199,22 @@ def judge(runner, checks, waits, row, names, singles, ask):
                 break
         if same is None:
             continue
+        by, room, sizes = hidden_by(checks, row, key), True, ""
+        if needs_room(checks, f"{key}={row[key]}") or needs_room(checks, by):
+            # a value that draws only where the picture grows in the window: has it room in this row's runs? Without it this value shows
+            # nothing, and it hides nothing either; a row whose runs do not say, or say both, is not judged
+            room, sizes = grew([runner.get(row, n) for n in names])
+            if room is None:
+                out.append(("all", f"GAP: {sizes}, so nothing says whether {key}={row[key]}{f' beside {by}' if by else ''} has to be seen"))
+                continue
         if row[key] in checks[key].get("same", {}):
             if not same:
                 out.append(("all", f"{key}={row[key]} has to be as {show(less)} here (`same` in the checks file), and is not"))
-        elif by := hidden_by(checks, row, key):
+        elif not room and needs_room(checks, f"{key}={row[key]}"):
+            if not same:
+                out.append(("all", f"{key}={row[key]} has to show nothing where no picture has a larger place in the window than its own size "
+                                   f"(`grows` in the checks file; {sizes}), and does"))
+        elif by and (room or not needs_room(checks, by)):
             if not same:
                 out.append(("all", f"{key}={row[key]} has to show nothing beside {by} (`hidden` in the checks file), and does"))
         elif same:
@@ -1190,10 +1320,10 @@ def main(argv=None):
     ap.add_argument("--rules", action="store_true", help="only the rules: every built row of option_table.c has its entry, no entry is for anything else; no program is needed")
     ap.add_argument("--jobs", type=int, default=0, help="runs at once (default: one a CPU)")
     ap.add_argument("--routes", nargs="+", help="only these routes")
-    ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one: the defaults)")
+    ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one, '': everything off. A player's defaults are the row --list marks \"(the defaults)\")")
     ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
     ap.add_argument("--keep", type=Path, help="copy every record and log there")
-    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
+    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names", "room", "plain", "sharp"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
     ap.add_argument("--checks", type=Path, default=CHECKS)
     a = ap.parse_args(argv)
     began = time.monotonic()
@@ -1255,6 +1385,10 @@ def main(argv=None):
             if (key, value) not in needs or value == default[key] or tuple(other.split("=", 1)) not in needs or other in {f"{k}={v}" for k, v in default.items()}:
                 raise SetupError(f"{a.checks}: {key}: hidden: {value} beside {other}: want two values that can be used, both besides the default")
             left[f"what {key}={value} draws beside {other}"] = why
+        for key, value, why in ((k, v, w) for k, e in checks.items() for v, w in e.get("grows", {}).items()):
+            if (key, value) not in needs or value == default[key]:
+                raise SetupError(f"{a.checks}: {key}: grows: {value} is no value that can be used besides the default")
+            left[f"what {key}={value} draws where the picture has no larger place in the window"] = why
         for key, other, e in ((k, o, w) for k, c in checks.items() for o, w in c.get("once", {}).items()):
             if tuple(other.split("=", 1)) not in needs or other in {f"{k}={v}" for k, v in default.items()}:
                 raise SetupError(f"{a.checks}: {key}: once: {other}: want a value that can be used, besides the default")

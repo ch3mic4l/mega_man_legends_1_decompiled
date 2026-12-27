@@ -4,11 +4,17 @@
  *   play      a shot of Run and shoot on the run costs life where Save anywhere is on too. The game's own shots on the run do not: each of the two
  *             is right by itself
  *   memory    Fix flicker, which only draws, changes a byte of the game's memory
- *   names     with control scheme 2.0 a letter of a message stands one line lower: a fifth field of a sprite, which the names of keys never write */
+ *   names     with control scheme 2.0 a letter of a message stands one line lower: a fifth field of a sprite, which the names of keys never write
+ *   room      the graphics device has memory for scale 3 at most (as tests/pc_options_live.c's *room:3): Resolution 8x stays chosen and stored, the
+ *             pictures are drawn and shown at 3x
+ *   plain     Filter = linear moves the picture in the window (another Scaling) while FSR 1 draws: beside FSR 1 it has to show nothing
+ *   sharp     Filter = linear is never drawn (the window keeps the sharp filter): where FSR 1 has nothing to enlarge it has to be seen */
 #include "hooks.h"
 #include "pc_hooks.h"
 #include "plwork.h"
 #include "psyq/libgpu.h"
+#include "user_config.h"
+#include "video.h"
 
 #include "../../src/pc/features/options/option_table.h"
 
@@ -24,15 +30,34 @@ void optionpairs_mutant_sprite(void *sprite) {
     if (name != NULL && strcmp(name, "names") == 0 && pc_option(PC_OPT_SCHEME) != 0) ((SPRT *)sprite)->y0++;
 }
 
+PcVideo *optionpairs_window(void); /* tools/pc/optionpairs_observer.c */
+
+/* Only linked with --mutant (optionpairs.py, MUTANT_WRAPS). A program without the High resolution renderer never calls it. */
+int __real_vkback_set_picture(u32 shown, u32 shrink, char *err, size_t err_size) __attribute__((weak));
+int __wrap_vkback_set_picture(u32 shown, u32 shrink, char *err, size_t err_size);
+int __wrap_vkback_set_picture(u32 shown, u32 shrink, char *err, size_t err_size) {
+    const char *name = getenv("OPTIONPAIRS_MUTANT");
+    u32 room = name != NULL && strcmp(name, "room") == 0 ? 3 : 8;
+
+    return __real_vkback_set_picture(shown < room ? shown : room, shown * shrink <= room ? shrink : 1, err, err_size);
+}
+
 void optionpairs_mutant(const PcPassEvent *ev);
 void optionpairs_mutant(const PcPassEvent *ev) {
     static s32 x, z;
-    static int done;
+    static int done, drawn;
     PL_WORK *pl = (PL_WORK *)Player_work;
     const char *name = getenv("OPTIONPAIRS_MUTANT");
     int timer = pc_option(PC_OPT_PLAY_TIMER) != 0, ybax = pc_option(PC_OPT_BUTTON_PICTURES) == 1;
 
     if (name == NULL) return;
+    if (!drawn && optionpairs_window() != NULL && pc_option(PC_OPT_FILTER) == PC_USER_FILTER_LINEAR) { /* once: the window takes both anew */
+        int fit = pc_option(PC_OPT_SCALING);
+
+        drawn = 1;
+        if (strcmp(name, "plain") == 0 && pc_option(PC_OPT_UPSCALER) != 0) pc_video_set_picture(optionpairs_window(), (PcUserFit)((fit + 1) % 3), PC_USER_FILTER_LINEAR);
+        if (strcmp(name, "sharp") == 0) pc_video_set_picture(optionpairs_window(), (PcUserFit)fit, PC_USER_FILTER_NEAREST);
+    }
     if (ev->pass == 1200 && timer && (strcmp(name, "alone") == 0 || (strcmp(name, "together") == 0 && ybax))) Sce_flag[0xFF] ^= 1;
     if (ev->pass == 1200 && strcmp(name, "memory") == 0 && pc_option(PC_OPT_FIX_FLICKER)) Sce_flag[0xFF] ^= 1;
     if (strcmp(name, "play") == 0 && !done && pc_option(PC_OPT_SAVE_ANYWHERE) && pc_run_can_interact(Player_work) && (pl->pos.x != x || pl->pos.z != z)) {
