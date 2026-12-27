@@ -3,6 +3,7 @@
 The small integration tests use the user's read-only disc when a built game is available.
 """
 import errno
+import gzip
 import os
 from pathlib import Path
 import shlex
@@ -597,7 +598,7 @@ def test_disc_check_rejects_bad_inputs(disc_check, tmp_path):
     cue = tmp_path / "test.cue"
     cue.write_text('FILE "track.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
     cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "line 1: unknown command"),
-             (cue, 'Cannot open BIN "track.bin"'), (tmp_path, "not a folder")]
+             (cue, 'Cannot open BIN:'), (tmp_path, "not a folder")]
     for path, expected in cases:
         p = run([disc_check, path], cwd=tmp_path)
         assert p.returncode == 1 and expected in p.stdout and not p.stderr, p
@@ -611,27 +612,71 @@ START = b"INDEX 01 00:00:00\n"
 
 
 @pytest.mark.parametrize("data,reason", [
+    pytest.param((SHEET + START).decode().encode("utf-16-le"), "Looks like UTF-16. Save a copy as UTF-8.", id="little"),
+    pytest.param(("\tREM café\r\n" + (SHEET + START).decode()).encode("utf-16-be"),
+                 "Looks like UTF-16. Save a copy as UTF-8.", id="big"),
+    pytest.param(gzip.compress(SHEET + START), "Looks like gzip. Extract it, then choose the .cue, .chd or .pbp.", id="gzip"),
+    pytest.param(b"F\0I\0\x01\0" + bytes(20), "Binary file. Choose the original .cue, .chd or .pbp, not a BIN or ISO.", id="binary"),
+])
+def test_cue_file_advice(disc_check, tmp_path, data, reason):
+    cue = tmp_path / "sheet.cue"
+    cue.write_bytes(data)
+    p = run([disc_check, cue])
+    assert p.returncode == 1 and not p.stderr and p.stdout == reason + "\n", p
+    print(p.stdout.strip())
+
+
+@pytest.mark.parametrize("directory", [False, True], ids=["missing", "directory"])
+@pytest.mark.parametrize("name,shown", [
+    ("a" * 44 + ".bin", "a" * 44 + ".bin"),
+    ("a" * 45 + ".bin", "a" * 45 + ".bin"),
+    ("é" * 40 + ".bin", "é" * 40 + ".bin"),
+    ("é" * 88 + ".bin", None),
+    ("a" * 44 + "界é.bin", "a" * 44 + "界é.bin"),
+    ("a" * 43 + "🎵.bin", "a" * 43 + "🎵.bin"),
+], ids=["exact", "over", "accent", "omitted", "three", "four"])
+def test_bin_error_shows_whole_characters(disc_check, tmp_path, directory, name, shown):
+    cue = tmp_path / "sheet.cue"
+    cue.write_bytes(SHEET.replace(b"track.bin", f'"{name}"'.encode()) + START)
+    if directory:
+        (tmp_path / name).mkdir()
+    p = run([disc_check, cue])
+    expected = "BIN is not a regular file." if directory else "Cannot open BIN:"
+    assert p.stdout.splitlines()[1:] == ([shown] if shown else [])
+    assert p.returncode == 1 and not p.stderr and p.stdout.startswith(expected), p
+    print(p.stdout.strip())
+
+
+@pytest.mark.parametrize("data,reason", [
     (b"", "Empty file"), (b"PK\x03\x04" + bytes(66000), "Extract it"),
     ("FILE x".encode("utf-16"), "UTF-16"), (bytes(2352), "Binary file"),
-    (b"x" * 65537, "64 KiB"), (SHEET + b"UNEXPECTED " + b"X" * 180, "[UNEXPECTED "),
-    (SHEET + b"TRACK 02 AUDIO", "second TRACK"), (SHEET + b"FILE other.bin BINARY", "second FILE"),
+    (b"x" * 65537, "64 KiB"), (SHEET + b"UNEXPECTED " + b"X" * 180, "unknown command"),
+    (SHEET + b"TRACK 02 AUDIO", "missing INDEX 01"), (SHEET + b"FILE other.bin BINARY", "missing INDEX 01"),
     (SHEET.replace(b"MODE2/2352", b"AUDIO"), "use MODE2/2352, not AUDIO"),
-    (SHEET + b"INDEX 00 00:00:00\nINDEX 01 00:00:01", "00:00:01 is not supported"),
-    (SHEET + b"INDEX 00 00:00:01\n" + START, "only INDEX 01"),
+    (SHEET + b"INDEX 00 00:00:00\nINDEX 01 00:00:01", "BIN size 2353 bytes"),
+    (SHEET + b"INDEX 00 00:00:01\n" + START, "earlier than INDEX 00"),
     (SHEET + START + START, "second INDEX"), (SHEET + START + b"INDEX 00 00:00:00", "second INDEX"),
     (SHEET + b"PREGAP 00:02:01\n" + START, "invalid or misplaced"),
     (SHEET + START + b"POSTGAP 00:00:75", "invalid or misplaced"),
     (SHEET + b"POSTGAP 00:00:00\n" + START, "invalid or misplaced"),
-    (SHEET + b"TITLE X\rINDEX 01 00:00:01\r" + START, "line 4: INDEX 01"),
+    (SHEET + b"TITLE X\rINDEX 01 00:00:01\r" + START, "line 5: second INDEX"),
     (SHEET + b"FLAGSX DCP\n" + START, "line 3: unknown command"),
-    (SHEET + START, "BIN size 2353 bytes"),
+    (SHEET + START + b'FILE "Mega Man Legends (USA) (Track 2).bin" MP3', "MP3"),
+    (SHEET + START + b'FILE "audio.wav" WAVE', "WAVE"),
+    (SHEET + START + b"TRACK 02 MODE2/2352", "only AUDIO"),
+    (SHEET + START + b"TRACK 02 AUDIO\n" + START, "times must increase"),
+    (SHEET + START + b"TRACK 03 AUDIO", "expected TRACK 02"),
+    (SHEET + START + b"FILE audio.bin BINARY\nTRACK 02 AUDIO", "missing INDEX 01"),
+    (SHEET + b"INDEX 02 00:00:00", "only INDEX 00"),
+    (SHEET + b"INDEX 00 00:00:00\n" * 2, "duplicate INDEX"),
+    (SHEET + START, 'BIN size 2353 bytes is invalid.\ntrack.bin'),
 ], ids=lambda value: f"input-{len(value)}" if isinstance(value, bytes) else None)
 def test_disc_reason_matches_player_cli(disc_check, tmp_path, player_env, data, reason):
     cue = tmp_path / "image.cue"
     cue.write_bytes(data)
     (tmp_path / "track.bin").write_bytes(bytes(2353))
     p = run([disc_check, cue], cwd=tmp_path)
-    assert p.returncode == 1 and reason in p.stdout and len(p.stdout) < 140, p
+    assert p.returncode == 1 and reason in p.stdout and len(p.stdout) < 140 and "[" not in p.stdout, p
     print(p.stdout.strip())
     if PROGRAM.is_file():
         cli = run([PROGRAM, "--play", "--cue", cue], cwd=tmp_path, env=player_env)
@@ -811,6 +856,17 @@ def test_game_uses_launcher_entry_rules(player_env, tmp_path):
         p = run([PROGRAM, *args], cwd=tmp_path, env=player_env)
         assert p.returncode == 2 and "missing.chd" in p.stderr and "launcher:" not in p.stderr
 
+
+
+@pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
+def test_first_run_guide_quotes_the_player(player_env, tmp_path):
+    p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)
+    assert p.returncode == 2 and len(p.stderr.splitlines()) == 1, p
+    line = p.stderr.strip().replace(player_env["XDG_CONFIG_HOME"], "…").replace(str(ROOT), "…")
+    guide = (ROOT / "docs/building-from-your-disc.md").read_text()
+    rows = [row for row in guide.splitlines() if row.startswith("| First run |")]
+    assert len(rows) == 1 and f"`{line}`" in rows[0], (line, rows)
+    print(line)
 
 
 def test_first_run_line_compiles_with_a_percent_in_the_root(tmp_path):

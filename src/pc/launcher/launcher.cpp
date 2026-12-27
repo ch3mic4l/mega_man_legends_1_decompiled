@@ -21,6 +21,10 @@
 #include <string>
 #include <vector>
 
+#ifdef PC_LAUNCHER_TEST
+void pc_launcher_test_button(const char *label);
+#endif
+
 namespace {
 namespace fs = std::filesystem;
 
@@ -323,6 +327,10 @@ public:
     {
         if (steps.empty() || !ImGui::IsItemVisible())
             return;
+#ifdef PC_LAUNCHER_TEST
+        if (target == Target::Browse || target == Target::Start || target == Target::Quit)
+            pc_launcher_test_button(target == Target::Browse ? "Browse" : target == Target::Start ? "Start" : "Quit");
+#endif
         const auto min = ImGui::GetItemRectMin();
         const auto max = ImGui::GetItemRectMax();
         points[static_cast<size_t>(target)] = {{(min.x + max.x) / 2, (min.y + max.y) / 2}, true, ImGui::IsItemFocused()};
@@ -439,6 +447,13 @@ public:
         // Keep a refusal visible even at the minimum window size with large text.
         const bool refusal = (viewport->WorkSize.y < 600 || ImGui::GetFontSize() > 22) &&
                              page == Page::Disc && config.disc[0] && !disc_valid;
+        // A wrapped name or a second warning can push the whole row below the window.
+        // Scroll the details above it when the text takes more than half the available height.
+        const auto room = ImGui::GetContentRegionAvail();
+        const bool long_refusal = refusal && (!save_error.empty() ||
+            ImGui::CalcTextSize(disc_status.c_str(), nullptr, false, room.x).y > room.y / 2);
+        if (long_refusal)
+            ImGui::BeginChild("Disc details", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()), ImGuiChildFlags_NavFlattened);
         if (refusal)
             text_wrapped(disc_status.c_str());
         else
@@ -482,13 +497,17 @@ public:
         if (!save_error.empty())
             text_wrapped(save_error.c_str());
         // A long refusal can leave too little space to reach Browse in the settings pane.
+        if (long_refusal)
+            ImGui::EndChild();
+        float button_width = unit * 5;
         if (refusal && page == Page::Disc) {
             ImGui::BeginDisabled(dialog != nullptr);
             draw_browse(window, script);
             ImGui::EndDisabled();
             ImGui::SameLine();
+            const float remaining = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x;
+            button_width = std::min(button_width, remaining / 2);
         }
-        const float button_width = unit * 5;
         const float buttons_width = 2 * button_width + ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - buttons_width));
         ImGui::BeginDisabled(dialog != nullptr || !disc_valid || capture >= 0 ||
