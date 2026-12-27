@@ -2,6 +2,7 @@
 #include "launcher.h"
 #include "../features/options/bindings_launcher.h"
 #include "../sdl/app_identity.h"
+#include "imgui.h"
 
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -34,6 +35,22 @@ unsigned pc_old_page(void)
 }
 int pc_old_name(unsigned, const char *, char *, size_t) { return -1; }
 PcPathThere pc_path_there(const char *) { return PC_PATH_UNKNOWN; }
+}
+
+// Only the demo links this observer. A successful click on the centre does not prove the whole button fits.
+struct ButtonRect {
+    std::string label;
+    ImVec2 min, max, window;
+    float text_width, font;
+    int frame;
+};
+static std::vector<ButtonRect> footer;
+
+void pc_launcher_test_button(const char *label)
+{
+    if (SDL_getenv("MML_LAUNCHER_PREVIEW_MIN"))
+        footer.push_back({label, ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), ImGui::GetIO().DisplaySize,
+                          ImGui::CalcTextSize(label).x, ImGui::GetFontSize(), ImGui::GetFrameCount()});
 }
 
 namespace {
@@ -486,6 +503,46 @@ bool test_first_start(const fs::path &directory, const fs::path &disc)
     return ok;
 }
 
+bool test_refusal_footer(const fs::path &directory)
+{
+    const auto unknown = directory / "unknown.cue";
+    if (!(std::ofstream(unknown) << "UNKNOWN command with a long line to show in the refusal\n") ||
+        !set_environment("MML_LAUNCHER_TEST", "bad-disc") || !set_environment("MML_LAUNCHER_PREVIEW_MIN", "1"))
+        return false;
+    bool ok = true;
+    for (int scale : {1, 2}) {
+        if (scale == 2 && !set_environment("MML_LAUNCHER_PREVIEW_DOUBLE", "1"))
+            return false;
+        for (const auto &path : {directory / "missing.cue", unknown}) {
+            PcUserConfig config;
+            pc_user_config_init(&config);
+            SDL_strlcpy(config.disc, path.c_str(), sizeof(config.disc));
+            char err[512]{};
+            footer.clear();
+            const int result = pc_launcher_run(&config, nullptr, 0, err, sizeof(err));
+            bool fits = result == PC_LAUNCHER_QUIT && !footer.empty() && footer.size() % 3 == 0;
+            const char *labels[] = {"Browse", "Start", "Quit"};
+            for (size_t i = 0; fits && i < footer.size(); ++i) {
+                const auto &b = footer[i];
+                fits = b.window.x == 560 && b.window.y == 390 && b.font == 17 * scale && b.label == labels[i % 3] &&
+                       b.min.x >= 0 && b.min.y >= 0 && b.max.x <= b.window.x && b.max.y <= b.window.y &&
+                       b.max.x - b.min.x >= b.text_width && b.max.y - b.min.y >= b.font &&
+                       (i % 3 == 0 || (footer[i - 1].frame == b.frame && footer[i - 1].min.y == b.min.y &&
+                                       footer[i - 1].max.x <= b.min.x));
+            }
+            std::fprintf(stderr, "pc-launcher-demo: %s 560x390 x%d %zu buttons %s %s\n", path.filename().c_str(), scale,
+                         footer.size(), fits ? "fit" : "do not fit", err);
+            for (size_t i = 0; i < std::min<size_t>(3, footer.size()); ++i) {
+                const auto &b = footer[i];
+                std::fprintf(stderr, "  %s (%.0f,%.0f)-(%.0f,%.0f)\n", b.label.c_str(), b.min.x, b.min.y, b.max.x, b.max.y);
+            }
+            ok = ok && fits;
+        }
+    }
+    return SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_PREVIEW_MIN") &&
+           SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_PREVIEW_DOUBLE") && ok;
+}
+
 int run_smoke(const fs::path &directory)
 {
     // Icons go to a data directory of the test's own, never the user's.
@@ -595,7 +652,7 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
-    if (!test_changes(directory, disc) || !test_first_start(directory, disc))
+    if (!test_changes(directory, disc) || !test_first_start(directory, disc) || !test_refusal_footer(directory))
         return 1;
     std::puts("pc-launcher-demo: PASS (pages, config, first Start, disc and card gating, picker, entry, capture, binding labels and swaps, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
     return 0;

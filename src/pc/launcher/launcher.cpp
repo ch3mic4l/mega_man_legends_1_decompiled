@@ -21,6 +21,10 @@
 #include <string>
 #include <vector>
 
+#ifdef PC_LAUNCHER_TEST
+void pc_launcher_test_button(const char *label);
+#endif
+
 namespace {
 namespace fs = std::filesystem;
 
@@ -323,6 +327,10 @@ public:
     {
         if (steps.empty() || !ImGui::IsItemVisible())
             return;
+#ifdef PC_LAUNCHER_TEST
+        if (target == Target::Browse || target == Target::Start || target == Target::Quit)
+            pc_launcher_test_button(target == Target::Browse ? "Browse" : target == Target::Start ? "Start" : "Quit");
+#endif
         const auto min = ImGui::GetItemRectMin();
         const auto max = ImGui::GetItemRectMax();
         points[static_cast<size_t>(target)] = {{(min.x + max.x) / 2, (min.y + max.y) / 2}, true, ImGui::IsItemFocused()};
