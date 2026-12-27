@@ -32,11 +32,12 @@ THE PICTURES, judged against the 30 run's window and not against what the progra
   - in the 30 run every picture is `display`.
 THE PIXELS IN BETWEEN. The rules above say of a blend only when it is shown. --pixels FIRST:LAST (passes; the player should move there) looks at
 the picture itself: a run at 30, without a window, draws the picture half way between two passes a second way (--between-draw: at the next flip,
-when both passes are over, on a picture of its own; judge_pixels). Every blend at 1/2 in that stretch must be that picture to the last bit, every
-finished pass the game's own, and enough of them must differ from both their neighbours. Where a pass ends or begins in the middle of an upload to
-the VRAM the second drawing cannot be made (SPLIT): no run of the game has met that, and a blend without its second drawing is a failure
-whatever the reason. Without --pixels the result says "only the order of the
-pictures in between was checked".
+when both passes are over, on a picture of its own; judge_pixels). Where the window showed another time of the way (a pass of three or four
+vblanks has thirds or quarters), one more such run draws the pictures at that time (--between-at). Every blend on the way to a pass of FIRST to
+LAST, both included, must be that picture to the last bit, every finished pass the game's own, and enough of them must differ from both their
+neighbours. Where a pass ends or begins in the middle of an upload to the VRAM the second drawing cannot be made (SPLIT): no run of the game
+has met that, and a blend without its second drawing is a failure whatever the reason. Without --pixels, and outside its passes, only the order
+of the pictures in between is checked, and the `window` line says so.
 
 Anything the log lacks (a vblank, a hash, a pass the 30 run never showed, the last line) is a failure, not a skip.
 
@@ -103,6 +104,8 @@ def read(text, name="log"):
             nothing += 1
             clock = int(m[1])
         elif m := WALK.fullmatch(line):
+            if walks and int(m[1]) <= walks[-1][0]:
+                problems.append(f"{name}: the walk of pass {m[1]} follows that of {walks[-1][0]}")
             walks.append((int(m[1]), int(m[2]), m[5], int(m[6]), int(m[8]), m[7] == "1"))
             continue
         else:
@@ -237,6 +240,7 @@ def judge(ref, run, name="60", others=(), loading=None, early=(), dark=None):
 
 
 HALF = Fraction(1, 2)
+READ_LATER = 2          # the pass at whose top a second drawing is read, after the pass drawn (captured())
 SPLIT = ""              # in place of the second drawing's hash: between_check.SPLIT
 LEAST_MOVED = 50        # so many pictures in between must differ from the pass before and the pass after
 
@@ -253,43 +257,58 @@ def shown_as(pixels):
 
 
 def captured(run, path, first, last, scale):
-    """{pass drawn: (hash of the game's own picture, hash of the one half way to it, SPLIT or None)} of a --between-capture file. The file has them under
-    the pass at whose top they were read, two after the pass drawn: N is walked in the loop of N, the flip in the loop of N + 1 ends its list and
-    turns the display to it, and the top of N + 2 comes next."""
+    """{pass drawn: (hash of the game's own picture, hash of the one on the way to it, SPLIT or None)} for the passes `first` to `last` of a
+    --between-capture file. The file has them under the pass at whose top they were read, two after the pass drawn: N is walked in the loop of N,
+    the flip in the loop of N + 1 ends its list and turns the display to it, and the top of N + 2 comes next."""
     with open(path, "rb") as stream:
-        return {n - 2: (shown_as(live), shown_as(mid) if mid else None if mid is None else SPLIT) for n, live, mid in between_check.pictures(stream, first, last, scale)}
+        return {n - READ_LATER: (shown_as(live), shown_as(mid) if mid else None if mid is None else SPLIT)
+                for n, live, mid in between_check.pictures(stream, first + READ_LATER, last + READ_LATER, scale)}
 
 
-def judge_pixels(rows, drawn, name="60", least=LEAST_MOVED):
-    """(problems, blends compared) of the pictures `rows` against `drawn` (captured()): what the window showed of a pass and of the way to it."""
-    problems, moved, half, whole, other = [], 0, 0, 0, 0
+def times(count):
+    return ", ".join(f"{n} at {t}" for t, n in sorted(count.items()))
+
+
+def judge_pixels(rows, drawn, stretch, name="60", least=LEAST_MOVED):
+    """(problems, blends compared, the report's line) of what the window showed in `rows` of the passes `stretch` (first, last) and of the way
+    to them. `drawn`: {pass: (the game's own picture, {time of the way: the picture drawn a second time, SPLIT or None})}."""
+    problems, moved, whole, compared = [], 0, 0, Counter()
+    first, last = stretch
+    if lacking := [n for n in range(first, last + 1) if n not in drawn]:
+        problems.append(f"{name}: no second drawing of {len(lacking)} passes of {first} to {last}, the first {lacking[0]}")
     for r in rows:
-        if not r.known or r.b not in drawn or r.kind == "display":
+        if not r.known or r.b not in drawn or not first <= r.b <= last or r.kind == "display":
             continue
-        live, mid = drawn[r.b]
+        live, mids = drawn[r.b]
         if r.kind == "full":
             whole += 1
             if r.window != live:
                 problems.append(f"{name}: vblank {r.clock}: the window's finished pass {r.b} is not the game's picture")
-        elif r.t != HALF:
-            other += 1
-        elif mid is None:
-            problems.append(f"{name}: vblank {r.clock}: a picture on the way to pass {r.b}, and the other way of drawing has none")
+            continue
+        on_the_way = f"{name}: vblank {r.clock}: a picture on the way to pass {r.b}"
+        if r.t not in mids:
+            problems.append(f"{on_the_way}, and none was drawn a second time at {r.t} of it")
+            continue
+        mid = mids[r.t]
+        if mid is None:
+            problems.append(f"{on_the_way}, and the other way of drawing has none")
         elif mid == SPLIT:
-            problems.append(f"{name}: vblank {r.clock}: a picture on the way to pass {r.b}, and an upload was under way when it had to be drawn the other way")
+            problems.append(f"{on_the_way}, and an upload was under way when it had to be drawn the other way")
         else:
-            half += 1
+            compared[r.t] += 1
             before = drawn.get(r.b - 1, (None,))[0]
             moved += before is not None and mid not in (before, live)
             if r.window != mid:
                 same = [what for what, x in ((f"pass {r.b - 1} again", before), (f"pass {r.b} itself", live)) if x == r.window]
-                same += [f"the way to pass {n}" for n, (_, x) in drawn.items() if x == r.window]
+                same += [f"the way to pass {n}" + ("" if n != r.b else f" at {t}") for n, (_, ways) in drawn.items() for t, x in ways.items() if x == r.window]
                 problems.append(f"{name}: vblank {r.clock}: the picture on the way to pass {r.b} has the wrong pixels" + (f": {same[0]}" if same else ""))
     if moved < least:
         problems.append(f"{name}: only {moved} pictures in between that differ from both passes in the stretch of --pixels, {least} are asked for")
-    line = (f"pixels  {name}: {half} pictures half way and {whole} finished ones compared with a second drawing, {moved} of the half way ones unlike both "
-            f"passes, {len(problems)} wrong; {other} at another time than 1/2: only their order was checked")
-    return problems, half, line
+    line = (f"pixels  {name}: passes {first} to {last}: every picture in between and finished one compared with a second drawing, {sum(compared.values())} in between "
+            f"({times(compared) or '-'}) and {whole} finished ones; {moved} of those in between unlike both passes; {len(problems)} wrong")
+    if problems:
+        line = line.replace("every picture in between and finished one compared", "compared")
+    return problems, sum(compared.values()), line
 
 
 def delays(rows, walks):
@@ -339,16 +358,22 @@ def switch_passes(rng, frames, count, pixels):
     return sorted(chosen + rng.sample([p for p in range(20, frames) if p not in chosen], count - some))
 
 
-def group(a, program, out, label, moments, presses, card_opts, reader=captured, keep=None):
+def group(a, program, out, label, moments, presses, card_opts, reader=captured, keep=None, schedule=None):
     """(problems, report lines) of one group. `reader`: how the second drawing's pictures are read (frame_rate_weapons.py has another).
-    `keep`: a dictionary that gets {seed: {mode: (run, rows, walks)}}. a.compared counts the blends whose pixels were compared."""
+    `keep`: a dictionary that gets {seed: {mode: (run, rows, walks)}}. `schedule`: the passes to switch at, from the text of the run that finds
+    the last moment; else switch_passes. a.compared counts the blends whose pixels were compared."""
     problems, report = [], []
     end, _, _ = sp.probe(a, program, out, label, moments, presses, card_opts)
     for seed in a.seeds:
         rng = random.Random(f"{label}-{seed}")
         extra = sp.random_presses(rng, end + 1, a.random_passes) if a.random_passes else []
         frames = end + max(a.random_passes, vs.FRAME_MARGIN)
-        at = switch_passes(rng, frames, a.switches, a.pixels)
+        if a.pixels:
+            frames = max(frames, a.pixels[1] + READ_LATER + 1)
+        if schedule:
+            at = schedule((out / label / f"pc_game-{label}-probe.log").read_text(errors="replace"))
+        else:
+            at = switch_passes(rng, frames, a.switches, a.pixels)
         runs = {}
         options = [x for o in a.option for x in ("--option", o)]
 
@@ -364,30 +389,54 @@ def group(a, program, out, label, moments, presses, card_opts, reader=captured, 
                 args += ["--frame-rate-at", f"{p}:{30 if n % 2 else 60}"]
             return mode, log, sp.Run(a, program, out, label, f"{seed}-{mode}", args, moments, presses + extra, card_opts, frames, window=True)
 
+        def again(t, first, last):
+            """({pass: (its picture, the one at `t` of the way to it)}, problems, report lines): the passes drawn a second time, in a run at 30."""
+            mode = f"{seed}-drawn" + ("" if t == HALF else f"-{t.numerator}of{t.denominator}")
+            folder = out / label / mode
+            folder.mkdir(parents=True, exist_ok=True)
+            path = rf.checked_destination(folder / "capture.bin", "the pictures drawn a second time")
+            path.unlink(missing_ok=True)
+            run = sp.Run(a, program, out, label, mode, [*sp.scale_args(a.scale, by_rows=True), "--option", "graphics.frame_rate=30", *options,
+                         "--between-draw", "--between-backdrop", *([] if t == HALF else ["--between-at", f"{t.numerator}/{t.denominator}"]),
+                         "--between-capture", f"{first + READ_LATER}:{last + READ_LATER}", str(path)], moments, presses + extra, card_opts, frames)
+            if not run.ok:
+                path.unlink(missing_ok=True)
+                return {}, [f"{run.name}: the run did not end at its frame bound ({run.msg}; log {run.log})"], [run.line()]
+            if not played[0][2].ok:
+                path.unlink(missing_ok=True)
+                return {}, [f"{run.name}: no run at 30 to hold it against"], [run.line()]
+            wrong, lines = sp.judge_definition(played[0][2], run)
+            try:
+                got = reader(run, path, first, last, a.scale)
+                if list(got) != list(range(first, last + 1)):
+                    raise ValueError(f"{len(got)} passes, not {first} to {last}")
+            except ValueError as e:
+                got, wrong = {}, [*wrong, f"{run.name}: the second drawing cannot be read: {e}"]
+            path.unlink(missing_ok=True)
+            return got, wrong, [run.line(), *lines]
+
         with ThreadPoolExecutor(a.jobs) as pool:
             played = list(pool.map(play, ("30", "60", "switched"), (30, 60, 30), ([], [], at)))      # a run that raises, raises here
         logs = {mode: read(log.read_text())[0] if run.ok else [] for mode, log, run in played}
         drawn = None
         if a.pixels:
             first, last = a.pixels
-            folder = out / label / f"{seed}-drawn"
-            folder.mkdir(parents=True, exist_ok=True)
-            path = rf.checked_destination(folder / "capture.bin", "the pictures drawn a second time")
-            path.unlink(missing_ok=True)
-            again = sp.Run(a, program, out, label, f"{seed}-drawn", [*sp.scale_args(a.scale, by_rows=True), "--option", "graphics.frame_rate=30", *options,
-                           "--between-draw", "--between-backdrop", "--between-capture", f"{first}:{last}", str(path)], moments, presses + extra, card_opts, frames)
-            report.append(again.line())
-            if again.ok and played[0][2].ok:
-                got, lines = sp.judge_definition(played[0][2], again)
-                problems += got
+            asked = {HALF: (first - 1, last)}       # the pass before, to know whether the first way moves
+            for r in (r for mode in ("60", "switched") for r in logs[mode] if r.kind == "blend" and r.known and first <= r.b <= last and r.t != HALF):
+                low, high = asked.get(r.t, (r.b, r.b))
+                asked[r.t] = (min(low, r.b), max(high, r.b))
+            with ThreadPoolExecutor(a.jobs) as pool:
+                pictures = list(pool.map(lambda t: again(t, *asked[t]), asked))
+            drawn = {n: (live, {HALF: mid}) for n, (live, mid) in pictures[0][0].items()}
+            for t, (got, wrong, lines) in zip(asked, pictures):
+                problems += wrong
                 report += lines
-                try:
-                    drawn = reader(again, path, first, last, a.scale)
-                except ValueError as e:
-                    problems.append(f"{again.name}: the second drawing cannot be read: {e}")
-            else:
-                problems.append(f"{again.name}: the run did not end at its frame bound ({again.msg}; log {again.log})")
-            path.unlink(missing_ok=True)
+                for n, (live, mid) in got.items():
+                    if n not in drawn:
+                        continue
+                    if live != drawn[n][0]:
+                        problems.append(f"{label} {seed}: the second drawings at 1/2 and {t} have another picture of pass {n}")
+                    drawn[n][1][t] = mid
         missing = sorted({n for mode in ("60", "switched") for n in never_shown(logs["30"], logs[mode])}) if all(logs.values()) else []
         loading = None
         if missing:
@@ -421,12 +470,12 @@ def group(a, program, out, label, moments, presses, card_opts, reader=captured, 
                 problems += got
                 report += lines
                 wrong = judge(runs["30"][1], rows, run.name, loading=loading)
-                report.append(f"window  {run.name}: {len(rows)} vblanks, {sum(past_the_end(runs['30'][1], r) for r in rows)} past the end, " + ("every picture as it must be" if not wrong else f"{len(wrong)} WRONG") +
-                              ("" if drawn else "; of the pictures in between only the order was checked"))
+                report.append(f"window  {run.name}: {len(rows)} vblanks, {sum(past_the_end(runs['30'][1], r) for r in rows)} past the end, " + ("their order and every finished picture as it must be" if not wrong else f"{len(wrong)} WRONG") +
+                              "; of the pictures in between only the order was checked" + (f" outside passes {a.pixels[0]} to {a.pixels[1]}" if a.pixels else ""))
                 problems += wrong[:12]
                 report += around(wrong, {**{m: r[1] for m, r in runs.items()}, **({"loading": loading} if loading else {})})
-            if mode != "30" and drawn:
-                wrong, compared, line = judge_pixels(rows, drawn, run.name, LEAST_MOVED if mode == "60" else 1)
+            if mode != "30" and drawn is not None:
+                wrong, compared, line = judge_pixels(rows, drawn, a.pixels, run.name, LEAST_MOVED if mode == "60" else 1)
                 a.compared += compared
                 problems += wrong[:12]
                 report.append(line)
@@ -510,7 +559,8 @@ def main(argv=None):
         print(f"FAIL    {p}")
     print(f"pc-frame-rate: {'FAIL' if problems else 'PASS'} {len(plan)} groups at {a.scale}x, seeds {' '.join(map(str, a.seeds))}, "
           f"{a.random_passes} random passes, {a.switches} switches: {len(problems)} problems; " +
-          (f"the pixels of {a.compared} pictures in between compared" if a.compared else "of the pictures in between only the order was checked"))
+          (f"the pixels of {a.compared} pictures in between compared, those shown in passes {a.pixels[0]} to {a.pixels[1]}" if a.pixels
+           else "of the pictures in between only the order was checked"))
     return 1 if problems else 0
 
 

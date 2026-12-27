@@ -83,6 +83,7 @@ def swap(lines, i, line):
     (lambda lo, hi: (lo, swap(hi, 4, clock(5, "blend", 0, 2, 1, 2, 1002))), "no picture in between"),
     (lambda lo, hi: (swap(lo, 4, clock(5, "full", 1, 1, 0, 1, 1, on=0)), hi), "not the game's own display"),
     (lambda lo, hi: (lo[:-2] + lo[-1:], hi), "other vblanks"),
+    (lambda lo, hi: (lo, hi[:4] + hi[3:]), "the walk of pass 2 follows that of 2"),
 ])
 def test_each_fault_is_named(change, said):
     found = problems(*change(*pair()))
@@ -234,18 +235,22 @@ def test_a_run_a_pass_later_is_asked_only_about_finished_passes():
     assert "30, a pass later" in " ".join(frp.judge(low, high, early=late))
 
 
-def second(passes=8):
-    """pair()'s pictures as the second drawing has them: {pass: (the game's own, the one half way to it)}."""
-    return {n: (window(n), window(1000 + n)) for n in range(1, passes)}
+def second(passes=8, t=frp.HALF):
+    """pair()'s pictures as the second drawing has them: {pass: (the game's own, {time: the one on the way to it})}."""
+    return {n: (window(n), {t: window(1000 + n)}) for n in range(1, passes)}
 
 
 def high_rows():
     return frp.read("\n".join(pair()[1]))[0]
 
 
+WHOLE = (1, 7)      # pair()'s passes
+
+
 def test_the_pixels_in_between_are_compared():
-    found, compared, line = frp.judge_pixels(high_rows(), second(), least=6)
-    assert found == [] and compared == 7 and "7 pictures half way and 7 finished ones" in line and "6 of the half way ones unlike both" in line
+    found, compared, line = frp.judge_pixels(high_rows(), second(), WHOLE, least=6)
+    assert found == [] and compared == 7
+    assert "passes 1 to 7: every picture in between and finished one compared with a second drawing, 7 in between (7 at 1/2) and 7 finished ones; 6 of" in line
 
 
 @pytest.mark.parametrize("kind,n,pixels,said", [
@@ -255,6 +260,10 @@ def test_the_pixels_in_between_are_compared():
     ("blend", 4, 1005, "the way to pass 4 has the wrong pixels: the way to pass 5"),
     ("blend", 4, 7777, "the way to pass 4 has the wrong pixels"),
     ("full", 4, 3, "finished pass 4 is not the game's picture"),
+    ("blend", 1, 7777, "the way to pass 1 has the wrong pixels"),                  # the first and the last pass of the stretch
+    ("full", 1, 3, "finished pass 1 is not the game's picture"),
+    ("blend", 7, 7777, "the way to pass 7 has the wrong pixels"),
+    ("full", 7, 3, "finished pass 7 is not the game's picture"),
 ])
 def test_wrong_pixels_under_a_right_line_are_found(kind, n, pixels, said):
     """The log's words are all right: the judge of the order accepts a wrong blend, and only this one sees it."""
@@ -262,47 +271,99 @@ def test_wrong_pixels_under_a_right_line_are_found(kind, n, pixels, said):
     rows = high_rows()
     next(r for r in rows if r.kind == kind and r.b == n).window = window(pixels)
     assert kind == "full" or frp.judge(low, rows) == []
-    found = frp.judge_pixels(rows, second(), least=6)[0]
-    assert any(said in p for p in found), found
+    found, _, line = frp.judge_pixels(rows, second(), WHOLE, least=6)
+    assert any(said in p for p in found) and "every picture" not in line, found
+
+
+@pytest.mark.parametrize("n", [1, 4, 7])
+def test_a_pass_of_the_stretch_without_a_second_drawing_is_red(n):
+    drawn = second()
+    del drawn[n]
+    found, compared, line = frp.judge_pixels(high_rows(), drawn, WHOLE, least=1)
+    assert compared == 6 and found == [f"60: no second drawing of 1 passes of 1 to 7, the first {n}"] and "every picture" not in line
+    assert frp.judge_pixels(high_rows(), second(), (2, 6), least=1)[:2] == ([], 5)       # what was not asked for is not counted
+
+
+def thirds(at=(3, 5)):
+    """pair() with the passes `at` drawn for three vblanks: (rows at 60, the second drawings). A third of the way to n is 2000 + n, two are 3000 + n."""
+    lines, v, drawn = [], 1, second()
+    for n in range(1, 8):
+        steps = [(1, 3, 2000 + n), (2, 3, 3000 + n)] if n in at else [(1, 2, 1000 + n)]
+        lines.append(walk(n, v - 1))
+        for k, p, pixels in steps:
+            lines.append(clock(v, "blend", n - 1, n, k, p, pixels))
+            v += 1
+        lines.append(clock(v, "full", n, n, 2, 2, n))
+        v += 1
+        if n in at:
+            drawn[n][1].update({frp.Fraction(1, 3): window(2000 + n), frp.Fraction(2, 3): window(3000 + n)})
+    rows, _, bad, _ = frp.read("\n".join([*lines, "end"]))
+    assert bad == []
+    return rows, drawn
+
+
+def test_a_pass_of_three_vblanks_is_compared_at_its_own_times():
+    rows, drawn = thirds()
+    found, compared, line = frp.judge_pixels(rows, drawn, WHOLE, least=1)
+    assert found == [] and compared == 9 and "9 in between (2 at 1/3, 5 at 1/2, 2 at 2/3)" in line
+    # four wrong thirds among good halves: each shows its finished pass, and the judge of the order has nothing against them
+    wrong = [r for r in rows if r.kind == "blend" and r.t != frp.HALF]
+    for r in wrong:
+        r.window = window(r.b)
+    found, _, line = frp.judge_pixels(rows, drawn, WHOLE, least=1)
+    assert len(wrong) == 4 and len(found) == 4 and all("has the wrong pixels: pass " in p and " itself" in p for p in found) and "; 4 wrong" in line
+    # the picture of the other third
+    rows, drawn = thirds()
+    next(r for r in rows if r.kind == "blend" and r.t == frp.Fraction(1, 3)).window = window(3003)
+    assert ["the way to pass 3 at 2/3" in p for p in frp.judge_pixels(rows, drawn, WHOLE, least=1)[0]] == [True]
+    # nobody drew them a second time
+    rows, _ = thirds()
+    found, compared, line = frp.judge_pixels(rows, second(), WHOLE, least=1)
+    assert compared == 5 and len(found) == 4 and all("none was drawn a second time at " in p for p in found) and "every picture" not in line
 
 
 def test_a_stretch_that_shows_nothing_of_it_is_refused():
-    still = {n: (window(1), window(1)) for n in range(1, 8)}       # nobody moves
+    still = {n: (window(1), {frp.HALF: window(1)}) for n in range(1, 8)}       # nobody moves
     rows = high_rows()
     for r in rows:
         r.window = window(1)
-    found = frp.judge_pixels(rows, still, least=1)[0]
+    found = frp.judge_pixels(rows, still, WHOLE, least=1)[0]
     assert found and all("only 0 pictures in between that differ" in p for p in found)
-    assert "has none" in " ".join(frp.judge_pixels(high_rows(), {**second(), 4: (window(4), None)}, least=1)[0])
-    assert "only 0 pictures" in " ".join(frp.judge_pixels(high_rows(), {}, least=1)[0])
-    third = high_rows()
-    for r in third:
-        r.t = frp.Fraction(1, 3) if r.kind == "blend" else r.t
-    found, compared, line = frp.judge_pixels(third, second(), least=1)
-    assert compared == 0 and found and "7 at another time than 1/2: only their order was checked" in line
+    assert "only 0 pictures" in " ".join(frp.judge_pixels(high_rows(), {}, WHOLE, least=1)[0])
 
 
 def test_a_blend_without_its_second_drawing_is_red_whatever_the_reason():
     for mid, why in ((None, "the other way of drawing has none"), (frp.SPLIT, "an upload was under way")):
-        found, compared, line = frp.judge_pixels(high_rows(), {**second(), 4: (window(4), mid)}, least=1)
-        assert len(found) == 1 and "on the way to pass 4, and " + why in found[0] and compared == 6 and ", 1 wrong;" in line
+        found, compared, line = frp.judge_pixels(high_rows(), {**second(), 4: (window(4), {frp.HALF: mid})}, WHOLE, least=1)
+        assert len(found) == 1 and "on the way to pass 4, and " + why in found[0] and compared == 6 and "; 1 wrong" in line
 
 
-def test_the_second_drawing_is_read_from_the_programs_capture(tmp_path):
+def capture_file(path, numbers, first=5):
+    """A --between-capture file of the passes `numbers`: nothing in between for the first, an upload under way for the last. Returns captured()'s answer."""
     import hashlib
     import struct
-    size, path, want = 320 * 240, tmp_path / "capture.bin", {}
+    size, want = 320 * 240, {}
     with open(path, "wb") as f:
-        for n in (5, 6, 7, 8):
+        for n in numbers:
             f.write(struct.pack("<5I", n, 90 + n, 1, 5 << 24, {5: 0, 8: 2}.get(n, 1)))
             # the colour 3 of 31 is stored as 25 and shown as 24, 24 as 197 and 198; 5 to 7 as 41, 49, 58 and 41, 49, 57
             stored, seen = {5: (41, 41), 6: (49, 49), 7: (58, 57), 8: (41, 41)}[n]
             f.write(bytes([stored, 25, 197, 0]) * size + (bytes([stored, 197, 0, 128]) * size if n in (6, 7) else b""))
             seen = [hashlib.sha1(bytes([seen, *rest, 255]) * size).hexdigest() for rest in ((24, 198), (198, 0))]
             want[n - 2] = (seen[0], seen[1] if n in (6, 7) else {5: None, 8: frp.SPLIT}[n])       # captured two passes later
-    assert frp.captured(None, path, 5, 8, 1) == want
-    with pytest.raises(ValueError):
-        frp.captured(None, path, 5, 9, 1)
+    return want
+
+
+def test_the_second_drawing_is_read_from_the_programs_capture(tmp_path):
+    path = tmp_path / "capture.bin"
+    want = capture_file(path, (5, 6, 7, 8))
+    assert frp.captured(None, path, 3, 6, 1) == want and list(want) == [3, 4, 5, 6]
+    for first, last in ((3, 7), (2, 6), (4, 6), (3, 5)):
+        with pytest.raises(ValueError):
+            frp.captured(None, path, first, last, 1)
+    capture_file(path, (5, 6, 6, 7, 8))         # one pass twice
+    with pytest.raises(ValueError, match="bad capture header at pass 7"):
+        frp.captured(None, path, 3, 6, 1)
 
 
 def test_the_switched_run_has_60_in_the_stretch_of_the_pixels():
@@ -322,3 +383,104 @@ def test_pixels_are_asked_for_at_twice_the_size_only(monkeypatch, capsys):
     for bad in ("9:5", "5", "1:4"):
         with pytest.raises(SystemExit):
             frp.main(["--pixels", bad])
+
+
+# The game's part of a run, for scale_play.Run itself: it writes what pc_game writes (a pace log, the RAM trace, the hash chain, a sound file, the pictures
+# drawn a second time) and ends as told: a run whose arguments hold `dead` ends with status 3 after everything was written.
+GAME = """#!{python}
+import json, sys
+from pathlib import Path
+sys.path.insert(0, {tests!r})
+import test_frame_rate_play as made
+a = sys.argv[1:]
+after = lambda name: a[a.index(name) + 1]
+frames = int(after("--frames"))
+for n in range(1, frames + 2):
+    print(f"pc_game: pass {{n}} ram={{n:016x}} scale=2")
+Path(after("--ramhash")).write_text(json.dumps(dict(checkpoints=[dict(n=1, kind="k", frame=1, window=0, stage=2, pages=["a"])])))
+Path(after("--audio-wav")).write_bytes(b"RIFF" + bytes(200000))
+if "--pace-log" in a:
+    since = 0 if "graphics.frame_rate=60" in a else 80 if "--frame-rate-at" in a else 999
+    Path(after("--pace-log")).write_text("\\n".join(made.mixed(since)))
+if "--between-draw" in a:
+    first, last = map(int, after("--between-capture").split(":"))
+    made.say_drawn(first - 2, last - 2, after("--between-at") if "--between-at" in a else "1/2", {wrong!r})
+print(f"pc_game: frames {{frames}} reached")
+sys.stdout.flush()
+sys.exit(3 if {dead!r} in a else 0)
+"""
+
+
+def mixed(since):
+    """The pace log of 119 passes, every twelfth of three vblanks, at 30 before the pass `since` and at 60 from it on. Numbers as in thirds()."""
+    out, v = [], 1
+    for n in range(1, 120):
+        on = n >= since
+        out.append(walk(n, v - 1, "ok" if on else "first", int(on)))
+        for k, p, pixels in ((1, 3, 2000 + n), (2, 3, 3000 + n)) if n % 12 == 5 else ((1, 2, 1000 + n),):
+            out.append(clock(v, "blend", n - 1, n, k, p, pixels) if on else clock(v, "display", n - 1, n - 1, 0, 1, n - 1, on=0))
+            v += 1
+        out.append(clock(v, "full", n, n, 2, 2, n) if on else clock(v, "display", n - 1, n - 1, 0, 1, n - 1, on=0))
+        v += 1
+    return [*out, clock(v, "display", 119, 119, 0, 1, 119, on=int(on)), "end"]
+
+
+def say_drawn(first, last, at, wrong):
+    """The lines frame_rate_weapons.drawn() reads. `wrong`: the time whose drawings are other ones."""
+    base = {"1/2": 1000, "1/3": 2000, "2/3": 3000}[at] + (500000 if at == wrong else 0)
+    for n in range(first, last + 1):
+        print(f"drawn: pass={n} live={window(n)} between={window(base + n)}")
+
+
+@pytest.fixture
+def played(tmp_path, monkeypatch, capsys):
+    """main() with made programs through the real scale_play.Run and game_run.run: (exit status, what it printed)."""
+    import functools
+    import frame_rate_weapons as frw
+
+    def go(dead=None, wrong=None):
+        (tmp_path / "build").mkdir(exist_ok=True)
+        program = tmp_path / "build/game"
+        program.write_text(GAME.format(python=sys.executable, tests=str(Path(__file__).resolve().parent), dead=dead, wrong=wrong))
+        program.chmod(0o755)
+        for where, name, value in ((frp, "ROOT", tmp_path), (frp.rf, "under_build", lambda p, what: p), (frp.rf, "checked_destination", lambda p, what: p),
+                                   (frp.sp, "probe", lambda *a: (118, {}, 200)), (frp.game_run, "disc_args", lambda *a: []),
+                                   (frp.game_run, "card_args", lambda *a: []), (frp.rf, "card_groups", lambda moments: [(None, [])])):
+            monkeypatch.setattr(where, name, value)
+        monkeypatch.setattr(frp, "group", functools.partial(GROUP, reader=frw.drawn, schedule=lambda text: [80]))
+        (tmp_path / "build/out/power-on").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "build/out/power-on/pc_game-power-on-probe.log").write_text("")
+        for name in ("SDL_VIDEO_DRIVER", "SDL_AUDIO_DRIVER", "DISPLAY", "WAYLAND_DISPLAY"):
+            monkeypatch.setenv(name, "")
+        code = frp.main(["--program", "build/game", "--out", "build/out", "--pixels", "60:118"])
+        return code, capsys.readouterr().out
+    return go
+
+
+GROUP = frp.group
+
+
+def test_every_picture_of_the_stretch_is_compared_by_the_whole_tool(played):
+    """The passes of three vblanks get runs of their own, at 1/3 and at 2/3, and the last pass asked for is one of those compared."""
+    code, out = played()
+    assert code == 0, out
+    assert "passes 60 to 118: every picture in between and finished one compared with a second drawing, 64 in between (5 at 1/3, 54 at 1/2, 5 at 2/3) and 59 finished ones" in out
+    assert "only the order was checked outside passes 60 to 118" in out and "PASS 1 groups" in out and "every picture as it must be" not in out
+
+
+@pytest.mark.parametrize("wrong,at_60,switched", [("1/3", 5, 3), ("2/3", 5, 3), ("1/2", 12, 12)])
+def test_wrong_drawings_at_one_time_are_found_by_the_whole_tool(played, wrong, at_60, switched):
+    code, out = played(wrong=wrong)
+    found = [line for line in out.splitlines() if line.startswith("FAIL") and "has the wrong pixels" in line]
+    assert code == 1 and len(found) == at_60 + switched, out        # twelve of a run are printed
+    assert "pc-frame-rate: FAIL" in out
+
+
+@pytest.mark.parametrize("dead,name", [("--between-draw", "11-drawn"), ("--between-at", "11-drawn-1of3"), ("--between-at", "11-drawn-2of3")])
+def test_a_drawing_run_that_ends_with_an_error_fails_the_tool(played, dead, name):
+    """Everything is written and right, and the frame bound reached: only the status of that one child is 3."""
+    code, out = played(dead=dead)
+    assert code == 1 and f"FAIL    power-on {name}: the run did not end at its frame bound (FAIL (exit status 3)" in out, out
+    assert "no second drawing of" in out if dead == "--between-draw" else "none was drawn a second time at 1/3" in out
+    # the other runs are judged and right
+    assert "power-on 11-60: 240 vblanks" in out or "window  power-on 11-60" in out

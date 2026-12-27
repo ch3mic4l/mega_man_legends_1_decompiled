@@ -951,11 +951,19 @@ play would meet records nobody knows. That writes nothing the game reads.
 `tools/pc/frame_rate_play.py` plays the game's replays at 30, at 60 and switched
 at random and judges RAM, sound and every picture of the window.
 
-With `--pixels` it also compares the pixels of each picture half way between two passes with a second drawing of the same
-two passes, made by a run at 30 after its flip. A picture without that second drawing is a fault, never a pass; without
-`--pixels` the last line says that only the order was checked. The second drawing shares the code that moves the corners,
+With `--pixels` it also compares the pixels of each picture in between with a second drawing of the same two passes at the
+same time, made by a run at 30 after its flip: one run for the pictures half way, and one each for the thirds and quarters
+where a pass lasted three or four blanks. A picture without that second drawing is a fault, never a pass; without `--pixels`,
+and outside its passes, the `window` line says that only the order was checked. The second drawing shares the code that moves the corners,
 so it finds a picture of another pass, another time or a repeated one, not a wrong rule in that code: that is held against
 fixed places by `tests/test_interp_resolve.py`, `tests/test_interp_history.py` and `tests/test_pc_between.py`.
+
+**Changed while playing.** The corner records the pictures in between move by have several users (`PcPreciseUser`,
+`precise/lookup.h`), and each gives back only its own part: until 2026-12-27 the upscaler's text layers, which rest at 60,
+switched them off for all, and after 30 to 60 with FSR 1 on the 3D stood still in every picture in between. Changing the
+upscaler, the resolution or Steady models still clears the records of the pass in hand (`gpu_select_reset_history`), so a
+pass or two after a change have no picture in between. `tools/pc/frame_rate_options.py` holds runs with changed rows
+against runs that had the last choice from the start.
 
 **Special weapons at 60.** `tools/pc/frame_rate_weapons.py` gives him each weapon the equip menu can (`Start_down_menu_step`:
 slot 0, or 2 to 13) at the same pass of all three runs and has him fire it: tapped, held, with the lock-on, turning,

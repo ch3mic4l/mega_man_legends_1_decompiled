@@ -27,9 +27,13 @@ def text(at, change=lambda weapon, line: line):
     return "\n".join(out)
 
 
-def runs(at, change=lambda weapon, line: line, blend=True, only=None):
-    rows = [SimpleNamespace(b=n, kind="blend", took=1) for n in range(frw.START, max(base + frw.play(w) for w, base in at.items())) if blend]
-    return {mode: (SimpleNamespace(text=text(at, change if only in (None, mode) else lambda w, line: line)), rows, []) for mode in ("30", "60", "switched")}
+def runs(at, change=lambda weapon, line: line, blend=True, only=None, switches=None):
+    passes = range(frw.START, max(base + frw.play(w) for w, base in at.items()))
+    switches = frw.schedule(at, text(at), 1) if switches is None else switches
+    on = {n: sum(p <= n for p in switches) % 2 == 1 for n in passes}
+    rows = {mode: [SimpleNamespace(b=n, kind="blend", took=1) for n in passes if blend and mode != "30" and (mode == "60" or on[n])] for mode in ("30", "60", "switched")}
+    walks = [(n, 2 * n, "ok", 1, 1, on[n]) for n in passes]
+    return {mode: (SimpleNamespace(text=text(at, change if only in (None, mode) else lambda w, line: line)), rows[mode], walks) for mode in rows}
 
 
 @pytest.mark.parametrize("foes", ["staged", "real"])
@@ -92,12 +96,55 @@ def test_runs_that_part_and_a_run_without_pictures_in_between():
     assert len([p for p in frw.judge(at, runs(at, blend=False), "staged")[0] if "only 0 pictures in between while it ran" in p]) == 13
 
 
-def test_a_drawing_that_misses_a_pass_is_refused():
-    line = "drawn: pass={} live=" + "a" * 40 + " between={}"
-    run = SimpleNamespace(text="\n".join([line.format(3, "-"), line.format(4, "b" * 40), line.format(5, "split")]))
-    assert frw.drawn(run, None, 5, 7, 2) == {3: ("a" * 40, None), 4: ("a" * 40, "b" * 40), 5: ("a" * 40, frw.frp.SPLIT)}
-    with pytest.raises(ValueError):
-        frw.drawn(run, None, 5, 8, 2)
+@pytest.mark.parametrize("foes", ["staged", "real"])
+def test_the_rate_changes_inside_every_weapons_play(foes):
+    for seed in range(40):
+        _, _, at, _ = frw.plan(SLOTS, foes, seed)
+        calls = text(at) if foes == "staged" else text(at).replace("lock=1", "lock=0")
+        switches = frw.schedule(at, calls, seed)
+        assert switches == sorted(set(switches)) and len(switches) == 13 * frw.SWITCHES <= 64        # the program takes 64
+        for weapon, base in at.items():
+            assert [part for p in switches for part, first, last in frw.parts(weapon)[1] if base + first < p <= base + last][1] == "lock"
+        change = (lambda w, line: line) if foes == "staged" else lambda w, line: line.replace("lock=1", "lock=0")
+        problems, rows = frw.judge(at, runs(at, change, switches=switches), foes)
+        assert problems == [] and all("switched at " in r and "at 30 and" in r for r in rows)
+
+
+@pytest.mark.parametrize("at_once", ["play", "lock"])
+@pytest.mark.parametrize("missed", SLOTS)
+def test_a_schedule_that_misses_one_weapon_is_red(missed, at_once):
+    """The other twelve switch as they must: only the one whose play, or lock-on, stays at one rate is named."""
+    _, _, at, _ = frw.plan(SLOTS, "staged", 4)
+    base, own = at[missed], {part: (first, last) for part, first, last in frw.parts(missed)[1]}
+    first, last = (0, frw.play(missed)) if at_once == "play" else own["lock"]
+    switches = [p for p in frw.schedule(at, text(at), 4) if not base + first <= p <= base + last]
+    problems, rows = frw.judge(at, runs(at, switches=switches), "staged")
+    print(problems)
+    name = f"weapon {missed} {frw.HANDLERS[missed][0]}: the switched run "
+    assert problems and all(p.startswith(name) for p in problems) and any("he had a target locked" in p for p in problems)
+    assert any("never changed the rate while the handler ran" in p for p in problems) == (at_once == "play")
+    assert sum(r.endswith(": WRONG") for r in rows) == 1
+
+
+def test_a_run_that_never_enters_a_weapons_handler_gives_no_schedule():
+    _, _, at, _ = frw.plan(SLOTS, "staged", 1)
+    with pytest.raises(frw.sp.Problem, match="weapon 9: its handler was entered 0 times in lock"):
+        frw.schedule(at, text(at, drop(9, lambda line: "lock=1" in line)), 1)
+
+
+def test_the_second_drawing_has_one_line_for_each_pass():
+    line = "drawn: pass={} live=" + "{}" * 40 + " between={}"
+    say = lambda n, mid, live="a": line.format(n, *live * 40, mid)      # noqa: E731
+    lines = [say(3, "-"), say(4, "b" * 40), say(5, "split")]
+    read = lambda rows, first=3, last=5: frw.drawn(SimpleNamespace(text="\n".join(rows)), None, first, last, 2)       # noqa: E731
+    assert read(lines) == {3: ("a" * 40, None), 4: ("a" * 40, "b" * 40), 5: ("a" * 40, frw.frp.SPLIT)}
+    for rows, first, last, said in (
+            (lines, 3, 6, "pass None where pass 6"), (lines, 2, 5, "pass 3 where pass 2"), (lines[1:], 3, 5, "pass 4 where pass 3"),
+            ([*lines[:2], say(4, "c" * 40, "d"), lines[2]], 3, 5, "pass 4 where pass 5"),          # a second line of pass 4, with other pictures
+            ([*lines, lines[2]], 3, 5, "pass 5 where pass None"), ([lines[0], lines[2], lines[1]], 3, 5, "pass 5 where pass 4"),
+            ([*lines[:2], lines[1][:-1], lines[2]], 3, 5, "a line nobody can read")):
+        with pytest.raises(ValueError, match=said):
+            read(rows, first, last)
 
 
 def test_the_windows_colours_are_the_shaders_rule():

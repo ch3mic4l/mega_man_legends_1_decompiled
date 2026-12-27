@@ -820,6 +820,7 @@ static void motion_report(void) {
 
 /* Interactive play needs load boundaries and glyph updates even without a script. */
 static int between_draw;
+static double between_at = 0.5;         /* --between-at K/N: as features/interp/show.c asks for step K of N */
 static int between_trace;
 static int between_backdrop;
 static int report_progress;
@@ -1274,6 +1275,12 @@ int main(int argc, char **argv) {
             pace_log = argv[++i];
         } else if (strcmp(argv[i], "--frame-rate-at") == 0 && i + 1 < argc) {
             if (!pc_frame_rate_add_change(argv[++i])) return usage("--frame-rate-at takes PASS:30 or PASS:60, passes growing, at most 64");
+        } else if (strcmp(argv[i], "--between-at") == 0 && i + 1 < argc) {
+            const char *at = argv[++i];
+
+            if (at[0] < '1' || at[0] > '3' || at[1] != '/' || at[2] <= at[0] || at[2] > '4' || at[3] != '\0')
+                return usage("--between-at takes K/N, 1/2 to 3/4");
+            between_at = (double)(at[0] - '0') / (at[2] - '0');
         } else if (strcmp(argv[i], "--between-backdrop") == 0) {
             between_backdrop = 1;
         } else if (strcmp(argv[i], "--between-trace") == 0) {
@@ -2008,6 +2015,7 @@ int main(int argc, char **argv) {
     for (int k = 0; k < nouts; k++) {
         out_option[k] = "--ramhash/--ramlines";
     }
+    if (between_at != 0.5 && !between_draw) return usage("--between-at needs --between-draw");
     if (between_backdrop && !between_draw) return usage("--between-backdrop needs --between-draw");
     pc_backdrop_log(between_backdrop);
     if (between_path) {
@@ -2178,7 +2186,7 @@ int main(int argc, char **argv) {
         pc_frame_rate_log(f);
         atexit(pc_frame_rate_close);
     }
-    if (between_draw && !pc_between_enable(0.5)) {
+    if (between_draw && !pc_between_enable(between_at)) {
         return setup_error("--between-draw", "cannot allocate the interpolation history");
     }
     if (between_draw) atexit(pc_between_report);

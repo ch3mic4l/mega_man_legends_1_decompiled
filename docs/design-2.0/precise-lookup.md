@@ -64,7 +64,9 @@ corner (P1's rule: the address and the word must both match). `PcPrecisePrim` ho
 A copy of every exact corner's record (`PcVertex`), found by **id**, never by address: an id names one answer of one
 lookup, so it cannot give another primitive's corner or a later frame's.
 
-- Made only while the lookup is on: one allocation at `pc_precise_lookup_enable(1)` of `PC_PRECISE_TABLE_VERTICES`
+- The lookup has users (`PcPreciseUser`: `--precise`, Steady models, the 60 FPS pictures, the upscaler's text layers). Each takes and
+  gives back its own part with `pc_precise_lookup_use`; the first one switches the lookup on, the last one off.
+- Made only while the lookup is on: one allocation, when the first user comes, of `PC_PRECISE_TABLE_VERTICES`
   (131,072) records; nothing is allocated later; freed when the lookup goes off.
 - Ids are not reused while the record they named can still be asked for; 0 is never an id. An id that no longer
   answers is refused for good (`pc_precise_vertex` gives NULL, counted as `expired`). Never a stale record.
