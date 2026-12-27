@@ -1290,7 +1290,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | menu-trim | m7-menutrim20a r1: docs/claims.md (own row), tests/test_menu_keys_live.py, tests/test_title_mouse.py, tests/test_options_live.py, tests/pc_options_live.c: the menu key tests share runs, every input still checked | released |
 | rel-prep52 | m7-relprep52a r1: docs/playing.md, tools/pc/dist.py and config/pc_version.yaml (README-FIRST.txt text only), test5.2 rehearsal | released |
 | rel-prep52 | m7-relprep52b r1: tools/pc/configure_pc.py, tools/pc/win/configure_win.py, tests/test_vk_shaders.py, tests/test_version20.py, config/pc_version.yaml; tools/orch/mergetests.py (VK scanner registration) | released |
-| flow-quiet | m7-flowquiet20a r1: tools/flowreport.py, tests/test_flowreport.py | released |
+| flow-quiet | m7-flowquiet20a r1: tools/flowreport.py, tests/test_flowreport.py | live |
 
 ## Coordination point: `game_80037534.c`
 
