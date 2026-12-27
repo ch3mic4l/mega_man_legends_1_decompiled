@@ -278,7 +278,7 @@ def test_an_object_that_turns_solid_is_see_through_half_way(between, scale, seed
     ("part->drawn = 0;", "(void)0;"),                                                       # what an older pass had there
 ])
 def test_fade_fault(tmp_path, old, new):
-    cut_fault(tmp_path, "fade", old, new, "result[line + x] ==")
+    cut_fault(tmp_path, "fade", old, new, "result[row + x] == (in ? colour[want] : ground)")
 
 
 def cut_fault(tmp_path, case, old, new, diagnostic, **env):
