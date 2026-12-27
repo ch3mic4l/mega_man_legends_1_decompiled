@@ -694,6 +694,13 @@ static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *resul
         wall[bank].asked = i == 0 || (i > 1 && rand() % 8);
         wall[bank].close = i > 1 && rand() % 3 == 0;
         wall[bank].scene = i > 1 && rand() % 6 == 0;
+        if (i / 40 % 4 == 3) {      /* a stretch round the depth where a wall is no longer near the camera, over the player */
+            wall[bank].camera[0] = 180 + rand() % 80;
+            wall[bank].camera[1] = 150 + rand() % 40;
+            wall[bank].camera[2] = 100 + rand() % 50;
+            wall[bank].player = 420 + rand() % 40;
+            wall[bank].close = true;
+        }
         const unsigned n = wall_scene(bank, cut, packet[bank]);
         flip(pass);
         gpu_select_gp0(env, 6);
