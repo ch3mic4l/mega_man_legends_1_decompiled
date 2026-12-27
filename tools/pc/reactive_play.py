@@ -2,6 +2,8 @@
 
     reactive_play.py [GROUP ...]        the groups of velocity_play.GROUPS and `window` (none given: all of them), each a process of
                                         its own, SIDE at a time; a group's lines are printed when it ends
+    reactive_play.py --stretch GROUP effect|figure FIRST LAST      those 36 passes alone with the moving sample point, replayed and
+                                        shown (pc_reactive_upscale's variants of the mask); no verdict, no PASS line
 
 The twin definition: two runs with the same presses are twins when every pass has the same display area, the same 2 MB of RAM and
 the same colour in the display area, and the run the same sound and the same chain of RAM hashes. BASE against the tip with the
@@ -124,6 +126,8 @@ def shifts(text, ref, first, last):
         anew += reset == "1" and p > first
         got.append((float(x), float(y)))
     require(len(set(got)) >= 8, f"passes {first}..{last}: the shifts repeat: {len(set(got))} different ones, {got[:10]}")
+    if ref is None:     # a stretch alone (play's `only`): there is no standing run to hold it against
+        return f"{len(got)} passes, {len(set(got))} different shifts, {anew} begin anew, not held against a standing run"
     rows = [line.split()[1:] for line in text.splitlines() if line.startswith("R ")]
     moved = sum(rows[p-1][8] != ref[p-1][8] for p in range(first, last+1))
     require(2*moved > last-first+1, f"passes {first}..{last}: the picture is the standing run's in all but {moved} passes")
@@ -140,7 +144,9 @@ def stretch(rows, column):
     return best
 
 
-def play(label, floors, replay):
+def play(label, floors, replay, only=None):
+    """only: (what, first, last): nothing but that stretch drawn with the moving sample point and replayed, for looking at a mask;
+    no twin of the whole run is made, so it is no verdict on the group."""
     base, tip, ms, presses, opts, windows, plan, at, states, end, frames = v.prepare(label, 1907)
     require(ms, f"no moments for {label}")
     passes = frames + 1
@@ -175,6 +181,19 @@ def play(label, floors, replay):
         twins(ref.rows, one.rows, fields, what)
         print(f"twin    {label} {what}: {passes} passes, equal in {' '.join(fields[1:])}; at the end memory {one.rows[-1][9]} draws {one.rows[-1][10]}")
 
+    if only:
+        what, first, last = only
+        require(last - first + 1 == STRETCH and 2 < first and last < frames, f"a stretch of {STRETCH} passes inside the run, not {first}..{last}")
+        with tempfile.TemporaryDirectory(dir=v.PC) as folder:
+            files = [Path(folder)/name for name in ("move0", "move1", "high")]
+            for version in (0, 1):
+                one = game(tip, f"move{version}", True, dump=(first, last, files[version]), version=version, moving=True)
+                marks(one.text, last+2, floors[version])
+                print(f"shifts  {label} {what} {version}: {shifts(one.text, None, first, last)}")
+            game(tip, "high", False, n=4, dump=(first, last, files[2]))
+            moved = subprocess.run([v.PC/"pc_reactive_upscale", "replay", f"{label}-{what}", "moving", *files])
+        print(f"stretch {label} {what} {first}..{last} alone: the replay ended with {moved.returncode}; shown, no verdict on the group")
+        return
     off = game(tip, "off", False)
     if label in WITH_BASE:
         judge(game(base, "base", False), off, FIELDS, "BASE and off")
@@ -342,6 +361,11 @@ if __name__ == "__main__":
         limits = floors_of()
         one_group(sys.argv[2])
         print(f"group {sys.argv[2]}: PASS")
+        sys.exit(0)
+    if sys.argv[1:2] == ["--stretch"]:      # --stretch GROUP effect|figure FIRST LAST: that stretch alone, shown (never a PASS line)
+        require(len(sys.argv) == 6 and sys.argv[2] in v.GROUPS and sys.argv[3] in ("effect", "figure"), "--stretch GROUP effect|figure FIRST LAST")
+        limits = floors_of()
+        play(sys.argv[2], limits, (), (sys.argv[3], int(sys.argv[4]), int(sys.argv[5])))
         sys.exit(0)
     everyone = [*sorted(v.GROUPS, key=lambda g: g != "weapons"), "window"]      # the longest first
     names = sys.argv[1:] or everyone

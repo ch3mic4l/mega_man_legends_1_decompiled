@@ -162,6 +162,12 @@ def test_the_moving_sample_point_is_refused_unless_every_pass_has_its_own_shift_
     with pytest.raises(ValueError, match="standing run's in all but 5 passes"):     # the picture did not move in half of them
         rp.shifts(moving(still=range(3, 8)), ref, 3, 12)
     assert "in 6" in rp.shifts(moving(still=range(3, 7)), ref, 3, 12)
+    # a stretch alone (--stretch) has no standing run: the shifts are held to the same rules, the picture is not compared
+    assert rp.shifts(moving(still=range(3, 8)), None, 3, 12) == "10 passes, 10 different shifts, 0 begin anew, not held against a standing run"
+    with pytest.raises(ValueError, match="the shifts repeat"):
+        rp.shifts(moving(same=(7,)), None, 3, 12)
+    with pytest.raises(ValueError, match="pass 3: its picture was not begun with a shift"):
+        rp.shifts(moving(begun="0"), None, 3, 12)
 
 
 def test_a_pass_with_a_24_bit_picture_is_refused():

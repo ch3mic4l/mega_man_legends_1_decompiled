@@ -700,6 +700,54 @@ static const char *shifts_wrong(const std::vector<Pass> low[2], bool jittered) {
     return jittered && seen.size() < 8 ? "fewer than eight shifts" : nullptr;
 }
 
+// A mask made again from the capture with "changed" (reactive.h) altered: a pixel's pair (still, moved) follows from its class and
+// cover as in reactive.frag, "changed" from the byte the game made. For looking only: where do the marks act?
+static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &p, int image, int t, uint32_t w, uint32_t h) {
+    const size_t n = size_t(w)*h;
+    std::vector<float> still(n), moved(n), changed(n);
+    const bool judged = t >= FRAMES - JUDGED;
+    const auto is = [what](const char *name) { return !std::strcmp(what, name); };
+    for (size_t at = 0; at < n; ++at) {
+        const float *v = &p.velocity[4*at];
+        const int kind = std::min(int(v[3] + .5f), 3);
+        const float veil = std::min(v[2]*table.gain, 1.f);
+        still[at] = table.value[kind][2*image] + (table.value[REACTIVE_SEMI][2*image] - table.value[kind][2*image])*veil;
+        moved[at] = table.value[kind][2*image+1] + (table.value[REACTIVE_SEMI][2*image+1] - table.value[kind][2*image+1])*veil;
+        float c = moved[at] > still[at] ? std::clamp((p.mask[image][at]/255.f - still[at])/(moved[at] - still[at]), 0.f, 1.f) : 0;
+        if (is("marks in the judged passes alone") && !judged) c = 0;
+        if (is("marks before them alone") && judged) c = 0;
+        if (is("no marks where it begins anew") && (!t || p.shift[2] != 0)) c = 0;
+        if (is("marks in the first picture alone") && image == 1) c = 0;
+        if (is("marks in the second alone") && image == 0) c = 0;
+        if (is("half the marks")) c *= .5f;
+        if (is("marks from a half on") && c < .5f) c = 0;
+        if (is("no marks on pixels of no class") && kind == REACTIVE_NONE) c = 0;
+        if (is("no marks on pixels without a record") && kind == REACTIVE_NO_RECORD) c = 0;
+        if (is("no marks on lost pixels") && kind == REACTIVE_LOST) c = 0;
+        if (is("no marks under a veil") && veil > 0) c = 0;
+        changed[at] = c;
+    }
+    Bytes out(n);
+    for (uint32_t y = 0; y < h; ++y) {
+        for (uint32_t x = 0; x < w; ++x) {
+            const size_t at = size_t(y)*w + x;
+            float c = changed[at];
+            if (is("marks with three marked neighbours")) {     // a lone mark is dropped
+                int beside = 0;
+                for (int dy = -1; dy <= 1; ++dy) {
+                    for (int dx = -1; dx <= 1; ++dx) {
+                        const int nx = int(x) + dx, ny = int(y) + dy;
+                        if ((dx || dy) && nx >= 0 && ny >= 0 && nx < int(w) && ny < int(h)) beside += changed[size_t(ny)*w + size_t(nx)] >= .5f;
+                    }
+                }
+                if (beside < 3) c = 0;
+            }
+            out[at] = uint8_t(std::floor((still[at] + (moved[at] - still[at])*c)*255 + .5f));
+        }
+    }
+    return out;
+}
+
 static void replay(const char *name, bool jittered, char **files) {
     std::vector<Pass> low[2] = {passes_of(files[0], true), passes_of(files[1], true)}, high = passes_of(files[2], false);
     const uint32_t w = low[0][0].head[1], h = low[0][0].head[2];
@@ -723,8 +771,10 @@ static void replay(const char *name, bool jittered, char **files) {
         REQUIRE(why && !std::strcmp(why, "a shift in a run that stands"));
         std::printf("%-12s planted: a pass with the shift of the pass before, passes without a shift, a moving run read as standing: refused\n", name);
         int resets = 0;
-        for (int t = 1; t < FRAMES; ++t) resets += low[0][t].shift[2] != 0;
-        std::printf("%-12s the sample point: %d passes, each with another shift than the pass before; %d of them begin anew\n", name, FRAMES, resets);
+        std::string where;
+        for (int t = 1; t < FRAMES; ++t) if (low[0][t].shift[2] != 0) ++resets, where += " " + std::to_string(t);
+        std::printf("%-12s the sample point: %d passes, each with another shift than the pass before; %d of them begin anew (the passes%s of 0..%d; judged from %d on)\n",
+                    name, FRAMES, resets, where.c_str(), FRAMES - 1, FRAMES - JUDGED);
     }
     std::vector<Bytes> moving(FRAMES, Bytes(size_t(w)*h));
     for (int t = 1; t < FRAMES; ++t) {
@@ -746,10 +796,16 @@ static void replay(const char *name, bool jittered, char **files) {
     int wrong = 0;
     for (auto version : {UPSCALE_23, UPSCALE_31}) {
         std::vector<Errors> got;
-        // the last two are planted: no mask, and the library told the shift of the pass before, or of the pass after
-        for (const char *what : {"without", "mask", "empty", "full", "last", "changed alone", "small values alone", "shift of the pass before", "shift of the pass after"}) {
+        // the two "shift of" are planted: no mask, and the library told the shift of the pass before, or of the pass after.
+        // The ones after them are shown only (`remade` below): where the marks ("changed") do their harm or good.
+        for (const char *what : {"without", "mask", "empty", "full", "last", "changed alone", "small values alone", "shift of the pass before", "shift of the pass after",
+                                 "marks as they are", "marks in the judged passes alone", "marks before them alone", "no marks where it begins anew",
+                                 "marks in the first picture alone", "marks in the second alone", "half the marks", "marks from a half on",
+                                 "no marks on pixels of no class", "no marks on pixels without a record", "no marks on lost pixels", "no marks under a veil",
+                                 "marks with three marked neighbours"}) {
             const int told = !std::strcmp(what, "shift of the pass before") ? -1 : !std::strcmp(what, "shift of the pass after") ? 1 : 0;
-            if (told && !jittered) continue;
+            const bool again = !std::strncmp(what, "marks", 5) || !std::strncmp(what, "no marks", 8) || !std::strncmp(what, "half", 4);
+            if ((told || again) && !jittered) continue;
             Errors e;
             double sum[3]{};
             size_t count[3]{};
@@ -763,6 +819,7 @@ static void replay(const char *name, bool jittered, char **files) {
                         Bytes used = low[version][!std::strcmp(what, "last") && t ? t-1 : t].mask[i];
                         if (!std::strcmp(what, "empty")) std::fill(used.begin(), used.end(), 0);
                         if (!std::strcmp(what, "full")) std::fill(used.begin(), used.end(), 255);
+                        if (again) used = remade(what, vk_reactive_tables[version], p, i, t, w, h);
                         // one of a version's two images holds "changed" as it is, the other has the small values too (vk_reactive_tables)
                         for (size_t at = 0; at < used.size(); ++at) {
                             const int a = p.mask[i][at], b = p.mask[1-i][at];
@@ -807,6 +864,7 @@ static void replay(const char *name, bool jittered, char **files) {
         }
         // the ghost less with the mask, nothing else worse, and an empty mask as none; a full one is only shown
         const bool good = got[1].on < got[0].on && got[1].rest <= 1.01*got[0].rest && near(got[2], got[0]);
+        if (jittered) REQUIRE(got.size() == 22 && near(got[9], got[1]));    // the remaking gives the mask back: its variants say something
         if (!jittered) {
             std::printf("%-12s %s still: %s, shown and not judged\n", name, name_of(version), good ? "inside the limits" : "outside the limits");
             continue;
