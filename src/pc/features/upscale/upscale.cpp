@@ -292,8 +292,9 @@ const char *record(const UpscaleFrame *f) {
         !std::isfinite(f->milliseconds) || f->milliseconds <= 0 || !std::isfinite(f->projection_h) ||
         f->projection_h <= 0) return "Invalid upscaler frame";
     if (f->reactive) {
-        for (auto other : {f->colour, f->depth, f->motion, f->output, f->transparency})
-            if (f->reactive == other || (other != f->transparency && f->transparency == other)) return "Invalid upscaler frame";
+        if (f->reactive == f->transparency) return "Invalid upscaler frame";
+        for (auto other : {f->colour, f->depth, f->motion, f->output})
+            if (f->reactive == other || f->transparency == other) return "Invalid upscaler frame";
     }
     auto [w, h, W, H] = current.size;
     ffxDispatchDescUpscale d{};

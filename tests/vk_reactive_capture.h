@@ -10,11 +10,12 @@
  * RV_DUMP=FIRST-LAST with RV_FILE: those passes' pictures, for tools/pc/reactive_upscale.cpp `replay`. */
 #include "display.h"
 #include "runtime.h"
+#include <stdint.h>
 #include <time.h>
 
-static u64 rv_hash(const void *data, size_t bytes) {
+static uint64_t rv_hash(const void *data, size_t bytes) {
     const u8 *p = data;
-    u64 h = 14695981039346656037ull, word;
+    uint64_t h = 14695981039346656037ull, word;
     for (; bytes >= 8; bytes -= 8, p += 8) {
         memcpy(&word, p, 8);
         h = (h ^ word) * 1099511628211ull;
