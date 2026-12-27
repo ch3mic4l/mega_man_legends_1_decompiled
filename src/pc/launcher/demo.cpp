@@ -586,6 +586,10 @@ int main(int argc, char **argv)
     PcUserConfig config;
     pc_option_player_start(1);
     pc_user_config_init(&config);
+    if (argc == 3) {
+        if (const char *path = SDL_getenv("MML_LAUNCHER_PREVIEW_DISC"))
+            SDL_strlcpy(config.disc, path, sizeof(config.disc));
+    }
     char err[256];
     const int result = pc_launcher_run(&config, nullptr, 3, err, sizeof(err));
     if (result < 0) {

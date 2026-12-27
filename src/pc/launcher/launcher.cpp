@@ -436,7 +436,13 @@ public:
         ImGui::SetNextWindowPos(viewport->WorkPos);
         ImGui::SetNextWindowSize(viewport->WorkSize);
         ImGui::Begin("Launcher", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
-        draw_heading();
+        // Keep a refusal visible even at the minimum window size with large text.
+        const bool refusal = (viewport->WorkSize.y < 600 || ImGui::GetFontSize() > 22) &&
+                             page == Page::Disc && config.disc[0] && !disc_valid;
+        if (refusal)
+            text_wrapped(disc_status.c_str());
+        else
+            draw_heading();
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
@@ -458,7 +464,7 @@ public:
         ImGui::SameLine();
         ImGui::BeginChild("Settings", ImVec2(0, height), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened);
         switch (page) {
-        case Page::Disc: draw_disc(window, script); break;
+        case Page::Disc: draw_disc(window, script, refusal); break;
         case Page::Display: draw_display(script); break;
         case Page::Audio: draw_audio(script); break;
         case Page::Controls: draw_controls(script); break;
@@ -563,7 +569,7 @@ private:
             return;
         }
         if (!is_disc(path)) {
-            message = "Select a CHD or CUE file.";
+            message = "Extract archives first. Choose the .cue or .chd, not a BIN or ISO.";
             return;
         }
         std::strcpy(config.disc, path);
@@ -573,15 +579,15 @@ private:
         browser.shown = false;
     }
 
-    void draw_disc(SDL_Window *window, Script &script)
+    void draw_disc(SDL_Window *window, Script &script, bool refusal)
     {
         ImGui::TextUnformatted("Disc image");
         if (config.disc[0])
             text_wrapped(config.disc);
-        text_wrapped(disc_status.c_str());
+        if (!refusal) text_wrapped(disc_status.c_str());
 #ifdef PC_LAUNCHER_TEST
         if (script.active() && SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD") && !disc_valid &&
-            disc_status.find("not a CHD or CUE") != std::string::npos)
+            disc_status.find("Empty file.") != std::string::npos)
             SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
 #endif
         ImGui::BeginDisabled(dialog != nullptr);
@@ -1120,6 +1126,10 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
         return fail("Create launcher window", SDL_GetError());
     pc_app_icon_set(session.window);
     SDL_SetWindowMinimumSize(session.window, 560, 390);
+#ifdef PC_LAUNCHER_TEST
+    if (SDL_getenv("MML_LAUNCHER_PREVIEW_MIN"))
+        SDL_SetWindowSize(session.window, 560, 390);
+#endif
     // A null renderer name lets SDL use SDL_HINT_RENDER_DRIVER, as in the game's video path.
     session.renderer = SDL_CreateRenderer(session.window, nullptr);
     if (!session.renderer)
@@ -1166,8 +1176,11 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
                  event.window.windowID == SDL_GetWindowID(session.window)))
                 return PC_LAUNCHER_QUIT;
         }
-        const float new_scale = std::max(1.0f, SDL_GetWindowDisplayScale(session.window) /
+        float new_scale = std::max(1.0f, SDL_GetWindowDisplayScale(session.window) /
                                                 std::max(1.0f, SDL_GetWindowPixelDensity(session.window)));
+#ifdef PC_LAUNCHER_TEST
+        if (SDL_getenv("MML_LAUNCHER_PREVIEW_DOUBLE")) new_scale = 2.0f;
+#endif
         if (std::abs(new_scale - scale) > 0.01f) {
             scale = new_scale;
             style_for_scale(scale);
