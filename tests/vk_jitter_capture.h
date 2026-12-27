@@ -43,6 +43,47 @@ static void sample_cut(unsigned pass, RECT clip, UpscaleFrame f, int stage) {
 }
 #endif
 
+#ifdef JITTER_RESUME
+#include "../src/pc/features/precise/lookup.h"
+#include "plwork.h"
+
+int jitter_caption;
+
+static void observe(unsigned pass) {
+    extern GameDB Display_buffers[];
+    static RECT previous;
+    if (jitter_caption && pass>=741) {
+        u16 pixels[128 * 16];
+        char digest[41];
+        if (!gpu_vk_read_display(2*(previous.x+128), 2*(previous.y+96), 128, 16, pixels)) abort();
+        unsigned different=0;
+        for (unsigned i=0;i<128*16;i++) different += pixels[i]!=pixels[5*16+7];
+        pc_sha1_hex_of(pixels, sizeof(pixels), digest);
+        printf("caption %u %u %s\n", pass-1, different, digest);
+    }
+    previous=Display_buffers[g_scratch[0]&1].draw.clip;
+    jitter_caption=getenv("J_WINDOW") && pass>=738 && pass<750;
+    if (getenv("P6_WEAPONS") && pass>=5700 && pass<=6120) {
+        PL_WORK *p=(PL_WORK *)Player_work;
+        printf("jump %u %u %d\n", pass, p->f09, p->pos.y);
+    }
+    {
+        const PcPreciseStats *s=pc_precise_lookup_stats();
+        unsigned long long total=0, exact=0, missing=0;
+        for (int k=0;k<=PC_PRECISE_STAGES;k++) {
+            total+=s->corners[k];
+            exact+=s->exact[k];
+        }
+        for (unsigned c=0;c<32;c++) for (unsigned mask=1;mask<16;mask++) {
+            unsigned n=(c&8)?4:3;
+            for (unsigned i=0;i<n;i++) if (!(mask&(1u<<i))) missing+=s->pattern[c][mask];
+        }
+        printf("corners %u %llu %llu %llu %llu\n",pass,total,exact,missing,
+               (unsigned long long)(s->overflow+s->no_table));
+    }
+}
+#endif
+
 void capture_pass(u32 pass);
 void capture_pass(u32 pass) {
     const char *mode=getenv("P6_MODE");
@@ -52,6 +93,9 @@ void capture_pass(u32 pass) {
     pc_display_area(&a);
     if (n!=2 || gpu_vk_device_is_cpu()) abort();
     printf("P6 %u %u\n",pass,n);
+#ifdef JITTER_RESUME
+    observe(pass);
+#endif
     if (*mode=='s') { fflush(stdout); return; }
     if (*mode!='c') {
         static u16 colour[640*480*4];

@@ -1,4 +1,8 @@
 """U2-4 twins in a disposable GPU job. No images or game state leave the job."""
+import ast
+import json
+import sys
+from unittest.mock import patch
 from collections import Counter
 import os
 import re
@@ -80,9 +84,148 @@ def outcomes(label, trace):
         require(trace[8599][7]!=trace[9279][7], "no parts page")
 
 
-def play(label, first):
+
+OLD_JOB = "261226-165826-f5581a"
+OLD_REV = "f18a2ed1dabd91f7437cc72cf410cc296e1229f9"
+OLD = "played scene machine death shop boss flight played2 mines save screens".split()
+NEW = ["special", "weapons", "window"]
+
+
+def cards(command):
+    if command == "prepare":
+        for label in NEW[:2]:
+            v.setup(label, v.PC/"pc_game")
+        return
+    with patch.object(v.frame_card, "replay_release", side_effect=ValueError("missing release card")):
+        for label in NEW[:2]:
+            v.setup(label, v.PC/"generator")
+            with patch.object(v.frame_card, "cached_card", return_value=None):
+                reject(lambda: v.setup(label, v.PC/"generator"), "missing release card")
+
+
+def jump(samples):
+    require([p for p, _, y in samples] == list(range(5700,6121)), "jump gap")
+    floor = samples[110][2]
+    require(all(abs(y-floor)<=2 for _,_,y in samples[100:111]), "unstable jump start")
+    airborne = [(p,y) for p,_,y in samples[111:151] if y < floor-50]
+    require(airborne, "no takeoff")
+    peak, top = min(airborne, key=lambda pair: pair[1])
+    landed = [p for p,_,y in samples if p>peak and abs(y-floor)<=2]
+    require(landed and landed[0]<6100, "no landing")
+    print("jump ground", floor, "peak", peak, top, "landed", landed[0])
+
+
+def shots(text, slot, start, end):
+    hits = [int(p) for p,k in v.W_SHOT.findall(text) if int(k)==128+slot and start<=int(p)<=end]
+    require(hits, f"no shot for slot {slot}")
+    print("slot",slot,"shots",len(hits),"first",hits[0])
+
+
+def actions(label, text, at):
+    if label=="special":
+        print(v.judge_fired(text,"special-weapon",5936,6420,8,v.W_ATTACK))
+        ranges = [(8,5936,6420)]
+    else:
+        samples = [tuple(map(int,row)) for row in re.findall(r"^jump (\d+) (\d+) (-?\d+)$",text,re.M)]
+        jump(samples)
+        reject(lambda: jump([(p,a,0) for p,a,y in samples]), "no takeoff")
+        reject(lambda: jump([(p,a,y if p<=5810 else -50000) for p,a,y in samples]), "no landing")
+        require(list(at)==[0,*range(2,14)], "missing equipment")
+        print(*v.judge_weapons(text,at),sep="\n")
+        reject(lambda: v.judge_weapons(text.replace(" give=0 ", " give=1 "),at),"not in his hand")
+        ranges = [(slot,p+v.W_CHANGE+80,p+v.W_STRETCH-1) for slot,p in at.items()]
+    for slot,start,end in ranges:
+        shots(text,slot,start,end)
+        bad = v.W_SHOT.sub(lambda m: "" if int(m[2])==128+slot else m[0],text)
+        reject(lambda: shots(bad,slot,start,end),"no shot for slot")
+
+
+def coverage(label,text,end):
+    total,exact,mixed,lost = map(int,rows(text,"corners",5,end)[-1][1:])
+    require(0<exact<=total and 0<=mixed<=total-exact and 0<=lost<=total-exact,"corner counts")
+    reject(lambda: rows(text.replace("corners 1 ","missing 1 ",1),"corners",5,end),"corners count")
+    print(f"{label} corners {total} exact {exact} whole {total-exact} {(total-exact)/total:.6%} "
+          f"mixed missing {mixed} {mixed/total:.6%} known lost {lost} {lost/total:.6%}")
+
+
+def focus(text):
+    events = re.findall(r"^focus-event ([01])$",text,re.M)
+    require("10" in "".join(events), "missing focus transition")
+    print("focus events",events)
+
+
+def captions(text):
+    glyphs = re.findall(r"^caption (\d+) (\d+) ([0-9a-f]{40})$",text,re.M)
+    require([int(p) for p,n,h in glyphs]==list(range(740,750)), "missing caption")
+    require(all(0<int(n)<2048 for p,n,h in glyphs), "blank caption")
+    return glyphs
+
+
+def kept(text):
+    require(re.findall(r"^mjs-entry: rev=(\S+)", text,re.M)==[OLD_REV], "wrong revision")
+    require(re.findall(r"^moments (\S+) .+$",text,re.M)==OLD,"old moments")
+    for pattern in (r"passes +(\S+) on: [1-9]\d* passes, RAM equal to off's on every pass",
+                    r"chain +(\S+) on: [1-9]\d* checkpoints, equal to off's",
+                    r"sound +(\S+) on: [1-9]\d* bytes, equal to off's"):
+        require(re.findall("^"+pattern+"$",text,re.M)==OLD,"old twins")
+    require(re.findall(r"^replay .+$",text,re.M)==["replay played [('375', '6494')]"],"old capture")
+    for version,changed in [(23,807090),(31,873303)]:
+        require(re.findall(fr"^FSR {version} prior history changed (.+)$",text,re.M)==
+                ["0 cut pixels with reset",f"{changed} cut pixels without reset"],"history")
+    return [[OLD_JOB,OLD_REV,label,ast.literal_eval(data)] for label,data in
+            re.findall(r"^cuts (\S+) (.+)$",text,re.M)]
+
+
+def aggregate(records,job,rev):
+    expected = [[OLD_JOB,OLD_REV,k] for k in OLD]+[[job,rev,k] for k in NEW]
+    require([r[:3] for r in records]==expected,"wrong group or origin")
+    total = Counter()
+    for _,_,_,counts in records:
+        require(all(type(n) is int and n>=0 for n in counts.values()) and counts["first"]==1
+                and counts["cuts"]>0 and counts["missed"]==counts["false"]==0, "invalid cuts")
+        total.update(counts)
+    require(all(total[k] for k in ("map","scene","page","load","fade","camera","still","turn")), "missing situation")
+    return total
+
+
+def resume():
+    job,rev = os.environ["MJS_JOB_ID"],os.environ["J_REV"]
+    log = Path(f"/mjs/jobs/{OLD_JOB}/out.log").read_text()
+    old = kept(log)
+    reject(lambda: kept(log.replace(OLD_REV,rev)), "wrong revision")
+    reject(lambda: kept(log.partition("moments screens")[0]), "old moments")
+    reject(lambda: kept(log.replace("passes  played on:", "passes  other on:")), "old twins")
+    reject(lambda: kept(log.replace("replay played", "replay other")), "old capture")
+    reject(lambda: kept(log.replace("807090 cut", "0 cut")), "history")
+    require(set(OLD+NEW[:2])==set(v.GROUPS),"routes changed")
+    path = Path(os.environ["GAME_WORK"])/"jitter-results.jsonl"
+    with path.open("w") as out, patch.object(v.frame_card,"replay_release",side_effect=ValueError("missing release card")):
+        for label in NEW:
+            try:
+                if label=="window":
+                    os.environ["J_WINDOW"]="1"
+                    stats = window()
+                else:
+                    stats,number = play(label,False,True)
+                    require(not number,"extra capture")
+            except (ValueError, AssertionError, subprocess.SubprocessError) as error:
+                print("FAILED", label, error)
+                continue
+            print(json.dumps([job,rev,label,stats]),file=out,flush=True)
+    records = old + [json.loads(line) for line in path.read_text().splitlines()]
+    reject(lambda: aggregate([records[0][:3]+[dict(records[0][3],missed=1)],*records[1:]],job,rev),"invalid cuts")
+    print("aggregate", OLD_JOB,OLD_REV,job,rev,dict(aggregate(records,job,rev)))
+    for bad in (records[:-1],records+records[:1],records[::-1],records[:-1]+[[job,rev,"other",{}]],
+                [[job,*records[0][1:]],*records[1:]],[[OLD_JOB,rev,*records[0][2:]],*records[1:]]):
+        reject(lambda: aggregate(bad,job,rev),"wrong group or origin")
+
+
+def play(label, first, continuation=False):
     os.environ.pop("MML_VK_VELOCITY", None)
-    base, tip, ms, presses, opts, windows, plan, at, states, end, frames = v.prepare(label, 1907)
+    base, tip, ms, presses, opts, windows, plan, at, states, end, frames = v.prepare(
+        label, 977 if continuation else 1907, v.PC/"generator" if continuation else None)
+    if continuation and plan:
+        presses.append({"spec":"pass:5810","button":"CROSS","hold":18})
     require(ms, f"no moments for {label}")
     programs = [(tip,"off","r" if first else "s"),(tip,"on","c")]
     if first:
@@ -90,7 +233,7 @@ def play(label, first):
     ref = None
     for program, name, mode in programs:
         os.environ.pop("J_CAPTURE",None)
-        if name=="on" and not (v.PC/"cut.bin").exists():
+        if not continuation and name=="on" and not (v.PC/"cut.bin").exists():
             os.environ["J_CAPTURE"]="1"
         one = v.run(program,label,name,2,True,ms,presses,opts,frames,
                     velocity=name=="on",capture=mode,start=end,weapons=plan,states=states)
@@ -100,6 +243,10 @@ def play(label, first):
             require(one.picture(m["name"]) is not None, f"missing {m['name']}")
         require(not v.sp.judge_vulkan(one,[2]),v.sp.judge_vulkan(one,[2]))
         v.pass_list(one.text,2,frames)
+        if continuation:
+            actions(label,one.text,at)
+            if name=="on":
+                coverage(label,one.text,frames+1)
         if ref is not None:
             errors, lines = v.sp.judge_definition(ref,one)
             print(*lines,sep="\n")
@@ -130,7 +277,7 @@ def play(label, first):
     print("cuts",label,dict(stats))
     print("screens",label,sorted(Counter((int(r[6]),int(r[7])) for r in trace).items()))
     print("edges",label,[(r[0], r[1]) for r in trace if int(r[1]) & 504][:45])
-    if first:
+    if first or continuation:
         plant(trace,one.text)
     if label in ("death","shop","screens"):
         outcomes(label,trace)
@@ -169,21 +316,45 @@ def window():
         for name in ("off","on"):
             os.environ.update(P6_MODE="c" if name=="on" else "s",MML_VK_VELOCITY=str(int(name=="on")))
             wav = Path(folder).resolve()/(name+".wav")
-            run = swg.game(Path(folder).resolve(),name,["--audio-wav",str(wav)],swg.events())
+            run = swg.game(Path(folder).resolve(),name,["--audio-wav",str(wav),"--option","graphics.steady_models=on"],swg.events())
             v.pass_list(run[2],2,swg.END)
             require(not swg.faults_of(run[1]),swg.faults_of(run[1]))
+            if "J_REV" in os.environ:
+                focus(run[2])
+                reject(lambda: focus(run[2].replace("focus-event 1","")), "missing focus")
+                wrong = dict(run[1])
+                wrong[820] = (3,*wrong[820][1:])
+                require(swg.faults_of(wrong),"accepted missing pause")
+                print("paused",swg.RESUME-swg.PAUSE-20,"passes, resumed",run[1][swg.END-2][0])
+                pixels = captions(run[2])
             if name=="off":
                 ref = run
                 sound = v.sound_of(wav)
             else:
                 require(all(ref[k]==run[k] for k in (0,1,3)),"window pads, states or RAM changed")
                 print(v.window_sound(sound,v.sound_of(wav)))
-                print("focus and pause twins",dict(cuts(rows(run[2],"view",17,swg.END+1))))
+                stats = cuts(rows(run[2],"view",17,swg.END+1))
+                print("focus and pause twins",dict(stats))
+                if "J_REV" in os.environ:
+                    coverage("window",run[2],swg.END+1)
+                    def same(other):
+                        require(other==captions(ref[2]), "caption moved")
+                    same(pixels)
+                    reject(lambda: same([(*pixels[0][:2],"bad"),*pixels[1:]]),"caption moved")
+                    print("equal caption pixels",pixels)
+                return stats
 
 
 if __name__=="__main__":
     v.OUT.mkdir(exist_ok=True)
+    if sys.argv[1:] in (["prepare"],["verify"]):
+        cards(sys.argv[1])
+        sys.exit(0)
     os.environ["MML_VK_DEPTH"]="1"
+    if sys.argv[1:]==["resume"]:
+        resume()
+        sys.exit(0)
+    require(not sys.argv[1:],"unknown mode")
     total, captures = Counter(), 0
     require(not (v.PC/"cut.bin").exists(),"old capture")
     groups = ("played","scene","machine","death","shop","boss","flight","played2","mines","save","screens","special","weapons")
