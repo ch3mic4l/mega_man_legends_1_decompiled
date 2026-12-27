@@ -1309,6 +1309,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | win-pack | m7-winpack20a r1: m7-winpack20a r1: `docs/claims.md` (own row), `tools/pc/win/player20_run.py`, `tools/pc/win/package20.ps1`, `tools/pc/win/package20.py`, `src/pc/win/start_error_win.c` (new), `src/pc/win/posix_compat.h`, `src/pc/win/card_host_win.c` (messages), `src/pc/win/card_host_test_win.c` (one message), `src/pc/game/pc_main.c` (`setup_error` and the data root's message), `tools/pc/win/run_remote.py`, `tools/pc/win/mjs_win.py`, `tests/test_player20_run.py`, `tests/test_package20.py`, `tests/test_run_remote.py`, `config/gate_pytest.tsv` (own row), `docs/commands/release.md` (own row), `docs/pc-windows.md` (shared M11), `docs/release-audit-2.0.md` (item 9) | released |
 | win-pack | m7-winpack20afix1 r1: m7-winpack20afix1 r1: `docs/claims.md` (own row), `tools/pc/win/package20.py`, `tests/test_package20.py` | released |
 | disc-message | m7-discmsg20a r1: src/pc/cd/cd_image.c, src/pc/cd/cd_image.h, src/pc/cd/cd_exe.c, src/pc/cdtest/cdtest.c, src/pc/game/pc_main.c, src/pc/game/user_config.c, src/pc/launcher/launcher.cpp, tests/test_pc_user.py, src/pc/launcher/demo.cpp, config/pc_version.yaml, tests/test_version20.py, docs/playing.md | released |
+| flaky-timing | m7-flaky20a r1: tests/test_flowreport.py, tests/test_orch_mergetests.py | released |
 
 ## Coordination point: `game_80037534.c`
 
