@@ -77,7 +77,9 @@ existing version metadata and extracts files under `extract/us/`; the matching b
 and produces the ELF symbol information the PC build uses. Direct CHD input removes extraction from
 runtime sector reads; it does not remove those initial build inputs. The CHD itself is opened read-only.
 
-If you already have a raw BIN/CUE, put it at `disks/us/MML.bin` and `disks/us/MML.cue`. The CUE must name
+The PC player accepts a CUE with MODE2/2352 data and raw AUDIO tracks in one BIN or separate BIN files.
+
+For build extraction, if you already have a raw BIN/CUE, put it at `disks/us/MML.bin` and `disks/us/MML.cue`. The CUE must name
 the BIN and describe one `MODE2/2352` track starting at `INDEX 01 00:00:00`. Run the same commands, replacing
 `make extract` with the following to keep your existing BIN rather than generating one from a CHD:
 

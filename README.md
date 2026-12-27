@@ -8,6 +8,7 @@ code overlays. A **native Linux PC port** builds from the same source; release t
 
 **This repository contains no disc data or assets.** You need your own copy of the game as a disc image
 (CHD or BIN/CUE) to build or run anything. See [docs/legal.md](docs/legal.md).
+The PC player accepts a CUE with data and audio in one BIN or in separate BIN files.
 
 Build and play: [Build from your own disc](docs/building-from-your-disc.md), then
 [Playing on Linux](docs/playing.md). The roadmap and release criteria are in [docs/PLAN.md](docs/PLAN.md).

@@ -25,7 +25,7 @@ The code cites the psx-spx section for each hardware behaviour.
 
 | File | What |
 |---|---|
-| `src/pc/cd/cd_image.{h,c}` | CUE parser (strict: one `FILE "x" BINARY`, one `TRACK 01 MODE2/2352`, one `INDEX 01 00:00:00`, `REM` and blank lines; anything else is an error naming the line), raw 2352-byte sector read by LBA, MSF/LBA with the 150-sector pregap (LBA = (MM·60 + SS)·75 + FF − 150), BCD helpers; or a CHD through pinned libchdr (`tools/libchdr`): 2448-byte frames, CHTR/CHT2 metadata, four-frame padding excluded, stored/generated gaps; see [building from your disc](building-from-your-disc.md) |
+| `src/pc/cd/cd_image.{h,c}` | CUE parser (one or more BINARY files, MODE2/2352 then optional AUDIO tracks, INDEX 00/01 and generated gaps, missing or short audio logged), raw 2352-byte sector read by LBA, MSF/LBA with the 150-sector pregap (LBA = (MM·60 + SS)·75 + FF − 150), BCD helpers; or a CHD through pinned libchdr (`tools/libchdr`): 2448-byte frames, CHTR/CHT2 metadata, four-frame padding excluded, stored/generated gaps; see [building from your disc](building-from-your-disc.md) |
 | `tools/pc/chd_check.c`, `tests/test_chd_input.py` | sector and track equality checks, synthetic CHD layouts and malformed-input tests |
 | `src/pc/cd/cd_model.h` | every model number, one table, each marked [P] (psx-spx), [R] (measured in Redux) or [A] |
 | `tools/pc/redux_libcd.py`, `redux/libcd_probe.lua`, `tools/pc/redux/libcd_stub.{S,ld}`, `tests/test_redux_libcd.py` | the libcd probe (part 3; `docs/emulator.md`, "libcd probe"; "Measured record" below) |
