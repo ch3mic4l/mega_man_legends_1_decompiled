@@ -352,7 +352,7 @@ The game's own layout, pitch swap and lock-on settings stay on the `General` pag
 | `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | Off gives `Needs an upscaler` and FSR 1 gives `Needs FSR 2.3 or 3.1` |
 | `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `Smoother motion at 60. The game keeps its speed. Works at once.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
 | `Fix flicker` | `Off` / `On` | **`On`** with either renderer (FLICKER-Q1) | `graphics.fix_flicker` | now | |
-| `Steady models` | `Off` / `On`; help line: `3D shapes stop wobbling when the camera turns. Works at once.` | `Off` | `graphics.steady_models` | now | renderer is Original: `Needs the High resolution renderer`; the value On, while the scene is drawn at the original size (Resolution is Original and Smooth edges is off): `Needs a resolution above the original` (m7-steady20a; `steady-models.md`). Its help in a window without the larger picture: `This window can only show the original size.` |
+| `Steady models` | `Off` / `On`; help line: `Less wobble at 2x or higher or with Smooth edges. Works at once.` | `Off` | `graphics.steady_models` | now | renderer is Original: `Needs the High resolution renderer`; the value On, while the scene is drawn at the original size (Resolution is Original and Smooth edges is off): `Needs a resolution above the original` (m7-steady20a; `steady-models.md`). Its help in a window without the larger picture: `This window can only show the original size.` |
 | `Scaling` | `4:3` / `Whole multiples` / `Stretch` | `4:3` (1.0's) | `[display] fit` (existing) | now | |
 | `Filter` | `Sharp` / `Smooth` | `Sharp` (1.0's) | `[display] filter` (existing) | now | |
 
@@ -372,7 +372,7 @@ window dimensions change only the scale that `Display` selects (`pc_render_scale
 | `Play timer` | `Off` / `On` | **`On`** | `game.play_timer` | now | |
 | `Skip cutscenes` | `Off` / `On`; help line: `In a cutscene press Start, then hold OK 3 seconds. Works at once.` | **`On`** | `game.skip_cutscenes` | now | |
 | `Mash through text` | `Off` / `On` | **`On`** | `game.mash_text` | now | |
-| `Drops last longer` | `Off` / `On`; help line: `Dropped items stay twice as long before they vanish. Works at once.` | **`On`** | `game.long_drops` | now | |
+| `Drops last longer` | `Off` / `On`; help line: `Drops can last twice as long after landing. Works at once.` | **`On`** | `game.long_drops` | now | |
 | `Pause in background` | `Off` / `On` | **`On`** | `game.pause_background` | now | |
 
 `Run and shoot` is on the Game page because the user's list puts it under Game Options ([controls.md](controls.md) had
