@@ -799,9 +799,10 @@ def mission_part(g, part):
         if want not in found or (name != "no repair" and found != [want]):
             bad.append("planted " + name)
 
-    # 4. The doors open: the recorded play goes on from the won card into City Hall.
+    # 4. The doors open: the recorded play goes on from the won card into City Hall. The control is the card that was not won, continued
+    # without the repair again: with it the attack would begin anew, and the player would stay out of City Hall for another reason.
     def city_hall(name, card):
-        text, why = g.run(name, "route-cityhall_raid", {"card-attack-unforged-win": card})
+        text, why = g.run(name, "route-cityhall_raid", {"card-attack-unforged-win": card}, env={"RESCUE_OFF": "1"} if name == "hall-off" else {})
         return [(v["stage"], v["area"]) for v in rc.stage_visits(text)], why, text
 
     doors = g.pool({m: (lambda m=m: city_hall("hall-" + m, g.cards / f"again-{m}.mcd")) for m in (*moments, "off")})
@@ -1131,7 +1132,7 @@ class MadeUp(Plays):
         r = dict(back=BACK if won else UNREPAIRED, end=END if won else UNREPAIRED, card=WON if won else {9},
                  places=[(5, 1), (6, 2)] if name != "hall-off" else [(5, 1)])
         if name == "again-keep":
-            r["back"] = r["end"] = dict(SAVED, flags={0x100, *BOSS})
+            r["back"] = r["end"] = dict(SAVED, flags={0x100, 0x607, *BOSS})
         if name == "again-gift":
             r["end"] = dict(END, flags=END["flags"] | {0x5FF}, items={**END["items"], 0x80: 1})
         if self.wrong and self.wrong[0] == name:
@@ -1426,8 +1427,8 @@ PARTS = {
     "Continue keeps a step": ("item", "again-item", "back", dict(BACK, flags={0x100, 0x607}), "continue item: ['steps left']"),
     "Continue costs life": ("item", "again-item", "back", dict(BACK, life=79), "continue item: ['life']"),
     "Continue costs all Zenny": ("item", "again-item", "back", dict(BACK, zenny=0), "continue item: ['zenny']"),
-    "doors shut": ("item", "hall-item", "places", [(5, 1)], "['doors item']"),
-    "doors never shut": ("item", "hall-off", "places", [(6, 2)], "['doors off']"),
+    "doors shut": ("item", "hall-item", "places", [(5, 1)], "'doors item']"),
+    "doors never shut": ("item", "hall-off", "places", [(6, 2)], "'doors off']"),
 }
 
 
