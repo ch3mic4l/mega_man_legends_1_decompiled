@@ -376,3 +376,23 @@ They cannot recognize an artistic cut that has no corresponding event or
 camera jump. The replay changes the preceding colours while holding the
 cut picture fixed, then counts differing output pixels with and without
 the reset for each version. The input pictures stay in the job.
+
+### U2-8 picture review
+
+In the special and weapons runs, 24.7% and 8.0% of corners respectively
+had no projection record. Those are upper bounds on loss because they include
+ordinary 2D. Step through a pan and a slow turn at the same scale with the
+shift off and on. Look for an edge on a wall or character that moves with the
+camera but skips the subpixel shift of its neighbours, leaving a seam or
+shimmer. Check that primitive against the projection producer. A screen-fixed
+glyph or HUD edge that stays put through the pan is expected.
+
+The window continuation permits just three changed probes outside docs.
+The Git blobs below pin the capture header, Python comparison and shell
+launcher in that order for the two retained weapon groups.
+
+<!-- jitter probes
+32b2a78f8d640ce7e3b93824d62674d0a9492c36
+06b8888105df3f3f565c09b7dca8279475462eb6
+e2fb9a244ea61ff7ec2144c9945b87c9bd9467a4
+-->

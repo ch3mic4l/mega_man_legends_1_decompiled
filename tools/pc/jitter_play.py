@@ -32,8 +32,8 @@ def cuts(trace):
     """Re-label from OT inputs. Use shortest signed distances and explicit edges."""
     counts = Counter()
     old = None
-    for row in trace:
-        p, mask, reset, *cur = map(int, row)
+    for index, row in enumerate(trace):
+        p, mask, reset, *cur, generation = map(int, row)
         stage, area, scene, screen, page, movie, load, fade, placed, x,y,z,yaw,pitch = cur
         reasons = {"first": old is None}
         if old is not None:
@@ -48,6 +48,15 @@ def cuts(trace):
                 counts["turn"] += 1
         bits = dict(first=1, map=8, scene=16, page=32, movie=64, load=128, fade=256, camera=512)
         expected = sum(bits[k] for k, wanted in reasons.items() if wanted)
+        require(generation > 0 and (old is None or generation >= previous), f"invalid generation at {p}")
+        recreated = old is not None and generation != previous
+        if recreated or mask != expected or bool(reset) != bool(expected):
+            print("view edge",p,"mask",mask,"scene rules",expected,"generation",generation,
+                  "neighbours",trace[max(0,index-1):index+2])
+        if recreated:
+            expected = bits["first"]
+            counts["recreated"] += 1
+        previous = generation
         require(reset in (0,1) and bool(mask)==bool(reset), f"dispatch flag at pass {p}")
         require(not mask or not expected or mask==expected, f"reason at {p}: {mask} vs {expected}")
         counts.update(k for k,wanted in reasons.items() if wanted)
@@ -61,9 +70,9 @@ def cuts(trace):
 
 def plant(trace, text):
     for broken in ("", text.partition("\nview 2 ")[0]):
-        reject(lambda: rows(broken,"view",17,len(trace)), "view count")
-    reject(lambda: rows(text.replace("view 2 ","view 1 ",1),"view",17,len(trace)), "invalid pass 2")
-    reject(lambda: rows(text.replace("view 2 ","view 2 bad ",1),"view",17,len(trace)), "invalid pass 2")
+        reject(lambda: rows(broken,"view",18,len(trace)), "view count")
+    reject(lambda: rows(text.replace("view 2 ","view 1 ",1),"view",18,len(trace)), "invalid pass 2")
+    reject(lambda: rows(text.replace("view 2 ","view 2 bad ",1),"view",18,len(trace)), "invalid pass 2")
     for flag in ("1","0"):
         bad = [r.copy() for r in trace]
         next(r for r in bad if r[2]==flag)[1:3] = ["0","0"] if flag=="1" else ["1","1"]
@@ -89,6 +98,8 @@ OLD_JOB = "261226-165826-f5581a"
 OLD_REV = "f18a2ed1dabd91f7437cc72cf410cc296e1229f9"
 OLD = "played scene machine death shop boss flight played2 mines save screens".split()
 NEW = ["special", "weapons", "window"]
+W_JOB = "261226-194643-bc61dd"
+W_REV = "3065923ca9b4c6127abafd5ba8fe6be1b0a491ba"
 
 
 def cards(command):
@@ -172,52 +183,91 @@ def kept(text):
     for version,changed in [(23,807090),(31,873303)]:
         require(re.findall(fr"^FSR {version} prior history changed (.+)$",text,re.M)==
                 ["0 cut pixels with reset",f"{changed} cut pixels without reset"],"history")
-    return [[OLD_JOB,OLD_REV,label,ast.literal_eval(data)] for label,data in
-            re.findall(r"^cuts (\S+) (.+)$",text,re.M)]
+    records = []
+    for label,data in re.findall(r"^cuts (\S+) (.+)$",text,re.M):
+        try:
+            counts = ast.literal_eval(data)
+        except (SyntaxError,ValueError) as error:
+            raise ValueError("malformed cuts") from error
+        records.append([OLD_JOB,OLD_REV,label,counts])
+    return records
 
 
-def aggregate(records,job,rev):
-    expected = [[OLD_JOB,OLD_REV,k] for k in OLD]+[[job,rev,k] for k in NEW]
-    require([r[:3] for r in records]==expected,"wrong group or origin")
+def aggregate(records, expected):
+    require(all(isinstance(r,list) and len(r)==4 for r in records)
+            and [r[:3] for r in records]==expected, "wrong group or origin")
     total = Counter()
     for _,_,_,counts in records:
-        require(all(type(n) is int and n>=0 for n in counts.values()) and counts["first"]==1
-                and counts["cuts"]>0 and counts["missed"]==counts["false"]==0, "invalid cuts")
+        require(isinstance(counts,dict) and all(type(n) is int and n>=0 for n in counts.values())
+                and counts.get("first")==1 and counts.get("cuts",0)>0
+                and counts.get("missed")==counts.get("false")==0, "invalid cuts")
         total.update(counts)
     require(all(total[k] for k in ("map","scene","page","load","fade","camera","still","turn")), "missing situation")
     return total
 
 
-def resume():
+def saved(text):
+    return [json.loads(line) for line in text.splitlines()]
+
+
+def retained(text, log):
+    records = saved(text)
+    require(re.findall(r"^mjs-entry: rev=(\S+)",log,re.M)==[W_REV],"foreign producer")
+    emitted = [[W_JOB,W_REV,k,ast.literal_eval(data)] for k,data in
+               re.findall(r"^cuts (\S+) (.+)$",log,re.M)]
+    require(records==emitted,"producer mismatch")
+    return records
+
+
+def resume(window_only):
     job,rev = os.environ["MJS_JOB_ID"],os.environ["J_REV"]
     log = Path(f"/mjs/jobs/{OLD_JOB}/out.log").read_text()
-    old = kept(log)
+    records = kept(log)
+    expected = [[OLD_JOB,OLD_REV,k] for k in OLD]
+    if window_only:
+        before = Path(f"/mjs/jobs/{W_JOB}/work/jitter-results.jsonl").read_text()
+        producer = Path(f"/mjs/jobs/{W_JOB}/out.log").read_text()
+        records += retained(before,producer)
+        expected += [[W_JOB,W_REV,k] for k in NEW[:2]]
+    aggregate(records,expected)
+    require(set(OLD+NEW[:2])==set(v.GROUPS),"routes changed")
+    path = Path(os.environ["GAME_WORK"])/"jitter-results.jsonl"
+    with path.open("w") as out, patch.object(v.frame_card,"replay_release",side_effect=ValueError("missing release card")):
+        for label in (NEW[2:] if window_only else NEW):
+            if label=="window":
+                os.environ["J_WINDOW"]="1"
+                stats = window()
+            else:
+                stats,number = play(label,False,True)
+                require(not number,"extra capture")
+            print(json.dumps([job,rev,label,stats]),file=out,flush=True)
+    expected += [[job,rev,k] for k in (NEW[2:] if window_only else NEW)]
+    records += saved(path.read_text())
+    total = aggregate(records,expected)
+    require(len(records)==14,"incomplete collection")
+    print("aggregate",len(records),expected,dict(total))
+
     reject(lambda: kept(log.replace(OLD_REV,rev)), "wrong revision")
     reject(lambda: kept(log.partition("moments screens")[0]), "old moments")
     reject(lambda: kept(log.replace("passes  played on:", "passes  other on:")), "old twins")
     reject(lambda: kept(log.replace("replay played", "replay other")), "old capture")
     reject(lambda: kept(log.replace("807090 cut", "0 cut")), "history")
-    require(set(OLD+NEW[:2])==set(v.GROUPS),"routes changed")
-    path = Path(os.environ["GAME_WORK"])/"jitter-results.jsonl"
-    with path.open("w") as out, patch.object(v.frame_card,"replay_release",side_effect=ValueError("missing release card")):
-        for label in NEW:
-            try:
-                if label=="window":
-                    os.environ["J_WINDOW"]="1"
-                    stats = window()
-                else:
-                    stats,number = play(label,False,True)
-                    require(not number,"extra capture")
-            except (ValueError, AssertionError, subprocess.SubprocessError) as error:
-                print("FAILED", label, error)
-                continue
-            print(json.dumps([job,rev,label,stats]),file=out,flush=True)
-    records = old + [json.loads(line) for line in path.read_text().splitlines()]
-    reject(lambda: aggregate([records[0][:3]+[dict(records[0][3],missed=1)],*records[1:]],job,rev),"invalid cuts")
-    print("aggregate", OLD_JOB,OLD_REV,job,rev,dict(aggregate(records,job,rev)))
-    for bad in (records[:-1],records+records[:1],records[::-1],records[:-1]+[[job,rev,"other",{}]],
-                [[job,*records[0][1:]],*records[1:]],[[OLD_JOB,rev,*records[0][2:]],*records[1:]]):
-        reject(lambda: aggregate(bad,job,rev),"wrong group or origin")
+    reject(lambda: kept(log.replace("cuts played {","cuts played !",1)), "malformed cuts")
+    if window_only:
+        reject(lambda: saved(before.rstrip()[:-1]),"Expecting")
+        reject(lambda: retained(before,producer.replace(W_REV,rev)),"foreign producer")
+        reject(lambda: retained(before.replace("163","162",1),producer),"producer mismatch")
+    for i in (0,11,12,13):
+        row = records[i]
+        for name,replacement in (("missing",[]),("doubled",[row,row])):
+            print(name,row[2])
+            reject(lambda: aggregate(records[:i]+replacement+records[i+1:],expected),"wrong group or origin")
+        for field,value in enumerate(("foreign-job","0"*40,"other",dict(row[3],missed=1))):
+            bad = [r.copy() for r in records]
+            bad[i][field] = value
+            print("foreign",row[2],field)
+            reject(lambda: aggregate(bad,expected),"invalid cuts" if field==3 else "wrong group or origin")
+    reject(lambda: aggregate(records[::-1],expected),"wrong group or origin")
 
 
 def play(label, first, continuation=False):
@@ -272,7 +322,7 @@ def play(label, first, continuation=False):
                 bad[-1][-i] += "1"
                 reject(lambda: off(original,bad),"off "+field)
         ref = one
-    trace = rows(one.text,"view",17,frames+1)
+    trace = rows(one.text,"view",18,frames+1)
     stats = cuts(trace)
     print("cuts",label,dict(stats))
     print("screens",label,sorted(Counter((int(r[6]),int(r[7])) for r in trace).items()))
@@ -312,11 +362,14 @@ def window():
     swg.SCALE = 2
     os.environ.pop("J_CAPTURE",None)
     os.environ.pop("P6_WEAPONS",None)
+    trace_path = Path(os.environ["GAME_WORK"])/"window.views"
+    os.environ["J_TRACE"] = str(trace_path)
     with tempfile.TemporaryDirectory(dir=v.PC) as folder:
         for name in ("off","on"):
             os.environ.update(P6_MODE="c" if name=="on" else "s",MML_VK_VELOCITY=str(int(name=="on")))
             wav = Path(folder).resolve()/(name+".wav")
             run = swg.game(Path(folder).resolve(),name,["--audio-wav",str(wav),"--option","graphics.steady_models=on"],swg.events())
+            print(name,[s for s in run[2].splitlines() if s.startswith("image-rebuild ")])
             v.pass_list(run[2],2,swg.END)
             require(not swg.faults_of(run[1]),swg.faults_of(run[1]))
             if "J_REV" in os.environ:
@@ -333,15 +386,36 @@ def window():
             else:
                 require(all(ref[k]==run[k] for k in (0,1,3)),"window pads, states or RAM changed")
                 print(v.window_sound(sound,v.sound_of(wav)))
-                stats = cuts(rows(run[2],"view",17,swg.END+1))
-                print("focus and pause twins",dict(stats))
                 if "J_REV" in os.environ:
-                    coverage("window",run[2],swg.END+1)
                     def same(other):
                         require(other==captions(ref[2]), "caption moved")
                     same(pixels)
-                    reject(lambda: same([(*pixels[0][:2],"bad"),*pixels[1:]]),"caption moved")
+                    digest = pixels[0][2]
+                    changed = ("0" if digest[0]!="0" else "1")+digest[1:]
+                    reject(lambda: same([(*pixels[0][:2],changed),*pixels[1:]]),"caption moved")
                     print("equal caption pixels",pixels)
+                    coverage("window",run[2],swg.END+1)
+                trace = rows(run[2],"view",18,swg.END+1)
+                def persisted(text):
+                    require(rows(text,"view",18,swg.END+1)==trace,"saved views differ")
+                saved_trace = trace_path.read_text()
+                persisted(saved_trace)
+                stats = cuts(trace)
+                print("focus and pause twins",dict(stats))
+                reject(lambda: persisted(saved_trace.replace("view 1 1 ","view 1 0 ",1)),"saved views differ")
+                plant(trace,run[2])
+                bad = [r.copy() for r in trace]
+                bad[-1][-1] = "0"
+                reject(lambda: cuts(bad),"invalid generation")
+                for i in range(1,len(trace)):
+                    if trace[i][-1]!=trace[i-1][-1]:
+                        bad = [r.copy() for r in trace]
+                        bad[i][1:3] = ["0","0"]
+                        reject(lambda: cuts(bad),"cut errors")
+                        bad = [r.copy() for r in trace]
+                        for r in bad[i:]:
+                            r[-1] = trace[i-1][-1]
+                        reject(lambda: cuts(bad),"cut errors")
                 return stats
 
 
@@ -351,8 +425,8 @@ if __name__=="__main__":
         cards(sys.argv[1])
         sys.exit(0)
     os.environ["MML_VK_DEPTH"]="1"
-    if sys.argv[1:]==["resume"]:
-        resume()
+    if sys.argv[1:] in (["resume"],["window"]):
+        resume(sys.argv[1:]==["window"])
         sys.exit(0)
     require(not sys.argv[1:],"unknown mode")
     total, captures = Counter(), 0

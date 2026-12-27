@@ -17,7 +17,25 @@ if [[ ${1:-} == prepare ]]; then
     echo "$rev $MJS_JOB_ID" >"$dest/ready"
     exit 0
 fi
-if [[ ${1:-} == resume ]]; then
+if [[ ${1:-} == window ]]; then
+    test "${MJS_GPU:?}" = 1
+    prior=3065923ca9b4c6127abafd5ba8fe6be1b0a491ba
+    # Only the reviewed replay probes may differ outside docs.
+    probes=(tests/vk_jitter_capture.h tools/pc/jitter_play.py tools/pc/jitter_play.sh)
+    dependencies() {
+        git diff --quiet "$prior" "$1" -- . ':!docs' "${probes[@]/#/:!}"
+    }
+    dependencies HEAD
+    if dependencies "$prior^"; then exit 1; else test "$?" = 1; fi
+    echo "planted: changed velocity_play.py refused"
+    pins=$(git rev-parse "${probes[@]/#/HEAD:}")
+    expected=$(sed -n '/^<!-- jitter probes$/,/^-->$/p' docs/design-2.0/upscalers-plan.md)
+    [[ $expected == $'<!-- jitter probes\n'"$pins"$'\n-->' ]]
+    before=$(git rev-parse "${probes[@]/#/$prior:}")
+    [[ $expected != $'<!-- jitter probes\n'"$before"$'\n-->' ]]
+    echo "planted: previous probes refused"
+    export J_REV="$rev"
+elif [[ ${1:-} == resume ]]; then
     test "${MJS_GPU:?}" = 1
     [[ $2 =~ ^[0-9]{6}-[0-9]{6}-[0-9a-f]{6}$ ]]
     src=/mjs/jobs/$2/work/jitter-cards
@@ -38,14 +56,14 @@ else
     source tools/pc/jitter_sdk.sh
 fi
 base=265ee73d3db13364d4e1b242c9e6b0637ab7d6fb
-if [[ ${1:-} != resume ]]; then
+if [[ -z ${J_REV:-} ]]; then
 git cat-file -e "$base^{commit}" 2>/dev/null || git fetch -q origin "$base"
 fi
 mkdir -p build/pc
 make all -j4 >build/pc/all.log || { tail -40 build/pc/all.log; exit 1; }
 gpu=src/pc/gpu/vk/gpu_vk.c
 game=src/pc/game/pc_main.c
-if [[ ${1:-} != resume ]]; then
+if [[ -z ${J_REV:-} ]]; then
 git diff "$base" HEAD -- src >build/pc/tip.patch
 test -s build/pc/tip.patch
 fi
@@ -63,13 +81,15 @@ build() {
         sed -i '/^void Debug_draw_text(void) {/a\    extern int jitter_caption;\n    if (jitter_caption) Debug_text_append(128 | (96 << 9), (const u8 *)"STAGE 01");' src/main/world_draw.c
         sed -i '/^    addPrim(order_entry, draw_mode);/i\    if (jitter_caption) {\n        TILE *bg = PS1_P(TILE, PRIM_PTR);\n        PRIM_PTR = PS1_A(bg + 1);\n        setTile(bg);\n        bg->x0 = 126; bg->y0 = 94; bg->w = 68; bg->h = 12;\n        bg->r0 = bg->g0 = bg->b0 = 24;\n        addPrim(order_entry, bg);\n    }' src/main/world_draw.c
         echo '#define JITTER_RESUME' >> "$gpu"
+        sed -i '/^static int rebuild(.* {$/a\    printf("image-rebuild move=%d presenter=%d from=%u scale=%u\\n",move,onto!=NULL,generation,scale);' "$gpu"
+        grep -q image-rebuild "$gpu"
     fi
     echo "$2" >> "$gpu"
     echo '#include "../../../../tests/vk_jitter_capture.h"' >> "$gpu"
     make pc-vk-game PC_JOBS=4 >build/pc/"$1".log || { tail -50 build/pc/"$1".log; exit 1; }
     cp build/pc/pc_game "build/pc/${1}_game"
 }
-if [[ ${1:-} != resume ]]; then
+if [[ -z ${J_REV:-} ]]; then
 patch -R -p1 --no-backup-if-mismatch <build/pc/tip.patch
 build base ''
 sed -i '/capture_pass(ev->pass)/d' "$game"
@@ -80,6 +100,9 @@ patch -p1 --no-backup-if-mismatch <build/pc/tip.patch
 git diff --quiet HEAD -- src
 fi
 build tip '#define JITTER_TIP'
+if [[ ${1:-} == window ]]; then
+    exec "$py" tools/pc/gpu_run.py -- "$py" -u tools/pc/jitter_play.py window
+fi
 "$py" tools/pc/velocity_play.py --link build/pc/tip_weapons
 if [[ ${1:-} == compile-only ]]; then exit 0; fi
 if [[ ${1:-} == resume ]]; then

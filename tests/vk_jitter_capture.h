@@ -115,11 +115,21 @@ void capture_pass(u32 pass) {
         if (pass>1) sample_cut(pass-1,clip,f,sequence.last.screen==3);
         clip=Display_buffers[g_scratch[0]&1].draw.clip;
         UpscaleView v=upscale_game_view((UpscaleSize){640,480,1280,960},0);
+        unsigned made=gpu_vk_generation();
         int cut=upscale_begin(&sequence,&v,&f);
         if (cut<0) abort();
-        printf("view %u %d %d %u %u %u %u %u %d %d %d %d %d %d %d %d %d\n",
-               pass,cut,f.reset,v.stage,v.area,v.scene,v.screen,v.page,v.movie,v.loading,v.fading,
-               v.placement,v.eye.x,v.eye.y,v.eye.z,v.yaw,v.pitch);
+        char line[256];
+        int len=snprintf(line,sizeof(line),"view %u %d %d %u %u %u %u %u %d %d %d %d %d %d %d %d %d %u\n",
+                         pass,cut,f.reset,v.stage,v.area,v.scene,v.screen,v.page,v.movie,v.loading,v.fading,
+                         v.placement,v.eye.x,v.eye.y,v.eye.z,v.yaw,v.pitch,made);
+        if (len<0 || (size_t)len>=sizeof(line)) abort();
+        fputs(line,stdout);
+        const char *trace=getenv("J_TRACE");
+        if (trace) {
+            static FILE *out;
+            if (!out) out=fopen(trace,"w");
+            if (!out || fputs(line,out)<0 || fflush(out)) abort();
+        }
     }
 #endif
     fflush(stdout);
