@@ -70,7 +70,7 @@ def test_the_census_by_both_rules(tmp_path):
 
 
 def test_the_census_of_this_tree_is_the_counted_one():
-    """The numbers the report gives (25 programs, 17 test files), taken here from the lists written out below, not from the tool."""
+    """The numbers the report gives (26 programs, 17 test files), taken here from the lists written out below, not from the tool."""
     named, marked, missing = vc.census(ROOT)
     want = {"pc_flickcap.c", "pc_gpuselect.c", "pc_overlay.c", "pc_overlay_layers.c", "pc_overlay_window.c", "pc_timer_display.c",
             "pc_scaleplay.c", "pc_smoothedges.c", "pc_vkpresent.c", "vk_fake_loader.c", "vk_prim.c", "vk_scale.c", "vk_speed.c",
@@ -85,7 +85,7 @@ def test_the_census_of_this_tree_is_the_counted_one():
                                         "tests/test_options_live.py", "tests/test_title_mouse.py", "tests/test_vk_live_programs.py"}
     for name in marked:                                             # rule `marked` finds nothing rule `named` does not: no orphan today
         assert name in named, name
-    assert len(set(named) | set(marked)) == 25 and len(vc.test_files(ROOT)) == 17
+    assert len(set(named) | set(marked)) == 26 and len(vc.test_files(ROOT)) == 17
     assert "tests/test_vk_compile.py" not in vc.test_files(ROOT)
     paths = vc.census_paths(ROOT)
     assert {"config/pc_play_road_stage10_shop.press", "config/pc_scale_play_moments.yaml"} <= paths

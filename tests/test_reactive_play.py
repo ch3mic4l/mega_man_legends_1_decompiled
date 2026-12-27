@@ -1,5 +1,6 @@
 """tools/pc/reactive_play.py's own verdicts (m7-reactive20a): the parts that decide without the game. The game's side is the MJS
 GPU job of tools/pc/reactive_play.sh (docs/commands/pc.md); the lines have the form tests/vk_reactive_capture.h prints."""
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -127,6 +128,13 @@ def moving(first=3, last=12, begun="1", same=(), still=(), anew=()):
     return "\n".join(lines) + "\n"
 
 
+def sixth(cut):
+    """moving() with pass 6's reset and cuts replaced (its J line ends in them; the R line of pass 7 follows it)"""
+    text, n = re.subn(r"^(J 6 .*) 0 0$", rf"\1 {cut}", moving(), flags=re.M)
+    assert n == 1
+    return text
+
+
 def test_the_moving_sample_point_is_refused_unless_every_pass_has_its_own_shift_and_picture():
     ref = rp.table(played(12), 12)
     assert rp.shifts(moving(), ref, 3, 12) == "10 passes, 10 different shifts, 0 begin anew, the picture another than the standing run's in 10"
@@ -136,9 +144,9 @@ def test_the_moving_sample_point_is_refused_unless_every_pass_has_its_own_shift_
     with pytest.raises(ValueError, match="pass 7 has the shift .* of the pass before and does not begin anew"):
         rp.shifts(moving(last=13, same=(7,), anew=(6,)), longer, 3, 13)
     with pytest.raises(ValueError, match="pass 6: reset 1 with cuts 0"):  # a reset without a cut, or a cut without one
-        rp.shifts(moving().replace(" 0 0\nJ 7 ", " 1 0\nJ 7 "), ref, 3, 12)
+        rp.shifts(sixth("1 0"), ref, 3, 12)
     with pytest.raises(ValueError, match="pass 6: reset 0 with cuts 16"):
-        rp.shifts(moving().replace(" 0 0\nJ 7 ", " 0 16\nJ 7 "), ref, 3, 12)
+        rp.shifts(sixth("0 16"), ref, 3, 12)
     with pytest.raises(ValueError, match="pass 3: its picture was not begun with a shift"):
         rp.shifts(moving(begun="0"), ref, 3, 12)
     with pytest.raises(ValueError, match="pass 2: no J line"):           # a stretch that begins before the shifts do
