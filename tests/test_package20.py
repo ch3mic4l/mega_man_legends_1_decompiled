@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tarfile
 import zipfile
@@ -498,6 +499,59 @@ def test_a_planted_fault_has_to_be_caught(tmp_path, monkeypatch):
 @pytest.mark.parametrize('kw', [{'rc': 1}, {'back': b'PK broken'}, {'back': b''}])
 def test_no_verdict_is_a_setup_error(tmp_path, monkeypatch, kw):
     assert command(tmp_path, monkeypatch, **kw)[0] == 2
+
+
+def linux_side(tmp_path, monkeypatch, plan='p', archive=b'a', rev='1' * 40, rerun=False, submit=0, said='261226-000000-abcdef', state='done', status=0,
+               makes=True):
+    """linux_job itself, with git, the submitter, the waiter and `mjs status` replaced. Returns (the job's key, collect, the shared folder)."""
+    (tmp_path / 'plan.json').write_text(plan)
+    (tmp_path / 'new.tar.gz').write_bytes(archive)
+    monkeypatch.setattr(p20, 'RUNS', tmp_path / 'runs')
+    keys = []
+
+    def run(argv, **kw):
+        if '--key' not in argv:
+            return subprocess.CompletedProcess(argv, 1)         # the waiter: only the job's state decides
+        keys.append(argv[argv.index('--key') + 1])
+        assert argv[2] == rev and str(tmp_path / 'runs' / keys[0]) in argv[-1]
+        return subprocess.CompletedProcess(argv, submit, said + '\n', 'refused')
+
+    def ask(argv, **kw):
+        if argv[0] == 'git':
+            return rev + '\n'
+        if status:
+            raise subprocess.CalledProcessError(status, argv)
+        return json.dumps({'state': state})
+    monkeypatch.setattr(p20.subprocess, 'run', run)
+    monkeypatch.setattr(p20.subprocess, 'check_output', ask)
+    collect = p20.linux_job(tmp_path / 'plan.json', tmp_path / 'new.tar.gz', tmp_path / 'out.zip', rerun)
+    if makes:
+        (tmp_path / 'runs' / keys[0] / 'linux.zip').write_bytes(b'result')
+    return keys[0], collect
+
+
+def test_the_linux_job_is_found_again_only_for_the_same_inputs(tmp_path, monkeypatch):
+    first, collect = linux_side(tmp_path, monkeypatch)
+    collect()
+    assert (tmp_path / 'out.zip').read_bytes() == b'result'
+    assert [p.name for p in (tmp_path / 'runs' / first).iterdir()] == ['linux.zip']                  # no archive or plan stays behind
+    assert linux_side(tmp_path, monkeypatch)[0] == first
+    for other in ({'plan': 'q'}, {'archive': b'b'}, {'rev': '2' * 40}, {'rerun': True}):
+        assert linux_side(tmp_path, monkeypatch, **other)[0] != first, other
+
+
+@pytest.mark.parametrize('kw', [{'submit': 1}, {'said': 'no id'}, {'said': ''}])
+def test_a_linux_job_that_was_not_submitted_is_an_error(tmp_path, monkeypatch, kw):
+    with pytest.raises(pk.SetupError, match='not submitted'):
+        linux_side(tmp_path, monkeypatch, **kw)
+
+
+@pytest.mark.parametrize('kw', [{'state': s} for s in ('failed', 'cancelled', 'running', 'lost', '')] + [{'status': 1}, {'makes': False}])
+def test_a_linux_job_without_a_result_gives_none(tmp_path, monkeypatch, kw):
+    collect = linux_side(tmp_path, monkeypatch, **kw)[1]
+    with pytest.raises((pk.SetupError, subprocess.CalledProcessError, OSError)):        # each is exit 2 in main
+        collect()
+    assert not (tmp_path / 'out.zip').exists()
 
 
 def test_wrong_archives_and_arguments(tmp_path, monkeypatch):

@@ -522,6 +522,9 @@ hidden window. On 1.0.3, 2.0-test5.1 and 2.0-test5.2:
   the RAM follows the saved control scheme, the Options page steps on from the saved sensitivity, and the High renderer draws every pass at 3x.
 - **Paths:** a space, an accent and Japanese letters in the program's, the profile's and the disc's folder, paths over 200 characters, a
   read-only program folder and a CUE/BIN disc start, load and save.
+- **Played:** the RAM hash of every pass is the Linux package's on two recorded routes: the longest with a new player's defaults (483,262
+  passes, 2070 s beside a second run, never leaves the first ruin) and the one that goes farthest from a new game (95,048 passes, 201 s, 22
+  areas, ends in stage 12).
 - **Two copies at once:** 1.0.3 beside 2.0 plays; of two 2.0 copies on one profile the second is refused; every card stays whole.
 - **Repaired here, not in test5.2:** the messages for a folder without write access, a linked folder, a card in use and too long a path now
   say what to do, and after a double click the window stays until Enter.

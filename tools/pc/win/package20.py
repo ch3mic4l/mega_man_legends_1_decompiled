@@ -782,7 +782,7 @@ FAULTS = {
     'two-card10': Fault('two-new', ['two: the 1.0 settings and card'], damaged(f'two/a/{CARD10}'), behind=True),
     'two-card20': Fault('two-new', ['two: the new version\'s card'], damaged(f'two/a/{CARD20}'), behind=True),
     'two-apart': Fault('two-second', ['two: of two new copies'], edit=lambda run: run.update(home='two/c')),
-    'route-presses': Fault('route', ['route: every pass', 'route: the same areas'], edit=other_press),
+    'route-presses': Fault('route', ['route: every pass', 'route: the same areas', 'route: it plays in'], edit=other_press),
     'far-presses': Fault('far', ['far: every pass', 'far: the same areas', 'far: it arrives'], edit=other_press),
 }
 
