@@ -1,0 +1,194 @@
+"""The mask for what has no motion data in the game (tools/pc/reactive_play.sh, a disposable GPU job). No picture leaves the job.
+
+    reactive_play.py [GROUP ...]        the groups of velocity_play.GROUPS (none given: all, and the window)
+
+The twin definition: two runs with the same presses are twins when every pass has the same display area, the same 2 MB of RAM and
+the same colour in the display area, and the run the same sound and the same chain of RAM hashes. BASE against the tip with the
+switch off also: the same memory taken by the renderer and the same number of draw calls after every pass. The first pass that differs is
+printed. Then two stretches of the route are upscaled with and without the mask, against the same passes drawn at 4x."""
+import os
+import subprocess
+import sys
+import tempfile
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import velocity_play as v
+from velocity_play import reject, require
+
+FIELDS = ("pass", "x", "y", "width", "height", "movie", "blank", "RAM", "colour", "memory", "draws")
+WITH_BASE = ("played", "boss", "weapons")
+STRETCH = 36        # passes replayed: reactive_upscale's FRAMES
+CLASSES = v.CLASSES
+stages = defaultdict(Counter)
+
+
+def table(text, passes):
+    rows = [line.split()[1:] for line in text.splitlines() if line.startswith("R ")]
+    require(len(rows) == passes > 0, f"R lines: {len(rows)}, expected {passes}")
+    for i, row in enumerate(rows, 1):
+        require(len(row) == len(FIELDS) and row[0] == str(i), f"R line {i} is not pass {i}")
+    return rows
+
+
+def twins(a, b, fields, what):
+    require(len(a) == len(b) > 0, f"{what}: {len(a)} passes against {len(b)}")
+    for x, y in zip(a, b):
+        for i, name in enumerate(FIELDS):
+            require(name not in fields or x[i] == y[i], f"{what}: {name} differs first at pass {x[0]}")
+
+
+def marks(text, passes, floors):
+    """pass -> the numbers of its M line; every pass has one, and no pixel without a vector lies below its floor."""
+    out = {}
+    lines = [line.split()[1:] for line in text.splitlines() if line.startswith("M ")]
+    require(len(lines) == passes > 0, f"M lines: {len(lines)}, expected {passes}")
+    for i, row in enumerate(lines, 1):
+        require(row[0] == str(i) and (row[1:] == ["none"] or len(row) == 17), f"M line {i} is not pass {i}")
+        if row[1:] == ["none"]:
+            continue
+        numbers = [int(x) for x in row[1:]]
+        for low, floor, name in zip(numbers[13:15], floors, ("reactive", "transparency")):
+            require(low >= floor, f"pass {i}: {name} {low} below {floor} on a pixel without a vector")
+        out[i] = numbers
+    require(out, "no pass with a mask")
+    return out
+
+
+def stretch(rows, column):
+    """the last pass of the STRETCH consecutive passes in which column (moving pixels) is largest over the last ten"""
+    best = (0, 0)
+    for last in rows:
+        span = range(last-STRETCH+1, last+1)
+        if all(p in rows and (p == span[0] or not rows[p][1]) for p in span) and len({sum(rows[p][2:9]) for p in span}) == 1:
+            best = max(best, (min(rows[p][column] for p in span[-10:]), last))
+    return best
+
+
+def play(label, floors, replay):
+    base, tip, ms, presses, opts, windows, plan, at, states, end, frames = v.prepare(label, 1907)
+    require(ms, f"no moments for {label}")
+    passes = frames + 1
+
+    def game(program, name, reactive, n=2, velocity=True, dump=None, version=0):
+        os.environ.update(RV_MODE="1", MML_VK_REACTIVE=str(int(reactive)), RV_TABLE=str(version), MML_VK_DEPTH=str(int(velocity)))
+        for key in ("RV_DUMP", "RV_FILE"):
+            os.environ.pop(key, None)
+        if dump:
+            os.environ.update(RV_DUMP=f"{dump[0]}-{dump[1]}", RV_FILE=str(dump[2]))
+        one = v.run(program, label, name, n, True, ms, presses, opts, frames, velocity=velocity, capture="s", start=end, weapons=plan, states=states)
+        print(one.line())
+        require(one.ok, one.text[-1500:])
+        require(not v.sp.judge_vulkan(one, [n]), v.sp.judge_vulkan(one, [n]))
+        one.rows = table(one.text, passes)
+        return one
+
+    def judge(ref, one, fields, what):
+        errors, lines = v.sp.judge_definition(ref, one)
+        print(*lines, sep="\n")
+        require(not errors, errors)
+        require(ref.states == one.states, f"{what}: state lines differ")
+        twins(ref.rows, one.rows, fields, what)
+        print(f"twin    {label} {what}: {passes} passes, equal in {' '.join(fields[1:])}; at the end memory {one.rows[-1][9]} draws {one.rows[-1][10]}")
+
+    off = game(tip, "off", False)
+    if label in WITH_BASE:
+        judge(game(base, "base", False), off, FIELDS, "BASE and off")
+        require(int(off.rows[-1][9]) and int(off.rows[-1][10]), "nothing was drawn")
+        for i, name in enumerate(FIELDS[7:], 7):
+            bad = [r.copy() for r in off.rows]
+            bad[-1][i] += "1"
+            reject(lambda: twins(off.rows, bad, FIELDS, "planted"), f"{name} differs first at pass {passes}")
+        reject(lambda: table(off.text.partition("\nR 9 ")[0], passes), "R lines")
+    if label == "played":
+        judge(game(base, "base-plain", False, velocity=False), game(tip, "off-plain", False, velocity=False), FIELDS, "BASE and off, no velocity picture")
+    on = game(tip, "on", True)
+    judge(off, on, FIELDS[:9], "off and on")
+    rows = marks(on.text, passes, floors[0])
+    if label == "played":
+        reject(lambda: marks(on.text, passes, (256, 0)), "below 256")
+        reject(lambda: marks(on.text.replace("\nM 9 ", "\nM 8 ", 1), passes, floors[0]), "is not pass 9")
+    for r in rows.values():
+        s = stages[r[0]]
+        s.update(passes=1, us=r[15], semi=r[9], moved=r[10], lost=r[11], marked=r[12])
+        s.update({name: count for name, count in zip(CLASSES, r[2:9])})
+    for m in ms:
+        require(on.picture(m["name"]) is not None, f"missing {m['name']}")
+    print("moments", label, *(m["name"] for m in ms))
+    for name, w in windows.items():
+        issues, lines = v.sc.judge_needs(name, w, on.states, presses, None, 0) if w["needs"] else ([], [])
+        require(not issues, issues)
+        print("situation", label, name, w["first"], w["last"], *lines)
+        if name in v.FIRED.get(label, {}):
+            print(v.judge_fired(on.text, name, w["first"], w["last"], *v.FIRED[label][name]))
+    if plan:
+        print(*v.judge_weapons(on.text, at), sep="\n")
+    if label not in replay:
+        return
+    for what, column in (("effect", 10), ("figure", 11)):
+        moving, last = stretch(rows, column)
+        print(f"stretch {label} {what}: passes {last-STRETCH+1}..{last}, at least {moving} moving pixels a pass in the last ten")
+        if moving < 300:
+            print(f"stretch {label} {what}: too little moves, not replayed")
+            continue
+        with tempfile.TemporaryDirectory(dir=v.PC) as folder:
+            files = [Path(folder)/name for name in ("low0", "low1", "high")]
+            for version in (0, 1):
+                one = game(tip, f"dump{version}", True, dump=(last-STRETCH+1, last, files[version]), version=version)
+                twins(on.rows, one.rows, FIELDS[:9], "on and its dump")
+                marks(one.text, passes, floors[version])
+            high = game(tip, "high", False, n=4, dump=(last-STRETCH+1, last, files[2]))
+            twins(on.rows, high.rows, FIELDS[:8], "2x and 4x")
+            subprocess.run([v.PC/"pc_reactive_upscale", "replay", f"{label}-{what}", *files], check=True)
+            replayed[what] += 1
+
+
+def window():
+    import steady_window_game as swg
+    swg.SCALE = 2
+    os.environ.pop("P6_WEAPONS", None)
+    os.environ.update(RV_MODE="1", RV_TABLE="0", MML_VK_DEPTH="1", MML_VK_VELOCITY="1")
+    got = []
+    with tempfile.TemporaryDirectory(dir=v.PC) as folder:
+        for name in ("off", "on"):
+            os.environ["MML_VK_REACTIVE"] = str(int(name == "on"))
+            wav = Path(folder).resolve()/(name + ".wav")
+            run = swg.game(Path(folder).resolve(), name, ["--audio-wav", str(wav)], swg.events())
+            require(not swg.faults_of(run[1]), swg.faults_of(run[1]))
+            got.append((run, v.sound_of(wav), table(run[2], swg.END+1)))
+    (a, sound, rows), (b, other, more) = got
+    require(all(a[k] == b[k] for k in (0, 1, 3)), "the window's pads, states or RAM changed")
+    twins(rows, more, FIELDS[:9], "window off and on")
+    marks(b[2], swg.END+1, limits[0])
+    print(v.window_sound(sound, other))
+    print(f"twin    window: {len(rows)} passes, the focus lost and back, equal in {' '.join(FIELDS[1:9])}")
+
+
+def floors_of():
+    text = subprocess.run([v.PC/"pc_reactive_upscale", "floors"], check=True, capture_output=True, text=True).stdout.split()
+    require(len(text) == 4 and all(0 < int(x) < 256 for x in text), f"floors {text}")
+    return [tuple(map(int, text[:2])), tuple(map(int, text[2:]))]
+
+
+if __name__ == "__main__":
+    v.OUT.mkdir(exist_ok=True)
+    limits, replayed, failures = floors_of(), Counter(), []
+    asked = sys.argv[1:] or [*v.GROUPS]
+    require(set(asked) <= set(v.GROUPS), f"expected: {' '.join(v.GROUPS)}")
+    for name in asked:
+        try:
+            play(name, limits, ("weapons", "scene", "boss"))
+        except (ValueError, subprocess.CalledProcessError) as error:
+            print("FAILED", name, error)
+            failures.append(name)
+    for stage, s in sorted(stages.items()):
+        total = sum(s[c] for c in CLASSES)
+        print(f"share   stage {stage}: {s['passes']} passes, the mask {s['us']/s['passes']:.0f} us a pass; of the pixels "
+              + " ".join(f"{c} {s[c]/total:.2%}" for c in CLASSES)
+              + f"; under semi-transparent {s['semi']/total:.2%} (changing {s['moved']/total:.2%}); without a record and changing {s['lost']/total:.2%}"
+              + f"; known and marked {s['marked']/max(1, s['known']):.2%} of the known")
+    if not sys.argv[1:]:
+        window()
+        require(all(replayed[x] for x in ("effect", "figure")), f"no replayed stretch of each kind: {dict(replayed)}")
+    require(not failures, f"failed groups {failures}")
+    print("reactive-play: PASS", *asked)

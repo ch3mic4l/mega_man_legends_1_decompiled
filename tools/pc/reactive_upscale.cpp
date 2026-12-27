@@ -4,6 +4,8 @@
 // that moves ("on it"), over the places it left in the last ten pictures ("behind it": the ghost) and over the rest.
 //   pc_reactive_upscale list              the scenes, one a line: each is a run of its own (reactive_unit.sh)
 //   pc_reactive_upscale measure SCENE     every scene, both versions, a grid of values: where the table's values come from
+//   pc_reactive_upscale replay NAME LOW0 LOW1 HIGH     recorded passes of the game (tools/pc/reactive_play.py)
+//   pc_reactive_upscale floors            the smallest value a pixel without a vector may have
 //   pc_reactive_upscale check SCENE       the values in use, against no mask and against an empty, a full and the last picture's mask
 #include <algorithm>
 #include <array>
@@ -165,12 +167,13 @@ static Bytes colour(int wide, int tall) {
 }
 
 struct Ground {     // one device for the renderer and the upscaler, as in the game
+    const uint32_t w, h, W, H;
     VkDev dev{};
     Gpu g{};
-    Image colour, depth, motion, output;
-    Buffer c, z, m, read;
+    Image colour, depth, motion, output, mask[2];
+    Buffer c, z, m, k[2], read;
 
-    Ground() {
+    Ground(uint32_t w, uint32_t h, uint32_t W, uint32_t H) : w(w), h(h), W(W), H(H) {
         char error[512]{};
         REQUIRE(!setenv("MML_VK_DEPTH", "1", 1) && !setenv("MML_VK_VELOCITY", "1", 1) && !setenv("MML_VK_REACTIVE", "1", 1));
         REQUIRE(!vkdev_open(&dev, VK_FORMAT_R8G8B8A8_UNORM, nullptr, error, sizeof error));
@@ -195,6 +198,7 @@ struct Ground {     // one device for the renderer and the upscaler, as in the g
         depth = make_image(g, w, h, VK_FORMAT_R32_SFLOAT, usage);
         motion = make_image(g, w, h, VK_FORMAT_R32G32_SFLOAT, usage);
         output = make_image(g, W, H, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+        for (int i = 0; i < 2; ++i) mask[i] = make_image(g, w, h, VK_FORMAT_R8_UNORM, usage), k[i] = make_buffer(g, w*h);
         c = make_buffer(g, w*h*4), z = make_buffer(g, w*h*4), m = make_buffer(g, w*h*8), read = make_buffer(g, W*H*4);
         to_layout(g, output, VK_IMAGE_LAYOUT_GENERAL);
         textures();
@@ -202,14 +206,46 @@ struct Ground {     // one device for the renderer and the upscaler, as in the g
     ~Ground() {
         vkDestroyCommandPool(g.dev, g.pool, nullptr);
         vkDestroyFence(g.dev, g.fence, nullptr);
-        for (Image *i : {&colour, &depth, &motion, &output}) destroy(g, *i);
-        for (Buffer *b : {&c, &z, &m, &read}) destroy(g, *b);
+        for (Image *i : {&colour, &depth, &motion, &output, &mask[0], &mask[1]}) destroy(g, *i);
+        for (Buffer *b : {&c, &z, &m, &k[0], &k[1], &read}) destroy(g, *b);
         gpu_vk_shutdown();
         vkdev_close(&dev);
     }
     void scale(u32 n) {
         char error[512]{};
         REQUIRE(!gpu_vk_set_scale(n, error, sizeof error));
+    }
+    // One picture through the open library; velocity as the renderer's picture (four floats a pixel). The upscaled bytes.
+    Bytes step(const Bytes &low, const float *z_in, const float *velocity, const VkImage masks[2], double jx, double jy, bool reset) {
+        std::vector<float> two(size_t(w)*h*2);
+        for (size_t i = 0; i < size_t(w)*h; ++i) two[2*i] = velocity[4*i], two[2*i+1] = velocity[4*i+1];
+        upload(g, colour, c, low.data(), low.size());
+        upload(g, depth, z, z_in, size_t(w)*h*4);
+        upload(g, motion, m, two.data(), two.size()*4);
+        submit(g);
+        UpscaleFrame f{};
+        f.commands = g.cmd;
+        f.colour = colour.image;
+        f.depth = depth.image;
+        f.motion = motion.image;
+        f.output = output.image;
+        f.jitter_x = float(jx);
+        f.jitter_y = float(jy);
+        f.milliseconds = 33;
+        f.projection_h = 320;
+        f.reset = reset;
+        f.reactive = masks[0];
+        f.transparency = masks[1];
+        REQUIRE(!upscale_run(&f));
+        VkMemoryBarrier barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr, VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT};
+        vkCmdPipelineBarrier(g.cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &barrier, 0, nullptr, 0, nullptr);
+        VkBufferImageCopy copy{};
+        copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        copy.imageExtent = output.info.extent;
+        vkCmdCopyImageToBuffer(g.cmd, output.image, VK_IMAGE_LAYOUT_GENERAL, read.buffer, 1, &copy);
+        submit(g);
+        auto p = static_cast<uint8_t *>(read.map);
+        return Bytes(p, p + size_t(W)*H*4);
     }
 };
 
@@ -225,51 +261,24 @@ static bool inside(Box b, double x, double y, double wider) {
 }
 
 static Errors run(Ground &ground, const Scene &scene, const std::vector<Bytes> &truth, UpscaleVersion version, Mask mode, const VkReactiveTable *table) {
-    Gpu &g = ground.g;
     Errors e;
     double sum[3]{};
     size_t count[3]{};
     REQUIRE(!upscale_open(&ground.dev, version, {w, h, W, H}));
-    std::vector<float> depth(w*h), velocity(w*h*4), motion(w*h*2);
+    std::vector<float> depth(w*h), velocity(w*h*4);
     VkImage mask[2]{};
     for (int t = 0; t < FRAMES; ++t) {
         double jx = halton(1 + t % 32, 2), jy = halton(1 + t % 32, 3);
         picture(scene, t, {jx/LOW, jy/LOW});
         Bytes low = colour(w, h);
         REQUIRE(gpu_vk_read_depth(0, 0, w, h, depth.data()) && gpu_vk_read_velocity(0, 0, w, h, velocity.data()));
-        for (size_t i = 0; i < w*h; ++i) motion[2*i] = velocity[4*i], motion[2*i+1] = velocity[4*i+1];
         bool late = mode == LAST && t;
         if (mode != WITHOUT && !late) REQUIRE(gpu_vk_reactive(0, 0, w, h, table, !t, mask));
-        upload(g, ground.colour, ground.c, low.data(), low.size());
-        upload(g, ground.depth, ground.z, depth.data(), w*h*4);
-        upload(g, ground.motion, ground.m, motion.data(), w*h*8);
-        submit(g);
-        UpscaleFrame f{};
-        f.commands = g.cmd;
-        f.colour = ground.colour.image;
-        f.depth = ground.depth.image;
-        f.motion = ground.motion.image;
-        f.output = ground.output.image;
-        f.jitter_x = float(jx);
-        f.jitter_y = float(jy);
-        f.milliseconds = 33;
-        f.projection_h = 320;
-        f.reset = !t;
-        f.reactive = mask[0];
-        f.transparency = mask[1];
-        REQUIRE(!upscale_run(&f));
-        VkMemoryBarrier barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr, VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT};
-        vkCmdPipelineBarrier(g.cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &barrier, 0, nullptr, 0, nullptr);
-        VkBufferImageCopy copy{};
-        copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-        copy.imageExtent = ground.output.info.extent;
-        vkCmdCopyImageToBuffer(g.cmd, ground.output.image, VK_IMAGE_LAYOUT_GENERAL, ground.read.buffer, 1, &copy);
-        submit(g);
+        Bytes made = ground.step(low, depth.data(), velocity.data(), mask, jx, jy, !t);
         if (late) REQUIRE(gpu_vk_reactive(0, 0, w, h, table, 0, mask));
         int judged = t - (FRAMES - JUDGED);
         if (judged < 0) continue;
-        auto p = static_cast<uint8_t *>(ground.read.map);
-        e.last.assign(p, p + W*H*4);
+        e.last = std::move(made);
         for (int y = 0; y < H; ++y) {
             for (int x = 0; x < W; ++x) {
                 double px = (x + .5)/HIGH, py = (y + .5)/HIGH;
@@ -348,14 +357,118 @@ static void measure(Ground &ground, const char *only) {
     REQUIRE(seen == 1);
 }
 
+// Passes of the game (tests/vk_reactive_capture.h): drawn at 2x with both versions' masks, and at 4x. The game's points are not
+// jittered here. "on": a pixel under a semi-transparent fragment or without a vector whose colour changed since the last pass;
+// "behind": such a pixel of the last ten passes, not of this one; "rest": all others.
+struct Pass { uint32_t head[3]{}; std::vector<u16> colour; std::vector<float> depth, velocity; Bytes mask[2]; };
+
+static std::vector<Pass> passes_of(const char *path, bool low) {
+    FILE *file = std::fopen(path, "rb");
+    REQUIRE(file);
+    std::vector<Pass> out;
+    for (Pass p; std::fread(p.head, sizeof p.head, 1, file) == 1; out.push_back(std::move(p)), p = {}) {
+        size_t n = size_t(p.head[1])*p.head[2];
+        REQUIRE(n && n <= 1280*960);
+        p.colour.resize(n);
+        REQUIRE(std::fread(p.colour.data(), 2, n, file) == n);
+        if (!low) continue;
+        p.depth.resize(n), p.velocity.resize(4*n), p.mask[0].resize(n), p.mask[1].resize(n);
+        REQUIRE(std::fread(p.depth.data(), 4, n, file) == n && std::fread(p.velocity.data(), 16, n, file) == n);
+        REQUIRE(std::fread(p.mask[0].data(), 1, n, file) == n && std::fread(p.mask[1].data(), 1, n, file) == n);
+    }
+    REQUIRE(std::feof(file) && !std::fclose(file) && out.size() == FRAMES);
+    return out;
+}
+
+static Bytes wide(const std::vector<u16> &px) {
+    Bytes out(px.size()*4, 255);
+    for (size_t i = 0; i < px.size(); ++i)
+        for (int k = 0; k < 3; ++k) out[4*i + size_t(k)] = uint8_t(((px[i] >> 5*k) & 31)*255/31);
+    return out;
+}
+
+static void replay(const char *name, char **files) {
+    std::vector<Pass> low[2] = {passes_of(files[0], true), passes_of(files[1], true)}, high = passes_of(files[2], false);
+    const uint32_t w = low[0][0].head[1], h = low[0][0].head[2];
+    for (int t = 0; t < FRAMES; ++t) {
+        for (auto &one : low) REQUIRE(one[t].head[0] == high[t].head[0] && one[t].head[1] == w && one[t].head[2] == h);
+        REQUIRE(high[t].head[1] == 2*w && high[t].head[2] == 2*h && low[0][t].colour == low[1][t].colour);
+    }
+    std::vector<Bytes> moving(FRAMES, Bytes(size_t(w)*h));
+    for (int t = 1; t < FRAMES; ++t) {
+        const Pass &p = low[0][t], &q = low[0][t-1];
+        for (size_t i = 0; i < size_t(w)*h; ++i) {
+            int change = 0;
+            for (int k = 0; k < 15; k += 5) change = std::max(change, std::abs((p.colour[i] >> k & 31) - (q.colour[i] >> k & 31)));
+            moving[t][i] = change > 2 && (p.velocity[4*i+2] > .02f || p.velocity[4*i+3] > 1);
+        }
+    }
+    Ground ground(w, h, 2*w, 2*h);
+    for (auto version : {UPSCALE_23, UPSCALE_31}) {
+        for (const char *what : {"without", "mask", "empty", "full", "last"}) {
+            Errors e;
+            double sum[3]{};
+            size_t count[3]{};
+            REQUIRE(!upscale_open(&ground.dev, version, {w, h, 2*w, 2*h}));
+            for (int t = 0; t < FRAMES; ++t) {
+                const Pass &p = low[version][t];
+                VkImage images[2]{};
+                if (std::strcmp(what, "without")) {
+                    for (int i = 0; i < 2; ++i) {
+                        Bytes used = low[version][!std::strcmp(what, "last") && t ? t-1 : t].mask[i];
+                        if (!std::strcmp(what, "empty")) std::fill(used.begin(), used.end(), 0);
+                        if (!std::strcmp(what, "full")) std::fill(used.begin(), used.end(), 255);
+                        upload(ground.g, ground.mask[i], ground.k[i], used.data(), used.size());
+                        images[i] = ground.mask[i].image;
+                    }
+                }
+                Bytes made = ground.step(wide(p.colour), p.depth.data(), p.velocity.data(), images, 0, 0, !t);
+                if (t < FRAMES - JUDGED) continue;
+                Bytes truth = wide(high[t].colour);
+                for (uint32_t y = 0; y < 2*h; ++y) {
+                    for (uint32_t x = 0; x < 2*w; ++x) {
+                        size_t at = size_t(y/2)*w + x/2;
+                        int place = moving[t][at] ? 0 : 2;
+                        for (int back = 1; back <= 10 && place == 2; ++back) if (moving[t-back][at]) place = 1;
+                        sum[place] += gap(made, truth, size_t(y)*2*w + x);
+                        ++count[place];
+                    }
+                }
+            }
+            REQUIRE(!upscale_close());
+            REQUIRE(count[0] && count[2]);
+            e.on = sum[0]/double(count[0]), e.behind = count[1] ? sum[1]/double(count[1]) : 0, e.rest = sum[2]/double(count[2]);
+            print(name, version, what, e);
+        }
+    }
+}
+
+// the smallest value each picture may have on a pixel without a vector, 0..255, by version: what the game's passes are held to
+static void floors() {
+    for (const auto &t : vk_reactive_tables)
+        for (int k : {0, 2}) {
+            float least = 1;
+            for (int kind : {REACTIVE_NONE, REACTIVE_NO_RECORD, REACTIVE_LOST}) least = std::min({least, t.value[kind][k], t.value[kind][k+1]});
+            std::printf("%d ", int(std::floor(least*255)));
+        }
+    std::puts("");
+}
+
 int main(int argc, char **argv) {
-    REQUIRE(argc == 2 || argc == 3);
+    REQUIRE(argc >= 2);
+    if (!std::strcmp(argv[1], "floors")) return floors(), 0;
+    if (!std::strcmp(argv[1], "replay")) {
+        REQUIRE(argc == 6);
+        replay(argv[2], argv + 3);
+        std::puts("reactive upscale: done");
+        return 0;
+    }
     if (!std::strcmp(argv[1], "list")) {
         for (const Scene &scene : scenes) std::puts(scene.name);
         return 0;
     }
     REQUIRE(argc == 3);
-    Ground ground;
+    Ground ground(w, h, W, H);
     if (!std::strcmp(argv[1], "measure")) measure(ground, argv[2]);
     else REQUIRE(!"a known mode");
     std::puts("reactive upscale: done");

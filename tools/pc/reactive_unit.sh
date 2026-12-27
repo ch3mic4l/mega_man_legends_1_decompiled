@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # In an MJS checkout with the kits staged (or in the job's store): both programs of the mask on made-up pictures, no game data.
 #   reactive_unit.sh mask              tests/vk_reactive.c and its planted faults
+#   reactive_unit.sh link              tools/pc/fsr_link_test.cpp with its refusals
 #   reactive_unit.sh measure|check     tools/pc/reactive_upscale.cpp
 set -euo pipefail
 : "${MJS_JOB_ID:?}"
@@ -21,12 +22,15 @@ if [[ $1 != mask ]]; then
     library=(build/pc/fsr/libmml_ffx_fsr_vk.a)
 fi
 "$py" tools/pc/functest_mjs.py --prepare-checkout
+mkdir -p build/pc
+make all -j4 >build/pc/all.log || { tail -40 build/pc/all.log; exit 1; }
 "$py" tools/pc/configure_pc.py
 ninja -f build/pc/build.ninja -j4 build/pc/libpcrt.a "${library[@]}" >build/pc/unit.log || { tail -40 build/pc/unit.log; exit 1; }
 if [[ $1 == mask ]]; then exec tools/pc/vk_reactive.sh; fi
-make pc-fsr-reactive
 icd=$("$py" tools/pc/vk_sdk.py swdriver)
 export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=1
+if [[ $1 == link ]]; then exec make pc-fsr-link-test; fi
+make pc-fsr-reactive
 # the scenes do not depend on each other: one process each, as many at a time as the job has processors
 mkdir -p build/reactive
 build/pc/pc_reactive_upscale list >build/reactive/scenes
