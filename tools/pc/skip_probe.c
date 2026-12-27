@@ -485,7 +485,8 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
         for (i = 0; i < n && rgb[i] == 0; i++) {}
         pictures += i < n;
     }
-    if (!skip) pc_video_set_unpaced(v, 1); /* watching for real would take as long as the scene */
+    /* The startup picture precedes the first frame hook, which reads SKIP_TRIAL. */
+    if (pass != 0 && !skip) pc_video_set_unpaced(v, 1); /* watching for real would take as long as the scene */
     picture = hash(rgb, (size_t)w * h * 3);
     if ((size_t)w * h * 3 <= sizeof(last_rgb)) {
         memcpy(last_rgb, rgb, (size_t)w * h * 3);

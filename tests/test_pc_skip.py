@@ -703,4 +703,6 @@ def test_the_opening_scene(capfd):
     assert watched["picture"] == skipped["picture"]         # same picture after the fade
     assert skipped["pictures"] == "0"                       # no hold-to-skip phase
     # afterwards the window paces the game again: 60 vertical blanks a second
-    assert float(skipped["settle"]) > 0.9 * int(skipped["settlevblanks"]) / 60
+    for info in (watched, skipped):
+        assert int(info["settlevblanks"]) > 0
+        assert float(info["settle"]) > 0.9 * int(info["settlevblanks"]) / 60, info

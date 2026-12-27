@@ -390,7 +390,7 @@ WINDOWS = {f"{place}-{name}-{FITS[fit]}": (fit, place, {"OPTION": f"graphics.sca
 
 def windows(pool, play, place, suffix="", **more):
     names = [k for k in WINDOWS if WINDOWS[k][1] == place]
-    return dict(zip(names, pool.map(lambda k: play(k.replace(":", "") + suffix, place, HOLD=f"{START},60-150:{CROSS}", END=155, SHOT_AT="148",
+    return dict(zip(names, pool.map(lambda k: play(k.replace(":", "") + suffix, place, HOLD=f"{START},60-150:{CROSS}", END=155, SHOT_AT="70,148" if place == "dark" else "148",
                                                    **more, **WINDOWS[k][2]), names)))
 
 
@@ -404,43 +404,54 @@ def test_window_sizes_and_scaling(game, alone):
         again = windows(pool, game, "dark", "-again")
     for name, (_, rows, out) in again.items():
         files = {f.name: f.read_bytes() for f in out.glob("*.ppm")}
-        assert len(files) == 2 and files == {f.name: f.read_bytes() for f in runs[name][2].glob("*.ppm")}, name
+        assert len(files) == 4 and files == {f.name: f.read_bytes() for f in runs[name][2].glob("*.ppm")}, name
         assert rows == runs[name][1], name
         sizes = [picture(next(runs[k][2].glob("*-prompt.ppm")))[:2] for k in (name, name.replace("dark", "bright"))]
         assert sizes[0] == sizes[1], (name, sizes)
     for name, (_, rows, out) in runs.items():
         fit, place, _ = WINDOWS[name]
-        files = sorted(out.glob("*-prompt.ppm"))
-        assert files, name
-        t = int(files[0].name.split("-")[0])
-        w, h, on = picture(files[0])
-        assert (w, h) == {"1": (320, 240), "3": (960, 720), "wide": (1000, 600), "full": (1024, 768)}[name.split("-")[1]], (name, w, h)
-        _, _, off = picture(out / f"{t}-plain.ppm")
-        x0, y0, pw, ph = shown(fit, w, h)
-        top, bottom, left = next(r["drawn"] for r in rows if r["t"] == t)
-        want = (x0 + pw - left * ph / 240, y0 + top * ph / 240, x0 + pw - 8 * ph / 240, y0 + bottom * ph / 240)
-        changed = [(i // 3 % w, i // 3 // w) for i in range(0, len(on), 3) if on[i:i + 3] != off[i:i + 3]]
-        xs, ys = [x for x, _ in changed], [y for _, y in changed]
-        got = (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
-        print(name, (w, h), got)
-        assert all(abs(a - b) <= 2 for a, b in zip(got, want)), (name, got, want)
-        assert x0 <= got[0] and y0 <= got[1] and got[2] <= x0 + pw and got[3] <= y0 + ph, (name, got)
+        # 00/02 fades up before the ring reaches halfway. Check both pictures.
+        files = sorted(out.glob("*-prompt.ppm"), key=lambda p: int(p.name.split("-")[0]))
+        targets = [70, 148] if place == "dark" else [148]
+        for target, path in zip(targets, files, strict=True):
+            t = int(path.name.split("-")[0])
+            assert target <= t < target + 10, (name, target, t)
+            check_window_picture(name, rows, fit, place, path, t, target)
 
-        def light(x, y, of=on):
-            i = (y * w + x) * 3
-            return sum(k * ((c / 255) ** 2.2) for k, c in zip((0.2126, 0.7152, 0.0722), of[i:i + 3]))
-        behind = sorted(light(x, y, off) for x, y in changed)[len(changed) // 2]
-        assert behind > 0.4 if place == "bright" else behind < 0.05, (name, behind)
+
+def check_window_picture(name, rows, fit, place, path, t, target):
+    w, h, on = picture(path)
+    assert (w, h) == {"1": (320, 240), "3": (960, 720), "wide": (1000, 600), "full": (1024, 768)}[name.split("-")[1]], (name, w, h)
+    _, _, off = picture(path.parent / f"{t}-plain.ppm")
+    x0, y0, pw, ph = shown(fit, w, h)
+    top, bottom, left = next(r["drawn"] for r in rows if r["t"] == t)
+    want = (x0 + pw - left * ph / 240, y0 + top * ph / 240, x0 + pw - 8 * ph / 240, y0 + bottom * ph / 240)
+    changed = [(i // 3 % w, i // 3 // w) for i in range(0, len(on), 3) if on[i:i + 3] != off[i:i + 3]]
+    xs, ys = [x for x, _ in changed], [y for _, y in changed]
+    got = (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
+    print(name, (w, h), got)
+    assert all(abs(a - b) <= 2 for a, b in zip(got, want)), (name, got, want)
+    assert x0 <= got[0] and y0 <= got[1] and got[2] <= x0 + pw and got[3] <= y0 + ph, (name, got)
+
+    def light(x, y, of=on):
+        i = (y * w + x) * 3
+        return sum(k * ((c / 255) ** 2.2) for k, c in zip((0.2126, 0.7152, 0.0722), of[i:i + 3]))
+    behind = sorted(light(x, y, off) for x, y in changed)[len(changed) // 2]
+    if place == "bright":
+        assert behind > 0.4, (name, behind)
+    elif target == 70:
+        assert behind < 0.05, (name, behind)
+    if target == 148:
         # half a ring: gold to the right of its middle, none to the left
         gold = [x for x, y in changed if tuple(on[(y * w + x) * 3:(y * w + x) * 3 + 3]) == YELLOW]
         middle = x0 + pw - (8 + 6 + 8) * ph / 240
         assert len(gold) >= 10 * (ph / 240) ** 2 and sum(x + 0.5 < middle - ph / 240 for x in gold) == 0, (name, len(gold))
-        # the letters against what lies behind them, as WCAG counts it
-        label = sorted(light(x, y) for y in range(int(want[1] + 5 * ph / 240), int(want[3] - 5 * ph / 240))
-                       for x in range(int(want[0] + 8 * ph / 240), int(want[0] + 70 * ph / 240)))
-        contrast = (label[int(len(label) * 0.97)] + 0.05) / (label[len(label) // 2] + 0.05)
-        print(name, f"behind {behind:.3f} contrast {contrast:.1f}")
-        assert contrast >= 4.5, (name, contrast)
+    # the letters against what lies behind them, as WCAG counts it
+    label = sorted(light(x, y) for y in range(int(want[1] + 5 * ph / 240), int(want[3] - 5 * ph / 240))
+                   for x in range(int(want[0] + 8 * ph / 240), int(want[0] + 70 * ph / 240)))
+    contrast = (label[int(len(label) * 0.97)] + 0.05) / (label[len(label) // 2] + 0.05)
+    print(name, f"behind {behind:.3f} contrast {contrast:.1f}")
+    assert contrast >= 4.5, (name, contrast)
 
 
 @SCENES
