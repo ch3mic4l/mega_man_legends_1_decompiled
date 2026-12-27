@@ -47,7 +47,7 @@ and nm). The two generators run on the Windows build's own COFF objects (depende
 | `pc_xatest.exe`, `pc_xaplay.exe --dummy` | yes | **PASS (286 checks / 10 sectors, 80640 bytes)**; synthetic XA only |
 | `pc_padtest.exe`, `pc_padinput.exe` | yes | **PASS (211611 / 61911 checks)**; dummy video, virtual pad |
 | `pc_libgtetest.exe`, `pc_sndtest.exe` | yes | **PASS (29975 / 2936 checks)**; fatal and negative-access child controls run |
-| `pc_winpathstest.exe` | yes | **PASS (666 checks)**, among them the settings copy that never replaces a file (m7-testbuild20afix1) and the paths 1.0.1 wrote (m7-oldpaths20a); included in `--tests` |
+| `pc_winpathstest.exe` | yes | **PASS (666 checks)**, among them the settings copy that never replaces a file (m7-testbuild20afix1) and the paths 1.0.1 wrote (m7-oldpaths20a); since m7-inierr20a (not in that count) also a new player's first save with a foreign `errno`; included in `--tests` |
 | `pc_cdtest.exe`, `pc_videotest.exe` | yes | **FAIL** (13 or 14 of 35370, 14 of 248): filesystem/CUE cases; dependencies 26 and 27 below; assertions retained |
 | `pc_cardtest.exe` | yes | **PASS (10193 checks)**, 162 of them the Windows card host's (`win-cardhost`); included in `--tests` since m7-win20a |
 | `pc_cdcheck.exe`, `pc_xacheck.exe`, `pc_datacheck.exe` | yes | input-driven diagnostic tools, outside `--tests`; no native correctness claim |
@@ -193,6 +193,13 @@ use ordinary local drives: UNC/device/ADS paths, DOS devices, short-name `~` ali
 and trailing dots/spaces are refused. Blank/file-backed scratch cards never write.
 The default card is `%LOCALAPPDATA%/mml-port/cards/card1.mcd`; explicit paths work
 when that variable is unavailable.
+
+A start that fails (m7-winpack20a) tells the player what to do: allow the folder, choose a card
+whose folders are not links, or close the other copy. The path of the
+game's folder may have 229 characters; a longer one is refused with the advice to move the folder
+to a shorter place. After a double click the console window
+belongs to the program alone and would close with it, so `pc_win_hold_console`
+(`src/pc/win/start_error_win.c`) keeps it open until Enter. From a prompt or a script nothing waits.
 
 Each changed BIOS call writes an exclusively created same-directory `.tmp`, flushes
 its handle with `FlushFileBuffers`, closes it, then publishes with
@@ -362,6 +369,10 @@ saved path gets the line `# mml-pc: UTF-8 path` above it and is not decided agai
 made before that is decided at each read. A path that is good in both readings and has no file under either stays unmarked. A card path
 with other than plain letters, marked or not, needs its 1.0 card or its 2.0 card there: otherwise the start is refused and no card is
 made.
+The save keeps the reason of a failed open before it calls anything else (m7-inierr20a). `pc_old_page()` goes into Windows' own
+libraries, and system code may leave any `errno` behind: read after it, a missing settings file was reported as "cannot open config
+...: No error" and a new player could not start. `pc_winpathstest` puts such an `errno` behind the real `pc_old_page()` (`--wrap`),
+`pc_launcher_demo --test` does it for the launcher's first Start, and `tests/test_pc_user.py` behind the library calls of the save.
 A disc or card path with a drive and no folder keeps its text (`pc_user_path_no_folder`), so the launcher can show it for repair; it is
 never opened. UNC,
 device and alternate-stream output paths are refused. This is a fail-closed output policy, not a general Windows POSIX emulation;
@@ -504,6 +515,26 @@ Run natively at `e0134dab17`, programs built for the task's own folders:
 Letters outside the PC's own code page failed before `utf8.manifest`. The runs above were made without the real 1.0.1 program. With it
 (`--old`, m7-testbuild20a, the release program of `d9ee8aa76b`), 34 checks pass: 1.0.1, 2.0 and 1.0.1 again start on one set of folders, neither
 changes the other's files, and 1.0.1 warns about nothing of 2.0's. Not covered: a pad in the hand, the launcher window, a CUE disc named by a `\` or drive path.
+
+## The published packages on Windows (m7-winpack20a, 2026-12-26)
+
+`player20_run.py --package` ([commands](commands/release.md)) unpacks the release zips on the Windows PC and plays them, headless and in a
+hidden window. On 1.0.3, 2.0-test5.1 and 2.0-test5.2:
+
+- **Upgrades:** the new version takes the 1.0.3 settings, disc and card over once and leaves the 1.0 files as they were; a test5.1 profile is
+  used as it is. The game uses them: Continue stands at the saved place with the saved zenny and items, the changed key works in the window,
+  the RAM follows the saved control scheme, the Options page steps on from the saved sensitivity, and the High renderer draws every pass at 3x.
+- **Paths:** a space, an accent and Japanese letters in the program's, the profile's and the disc's folder, paths over 200 characters, a
+  read-only program folder and a CUE/BIN disc start, load and save.
+- **Played:** the RAM hash of every pass is the Linux package's on two recorded routes: the longest with a new player's defaults (483,262
+  passes, 2070 s beside a second run, never leaves the first ruin) and the one that goes farthest from a new game (95,048 passes, 201 s, 22
+  areas, ends in stage 12).
+- **Two copies at once:** 1.0.3 beside 2.0 plays; of two 2.0 copies on one profile the second is refused; every card stays whole.
+- **Repaired here, not in test5.2:** the messages for a folder without write access, a linked folder, a card in use and too long a path now
+  say what to do, and after a double click the window stays until Enter.
+
+Not proven: a real desktop (no job of these gets the keyboard focus, so mouse aiming is not driven), the player's own `%APPDATA%` folder
+(the runs set `HOME`), and a graphics card other than the PC's Intel Iris Xe.
 
 ## The Vulkan presenter (m7-winvk20a, 2026-12-22)
 

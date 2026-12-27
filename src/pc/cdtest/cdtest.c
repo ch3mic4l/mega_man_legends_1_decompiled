@@ -438,12 +438,12 @@ static void test_cue(void) {
         {"FILE \"a.bin\" BINARY\nTRACK 01 MODE1/2352\nINDEX 01 00:00:00\n", "MODE1/2352"},
         {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2048\nINDEX 01 00:00:00\n", "MODE2/2048"},
         {"FILE \"a.bin\" BINARY\nTRACK 02 MODE2/2352\nINDEX 01 00:00:00\n", "only track 1"},
-        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 00 00:00:00\n", "only INDEX 01"},
+        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 00 00:00:00\n", "missing INDEX 01"},
         {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:01\n", "00:00:01 is not supported"},
         {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 0:0:0\n", "expected INDEX 01 mm:ss:ff"},
         {"TRACK 01 MODE2/2352\n", "line 1: TRACK before FILE"},
         {"FILE \"a.bin\" BINARY\nINDEX 01 00:00:00\n", "line 2: INDEX before TRACK"},
-        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nPREGAP 00:02:00\n", "unsupported command \"PREGAP\""},
+        {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\nPREGAP 00:02:00\n", "missing INDEX 01"},
         {"\"FILE a BINARY\n", "unterminated quote"},
         {"FILE \"a.bin BINARY\n", "expected FILE"},
         {"FILE \"a.bin\"\n", "expected FILE"},
@@ -519,7 +519,7 @@ static void test_paths(void) {
     /* An invented disc opens, then fails the launcher's identity check. */
     CHECK(pc_user_disc_check(picked, err, sizeof(err)) != 0);
     printf("picker path %s: %s\n", picked, err);
-    CHECK(strcmp(err, "this is not Mega Man Legends (USA)") == 0);
+    CHECK(strcmp(err, "Cannot verify this disc. Choose Mega Man Legends (USA).") == 0);
     CHECK(write_text("relative.cue", "FILE \"D:disc.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n") == 0);
     CHECK(pc_user_disc_check(path_of("relative.cue"), err, sizeof(err)) != 0 && strstr(err, "drive-relative FILE"));
 #endif
@@ -551,17 +551,36 @@ static void test_image(void) {
     CHECK(pc_cd_image_read(img, -150, got, err, sizeof(err)) == -1);
     pc_cd_image_close(img);
 
+    /* Same independently built sectors under both ways to describe a lead-in. */
+    const char *gaps[] = {"PREGAP 00:02:00", "INDEX 00 00:00:00", "PREGAP 00:00:00"};
+    for (unsigned i = 0; i < sizeof(gaps) / sizeof(gaps[0]); ++i) {
+        char sheet[512];
+        snprintf(sheet, sizeof(sheet), "\xef\xbb\xbf" "CATALOG 1234567890123\nTITLE Test\nPERFORMER A\n"
+                 "SONGWRITER A\nCDTEXTFILE text.cdt\nFILE disc.bin BINARY\nTRACK 01 MODE2/2352\n"
+                 "ISRC USABC2300001\nFLAGS DCP\n%s\nINDEX 01 00:00:00\nPOSTGAP 00:01:00\n", gaps[i]);
+        CHECK(write_text("metadata.cue", sheet) == 0);
+        img = pc_cd_image_open(path_of("metadata.cue"), err, sizeof(err));
+        CHECK(img != NULL);
+        if (!img) continue;
+        CHECK(pc_cd_image_sector_count(img) == SECTORS);
+        for (lba = 0; lba < SECTORS; ++lba) {
+            build_raw(lba, want);
+            CHECK(pc_cd_image_read(img, lba, got, err, sizeof(err)) == 0 && !memcmp(got, want, sizeof(got)));
+        }
+        pc_cd_image_close(img);
+    }
+
     /* failures of the open */
     CHECK(pc_cd_image_open(path_of("nothing.cue"), err, sizeof(err)) == NULL && strstr(err, "cannot open cue"));
     CHECK(write_text("nobin.cue", "FILE \"nobin.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n") == 0);
-    CHECK(pc_cd_image_open(path_of("nobin.cue"), err, sizeof(err)) == NULL && strstr(err, "cannot open the image"));
+    CHECK(pc_cd_image_open(path_of("nobin.cue"), err, sizeof(err)) == NULL && strstr(err, "Cannot open BIN"));
     memset(big, 0, 2353);
     CHECK(write_file("odd.bin", big, 2353) == 0);
     CHECK(write_text("odd.cue", "FILE \"odd.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n") == 0);
-    CHECK(pc_cd_image_open(path_of("odd.cue"), err, sizeof(err)) == NULL && strstr(err, "not a whole number"));
+    CHECK(pc_cd_image_open(path_of("odd.cue"), err, sizeof(err)) == NULL && strstr(err, "BIN size"));
     CHECK(write_file("empty.bin", big, 0) == 0);
     CHECK(write_text("empty.cue", "FILE \"empty.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n") == 0);
-    CHECK(pc_cd_image_open(path_of("empty.cue"), err, sizeof(err)) == NULL && strstr(err, "not a whole number"));
+    CHECK(pc_cd_image_open(path_of("empty.cue"), err, sizeof(err)) == NULL && strstr(err, "BIN size"));
     CHECK(write_text("bad.cue", "FILE \"disc.bin\" BINARY\nTRACK 01 MODE1/2352\nINDEX 01 00:00:00\n") == 0);
     CHECK(pc_cd_image_open(path_of("bad.cue"), err, sizeof(err)) == NULL && strstr(err, "MODE1/2352"));
     /* an absolute FILE name is used as it is */

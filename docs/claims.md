@@ -1317,6 +1317,12 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | pass-cost | m7-passcost20a r1: tests/pc_options_live.c tests/test_menu_keys_live.py tests/test_title_mouse.py tests/test_options_live.py (profile and remove unused pass work) | released |
 | small-player | m7-smallplayer20afix2 r1: tests/escape_game.py | released |
 | small-carries2 | m7-carry20d r1: tests/test_bindings_page.py tests/test_bind_names.py docs/commands/route.md tools/pc/ramhash_run.py src/pc/game/user_config.c docs/design-2.0/options-menu.md tests/test_gfx_rows_live.py tools/pc/version20.py src/pc/features/version/version.h | released |
+| test-cost | m7-testcost20b r1: tests/test_bindings_page.py, tests/test_pc_bindings.py, tests/test_options_screen.py, tests/test_release_check.py, tests/testcost_profile.py | released |
+| win-pack | m7-winpack20a r1: m7-winpack20a r1: `docs/claims.md` (own row), `tools/pc/win/player20_run.py`, `tools/pc/win/package20.ps1`, `tools/pc/win/package20.py`, `src/pc/win/start_error_win.c` (new), `src/pc/win/posix_compat.h`, `src/pc/win/card_host_win.c` (messages), `src/pc/win/card_host_test_win.c` (one message), `src/pc/game/pc_main.c` (`setup_error` and the data root's message), `tools/pc/win/run_remote.py`, `tools/pc/win/mjs_win.py`, `tests/test_player20_run.py`, `tests/test_package20.py`, `tests/test_run_remote.py`, `config/gate_pytest.tsv` (own row), `docs/commands/release.md` (own row), `docs/pc-windows.md` (shared M11), `docs/release-audit-2.0.md` (item 9) | released |
+| win-pack | m7-winpack20afix1 r1: m7-winpack20afix1 r1: `docs/claims.md` (own row), `tools/pc/win/package20.py`, `tests/test_package20.py` | released |
+| disc-message | m7-discmsg20a r1: src/pc/cd/cd_image.c, src/pc/cd/cd_image.h, src/pc/cd/cd_exe.c, src/pc/cdtest/cdtest.c, src/pc/game/pc_main.c, src/pc/game/user_config.c, src/pc/launcher/launcher.cpp, tests/test_pc_user.py, src/pc/launcher/demo.cpp, config/pc_version.yaml, tests/test_version20.py, docs/playing.md | released |
+| flaky-timing | m7-flaky20a r1: tests/test_flowreport.py, tests/test_orch_mergetests.py | released |
+| ini-errno | m7-inierr20a r1: m7-inierr20a r1: `docs/claims.md` (own row), `src/pc/game/user_config.c` (the reason of a missing settings file), `src/pc/launcher/launcher.cpp` (test hook), `src/pc/launcher/demo.cpp`, `tools/pc/configure_pc.py` (pc_launcher_demo), `tools/pc/win/configure_win.py` (pc_winpathstest), `src/pc/win/paths_test_win.c`, `tests/test_pc_user.py`, `docs/pc-windows.md` | released |
 
 ## Coordination point: `game_80037534.c`
 

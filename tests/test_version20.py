@@ -53,7 +53,7 @@ def test_a_bad_list_is_refused(tmp_path, text):
         version20.load(write(tmp_path, text))
 
 
-@pytest.mark.parametrize("version", ["2.0", "2.0.1", "2.0-test5", "2.0-test5.1", "2.0-test5.2", "2.0-beta1"])
+@pytest.mark.parametrize("version", ["2.0", "2.0.1", "2.0-test5", "2.0-test5.1", "2.0-test5.2", "2.0-test5.3", "2.0-beta1"])
 def test_a_repair_of_a_test_version_has_its_own_number(tmp_path, version):
     assert version20.load(write(tmp_path, f"version: '{version}'\nfeatures: [{{text: A.}}]\n"))[0] == version
 

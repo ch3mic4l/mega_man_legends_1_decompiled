@@ -22,7 +22,8 @@
 typedef struct PcCdImage PcCdImage;
 
 /* What a CUE sheet names. Only the one shape the game's disc has is accepted: `FILE "name" BINARY`, `TRACK 01
- * MODE2/2352`, `INDEX 01 00:00:00`, `REM` lines and blank lines. Anything else is an error, never a guess. */
+ * MODE2/2352`, `INDEX 01 00:00:00`, optional UTF-8 BOM, descriptive metadata, generated gaps and a coincident
+ * INDEX 00. No stored lead-in or additional tracks. */
 typedef struct {
     char file[512];    /* the FILE name as written (quotes removed), not yet joined with the cue's directory */
 } PcCdCue;
