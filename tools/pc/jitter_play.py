@@ -42,8 +42,10 @@ def cuts(trace):
                 counts["still"] += 1
             if screen==old[3]==3 and 0<turn<=1488:
                 counts["turn"] += 1
-        expected = any(reasons.values())
+        bits = dict(first=1, map=8, scene=16, page=32, movie=64, load=128, fade=256, camera=512)
+        expected = sum(bits[k] for k, wanted in reasons.items() if wanted)
         require(reset in (0,1) and bool(mask)==bool(reset), f"dispatch flag at pass {p}")
+        require(not mask or not expected or mask==expected, f"reason at {p}: {mask} vs {expected}")
         counts.update(k for k,wanted in reasons.items() if wanted)
         counts["cuts"] += reset
         counts["missed"] += expected and not reset
@@ -54,7 +56,7 @@ def cuts(trace):
 
 
 def plant(trace, text):
-    for broken in ("", text[:len(text)//2]):
+    for broken in ("", text.partition("\nview 2 ")[0]):
         reject(lambda: rows(broken,"view",17,len(trace)), "view count")
     reject(lambda: rows(text.replace("view 2 ","view 1 ",1),"view",17,len(trace)), "invalid pass 2")
     reject(lambda: rows(text.replace("view 2 ","view 2 bad ",1),"view",17,len(trace)), "invalid pass 2")
@@ -62,11 +64,26 @@ def plant(trace, text):
         bad = [r.copy() for r in trace]
         next(r for r in bad if r[2]==flag)[1:3] = ["0","0"] if flag=="1" else ["1","1"]
         reject(lambda: cuts(bad), "cut errors")
+    bad = [r.copy() for r in trace]
+    bad[0][1] = "8"
+    reject(lambda: cuts(bad), "reason at 1")
+
+
+def outcomes(label, trace):
+    targets = {"death": {2900:9}, "shop": {8600:4, 9280:4, 10980:3},
+               "screens": {3600:7, 4120:4, 4280:4}}
+    for p, screen in targets[label].items():
+        require(int(trace[p-1][6])==screen, f"{label} screen {screen} at {p}")
+    if label=="death":
+        require(trace[4999][3]=="7" and trace[6899][3]=="1", "attract to title")
+    if label=="shop":
+        require(trace[8599][7]!=trace[9279][7], "no parts page")
 
 
 def play(label, first):
     os.environ.pop("MML_VK_VELOCITY", None)
     base, tip, ms, presses, opts, windows, plan, at, states, end, frames = v.prepare(label, 1907)
+    require(ms, f"no moments for {label}")
     programs = [(tip,"off","r" if first else "s"),(tip,"on","c")]
     if first:
         programs.insert(0,(base,"base","w"))
@@ -79,6 +96,8 @@ def play(label, first):
                     velocity=name=="on",capture=mode,start=end,weapons=plan,states=states)
         print(one.line())
         require(one.ok,one.text[-1200:])
+        for m in ms:
+            require(one.picture(m["name"]) is not None, f"missing {m['name']}")
         require(not v.sp.judge_vulkan(one,[2]),v.sp.judge_vulkan(one,[2]))
         v.pass_list(one.text,2,frames)
         if ref is not None:
@@ -86,6 +105,14 @@ def play(label, first):
             print(*lines,sep="\n")
             require(not errors,errors)
             require(one.states==ref.states,f"{label} different state rows")
+            if first and name=="on":
+                for attr in ("sound","chain","passes"):
+                    original_value = getattr(one,attr)
+                    setattr(one,attr,[] if attr=="passes" else None)
+                    errors, _ = v.sp.judge_definition(ref,one)
+                    require(errors, f"accepted missing {attr}")
+                    print("planted:", errors[0])
+                    setattr(one,attr,original_value)
         if name=="base":
             original = rows(one.text,"off",10,frames+1)
         if name=="off" and first:
@@ -105,6 +132,17 @@ def play(label, first):
     print("edges",label,[(r[0], r[1]) for r in trace if int(r[1]) & 504][:45])
     if first:
         plant(trace,one.text)
+    if label in ("death","shop","screens"):
+        outcomes(label,trace)
+        if label=="death":
+            bad = [r.copy() for r in trace]
+            bad[6899][3] = "7"
+            reject(lambda: outcomes(label,bad), "attract to title")
+        for field in (6,7) if label=="shop" else (6,):
+            bad = [r.copy() for r in trace]
+            for r in bad:
+                r[field] = "-1"
+            reject(lambda: outcomes(label,bad), "screen" if field==6 else "no parts page")
     print("moments",label,*(m["name"] for m in ms))
     for name,w in windows.items():
         issues, lines = v.sc.judge_needs(name,w,one.states,presses,None,0) if w["needs"] else ([],[])
@@ -148,11 +186,21 @@ if __name__=="__main__":
     os.environ["MML_VK_DEPTH"]="1"
     total, captures = Counter(), 0
     require(not (v.PC/"cut.bin").exists(),"old capture")
-    for label in dict.fromkeys(["played","scene","machine",*v.GROUPS]):
-        stats, number = play(label,label=="played")
-        total.update(stats)
-        captures += number
+    groups = ("played","scene","machine","death","shop","boss","flight","played2","mines","save","screens","special","weapons")
+    require(set(groups)==set(v.GROUPS),"velocity routes changed")
+    failures = []
+    for label in groups:
+        try:
+            stats, number = play(label,label=="played")
+            total.update(stats)
+            captures += number
+        except (ValueError, subprocess.CalledProcessError) as error:
+            print("FAILED",label,error)
+            failures.append(label)
+            if len(failures)==2 and not total:
+                raise
     print("all routes",dict(total))
+    window()
+    require(not failures, f"failed routes {failures}")
     require(captures==1 and all(total[k] for k in ("map","scene","page","load","fade","camera","still","turn")),
             "missing capture or situation")
-    window()

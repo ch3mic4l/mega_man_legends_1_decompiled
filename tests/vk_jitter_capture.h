@@ -52,7 +52,7 @@ void capture_pass(u32 pass) {
     pc_display_area(&a);
     if (n!=2 || gpu_vk_device_is_cpu()) abort();
     printf("P6 %u %u\n",pass,n);
-    if (*mode=='s') return;
+    if (*mode=='s') { fflush(stdout); return; }
     if (*mode!='c') {
         static u16 colour[640*480*4];
         unsigned w=n*a.w*(a.depth24?3u:2u)/2, h=n*a.h;
