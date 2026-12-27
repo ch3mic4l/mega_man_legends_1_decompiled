@@ -127,6 +127,16 @@ void pc_hook_interp_split(void) {
     if (recording) tile.inner = 6;
 }
 
+/* Model_draw_entry_mode1 and _mode2 make such a face see-through when its
+ * place in the picture covers the player's (scratchpad 0x7C holds the bit;
+ * 0 in a scripted scene). The face's own four corners. */
+void pc_hook_interp_veil(void) {
+    if (!recording || !(g_scratch[0x7F] & 2) || now->count < 4 || tile.next != 4 || tile.end != 4) return;
+    for (unsigned i = 1; i <= 4; i++)
+        if (now->sample[now->count-i].face != tile.face) return;
+    for (unsigned i = 1; i <= 4; i++) now->sample[now->count-i].veil = true;
+}
+
 static bool same_lens(const PcProjection *a, const PcProjection *b) {
     return a->h == b->h && a->offset[0] == b->offset[0] && a->offset[1] == b->offset[1];
 }

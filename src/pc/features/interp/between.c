@@ -28,6 +28,7 @@ typedef struct {
     PcInterpMotion motion;
     GpuVkCorner previous;       /* at motion.from */
     unsigned char inner;        /* PcSample.inner */
+    bool veil;                  /* PcSample.veil */
     bool flat;                  /* flat_faces(): a corner of a triangle without area that the game sent */
     unsigned char why;  /* PcMotionClass: the corner has a place in the pass before, or why it has none */
 } Answer;
@@ -235,6 +236,7 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
     Answer *a = &building->answers[index];
     a->motion.rule = PC_INTERP_NONE;
     a->inner = s->inner;
+    a->veil = s->veil;
     a->flat = false;
     if (!s->stored) return PC_MOTION_NO_RECORD;
     if (s->wrapped) return PC_MOTION_UNRESOLVED;
@@ -370,6 +372,38 @@ PcMotionClass pc_between_motion(const PcVertex *v, u32 word, const GpuVkCorner *
     return PC_MOTION_KNOWN;
 }
 
+/* THE WALL IN FRONT OF THE PLAYER. Model_draw_entry_mode1 and _mode2 make a map model face between the camera and the player see-through
+ * when its four corners reach over the middle of the picture (x 151..169, y 121..159), where the player stands. A wall that passes in one
+ * step is over the middle in no finished picture, but half way it is, and hid the player for that picture. So the same question is asked
+ * at the places of the picture in between, for a cut-up face at the corners of the whole face. What is see-through stays so. */
+static bool veiled(const Answer *a) {
+    /* 1-based: a cut-up face's inner points follow its fourth corner; else `a` is the first corner */
+    const unsigned last = a->inner ? a->vertex.projection - a->inner : a->vertex.projection + 3;
+    int low[2] = {INT32_MAX, INT32_MAX}, high[2] = {INT32_MIN, INT32_MIN};
+    if (last < 4 || last > armed->count) return false;
+    for (unsigned i = last - 4; i < last; ++i) {
+        const Answer *c = &armed->answers[i];
+        if (!c->veil || c->motion.rule == PC_INTERP_NONE) return false;
+        const u32 word = pc_interp_blend(&c->motion, fraction).screen;
+        const int at[2] = {(int16_t)word, (int16_t)(word >> 16)};
+        for (unsigned k = 0; k < 2; ++k) {
+            if (at[k] < low[k]) low[k] = at[k];
+            if (at[k] > high[k]) high[k] = at[k];
+        }
+    }
+    return high[0] >= 0x97 && low[0] < 0xAA && high[1] >= 0x79 && low[1] < 0xA0;
+}
+
+static void veil(u32 *words, const Answer *const *a, unsigned count) {
+    if (words[0] >> 26 != 9 && words[0] >> 26 != 11) return;        /* map models are textured and flat */
+    const Answer *from = a[0];
+    for (unsigned i = 0; i < count; ++i) {
+        if (!a[i]) return;
+        if (a[i]->inner) from = a[i];
+    }
+    if (veiled(from)) words[0] |= 0x02000000u;
+}
+
 static void blend(u32 *words, const u32 record[4], GpuVkCorner *exact) {
     if (fraction == 1) return;
     const Answer *a[4] = {0};
@@ -381,6 +415,7 @@ static void blend(u32 *words, const u32 record[4], GpuVkCorner *exact) {
         move(a[i], fraction, word, exact ? &exact[i] : NULL);
         pending_corners += *word != original;
     }
+    veil(words, a, count);
     if (count == 3 && closed(a, words, exact))
         for (unsigned i = 1; i < 3; ++i) {      /* a point: no pixel */
             words[1 + 2*i] = words[1];
@@ -699,7 +734,11 @@ static u32 beside_list(u32 which, u32 index, const GpuBetweenPolygon **out) {
     flats_drawn += n;
     const u32 flat = n;
     if (fraction != 1)
-        for (unsigned i = 0, found = gaps(which, index, NULL, gap); i < found; ++i) n += placed(&gap[i], fraction, &filling.out[n]);
+        for (unsigned i = 0, found = gaps(which, index, NULL, gap); i < found; ++i) {
+            const Answer *const middle[] = {&gap[i].corner[1]};
+            if (!placed(&gap[i], fraction, &filling.out[n])) continue;
+            veil(filling.out[n++].words, middle, 1);
+        }
     gaps_drawn += n - flat;
     *out = filling.out;
     return n + fill(which, index, filling.out + n);

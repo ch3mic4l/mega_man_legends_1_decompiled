@@ -573,6 +573,136 @@ static void cut_up(unsigned scale, unsigned seed, u32 *live, u32 *result) {
     assert(cut_total[1].strange <= 12);
 }
 
+/* THE WALL IN FRONT OF THE PLAYER: a map model face, whole or cut up, see-through in a finished picture where its corners reach over
+ * the middle (the game's rule, Model_draw_entry_mode1), and half way by its place there. At random it stands behind the player (the game
+ * does not ask then) or a scripted scene runs (scratchpad 0x7C is 0). Every pixel is the ground or the wall as it must be. */
+static const int WALL[4][3] = {{-32, 0, 256}, {32, 0, 272}, {-32, 40, 256}, {32, 40, 272}};
+static struct { int camera[2]; bool front, scene, clear; } wall[2];
+
+/* 1: over the middle, 0: not, -1: within a pixel of the limit */
+static int wall_over(const double at[2]) {
+    double low[2] = {1e9, 1e9}, high[2] = {-1e9, -1e9};
+    static const double from[2] = {151, 121}, to[2] = {170, 160};
+    int over = 1;
+    for (int i = 0; i < 4; ++i)
+        for (int k = 0; k < 2; ++k) {
+            const double p = (WALL[i][k] + at[k]) * 256 / WALL[i][2];
+            low[k] = fmin(low[k], p);
+            high[k] = fmax(high[k], p);
+        }
+    for (int k = 0; k < 2; ++k) {
+        if (fabs(high[k] - from[k]) < 1.5 || fabs(low[k] - to[k]) < 1.5) return -1;
+        over &= high[k] >= from[k] && low[k] < to[k];
+    }
+    return over;
+}
+
+static unsigned wall_scene(unsigned bank, bool cut, u32 *p) {
+    static u32 grid[2][9];
+    static const s8 face[12] = {-8, 10, 0, 8, 10, 4, -8, 0, 0, 8, 0, 4};
+    static const s16 origin[3] = {0, 40, 256};
+    static const u8 quads[4][4] = {{0, 4, 5, 7}, {4, 1, 7, 6}, {5, 7, 2, 8}, {7, 6, 8, 3}};
+    static const u8 ends[6][2] = {{0, 1}, {0, 2}, {3, 1}, {0, 3}, {3, 2}, {3, 1}};
+    const int *camera = wall[bank].camera;
+    u32 ctrl[32] = {[0]=4096, [2]=4096, [4]=4096, [5]=(u32)camera[0], [6]=(u32)camera[1], [26]=256}, repeat;
+    g_scratch[0] = bank;
+    memcpy(g_scratch + 8, ctrl, 32);
+    memcpy(g_scratch + 0x140, origin, sizeof origin);
+    g_scratch[0x7F] = wall[bank].scene ? 0 : 2;
+    pc_hook_interp_camera();
+    for (unsigned c = 0; c < 4; ++c) {
+        if (c % 3 == 0) pc_hook_interp_tile(face, face, NULL, 0, 2, c, 1);
+        cut_point(WALL[c], camera, ctrl, &grid[bank][c]);
+    }
+    if (wall[bank].front) pc_hook_interp_veil();
+    if (cut) pc_hook_interp_split();
+    for (int i = 0; cut && i < 6; ++i) {
+        int at[3];
+        for (int k = 0; k < 3; ++k) at[k] = (WALL[ends[i][0]][k] + WALL[ends[i][1]][k]) / 2;
+        cut_point(at, camera, ctrl, i < 5 ? &grid[bank][4 + i] : &repeat);
+    }
+    s32 low[2] = {INT32_MAX, INT32_MAX}, high[2] = {INT32_MIN, INT32_MIN};
+    for (int c = 0; c < 4; ++c) {
+        const s32 at[2] = {(s16)grid[bank][c], (s32)grid[bank][c] >> 16};
+        for (int k = 0; k < 2; ++k) {
+            if (at[k] < low[k]) low[k] = at[k];
+            if (at[k] > high[k]) high[k] = at[k];
+        }
+    }
+    wall[bank].clear = wall[bank].front && !wall[bank].scene && high[0] >= 0x97 && low[0] < 0xAA && high[1] >= 0x79 && low[1] < 0xA0;
+    for (int q = 0; q < (cut ? 4 : 1); ++q, p += 9) {
+        p[0] = 0x2c808080 | (wall[bank].clear ? 0x02000000 : 0);
+        for (int c = 0; c < 4; ++c) {
+            u32 *from = &grid[bank][cut ? quads[q][c] : c];
+            p[1 + 2*c] = *from;
+            pc_hook_precise_copy(&p[1 + 2*c], from);
+            p[2 + 2*c] = c == 1 ? 0x010a0000 : 0;
+        }
+    }
+    return cut ? 4 : 1;
+}
+
+/* Every pixel is the ground or `want`; the wall is there. */
+static void wall_check(const u32 *picture, unsigned scale, u32 want) {
+    size_t seen = 0, other = 0;
+    for (size_t y = 0; y < 240*(size_t)scale; ++y)
+        for (size_t x = 0; x < 320*(size_t)scale; ++x) {
+            const u32 is = picture[y*1024*scale + x];
+            seen += is == want;
+            other += is != want && is != picture[319*scale];
+        }
+    if (!seen || other) fprintf(stderr, "wall: %zu pixels as they must be, %zu others\n", seen, other);
+    assert(seen > 1000*(size_t)scale*scale);
+    assert(!other);
+}
+
+static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *result) {
+    PcInterpPass pass = {.full_clear=true, .vblanks=2};
+    static const u32 texel[] = {0xa0000000, 0x00000280, 0x00020002, 0x801f801f, 0x801f801f};
+    static const u32 env[] = {0xe1000400, 0xe2000000, 0xe3000000, 0xe407ffff, 0xe5000000, 0xe6000000}, clear[] = {0x02f80000, 0, 0x01000200};
+    static u32 packet[2][4*9];
+    u32 colour[2] = {0, 0};     /* solid, see-through: of the finished pictures */
+    unsigned alone = 0, solid = 0, refused = 0;
+    srand(seed);
+    gpu_select_gp0(texel, 5);
+    play_on();
+    copies = 1;
+    for (unsigned i = 0; i < 160; ++i) {
+        const unsigned bank = i & 1;
+        wall[bank].camera[0] = i < 2 ? 170 : 40 + rand() % 220;
+        wall[bank].camera[1] = i < 2 ? 120 : 40 + rand() % 150;
+        wall[bank].front = i == 0 || (i > 1 && rand() % 5);
+        wall[bank].scene = i > 1 && rand() % 6 == 0;
+        const unsigned n = wall_scene(bank, cut, packet[bank]);
+        flip(pass);
+        gpu_select_gp0(env, 6);
+        gpu_select_gp0(clear, 3);
+        GpuPrimSink sink = gpu_set_prim_sink(NULL, NULL);
+        gpu_set_prim_sink(sink, NULL);
+        for (unsigned q = 0; q < n; ++q) sink(packet[bank] + 9*q, 9, NULL);
+        assert(vkback_picture_pixels(live, 0));
+        if (i < 2) colour[!i] = live[(size_t)130*scale*1024*scale + (size_t)160*scale];
+        if (i == 1) assert(colour[0] && colour[1] && colour[0] != colour[1] && colour[0] != live[319*scale] && colour[1] != live[319*scale]);
+        if (i < 2) continue;
+        wall_check(live, scale, colour[wall[bank].clear]);
+        const double t = (1 + rand() % 7) / 8.0;
+        const double way[2] = {(1-t)*wall[!bank].camera[0] + t*wall[bank].camera[0], (1-t)*wall[!bank].camera[1] + t*wall[bank].camera[1]};
+        const int over = wall_over(way);
+        const bool asked = wall[bank].front && !wall[bank].scene;
+        assert(pc_between_replay(t));
+        assert(gpu_vk_between_pixels(result));
+        if (over < 0 && asked && !wall[bank].clear) continue;
+        const bool want = wall[bank].clear || (asked && over == 1);
+        wall_check(result, scale, colour[want]);
+        alone += want && !wall[bank].clear && !wall[!bank].clear;
+        solid += asked && !want;
+        refused += !asked && over == 1;
+    }
+    play_off();
+    fprintf(stderr, "wall: see-through only half way=%u solid=%u behind or in a scene=%u\n", alone, solid, refused);
+    assert(alone && solid && refused);
+}
+
 static int by_size(const void *a, const void *b) {
     const double x = *(const double *)a, y = *(const double *)b;
     return (x > y) - (x < y);
@@ -754,6 +884,11 @@ int main(int argc, char **argv) {
         cut_map = CASE("cut-map");
         assert(argc == 4);
         cut_up(scale, (unsigned)atoi(argv[3]), live, result);
+        return 0;
+    }
+    if (CASE("wall") || CASE("wall-cut")) {
+        assert(argc == 4);
+        walls(scale, (unsigned)atoi(argv[3]), CASE("wall-cut"), live, result);
         return 0;
     }
     if (CASE("bench-pairs")) {

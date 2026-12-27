@@ -239,6 +239,26 @@ def test_cut_fault_with_steady_corners(tmp_path, case, old, new, diagnostic):
     cut_fault(tmp_path, case, old, new, diagnostic, N4_STEADY="1")
 
 
+@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("scale", [1, 2])
+@pytest.mark.parametrize("case", ["wall", "wall-cut"])
+def test_a_wall_over_the_player_is_see_through_half_way_too(between, case, scale, seed):
+    """The twin: 158 random camera steps; half way the wall is see-through exactly where the game's own rule makes it so."""
+    play(between, case, scale, seed)
+
+
+@pytest.mark.parametrize("case,old,new,diagnostic", [
+    ("wall", "if (veiled(from)) words[0]", "if (0 && veiled(from)) words[0]", "!other"),                                # solid over the player
+    ("wall", "pc_interp_blend(&c->motion, fraction).screen", "pc_interp_blend(&c->motion, 1).screen", "!other"),          # asked at the finished place
+    ("wall", "if (!c->veil || c->motion", "if (c->motion", "!other"),                                                   # one behind the player too
+    ("wall", "high[1] >= 0x79", "high[1] >= 0", "!other"),                                                              # over his head
+    ("wall-cut", "a->inner ? a->vertex.projection - a->inner :", "a->inner > 9 ? 0 :", "!other"),                    # an inner point is taken for the first corner
+    ("wall-cut", "veil(filling.out[n++].words, middle, 1);", "n++; (void)middle;", "!other"),                           # its gap triangles stay solid
+])
+def test_wall_fault(tmp_path, case, old, new, diagnostic):
+    cut_fault(tmp_path, case, old, new, diagnostic)
+
+
 def cut_fault(tmp_path, case, old, new, diagnostic, **env):
     src = Path("src/pc/features/interp/between.c")
     original = src.read_text()

@@ -28,6 +28,7 @@ typedef struct {
     unsigned corner, line;
     unsigned char inner;    /* an inner point of a cut-up face: PC_INNER_AB ... in the order of projection; 0: none */
     bool wrapped, stored;
+    bool veil;              /* a corner of a face nearer than the player: see-through where it covers the player */
 } PcSample;
 
 typedef struct {
