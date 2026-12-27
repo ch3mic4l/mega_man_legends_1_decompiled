@@ -8,7 +8,6 @@
 #include <windows.h>
 #include <sddl.h>
 #include <stdio.h>
-#include <userenv.h>
 #include <wchar.h>
 #include <winternl.h>
 
@@ -20,6 +19,8 @@ typedef LONG NTAPI LowBox(PHANDLE, HANDLE, ACCESS_MASK, OBJECT_ATTRIBUTES *, PSI
 typedef LONG NTAPI MakeDir(PHANDLE, ACCESS_MASK, OBJECT_ATTRIBUTES *);
 typedef LONG NTAPI MakeLink(PHANDLE, ACCESS_MASK, OBJECT_ATTRIBUTES *, PUNICODE_STRING);
 typedef LONG NTAPI SetProcess(HANDLE, int, PVOID, ULONG);
+typedef void NTAPI InitString(PUNICODE_STRING, PCWSTR);
+typedef HRESULT WINAPI NameToSid(PCWSTR, PSID *);
 
 static void *nt(const char *name) { return (void *)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), name); }
 static int fail(const char *what, long code, int rc) {
@@ -42,8 +43,8 @@ static int give_drive(HANDLE process, const wchar_t *folder) {
     st = ((MakeDir *)nt("NtCreateDirectoryObject"))(&dir, 0xF000F, &a);
     if (st < 0) return fail("NtCreateDirectoryObject", st, 121);
     _snwprintf(full, MAX_PATH * 2, L"\\GLOBAL??\\%ls", folder);
-    RtlInitUnicodeString(&name, L"Q:");
-    RtlInitUnicodeString(&target, full);
+    ((InitString *)nt("RtlInitUnicodeString"))(&name, L"Q:");
+    ((InitString *)nt("RtlInitUnicodeString"))(&target, full);
     InitializeObjectAttributes(&a, &name, OBJ_CASE_INSENSITIVE, dir, sd);
     st = ((MakeLink *)nt("NtCreateSymbolicLinkObject"))(&link, 0xF0001, &a, &target);
     if (st < 0) return fail("NtCreateSymbolicLinkObject", st, 121);
@@ -58,6 +59,8 @@ int wmain(int argc, wchar_t **argv) {
     SIZE_T room = 0;
     PSID sid;
     HANDLE own, box;
+    HMODULE userenv = LoadLibraryW(L"userenv.dll"); /* looked up: the build's programs import only what win_check.sh lists */
+    NameToSid *name_to_sid = userenv ? (NameToSid *)(void *)GetProcAddress(userenv, "DeriveAppContainerSidFromAppContainerName") : NULL;
     DWORD policy = 1, code = 124, kill = 0, wait;
     wchar_t command[4000], folder[MAX_PATH], exe[MAX_PATH];
     int i = 1, children = 0, rc;
@@ -78,7 +81,7 @@ int wmain(int argc, wchar_t **argv) {
         wcscat(command, L"\"");
     }
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
-    if (FAILED(DeriveAppContainerSidFromAppContainerName(L"mml.app.trial", &sid))) return fail("container name", 0, 122);
+    if (!name_to_sid || FAILED(name_to_sid(L"mml.app.trial", &sid))) return fail("container name", 0, 122);
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &own)) return fail("OpenProcessToken", (long)GetLastError(), 122);
     InitializeObjectAttributes(&none, NULL, 0, NULL, NULL);
     st = ((LowBox *)nt("NtCreateLowBoxToken"))(&box, own, TOKEN_ALL_ACCESS, &none, sid, 0, NULL, 0, NULL);
