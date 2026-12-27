@@ -1,8 +1,8 @@
 """60 FPS in a window that changes, loses the focus and is paused, and over a skipped scene, for an MJS game-data job, outside pytest
-(`.venv/bin/python tests/frame_rate_window_game.py [window] [skip] [quit] [keys]`, all four without a name; m7-pace60x20a, docs/design-2.0/interpolation.md, "N5 and N6 as built").
+(`.venv/bin/python tests/frame_rate_window_game.py [window] [skip] [quit] [keys] [background]`, all five without a name; m7-pace60x20a, docs/design-2.0/interpolation.md, "N5 and N6 as built").
 
 The game runs in a window (SDL's offscreen driver, the `high` renderer at 2x) under gdb, which at the top of named passes gives the window
-another size, presses F11 (full screen on and off), takes and gives the focus and holds the OK key. Four parts:
+another size, presses F11 (full screen on and off), takes and gives the focus and holds the OK key. Five parts:
 
   window   the way into the first ruin and a walk (a press script), then two sizes, full screen on and off, START (the pause) with a change of
            size in it, the focus lost and back. Every picture at 60 is held to three runs at 30, one in each size from the start.
@@ -13,17 +13,26 @@ another size, presses F11 (full screen on and off), takes and gives the focus an
   quit     START, "Quit game", No; a walk; START, "Quit game", Yes: the program ends, its log whole. Every picture up to there.
   keys     no press script: real key events, so that the focus really takes the pad away (tests/steady_window_game.py's run and its judge of
            the walk, the standing still and the pause). Pads, states, positions and RAM at 60 are 30's. No hashes of the window there.
+  background   "Pause in background" at 60, with FSR 1 off and on (m7-pace60join20a). THE DEFINITION: a run that is paused eight times is, vertical
+           blank for vertical blank, the run that never was: game, sound, every picture and its place between the passes, the number of pictures
+           in between and of their moved corners. No exception. The focus goes after a finished picture and after one in between; the picture
+           the pause draws again must be the one that stood there. The same with the row switched between 30 and 60 on the way.
 
 Planted faults: the window run judged without the runs of the other sizes, and with one picture of another vblank, must fail; so must the
 skip judged without the run whose START and OK come later, without the rule for the fast run, and with a picture of the game in it.
+So must a pause whose presenter has lost its picture (a run of its own: the pause then draws the small copy from memory).
+
+On a card: the part `background` inside tools/pc/gpu_run.py, which gets every run's lines to judge.
 
 Needs build/pc/pc_game (make pc-vk-game), the disc and gdb, which sends the events (this file is its script too).
 """
+import hashlib
 import json
 import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 WALK, END = 740, 1300
@@ -54,6 +63,7 @@ def game(work, name, rate, presses, plan, end, options=(), more=None, closed=Non
     `closed`: the pass at which the player quits; the run ends there, before `end`, and leaves no RAM hash file."""
     import frame_rate_play as frp
     import game_run
+    import gpu_run
     from vk_shadow import MAX_CHECKPOINTS     # fewer would end the run at the last one
     home = work / name
     home.mkdir()
@@ -66,17 +76,20 @@ def game(work, name, rate, presses, plan, end, options=(), more=None, closed=Non
     env = {**os.environ, "SDL_VIDEO_DRIVER": "offscreen", "SDL_AUDIO_DRIVER": "dummy", "MML_PC_MISSING": "abort", "FRAME_RATE_PLAN": str(home / "plan.json"), **(more or {})}
     for gone in ("DISPLAY", "WAYLAND_DISPLAY", "SDL_VIDEODRIVER"):
         env.pop(gone, None)
+    env = gpu_run.child_env(env, command)       # in a --gpu job the hidden screen of the card
     p = subprocess.run(["gdb-multiarch", "-nx", "-batch", "-x", __file__, "--args", *command], env=env, capture_output=True, text=True, timeout=3000)
     text = p.stdout + p.stderr
     assert p.returncode == 0 and ("pc_game: window closed" if closed else f"frames {end} reached") in text, (name, p.returncode, p.stdout[-1500:], p.stderr[-1500:])
     assert (home / "plan.done").is_file(), (name, "not every event was sent", p.stdout[-1500:], p.stderr[-1500:])
+    elsewhere = gpu_run.check_run(text, command[1:], name)
     rows, walks, bad, nothing = frp.read(files["pace.log"].read_text(), name)
+    bad += [elsewhere] if elsewhere else []
     print("\n".join(frp.told(name, rows, walks, nothing)))
     import scale_play as sp
     passes, _, wrong = sp.pass_rows(text)
     assert (closed - 5 < len(passes) < closed + 20) if closed else len(passes) > end - 10, (name, len(passes))
     return dict(name=name, rows=rows, walks=walks, nothing=nothing, text=text, ram=b"" if closed else files["ramhash.json"].read_bytes(), sound=files["sound.wav"].read_bytes(),
-                passes=passes, bad=bad + wrong)
+                passes=passes, bad=bad + wrong, seen=json.loads((home / "plan.done").read_text()))
 
 
 def same_game(low, high, compared=("passes", "ram", "sound")):
@@ -218,10 +231,118 @@ def part_keys(work):
     return faults
 
 
+# (pass, n): the focus goes when the keys are read for the n-th time after the top of that pass, so before the first or the second of its two
+# pictures; two of them on START's page (PAUSE to RESUME), the rest while he walks
+AWAY = [(790, 1), (851, 2), (912, 1), (973, 2), (1034, 1), (1085, 2), (1190, 1), (1251, 2)]
+SWITCHED = ["--frame-rate-at", "820:30", "--frame-rate-at", "880:60", "--frame-rate-at", "1000:30", "--frame-rate-at", "1020:60",
+            "--frame-rate-at", "1160:30", "--frame-rate-at", "1210:60"]
+
+
+def same_pictures(still, paused):
+    """The first vertical blanks at which the paused run differs in any word of its log but the time a picture took."""
+    told = lambda r: (r.clock, r.kind, r.reason, r.on, r.t, r.known, r.a, r.b, r.step, r.took, r.instead, r.window)     # noqa: E731
+    a, b = [told(r) for r in still["rows"]], [told(r) for r in paused["rows"]]
+    found = [f"{paused['name']}: {len(b)} pictures, not {len(a)}"] if len(a) != len(b) or not a else []
+    wrong = [(x, y) for x, y in zip(a, b) if x != y]
+    if wrong:
+        found.append(f"{paused['name']}: {len(wrong)} pictures differ from {still['name']}'s, the first {wrong[0][1]}, not {wrong[0][0]}")
+    if still["seen"]["count"] != paused["seen"]["count"] or not min(paused["seen"]["count"]):
+        found.append(f"{paused['name']}: pictures in between and moved corners {paused['seen']['count']}, not {still['seen']['count']}")
+    return found
+
+
+def pauses(run):
+    """(faults, kinds): each pause of AWAY came, stood on the last picture of the log before it and drew that one again."""
+    found, kinds = [], []
+    held = run["seen"]["pauses"]
+    if [p["at"] for p in held] != [at for at, _ in AWAY]:
+        found.append(f"{run['name']}: paused at the passes {[p['at'] for p in held]}, not {[at for at, _ in AWAY]}")
+    at_clock = {r.clock: r for r in run["rows"]}
+    for p in held:
+        row = at_clock.get(p["clock"] - 1)
+        kinds.append(row.kind if row else None)
+        if row is None or p["before"] != row.window:
+            found.append(f"{run['name']}: the pause at pass {p['at']} did not begin on the picture of vertical blank {p['clock'] - 1}")
+        if p["again"] != p["before"]:
+            found.append(f"{run['name']}: the pause at pass {p['at']} drew {p['again'][:8]} again, not the {kinds[-1]} picture {p['before'][:8]}")
+    return found, kinds
+
+
+def part_background(work):
+    import frame_rate_play as frp
+    presses, faults = way(WALK) + walk(), []
+    count = (END - 5, "count", None)
+    still, away = [count], [(1, "playing", None), *((at, "away", n) for at, n in AWAY), count]
+    lost = [(1, "playing", None), (851, "forget", 2), count]
+    base = ["--scale", "3", "--option", "game.pause_background=on"]       # 960x720: the picture of 640x480 is enlarged, so FSR 1 has work
+    jobs = {}
+    with ThreadPoolExecutor(4) as pool:
+        for fsr in ("off", "fsr1"):
+            def start(what, rate, plan, more=(), fsr=fsr):
+                jobs[fsr, what] = pool.submit(game, work, f"{what}, upscaler {fsr}", rate, presses, plan, END, [*base, "--option", f"graphics.upscaler={fsr}", *more])
+            start("30", 30, still)
+            start("60", 60, still)
+            start("60 paused", 60, away)
+            start("switched", 60, still, SWITCHED)
+            start("switched paused", 60, away, SWITCHED)
+        start("60 paused, picture lost", 60, lost)
+    runs = {key: job.result() for key, job in jobs.items()}
+    for fsr in ("off", "fsr1"):
+        low = runs[fsr, "30"]
+        for what in ("60", "60 paused", "switched", "switched paused"):
+            run = runs[fsr, what]
+            wrong = frp.judge(low["rows"], run["rows"], run["name"])
+            blends = sum(r.kind == "blend" for r in run["rows"])
+            print(f"background: {run['name']}: {len(run['rows'])} pictures, {blends} in between, {len(wrong)} wrong; drawn in between and moved corners {run['seen']['count']}")
+            faults += same_game(low, run) + wrong[:12]
+            if blends < 300:
+                faults.append(f"{run['name']}: only {blends} pictures in between")
+        for what in ("60", "switched"):
+            one, other = runs[fsr, what], runs[fsr, what + " paused"]
+            got, kinds = pauses(other)
+            got += same_pictures(one, other)
+            print(f"background: {other['name']}: {len(kinds)} pauses, on {kinds}; {len(got)} differences from {one['name']}")
+            faults += got
+            if one["seen"]["pauses"]:
+                faults.append(f"{one['name']}: paused {one['seen']['pauses']}")
+            if what == "60" and not {"blend", "full"} <= set(kinds):
+                faults.append(f"{other['name']}: no pause on both a finished picture and one in between: {kinds}")
+        # a picture in between that both show is the same one, whatever was switched before
+        by_clock = {r.clock: r for r in runs[fsr, "60"]["rows"]}
+        both = [(r, by_clock[r.clock]) for r in runs[fsr, "switched"]["rows"] if r.kind == "blend" and by_clock[r.clock].kind == "blend"]
+        differ = sum((r.a, r.b, r.t, r.window) != (o.a, o.b, o.t, o.window) for r, o in both)
+        print(f"background: upscaler {fsr}: {len(both)} pictures in between shown by the switched run and by 60, {differ} different")
+        if not both or differ:
+            faults.append(f"upscaler {fsr}: {differ} of {len(both)} pictures in between differ once the row was switched")
+    for what in ("30", "60"):
+        plain, sharp = ([r.window for r in runs[fsr, what]["rows"]] for fsr in ("off", "fsr1"))
+        changed = sum(a != b for a, b in zip(plain, sharp, strict=True))
+        print(f"background: {what}: FSR 1 changes {changed} of {len(plain)} pictures")
+        if changed < len(plain) // 4:
+            faults.append(f"{what}: FSR 1 changes only {changed} of {len(plain)} pictures")
+    # the planted run: one pause, whose presenter forgot its picture
+    planted = runs["fsr1", "60 paused, picture lost"]["seen"]["pauses"]
+    print("background: planted fault, the presenter lost its picture in the pause:", planted)
+    if len(planted) != 1 or planted[0]["again"] == planted[0]["before"]:
+        faults.append("planted fault not found: the pause drew the right picture although the presenter had lost it")
+    run = runs["fsr1", "60 paused"]
+    held, run["seen"]["pauses"] = run["seen"]["pauses"], run["seen"]["pauses"][1:]
+    dropped, _ = pauses(run)
+    run["seen"]["pauses"] = held
+    victim = next(r for r in run["rows"][len(run["rows"]) // 2:] if r.kind == "blend")
+    kept, victim.kind = victim.kind, "full"
+    miscounted = same_pictures(runs["fsr1", "60"], run)
+    victim.kind = kept
+    print("background: planted faults, a pause that never came, a picture in between counted as finished:", dropped, miscounted)
+    if not dropped or not miscounted:
+        faults.append("planted fault not found: a missing pause or a miscounted picture")
+    return faults
+
+
 def main():
     here = Path(__file__).resolve().parent
     sys.path[:0] = [str(here), str(here.parent / "tools/pc"), str(here.parent / "tools")]
-    known = {f.__name__.removeprefix("part_"): f for f in (part_window, part_skip, part_quit, part_keys)}
+    known = {f.__name__.removeprefix("part_"): f for f in (part_window, part_skip, part_quit, part_keys, part_background)}
     parts = [known[name] for name in sys.argv[1:] or known]         # an unknown name ends here
     faults = []
     with tempfile.TemporaryDirectory(dir="build") as folder:
@@ -247,12 +368,40 @@ def under_gdb():
     top = gdb.Breakpoint("pc_hook_frame")
     gdb.execute("run")
     at, memory, done = 0, None, 0
+    seen = {"pauses": [], "count": None}
+    keys_read = waiting = None              # "away": breakpoints where the window's events are read, and where the pause begins
     question, answered, answers = None, 0, []              # while the question is up no pass begins: its answers go out one at each reading of the keys
     while gdb.selected_inferior().pid != 0:
         if question is not None and question.hit_count != answered:
             if answered < len(answers):
                 push(key(*answers[answered]))
             answered += 1
+            gdb.execute("continue")
+            continue
+        if waiting is not None and waiting.hit_count:       # the pause has begun: what stands there, then draw it again, then the focus back
+            one = {"at": away_at, "clock": number("(unsigned)pc_clock_vblanks()"), "before": shown()}
+            waiting.delete()
+            waiting = None
+            if forget:
+                gdb.execute("set var 'frontend.c'::active->video->vk->present->direct = 0")
+            push(number("(int)SDL_EVENT_WINDOW_EXPOSED").to_bytes(4, "little"))
+            keys_read = gdb.Breakpoint("pc_video_pump")
+            left = 2                # the first reading takes the event, the second comes after the picture was drawn again
+            gdb.execute("continue")
+            continue
+        if keys_read is not None and keys_read.hit_count and top.hit_count == at:
+            left -= 1
+            if left == 0:
+                keys_read.delete()
+                keys_read = None
+                if one is None:
+                    waiting = gdb.Breakpoint("pc_video_wait_focus")
+                    push(number("(int)SDL_EVENT_WINDOW_FOCUS_LOST").to_bytes(4, "little"))
+                else:
+                    one["again"] = shown()
+                    seen["pauses"].append(one)
+                    push(number("(int)SDL_EVENT_WINDOW_FOCUS_GAINED").to_bytes(4, "little"))
+                    finish()
             gdb.execute("continue")
             continue
         if not top.enabled or top.hit_count != at + 1:                        # stopped by something else
@@ -265,6 +414,21 @@ def under_gdb():
         def push(event):
             gdb.selected_inferior().write_memory(memory, event.ljust(128, b"\0"))
             assert number(f"((_Bool (*)(void *))SDL_PushEvent)((void *){memory})") == 1
+
+        def shown():
+            """SHA-1 of the window's pixels, as the pace log has it (--dump-shown)."""
+            video = number("(long)'frontend.c'::active->video")
+            data = number(f"(long)((const unsigned char *(*)(void *, unsigned *, unsigned *))pc_video_shown)((void *){video}, (unsigned *){memory}, (unsigned *){memory + 4})")
+            assert data, "no picture"
+            size = bytes(gdb.selected_inferior().read_memory(memory, 8))
+            w, h = int.from_bytes(size[:4], "little"), int.from_bytes(size[4:], "little")
+            return hashlib.sha1(bytes(gdb.selected_inferior().read_memory(data, w * h * 4))).hexdigest()
+
+        def finish():
+            """Every event sent and every pause over: the rest at full speed."""
+            if done == len(plan) and top.enabled and at >= max(m for m, *_ in plan) and keys_read is None and waiting is None:
+                top.enabled = False
+                Path(os.environ["FRAME_RATE_PLAN"]).with_suffix(".done").write_text(json.dumps(seen))
 
         def key(name, down):
             code = number(f'((int (*)(const char *))SDL_GetScancodeFromName)("{name}")')
@@ -283,14 +447,20 @@ def under_gdb():
                 assert number(f"((_Bool (*)(void *, int, int))SDL_SetWindowSize)((void *){window}, {how[0]}, {how[1]})") == 1
             elif kind == "focus":
                 push(number(f"(int)SDL_EVENT_WINDOW_FOCUS_{how.upper()}").to_bytes(4, "little"))
+            elif kind == "playing":         # a run cut at a pass counts as automated, and no automated run pauses
+                gdb.execute("set var 'frontend.c'::active->o.automated = 0")
+                push(number("(int)SDL_EVENT_WINDOW_FOCUS_GAINED").to_bytes(4, "little"))
+            elif kind in ("away", "forget"):
+                assert keys_read is None and waiting is None, "the pause before is not over"
+                keys_read, left, one, away_at, forget = gdb.Breakpoint("pc_video_pump"), how, None, at, kind == "forget"
+            elif kind == "count":
+                seen["count"] = [number(f"'between.c'::{name}") for name in ("completed", "moved_corners")]
             elif kind == "answer":
                 question, answers = gdb.Breakpoint("pc_video_question_buttons"), how
             else:
                 push(key(*how))
             done += 1
-        if done == len(plan) and top.enabled and at > max(m for m, *_ in plan):
-            top.enabled = False         # nothing more to send: the rest at full speed
-            Path(os.environ["FRAME_RATE_PLAN"]).with_suffix(".done").write_text("all\n")
+        finish()
         gdb.execute("continue")
     if answered < len(answers):
         gdb.execute("quit 1")
