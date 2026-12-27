@@ -507,18 +507,23 @@ bool test_refusal_footer(const fs::path &directory)
 {
     const auto unknown = directory / "unknown.cue";
     const auto missing_bin = directory / "missing-bin.cue";
-    if (!(std::ofstream(unknown) << "UNKNOWN command with a long line to show in the refusal\n") ||
-        !(std::ofstream(missing_bin) << "FILE \"" << std::string(60, 'W') << ".bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n") ||
+    const auto wrapped = directory / "wrapped.cue";
+    // A name with several long words wraps onto more lines than one long word.
+    const char *track = "\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n";
+    if (!(std::ofstream(unknown) << "UNKNOWN command with a long line to show in the refusal\n" << std::flush) ||
+        !(std::ofstream(missing_bin) << "FILE \"" << std::string(60, 'W') << ".bin" << track << std::flush) ||
+        !(std::ofstream(wrapped) << "FILE \"0123456789abcde 0123456789abcde 0123456789abcde.bin" << track << std::flush) ||
         !set_environment("MML_LAUNCHER_TEST", "bad-disc") || !set_environment("MML_LAUNCHER_PREVIEW_MIN", "1"))
         return false;
     bool ok = true;
     for (int scale : {1, 2}) {
         if (scale == 2 && !set_environment("MML_LAUNCHER_PREVIEW_DOUBLE", "1"))
             return false;
-        for (const auto &path : {directory / "missing.cue", unknown, missing_bin}) {
+        for (const auto &path : {directory / "missing.cue", unknown, missing_bin, wrapped}) {
             PcUserConfig config;
             pc_user_config_init(&config);
-            SDL_strlcpy(config.disc, path.c_str(), sizeof(config.disc));
+            if (SDL_strlcpy(config.disc, path.c_str(), sizeof(config.disc)) >= sizeof(config.disc))
+                return false;
             char err[512]{};
             footer.clear();
             const int result = pc_launcher_run(&config, nullptr, 0, err, sizeof(err));
@@ -529,8 +534,8 @@ bool test_refusal_footer(const fs::path &directory)
                 fits = b.window.x == 560 && b.window.y == 390 && b.font == 17 * scale && b.label == labels[i % 3] &&
                        b.min.x >= 0 && b.min.y >= 0 && b.max.x <= b.window.x && b.max.y <= b.window.y &&
                        b.max.x - b.min.x >= b.text_width && b.max.y - b.min.y >= b.font &&
-                       (i % 3 == 0 || (footer[i - 1].frame == b.frame && footer[i - 1].min.y == b.min.y &&
-                                       footer[i - 1].max.x <= b.min.x));
+                       b.frame == static_cast<int>(i / 3 + 1) &&
+                       (i % 3 == 0 || (footer[i - 1].min.y == b.min.y && footer[i - 1].max.x <= b.min.x));
             }
             std::fprintf(stderr, "pc-launcher-demo: %s 560x390 x%d %zu buttons %s %s\n", path.filename().c_str(), scale,
                          footer.size(), fits ? "fit" : "do not fit", err);
