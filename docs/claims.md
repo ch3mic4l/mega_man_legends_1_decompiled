@@ -1305,7 +1305,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-quiet | m7-flowquiet20afix1 r1: tools/flowreport.py, tests/test_flowreport.py, docs/team.md | released |
 | pass-cost | m7-passcost20a r1: tests/pc_options_live.c tests/test_menu_keys_live.py tests/test_title_mouse.py tests/test_options_live.py (profile and remove unused pass work) | released |
 | frame-rate | m7-pace60x20afix1 r2: 60 FPS, the cost table gets its second card (2026-12-27, BASE `60b8e8d20e`): `docs/claims.md` (own row), `docs/design-2.0/interpolation.md`; the round's earlier r2 commits stood under the r1 row above | released |
-| frame-rate | m7-pace60x20afix2 r1: m7-pace60x20afix2 r1: 60 FPS, the corner lookup has one part per user, and the checks of the pictures in between (2026-12-27, BASE `60b8e8d20e`): `docs/claims.md` (own row), `docs/design-2.0/*`, `docs/commands/pc.md`, `docs/commands/*`, `src/pc/features/steady_models.*`, `src/pc/features/precise/*`, `src/pc/features/renderer_opt.c`, `src/pc/features/interp/*`, `src/pc/game/pc_main.c`, `Makefile`, `tools/pc/*`, `tests/*` | live |
+| frame-rate | m7-pace60x20afix2 r1: m7-pace60x20afix2 r1: 60 FPS, the corner lookup has one part per user, and the checks of the pictures in between (2026-12-27, BASE `60b8e8d20e`): `docs/claims.md` (own row), `docs/design-2.0/*`, `docs/commands/pc.md`, `docs/commands/*`, `src/pc/features/steady_models.*`, `src/pc/features/precise/*`, `src/pc/features/renderer_opt.c`, `src/pc/features/interp/*`, `src/pc/game/pc_main.c`, `Makefile`, `tools/pc/*`, `tests/*` | released |
 
 ## Coordination point: `game_80037534.c`
 
