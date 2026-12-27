@@ -136,7 +136,7 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
 
 /* `reactive` narrowed (the least of the nine, as far as the picture goes; 2: only beside a wide change), with the sums of the
    cover all as far off as `side` says. own: the pixel's "changed"; core: the largest "least" of the nine. */
-static double narrowed(const VkReactiveTable *t, int n, int x, int y, int side, double *own, double *core) {
+static double narrowed_at(const VkReactiveTable *t, int n, int x, int y, int side, double *own, double *core) {
     double least = *own = moved_at(t, n, x, y, side);
     *core = 0;
     for (int cy = y-1; cy <= y+1; ++cy) for (int cx = x-1; cx <= x+1; ++cx) {
@@ -161,7 +161,7 @@ static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, do
     for (int side = -1; side <= 1; ++side) moved[side+1] = moved_at(t, n, x, y, side);
     if (t->narrow != 0 && mask == 0) {
         double own[3], core[3], least[3];
-        for (int side = -1; side <= 1; ++side) least[side+1] = narrowed(t, n, x, y, side, &own[side+1], &core[side+1]);
+        for (int side = -1; side <= 1; ++side) least[side+1] = narrowed_at(t, n, x, y, side, &own[side+1], &core[side+1]);
         moved[1] = t->narrow == 2 && core[1] < own[1] ? own[1] : least[1];
         if (t->narrow != 2 || core[0] >= own[2]) moved[0] = least[0], moved[2] = least[2];     /* narrowed for certain */
         else if (core[2] < own[0]) moved[0] = own[0], moved[2] = own[2];                       /* thin for certain */
