@@ -179,7 +179,7 @@ int pc_user_disc_check(const char *path, char *err, size_t size) {
     if (image == NULL) {
         const char *ext = strrchr(path, '.');
         const char *msg = why;
-        if (strncmp(why, "cue line ", 9) == 0 && strstr(why, "unknown command")) {
+        if (st.st_size == 0 || (strncmp(why, "cue line ", 9) == 0 && strstr(why, "unknown command"))) {
             msg = "not a CHD or CUE file";
         } else if (ext != NULL && strcasecmp(ext, ".chd") == 0) {
             msg = "cannot open this CHD file";

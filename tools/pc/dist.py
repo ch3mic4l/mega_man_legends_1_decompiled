@@ -78,8 +78,9 @@ SLUS-00603), rebuilt from the project's decompiled C. Source revision:
 {revision}.
 
 This download contains no game data. You need your own copy of the game: a
-disc image of the US release as a CHD file or a raw BIN/CUE pair. The game
+disc image of the US release as a CHD file or a raw BIN/CUE image. The game
 reads the image read-only.
+A CUE can name one BIN for both tracks or separate BIN files for data and audio.
 
 Files
 -----
@@ -136,6 +137,7 @@ Source revision: {revision}
 
 This unofficial fan project contains no game data. Supply your own US
 Mega Man Legends (NTSC-U SLUS-00603) disc image, read-only, as CHD or BIN/CUE.
+A CUE can name one BIN for both tracks or separate BIN files for data and audio.
 Windows 10 or newer, x86-64. No separate MinGW runtime installation needed.
 
 Files: "Mega Man Legends.exe", THIRD_PARTY_NOTICES.txt, LICENSE,

@@ -462,7 +462,10 @@ def test_disc_check_rejects_bad_inputs(disc_check, tmp_path):
     non_disc.write_text("Synthetic text file.\n")
     cue = tmp_path / "test.cue"
     cue.write_text('FILE "track.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
-    cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "not a CHD or CUE file")]
+    empty = tmp_path / "empty.cue"
+    empty.touch()
+    cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "not a CHD or CUE file"),
+             (empty, "not a CHD or CUE file")]
     for path, expected in cases:
         p = run([disc_check, path], cwd=tmp_path)
         assert p.returncode == 1 and p.stdout == f"{expected}\n" and not p.stderr
