@@ -198,6 +198,10 @@ After m7-stagefix3, **138 of the 145** starts reach the frame bound (137 before)
 - **Stage 6, area 5 (`ps1_to_host: 0x87654321` in `Table_lookup_entry`): a card artifact.** Redux misses the same entry lookup at
   pass 8,702 (area 2 by then; the record at `0x8009CF88`, kind 0x60, sub 0x0F, key 0, table `0x8016C000` of 47 entries) and stops
   with a store address error on the not-found trap. The PC stops at the same moment, as the PS1 does.
+  Cause (m7-place61520a): in chapter 0 the area's handler sets flag 0x630 and starts scene 0x12 (`St06_start_scene_12_once_by_flag_630`), which
+  goes on to area 2. With 0x630 set area 2 loads the file of the raid's end (0x61, `Stage_set_city_hall_sound_ids`); flag 0x641, which the end of
+  the fight sets before scene 0x11, is clear on the card, so `Stg_city_hall_step_raid_scenes` starts the raid, whose actor 0x60/0x0F only the file 0x5F
+  has. The game enters area 5 only from scene 0x11: no door leads there. `lock_shots.py` takes this place's card from chapter 1.
 - **Stage 18, areas 1 to 4:** the known one-word entry table (`docs/hard/hard-m7-sweep72.md`); these areas do not exist.
 
 ## How to reproduce

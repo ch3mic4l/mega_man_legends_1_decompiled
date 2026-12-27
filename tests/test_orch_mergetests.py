@@ -493,13 +493,21 @@ def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_p
     one_file(monkeypatch, tmp_path)
     monkeypatch.setattr(mt, "GRACE", 0.5)
     marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_stuck ", ignore=True)
-    clock = __import__("time")
+    clock = ready_clock.StepClock()  # measure grace polls without host scheduling delays
+    monkeypatch.setattr(mt, "time", clock)
     started, killpg = mt.subprocess.Popen, mt.os.killpg          # returns when the fake is up
-    sent, launched = [], []
+    sent, waits = [], []
 
     def timed_popen(*args, **kwargs):
+        assert not waits, "unexpected second launch"
         child = started(*args, **kwargs)
-        launched.append(clock.monotonic())
+        wait = child.wait
+
+        def record_wait(timeout=None):
+            waits.append(timeout)
+            return wait(timeout)
+
+        child.wait = record_wait
         return child
 
     def record_signal(pgid, sig):
@@ -512,9 +520,8 @@ def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_p
     assert mt.main(["--base", "B", "--cap", "1"]) == 1
     assert [sig for _, sig, _ in sent] == [signal.SIGINT, signal.SIGKILL]
     assert sent[0][0] == sent[1][0]
-    assert len(launched) == 1 and 0 <= sent[0][2] - launched[0] < 20
-    # Bound the grace after SIGINT, excluding interpreter startup and planning.
-    assert mt.GRACE <= sent[1][2] - sent[0][2] < 20 and not marks.exists()
+    assert waits[0] == 1 and sent[0][2] == 0
+    assert 0.5 <= sent[1][2] - sent[0][2] < 0.6 and not marks.exists()
     assert "running: tests/test_a.py::test_stuck;" in capsys.readouterr().out
 
 
@@ -1610,6 +1617,10 @@ REAL_PYTEST = dict(MERGETESTS_WORKERS="8", MERGETESTS_PYTEST=f"{sys.executable} 
 def test_a_short_selection_runs_in_the_build_job(repo):
     r, fake, tmp = repo
     calls = parts_setup(r, fake, "5\ttests/test_value.py\n7\ttests/test_gone.py\n")
+    # Feed a known duration per phase through the real journal and dispatch.
+    (r / "tests/conftest.py").write_text("def pytest_runtest_logreport(report):\n    report.duration = 0.25\n")
+    git(r, "add", "tests/conftest.py")
+    git(r, "commit", "-qm", "fixed phase durations")
     tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
     result = mergetip(r, fake, tmp, tip, **REAL_PYTEST)
     log = (r / ".team/orch/mergetip.log").read_text()
@@ -1617,7 +1628,7 @@ def test_a_short_selection_runs_in_the_build_job(repo):
     assert jobs_and_calls(calls) == [FULL_BUILD]
     assert "selected=1 passed=1" in log and "part 0 MJS" not in log and "mt-row " not in log
     times = mt.load_times(r / ".team/orch/pytest-times.tsv")
-    assert set(times) == {"tests/test_value.py", "tests/test_gone.py"} and times["tests/test_value.py"] < 5
+    assert times == {"tests/test_value.py": 0.75, "tests/test_gone.py": 7}
 
 
 @pytest.mark.parametrize("long", [False, True])
@@ -1642,19 +1653,68 @@ def test_a_selection_cut_off_in_the_build_job_runs_whole_in_a_part(repo, sigint,
     test dies of the SIGINT, or it goes on and ends within the grace, so that every result is there."""
     r, fake, tmp = repo
     calls = parts_setup(r, fake, "1\ttests/test_value.py\n")
-    script = r / "tools/orch/merge_parts.py"
+    parts = r / "tools/orch/merge_parts.py"
+    source, changes = re.subn(r"^INLINE_CAP = .*", "INLINE_CAP = 73.5", parts.read_text(), flags=re.M)
+    assert changes == 1
+    parts.write_text(source)
+    # The two workers can start in either order. Hold the slow one until
+    # SIGINT, and expire the real Popen wait only once the controller has
+    # recorded the quick result. The part has its own normal wait.
+    script = r / "tools/orch/mergetests.py"
     text = script.read_text()
-    assert text.count("\nINLINE_CAP = ") == 1
-    script.write_text(re.sub(r"\nINLINE_CAP = \S+", "\nINLINE_CAP = 6.0", text))
-    (r / "tests/test_value.py").write_text(
-        "# include/value.h\nimport time\ndef test_quick():\n    pass\ndef test_slow():\n    time.sleep(9)\n")
+    # Charge exactly a quarter second to the inline selection. Keep the
+    # arithmetic, the part's clock and all teardown clocks intact.
+    for prefix, stamp in (("deadline = ", 100.0), ("left = deadline - ", 100.25)):
+        read = prefix + "time.monotonic()"
+        assert text.count(read) == 1
+        text = text.replace(read, prefix + f"(time.monotonic() if STREAM else {stamp})")
+    text, changes = re.subn(r"^GRACE = .*", f"GRACE = {ready_clock.GUARD}", text, flags=re.M)
+    assert changes == 1
+    received = tmp / "inline-timeout"
+    wait = "                p.wait(timeout=timeout)"
+    interrupt = "                    os.killpg(p.pid, signal.SIGINT)"
+    assert text.count(wait) == text.count(interrupt) == 1
+    ready, release, armed = tmp / "running", tmp / "interrupted", tmp / "armed"
+    script.write_text(text.replace(wait, f"""
+                if not STREAM:
+                    with Path({str(received)!r}).open("a") as record:
+                        print(timeout, file=record)
+                    guard_end = time.monotonic() + {ready_clock.GUARD}
+                    def both_ready():
+                        rows = JOURNAL.read_text().split("\\n")[:-1]
+                        return Path({str(ready)!r}).exists() and any(
+                            json.loads(row)[:3] == ["done", "tests/test_value.py::test_quick", "passed"] for row in rows)
+                    while not both_ready() and p.poll() is None and time.monotonic() < guard_end:
+                        time.sleep(0.02)
+                    if both_ready():
+                        Path({str(armed)!r}).touch()
+                    timeout = 0
+                p.wait(timeout=timeout)""").replace(
+        interrupt, interrupt + f"\n                    Path({str(release)!r}).touch()"))
+    (r / "tests/test_value.py").write_text(f"""# include/value.h
+import os, time
+from pathlib import Path
+
+def test_quick():
+    pass
+
+def test_slow():
+    if not os.environ["MT_STREAM"]:
+        Path({str(ready)!r}).touch()
+        end = time.monotonic() + 300
+        while {sigint == "default"} or not Path({str(release)!r}).exists():
+            assert time.monotonic() < end, "missing interrupt"
+            time.sleep(0.02)
+""")
     git(r, "commit", "-qam", "slow test")
     tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
     command = f"env --{sigint}-signal=INT {REAL_PYTEST['MERGETESTS_PYTEST']}"
-    result = mergetip(r, fake, tmp, tip, **{**REAL_PYTEST, "MERGETESTS_PYTEST": command})
+    result = mergetip(r, fake, tmp, tip, MERGETESTS_CAP="180", **{**REAL_PYTEST, "MERGETESTS_PYTEST": command})
     log = (r / ".team/orch/mergetip.log").read_text()
+    assert received.read_text().splitlines() == ["73.25"], log
     assert result.returncode == 0, log
     inline, cut, part = log.partition("build job: cut off with no failure")
+    assert armed.exists() and release.exists(), log
     assert cut and ending in inline and "part 0 MJS" in part and "selected=2 passed=2" in part, log
     assert jobs_and_calls(calls) == [FULL_BUILD, PART_BUILD]
 

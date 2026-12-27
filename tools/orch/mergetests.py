@@ -104,6 +104,7 @@ TEST = re.compile(r"tests/test_[^/]*\.py")
 # changed path starts with one of its prefixes. To add one: the test file and the path prefixes its real-tree assertion reads; a test
 # the guard pattern in tests/test_orch_mergetests.py finds that is no such scanner goes in that test's NOT_SCANNERS with a reason.
 SCANS = {
+    "tests/test_vk_shaders.py": ("src/pc/gpu/vk/", "src/pc/gpuvk/"),   # shader consumers against both Ninja generators
     "tests/test_interp_keys.py": ("src/main/", "src/ovl/"),    # all Pool_take_ definitions
     "tests/test_interp_elements.py": ("src/main/", "src/ovl/"),   # every writer of the effect and shadow queues (N9)
     "tests/test_compare_guard.py": ("src/pc/",),                # the fallback list against every line src/pc prints

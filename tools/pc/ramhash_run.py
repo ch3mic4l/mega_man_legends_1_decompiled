@@ -66,7 +66,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Run pc_game --ramhash and compare it with the Redux hashes.")
     ap.add_argument("--program", default="build/pc/pc_game")
     ap.add_argument("--cue", default=game_run.DEFAULT_CUE)
-    ap.add_argument("--timeout", type=float, default=60.0, help="wall-clock seconds for the PC run (default 60)")
+    ap.add_argument("--timeout", type=float, default=60.0,
+                    help="wall limit in seconds (default 60). Below 60, limit seconds without pass progress and cap total time at five times that value")
     ap.add_argument("--out", default=DEFAULT_OUT, help="the directory of redux.json, pc.json and pc_game.log (under build/)")
     ap.add_argument("--checkpoints", type=int, default=0, help="pc_game's --checkpoints (0: the title rule; must match redux.json's)")
     ap.add_argument("--margin", type=int, default=1, help="pc_game's --margin (must match redux.json's)")

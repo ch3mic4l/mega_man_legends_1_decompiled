@@ -1069,7 +1069,7 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
   pass that reads the pad. The player's own 2.0 pitch is moved by the look alone, also during the lock, and is the shots' again as soon as the button is let go, the target is gone or he leaves the
   stance; the heading stays where the lock turned him. Until m7-lockaim20a the lock wrote into the 2.0 pitch: one lock on something near and low left every later shot, standing or running, going
   into the ground until the mouse was moved up. The steps during the hold are the original's,
-  a steep angle at something close included; a pass without a look leaves his heading as the game wrote it, so nothing the game works out from it is a unit off. A target lost with the stance still held takes the camera from the lock's pitch to the player's own in one pass. `tools/pc/lock_aim.py` plays it in the real game against a model of its own (`docs/commands/pc.md`).
+  a steep angle at something close included; a pass without a look leaves his heading as the game wrote it, so nothing the game works out from it is a unit off. A target lost with the stance still held takes the camera from the lock's pitch to the player's own in one pass. `tools/pc/lock_aim.py` plays it in the real game against a model of its own (`docs/commands/pc.md`). Whether the locked shots hit is `tools/pc/lock_shots.py`'s question.
   A lock starts from level, as the original's does, not from the player's own pitch. The press of a gamepad's R2, or of L2 before it, levels the player's own pitch, and a lock held on a gamepad keeps it level: no crosshair shows
   what the stick left it at. So with no target, or once the target is dead, the shots of the hold go straight ahead, and the stick may move the aim from there. With keys and mouse the player's own pitch is kept.
 - **Up** is negative in the game's pitch (`Projectile_init_homing`: a shot's y velocity follows +sin, and y points down), positive in the look (`pc_input_look_y`): the hook subtracts. Until m7-lockup20a it added, so
@@ -2488,8 +2488,8 @@ pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no s
   user, 2026-12-24; the row's `player`). `controls.button_pictures` is Auto for a player and the shapes in a developer run (the row's `player` too).
   `pc_main.c` says which it is, once (`pc_option_player_start`): `--play`, the launcher or no arguments is a player.
   `--list-options` prints the player's. A tool with `--play` that replays or compares names 1.0's values itself (`tools/pc/original.py`).
-  The tenth: `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
-  `pc_option_default` alone. The config file gets a key only when the value is changed, to 1.0's way too.
+  The tenth, `graphics.fix_flicker`, defaults to On for players with either renderer (FLICKER-Q1). Developer runs keep Off
+  with Original and On with High resolution. A saved choice always takes precedence.
 * **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
   has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept.
 * **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;

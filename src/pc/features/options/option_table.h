@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include "../upscale/upscale.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -94,8 +95,7 @@ typedef struct {
     const PcOptionValue *values; /* a toggle's or choice's; a value is an index into it */
     int low, high;               /* a toggle or choice: 0 and its last index */
     int fallback;                /* the row's default, or PC_OPTION_FOLLOWS */
-    int player;                  /* of a PC_OPTION_FOLLOWS row: a player's default (a developer run's is `off`), or PC_OPTION_FOLLOWS: the
-                                  * renderer in force decides. Unused in the other rows */
+    int player;                  /* Player default for a PC_OPTION_FOLLOWS row. Developers use off except for Fix flicker, which tracks the renderer. */
     int off;                     /* 1.0's behaviour, what a greyed row reads as. The same as `fallback` where 1.0 has no such setting */
     int built;                   /* 0: the feature is not in this build (pc_option_shown) */
     PcOptionNeed needs;
@@ -107,10 +107,9 @@ typedef struct {
 
 const char *pc_option_page_name(PcOptionPage page);
 const PcOptionRow *pc_option_row(PcOptionId id);
-/* The row's default. A PC_OPTION_FOLLOWS row has a player's or a developer run's, or the one of the renderer in force, for as long as
- * nobody chose a value. */
+/* The default for the current kind of start, used until a value is chosen. */
 int pc_option_default(PcOptionId id);
-/* 1: a player started the program (--play, the launcher, no arguments); 0, as at first: a developer run, whose defaults are all 1.0's. */
+/* 1: a player started the program (--play, the launcher, no arguments); 0, as at first: a developer run, with the original defaults unless using High resolution. */
 void pc_option_player_start(int player);
 /* A value as the settings file or the table keeps it: PC_OPTION_FOLLOWS, which nobody chose, is the row's default of the moment. */
 int pc_option_read(PcOptionId id, int value);
@@ -142,6 +141,14 @@ const char *pc_option_value_reason(PcOptionId id, int value);
  * run shows it greyed. What a player can change, such as the control scheme, never hides a row. */
 int pc_option_shown(PcOptionId id);
 int pc_option_value_shown(PcOptionId id, int value);
+
+/* The renderer reports a new device, or NULL on loss. Probe synchronously,
+ * retaining only the names and the two independent answers. */
+typedef const char *(*PcUpscaleProbe)(struct VkDev *, UpscaleVersion, int, char *);
+void pc_option_probe(struct VkDev *dev, PcUpscaleProbe probe);
+void pc_option_before_device(int kit);
+const char *pc_option_upscaler_preview(int renderer, int value);
+void pc_option_output(unsigned width, unsigned height);
 /* A feature's own test of what this system can run, asked for each value (NULL answer: it can). */
 typedef const char *(*PcOptionCheck)(int value);
 void pc_option_set_check(PcOptionId id, PcOptionCheck check);
