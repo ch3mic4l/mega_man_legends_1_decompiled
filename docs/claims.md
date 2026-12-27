@@ -1301,6 +1301,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | pbp-input | m7-pbp20afix1 r1: PBP index sizing src/pc/cd/cd_pbp.c tests/test_chd_input.py docs/pbp.md docs/building-from-your-disc.md | released |
 | pbp-input | m7-pbp20afix2 r1: PBP absolute lead-out src/pc/cd/cd_pbp.c tests/test_chd_input.py docs/pbp.md docs/playing.md | released |
 | pbp-input | m7-pbp20afix2 r1: Single-disc pop-fe wrapper src/pc/cd/cd_pbp.c tests/test_chd_input.py docs/pbp.md | released |
+| pbp-input | m7-pbp20afix3 r1: PBP refusals whole and merge of join-final src/pc/cd/ src/pc/game/pc_main.c src/pc/launcher/ tests/test_chd_input.py tests/test_pc_user.py docs/playing.md docs/pbp.md docs/pc-port.md docs/commands/pc.md config/pc_version.yaml | live |
 
 ## Coordination point: `game_80037534.c`
 
