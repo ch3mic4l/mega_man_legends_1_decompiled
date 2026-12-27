@@ -2592,7 +2592,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
                         continue
                     ps = parents[c]
                     if len(ps) == 2 and ps[1] not in parents and re.fullmatch(
-                            r"Merge branch 'mml1-2\.0' into [\w./-]+", subject):
+                            rf"Merge branch '{re.escape(integration_branch())}' into [\w./-]+", subject):
                         missing.remove(c)
                     elif len(ps) == 1 and re.match(r"\[docs\] m7-[\w-]+ r[0-9]+:", subject):
                         missing.remove(c)

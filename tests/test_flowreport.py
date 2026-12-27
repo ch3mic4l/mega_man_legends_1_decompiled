@@ -5528,7 +5528,8 @@ def test_explicit_shared_range(tmp_path, monkeypatch):
 
     assert count() == 3
     for wrong in (declaration.replace(base, tip), declaration.replace(tip, base), declaration.replace("r1", "r2"),
-                  declaration.replace("example", "other"), declaration[:100], declaration * 2):
+                  declaration.replace("example", "other"), declaration.replace("mml1-2.0", "other"),
+                  declaration[:100], declaration * 2):
         path.write_text(wrong)
         assert count() == 3
     path.write_text(declaration)
