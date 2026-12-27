@@ -266,14 +266,16 @@ def test_wall_fault(tmp_path, case, old, new, diagnostic):
 @pytest.mark.parametrize("seed", range(4))
 @pytest.mark.parametrize("scale", [1, 2, 4])
 def test_an_object_that_turns_solid_is_see_through_half_way(between, scale, seed):
-    """198 random passes: see-through half way exactly if one of the two finished pictures of the same object is."""
+    """398 random passes of an object with two faces: see-through half way exactly if the face is, or all of the object was a pass earlier."""
     play(between, "fade", scale, seed)
 
 
 @pytest.mark.parametrize("old,new", [
-    ("if (clear) words[0] |= 0x02000000u;", "(void)clear;"),                               # solid over the player
-    ("!(e->code & 2)) continue;\n        const u32 *words = framelist_words(0, e);\n        for", "(e->code & 0x80)) continue;\n        const u32 *words = framelist_words(0, e);\n        for"),   # one that was solid too
-    ("part->clear = false;", "(void)0;"),                                                   # what an older pass had there
+    ("if (clear) words[0] |= 0x02000000u;", "(void)clear;"),                                # solid over the player
+    (".drawn |= e->code & 2 ? 1 : 2;", ".drawn |= 1;"),                                     # one that was solid too
+    ("a->clear = q->drawn == 1;", "a->clear = q->drawn & 1;"),                              # a solid body with a pane of glass
+    ("display->parts[found - display->parts].drawn", "display->parts[v->projection - 1].drawn"),   # noted at a corner nobody asks
+    ("part->drawn = 0;", "(void)0;"),                                                       # what an older pass had there
 ])
 def test_fade_fault(tmp_path, old, new):
     cut_fault(tmp_path, "fade", old, new, "result[line + x] ==")

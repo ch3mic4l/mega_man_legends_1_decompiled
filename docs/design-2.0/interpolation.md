@@ -866,8 +866,9 @@ picture stays so (tests `wall`, `wall-cut`).
 
 **An object that turns solid.** The game also makes whole objects see-through while they stand before the player (a booth in
 the third Sub-City street), and solid in the pass that has them beside him. Such a booth moved 150 pixels in one pass of a fast
-turn, so half way it was still before the player, and solid (seen on 2026-12-26). `clear_parts()` in `between.c` notes which
-corners the pass before drew see-through; half way an object is see-through if either finished picture has it so (test `fade`).
+turn, so half way it was still before the player, and solid (seen on 2026-12-26). `clear_parts()` in `between.c` notes how the
+pass before drew each object; half way it is see-through if either finished picture has it so. Every face that was sent must have
+been see-through: a solid body with a pane of glass stays solid (test `fade`).
 
 **The picture's edge.** The game does not send a tile that lies outside the picture. When the camera turns, a tile of
 pass N-1 that is outside in pass N is therefore missing in N's list, and half way back a bare strip showed at the side

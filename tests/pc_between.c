@@ -22,7 +22,7 @@
 
 signed char Game_stage[1], D_800C1B61[1], Effect_sprite_queue_count[4], Shadow_queue_count[4];
 static unsigned char player[2 * 0x5F4];
-static u32 quad[2][5];
+static u32 quad[2][5], body[2][5];      /* body: a second face of the same object, 16 lines lower (fade) */
 static const char *scenario;
 #define CASE(s) (!strcmp(scenario, s))
 /* MML_VK_DEPTH=1: the same scenes with the depth picture. It may change no
@@ -82,6 +82,14 @@ static void build(unsigned bank) {
         p[i+1] = (y << 16) | (x > 1023 ? 1023 : x);
         if (pc_precise_enabled) pc_hook_precise_project(view, 65536/deep, vx, vy, ctrl, p[i+1], input, 1);
         if (pc_precise_enabled) pc_hook_precise_store(14, p+i+1, p[i+1]);
+    }
+    body[bank][0] = p[0];
+    for (int i = 0; CASE("fade") && i < 4; ++i) {
+        int vx = from + (i & 1)*8, vy = 24 + (i >> 1)*8;
+        int64_t view[] = {vx*4096, vy*4096, 256*4096}, input[] = {(i & 1)*8, vy, 256};
+        body[bank][i+1] = (u32)vy << 16 | (u32)vx;
+        pc_hook_precise_project(view, 65536, vx, vy, ctrl, body[bank][i+1], input, 1);
+        pc_hook_precise_store(14, &body[bank][i+1], body[bank][i+1]);
     }
     pc_hook_key_end();
     if (CASE("stood-scale")) g_scratch[0x74] = 0;
@@ -736,53 +744,68 @@ static void walls(unsigned scale, unsigned seed, bool cut, u32 *live, u32 *resul
     assert(alone && solid && refused && depth);
 }
 
-/* AN OBJECT THAT TURNS SOLID: the quad is see-through or solid at random in each pass, sometimes another object in the same place of memory
- * (which has no pass before). Half way it is see-through if either finished picture of the same object has it so. */
+/* AN OBJECT THAT TURNS SOLID: each of its two faces is see-through or solid at random in each pass, the lower one is not always sent, and
+ * sometimes another object is in the same place of memory (which has no pass before). Half way a face is see-through if it is so in the
+ * newest picture, or if all the faces that the pass before sent of the same object were. */
 static void fade(unsigned scale, unsigned seed, u32 *live, u32 *result) {
     PcInterpPass pass = {.full_clear=true, .vblanks=2};
     static const u32 env[] = {0xe1000400, 0xe2000000, 0xe3000000, 0xe407ffff, 0xe5000000, 0xe6000000}, clear[] = {0x02f80000, 0, 0x01000200};
     u32 colour[2] = {0, 0};     /* solid, see-through: of the finished pictures */
-    bool was = false;
-    unsigned kept = 0, solid = 0, other = 0;
+    bool was = false, glass = false;
+    unsigned kept = 0, solid = 0, other = 0, mixed = 0, alone = 0;
     srand(seed);
     play_on();
     copies = 1;
-    for (unsigned i = 0; i < 200; ++i) {
+    bool one = false;
+    for (unsigned i = 0; i < 400; ++i) {
         const unsigned bank = i & 1, at = bank ? 48 : 16, from = bank ? 16 : 48;
-        const bool see = i < 2 ? i : rand() % 2, fresh = i > 1 && rand() % 4 == 0;
+        const bool fresh = i > 1 && rand() % 4 == 0, sent[2] = {true, i < 2 || rand() % 3 != 0};
+        bool see[2];
+        for (int f = 0; f < 2; ++f) see[f] = i < 2 ? i == 1 : rand() % 2 == 0;
         if (fresh) pc_hook_key_take(player, 0);
         build(bank);
-        quad[bank][0] |= see ? 0x02000000u : 0;
+        u32 *const face[2] = {quad[bank], body[bank]};
         flip(pass);
         gpu_select_gp0(env, 6);
         gpu_select_gp0(clear, 3);
         GpuPrimSink sink = gpu_set_prim_sink(NULL, NULL);
         gpu_set_prim_sink(sink, NULL);
-        sink(quad[bank], 5, NULL);
+        for (int f = 0; f < 2; ++f) {
+            face[f][0] |= see[f] ? 0x02000000u : 0;
+            if (sent[f]) sink(face[f], 5, NULL);
+        }
         assert(vkback_picture_pixels(live, 0));
         const size_t line = (size_t)12*scale*1024*scale;
         const u32 ground = live[line + 200*scale];
-        if (i < 2) colour[see] = live[line + (at + 4)*scale];
+        if (i < 2) colour[i] = live[line + (at + 4)*scale];
         if (i == 1) assert(colour[0] != colour[1] && colour[0] != ground && colour[1] != ground);
         if (i > 1) {
             const double t = (1 + rand() % 3) / 4.0;
             const unsigned place = fresh ? at : from + (unsigned)lround(t * ((double)at - from));
-            const bool want = see || (was && !fresh);
             assert(pc_between_replay(t));
             assert(gpu_vk_between_pixels(result));
-            for (size_t x = 0; x < 320*(size_t)scale; ++x) {
-                const bool in = x >= place*(size_t)scale && x < (place + 8)*(size_t)scale;
-                assert(result[line + x] == (in ? colour[want] : ground));
+            for (int f = 0; f < 2; ++f) {
+                const bool want = see[f] || (was && !fresh);
+                const size_t row = (size_t)(12 + 16*f)*scale*1024*scale;
+                for (size_t x = 0; x < 320*(size_t)scale; ++x) {
+                    const bool in = sent[f] && x >= place*(size_t)scale && x < (place + 8)*(size_t)scale;
+                    assert(result[row + x] == (in ? colour[want] : ground));
+                }
+                kept += sent[f] && want && !see[f];
+                solid += sent[f] && !want;
+                other += sent[f] && was && fresh && !see[f];
+                mixed += sent[f] && glass && !fresh && !see[f];
+                alone += sent[f] && was && one && !fresh && !see[f];
             }
-            kept += want && !see;
-            solid += !want;
-            other += was && fresh && !see;
         }
-        was = see;
+        was = see[0] && (see[1] || !sent[1]);
+        glass = sent[1] && see[0] != see[1];
+        one = !sent[1];
     }
     play_off();
-    fprintf(stderr, "fade: see-through from the pass before=%u solid=%u another object=%u\n", kept, solid, other);
-    assert(kept && solid && other);
+    fprintf(stderr, "fade: see-through from the pass before=%u (one face sent %u) solid=%u another object=%u glass and body=%u\n",
+            kept, alone, solid, other, mixed);
+    assert(kept && solid && other && mixed && alone);
 }
 
 static int by_size(const void *a, const void *b) {
