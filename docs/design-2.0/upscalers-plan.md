@@ -333,6 +333,9 @@ Nobody calls it in the game yet: the option is U2-5's and `PC_FSR_JOINED` stays 
   lies outside the covers of the same 3 x 3 pixels, so that a veil's edge counts where the wall's grain hides its colour. The
   vector: 1 where the pixel has one and none of the nine had, or the other way round, so that a thing without motion data
   counts when it comes or goes, whatever its colour. And 1 without a last picture.
+  The nine places allow for the moving sample point and hide the first pixel past an edge that moved. So the nine pixels around this one
+  are held against them as a whole too: 1 where six or more of the nine changed between having a vector and having none, and the same
+  for the cover's sum (the exact rule is in `reactive.h`). An edge that moves by one pixel does not count, one that moves by two does.
 
 A texture animation leaves no mark in the drawing commands that is not also left by an ordinary change of texture page, so it is
 **not told by itself**: it is seen through "changed", and one that changes less than 0.1 between two pictures is not seen.
@@ -371,7 +374,7 @@ where it was in the last ten pictures, the ghost. The wall alone has about 12, w
 | all still: glass | 6.880 -> 6.884 | - | - | 6.825 -> 6.859 | - | - |
 
 Sharpness where all stands (the mean step from a pixel to its right neighbour, over the wall): 10.84 -> 10.81 with 2.3.4, 9.13 -> 9.20 with 3.1.6.
-The same mode holds these scenes and twenty random ones (other places, sizes, speeds, directions, a moving wall) to written rules,
+The same mode holds these scenes and thirty random ones (other places, sizes, speeds, directions, a moving wall) to written rules,
 and a full mask must break them, and where there is a ghost an empty one and the last picture's too: `refusal` in `tools/pc/reactive_upscale.cpp`.
 
 A full mask is no answer: the error of everything else rises from about 12 to 14 (3.1) and 15 (2.3).
