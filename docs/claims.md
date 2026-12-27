@@ -1298,6 +1298,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | cutoff-test | m7-cutoff20afix1 r1: tests/test_merge_parts.py tests/test_orch_mergetests.py | released |
 | small-carries | m7-carry20c r1: tests/test_pc_card_host.py tests/test_options_live.py tests/test_menu_keys_live.py tests/test_flowreport.py tools/pc/ssweep.sh tools/pc/ramhash_run.py src/pc/sdl/audio.h src/pc/sdl/audio.c tools/flowreport.py | released |
 | pbp-input | m7-pbp20a r1: PBP input src/pc/cd/ src/pc/launcher/ src/pc/game/ tools/pc/ tests/ docs/playing.md docs/pc-port.md docs/pbp.md docs/commands/pc.md config/pc_version.yaml Makefile | released |
+| pbp-input | m7-pbp20afix1 r1: PBP index sizing src/pc/cd/cd_pbp.c tests/test_chd_input.py docs/pbp.md docs/building-from-your-disc.md | live |
 
 ## Coordination point: `game_80037534.c`
 
