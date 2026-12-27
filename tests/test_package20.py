@@ -47,7 +47,7 @@ def lines_of(run):
     if run['window']:
         out.append('pc_game: video=windows renderer=vulkan (a card)')
     if ident in ('u10-make', 'two-make'):
-        out.append(f'pc_game: saved {pk.SAVE} on card 1 at pass=3451 cd=32: result 0')
+        return [f'pc_game: saved {pk.SAVE} on card 1 at pass=3451 cd=32: result 0']         # it ends with the save, before its last pass
     if ident == 'u10-first':
         out.append('pc_game: settings copied once from the 1.0 file A to B')
     if ident in ('u20-make', 'paths-seed', 'two-first'):
@@ -345,6 +345,15 @@ def test_a_wrong_result_turns_exactly_its_checks_red(tmp_path, name):
 def test_every_check_has_something_that_turns_it_red(tmp_path):
     rows, _ = judged(tmp_path)
     assert {name for name, _, _ in rows} == set().union(*(want for _, want in WRONG.values()))
+
+
+def test_no_run_of_the_plan_can_break_off_unseen(tmp_path):
+    """Every program the plan starts, on both sides, whether a check above names it or not."""
+    names = [r['id'] for s in json.loads(a_plan())['steps'] for r in s.get('runs', [])] + ['lin:route', 'lin:far']
+    assert len(names) > 40
+    for ident in names:
+        for kw in ({'exit': -1, 'why': 'limit'}, {'exit': 3}):
+            assert pk.verdict(judged(tmp_path, ended(ident, **kw))[0]) == 1, (ident, kw)
 
 
 def test_an_empty_result_fails_everything_but_never_raises(tmp_path):
