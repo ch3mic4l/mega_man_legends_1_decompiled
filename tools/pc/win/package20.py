@@ -197,7 +197,10 @@ def case_up10(p):
     p.add('copy', **{'from': f'{home}/{CARD10}'}, to=f'u10/same/{CARD10}')
     p.add('copy', **{'from': f'{home}/{CARD20}'}, to=f'u10/same/{CARD20}')
     p.run(start('u10-same-old', old, 'u10/same', PLAYS, '--chd', disc, *ramhash('u10-same'), lines=CONTINUE, trace=()))
-    p.run(start('u10-same-new', new, 'u10/same', PLAYS, '--chd', disc, *original.options(), *ramhash('u10-same'), lines=CONTINUE, trace=()))
+    same = start('u10-same-new', new, 'u10/same', PLAYS, '--chd', disc, *original.options(renderer='original'), *ramhash('u10-same'),
+                 lines=CONTINUE, trace=())
+    original.checked(same['args'])
+    p.run(same)
     if p.windows:
         p.run(start('u10-keys', new, home, WINDOW, keys=OK_KEYS, window=True))
     p.keep('u10-after', home)
@@ -343,7 +346,10 @@ def case_far(p):
     exe = p.unpack('new', 'far/new')
     p.add('disc', to='far/disc/' + DISC, file=DISC)
     p.text('far.press', (ROOT / 'config/pc_play_stage12door.press').read_text())
-    p.run(start('far', exe, 'far/home', min(FAR, p.route_frames), '--chd', '@far/disc/' + DISC, '--press-file', '@far.press', *original.options(), limit=3600))
+    far = start('far', exe, 'far/home', min(FAR, p.route_frames), '--chd', '@far/disc/' + DISC, '--press-file', '@far.press',
+                *original.options(renderer='original'), limit=3600)
+    original.checked(far['args'])
+    p.run(far)
 
 
 def plan(programs, windows, cases=CASES, cue=False, route_frames=ROUTE, faults=(), work=25):
