@@ -355,6 +355,14 @@ The bounds of "changed": from 0.05 to 0.15 the grain of a textured wall counts a
 stands (12.60 against 12.38 without a mask; from 0.1 to 0.2 it is 12.46). Wider bounds are no better at a shadow's ghost (behind it 13.94
 from 0.2 to 0.4, 13.72 from 0.1 to 0.2) and see less of a texture that runs.
 
+**A pixel narrower for 3.1.6** (`narrow` in the table: 0 for 2.3.4, 2 for 3.1.6; m7-reactive20afix1). FSR 3.1's own pass
+(`DilateReactiveMasks`, prepare-reactivity) takes the largest `reactive` of the 3 x 3 pixels around each one and sets that pixel's
+gathered past to nothing; it grows back by a third a picture. So a mark as wide as the change takes the past away from the
+unmarked pixel beside it as well. With `narrow` 2 the `reactive` picture takes the least "changed" of the nine pixels, so that the
+library's widening ends where the change ends; a change under three pixels wide, which would have no mark left at all, keeps
+"changed" as it is (the pixel keeps it where the largest "least" of its nine is under its own value). `transparency` is not
+narrowed: the library reads it as it is and takes no past away with it. The reason and the price are under "In the game" below.
+
 **Measured** (`tools/pc/reactive_upscale.cpp`, made-up scenes, 320x240 to 640x480, 36 pictures with a moving sample point, the software
 driver): mean error of a colour byte against the same picture drawn at the output size. "On": where the thing is; "behind":
 where it was in the last ten pictures, the ghost. The wall alone has about 12, which is what the upscaler makes of its grain.
@@ -377,27 +385,67 @@ Sharpness where all stands (the mean step from a pixel to its right neighbour, o
 The same mode holds these scenes and forty random ones (other places, sizes, speeds, directions, a moving wall) to written rules,
 and a full mask must break them, and where there is a ghost an empty one and the last picture's too: `refusal` in `tools/pc/reactive_upscale.cpp`.
 
-A thing that moves by less than three drawn pixels a picture is only seen as an edge that moved in some pictures, for the sample
-point moves too: up to half of the ghost at its front may stay (`SLOW_PART`). The mask in use passes in all 98 runs (MJS
-261226-213223-5f0300). One run is red all the same, for its planted faults: at the slow bar of random scene 35 with 3.1.6 the last
-picture's mask leaves 48 % at the front and passes the limit of 50 %, and an empty mask is off from no mask by 0.7 % where 0.5 %
-is allowed. The limits were left as they were set before that scene was seen.
+The table above and its 3.1.6 columns were measured before `narrow`; the 2.3.4 columns hold as they are.
 
-**In the game** (`tools/pc/reactive_play.sh`, a card; the last ten of 36 passes from 2x to 4x, against the same passes drawn at 4x; no moving sample
-point yet, so the old pictures add no detail here and a full mask looks better than it is; MJS 261226-213225-f7ac99):
+A thing that moves by less than three drawn pixels a picture is only seen as an edge that moved in some pictures, for the sample
+point moves too. The rule for its front follows from what a ghost is (`front_stays`): the part of the front that lies along a
+slow edge may keep up to half of the ghost (`SLOW_PART`), the rest of the front 30 %, mixed by how much of the front is which;
+a front where even a full mask takes nothing away has no ghost to remove and must only not grow; and an empty mask is held to no
+mask in the ghost's own measure. With the mask as wide as the change every one of the 138 runs passes and every planted mask is
+refused or, where there is no ghost, not asked: seeds 0 to 59, both versions (MJS 261227-010457-18f8ed at `8e9179f04c`; random
+scene 35 with 3.1.6 among them, whose last picture's mask and empty mask the rule of the first round let through).
+
+**Open, a decision (m7-reactive20afix1): with `narrow` 2 sixteen of those runs are red with 3.1.6**, all at "the ghost at its
+front stays": the shadow and the random scenes 7 12 13 15 17 18 25 27 30 37 39 47 49 50 57 (MJS 261227-094356-defb72 at
+`baae511dab`, again 261227-102221-7117f8 at `7db82631c6`; 2.3.4 is green in all). The shadow's front: 41.61 without a mask, 14.86
+with it, 12.29 with a full one, 10.85 for the twin without a ghost; before `narrow` 12.4. Of the ghost a full mask takes away,
+the mask leaves 9 % there and 9 to 71 % in the random scenes (limit 2.5 of 255 or the parts above). A pixel narrower everywhere
+(`narrow` 1, the first repair) had 27 red runs; a weaker value instead of a narrower one leaves more (shadow front 18.1 at 0.9;
+MJS 261226-171950-abc94d). The limits are as they were. Which of the two stays is the user's or the orchestrator's choice:
+the mask as wide as the change (these scenes green, the scripted scene 19.7 % further off in its rest) or `narrow` 2 (the
+scripted scene inside, these fronts keep a part of their ghost). `narrow` 2 is in the table, because the game's own pictures
+were to decide.
+
+**In the game** (`tools/pc/reactive_play.sh`, a card; 36 passes drawn at 2x with the moving sample point and upscaled to 4x, the
+last four held against the same passes drawn at 4x; MJS 261227-114513-c11afa at `20af67e5bf`, RTX 2080; the mask is the one in use):
 
 | Stretch | 2.3.4 on, without -> with | behind | rest | 3.1.6 on | behind | rest |
 |---|---|---|---|---|---|---|
-| a scripted scene, an effect | 9.57 -> 6.27 | 2.83 -> 2.66 | 3.94 -> 3.91 | 9.91 -> 6.47 | 8.01 -> 2.98 | **3.79 -> 3.92** |
-| a boss, an effect | 3.44 -> 1.84 | 1.42 -> 1.18 | 1.15 -> 1.14 | 3.48 -> 2.23 | 1.52 -> 1.34 | 1.64 -> 1.59 |
-| a boss, a figure without a vector | 1.61 -> 0.78 | 1.03 -> 0.54 | 3.28 -> 2.65 | 1.06 -> 0.65 | 0.73 -> 0.57 | 3.59 -> 3.33 |
+| a scripted scene, an effect (passes 4202 to 4237) | 9.67 -> 6.73 | 3.76 -> 3.65 | 5.16 -> 5.09 | 10.33 -> 6.74 | 5.61 -> 3.29 | 3.70 -> 3.30 |
+| a scripted scene, a figure (4503 to 4538) | 11.81 -> 8.13 | 3.21 -> 2.66 | 8.22 -> 5.68 | 12.28 -> 7.43 | 3.01 -> 2.12 | 5.33 -> 4.63 |
+| a boss, an effect (5253 to 5288) | 3.08 -> 1.95 | 1.37 -> 1.24 | 1.91 -> 1.87 | 3.52 -> 2.45 | 1.47 -> 1.36 | 1.85 -> 1.83 |
+| a boss, a figure without a vector (5563 to 5598) | 1.67 -> 0.86 | 1.05 -> 0.63 | 3.36 -> 3.20 | 1.24 -> 0.82 | 0.79 -> 0.66 | 3.39 -> 3.33 |
 
-Open: in the scripted scene 3.1.6 is 3.4 % further off in the rest, over the limit of 1 %. That rest is 2,859 pixels a picture, against
-at least 49,932 that change; all are without a vector, and none stood for ten passes. The "changed" half of the mask does it (3.95 alone), not the
-small values (3.75 alone), and in the pixels that are not marked now (3.60 -> 3.95), not in the marked ones (4.74 -> 3.72): MJS
-261226-214740-767a6b. To be measured again with U2-4's moving sample point, before the option is opened.
+The rest with the mask is 0.986, 0.690, 0.980 and 0.952 of the rest without it for 2.3.4 and 0.891, 0.870, 0.989 and 0.985 for
+3.1.6: all inside the limit of 1.01. The same passes without the moving sample point are replayed beside them and shown, not judged.
 
-A full mask is no answer: the error of everything else rises from about 12 to 14 (3.1) and 15 (2.3).
+**Why `narrow`.** Measured with the moving sample point and the mask as wide as the change, the scripted scene's effect stretch
+was still outside with 3.1.6: rest 4.431 with the mask against 3.703 without, 1.197 (MJS 261227-005954-578bc4). That rest is
+2,832 output pixels a pass of 1,228,800, none with a vector. The replay makes the mask again from the capture with its marks
+altered, which showed where the harm is (MJS 261227-084048-2e6201): the marks of the judged passes alone 3.058, the marks of the
+passes before them alone 4.810; in the `reactive` picture (4.483 alone), not in `transparency` (3.387 alone). So unmarked pixels
+had lost their past a few pictures earlier, to marks beside them: the library's own widening. The three masks in that stretch
+with 3.1.6 (the last card run; the first two made again by the replay):
+
+| Mask | on | behind | rest | unit scenes |
+|---|---|---|---|---|
+| none | 10.33 | 5.61 | 3.70 | - |
+| as wide as the change (before) | 6.63 | 3.32 | 4.43 | all green |
+| a pixel narrower everywhere (`narrow` 1) | 8.62 | 3.60 | 3.56 | 27 red |
+| narrower, a thin change kept (`narrow` 2, in use) | 6.74 | 3.29 | 3.30 | 16 red |
+
+A full mask is no answer: the rest rises (4.19 in that stretch with 3.1.6, 5.81 against 5.33 at the figure).
+
+The replay holds itself to two rules of its own. A mask made again without altering it must be the game's mask and be judged
+like it; where a value lies half way between two bytes (2.3.4's 0.1 is 25.5 steps: the card writes 25 for an unmarked pixel
+under a veil and 26 elsewhere) it takes the game's byte, for the library tells the two apart (rest 5.606 against 5.678 at the
+scripted scene's figure). And the sample point's shift it tells the library must be the picture's own: told the shift of the pass
+before or after, the pixels at rest with a known vector are further off (boss, effect: 0.835 against 1.141 and 1.152 with 2.3.4;
+figure: 4.170 against 5.203 and 4.769). A scripted scene has no pixel with a vector, the library takes them as standing while the
+wall scrolls, and a neighbour's shift is as good there (the whole picture 6.418, 6.414, 6.428), so the rule is asked only in a
+stretch with such pixels on a hundredth of the picture, says so where it is not, and `reactive_play.py` holds which stretches
+are asked to a list of its own. Both rules were written after the last card run, which they had refused in the scripted scene's
+figure stretch: see the task's report for what ran with them.
 
 **For the caller.** `gpu_vk_reactive` once for each drawn picture, after its last command and before the next picture's first; `fresh`
 at a cut (U2-4's reset). The images go into `UpscaleFrame.reactive` and `.transparency`, both or neither. They are gone with the next
