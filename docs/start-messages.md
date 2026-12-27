@@ -85,6 +85,7 @@ The remaining `setup_error` calls (search 2) name developer options (`--ramhash`
 
 ## Trying it
 
-`tools/pc/start_cases.py` (`docs/commands/pc.md`) starts the real programs in made-up player folders, one case per state, on Linux
-(game and launcher) and on Windows (game), and judges what came back against texts written in the tool. `tests/test_start_messages.py`
+`tests/test_start_nowrite_live.py` starts the real game and the real launcher in made-up player folders whose settings are links, and
+checks that every file is as before (m7-inimsg20afix1; the case tool `tools/pc/start_cases.py` of m7-inimsg20a left the tree with that
+task: the standing check of a new player's start is m7-newstart20a's). `tests/test_start_messages.py`
 does the same for the settings code alone, with the settings writers of every published program and 400 random files.
