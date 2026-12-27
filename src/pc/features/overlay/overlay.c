@@ -244,12 +244,52 @@ static void picture_pixel(const PcOverlayPicture *pic, PcOverlayColor color, int
     }
 }
 
+/* the texel under one output pixel (picture_pixel's own bounds), if all it covers are alike and at most four; else NULL */
+static const u8 *one_texel(const PcOverlayPicture *pic, float x0, float x1, float y0, float y1) {
+    const u8 *first = NULL;
+    int others = 0;
+    u32 tx, ty;
+
+    for (ty = (u32)y0; ty < pic->h && (float)ty < y1; ty++) {
+        for (tx = (u32)x0; tx < pic->w && (float)tx < x1; tx++) {
+            const u8 *p = pic->rgba + ((size_t)ty * pic->w + tx) * 4;
+
+            if (first == NULL) {
+                first = p;
+            } else if (++others > 3 || memcmp(p, first, 4) != 0) {
+                return NULL;
+            }
+        }
+    }
+    return first;
+}
+
+/* Nearly every pixel of a line of text lies on one clear or one opaque texel, and its average is that texel: a prompt at 3840 x 2160 took
+ * 5 to 12 ms of the picture it appears in. An opaque texel times an opaque colour is never nearer than 1/510 to a half, far more than the
+ * average of four can be off by, so both ways round alike; anything else is averaged. */
 static void draw_picture(const PcOverlayPicture *pic, PcOverlayColor color, int w, int h, u8 *rgba) {
+    /* byte buffer p: a texel's R, G, B and A */
+    /* byte buffer rgba: the pixels to fill, R, G, B and A */
+    const float sx = (float)pic->w / (float)w, sy = (float)pic->h / (float)h;
     int x, y;
 
     for (y = 0; y < h; y++) {
+        const float y0 = (float)y * sy;
+
         for (x = 0; x < w; x++, rgba += 4) {
-            picture_pixel(pic, color, w, h, x, y, rgba);
+            const float x0 = (float)x * sx;
+            const u8 *p = one_texel(pic, x0, x0 + sx, y0, y0 + sy);
+
+            if (p != NULL && p[3] == 0) {
+                memset(rgba, 0, 4);
+            } else if (p != NULL && p[3] == 255 && color.a == 255) {
+                rgba[0] = (u8)((2u * p[0] * color.r + 255u) / 510u);
+                rgba[1] = (u8)((2u * p[1] * color.g + 255u) / 510u);
+                rgba[2] = (u8)((2u * p[2] * color.b + 255u) / 510u);
+                rgba[3] = 255;
+            } else {
+                picture_pixel(pic, color, w, h, x, y, rgba);
+            }
         }
     }
 }

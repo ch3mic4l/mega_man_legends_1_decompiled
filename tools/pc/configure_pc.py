@@ -945,7 +945,7 @@ def vk_build(root, env=None):
 
 
 def shader_headers(n, edge, b, vk):
-    """Generate the same Vulkan headers and depth variants for both platforms."""
+    """Generate the same Vulkan headers, with the depth and velocity variants, for both platforms."""
     headers = []
     n.rule("glsl", command=f"{vk['glslang']} -V --quiet $defines --vn $vn -o $out $in", description="GLSL $in")
     for shader in VK_SHADERS:
@@ -955,6 +955,8 @@ def shader_headers(n, edge, b, vk):
         if shader in ("prim.vert", "prim.frag"):
             headers.append(edge(f"{b}/vk/depth_{stem}.spv.h", "glsl", source,
                                 variables={"vn": f"depth_{stem}_spv", "defines": "-DDEPTH_PICTURE"}))
+            headers.append(edge(f"{b}/vk/velocity_{stem}.spv.h", "glsl", source,
+                                variables={"vn": f"velocity_{stem}_spv", "defines": "-DVELOCITY_PICTURE"}))
     return headers
 
 
@@ -1112,7 +1114,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     rt_objs = objects([r for r in runtime if not r.startswith(VK_SRC_DIR)], lambda rel: rt_flags)
     rt_objs += objects([r for r in runtime if r.startswith(VK_SRC_DIR)], lambda rel: rt_flags + vk_flags, order_only=vk_headers or None)
     rt_objs.append(upscale_object(edge, b, vk, fsr, "linux"))
-    gv_objs = objects(vk["sources"], lambda rel: rt_flags + vk_flags + [f"-I{VK_SRC_DIR[:-1]}"]) if vk else []
+    gv_objs = objects(vk["sources"], lambda rel: rt_flags + vk_flags + [f"-I{VK_SRC_DIR[:-1]}"], order_only=vk_headers) if vk else []
     gt_objs = objects(gputest, lambda rel: rt_flags)
     gte_objs = objects(gtetest, lambda rel: rt_flags)
     # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game's --ramhash and the writer's test in pc_cdtest is bound to
@@ -1270,7 +1272,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         demo = launcher_object(f"{launcher}/demo", f"{launcher}/demo", OWN_WARN)
         demo_libs = [libimgui, libpcsdl, libpcrt]
         notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
-        config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")] + [f"{b}/obj/{VERSION_DIR}version.o"]
+        # the demo's settings code takes Windows' path calls from demo.cpp (PC_OLD_PATH_TEST), which can leave any errno behind them
+        config_test = edge(f"{b}/obj/src/pc/game/user_config_test.o", "cc", "src/pc/game/user_config.c",
+                           variables={"cflags": " ".join(unique(rt_flags + ["-DPC_OLD_PATH_TEST"]))})
+        config_objects = [config_test, f"{b}/obj/src/pc/game/user_paths.o", f"{b}/obj/{VERSION_DIR}version.o"]
         progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, desktop_object, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))

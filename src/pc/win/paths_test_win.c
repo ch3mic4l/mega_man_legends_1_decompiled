@@ -293,6 +293,58 @@ static void hidden_parents(const char *root) {
     for (int i = 0; i < 5; i++) { AT(p, made[i]); CHECK(unlink(p) == 0); }
     for (int i = 0; i < 5; i++) { AT(p, dirs[i]); CHECK(_rmdir(p) == 0); }
 #undef AT
+
+/* m7-inierr20a: the settings code's pc_old_page() (configure_win.py: --wrap): the real one, then `left_errno` in errno, as system code
+ * may leave it. -1: errno as the real one left it. */
+static int left_errno = -1, old_page_calls;
+unsigned __real_pc_old_page(void);
+unsigned __wrap_pc_old_page(void);
+unsigned __wrap_pc_old_page(void) {
+    unsigned page = __real_pc_old_page();
+    old_page_calls++;
+    if (left_errno >= 0) errno = left_errno;
+    return page;
+}
+
+/* A new player's first save (no folder, no file), and a settings file that is there but cannot be opened. */
+static void first_save(const char *root) {
+    static const int left[] = {-1, 0, EACCES, EEXIST, ENOENT};
+    static const char text[] = "[audio]\nvolume=36\n";
+    static PcUserConfig mine;
+    char base[PATH_MAX], folder[PATH_MAX], path[PATH_MAX], err[PATH_MAX + 256];
+    HANDLE h;
+    DWORD n = 0;
+    int rc;
+
+    snprintf(base, sizeof(base), "%s/build/winpaths-first", root);
+    snprintf(folder, sizeof(folder), "%s/mml-pc", base);
+    snprintf(path, sizeof(path), "%s/config-2.0.ini", folder);
+    for (size_t i = 0; i < sizeof(left) / sizeof(left[0]); i++) {
+        CHECK(GetFileAttributesA(base) == INVALID_FILE_ATTRIBUTES);
+        CHECK(pc_user_config_load(path, &mine, NULL, err, sizeof(err)) == 0);
+        strcpy(mine.disc, "C:/discs/game.chd");
+        old_page_calls = 0;
+        left_errno = left[i];
+        rc = pc_user_config_save(path, &mine, err, sizeof(err));
+        left_errno = -1;
+        if (rc != 0) printf("pc-winpaths: first save, errno %d left behind: %s\n", left[i], err);
+        CHECK(rc == 0 && old_page_calls > 0);
+        CHECK(GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES);
+        CHECK(pc_user_config_load(path, &mine, NULL, err, sizeof(err)) == 0 && strcmp(mine.disc, "C:/discs/game.chd") == 0);
+        unlink(path); _rmdir(folder); _rmdir(base);
+    }
+    /* another program holds the file: its own reason is told, and it is never taken for a missing one and replaced */
+    CHECK(mkdir(base, 0700) == 0 && mkdir(folder, 0700) == 0);
+    h = CreateFileA(path, GENERIC_WRITE, 0, NULL, CREATE_NEW, 0, NULL);
+    CHECK(h != INVALID_HANDLE_VALUE && WriteFile(h, text, sizeof(text) - 1, &n, NULL) && n == sizeof(text) - 1);
+    left_errno = ENOENT;
+    rc = pc_user_config_save(path, &mine, err, sizeof(err));
+    left_errno = -1;
+    printf("pc-winpaths: settings file in use: %s\n", rc != 0 ? err : "saved");
+    CHECK(rc != 0 && strstr(err, "cannot open config ") == err && strstr(err, strerror(EACCES)) != NULL);
+    CloseHandle(h);
+    CHECK(file_is(path, text));
+    CHECK(unlink(path) == 0 && _rmdir(folder) == 0 && _rmdir(base) == 0);
 }
 
 int main(void) {
@@ -411,6 +463,7 @@ int main(void) {
     }
     old_paths(root);
     hidden_parents(root);
+    first_save(root);
     CHECK(pc_win_junction(root, junction) == 0);
     CHECK(pc_out_confine_dir(root, "build/winpaths-junction", normal, sizeof(normal), err, sizeof(err)) != 0);
     snprintf(normal, sizeof(normal), "%s/build/winpaths-junction/build/winpaths-control.bin", root);
@@ -428,6 +481,6 @@ int main(void) {
     CHECK(pc_out_name_same(&one, &two));
     CHECK(pc_out_name_listed(two.path, two.real, &one, 1));
     unlink(file); unlink(moved);
-    printf("pc-winpaths: %s (%d checks; concurrent pwrite, cursor, identity, replacement, UTF-8 names, settings copy, 1.0.1 settings, junction, unreadable parents)\n", failures ? "FAIL" : "PASS", checks);
+    printf("pc-winpaths: %s (%d checks; concurrent pwrite, cursor, identity, replacement, UTF-8 names, settings copy, 1.0.1 settings, first save, junction, unreadable parents)\n", failures ? "FAIL" : "PASS", checks);
     return failures != 0;
 }

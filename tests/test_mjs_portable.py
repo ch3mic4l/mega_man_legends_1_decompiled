@@ -9,6 +9,7 @@ import sys
 import tarfile
 
 import pytest
+import ready_clock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
@@ -238,7 +239,8 @@ case '{mode}' in
           echo 'mjs: job 261212-000000-aaaaaa' >&2 ;;
     *) echo 'mjs: job {JOB}' >&2 ;;
 esac
-exec /bin/sleep 10
+: > '{tmp_path}/reported'
+exec /bin/sleep 600
 """)
     fake.chmod(0o755)
     monkeypatch.setenv('PATH', str(tmp_path))
@@ -246,7 +248,10 @@ exec /bin/sleep 10
 
     def short_run(args, **kw):
         if args[:2] == ['mjs', 'run']:
+            # Fast submissions exit normally. Only a stalled one arms the
+            # timeout, after writing the partial reply to the real pipe.
             kw['timeout'] = 0.5
+            return ready_clock.run(args, mark=tmp_path / 'reported', **kw)
         return run(args, **kw)
 
     monkeypatch.setattr(subprocess, 'run', short_run)

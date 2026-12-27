@@ -36,10 +36,20 @@ layout(location = 8) flat out ivec4 v_uv23;
 #ifdef DEPTH_PICTURE
 layout(location = 9) out float inverse_z;
 #endif
+#ifdef VELOCITY_PICTURE
+/* the velocity picture (velocity.h; plan row P6): the corner's previous place minus this one in PS1 pixels, and the class */
+layout(location = 10) in vec4 a_motion;
+layout(location = 9) out vec2 v_motion;
+layout(location = 10) flat out float v_class;
+#endif
 
 void main() {
 #ifdef DEPTH_PICTURE
     inverse_z = a_exact.z > 0.0 ? 1.0 / max(a_exact.z, 1.0) : 0.0;
+#endif
+#ifdef VELOCITY_PICTURE
+    v_motion = a_motion.xy * pc.scale;
+    v_class = a_motion.z;
 #endif
     /* The exact place only in the pass at scale: the native pass (scale 1), which textures and reads use, keeps the whole pixel.
      * A whole-pixel corner x and an exact corner at x.0 give the same position. */

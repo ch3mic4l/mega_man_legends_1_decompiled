@@ -363,3 +363,16 @@ def test_an_unpaced_run_is_held_to_its_paced_twin():
     assert "vblank 90 differs" in sp.judge_pace(paced, Twin("free", 2.0, {**one, 90: (1, 1, b"abe")}), 600, [60, 90])[0]
     assert "no picture" in sp.judge_pace(paced, Twin("free", 2.0, {60: one[60]}), 600, [60, 90])[0]
     assert "not paced" in sp.judge_pace(Twin("paced", 9.0, one), Twin("free", 2.0, dict(one)), 600, [60, 90])[0]
+
+
+def test_the_tool_itself_reaches_the_probe_of_vk_shadow(monkeypatch, capsys):
+    """From main() on, with the options it parses itself: vk_shadow's probe reads one that this tool has not (--game-arg)."""
+    for name in ("SDL_VIDEO_DRIVER", "SDL_AUDIO_DRIVER", "DISPLAY", "WAYLAND_DISPLAY"):     # the shown part sets them: put back after the test
+        monkeypatch.setenv(name, "")
+    calls = []
+    monkeypatch.setattr(sp.vs.game_run, "run", lambda program, timeout, log, args: calls.append(args) or (False, "pc-game: stopped by the test"))
+    monkeypatch.setattr(sp.vs.game_run, "disc_args", lambda cue, rest: [])
+    for part in ("chains", "twins", "shown", "pace"):
+        assert sp.main(["--part", part, "--only", "intro-start", "--program", "Makefile", "--out", "build/pc/test-scale-play"]) == 1
+        assert "did not reach its moments" in "".join(capsys.readouterr())
+    assert len(calls) == 4 and all("--exit-after-dumps" in c for c in calls)
