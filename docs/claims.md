@@ -1297,6 +1297,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | cutoff-test | m7-cutoff20a r1: tests/test_orch_mergetests.py tests/test_mjs_portable.py | released |
 | cutoff-test | m7-cutoff20afix1 r1: tests/test_merge_parts.py tests/test_orch_mergetests.py | released |
 | small-carries | m7-carry20c r1: tests/test_pc_card_host.py tests/test_options_live.py tests/test_menu_keys_live.py tests/test_flowreport.py tools/pc/ssweep.sh tools/pc/ramhash_run.py src/pc/sdl/audio.h src/pc/sdl/audio.c tools/flowreport.py | released |
+| disc-message | m7-discmsg20a r1: src/pc/cd/cd_image.c, src/pc/cd/cd_image.h, src/pc/cd/cd_exe.c, src/pc/cdtest/cdtest.c, src/pc/game/pc_main.c, src/pc/game/user_config.c, src/pc/launcher/launcher.cpp, tests/test_pc_user.py, tests/test_pc_launcher.py, docs/playing.md | live |
 
 ## Coordination point: `game_80037534.c`
 
