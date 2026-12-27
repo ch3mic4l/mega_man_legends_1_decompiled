@@ -11,9 +11,9 @@ from redux_frame import read_png
 
 @pytest.fixture(scope="module")
 def focus_game(tmp_path_factory):
-    source = "#define LIVE_OWN_PRESENT 1\n" + "\n".join(
+    source = "#define LIVE_OWN_PRESENT 1\n#define LIVE_OWN_WAIT 1\n" + "\n".join(
         (ROOT / "tests" / name).read_text() for name in ("pc_options_live.c", "pc_focus_live.c"))
-    return build_game(tmp_path_factory.mktemp("focus"), source, [*WRAPS, "SDL_WaitEventTimeout", "pc_video_pump", "pc_video_wait_focus"])
+    return build_game(tmp_path_factory.mktemp("focus"), source, [*WRAPS, "pc_video_pump", "pc_video_wait_focus"])
 
 
 @pytest.mark.xdist_group("focus_redraw")

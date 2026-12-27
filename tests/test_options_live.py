@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -17,7 +18,8 @@ from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, build_game
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
 WRAPS = ["pc_hook_frame", "pc_video_open_player", "pc_video_set_overlay", "pc_input_set_screen", "SDL_RenderPresent",
-         "pc_video_present", "vkback_set_picture", "vkback_start", "pc_options_menu_pass", "pc_hook_key_name", "pc_input_steer", "pc_input_handle_event"]
+         "pc_video_present", "vkback_set_picture", "vkback_start", "pc_options_menu_pass", "pc_hook_key_name", "pc_input_steer", "pc_input_handle_event",
+         "SDL_WaitEventTimeout"]
 WORKERS = min(8, len(os.sched_getaffinity(0)))
 
 
@@ -48,6 +50,26 @@ def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900, ne
                         "--trace-state", *options], cwd=ROOT,
                        env=env, capture_output=True, text=True, timeout=timeout)
     return Live(p.stdout, p.stderr, p.returncode)
+
+
+def away(run):
+    """The `away` lines of a run, one for each *away of its script."""
+    lines = re.findall(r"^away (.*)$", run.text, re.M)
+    got = [{k: int(v) for k, v in re.findall(r"(\w+)=(-?\d+)", line)} for line in lines]
+    assert all(tuple(g) == ("pass", "ms", "took", "passes", "waits", "rel", "cursor") for g in got), f"unparsed: {lines}"
+    return got
+
+
+def went_on(line):
+    """What an `away` line says against Pause in background, or None: from the loss of the focus to its return no pass was computed (the one in
+    which it returns is the 1), the return came by real time, and meanwhile the mouse was free."""
+    if line["passes"] != 1 or line["waits"] < 1:
+        return "the game went on without the focus"
+    if line["took"] < line["ms"]:
+        return "the game went on before the focus was back"
+    if line["rel"] != 0 or line["cursor"] != 1:
+        return "the mouse was not free without the focus"
+    return None
 
 
 def played(folder, n, path):
@@ -266,6 +288,24 @@ def test_a_quit_question_is_answered_only_when_the_script_says_so(game, tmp_path
         run = play(game, tmp_path / name, f"{word}{start}{ask}=one play~Return .30 {ask}=two")
         assert run.code == 7 and "stuck question" in run.text and "two" not in run.marks and ("one" in run.marks) == bool(marks), (name, run.code, run.text[-600:])
         assert len(re.findall(r"^mark question ", run.text, re.M)) == marks
+
+
+def test_a_script_that_waits_for_the_focus_for_ever_ends_and_says_why(game, tmp_path):
+    """A player's start pauses without the focus, so a script that counts passes there would never give it back: it ends within a minute with the
+    reason. With the option off the same script goes on, and *away comes back by itself. A word *away cannot mean is refused."""
+    script = "?start .20 =before *blur .5 =blur *focus .5 =focus"
+    began = time.monotonic()
+    run = play(game, tmp_path / "stuck", script, new=True, timeout=300)
+    print("stuck after", round(time.monotonic() - began), "s:", run.errors.strip().splitlines()[-1])
+    assert run.code == 7 and "stuck focus " in run.text and set(run.marks) == {"before"}, (run.code, run.marks.keys())
+    assert "live: the game waits for the window's focus (Pause in background is on)" in run.errors and "stopped before `.5`" in run.errors, run.errors[-600:]
+    on = ok(play(game, tmp_path / "off", script, "--option", "game.pause_background=off", new=True))
+    assert on.marks["before"]["options"][12] == "0" and {"blur", "focus"} <= set(on.marks)
+    back = ok(play(game, tmp_path / "away", "?start .20 =before *away:1500 .5 =focus", new=True))
+    assert back.marks["before"]["options"][12] == "1" and [went_on(a) for a in away(back)] == [None], away(back)
+    for word in ("*away", "*away:", "*away:99", "*away:10001", "*away:500x", "*away:500:3", "*away:500:3,4,5"):
+        run = play(game, tmp_path / "bad", f"?start .20 {word} =never", new=True)
+        assert run.code == 8 and f"live: {word}: *away:MS" in run.errors and "never" not in run.marks, (word, run.code, run.errors[-300:])
 
 
 @pytest.fixture(scope="module")

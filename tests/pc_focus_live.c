@@ -24,9 +24,8 @@ static void capture(const char *name) {
     printf("redrawn %s %u\n", name, pc_video_direct(paused));
 }
 
-bool __real_SDL_WaitEventTimeout(SDL_Event *e, Sint32 ms);
 bool __wrap_SDL_WaitEventTimeout(SDL_Event *e, Sint32 ms) {
-    if (!paused) return __real_SDL_WaitEventTimeout(e, ms);
+    if (!paused) return live_wait(e, ms);
     switch (++focus_step) {
     case 1:
         capture("expose");
