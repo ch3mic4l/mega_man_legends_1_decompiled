@@ -1299,6 +1299,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | menu-trim | m7-menutrim20a r1: docs/claims.md (own row), tests/test_menu_keys_live.py, tests/test_title_mouse.py, tests/test_options_live.py, tests/pc_options_live.c: the menu key tests share runs, every input still checked | released |
 | rel-prep52 | m7-relprep52a r1: docs/playing.md, tools/pc/dist.py and config/pc_version.yaml (README-FIRST.txt text only), test5.2 rehearsal | released |
 | rel-prep52 | m7-relprep52b r1: tools/pc/configure_pc.py, tools/pc/win/configure_win.py, tests/test_vk_shaders.py, tests/test_version20.py, config/pc_version.yaml; tools/orch/mergetests.py (VK scanner registration) | released |
+| option-pairs | m7-pairsdist20afix1 r1: `docs/claims.md` (own row), `tools/pc/optionpairs.py`, `tools/pc/optionpairs_observer.c`, `src/pc/features/options/option_checks.yaml`, `config/pc_options_routes.yaml`, `config/pc_options_*.press`, `config/pc_options_*.hands`, `config/pc_options_*.yaml`, `tests/optionpairs_rows.py`, `tests/test_optionpairs.py`, `tests/test_optionrules.py`, `tests/data/optionpairs_mutant.c`, `tests/data/optionpairs_mutant.yaml`, `tools/pc/fsr_play.py`, `tools/pc/vk_window.py`, `tools/pc/try_dist.py`, `tools/pc/scale_play.py`, `tools/pc/gpu_run.py`, `tests/test_gpu_run.py`, `tests/test_vk_window.py`, `tests/test_pc_try_dist.py`, `tests/test_fsr_play.py`, `tests/test_sink_wiring.py`, `docs/commands.md`, `docs/commands/pc.md`, `docs/pc-port.md`, `docs/mjs.md`, `Makefile` (own target) | live |
 
 ## Coordination point: `game_80037534.c`
 
