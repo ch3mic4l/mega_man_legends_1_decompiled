@@ -293,6 +293,7 @@ static void hidden_parents(const char *root) {
     for (int i = 0; i < 5; i++) { AT(p, made[i]); CHECK(unlink(p) == 0); }
     for (int i = 0; i < 5; i++) { AT(p, dirs[i]); CHECK(_rmdir(p) == 0); }
 #undef AT
+}
 
 /* m7-inierr20a: the settings code's pc_old_page() (configure_win.py: --wrap): the real one, then `left_errno` in errno, as system code
  * may leave it. -1: errno as the real one left it. */
