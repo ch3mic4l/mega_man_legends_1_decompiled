@@ -159,7 +159,7 @@ def test_cue_offsets_and_limits(checker, tmp_path):
     cue.write_text(sheet)
     (tmp_path / "data.bin").write_bytes(bytes(4 * 2352))
     p = subprocess.run([checker, cue, "--raw", raw], capture_output=True, text=True)
-    assert p.returncode == 1 and 'Track 1 BIN "data.bin" is too short' in p.stderr
+    assert p.returncode == 1 and 'Track 1 BIN is too short for the CUE.\ndata.bin' in p.stderr
 
 
 def test_missing_and_malformed_chd_fail(checker, tmp_path):

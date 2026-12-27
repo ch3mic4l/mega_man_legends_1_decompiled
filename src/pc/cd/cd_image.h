@@ -40,7 +40,7 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size);
  * a relative FILE name is relative to the cue's directory). The BIN
  * must hold a whole number of sectors. NULL with a message in err on any failure. */
 PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size);
-int pc_cd_image_check_us_data(const PcCdImage *image, char *err, size_t size);
+int pc_cd_image_check_us_data(const PcCdImage *image, int verified, char *err, size_t size);
 void pc_cd_image_close(PcCdImage *image);
 u32 pc_cd_image_sector_count(const PcCdImage *image);
 

@@ -26,7 +26,7 @@ typedef struct {
 
 struct PcCdImage {
     FILE *bin[PC_CD_MAX_TRACKS];
-    u32 data_frames;
+    u32 data_frames, cue_tracks;
     char data_name[512];
     u32 sectors;
     chd_file *chd;
@@ -457,6 +457,14 @@ fail:
     return NULL;
 }
 
+/* A clipped sheet or filename can look like a different file. Keep the entire name on a separate line. */
+static void bin_error(char *err, size_t size, const char *reason, const char *name) {
+    if (strlen(reason) + 1 + strlen(name) < size)
+        set_err(err, size, "%s\n%s", reason, name);
+    else
+        set_err(err, size, "%s", reason);
+}
+
 static PcCdImage *open_cue(const char *cue_path, char *err, size_t err_size) {
     char path[1024];
     PcCdCue cue;
@@ -476,6 +484,7 @@ static PcCdImage *open_cue(const char *cue_path, char *err, size_t err_size) {
         set_err(err, err_size, "out of memory");
         return NULL;
     }
+    image->cue_tracks = cue.tracks;
     u32 next = 0;
     for (u32 f = 0; f < cue.files; ++f) {
         u32 first = next;
@@ -494,23 +503,21 @@ static PcCdImage *open_cue(const char *cue_path, char *err, size_t err_size) {
             set_err(err, err_size, "BIN path too long. Move the files to a shorter path.");
             goto fail;
         }
-        /* Leave out a name that would be cut by the diagnostic buffer. */
-        const char *shown = strlen(name) + 84 < sizeof(why) && strlen(name) + 84 < err_size ? name : NULL;
         if (stat(path, &st) == 0 && !S_ISREG(st.st_mode)) {
-            set_err(why, sizeof(why), "BIN \"%s\" is not a regular file. Check the FILE name.", shown ? shown : "see CUE");
+            set_err(why, sizeof(why), "BIN is not a regular file. Check the FILE name.");
         } else if (!(bin = fopen(path, "rb"))) {
-            set_err(why, sizeof(why), "Cannot open BIN \"%s\": %.36s.", shown ? shown : "see CUE", strerror(errno));
+            set_err(why, sizeof(why), "Cannot open BIN: %.36s.", strerror(errno));
         } else if (fseeko(bin, 0, SEEK_END) || (size = (long long)ftello(bin)) < 0) {
-            set_err(why, sizeof(why), "Cannot measure BIN \"%s\". Check file access.", shown ? shown : "see CUE");
+            set_err(why, sizeof(why), "Cannot measure BIN. Check file access.");
         } else if (!size || size % PC_CD_SECTOR_SIZE || size / PC_CD_SECTOR_SIZE > 0x7fffffff - PC_CD_PREGAP) {
-            set_err(why, sizeof(why), "BIN size %lld bytes is invalid. Check \"%s\".", size, shown ? shown : "see CUE");
+            set_err(why, sizeof(why), "BIN size %lld bytes is invalid.", size);
         } else {
             image->bin[f] = bin;
         }
         if (!image->bin[f]) {
             if (bin) fclose(bin);
             if (!f) {
-                set_err(err, err_size, "%s", why);
+                bin_error(err, err_size, why, name);
                 goto fail;
             }
             fprintf(stderr, "CD: skipping audio BIN %s: %s\n", name, why);
@@ -522,7 +529,7 @@ static PcCdImage *open_cue(const char *cue_path, char *err, size_t err_size) {
             u32 end = i + 1 < next ? cue.track[i + 1].start : sectors;
             if (end > sectors || src->index_one >= end) {
                 if (!i) {
-                    set_err(err, err_size, "Track 1 BIN \"%s\" is too short for the CUE.", shown ? shown : "see CUE");
+                    bin_error(err, err_size, "Track 1 BIN is too short for the CUE.", name);
                     goto fail;
                 }
                 fprintf(stderr, "CD: audio BIN %s too short for track %u and following tracks in this file\n", name, i + 1);
@@ -531,7 +538,7 @@ static PcCdImage *open_cue(const char *cue_path, char *err, size_t err_size) {
             u32 stored = end - src->start;
             if (!i) {
                 image->data_frames = stored;
-                if (shown) strcpy(image->data_name, shown);
+                strcpy(image->data_name, name);
             }
             /* The last generated postgap did not extend single-track images. */
             u32 post = cue.tracks == 1 ? 0 : src->postgap;
@@ -587,11 +594,10 @@ PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
     return open_cue(cue_path, err, err_size);
 }
 
-/* After verifying the US executable, check the actual data extent, without gaps or audio. */
-int pc_cd_image_check_us_data(const PcCdImage *image, char *err, size_t size) {
-    if (image->bin[0] && image->data_frames < 207145) {
-        set_err(err, size, "Track 1 BIN \"%s\" is too short. Check your copy.",
-                image->data_name[0] ? image->data_name : "see CUE");
+/* Check the US data extent without gaps or audio. A mixed sheet can be short even before the EXE. */
+int pc_cd_image_check_us_data(const PcCdImage *image, int verified, char *err, size_t size) {
+    if (image->bin[0] && (verified || image->cue_tracks > 1) && image->data_frames < 207145) {
+        bin_error(err, size, "Track 1 BIN is too short for the US game. Check your copy.", image->data_name);
         return -1;
     }
     return 0;

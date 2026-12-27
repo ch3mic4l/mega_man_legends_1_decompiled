@@ -571,7 +571,7 @@ def test_disc_check_rejects_bad_inputs(disc_check, tmp_path):
     cue = tmp_path / "test.cue"
     cue.write_text('FILE "track.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
     cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "line 1: unknown command"),
-             (cue, 'Cannot open BIN "track.bin"'), (tmp_path, "not a folder")]
+             (cue, 'Cannot open BIN:'), (tmp_path, "not a folder")]
     for path, expected in cases:
         p = run([disc_check, path], cwd=tmp_path)
         assert p.returncode == 1 and expected in p.stdout and not p.stderr, p
@@ -603,17 +603,19 @@ def test_cue_file_advice(disc_check, tmp_path, data, reason):
 @pytest.mark.parametrize("name,shown", [
     ("a" * 44 + ".bin", "a" * 44 + ".bin"),
     ("a" * 45 + ".bin", "a" * 45 + ".bin"),
-    ("é" * 40 + ".bin", "see CUE"),
+    ("é" * 40 + ".bin", "é" * 40 + ".bin"),
+    ("é" * 88 + ".bin", None),
     ("a" * 44 + "界é.bin", "a" * 44 + "界é.bin"),
     ("a" * 43 + "🎵.bin", "a" * 43 + "🎵.bin"),
-], ids=["exact", "over", "accent", "three", "four"])
+], ids=["exact", "over", "accent", "omitted", "three", "four"])
 def test_bin_error_shows_whole_characters(disc_check, tmp_path, directory, name, shown):
     cue = tmp_path / "sheet.cue"
     cue.write_bytes(SHEET.replace(b"track.bin", f'"{name}"'.encode()) + START)
     if directory:
         (tmp_path / name).mkdir()
     p = run([disc_check, cue])
-    expected = f'BIN "{shown}" is not a regular file.' if directory else f'Cannot open BIN "{shown}":'
+    expected = "BIN is not a regular file." if directory else "Cannot open BIN:"
+    assert p.stdout.splitlines()[1:] == ([shown] if shown else [])
     assert p.returncode == 1 and not p.stderr and p.stdout.startswith(expected), p
     print(p.stdout.strip())
 
@@ -640,7 +642,7 @@ def test_bin_error_shows_whole_characters(disc_check, tmp_path, directory, name,
     (SHEET + START + b"FILE audio.bin BINARY\nTRACK 02 AUDIO", "missing INDEX 01"),
     (SHEET + b"INDEX 02 00:00:00", "only INDEX 00"),
     (SHEET + b"INDEX 00 00:00:00\n" * 2, "duplicate INDEX"),
-    (SHEET + START, 'BIN size 2353 bytes is invalid. Check "track.bin"'),
+    (SHEET + START, 'BIN size 2353 bytes is invalid.\ntrack.bin'),
 ], ids=lambda value: f"input-{len(value)}" if isinstance(value, bytes) else None)
 def test_disc_reason_matches_player_cli(disc_check, tmp_path, player_env, data, reason):
     cue = tmp_path / "image.cue"
