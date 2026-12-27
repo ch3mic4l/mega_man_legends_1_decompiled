@@ -619,7 +619,10 @@ PcCdImage *pc_cd_image_open(const char *cue_path, char *err, size_t err_size) {
 /* Check the US data extent without gaps or audio. A mixed sheet can be short even before the EXE. */
 int pc_cd_image_check_us_data(const PcCdImage *image, int verified, char *err, size_t size) {
     if (image->bin[0] && (verified || image->cue_tracks > 1) && image->data_frames < 207145) {
-        bin_error(err, size, "Track 1 BIN is too short for the US game. Check your copy.", image->data_name);
+        /* Without the verified program it may as well be another game's disc, and then the copy is good. */
+        bin_error(err, size, verified ? "Track 1 BIN is too short for Mega Man Legends (USA). Check your copy."
+                                      : "Track 1 BIN is too short for Mega Man Legends (USA). Choose that game, or check your copy.",
+                  image->data_name);
         return -1;
     }
     return 0;

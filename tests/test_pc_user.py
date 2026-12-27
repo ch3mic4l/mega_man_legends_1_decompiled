@@ -767,6 +767,24 @@ def test_good_pbp_passes_to_the_disc_check(disc_check, tmp_path):
         assert p.returncode == 1 and p.stdout == "Cannot verify this disc. Choose Mega Man Legends (USA).\n", p
 
 
+def test_short_data_track_names_both_reasons(disc_check, tmp_path):
+    """A sheet with audio whose data track is too short is another game or a cut copy; the length is the US disc's."""
+    data, audio = tmp_path / "Game (Track 1).bin", tmp_path / "Game (Track 2).bin"
+    audio.write_bytes(bytes(2352 * 400))
+    one = f'FILE "{data.name}" BINARY\nTRACK 01 MODE2/2352\n'.encode() + START
+    two = one + f'FILE "{audio.name}" BINARY\nTRACK 02 AUDIO\n'.encode() + START
+    cue = tmp_path / "game.cue"
+    short = ("Track 1 BIN is too short for Mega Man Legends (USA). Choose that game, or check your copy.\n"
+             "Game (Track 1).bin\n")
+    other = "Cannot verify this disc. Choose Mega Man Legends (USA).\n"
+    for sheet, sectors, expected in ((two, 20, short), (two, 207144, short), (two, 207145, other), (one, 20, other)):
+        cue.write_bytes(sheet)
+        with data.open("wb") as f:
+            f.truncate(sectors * 2352)  # sparse
+        p = run([disc_check, cue])
+        assert (p.returncode, p.stdout, p.stderr) == (1, expected, ""), (sectors, p)
+
+
 def test_picked_binary_or_denied_sheet(disc_check, tmp_path):
     for suffix in ("bin", "iso", "cue", "chd"):
         path = tmp_path / ("image." + suffix)
