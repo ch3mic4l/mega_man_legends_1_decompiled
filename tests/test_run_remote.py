@@ -335,32 +335,83 @@ def test_zip_program_name_is_dist_s():
 
 
 def app_log():
-    """What a good --app job prints: each step's number, then its line."""
-    lines = []
-    for i, (_, args, _, says) in enumerate(rr.app_steps()):
+    """What a good --app job prints (the lines of MJS 261227-105106-22da62, with the exit codes and lines added since)."""
+    lines = ['processed file: bin']
+    for i, (_, args, code, says) in enumerate(rr.app_steps()):
         if 'in-use' in args:
             lines.append('app-start: hold: ok, the card is open')
-        lines += [f'app-step {i} ', says or '(nothing)']
+        lines.append(f'app-step {i} ')
+        if '--app-suite' in args:
+            lines += [f'win-cardhost: {rr.APP_HOST_CHECKS} checks, 0 failures (native files)', 'pc-cardtest: PASS (10213 checks)']
+        else:
+            lines += [s + (', and more' if s.endswith('ok') else '') for s in says]
+        lines.append(f'app-exit {i} {code}')
+        if 'in-use' in args:
+            lines.append('app-exit hold 0')
     return lines + ['app-steps done']
+
+
+def swap(lines, old, new):
+    assert lines.count(old) == 1, old
+    return [new if line == old else line for line in lines]
 
 
 def test_app_verdict():
     good = app_log()
     assert rr.app_verdict(0, good) == 0
     assert rr.app_verdict(1, good) == 1
-    for i in range(len(good)):      # each line counts: a step that is absent, silent or cut off is no pass
-        if good[i] != '(nothing)':
-            assert rr.app_verdict(0, good[:i] + good[i + 1:]) == 1, good[i]
-    for bad in ('app-step 5 WRONG', 'app-start: cut0: FAIL line 1: x (y)'):
-        at = good.index('app-step 5 ') + 1
-        assert rr.app_verdict(0, good[:at] + [bad] + good[at:]) == 1
+    for i in range(1, len(good)):      # each line counts: a step that is absent, silent or cut off is no pass
+        assert rr.app_verdict(0, good[:i] + good[i + 1:]) == 1, good[i]
+        assert rr.app_verdict(0, good[:i]) == 1, good[i]
+    at = good.index('app-step 5 ') + 1
+    assert rr.app_verdict(0, good[:at] + ['app-start: cut0: FAIL line 1: x (y)'] + good[at:]) == 1
+    for i, (_, _, code, _) in enumerate(rr.app_steps()):
+        assert rr.app_verdict(0, swap(good, f'app-exit {i} {code}', f'app-exit {i} 124')) == 1
+        assert rr.app_verdict(0, swap(good, f'app-exit {i} {code}', f'app-exit {i} ')) == 1
+
+
+def test_app_verdict_wants_the_held_cards_end():
+    good = app_log()
+    for bad in ('app-exit hold 23', 'app-exit hold 124', 'app-exit hold missing', 'app-exit hold '):  # failed after the lock was seen; no end
+        assert rr.app_verdict(0, swap(good, 'app-exit hold 0', bad)) == 1, bad
+    held = 'app-start: hold: ok, the card is open'  # opened only after the other start had asked
+    late = [line for line in good if line != held]
+    late.insert(late.index('app-exit hold 0'), held)
+    assert rr.app_verdict(0, late) == 1
+
+
+def test_app_verdict_wants_a_completed_save_in_each_loop():
+    good = app_log()
+    loops = [i for i, step in enumerate(rr.app_steps()) if 'settings-loop' in step[1]]
+    assert len(loops) == 4
+    for i in loops:
+        a, b = good.index(f'app-step {i} '), good.index(f'app-exit {i} 126')
+        stalled = good[:a + 1] + ['pc-applaunch: no completed save to interrupt after', f'app-exit {i} 124'] + good[b + 1:]
+        assert rr.app_verdict(0, stalled) == 1
+        assert rr.app_verdict(0, good[:a + 1] + good[b:]) == 1  # the exit code alone says nothing
+    for word in ('settings-loop: ok', 'settings-check: ok', 'win-cardhost:'):  # none of them anywhere
+        assert rr.app_verdict(0, [line for line in good if word not in line]) == 1, word
+
+
+def test_app_verdict_wants_all_host_checks():
+    good = app_log()
+    line = next(s for s in good if s.startswith('win-cardhost: '))
+    for bad in (f'win-cardhost: {rr.APP_HOST_CHECKS - 1} checks, 0 failures (x)', 'win-cardhost: 0 checks, 0 failures (x)',
+                f'win-cardhost: {rr.APP_HOST_CHECKS} checks, 1 failures (x)', 'win-cardhost: SKIP CTRL_BREAK: an app has no console'):
+        assert rr.app_verdict(0, swap(good, line, bad)) == 1, bad
 
 
 def test_app_commands_check_every_start():
     commands = rr.app_commands(DIR)
-    for i, (_, args, code, _) in enumerate(rr.app_steps()):
+    for i, (options, args, code, _) in enumerate(rr.app_steps()):
         at = commands.index(f'echo app-step {i}')
-        assert args in commands[at + 1] and f'"{code}"' in commands[at + 2] and 'failed=1' in commands[at + 2]
+        assert args in commands[at + 1] and commands[at + 2:at + 5] == [
+            'set "code=%errorlevel%"', f'echo app-exit {i} %code%', f'if not "%code%"=="{code}" set failed=1']
+        assert ('--kill' in options) == ('settings-loop' in args)
+    holder = next(i for i, c in enumerate(commands) if '--app-start hold' in c)
+    other = next(i for i, c in enumerate(commands) if '--app-start in-use' in c)
+    end = commands.index('if not "%hold%"=="0" set failed=1')
+    assert holder < other < commands.index('set hold=missing') < end < commands.index('exit /b %failed%')
     assert commands[-1] == 'exit /b %failed%'
     assert not any(word in line for line in commands for word in ('reg ', 'Add-AppxPackage', 'net use', 'subst'))  # nothing is set up
 

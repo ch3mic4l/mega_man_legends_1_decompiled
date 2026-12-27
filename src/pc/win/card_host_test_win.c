@@ -24,6 +24,36 @@ static void record_break(int sig) { recorded_break = sig; }
 static char error_text[1024], exe[MAX_PATH];
 static uint8_t blank[MCD_SIZE], changed[MCD_SIZE], readback[MCD_SIZE];
 #define CHECK(x) do { checks++; if (!(x)) { failures++; fprintf(stderr, "win-cardhost: FAIL line %d: %s (%s)\n", __LINE__, #x, error_text); } } while (0)
+/* The cards of the single starts (--app-start), byte by byte from the card's layout (docs/pc-card.md) and the 2.0 record's (card20.h): no call into
+ * the code that makes or writes a card, so a fault there, or one changed byte anywhere in a card, shows. */
+static uint8_t payload(unsigned i) { return (uint8_t)(i * 7 + (i >> 8) + 3); }
+static void put32(uint8_t *p, uint32_t v) { for (int i = 0; i < 4; i++) p[i] = (uint8_t)(v >> (8 * i)); }
+static void expected_frame(uint8_t *f) { f[127] = 0; for (int i = 0; i < 127; i++) f[127] ^= f[i]; }
+static void expected_save(uint8_t *block) { /* the saved game that is put on the card: a pattern, 90 passes played */
+    for (unsigned i = 0; i < 8192; i++) block[i] = payload(i);
+    put32(block + 0x180, 90);
+}
+static void expected_card(uint8_t *c, int listed, int data) {
+    memset(c, 0, 131072);
+    c[0] = 'M'; c[1] = 'C'; expected_frame(c);
+    memcpy(c + 63 * 128, c, 128);
+    for (int k = 1; k <= 35; k++) {
+        uint8_t *f = c + k * 128;
+        if (k <= 15) f[0] = 0xA0; else memset(f, 0xFF, 4);
+        f[8] = f[9] = 0xFF;
+        if (listed && k == 1) { f[0] = 0x51; f[5] = 0x20; memcpy(f + 10, "BASLUS-00603-DASH03", 19); }
+        expected_frame(f);
+    }
+    if (data) {
+        uint8_t *b = c + 8192, *r = b + 0x1F00;
+        uint32_t sum = 2166136261u;
+        expected_save(b);
+        memcpy(r, "MMLX", 4); put32(r + 4, 1); put32(r + 8, 1); put32(r + 12, 3000); put32(r + 16, 0);
+        memcpy(r + 20, r - 16, 16);
+        for (unsigned i = 0; i < 0x1F00 + 36; i++) sum = (sum ^ b[i]) * 16777619u;
+        put32(r + 36, sum);
+    }
+}
 static int exists(const char *p) { return GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES; }
 static int write_img(const char *p, const uint8_t *b) {
     HANDLE f = CreateFileA(p, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -38,6 +68,21 @@ static int is_img(const char *p, const uint8_t *b) {
     if (f == INVALID_HANDLE_VALUE) return 0;
     int ok = GetFileSize(f, NULL) == MCD_SIZE && ReadFile(f, readback, MCD_SIZE, &n, NULL) && n == MCD_SIZE;
     CloseHandle(f); return ok && !memcmp(readback, b, MCD_SIZE);
+}
+static int write_part(const char *p, const uint8_t *b, DWORD size) {
+    HANDLE f = CreateFileA(p, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    DWORD n = 0;
+    int ok = f != INVALID_HANDLE_VALUE && WriteFile(f, b, size, &n, NULL) && n == size;
+    if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
+    return ok ? 0 : -1;
+}
+static int is_part(const char *p, const uint8_t *b, DWORD size) {
+    static uint8_t got[MCD_SIZE + 1];
+    HANDLE f = CreateFileA(p, GENERIC_READ, 7, NULL, OPEN_EXISTING, 0, NULL);
+    DWORD n = 0;
+    int ok = f != INVALID_HANDLE_VALUE && ReadFile(f, got, sizeof(got), &n, NULL) && n == size && !memcmp(got, b, size);
+    if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
+    return ok;
 }
 static void reset(void) { pc_cardhost_set_step_hook(NULL); pc_cardhost_set_point_hook(NULL); pc_cardhost_close_all(); pc_card_reset(); }
 static int open_card(const char *p, int scratch) { return pc_cardhost_open(0, p, scratch, error_text, sizeof(error_text)); }
@@ -152,6 +197,37 @@ static int turn_alias(const char *target) { /* "closed" is opened for the change
     }
     return make_junction(target, "closed/alias") || rule("/deny *S-1-1-0:(RA)", "closed\\alias") || rule("/deny *S-1-1-0:(RD)", "closed") ? -1 : 0;
 }
+/* At step `turn_at` of a save (-1: before its first look at any file) the way to the card leads to another folder. */
+static int turn_at, turned;
+static void turn_now(void) { turned = turn_alias("closed/up2") == 0 ? 1 : -1; }
+static void turn_step(int n) { if (n == turn_at) turn_now(); }
+static void turn_point(const char *p) { if (turn_at == -1 && !turned && !strcmp(p, "polled")) turn_now(); }
+static void turned_while_saving(void) {
+    static uint8_t theirs[MCD_SIZE], half[MCD_SIZE / 2];
+    const char *a = "closed/up/app/card.mcd", *b = "closed/up2/app/card.mcd", *b_tmp = "closed/up2/app/card.mcd.tmp";
+    memcpy(theirs, changed, MCD_SIZE); theirs[MCD_SIZE - 9] = 0x77;
+    memset(half, 0x5A, sizeof(half));
+    for (int n = -1; n < PC_CARDHOST_STEPS; n++) {
+        int saved = n >= 4; /* the card was replaced before the way changed */
+        CHECK(turn_alias("closed/up") == 0);
+        CHECK(write_img(a, changed) == 0 && write_part("closed/up/app/card.mcd.tmp", half, 100) == 0); /* an interrupted save in each folder */
+        CHECK(write_img(b, theirs) == 0 && write_part(b_tmp, half, sizeof(half)) == 0);
+        CHECK(open_card("closed/alias/app/card.mcd", 0) == 0); pc_cardhost_install();
+        turn_at = n; turned = 0;
+        pc_cardhost_set_step_hook(turn_step); pc_cardhost_set_point_hook(turn_point);
+        CHECK(format("bu00:") == 1 && turned == 1);
+        pc_cardhost_set_step_hook(NULL); pc_cardhost_set_point_hook(NULL);
+        CHECK(pc_cardhost_is_dirty(0) == !saved && pc_cardhost_writes(0) == (uint32_t)saved);
+        CHECK(is_img(a, saved ? blank : changed) && !exists("closed/up/app/card.mcd.tmp"));
+        CHECK(is_img(b, theirs) && is_part(b_tmp, half, sizeof(half)) && !exists("closed/up2/app/card.mcd.lock"));
+        if (!saved) { pc_cardhost_flush(); CHECK(pc_cardhost_is_dirty(0) && is_img(a, changed) && is_img(b, theirs)); } /* still elsewhere */
+        CHECK(turn_alias("closed/up") == 0);
+        pc_cardhost_flush();
+        CHECK(!pc_cardhost_is_dirty(0) && pc_cardhost_writes(0) == 1 && is_img(a, blank) && !exists("closed/up/app/card.mcd.tmp"));
+        CHECK(is_img(b, theirs) && is_part(b_tmp, half, sizeof(half))); reset();
+    }
+    CHECK(DeleteFileA(b_tmp));
+}
 static void drop_privilege(const char *name) { /* an administrator's "backup" rights look past every rule */
     TOKEN_PRIVILEGES p = {1, {{{0, 0}, 0}}};
     HANDLE t;
@@ -210,6 +286,7 @@ static void closed_folders(void) {
     CHECK(turn_alias("closed/up") == 0);
     pc_cardhost_flush();
     CHECK(!pc_cardhost_is_dirty(0) && is_img("closed/up/app/card.mcd", blank) && is_img("closed/up2/app/card.mcd", changed)); reset();
+    turned_while_saving();
     app_container = 0;
     CHECK(rule("/remove:d *S-1-1-0", "closed") == 0 && rule("/remove:d *S-1-1-0", "closed\\up") == 0 && rule("/remove:d *S-1-1-0", "closed\\alias") == 0);
     CHECK(!exists("closed/up/none.mcd") && !exists("closed/up/new") && !exists("closed/up/loose.mcd.lock"));
@@ -220,7 +297,25 @@ int pc_user_renderer_available(const char *name) { return name[0] != 0; } /* the
 /* One start of a program in an app, as the game does it (tools/pc/win/run_remote.py --app): settings and cards in the app's own folder. */
 #define SAY(...) do { printf("app-start: " __VA_ARGS__); printf("\n"); fflush(stdout); } while (0)
 #define NEED(x) do { if (!(x)) { SAY("%s: FAIL line %d: %s (%s)", mode, __LINE__, #x, error_text); return 20; } } while (0)
+static size_t settings(const char *path, char text[16384]) {
+    FILE *f = fopen(path, "rb");
+    size_t n = f ? fread(text, 1, 16383, f) : 0;
+    if (f && fclose(f) != 0) n = 0;
+    text[n] = 0;
+    return n;
+}
+/* The settings file is one of the two complete versions, each kept by a start that nobody interrupted ("write"). The scale of it, or 0. */
+static int whole_settings(const char *path) {
+    static char text[16384], kept[16384];
+    size_t n = settings(path, text);
+    for (int scale = 1; scale <= 3; scale += 2) {
+        size_t m = settings(in(pc_win_app_folder(), scale == 1 ? "settings-1.kept" : "settings-3.kept"), kept);
+        if (m > 500 && strstr(kept, scale == 1 ? "\nscale=1" : "\nscale=3") && strstr(kept, "# game.fast_loading=on") && m == n && !memcmp(text, kept, n)) return scale;
+    }
+    return 0;
+}
 static int app_start(const char *mode, const char *folder) {
+    static uint8_t want[MCD_SIZE], none[MCD_SIZE];
     static PcUserPaths paths;
     static PcUserConfig config;
     char above[MAX_PATH];
@@ -232,31 +327,42 @@ static int app_start(const char *mode, const char *folder) {
     NEED(pc_win_app_container() == 1 && closed_to_us(above) && closed_to_us("Q:/")); /* the console's conditions, or no verdict */
     mcd_make_fresh(blank); memcpy(changed, blank, MCD_SIZE);
     NEED(mcd_create(changed, "BASLUS-00603-DASH02", 1, &(uint32_t){0}) == MCD_OK);
+    expected_save(changed + MCD_BLOCK);
+    expected_card(want, 1, 1); expected_card(none, 0, 0);
     NEED(pc_user_paths(&paths, error_text, sizeof(error_text)) == -1); /* not before the front has said where */
     NEED(pc_win_set_app_folder(folder) == 0 && pc_user_paths(&paths, error_text, sizeof(error_text)) == 0);
     NEED(strncmp(paths.config, pc_win_app_folder(), strlen(pc_win_app_folder())) == 0 && strncmp(paths.card1, pc_win_app_folder(), strlen(pc_win_app_folder())) == 0);
     NEED(pc_user_config_load(paths.config, &config, &created, error_text, sizeof(error_text)) == 0);
     if (!strcmp(mode, "settings-loop")) {
+        const char *saved = getenv("MML_APP_SAVED"); /* the launcher's event: it ends this program only after a completed save */
+        int before = whole_settings(paths.config);
+        NEED(saved != NULL && before != 0 && config.scale == before);
         for (int n = 0;; n++) {
-            config.scale = n % 2 ? 1 : 3;
+            config.scale = 4 - config.scale; /* 1 and 3 in turn: each save changes the file */
             NEED(pc_user_config_save(paths.config, &config, error_text, sizeof(error_text)) == 0);
-            if (n % 20 == 0) SAY("settings-loop: %d saves", n + 1);
+            if (n == 0) {
+                NEED(whole_settings(paths.config) == 4 - before);
+                SAY("settings-loop: ok, this start changed scale %d to %d", before, 4 - before);
+                NEED(SetEvent((HANDLE)(ULONG_PTR)strtoull(saved, NULL, 10)));
+            } else if (n % 100 == 0) SAY("settings-loop: %d saves", n + 1);
         }
     }
     if (!strcmp(mode, "settings-check")) {
-        FILE *f = fopen(paths.config, "rb");
-        char text[16384];
-        size_t n = f ? fread(text, 1, sizeof(text) - 1, f) : 0;
-        NEED(f && fclose(f) == 0);
-        text[n] = 0;
-        NEED(!created && (config.scale == 1 || config.scale == 3) && n > 500 && strstr(text, "# game.fast_loading=on") != NULL); /* the last line */
-        SAY("settings-check: ok, a whole file of %u bytes, scale %d", (unsigned)n, config.scale);
+        int scale = whole_settings(paths.config);
+        NEED(!created && scale != 0 && config.scale == scale);
+        SAY("settings-check: ok, the whole version with scale %d", scale);
         return 0;
     }
     if (!strcmp(mode, "write")) {
         NEED(created);
-        config.scale = 3;
-        NEED(pc_user_config_save(paths.config, &config, error_text, sizeof(error_text)) == 0);
+        for (config.scale = 1;; config.scale = 3) {
+            char text[16384];
+            NEED(pc_user_config_save(paths.config, &config, error_text, sizeof(error_text)) == 0);
+            size_t n = settings(paths.config, text);
+            NEED(n != 0 && write_part(in(pc_win_app_folder(), config.scale == 1 ? "settings-1.kept" : "settings-3.kept"), (uint8_t *)text, (DWORD)n) == 0);
+            if (config.scale == 3) break;
+        }
+        NEED(whole_settings(paths.config) == 3);
     } else NEED(!created && config.scale == 3);
     if (!strcmp(mode, "in-use")) {
         NEED(pc_cardhost_plan_player(0, paths.card1, 0, error_text, sizeof(error_text)) == -1 && strstr(error_text, "already in use") != NULL);
@@ -282,21 +388,21 @@ static int app_start(const char *mode, const char *folder) {
         return 0;
     }
     NEED(pc_cardhost_plan_player(1, paths.card2, 0, error_text, sizeof(error_text)) == 0 && commit() == 0);
+    if (!strcmp(mode, "write")) expected_card(want, 0, 0); /* two new cards */
+    if (!strcmp(mode, "empty")) expected_card(want, 0, 1); /* formatted: no save is listed, the data blocks keep what they held */
+    NEED(memcmp(pc_cardhost_image(0), want, MCD_SIZE) == 0 && is_img(pc_cardhost_path(0), want)); /* every start: both whole cards, as read and as they lie there */
+    NEED(memcmp(pc_cardhost_image(1), none, MCD_SIZE) == 0 && is_img(pc_cardhost_path(1), none));
     pc_cardhost_install();
     if (!strcmp(mode, "write")) {
         NEED(cm_import_save(model, 0, changed, 2, 3, 0) == MCD_OK);
         pc_cardhost_flush();
-        NEED(pc_cardhost_writes(0) == 1 && !pc_cardhost_is_dirty(0) && is_img(pc_cardhost_path(0), pc_cardhost_image(0)));
+        expected_card(want, 1, 1);
+        NEED(pc_cardhost_writes(0) == 1 && !pc_cardhost_is_dirty(0) && is_img(pc_cardhost_path(0), want));
         SAY("write: ok, settings %s, card %s", paths.config, pc_cardhost_path(0));
     } else if (!strcmp(mode, "read")) {
         NEED(cm_import_save(model, 0, changed, 2, 3, 0) == MCD_E_EXISTS); /* the save of the start before */
-        SAY("read: ok, the save and the setting are there");
+        SAY("read: ok, the whole card and the setting are there");
     } else if (!strcmp(mode, "empty")) {
-        /* formatted: no save is listed; the data blocks keep what they held (cm_format), which is what the same save makes of the new card 2 */
-        const uint8_t *cut = pc_cardhost_image(0), *twin = pc_cardhost_image(1);
-        NEED(memcmp(cut, blank, MCD_BLOCK) == 0 && memcmp(twin, blank, MCD_SIZE) == 0);
-        NEED(cm_import_save(model, 1, changed, 2, 3, 0) == MCD_OK && memcmp(twin, blank, MCD_BLOCK) != 0);
-        NEED(memcmp(cut + MCD_BLOCK, twin + MCD_BLOCK, MCD_SIZE - MCD_BLOCK) == 0);
         SAY("empty: ok, the formatted card is whole");
     } else if (!strcmp(mode, "hold")) {
         SAY("hold: ok, the card is open");
@@ -483,6 +589,18 @@ void card_host_tests(int *count, int *failed) {
     CHECK(pc_cardhost_is_dirty(0)); CHECK(is_img("card.mcd", changed));
     CloseHandle(blocker); pc_cardhost_flush();
     CHECK(!pc_cardhost_is_dirty(0)); CHECK(pc_cardhost_writes(0) == 1); CHECK(is_img("card.mcd", blank)); reset();
+    /* The temporary name is taken, by a file somebody holds and by a folder: nothing is saved, the card says so, and the retry saves it. */
+    for (int n = 0; n < 2; n++) {
+        CHECK(write_img("card.mcd", changed) == 0);
+        CHECK(open_card("card.mcd", 0) == 0); pc_cardhost_install();
+        HANDLE held = n ? NULL : CreateFileA("card.mcd.tmp", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, CREATE_ALWAYS, 0, NULL);
+        CHECK(n ? CreateDirectoryA("card.mcd.tmp", NULL) : held != INVALID_HANDLE_VALUE);
+        CHECK(format("bu00:") == 1 && pc_cardhost_is_dirty(0) && pc_cardhost_writes(0) == 0);
+        CHECK(is_img("card.mcd", changed) && exists("card.mcd.tmp"));
+        CHECK(n ? RemoveDirectoryA("card.mcd.tmp") : CloseHandle(held));
+        pc_cardhost_flush();
+        CHECK(!pc_cardhost_is_dirty(0) && pc_cardhost_writes(0) == 1 && is_img("card.mcd", blank) && !exists("card.mcd.tmp")); reset();
+    }
     /* Abrupt termination at each publication boundary yields exactly old/new. */
     for (int n = 0; n < PC_CARDHOST_STEPS; n++) {
         CHECK(write_img("card.mcd", changed) == 0);

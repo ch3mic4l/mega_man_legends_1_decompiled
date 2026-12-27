@@ -7,6 +7,7 @@
 #undef EnterCriticalSection
 #undef ExitCriticalSection
 #include <windows.h>
+#include <winternl.h>
 #include <ctype.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -433,15 +434,110 @@ static int write_data(HANDLE f, const uint8_t *img) {
     if (!FlushFileBuffers(f)) return -1;
     step(3); return 0;
 }
+/* In an app a closed folder above the card's cannot be pinned, so the way to the card may lead elsewhere from one moment to the next. A
+ * write-back there never looks a name up from the top: the old temporary file, the new one and the card are names in the pinned folder's own
+ * handle, and what is renamed is the open file that was written. Only the system's native calls take a folder's handle (Win32's rename
+ * looks its target up again); without them nothing is written and the card stays unsaved. */
+typedef LONG NTAPI CreateIn(PHANDLE, ACCESS_MASK, OBJECT_ATTRIBUTES *, IO_STATUS_BLOCK *, PLARGE_INTEGER, ULONG, ULONG, ULONG, ULONG, PVOID, ULONG);
+typedef LONG NTAPI SetFileInfo(HANDLE, IO_STATUS_BLOCK *, PVOID, ULONG, int);
+typedef ULONG NTAPI ToWin32(LONG);
+static void *native(const char *name) {
+    HMODULE m = GetModuleHandleA("ntdll.dll");
+    void *p = m ? (void *)GetProcAddress(m, name) : NULL;
+    if (!p) SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
+    return p;
+}
+static int native_ok(LONG status) {
+    ToWin32 *to = (ToWin32 *)native("RtlNtStatusToDosError");
+    if (status >= 0) return 1;
+    SetLastError(to ? to(status) : ERROR_GEN_FAILURE);
+    return 0;
+}
+static int wide_leaf(const char *path, wchar_t out[MAX_PATH]) { /* the length, 0: none */
+    int n = MultiByteToWideChar(CP_ACP, 0, strrchr(path, '/') + 1, -1, out, MAX_PATH);
+    return n > 1 ? n - 1 : 0;
+}
+/* the file called as the last part of `path` in the pinned folder; `how`: FILE_OPEN or FILE_CREATE */
+static HANDLE open_in(const Host *h, const char *path, ACCESS_MASK access, ULONG how) {
+    CreateIn *create = (CreateIn *)native("NtCreateFile");
+    wchar_t leaf[MAX_PATH];
+    int n = wide_leaf(path, leaf);
+    UNICODE_STRING name = {(USHORT)(n * 2), (USHORT)(n * 2), leaf};
+    OBJECT_ATTRIBUTES a;
+    IO_STATUS_BLOCK io;
+    HANDLE f = INVALID_HANDLE_VALUE;
+    if (!create || !n || !h->npins) return INVALID_HANDLE_VALUE;
+    InitializeObjectAttributes(&a, &name, OBJ_CASE_INSENSITIVE, h->pins[h->npins - 1], NULL);
+    return native_ok(create(&f, access | SYNCHRONIZE | FILE_READ_ATTRIBUTES, &a, &io, NULL, FILE_ATTRIBUTE_NORMAL, 0, how,
+                            FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT | FILE_OPEN_REPARSE_POINT | FILE_WRITE_THROUGH, NULL, 0))
+           ? f : INVALID_HANDLE_VALUE;
+}
+static int rename_in(const Host *h, HANDLE f, const char *path, int replace) {
+    SetFileInfo *set = (SetFileInfo *)native("NtSetInformationFile");
+    union { char room[sizeof(FILE_RENAME_INFO) + MAX_PATH * sizeof(wchar_t)]; FILE_RENAME_INFO info; } u = {{0}};
+    wchar_t leaf[MAX_PATH];
+    IO_STATUS_BLOCK io;
+    int n = wide_leaf(path, leaf);
+    if (!set || !n) return -1;
+    u.info.ReplaceIfExists = replace != 0;
+    u.info.RootDirectory = h->pins[h->npins - 1];
+    u.info.FileNameLength = (DWORD)(n * 2);
+    memcpy(u.info.FileName, leaf, (size_t)n * 2);
+    return native_ok(set(f, &io, &u, sizeof(u), 10 /* FileRenameInformation */)) ? 0 : -1;
+}
+static int remove_open(HANDLE f) { /* the very file that is open, whatever its name leads to now */
+    FILE_DISPOSITION_INFO gone = {TRUE};
+    return SetFileInformationByHandle(f, FileDispositionInfo, &gone, sizeof(gone)) ? 0 : -1;
+}
+/* The card's path still leads to the pinned folder: else a save there would be one the player's next start does not find. */
+static int leads_to_pinned(const Host *h) {
+    char dir[ROOM];
+    BY_HANDLE_FILE_INFORMATION a, b;
+    snprintf(dir, sizeof(dir), "%.*s", (int)(strrchr(h->path, '/') + 1 - h->path), h->path);
+    HANDLE d = CreateFileA(dir, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                           FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    if (d == INVALID_HANDLE_VALUE) return 0;
+    int same = GetFileInformationByHandle(d, &a) && GetFileInformationByHandle(h->pins[h->npins - 1], &b) && same_id(&a, &b);
+    CloseHandle(d);
+    if (!same) SetLastError(ERROR_DIRECTORY);
+    return same;
+}
+static int publish_in(Host *h, int first) {
+    HANDLE f = open_in(h, h->tmp, DELETE, FILE_OPEN);
+    if (valid_handle(f)) { /* an interrupted save of this card */
+        int left = remove_open(f);
+        CloseHandle(f);
+        if (left) return -1;
+    } else if (GetLastError() != ERROR_FILE_NOT_FOUND) return -1;
+    f = open_in(h, h->tmp, GENERIC_WRITE | DELETE, FILE_CREATE);
+    if (!valid_handle(f)) return -1;
+    step(0);
+    int rc = write_data(f, h->img);
+    if (!rc && (!leads_to_pinned(h) || rename_in(h, f, h->path, !first))) rc = -1;
+    if (rc) { /* not the card yet: only here may the open file go */
+        DWORD why = GetLastError();
+        remove_open(f);
+        CloseHandle(f);
+        SetLastError(why);
+        return -1;
+    }
+    if (GetFileInformationByHandle(f, &h->identity)) h->exists = 1;
+    if (!FlushFileBuffers(f)) rc = -1; /* the new name too, as MOVEFILE_WRITE_THROUGH asks for; the whole card is there, written once more */
+    CloseHandle(f);
+    if (!rc) { step(4); step(5); }
+    return rc;
+}
 /* Same-volume rename only: COPY_ALLOWED is deliberately absent. The sidecar
- * stays open across replacement; the image's identity is updated after success. */
+ * stays open across replacement; the image's identity is updated after success.
+ * By name: outside an app every folder of the path is pinned, on its real drive. */
 static int publish(Host *h, int first) {
+    if (pc_win_app_container()) return publish_in(h, first);
     if (!DeleteFileA(h->tmp) && GetLastError() != ERROR_FILE_NOT_FOUND) return -1;
     HANDLE f = CreateFileA(h->tmp, GENERIC_WRITE, 0, NULL, CREATE_NEW,
                            FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_WRITE_THROUGH, NULL);
     if (f == INVALID_HANDLE_VALUE) return -1;
     step(0);
-    int rc = in_pinned(h, f, h->tmp) ? write_data(f, h->img) : -1;
+    int rc = write_data(f, h->img);
     if (!CloseHandle(f)) rc = -1;
     if (!rc && !MoveFileExA(h->tmp, h->path, MOVEFILE_WRITE_THROUGH | (first ? 0 : MOVEFILE_REPLACE_EXISTING))) rc = -1;
     if (!rc) { step(4); step(5); }

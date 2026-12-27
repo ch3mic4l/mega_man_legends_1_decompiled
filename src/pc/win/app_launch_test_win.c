@@ -4,7 +4,8 @@
  * (and its children) sees and that leads to QDIR, so a real name never begins with the drive of the path. The folders above the one that was
  * opened to app containers answer "access denied" by themselves. Child processes are forbidden, as on the console, without --children (the
  * card suite starts itself; each child gets the drive before its first instruction). The program gets a desktop of its own that nobody sees:
- * the one of a service is closed to app containers, and user32.dll does not load without one. --kill ends the program from outside after MS milliseconds: exit code 126.
+ * the one of a service is closed to app containers, and user32.dll does not load without one. --kill ends the program from outside MS milliseconds
+ * after it has reported a completed save (it sets the event whose handle MML_APP_SAVED names): exit code 126. No report in a minute: 124.
  * The exit code is the program's; 120 to 125 are this tool's own. */
 #include <windows.h>
 #include <sddl.h>
@@ -104,7 +105,7 @@ int wmain(int argc, wchar_t **argv) {
     OBJECT_ATTRIBUTES none;
     SIZE_T room = 0;
     PSID sid;
-    HANDLE own, box;
+    HANDLE own, box, saved = NULL;
     HMODULE userenv = LoadLibraryW(L"userenv.dll"); /* looked up: the build's programs import only what win_check.sh lists */
     NameToSid *name_to_sid = userenv ? (NameToSid *)(void *)GetProcAddress(userenv, "DeriveAppContainerSidFromAppContainerName") : NULL;
     DWORD policy = 1, code = 124, kill = 0, wait;
@@ -141,6 +142,13 @@ int wmain(int argc, wchar_t **argv) {
     si.StartupInfo.hStdError = GetStdHandle(STD_ERROR_HANDLE);
     SetHandleInformation(si.StartupInfo.hStdOutput, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
     SetHandleInformation(si.StartupInfo.hStdError, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+    if (kill) {
+        SECURITY_ATTRIBUTES inherit = {sizeof(inherit), NULL, TRUE};
+        wchar_t number[24];
+        saved = CreateEventW(&inherit, TRUE, FALSE, NULL);
+        _snwprintf(number, 24, L"%llu", (unsigned long long)(ULONG_PTR)saved);
+        if (!saved || !SetEnvironmentVariableW(L"MML_APP_SAVED", number)) return fail("event", GetLastError(), 123);
+    }
     InitializeProcThreadAttributeList(NULL, 1, 0, &room);
     si.lpAttributeList = HeapAlloc(GetProcessHeap(), 0, room);
     if (!si.lpAttributeList || !InitializeProcThreadAttributeList(si.lpAttributeList, 1, 0, &room) ||
@@ -154,12 +162,22 @@ int wmain(int argc, wchar_t **argv) {
         return rc;
     }
     ResumeThread(pi.hThread);
+    if (kill) {
+        HANDLE both[2] = {pi.hProcess, saved};
+        wait = WaitForMultipleObjects(2, both, FALSE, 60000);
+        if (wait != WAIT_OBJECT_0 && wait != WAIT_OBJECT_0 + 1) {
+            TerminateProcess(pi.hProcess, 124);
+            WaitForSingleObject(pi.hProcess, 10000);
+            printf("pc-applaunch: no completed save to interrupt after\n");
+            return 124;
+        }
+    }
     wait = kill ? kill : LIMIT_MS;
     wait = children ? follow_children(pi.dwProcessId, wait) : WaitForSingleObject(pi.hProcess, wait);
     if (wait != WAIT_OBJECT_0) {
         TerminateProcess(pi.hProcess, kill ? 126 : 124);
         if (!children) WaitForSingleObject(pi.hProcess, 10000);
-        printf("pc-applaunch: ended from outside\n");
+        printf("pc-applaunch: ended from outside%s\n", kill ? " after a completed save" : "");
     }
     if (children && wait != WAIT_OBJECT_0) return 124; /* a debugged process ends with its debugger */
     if (!GetExitCodeProcess(pi.hProcess, &code)) return fail("GetExitCodeProcess", GetLastError(), 124);
