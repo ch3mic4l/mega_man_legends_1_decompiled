@@ -39,6 +39,20 @@ int pc_win_fullpath(const char *path, char *out, size_t size);
 const char *pc_win_data_root(void);
 int pc_win_set_data_root(const char *path);
 int pc_win_appdata(char *out, size_t size);
+/* An installed app (a console's always) runs in an app container: Windows answers "access denied" for the folders above the app's own, and
+ * a console also for every form of a real name that holds a drive. 1 in such a program, 0 in an ordinary one (docs/pc-windows.md). */
+int pc_win_app_container(void);
+/* The folder an app keeps the player's settings and cards in, given once at the start by the app's own front (its LocalState folder; the
+ * system's name for it needs a system call this code does not make). Refused in an ordinary program. NULL: not given. */
+int pc_win_set_app_folder(const char *path);
+const char *pc_win_app_folder(void);
+/* One folder of a path in an app, from the top down: 0 there or made now, 1 closed to us (whether it is a link is not known), -1 with errno.
+ * `in_closed`: the folder above was closed; nothing new is made in it. */
+int pc_win_app_dir(const char *path, int in_closed);
+/* `file` (an open handle) is `name` directly in the open `folder`, by volume and real name. */
+int pc_win_handle_in(void *folder, void *file, const char *name);
+/* "volume serial:/real/name" of an open object: the same for every spelling of its path. */
+int pc_win_volume_name(void *handle, char *out, size_t size);
 int pc_win_junction(const char *target, const char *path);
 int pc_win_remove_junction(const char *path);
 /* stat and fstat: the CRT's, with a regular file's size and identity read through a handle. NTFS updates the directory entry, which the

@@ -232,7 +232,11 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     card_sources.append("src/pc/win/card_host_test_win.c")
     card_objs = objects(card_sources, lambda rel: rt_flags + [root_define] +
                        (["-Dmain=pc_cardtest_main"] if rel.endswith("/cardtest.c") else []))
-    program(cp.CARDTEST_NAME, card_objs, [libpcrt], with_syms=False)
+    config_objs = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_paths", "user_config")]     # --app-start: an app's settings and cards
+    program(cp.CARDTEST_NAME, card_objs + config_objs, [libpcrt], with_syms=False)
+    # m7-xboxsave20a: starts a test program as a console starts an app (run_remote.py --app)
+    n.rule("link_applaunch", command=f"{base} -municode -o $out $in -ladvapi32", description="LINK $out")
+    progs.append(edge(f"{b}/pc_applaunch.exe", "link_applaunch", objects(["src/pc/win/app_launch_test_win.c"], lambda rel: rt_flags)))
     pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc, "-DPC_GAME_LAUNCHER"] + cp.title_flags(b, rel) + cp.version_include(b, rel), order_only=sdl_stamp[1])
     # the ImGui launcher (m7-winwindow1), as configure_pc's with_launcher block
     imgui = "tools/imgui"

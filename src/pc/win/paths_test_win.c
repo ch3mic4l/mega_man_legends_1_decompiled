@@ -1,7 +1,18 @@
 /* Native Windows controls: synthetic files only, in this invocation's build/ directory. */
-#include "posix_compat.h"
+#include <windows.h>
+/* The laptop has one volume: for the object `other_volume` Windows' answer names another one. */
+static HANDLE other_volume;
+static BOOL told_information(HANDLE h, BY_HANDLE_FILE_INFORMATION *info) {
+    BOOL ok = GetFileInformationByHandle(h, info);
+    if (ok && other_volume != NULL && h == other_volume) info->dwVolumeSerialNumber ^= 1;
+    return ok;
+}
+#define GetFileInformationByHandle told_information
+#include "paths_win.c" /* itself: the tests set app_container and call checked_handle */
+#undef GetFileInformationByHandle
 #include "../runtime/outpath.h"
 #include "../game/user_config.h"
+#include "../game/user_paths.h"
 #include <errno.h>
 #include <pthread.h>
 #include <string.h>
@@ -176,6 +187,114 @@ static void old_paths(const char *root) {
     CHECK(unlink(ini) == 0 && _rmdir(top) == 0);
 }
 
+/* Parents that answer "access denied", as an installed app meets them: a rule on two made-up folders denies everybody the look, and
+ * app_container is set by hand. build/hidden cannot be listed, build/hidden/up not looked at; .../up/app is the app's own folder. */
+static HANDLE plain_open(const char *path) { /* follows links, as an open that came after a swap would */
+    return CreateFileA(path, FILE_READ_ATTRIBUTES, 7, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+}
+static void drop_privilege(const char *name) { /* an administrator's "backup" rights look past every rule: off for this test */
+    TOKEN_PRIVILEGES p = {1, {{{0, 0}, 0}}};
+    HANDLE t;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &t)) return;
+    if (LookupPrivilegeValueA(NULL, name, &p.Privileges[0].Luid)) AdjustTokenPrivileges(t, FALSE, &p, 0, NULL, NULL);
+    CloseHandle(t);
+}
+static void hidden_parents(const char *root) {
+    static const char *const made[] = {"up/app/f.bin", "up/loose.bin", "up/app/new.bin", "up/app/sub/s.bin", "aside/s.bin"};
+    static const char *const dirs[] = {"up/app/sub", "up/app", "up", "aside", ""};
+    char d[PATH_MAX], w[PATH_MAX], p[PATH_MAX], q[PATH_MAX], command[PATH_MAX * 2 + 100];
+    BY_HANDLE_FILE_INFORMATION info;
+    unsigned long long volume, index;
+    HANDLE h;
+    int fd, saved = app_container;
+#define AT(out, name) snprintf(out, sizeof(out), "%s/%s", d, name)
+    snprintf(d, sizeof(d), "%s/build/hidden", root);
+    for (int i = 4; i >= 0; i--) { AT(p, dirs[i]); CHECK(mkdir(p, 0700) == 0); }
+    for (int i = 0; i < 5; i++) if (i != 2) { FILE *f; AT(p, made[i]); f = fopen(p, "wb"); CHECK(f != NULL); if (f) fclose(f); }
+    AT(p, "up/app/link"); AT(q, "aside"); CHECK(pc_win_junction(q, p) == 0);
+    AT(p, "up/linkapp"); AT(q, "up/app"); CHECK(pc_win_junction(q, p) == 0);
+    strcpy(w, d);
+    for (char *c = w; *c; c++) if (*c == '/') *c = '\\';
+    snprintf(command, sizeof(command), "icacls \"%s\\up\" /deny *S-1-1-0:(RA) >nul && icacls \"%s\" /deny *S-1-1-0:(RD) >nul", w, w);
+    CHECK(system(command) == 0);
+    drop_privilege("SeBackupPrivilege"); drop_privilege("SeRestorePrivilege");
+    AT(p, "up");
+    CHECK(GetFileAttributesA(p) == INVALID_FILE_ATTRIBUTES && GetLastError() == ERROR_ACCESS_DENIED); /* the scene is what it should be */
+
+    AT(p, "up/app/f.bin");
+    app_container = 0; /* an ordinary program: refused, as before */
+    CHECK(pc_win_plain_path(p, 0) != 0 && pc_win_identity(p, -1, &volume, &index) != 0 && pc_win_open(p, O_RDWR | O_NOFOLLOW) < 0);
+    app_container = 1;
+    CHECK(pc_win_plain_path(p, 0) == 0 && pc_win_identity(p, -1, &volume, &index) == 0);
+    fd = pc_win_open(p, O_RDWR | O_NOFOLLOW); CHECK(fd >= 0); if (fd >= 0) close(fd);
+    AT(p, "up/app/new.bin");
+    fd = pc_win_open(p, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600); CHECK(fd >= 0); if (fd >= 0) close(fd);
+    AT(p, "up/app/sub/s.bin"); CHECK(pc_win_identity(p, -1, &volume, &index) == 0);
+    AT(p, "up/app"); CHECK(realpath(p, q) != NULL && pc_win_identity(p, -1, &volume, &index) == 0); /* the app's own folder */
+    /* right in the folder nobody could look at: no file, old or new */
+    AT(p, "up/loose.bin"); CHECK(pc_win_plain_path(p, 0) != 0 && pc_win_open(p, O_RDWR | O_NOFOLLOW) < 0);
+    AT(p, "up/none.bin"); CHECK(pc_win_plain_path(p, 1) != 0 && pc_win_open(p, O_RDWR | O_CREAT | O_NOFOLLOW, 0600) < 0);
+    /* links in and as the first folder that can be looked at, streams, devices */
+    AT(p, "up/app/link/s.bin"); CHECK(pc_win_plain_path(p, 0) != 0 && errno == ELOOP && pc_win_open(p, O_RDWR | O_NOFOLLOW) < 0);
+    AT(p, "up/linkapp/f.bin"); CHECK(pc_win_plain_path(p, 0) != 0 && errno == ELOOP && pc_win_open(p, O_RDWR | O_NOFOLLOW) < 0);
+    AT(p, "up/app/f.bin:s"); CHECK(pc_win_open(p, O_RDWR | O_CREAT | O_NOFOLLOW, 0600) < 0);
+    CHECK(pc_win_open("//./NUL", O_RDWR | O_NOFOLLOW) < 0);
+    /* the opened object: what an open gets when a folder is swapped for a link after the look */
+    AT(p, "up/app/link/s.bin"); AT(q, "up/app/sub/s.bin"); h = plain_open(p);
+    CHECK(h != INVALID_HANDLE_VALUE && checked_handle(h, q, &info) != 0); CloseHandle(h);
+    h = plain_open(q); CHECK(h != INVALID_HANDLE_VALUE && checked_handle(h, q, &info) == 0);
+    /* the same names on another volume are another place */
+    char here[PATH_MAX], there[PATH_MAX];
+    HANDLE top;
+    AT(p, "up/app/sub"); top = plain_open(p);
+    CHECK(top != INVALID_HANDLE_VALUE && pc_win_handle_in(top, h, "s.bin") && !pc_win_handle_in(top, h, "t.bin") && !pc_win_handle_in(h, h, "s.bin"));
+    CHECK(pc_win_volume_name(h, here, sizeof(here)) == 0 && strstr(here, "/up/app/sub/s.bin") != NULL);
+    other_volume = h;
+    CHECK(!pc_win_handle_in(top, h, "s.bin") && checked_handle(h, q, &info) != 0);
+    CHECK(pc_win_volume_name(h, there, sizeof(there)) == 0 && strcmp(here, there) != 0);
+    other_volume = NULL;
+    CloseHandle(top); CloseHandle(h);
+
+    /* the player's settings: made in the app's own folder, whatever the environment says; never in, or through, a folder nobody could look at */
+    static PcUserPaths user;
+    static PcUserConfig config;
+    char err[512];
+    int created = 0;
+    CHECK(pc_user_paths(&user, err, sizeof(err)) != 0); /* the front has not said where */
+    AT(p, "up"); CHECK(pc_win_set_app_folder(p) != 0);
+    AT(p, "up/linkapp"); CHECK(pc_win_set_app_folder(p) != 0 && pc_win_app_folder() == NULL);
+    AT(p, "up/app/"); CHECK(pc_win_set_app_folder(p) == 0);
+    AT(p, "up/app"); CHECK(pc_user_paths(&user, err, sizeof(err)) == 0 && strncmp(user.config, p, strlen(p)) == 0 && strcmp(user.config + strlen(p), "/mml-pc/config-2.0.ini") == 0);
+    CHECK(strncmp(user.card1, p, strlen(p)) == 0 && strcmp(user.card1 + strlen(p), "/mml-pc/card1.mcd") == 0);
+    CHECK(pc_user_config_load(user.config, &config, &created, err, sizeof(err)) == 0 && created);
+    config.scale = 3; CHECK(pc_user_config_save(user.config, &config, err, sizeof(err)) == 0);
+    CHECK(pc_user_config_load(user.config, &config, &created, err, sizeof(err)) == 0 && !created && config.scale == 3);
+    CHECK(unlink(user.config) == 0); AT(p, "up/app/mml-pc"); CHECK(_rmdir(p) == 0);
+    AT(p, "up/config.ini"); CHECK(pc_user_ensure_parent(p, err, sizeof(err)) != 0);
+    AT(p, "up/made/config.ini"); CHECK(pc_user_ensure_parent(p, err, sizeof(err)) != 0);
+    AT(p, "up/app/link/made/config.ini"); CHECK(pc_user_ensure_parent(p, err, sizeof(err)) != 0);
+    AT(p, "up/app/f.bin/config.ini"); CHECK(pc_user_ensure_parent(p, err, sizeof(err)) != 0);
+    app_container = 0; /* an ordinary program keeps its own places and cannot be given another */
+    AT(p, "up/app"); CHECK(pc_win_set_app_folder(p) != 0 && pc_win_app_folder() == NULL);
+    CHECK(pc_win_set_app_folder(root) != 0 && pc_win_app_folder() == NULL); /* nor a folder it can see */
+    app_container = 1; CHECK(pc_win_set_app_folder(root) == 0); /* which is nothing but the program's kind */
+    app_container = 0; CHECK(pc_win_set_app_folder(root) != 0 && pc_win_app_folder() == NULL);
+    AT(p, "up/app/made/config.ini"); CHECK(pc_user_ensure_parent(p, err, sizeof(err)) != 0);
+
+    app_container = saved;
+    snprintf(command, sizeof(command), "icacls \"%s\" /remove:d *S-1-1-0 >nul && icacls \"%s\\up\" /remove:d *S-1-1-0 >nul", w, w);
+    CHECK(system(command) == 0);
+    AT(p, "up/none.bin"); CHECK(GetFileAttributesA(p) == INVALID_FILE_ATTRIBUTES); /* the refused name was not made */
+    AT(p, "up/made"); CHECK(GetFileAttributesA(p) == INVALID_FILE_ATTRIBUTES);
+    AT(p, "aside/made"); CHECK(GetFileAttributesA(p) == INVALID_FILE_ATTRIBUTES);
+    AT(p, "up/app/made"); CHECK(GetFileAttributesA(p) == INVALID_FILE_ATTRIBUTES);
+    AT(p, "up/app/link"); CHECK(pc_win_remove_junction(p) == 0);
+    AT(p, "up/linkapp"); CHECK(pc_win_remove_junction(p) == 0);
+    for (int i = 0; i < 5; i++) { AT(p, made[i]); CHECK(unlink(p) == 0); }
+    for (int i = 0; i < 5; i++) { AT(p, dirs[i]); CHECK(_rmdir(p) == 0); }
+#undef AT
+}
+
 /* m7-inierr20a: the settings code's pc_old_page() (configure_win.py: --wrap): the real one, then `left_errno` in errno, as system code
  * may leave it. -1: errno as the real one left it. */
 static int left_errno = -1, old_page_calls;
@@ -344,6 +463,7 @@ int main(void) {
         CHECK(_rmdir(dir) == 0);
     }
     old_paths(root);
+    hidden_parents(root);
     first_save(root);
     CHECK(pc_win_junction(root, junction) == 0);
     CHECK(pc_out_confine_dir(root, "build/winpaths-junction", normal, sizeof(normal), err, sizeof(err)) != 0);
@@ -362,6 +482,6 @@ int main(void) {
     CHECK(pc_out_name_same(&one, &two));
     CHECK(pc_out_name_listed(two.path, two.real, &one, 1));
     unlink(file); unlink(moved);
-    printf("pc-winpaths: %s (%d checks; concurrent pwrite, cursor, identity, replacement, UTF-8 names, settings copy, 1.0.1 settings, first save, junction)\n", failures ? "FAIL" : "PASS", checks);
+    printf("pc-winpaths: %s (%d checks; concurrent pwrite, cursor, identity, replacement, UTF-8 names, settings copy, 1.0.1 settings, first save, junction, unreadable parents)\n", failures ? "FAIL" : "PASS", checks);
     return failures != 0;
 }

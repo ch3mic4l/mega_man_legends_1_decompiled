@@ -32,6 +32,14 @@ static int path_for(const char *variable, const char *fallback, const char *suff
     const char *base = getenv(variable);
     int n;
 
+#ifdef _WIN32
+    if (pc_win_app_container()) {
+        /* never a folder the system names in the environment: in an app that is a cache */
+        base = pc_win_app_folder();
+        n = base == NULL ? -1 : snprintf(out, size, "%s/mml-pc%s", base, suffix);
+        return n < 0 || (size_t)n >= size ? -1 : 0;
+    }
+#endif
     if (absolute(base)) {
         n = snprintf(out, size, "%s/mml-pc%s", base, suffix);
     } else {
@@ -55,6 +63,12 @@ int pc_user_paths(PcUserPaths *paths, char *err, size_t size) {
     if (path_for("XDG_CONFIG_HOME", ".config", "/config-2.0.ini", paths->config, sizeof(paths->config)) != 0 ||
         path_for("XDG_CONFIG_HOME", ".config", "/config.ini", paths->config_1_0, sizeof(paths->config_1_0)) != 0 ||
         path_for("XDG_DATA_HOME", ".local/share", "", paths->data, sizeof(paths->data)) != 0) {
+#ifdef _WIN32
+        if (pc_win_app_container()) {
+            snprintf(err, size, "the app's own folder for settings and memory cards is not known, or its name is too long");
+            return -1;
+        }
+#endif
         snprintf(err, size, "player paths need absolute HOME or XDG_CONFIG_HOME/XDG_DATA_HOME, and paths shorter than %d bytes",
                  PC_USER_PATH_MAX);
         return -1;
@@ -70,6 +84,9 @@ int pc_user_paths(PcUserPaths *paths, char *err, size_t size) {
 int pc_user_ensure_parent(const char *file, char *err, size_t size) {
     char path[PC_USER_PATH_MAX];
     size_t i, length = strlen(file);
+#ifdef _WIN32
+    int closed = 0;
+#endif
 
     if (length >= sizeof(path)) {
         snprintf(err, size, "the player path is too long");
@@ -92,6 +109,15 @@ int pc_user_ensure_parent(const char *file, char *err, size_t size) {
 #endif
         path[i] = 0;
 #ifdef _WIN32
+        if (pc_win_app_container()) {
+            closed = pc_win_app_dir(path, closed);
+            if (closed < 0) {
+                snprintf(err, size, "cannot create player directory %s: %s", path, strerror(errno));
+                return -1;
+            }
+            path[i] = '/';
+            continue;
+        }
         made = _mkdir(path);
 #else
         made = mkdir(path, 0700);
@@ -102,6 +128,12 @@ int pc_user_ensure_parent(const char *file, char *err, size_t size) {
         }
         path[i] = '/';
     }
+#ifdef _WIN32
+    if (closed) {
+        snprintf(err, size, "cannot use the folder of %s: Windows does not let the app look at it", file);
+        return -1;
+    }
+#endif
     return 0;
 }
 
