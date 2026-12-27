@@ -58,6 +58,8 @@ STUCK = ('The settings file could not be read ({}) and could not be moved aside 
 UNSAVED = 'The settings cannot be saved ({}). The game starts with the default settings.'
 PRESS_AGAIN = 'These settings could not be saved ({}). Press Start again to play without saving them.'
 NO_FOLDER = 'cannot open config @/cfg/mml-pc/config-2.0.ini: Not a directory'
+NO_FILE = 'cannot open config @/cfg/mml-pc/config-2.0.ini: Permission denied'
+NO_FOLDER_WINDOWS = 'cannot create player directory @/cfg/mml-pc: File exists'
 LINKED = ('The settings file could not be read (it is a link to the 1.0 settings file). The game starts with the 1.0 settings. '
           'The old file is kept as @/cfg/mml-pc/config-2.0.ini.damaged')
 NO_DISC = ('pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, or give --chd FILE or '
@@ -72,11 +74,15 @@ def write(path, text=None, encoding='utf-8', raw=None):
 
 def case(ident, title, setup=(), *, notice='', again='', kept_file=None, kept_bytes=None, disc_in_file=False, flows=('game', 'launcher'),
          script='browse-start', result='Start', unsaved='', shown_again='', systems=('linux', 'windows'), direct=(), warns=False,
-         head_args=(), extra=None, disc_status=None, plays=True, refusal=None, launcher_disc=True, cwd=None, program=None, values=None):
+         head_args=(), extra=None, disc_status=None, plays=True, refusal=None, launcher_disc=True, cwd=None, program=None, values=None,
+         head_says=None, windows=None):
+    """`again` is what the second start says and, unless `head_says` is given, the third (headless, the one that makes the file).
+    `windows`: the fields that are different there, each seen in a real Windows run (the reason is at the case)."""
     return dict(id=ident, title=title, setup=list(setup), notice=notice, again=again, kept_file=kept_file, kept_bytes=kept_bytes,
                 disc_in_file=disc_in_file, flows=list(flows), script=script, result=result, unsaved=unsaved, shown_again=shown_again,
                 systems=list(systems), direct=list(direct), warns=warns, head_args=list(head_args), extra=extra, disc_status=disc_status, plays=plays,
-                refusal=refusal, launcher_disc=launcher_disc, cwd=cwd, program=program, values=values or {})
+                refusal=refusal, launcher_disc=launcher_disc, cwd=cwd, program=program, values=values or {}, head_says=head_says,
+                windows=dict(windows or {}))
 
 
 BINARY = bytes(range(256)) * 2
@@ -121,13 +127,21 @@ def cases():
              d + here + [write(INI, raw=BINARY), {'op': 'mode', 'to': 'cfg/mml-pc', 'what': 'nowrite'}],
              notice=STUCK.format('it is not a text file', 'Permission denied'), again=STUCK.format('it is not a text file', 'Permission denied'),
              script='browse-start-twice', unsaved='*', shown_again=STUCK.format('it is not a text file', 'Permission denied'),
-             kept_file=INI, kept_bytes=BINARY),
+             kept_file=INI, kept_bytes=BINARY,
+             # Windows: an entry that refuses new files in a folder does not refuse a new name for a file that is there. The damaged file
+             # is moved aside as in any folder; the start that then has to make the new file says that it cannot.
+             windows=dict(notice=kept('it is not a text file'), again='', head_says=UNSAVED.format(NO_FILE), kept_file=KEPT)),
         case('closed-folder', 'no rights to the folder', d + [write(INI, good()), {'op': 'mode', 'to': 'cfg/mml-pc', 'what': 'closed'}],
              notice=STUCK.format('Permission denied', 'Permission denied'), again=STUCK.format('Permission denied', 'Permission denied'),
-             script='quit', result='Quit', shown_again=STUCK.format('Permission denied', 'Permission denied'), launcher_disc=False),
+             script='quit', result='Quit', shown_again=STUCK.format('Permission denied', 'Permission denied'), launcher_disc=False,
+             # Windows: every right refused to everyone still lets the file get another name (see above); it cannot be read or made anew
+             windows=dict(notice=kept('Permission denied'), again='', head_says=UNSAVED.format(NO_FILE), kept_file=KEPT, kept_bytes=None)),
         case('folder-is-file', 'the settings folder\'s place is a file', d + [write('cfg/mml-pc', 'keep')],
              notice=UNSAVED.format(NO_FOLDER), again=UNSAVED.format(NO_FOLDER), shown_again=UNSAVED.format(NO_FOLDER),
-             script='quit', result='Quit', launcher_disc=False, kept_file='cfg/mml-pc', kept_bytes=b'keep'),
+             script='quit', result='Quit', launcher_disc=False, kept_file='cfg/mml-pc', kept_bytes=b'keep',
+             # Windows: a file under a file's name is simply not there, so reading finds no settings file and has nothing to say; the
+             # start that makes the file meets the folder that cannot be made (in the launcher that is Start's own line)
+             windows=dict(notice='', again='', head_says=UNSAVED.format(NO_FOLDER_WINDOWS))),
         case('link-to-1.0', 'the 2.0 file is a link to the 1.0 file', d + [write(INI10, good()), {'op': 'link', 'to': INI, 'target': 'config.ini'}],
              notice=LINKED, kept_file=KEPT, kept_bytes='link', disc_in_file=True, script='start',
              values={'volume': '35'}, systems=('linux',)),
@@ -345,7 +359,8 @@ def unlock(work):
 
 # --- the rules ---------------------------------------------------------------------------------------------------------------------------
 
-IN_USE = ": the card is in use by another instance (it holds the lock on the card's .lock file)"
+IN_USE = {'linux': ": the card is in use by another instance (it holds the lock on the card's .lock file)",
+          'windows': ': the card is already in use. Close the other copy of the game first'}
 SAID = ('pc_game: The settings', 'pc_game: The 1.0 settings')
 
 
@@ -397,12 +412,16 @@ def judge(result, only=None):
     if system == 'windows':         # one form of every path: the program joins its names with /, Windows gives \
         rows.add('windows', 'the Windows user\'s own player folder is as it was', result.get('own') == 'same', result.get('own'))
         for got in result['cases'].values():
+            got['native'] = got['root']
             got['root'] = got['root'].replace('\\', '/')
             for run in got['runs'].values():
                 run['out'], run['err'] = (run[k].replace('\r\n', '\n').replace('\\', '/') for k in ('out', 'err'))
     for c in cases():
         if system not in c['systems'] or (only and c['id'] not in only):
             continue
+        if system == 'windows':
+            c = {**c, **c['windows']}
+        in_use = IN_USE[system]
         for flow in c['flows']:
             if flow == 'launcher' and system != 'linux':
                 continue
@@ -422,14 +441,14 @@ def judge(result, only=None):
             rows.add(name, 'every start ended by itself', not missing and first is not None and end is not None, f'missing or stopped: {missing}')
             if missing or first is None or end is None:
                 continue
-            allowed = {t for t in (notice, again, ex(c['shown_again'])) if t}
+            allowed = {t for t in (notice, again, ex(c['shown_again']), ex(c['head_says'] or '')) if t}
             if flow == 'two':
                 allowed.add(ex(kept('it is not a text file')))
             for r in wanted:
                 bad = about_files(runs[r], root, allowed)
                 if flow == 'two':       # the copy that came second may not have the card the first one holds
                     # (the line begins with whichever of the program's two card checks met the lock first)
-                    bad = [line for line in bad if not (line.startswith('pc_game: setup error: ') and line.endswith(': ' + ex('@/' + CARD) + IN_USE)
+                    bad = [line for line in bad if not (line.startswith('pc_game: setup error: ') and line.endswith(': ' + ex('@/' + CARD) + in_use)
                                                         and line.count('mml-pc') == 1)]
                 rows.add(name, f'{r}: no other line sends the player to a file', not bad, bad[:2])
             if flow == 'game':
@@ -471,7 +490,7 @@ def judge(result, only=None):
             elif flow == 'two':
                 for r in wanted:
                     rows.add(name, f'{r}: plays, or says that the other copy has the card',
-                             played(runs[r]) or (runs[r]['exit'] == 2 and IN_USE in runs[r]['err']), runs[r]['err'][-300:])
+                             played(runs[r]) or (runs[r]['exit'] == 2 and in_use in runs[r]['err']), runs[r]['err'][-300:])
                 rows.add(name, 'at least one copy plays', any(played(runs[r]) for r in wanted), [runs[r]['exit'] for r in wanted])
                 rows.add(name, 'one of them says the notice', sum(said(runs[r]) == [ex(kept('it is not a text file'))] for r in wanted) >= 1,
                          [said(runs[r]) for r in wanted])
@@ -483,7 +502,9 @@ def judge(result, only=None):
                 rows.add(name, 'a settings file was made for the launcher to fill', end.get(INI, {}).get('kind') == 'file', sorted(end)[:6])
             for step in c['setup']:         # nothing here may write the 1.0 file
                 if step.get('to') == INI10 and 'text' in step:
-                    want = hashlib.sha256(ex(step['text']).encode()).hexdigest()
+                    # as the setup wrote it: the Windows side puts the folder's own \\ before the name
+                    text = step['text'].replace('@/', got['native'] + '\\') if system == 'windows' else ex(step['text'])
+                    want = hashlib.sha256(text.encode()).hexdigest()
                     rows.add(name, 'the 1.0 file is as it was', end.get(INI10, {}).get('sha') == want, end.get(INI10, {}).get('size'))
             if c['kept_file']:
                 seen = end.get(c['kept_file'], {})
@@ -499,7 +520,7 @@ def judge(result, only=None):
 
 
 def check_head(rows, name, c, head, end, ex):
-    again = ex(c['again'])
+    again = ex(c['again'] if c['head_says'] is None else c['head_says'])
     rows.add(name, 'the third start says', said(head) == ([again] if again else []), said(head))
     if c['plays']:
         rows.add(name, 'the game plays', played(head), (head['out'][-150:] + head['err'][-300:]))

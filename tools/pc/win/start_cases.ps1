@@ -107,7 +107,10 @@ function Do-Step($step, $entry) {
                      'nowrite' { Deny $p '(WD,AD,WEA,WA,DC)' $true
                                  $wrote = $true; try { [IO.File]::WriteAllText((Join-Path $p 'probe'), 'x') } catch { $wrote = $false }; if ($wrote) { throw 'the folder is still writable' } }
                      'closed' { Deny $p '(F)' $true
-                                $seen = $true; try { [void][IO.Directory]::GetFiles($p) } catch { $seen = $false }; if ($seen) { throw 'the folder is still open' } }
+                                # the entry leaves the list of names readable; what it must refuse is reading a file there and making one
+                                $open = ''; try { [IO.File]::WriteAllText((Join-Path $p 'probe'), 'x'); $open = 'a file can be made' } catch { }
+                                foreach ($f in [IO.Directory]::GetFiles($p)) { try { [void][IO.File]::ReadAllBytes($f); $open = "$f can be read" } catch { } }
+                                if ($open) { throw "the folder is still open: $open" } }
                      default { throw "mode $($step.what)" } } }
         'run' { $started = @($step.runs | ForEach-Object { Start-Run $_ }); Finish-Runs $started $entry }
         'keep' { $entry.kept[$step.name] = Keep-Files }
