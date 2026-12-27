@@ -17,6 +17,8 @@ another size, presses F11 (full screen on and off), takes and gives the focus an
            blank for vertical blank, the run that never was: game, sound, every picture and its place between the passes, the number of pictures
            in between and of their moved corners. No exception. The focus goes after a finished picture and after one in between; the picture
            the pause draws again must be the one that stood there. The same with the row switched between 30 and 60 on the way.
+           With FSR 1 the game enlarges text by itself at 30 and not at 60 (features/steady_models.c, `layers`). So the pictures at 60 are
+           held to a run at 30 whose renderer is kept from making the text layer, and a switched run to the one or the other by its row.
 
 Planted faults: the window run judged without the runs of the other sizes, and with one picture of another vblank, must fail; so must the
 skip judged without the run whose START and OK come later, without the rule for the fast run, and with a picture of the game in it.
@@ -282,6 +284,30 @@ def fsr_worked(plain, sharp, what):
     return found
 
 
+def text_by_row(whole, apart, run, switches):
+    """(faults, pictures that tell): with FSR 1 each finished picture of a switched run is the 30 run's with the text enlarged apart while the
+    row is 30, and with the text in the picture (`whole`) while it is 60. `switches`: --frame-rate-at's words. Around a switch either will do."""
+    plan = [(int(at), rate) for at, rate in (word.split(":") for word in switches[1::2])]
+    of_pass, at_whole, at_apart = {}, {r.clock: r.window for r in whole["rows"]}, {r.clock: r.window for r in apart["rows"]}
+    for r in whole["rows"]:
+        if r.known:
+            of_pass.setdefault(r.b, set()).add(r.window)
+    found, told, last = [], {"30": 0, "60": 0}, 0
+    for r in run["rows"]:
+        last = r.b if r.known else last
+        if r.kind == "blend" or r.clock not in at_whole or any(at - 1 <= last <= at + 4 for at, _ in plan):
+            continue
+        rate = next((rate for at, rate in reversed(plan) if at <= last), "60")
+        if r.kind == "full":
+            right = rate == "60" and r.window in of_pass.get(r.b, ())
+        else:
+            right = r.window == (at_whole if rate == "60" else at_apart)[r.clock]
+        told[rate] += at_whole[r.clock] != at_apart[r.clock]
+        if not right:
+            found.append(f"{run['name']}: vblank {r.clock}, pass {last}, row {rate}: the text of the {r.kind} picture is not enlarged as it is at {rate}")
+    return found, told
+
+
 def part_background(work):
     import frame_rate_play as frp
     presses, faults = way(WALK) + walk(), []
@@ -302,12 +328,21 @@ def part_background(work):
             start("switched", 60, still, SWITCHED)
             start("switched paused", 60, away, SWITCHED)
         start("60 paused, picture lost", 60, lost)
+        start("30, text in the picture", 30, [(1, "whole", None), *still])
     runs = {key: job.result() for key, job in jobs.items()}
     for fsr in ("off", "fsr1"):
         low = runs[fsr, "30"]
+        whole = runs["fsr1", "30, text in the picture"] if fsr == "fsr1" else low
         for what in ("60", "60 paused", "switched", "switched paused"):
             run = runs[fsr, what]
-            wrong = frp.judge(low["rows"], run["rows"], run["name"])
+            apart = fsr == "fsr1" and "switched" in what
+            wrong = frp.judge(whole["rows"], run["rows"], run["name"], others=(low["rows"],) if apart else ())
+            if apart:
+                by_row, told = text_by_row(whole, low, run, SWITCHED)
+                print(f"background: {run['name']}: finished pictures that tell how the text was enlarged {told}, {len(by_row)} wrong")
+                wrong += by_row
+                if min(told.values()) < 50:
+                    faults.append(f"{run['name']}: too few pictures tell how the text was enlarged: {told}")
             blends = sum(r.kind == "blend" for r in run["rows"])
             print(f"background: {run['name']}: {len(run['rows'])} pictures, {blends} in between, {len(wrong)} wrong; drawn in between and moved corners {run['seen']['count']}")
             faults += same_game(low, run) + wrong[:12]
@@ -330,8 +365,17 @@ def part_background(work):
         print(f"background: upscaler {fsr}: {len(both)} pictures in between shown by the switched run and by 60, {differ} different")
         if not both or differ:
             faults.append(f"upscaler {fsr}: {differ} of {len(both)} pictures in between differ once the row was switched")
-    for what in ("30", "60"):
-        faults += fsr_worked(runs["off", what]["rows"], runs["fsr1", what]["rows"], what)
+    whole, apart = runs["fsr1", "30, text in the picture"], runs["fsr1", "30"]
+    faults += same_game(apart, whole)
+    faults += fsr_worked(runs["off", "30"]["rows"], whole["rows"], "30")
+    faults += fsr_worked(runs["off", "60"]["rows"], runs["fsr1", "60"]["rows"], "60")
+    # planted: 60 held to the run with the text apart, and the two references of the switched run exchanged
+    wrong_text = frp.judge(apart["rows"], runs["fsr1", "60"]["rows"], "60 against the text apart")
+    exchanged, _ = text_by_row(apart, whole, runs["fsr1", "switched"], SWITCHED)
+    rows = {word: sum(f"row {word}:" in line for line in exchanged) for word in ("30", "60")}
+    print(f"background: planted faults, the other way of enlarging text: {len(wrong_text)} at 60; switched {rows}")
+    if not wrong_text or not min(rows.values()):
+        faults.append("planted fault not found: text enlarged the other way")
     # planted: FSR 1 left out of the pictures in between only
     sharp, plain = runs["fsr1", "60"]["rows"], runs["off", "60"]["rows"]
     kept = [r.window for r in sharp]
@@ -474,6 +518,10 @@ def under_gdb():
             elif kind == "playing":         # a run cut at a pass counts as automated, and no automated run pauses
                 gdb.execute("set var 'frontend.c'::active->o.automated = 0")
                 push(number("(int)SDL_EVENT_WINDOW_FOCUS_GAINED").to_bytes(4, "little"))
+            elif kind == "whole":           # no text layer from here on: gpu_vk_layers returns at once
+                for what in ("enabled", "page[0]", "page[1]"):
+                    gdb.execute(f"set var 'gpu_vk.c'::layers.{what} = 0")
+                gdb.selected_inferior().write_memory(number("(long)&gpu_vk_layers"), b"\xc3")
             elif kind in ("away", "forget"):
                 assert keys_read is None and waiting is None, "the pause before is not over"
                 keys_read, left, one, away_at, forget = gdb.Breakpoint("pc_video_pump"), how, None, at, kind == "forget"
