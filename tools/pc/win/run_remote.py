@@ -133,7 +133,7 @@ def run_app(wdir, rerun=False):
 
 
 def parity(wdir, mode, frames, dump, rerun=False):
-    opts = ['--play', *original.options(), '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)]
+    opts = original.checked(['--play', *original.options(renderer='original'), '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)])
     with tempfile.TemporaryDirectory(dir=ROOT / 'build') as tmp:
         tmp = Path(tmp)
         linux_hash, linux_frame = tmp / 'linux.hash', tmp / 'linux.frame'
@@ -202,7 +202,7 @@ def zip_proof(wdir, archive, linux, frames, rerun=False):
     linux = Path(linux).resolve()
     # the root whose build/ the Linux program confines --ramhash to: the checkout for the developer pc_game, else its own folder
     root = ROOT if linux == (ROOT / 'build/pc/pc_game').resolve() else linux.parent
-    opts = ['--play', *original.options(), '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)]
+    opts = original.checked(['--play', *original.options(renderer='original'), '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)])
     (root / 'build').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=root / 'build') as tmp:
         tmp = Path(tmp)

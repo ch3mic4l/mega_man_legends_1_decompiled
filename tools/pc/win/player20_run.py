@@ -33,6 +33,7 @@ import run_remote as rr
 
 sys.path.append(str(rr.ROOT / 'tools/pc'))
 import mcd_ref  # noqa: E402
+import version20  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SAVE = 'BASLUS-00603-DASH00'
@@ -171,7 +172,9 @@ def main(argv=None):
                 path.write_bytes(data)
             inputs['bin/old10.exe'] = path
             old = r' -Old10 bin\old10.exe'
-        rc, log = rr.win.step('player20', wdir, [*rr.DUMMY, r'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File bin\player20.ps1' + old],
+        version = version20.load()[0]
+        identity = f'set MML_EXPECTED_BUILD={version20.prefix(version)} {version}'
+        rc, log = rr.win.step('player20', wdir, [*rr.DUMMY, identity, r'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File bin\player20.ps1' + old],
                               home_only=not args.no_disc, rerun=args.rerun, inputs=inputs, memory='2G', limit='15m')
     except (OSError, ValueError, zipfile.BadZipFile, rr.win.SetupError) as exc:
         print(f'player20_run: {exc}', file=sys.stderr)

@@ -13,16 +13,19 @@ import player20_run as p20
 DIR = r'C:\MML1\mml-test'
 
 
+@pytest.mark.parametrize('version,title', [('2.0', 'Mega Man Legends'), ('2.0-test5.2', 'Mega Man Legends 2.0 test build')])
 @pytest.mark.parametrize('rc,log,want', [
     (0, ['player20: first start: exit 0: ok', 'player20: PASS (1 checks, 0 failed)'], 0),
     (1, ['player20: first start: exit 0: FAIL', 'player20: FAIL (1 checks, 1 failed)'], 1),
     (0, ['no verdict line'], 1),
 ])
-def test_stages_synthetic_cards_and_reads_the_verdict(tmp_path, monkeypatch, rc, log, want):
+def test_stages_synthetic_cards_and_reads_the_verdict(tmp_path, monkeypatch, rc, log, want, version, title):
+    monkeypatch.setattr(p20.version20, 'load', lambda: (version, []))
     seen = []
 
     def step(label, wdir, lines, **kw):
         assert (label, wdir) == ('player20', DIR) and kw['home_only'] and lines[-1].endswith(r'-File bin\player20.ps1')
+        assert f'set MML_EXPECTED_BUILD={title} {version}' in lines
         seen.append({name: Path(path) for name, path in kw['inputs'].items()})
         return rc, log
 

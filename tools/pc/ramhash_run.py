@@ -5,8 +5,9 @@
     .venv/bin/python tools/pc/ramhash_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 60]
                                              [--out build/pc/ramhash] [--checkpoints N] [--margin N] [--excluded FILE] [--cd-timing off|cpu]
 
-Runs `pc_game --ramhash <out>/pc.json` (`tools/pc/game_run.py`'s way: its own process group, no core dump, a wall-clock timeout, the
-disc image and the EXE's SHA-1 from config/disc.us.yaml passed; its output in <out>/pc_game.log), then compares `<out>/redux.json`
+Runs `pc_game --ramhash <out>/pc.json` (`tools/pc/game_run.py`'s way: its own process group, no core dump, the
+disc image and the EXE's SHA-1 from config/disc.us.yaml passed; its output in <out>/pc_game.log). Below 60 s, --timeout limits time without pass progress,
+with a total cap of five times that interval. At 60 s or more it limits total wall time per run. Then compares `<out>/redux.json`
 (`tools/pc/redux_ramhash.py`'s file; needs `make redux`) with `<out>/pc.json` by `ramhash_compare.py --common`: checkpoint by
 checkpoint, only the numbers both sides reached. The PC run ends at a closure stub (`pc_missing_func: ...`), at its stop rule (exit 0,
 all the checkpoints Redux has) or, if it hangs, at the timeout; each of the first two is a normal end. A stale pc.json is removed

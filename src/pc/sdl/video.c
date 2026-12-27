@@ -4,7 +4,9 @@
 #include "app_identity.h"
 #include "fsr1_sdl.h"
 #include "pad_sdl.h"
+#include "../features/input/bind.h"
 #include "../features/input/input_sdl.h"
+#include "../features/options/option_table.h"
 #include "video_vk.h"
 #include "overlay_sdl.h"
 
@@ -28,8 +30,11 @@
 #define WINDOW_W 320
 #define WINDOW_H 240
 
+/* The single game window supplies the play timer's wall clock. */
+static Uint64 background_ms;
+
 uint64_t pc_video_ticks_ms(void) {
-    return SDL_GetTicks();
+    return SDL_GetTicks() - background_ms;
 }
 
 struct PcVideo {
@@ -46,6 +51,7 @@ struct PcVideo {
     const PcOverlay *overlay;  /* drawn over the picture; NULL or empty: nothing */
     PcVideoArea area;          /* pc_video_set_area: where the next picture lies in the Vulkan GPU's VRAM */
     bool has_area;
+    bool had_focus, minimized, redraw;
     u32 direct;                /* pc_video_direct */
     PcOverlaySdl overlay_sdl;
     int pace, unpaced, quit, pad, escape, escape_down, unfocused;
@@ -261,6 +267,8 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
     }
     v->pad = 1;
     pc_input_attach(v->window);
+    background_ms = 0;
+    v->had_focus = (SDL_GetWindowFlags(v->window) & SDL_WINDOW_INPUT_FOCUS) != 0;
     v->next_ns = SDL_GetTicksNS();
     if (fullscreen) {
         char why[256];
@@ -333,10 +341,24 @@ u16 pc_video_question_buttons(PcVideo *v) {
 }
 
 int pc_video_pump(PcVideo *v) {
+    bool pause = pc_option(PC_OPT_PAUSE_BACKGROUND);
     SDL_Event ev;
 
     SDL_UpdateGamepads();
     while (SDL_PollEvent(&ev)) {
+        if (ev.type == SDL_EVENT_WINDOW_MINIMIZED) v->minimized = true;
+        if (ev.type == SDL_EVENT_WINDOW_RESTORED) v->minimized = false;
+        if (ev.type == SDL_EVENT_WINDOW_EXPOSED || ev.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
+            ev.type == SDL_EVENT_WINDOW_RESTORED) v->redraw = true;
+        if (ev.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
+            v->had_focus = true;
+            if (pause && v->unfocused) pc_bind_let_go();
+        }
+        if (pause && (v->unfocused || v->minimized) &&
+            (ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
+             ev.type == SDL_EVENT_MOUSE_WHEEL || ev.type == SDL_EVENT_MOUSE_MOTION ||
+             ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || ev.type == SDL_EVENT_GAMEPAD_AXIS_MOTION)) continue;
+        if (pause && ev.type == SDL_EVENT_KEY_DOWN && ev.key.repeat) continue;
         if (pc_input_owns_key(&ev)) {
             pc_pad_sdl_handle_event(&ev);
             continue;
@@ -369,6 +391,28 @@ int pc_video_pump(PcVideo *v) {
     return v->quit;
 }
 
+int pc_video_background(const PcVideo *v) {
+    /* A compositor may start us behind another window and never grant focus. */
+    return v->had_focus && (v->unfocused || v->minimized);
+}
+
+int pc_video_wait_focus(PcVideo *v, char *err, size_t size) {
+    Uint64 start = SDL_GetTicks();
+    while (pc_video_background(v)) {
+        if (v->redraw && !v->minimized && v->last) {
+            v->redraw = false;
+            if (pc_video_present(v, v->last, v->last_w, v->last_h, err, size)) return -1;
+        }
+        /* NULL leaves the event queued for the same dispatch as in play. */
+        SDL_WaitEventTimeout(NULL, 250);
+        if (pc_video_pump(v)) return 1;
+    }
+    pc_bind_let_go();
+    background_ms += SDL_GetTicks() - start;
+    v->next_ns = SDL_GetTicksNS();
+    return 0;
+}
+
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size) {
     size_t bytes = (size_t)w * h * 3;
     Uint64 begin = v->measure ? SDL_GetTicksNS() : 0, waited = 0;
@@ -379,14 +423,16 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         set_err(err, err_size, "an empty picture");
         return -1;
     }
-    if (v->unpaced && SDL_GetTicksNS() - v->last_ns < UNPACED_NS) {
+    if (rgb != v->last && v->unpaced && SDL_GetTicksNS() - v->last_ns < UNPACED_NS) {
         return 0;
     }
+retry_picture:
     if (v->texture == NULL || v->tex_w != w || v->tex_h != h) {
         /* Vulkan has no texture, so each of its pictures comes here; when it gives up, this picture gets the SDL renderer's. */
         if (v->vk != NULL) {
             pc_video_vk_overlay(v->vk, v->overlay);
-            if (pc_video_vk_draw(v->vk, rgb, w, h, v->has_area ? &v->area : NULL, why, sizeof(why)) == 0) goto drawn;
+            const PcVideoArea *source = v->has_area ? &v->area : NULL;
+            if (pc_video_vk_draw(v->vk, rgb, w, h, source, rgb == v->last, why, sizeof(why)) == 0) goto drawn;
             if (leave_vulkan(v, why, err, err_size) != 0) return -1;
         }
         if (v->texture != NULL) {
@@ -404,14 +450,16 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
     }
 drawn:
     v->direct = v->vk != NULL ? pc_video_vk_direct(v->vk) : 0;
-    v->has_area = false;
-    {
+
+    if (rgb != v->last) {
+        v->redraw = false;
         u8 *copy = realloc(v->last, bytes);
 
         if (copy == NULL) {
             set_err(err, err_size, "out of memory");
             return -1;
         }
+        v->has_area = false;
         v->last = copy;
         memcpy(v->last, rgb, bytes);
         v->last_w = w;
@@ -447,9 +495,12 @@ drawn:
         if (v->measure) waited = present_start - now;
     }
     if (v->vk != NULL) {
-        /* a picture lost with the device is not drawn again: the next one is due in 1/60 s */
-        if (pc_video_vk_show(v->vk, why, sizeof(why)) != 0 && leave_vulkan(v, why, err, err_size) != 0) {
-            return -1;
+        int result = pc_video_vk_show(v->vk, why, sizeof(why));
+        if (result != 0) {
+            if (result < 0 && leave_vulkan(v, why, err, err_size) != 0) return -1;
+            /* In play another picture is due in 1/60 s. During a pause
+             * retry now on the new presenter (or SDL after a second loss). */
+            if (rgb == v->last) goto retry_picture;
         }
     } else if (!SDL_RenderPresent(v->renderer)) {
         set_err(err, err_size, "presenting the picture: %s", SDL_GetError());
