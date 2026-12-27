@@ -7,12 +7,14 @@
 //   pc_reactive_upscale edges RUN         the table in use with other bounds for "changed" and other values on known surfaces
 //   pc_reactive_upscale replay NAME LOW0 LOW1 HIGH     recorded passes of the game (tools/pc/reactive_play.py)
 //   pc_reactive_upscale floors            the smallest value a pixel without a vector may have
-//   pc_reactive_upscale check RUN         the values in use, against no mask and against an empty, a full and the last picture's mask
+//   pc_reactive_upscale check RUN         the values in use, held to the rules of `refusal` below; an empty, a full and the last
+//                                         picture's mask must break them
 #include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <string>
 extern "C" {
 #include "vk_device.h"
@@ -109,15 +111,15 @@ static const Paint cloth{0, 128, 59, 255, 0, -1, true};
 struct Scene {
     const char *name;
     bool still;
-    Box (*where)(int t);                    // what has no motion data, at picture t
-    void (*draw)(Shift s, int t);
+    std::function<Box(int t)> where;        // what has no motion data, at picture t
+    std::function<void(Shift s, int t)> draw;
 };
 
 static Box run_to(int t, double x, double y, double wide, double tall, double step) {
     return {x + step*t, y, x + step*t + wide, y + tall};
 }
 
-static const Scene scenes[] = {
+static const std::vector<Scene> named = {
     // light added to the wall, moving
     {"glow", false, [](int t) { return run_to(t, 8, 40, 26, 30, 2.75); }, [](Shift s, int t) {
         wall(s); quad(s, run_to(t, 8, 40, 26, 30, 2.75), 500, {0, 0, 0, 0, 0x2060a0, 1}, GPU_VK_MOTION_NO_RECORD); }},
@@ -146,6 +148,34 @@ static const Scene scenes[] = {
     {"still glass", true, [](int) { return Box{40, 20, 120, 100}; }, [](Shift s, int) {
         wall(s); quad(s, {40, 20, 120, 100}, 500, {0, 0, 0, 0, 0xe8e8e8, 0}, GPU_VK_MOTION_NO_RECORD); }},
 };
+
+// The same things at other places, sizes, speeds and directions, over a wall that may move too (a camera): fixed seeds.
+static Scene random_scene(u32 seed) {
+    static const char *names[] = {"random 0", "random 1", "random 2", "random 3", "random 4", "random 5", "random 6", "random 7", "random 8", "random 9"};
+    u32 r = seed*7919 + 17;
+    auto pick = [&r](int n) { r = r*1664525 + 1013904223; return int((r >> 16) % u32(n)); };
+    const int kind = int(seed % 5);
+    const double wide = 18 + pick(20), tall = 14 + pick(24), dx = (1 + pick(4))*(pick(2) ? 1 : -1), dy = (pick(5) - 2);
+    const double part = kind == 4 ? 0 : .25*pick(4), pan = 1.25*(pick(3) - 1);     // the bar moves on whole pixels, as the 2D layer
+    const u32 light = u32(0x20 + pick(0x60)) | u32(0x20 + pick(0x60)) << 8 | u32(0x20 + pick(0x60)) << 16;
+    const double x = std::floor(80 - wide/2), y = std::floor(60 - tall/2);
+    auto where = [=](int t) { return run_to(t - 30, x, y + dy*(t - 30), wide, tall, dx + part); };
+    return {names[seed], false, where, [=](Shift s, int t) {
+        const Box b = where(t);
+        wall(s, pan*(t - 18), -pan);
+        if (kind < 3) quad(s, b, 500, {0, 0, 0, 0, kind ? light : 0x3060a0, kind == 0 ? 1 : kind == 1 ? 0 : 2}, GPU_VK_MOTION_NO_RECORD);
+        else if (kind == 3) quad(s, b, 400, cloth, GPU_VK_MOTION_NEW_OBJECT);
+        else send({0x60000000u | light, xy(b.x0, b.y0), xy(b.x1 - b.x0, b.y1 - b.y0)});
+    }};
+}
+
+static std::vector<Scene> all_scenes() {
+    auto all = named;
+    for (u32 seed = 0; seed < 10; ++seed) all.push_back(random_scene(seed));
+    return all;
+}
+
+static const std::vector<Scene> scenes = all_scenes();
 
 static double halton(int i, int base) {
     double v = 0, f = 1;
@@ -252,7 +282,8 @@ struct Ground {     // one device for the renderer and the upscaler, as in the g
 };
 
 enum Mask { WITHOUT, MASK, LAST };          // LAST: the mask of the picture before, the planted mix-up
-struct Errors { double on = 0, behind = 0, rest = 0; Bytes last; };
+// front: the part of "on it" it did not cover a picture before; sharp: the mean step from a pixel to its right neighbour, all over
+struct Errors { double on = 0, behind = 0, rest = 0, front = 0, sharp = 0; Bytes last; };
 
 static double gap(const Bytes &a, const Bytes &b, size_t i) {
     return (std::abs(a[4*i] - b[4*i]) + std::abs(a[4*i+1] - b[4*i+1]) + std::abs(a[4*i+2] - b[4*i+2])) / 3.0;
@@ -264,8 +295,8 @@ static bool inside(Box b, double x, double y, double wider) {
 
 static Errors run(Ground &ground, const Scene &scene, const std::vector<Bytes> &truth, UpscaleVersion version, Mask mode, const VkReactiveTable *table) {
     Errors e;
-    double sum[3]{};
-    size_t count[3]{};
+    double sum[4]{}, steps = 0;
+    size_t count[4]{};
     REQUIRE(!upscale_open(&ground.dev, version, {w, h, W, H}));
     std::vector<float> depth(w*h), velocity(w*h*4);
     VkImage mask[2]{};
@@ -288,8 +319,12 @@ static Errors run(Ground &ground, const Scene &scene, const std::vector<Bytes> &
                 if (inside(scene.where(t), px, py, .5)) place = 0;
                 else for (int back = 1; back <= 10 && place == 2; ++back) if (inside(scene.where(t - back), px, py, .5)) place = 1;
                 if (px < 2 || py < 2 || px > PW-2 || py > PH-2) continue;
-                sum[place] += gap(e.last, truth[size_t(judged)], size_t(y*W + x));
+                const size_t at = size_t(y*W + x);
+                const double off = gap(e.last, truth[size_t(judged)], at);
+                sum[place] += off;
                 ++count[place];
+                if (inside(scene.where(t), px, py, 0) && !inside(scene.where(t - 1), px, py, 0)) sum[3] += off, ++count[3];
+                for (size_t k = 0; k < 3; ++k) steps += std::abs(e.last[4*at + k] - e.last[4*at + 4 + k]) / 3.0;
             }
         }
     }
@@ -298,6 +333,8 @@ static Errors run(Ground &ground, const Scene &scene, const std::vector<Bytes> &
     e.on = sum[0]/double(count[0]);
     e.behind = count[1] ? sum[1]/double(count[1]) : 0;
     e.rest = sum[2]/double(count[2]);
+    e.front = count[3] ? sum[3]/double(count[3]) : 0;
+    e.sharp = steps/double(count[0] + count[1] + count[2]);
     return e;
 }
 
@@ -329,6 +366,7 @@ static std::string run_name(const Scene &scene, UpscaleVersion v) { return std::
 
 static void print(const char *scene, UpscaleVersion v, const char *what, const Errors &e) {
     std::printf("%-12s %s %-32s on %7.3f behind %7.3f rest %7.3f\n", scene, name_of(v), what, e.on, e.behind, e.rest);
+    if (e.sharp > 0) std::printf("%-12s %s %-32s front %7.3f sharp %7.3f\n", scene, name_of(v), what, e.front, e.sharp);
     std::fflush(stdout);
 }
 
@@ -383,6 +421,57 @@ static void edges(Ground &ground, const std::string &only) {
             auto full = even(1, 1, 1, 1);
             print(scene.name, v, "full", run(ground, scene, truth, v, MASK, &full));
             print(scene.name, v, "last", run(ground, scene, truth, v, LAST, &vk_reactive_tables[v]));
+        }
+    }
+    REQUIRE(seen == 1);
+}
+
+// Why the pictures `e` are not what the mask is for, against the same library without a mask (`none`); NULL when they are.
+// The rules ask nothing of the mask itself, only of the upscaled pictures: less error on the thing (a figure that stands in
+// the picture while the wall moves is the library's own good case: no more error), on the part it just reached and, of what
+// it leaves behind it over the error of the wall, less too; no more error elsewhere, no less sharp anywhere.
+static const char *refusal(const Scene &scene, const Errors &none, const Errors &e) {
+    const Box a = scene.where(0), b = scene.where(1);
+    const bool stands = a.x0 == b.x0 && a.y0 == b.y0;
+    if (e.rest > 1.01*none.rest) return "more error elsewhere";
+    if (e.sharp < .985*none.sharp) return "less sharp";
+    if (scene.still || !std::strcmp(scene.name, "follow")) return e.on > 1.01*none.on ? "more error on it" : nullptr;
+    if (e.on > .8*none.on) return "the ghost on it stays";
+    if (stands) return nullptr;
+    if (e.front > .8*none.front) return "the ghost at its front stays";
+    if (e.behind - none.rest > .85*(none.behind - none.rest)) return "the ghost behind it stays";
+    return nullptr;
+}
+
+static void check(Ground &ground, const std::string &only) {
+    int seen = 0;
+    for (const Scene &scene : scenes) {
+        for (auto v : {UPSCALE_23, UPSCALE_31}) {
+            if (run_name(scene, v) != only) continue;
+            ++seen;
+            auto truth = truth_of(ground, scene);
+            const auto nothing = even(0, 0, 0, 0), whole = even(1, 1, 1, 1);
+            const Box a = scene.where(0), b = scene.where(1);
+            const bool stands = a.x0 == b.x0 && a.y0 == b.y0, quiet = scene.still || !std::strcmp(scene.name, "follow");
+            const Errors none = run(ground, scene, truth, v, WITHOUT, nullptr);
+            print(scene.name, v, "without", none);
+            const struct { const char *what; Mask mode; const VkReactiveTable *table; bool refused; } tries[] = {
+                {"mask", MASK, &vk_reactive_tables[v], false},
+                {"planted: empty mask", MASK, &nothing, !quiet},            // where the mask changes nothing an empty one is as good
+                {"planted: full mask", MASK, &whole, true},
+                {"planted: the last picture's mask", LAST, &vk_reactive_tables[v], !stands},    // what stands has the same mask
+            };
+            int wrong = 0;
+            for (const auto &one : tries) {
+                const Errors e = run(ground, scene, truth, v, one.mode, one.table);
+                const char *why = refusal(scene, none, e);
+                print(scene.name, v, one.what, e);
+                const bool asked = one.refused || one.table == &vk_reactive_tables[v];
+                const bool good = one.table == &nothing ? e.last == none.last && (!one.refused || why) : one.mode == LAST && !one.refused ? true : one.refused == (why != nullptr);
+                std::printf("%-12s %s %-32s %s: %s%s\n", scene.name, name_of(v), one.what, good ? "right" : "WRONG", why ? why : "good", asked ? "" : " (not asked)");
+                wrong += !good;
+            }
+            REQUIRE(!wrong);
         }
     }
     REQUIRE(seen == 1);
@@ -502,6 +591,7 @@ int main(int argc, char **argv) {
     Ground ground(w, h, W, H);
     if (!std::strcmp(argv[1], "measure")) measure(ground, argv[2]);
     else if (!std::strcmp(argv[1], "edges")) edges(ground, argv[2]);
+    else if (!std::strcmp(argv[1], "check")) check(ground, argv[2]);
     else REQUIRE(!"a known mode");
     std::puts("reactive upscale: done");
 }

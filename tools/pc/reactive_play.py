@@ -1,6 +1,7 @@
 """The mask for what has no motion data in the game (tools/pc/reactive_play.sh, a disposable GPU job). No picture leaves the job.
 
-    reactive_play.py [GROUP ...]        the groups of velocity_play.GROUPS (none given: all, and the window)
+    reactive_play.py [GROUP ...]        the groups of velocity_play.GROUPS and `window` (none given: all of them), each a process of
+                                        its own, SIDE at a time; a group's lines are printed when it ends
 
 The twin definition: two runs with the same presses are twins when every pass has the same display area, the same 2 MB of RAM and
 the same colour in the display area, and the run the same sound and the same chain of RAM hashes. BASE against the tip with the
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import velocity_play as v
@@ -18,6 +20,8 @@ from velocity_play import reject, require
 
 FIELDS = ("pass", "x", "y", "width", "height", "movie", "blank", "RAM", "colour", "memory", "draws")
 WITH_BASE = ("played", "boss", "weapons")
+REPLAYED = ("scene", "boss")
+SIDE = 6
 STRETCH = 36        # passes replayed: reactive_upscale's FRAMES
 CLASSES = v.CLASSES
 stages = defaultdict(Counter)
@@ -71,16 +75,17 @@ def play(label, floors, replay):
     passes = frames + 1
 
     def game(program, name, reactive, n=2, velocity=True, dump=None, version=0):
+        until = dump[1] + 1 if dump else frames
         os.environ.update(RV_MODE="1", MML_VK_REACTIVE=str(int(reactive)), RV_TABLE=str(version), MML_VK_DEPTH=str(int(velocity)))
         for key in ("RV_DUMP", "RV_FILE"):
             os.environ.pop(key, None)
         if dump:
             os.environ.update(RV_DUMP=f"{dump[0]}-{dump[1]}", RV_FILE=str(dump[2]))
-        one = v.run(program, label, name, n, True, ms, presses, opts, frames, velocity=velocity, capture="s", start=end, weapons=plan, states=states)
+        one = v.run(program, label, name, n, True, ms, presses, opts, until, velocity=velocity, capture="s", start=end, weapons=plan, states=states)
         print(one.line())
         require(one.ok, one.text[-1500:])
         require(not v.sp.judge_vulkan(one, [n]), v.sp.judge_vulkan(one, [n]))
-        one.rows = table(one.text, passes)
+        one.rows = table(one.text, until + 1)
         return one
 
     def judge(ref, one, fields, what):
@@ -135,12 +140,12 @@ def play(label, floors, replay):
             files = [Path(folder)/name for name in ("low0", "low1", "high")]
             for version in (0, 1):
                 one = game(tip, f"dump{version}", True, dump=(last-STRETCH+1, last, files[version]), version=version)
-                twins(on.rows, one.rows, FIELDS[:9], "on and its dump")
-                marks(one.text, passes, floors[version])
+                twins(on.rows[:last+2], one.rows, FIELDS[:9], "on and its dump")
+                marks(one.text, last+2, floors[version])
             high = game(tip, "high", False, n=4, dump=(last-STRETCH+1, last, files[2]))
-            twins(on.rows, high.rows, FIELDS[:8], "2x and 4x")
+            twins(on.rows[:last+2], high.rows, FIELDS[:8], "2x and 4x")
             subprocess.run([v.PC/"pc_reactive_upscale", "replay", f"{label}-{what}", *files], check=True)
-            replayed[what] += 1
+            print(f"replayed {what}")
 
 
 def window():
@@ -171,25 +176,46 @@ def floors_of():
     return [tuple(map(int, text[:2])), tuple(map(int, text[2:]))]
 
 
-if __name__ == "__main__":
-    v.OUT.mkdir(exist_ok=True)
-    limits, replayed, failures = floors_of(), Counter(), []
-    asked = sys.argv[1:] or [*v.GROUPS]
-    require(set(asked) <= set(v.GROUPS), f"expected: {' '.join(v.GROUPS)}")
-    for name in asked:
-        try:
-            play(name, limits, ("weapons", "scene", "boss"))
-        except (ValueError, subprocess.CalledProcessError) as error:
-            print("FAILED", name, error)
-            failures.append(name)
+def one_group(name):
+    if name == "window":
+        window()
+        return
+    play(name, limits, REPLAYED)
     for stage, s in sorted(stages.items()):
         total = sum(s[c] for c in CLASSES)
-        print(f"share   stage {stage}: {s['passes']} passes, the mask {s['us']/s['passes']:.0f} us a pass; of the pixels "
+        print(f"share   {name} stage {stage}: {s['passes']} passes, the mask {s['us']/s['passes']:.0f} us a pass; of the pixels "
               + " ".join(f"{c} {s[c]/total:.2%}" for c in CLASSES)
               + f"; under semi-transparent {s['semi']/total:.2%} (changing {s['moved']/total:.2%}); without a record and changing {s['lost']/total:.2%}"
               + f"; known and marked {s['marked']/max(1, s['known']):.2%} of the known")
-    if not sys.argv[1:]:
-        window()
-        require(all(replayed[x] for x in ("effect", "figure")), f"no replayed stretch of each kind: {dict(replayed)}")
-    require(not failures, f"failed groups {failures}")
-    print("reactive-play: PASS", *asked)
+
+
+def verdict(asked, everything, ended):
+    """ended: group -> (exit status, its text). Every group asked for ended well with its own last line, and all of them together
+    replayed a stretch of each kind."""
+    bad = [name for name in asked if name not in ended or ended[name][0] or f"\ngroup {name}: PASS\n" not in "\n" + ended[name][1]]
+    require(not bad, f"failed groups {bad}")
+    if everything:
+        lines = [line for _, text in ended.values() for line in text.splitlines()]
+        require(all(f"replayed {what}" in lines for what in ("effect", "figure")), "no replayed stretch of each kind")
+
+
+if __name__ == "__main__":
+    v.OUT.mkdir(exist_ok=True)
+    if sys.argv[1:2] == ["--one"]:
+        limits = floors_of()
+        one_group(sys.argv[2])
+        print(f"group {sys.argv[2]}: PASS")
+        sys.exit(0)
+    everyone = [*sorted(v.GROUPS, key=lambda g: g != "weapons"), "window"]      # the longest first
+    names = sys.argv[1:] or everyone
+    require(set(names) <= set(everyone), f"expected: {' '.join(everyone)}")
+
+    def child(name):
+        got = subprocess.run([sys.executable, "-u", __file__, "--one", name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        print(got.stdout, end="", flush=True)
+        return name, (got.returncode, got.stdout)
+
+    with ThreadPoolExecutor(SIDE) as pool:
+        ended = dict(pool.map(child, names))
+    verdict(names, names == everyone, ended)
+    print("reactive-play: PASS", *names)
