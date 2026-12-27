@@ -46,7 +46,8 @@ int main(void) {{
     return 0;
 }}
 ''')
-    subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", source, "-o", program], check=True, timeout=60)
+    # Quoted includes still find the mutated header first. Its sibling ../upscale lives beside TABLE.
+    subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-iquote", TABLE, source, "-o", program], check=True, timeout=60)
     return subprocess.run([program], check=True, capture_output=True, text=True, timeout=30).stdout.split()
 
 

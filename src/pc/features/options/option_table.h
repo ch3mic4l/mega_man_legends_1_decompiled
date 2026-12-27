@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include "../upscale/upscale.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -142,6 +143,14 @@ const char *pc_option_value_reason(PcOptionId id, int value);
  * run shows it greyed. What a player can change, such as the control scheme, never hides a row. */
 int pc_option_shown(PcOptionId id);
 int pc_option_value_shown(PcOptionId id, int value);
+
+/* The renderer reports a new device, or NULL on loss. Probe synchronously,
+ * retaining only the names and the two independent answers. */
+typedef const char *(*PcUpscaleProbe)(struct VkDev *, UpscaleVersion, int, char *);
+void pc_option_probe(struct VkDev *dev, PcUpscaleProbe probe);
+void pc_option_before_device(int kit);
+const char *pc_option_upscaler_preview(int renderer, int value);
+void pc_option_output(unsigned width, unsigned height);
 /* A feature's own test of what this system can run, asked for each value (NULL answer: it can). */
 typedef const char *(*PcOptionCheck)(int value);
 void pc_option_set_check(PcOptionId id, PcOptionCheck check);

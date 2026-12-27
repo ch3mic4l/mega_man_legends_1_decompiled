@@ -8,6 +8,7 @@
 extern "C" decltype(mml_ffx_vkGetDeviceProcAddr) __real_mml_ffx_vkGetDeviceProcAddr;
 static std::set<void *> objects;
 static std::map<std::string, int> calls;
+static bool clearTestMemory = true;
 static bool probing, armed, injected;
 static int failFrame, ordinal;
 static std::string target;
@@ -54,6 +55,7 @@ struct Trace<Tag, R (VKAPI_PTR *)(VkDevice, Args...)> {
                         auto size = std::get<0>(tuple)->allocationSize;
                         REQUIRE(live.emplace(handle, size).second);
                         bytes += size;
+                        if (!clearTestMemory) return result;
                         // Fresh CPU-driver memory has unspecified contents.
                         void *addr = nullptr;
                         REQUIRE(vkMapMemory(d, handle, 0, VK_WHOLE_SIZE, 0, &addr) == VK_SUCCESS);

@@ -2,6 +2,8 @@
 after building pc_game.
 
     turn_aim.py CASE...          plays the cases, each in 2.0 and in scheme 1.0, and compares them; `all` is every case
+    turn_aim.py --fight bosses  earn the charged approaches and compare City Hall and the Woods on both devices
+    turn_aim.py --fight boss-faults  also rebuild with two aim faults and require both checks to fail at both places
     turn_aim.py --fight SEED... boss and standing weapons, both devices and schemes
     turn_aim.py --random SEED... random moves, quick turns, holds of the lock-on button and looks, compared the same way
     turn_aim.py --acts CASE...   only what he did in the runs, in which passes: nothing is compared
@@ -12,7 +14,7 @@ the side of every pass in which the game read the pad for him comes on top, and 
 crosshair has his heading. Without any look the place, the view and the camera's place are the same too; with one, the view stands behind him as the
 original's does once he rests (REST passes).
 Exceptions: a pass in which the lock-on follows a target takes no look and sets the heading to the target's, and a spawn point to its own; the looks count anew from there.
-The lock-on button is L2 with R2 in 2.0 and R2 alone in the original, where L2 with R2 is the stance without the lock.
+In fights the controller uses R2. Other 2.0 turn cases keep both shoulders. The mouse and the second controller run use both shoulders in 2.0, R2 in the original.
 The looks are the input layer's, the headings the game's record in two runs: nothing is asked of aim.c but the crosshair, which is only compared."""
 from concurrent.futures import ThreadPoolExecutor
 import math
@@ -182,12 +184,12 @@ CALM = "*calm .4 *foe:none .2 "
 PIN = "*pin *now "
 
 
-def script(text, new, pad):
+def script(text, new, pad, *, both=False):
     """The words for one scheme."""
     out = []
     for word in text.split():
         if word[0] == "+":
-            keys = [k for part in word[1:].split("+") for k in ((["2", "1"] if new else ["2"]) if part == "LOCK" else [part])]
+            keys = [k for part in word[1:].split("+") for k in ((["2", "1"] if new and (not pad or both) else ["2"]) if part == "LOCK" else [part])]
             keys = list(dict.fromkeys(keys))
             if new and not pad:
                 keys = [KEYS[k] for k in keys]
@@ -411,7 +413,7 @@ def run(game, folder, name, case, new):
         settings = folder / f"home-{name}/config/mml-pc/config-2.0.ini"
         settings.parent.mkdir(parents=True, exist_ok=True)
         settings.write_text("[mouse]\ncircle=x1\n")
-    return lock.play(game, folder, f"{name}{'' if new else '_original'}", (script(text, new, pad), args, "2.0" if new and whole else "1.0"))
+    return lock.play(game, folder, f"{name}{'' if new else '_original'}", (script(text, new, pad, both=True), args, "2.0" if new and whole else "1.0"))
 
 
 def faults(folder):
@@ -482,20 +484,21 @@ def fight(seed, slot, pad, new, modes, directions):
             text += f"+{side} .{rng.randint(3, 5)} +{side}+X "
             if slot:
                 text += "*foe:500,150,0 "
-            text += ("- *right:1 " if mouse else "- +LOCK ") + (".25 " if held else ".1 ")
+            text += ("- *right:1 " if mouse else "- +LOCK ") + (".25 " if held else "")
             release = "*right:0" if mouse else "-"
             if held:
                 text += ("*down" if mouse and slot <= 1 else "+E" if mouse else "+LOCK+" + fire[1:]) + " .20 " + (stop if mouse else "+LOCK") + f" {release} "
             else:
-                text += f"{release} .22 {fire} .20 {stop} "
+                text += f"{release} .24 {fire} .20 {stop} "
             text += ("*foe:none " if slot else "") + ".85 "
     return script(text, new, pad), route, "2.0" if slot and new else "1.0"
 
 
-def fight_options(name, slot, pad, mine, original):
+def fight_options(name, slot, pad, mine, original, *, entry=None):
     # A .N word consumes N+1 passes. The pad adds plug and neutral stick
     # in the room, plug and .4 before switching at the boss.
-    entry = (1411 + 2 * pad + 92 * (slot > 1)) if slot else (11001 + 6 * pad)
+    if entry is None:
+        entry = (1411 + 2 * pad + 92 * (slot > 1)) if slot else (11001 + 6 * pad)
     for log, value in ((mine, 1), (original, 0)):
         settings = [(i, v) for i, (k, v) in enumerate(log) if k == "O"]
         print(name, "entry scheme run fast save timer skip mash drops", [v for _, v in settings])
@@ -507,21 +510,24 @@ def fight_options(name, slot, pad, mine, original):
             raise ValueError(f"{name}: settings out of order at {entry}")
 
 
+def buster_transition(name, mine, original):
+    """On the keys approach pc_run_end restores bit 7 for two walking passes."""
+    for log, expected in ((mine, [128, 128, 128]), (original, [128, 0, 0])):
+        edge = [(v["n"], v["act"], v["fire"]) for k, v in log if k == "P" and 11006 <= v["n"] <= 11008]
+        if edge != list(zip(range(11006, 11009), (0, 2, 2), expected)):
+            raise ValueError(f"{name}: wrong buster transition {edge}")
+    return [(k, dict(v, fire=0) if k == "P" and v["n"] in (11007, 11008) else v) for k, v in mine]
+
+
 def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS, *, pad=True):
     """Same turn, weapon action, shot positions and velocities at every pass, including after release."""
     for log in (mine, original):
         lock.judge(log)
     rows = passes(mine)
     found = same_turns(name, rows, passes(original))
-    # Only the boss approach on keys starts walking with the old buster
-    # still active. pc_run_end restores bit 7 until it expires. Require
-    # that exact transition, leaving every effect and target in the twin.
     if not slot and not pad:
-        for log, expected in ((mine, [128, 128, 128]), (original, [128, 0, 0])):
-            edge = [(v["n"], v["act"], v["fire"]) for k, v in log if k == "P" and 11006 <= v["n"] <= 11008]
-            if edge != list(zip(range(11006, 11009), (0, 2, 2), expected)):
-                raise ValueError(f"{name}: wrong buster transition {edge}")
-        mine = [(k, dict(v, fire=0) if k == "P" and v["n"] in (11007, 11008) else v) for k, v in mine]
+        mine = buster_transition(name, mine, original)
+
     shots = [[(k, v if k == "T" else (v["n"], v["fire"], v["target"])) for k, v in log if k in ("T", "P")] for log in (mine, original)]
     for i, (x, y) in enumerate(zip(*shots, strict=True)):
         if x != y:
@@ -563,7 +569,7 @@ def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS, *, pad
 
 
 def fights(game, here, seeds):
-    lock.SIZES["O"] = 9  # fight entry pass, scheme and seven Game choices
+    lock.SIZES.update(O=9, B=2)
     bad = 0
     # Restart before the boss can interrupt the next turn or the earlier effects
     # already on the ground can prevent a new launch.
@@ -587,13 +593,287 @@ def fights(game, here, seeds):
     return bad
 
 
+# Two charged approaches. The first target loses 24 per hit. In the
+# Woods the keys run switches between two flying records during the burst.
+PLACES = {"hall": ("card-cityhall-unforged-heal", 28040, 6, 2),
+          "woods": ("card-earned-woods-license", 9950, 10, 0)}
+
+
+def approaches(here):
+    """Earn the cards in this job, verifying every parent with the release runner."""
+    import release_check as rc
+    from types import SimpleNamespace
+    doc, warnings = rc.load(charged=True)
+    if warnings:
+        raise ValueError(warnings)
+    entries = {e["id"]: e for e in doc["milestones"]}
+    chain = ("card-attack", "card-attack-unforged-win", "card-cityhall-unforged-heal", "card-road-stage10")
+    # --save-card takes a basename and writes under build/pc/cards.
+    folder = ROOT / "build/pc/cards"
+    folder.mkdir(exist_ok=True)
+    cards = {key: folder / (key + ".mcd") for key in chain}
+    a = SimpleNamespace(program=ROOT / "build/pc/pc_game", cue=None, chd=None, cd_timing="cpu", timeout=1500)
+    with rc.gr.smoke.terminate_guard() as guard:
+        for key in chain:
+            result = rc.run_one(entries[key], a, here, cards, guard)
+            print(key, result["seconds"], result["detail"], flush=True)
+            if not result["pass"]:
+                raise ValueError(f"failed to earn {key}")
+    return {name: approach(here, name, entries[key], cards) for name, (key, *_) in PLACES.items()}
+
+
+def fight_cut(cut, pad):
+    # Hall accepts mouse input after 28049 and selects the boss at
+    # 28084. Start both mouse twins later so the first shot is locked.
+    return cut + 16 if not pad and cut == PLACES["hall"][1] else cut
+
+
+def encounter(cut, pad, new, direction, *, both=False):
+    cut = fight_cut(cut, pad)
+    text = (f".4600 *pad .{cut-4596} " if pad else f".{cut} ") + f"*fight:{int(new)} "
+    mouse = new and not pad
+    lock_on, release = ("*right:1", "*right:0") if mouse else ("+LOCK", "-")
+    # Five passes each. Keep the charged approach and the first shot at
+    # the same offsets in the original, which has no free look.
+    def motion(x):
+        if not new:
+            return ".4"
+        if pad:
+            return f"*stick:{x*16000},{direction*16000} .2 *stick:0,0"
+        return f"*look:{x*30},{direction*30} .2 .0"
+    text += motion(0) + " "
+    look = motion(1)
+    fire = "*down" if mouse else "+LOCK+A"
+    stop = "*up" if mouse else "+LOCK"
+    text += f"{lock_on} .22 {fire} .14 {look} .20 {stop} .6 {release} .12 "
+    text += ("*down .15 *up" if mouse else "+A .15 -") + " .14 "
+    text += ("+Up *down .30 *up -" if mouse else "+Up +Up+A .30 +Up -") + " .20 "
+    text += f"+Left .3 +Left+X .2 - .24 {look} .8 *weapon:2 .90 "
+    text += (("+E" if mouse else "+S") + " .30 - .60 ") * 3
+    return script(text, new, pad, both=both)
+
+
+def approach(here, name, e, cards):
+    import release_check as rc
+    cut = PLACES[name][1]
+    source = cards[e["start"]]
+    prefix = []
+    for p in e["_presses"]:
+        spec = p["spec"]
+        if spec.startswith("pass:"):
+            left = cut - int(spec[5:])
+            if left <= 0:
+                continue
+            p = dict(p, hold=min(left, p.get("hold", rc.pressscript.DEFAULT_HOLD)))
+        elif not spec.startswith("cd:"):
+            raise ValueError(spec)
+        prefix.append(p)
+    path = here / (name + ".press")
+    path.write_text(rc.pressscript.format_script(prefix, min_hold=rc.MIN_HOLD))
+    card = here / (name + ".mcd")
+    card.write_bytes(source.read_bytes())
+    return ["--press-file", str(path), "--card1", str(card), "--card1-scratch", "--no-card2"]
+
+
+def boss_inputs(name, log, rows, direction, mask):
+    """Require the actual look on all three sides of the lock boundaries."""
+    start = rows[0]["n"]
+    phases = set()
+    look = 0
+    for kind, v in log:
+        if kind == "H":
+            look = v[0]
+        elif kind == "P":
+            i = v["n"] - start
+            if i >= 0:
+                p = rows[i]
+                buttons = p["held"] & (lock.R2 | lock.L2)
+                if i < 72 and (buttons or p["locked"]) and buttons != mask:
+                    raise ValueError(f"{name}: wrong shoulders {buttons} at {v['n']}, expected {mask}")
+                if look:
+                    if direction * look >= 0:
+                        raise ValueError(f"{name}: reversed look at {v['n']}")
+                    if i < 6 and not buttons and not p["locked"]:
+                        phases.add("before")
+                    if i < 72 and p["locked"] and buttons == mask:
+                        phases.add("during")
+                    if i >= 81 and not buttons and not p["locked"]:
+                        phases.add("after")
+            look = 0
+    if phases != {"before", "during", "after"}:
+        raise ValueError(f"{name}: incomplete looks {sorted(phases)}")
+    print(name, "shoulders", mask, "down" if direction > 0 else "up", "before during after")
+
+
+def level_after_loss(mine, original):
+    """Name just the controller's level pitch during a continuous hold
+    after losing a lock. A stance uses the preceding P's selection. The
+    next pick happens *after* the shot, in time for the following pass.
+    Never excuse a target, hit, effect or re-lock difference here.
+    """
+    last = None
+    known = []
+    for a, b in zip(mine, original, strict=True):
+        if a["n"] != b["n"]:
+            raise ValueError("misaligned boss passes")
+        if not (a["held"] & b["held"] & lock.R2) or not (a["read"] and b["read"]):
+            last = None
+        elif a["locked"] or b["locked"]:
+            last = a["g108"] if a["locked"] and b["locked"] and a["g108"] == b["g108"] else None
+        elif last and a["act"] == b["act"] == 14 and a["own"] == a["g108"] == 0 and b["g108"] == last:
+            known.append(a["n"])
+        else:
+            last = None
+        if a["target"] or b["target"]:
+            last = None
+    return known
+
+
+def boss_window(name, pad, log, new, direction=None, both=False):
+    """Compare the held burst through the last shot before release. After
+    release the look changes the heading, so judge each shot independently."""
+    _, cut, stage, area = PLACES[name]
+    start = fight_cut(cut, pad) + 1 + 6 * pad
+    rows = [p for p in lock.judge(log) if p["n"] >= start]
+    if not rows or rows[0]["n"] != start or rows[-1]["n"] != start + 604:
+        raise ValueError(f"{name}: incomplete encounter")
+    for i, p in enumerate(rows):
+        if p["on"] != int(new):
+            raise ValueError(f"{name}: wrong aim mode at {p['n']}")
+        if i >= 81 and p["locked"]:
+            raise ValueError(f"{name}: still locked at {p['n']}")
+    if new:
+        boss_inputs(name, log, rows, direction, lock.R2 if pad and not both else lock.R2 | lock.L2)
+    frames, effects, arena = [], [], None
+    for k, v in log:
+        if k == "T":
+            effects.append(v)
+        elif k == "B":
+            if arena is not None:
+                raise ValueError(f"{name}: duplicate arena")
+            arena = v
+        elif k == "P":
+            n = v["n"]
+            if arena is None:
+                raise ValueError(f"{name}: missing arena at {n}")
+            if start <= n < start + 72:
+                if (v["stage"], arena[0]) != (stage, area):
+                    raise ValueError(f"{name}: wrong arena at {n}")
+                locked = rows[n-start]["locked"]
+                frames.append((n, v["target"], arena[1], locked, v["g108"] if locked else None, effects))
+            effects, arena = [], None
+    if effects or arena is not None:
+        raise ValueError(f"{name}: unfinished pass")
+    targets = [(p["target"], p["type"], hp) for p, (_, _, hp, locked, _, _) in zip(rows[:72], frames, strict=True) if locked]
+    if name == "hall":
+        if not {2496, 2472, 2448, 2424} <= {hp for _, kind, hp in targets if kind == 13}:
+            raise ValueError("hall: missing hits")
+    elif len({t for t, kind, _ in targets if kind == 3 and t}) != (1 if pad else 2):
+        raise ValueError("woods: wrong target count")
+    launches = [f for f in lock.flights(log) if f["n"] >= start]
+    # The effect can enter the pool one pass before the shot hook fires.
+    # Original controls bypass the 2.0 pitch override.
+    if new:
+        requests = [p["n"] for p in rows for _ in p["shots"]]
+        for f, n in zip(launches, requests, strict=True):
+            if n - f["n"] not in (0, 1):
+                raise ValueError(f"{name}: misplaced shot at {n}")
+    burst = [f for f in launches if f["n"] < start + 72 and f["type"] == 129]
+    if len(burst) != 4 or not any(rows[f["n"]-start]["locked"] for f in burst):
+        raise ValueError(f"{name}: missing locked burst")
+    if not turns(rows) or not any(f["type"] == 130 for f in launches):
+        raise ValueError(f"{name}: missing quick turn or special")
+    if name == "woods":
+        actions = {rows[f["n"]-start]["act"] for f in launches if f["type"] == 129}
+        if not {0, 2} <= actions:
+            raise ValueError("woods: missing standing or running fire")
+    print(name, "pad" if pad else "keys", "targets", sorted(set(targets)), "burst", [f["pitch"] for f in burst])
+    return frames
+
+
+def boss_pair(name, pad, mine, original, direction, both):
+    start = fight_cut(PLACES[name][1], pad) + 1 + 6 * pad
+    fight_options(name, 0, pad, mine, original, entry=start)
+    a = boss_window(name, pad, mine, True, direction, both)
+    b = boss_window(name, pad, original, False)
+    if pad:
+        known = level_after_loss(*([p for p in lock.judge(log) if start <= p["n"] < start + 72]
+                                   for log in (mine, original)))
+        if known:
+            print(name, "known difference: level after target loss at", known)
+    for x, y in zip(a, b, strict=True):
+        if x != y:
+            raise ValueError(f"{name}: lock differs {x} vs {y}")
+
+
+def bosses(game, here, plant=False):
+    lock.SIZES.update(O=9, B=2)
+    routes = approaches(here)
+    games = {"tip": game}
+    if plant:
+        path = ROOT / lock.AIM
+        source = path.read_text()
+        try:
+            for fault, site, change in [
+                    ("manual", " && (pad_lock & pl->btn_aim) == 0", ""),
+                    ("inverted", "aim_pitch - pc_input_look_y()", "aim_pitch + pc_input_look_y()")]:
+                if source.count(site) != 1:
+                    raise RuntimeError(f"{fault}: expected one {site}")
+                path.write_text(source.replace(site, change))
+                join.make(fault)
+                games[fault] = join.build(here / fault, "pc_lock_live.c", lock.WRAPS)
+        finally:
+            path.write_text(source)
+            join.make("restore")
+
+    bad = 0
+    with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
+        for name, (_, cut, _, _) in PLACES.items():
+            for pad in (True, False):
+                def play(label, new, direction, both, program):
+                    words = encounter(cut, pad, new, direction, both=both)
+                    return pool.submit(lock.play, program, here, label, (words, routes[name], "1.0"))
+
+                prefix = name + ("-pad" if pad else "-mouse")
+                original = play(prefix + "-original", False, 0, False, game)
+                cases = {}
+                for fault, program in games.items():
+                    # One real R2-only play per mutant and place suffices.
+                    variants = [(1, False)] if fault != "tip" else [
+                        (d, both) for both in ((False, True) if pad else (False,)) for d in (1, -1)]
+                    if fault != "tip" and not pad:
+                        continue
+                    for direction, both in variants:
+                        label = f"{prefix}-{fault}-{direction}-{both}"
+                        cases[label] = fault, direction, both, play(label, True, direction, both, program)
+                baseline = original.result()
+                for label, (fault, direction, both, job) in cases.items():
+                    log = job.result()  # failed launches never count as caught faults
+                    try:
+                        boss_pair(name, pad, log, baseline, direction, both)
+                    except ValueError as exc:
+                        print(label, "RED", exc, flush=True)
+                        if fault == "tip" or ("wrong pitches" if fault == "inverted" else "incomplete looks") not in str(exc):
+                            bad = 1
+                    else:
+                        print(label, "GREEN", flush=True)
+                        if fault != "tip":
+                            bad = 1
+    return bad
+
+
 def main(args):
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     mode = args.pop(0) if args and args[0].startswith("--") else ""
     here = ROOT / "build/pc/turn"
     if mode == "--fight" and args:
-        return fights(join.build(here, "pc_lock_live.c", lock.WRAPS), here, list(map(int, args)))
+        from test_options_live import DUMMY
+        DUMMY["BOSS_PROBE"] = "1"
+        game = join.build(here, "pc_lock_live.c", lock.WRAPS)
+        if args in (["bosses"], ["boss-faults"]):
+            return bosses(game, here, plant=args == ["boss-faults"])
+        return fights(game, here, list(map(int, args)))
     if mode == "--fault" and not args:
         return faults(here)
     if mode not in ("", "--random", "--acts") or not args:

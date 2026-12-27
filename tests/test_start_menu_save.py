@@ -24,7 +24,7 @@ def test_start_menu_save(tmp_path):
         objects = []
         for unit in ("src/main/collide_moji_hud", "src/main/start_menu", "src/main/memcard_save",
                      "src/main/camera", "src/main/stage_record_level",
-                     "src/pc/features/options/option_table", "src/pc/features/start_menu_save", "src/pc/runtime/ps1ram", "tests/start_menu_save"):
+                     "src/pc/features/options/option_table", "src/pc/features/start_menu_save", "src/pc/features/save_rescue", "src/pc/runtime/ps1ram", "tests/start_menu_save"):
             src = ROOT / (unit + ".c")
             obj = tmp_path / (unit.replace("/", "_") + ".o")
             if not hooks and unit.startswith("src/main"):
@@ -53,6 +53,8 @@ def test_start_menu_save(tmp_path):
             run(exe, "on")
             feature = ROOT / "src/pc/features/start_menu_save.c"
             for store, failure in [
+                    ("stage == 0xA && area == 0", "m[102] == 0xB0"),
+                    ("stage == 0x19 && area == 0", "m[102] == 0xB0"),
                     ("if (origin == MENU_SCREEN) {", "Stage_request->dst[0] == x"),
                     ("idx[0].node = node;", "idx[0].node == 0"),
                     ("memcpy(Stage_choice_words, choices, sizeof choices);", "memcmp(choices,"),
@@ -68,7 +70,9 @@ def test_start_menu_save(tmp_path):
                 mutant = tmp_path / feature.name
                 missing_quit = store.startswith("quit_row")
                 replacement = ""
-                if missing_quit:
+                if store.startswith("stage =="):
+                    replacement = "0"
+                elif missing_quit:
                     replacement = "if (!enabled()) return; quit_row = 6;"
                 elif store.startswith("if (origin"):
                     replacement = "if (origin == MENU_SCREEN && entrance.b16) {"

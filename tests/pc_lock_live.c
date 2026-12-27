@@ -154,6 +154,10 @@ u32 __wrap_Nearobj_pick_nearest(u8 *actor) {
 }
 
 static void before_pass(void) {
+    if (getenv("BOSS_PROBE")) {
+        extern void gpu_select_set_unseen(int);
+        gpu_select_set_unseen(1);
+    }
     static int begun;
     PL_WORK *pl = (PL_WORK *)Player_work;
     u32 tgt = (u32)Nearobj_target[0];
@@ -172,6 +176,11 @@ static void before_pass(void) {
             memcpy(pos, q + 0x14, 6);
             memcpy(vel, q + 0x44, 6);
             fprintf(log_file(), "T %d %d %d %d %d %d %d %d %d\n", i, q[2], q[8], pos[0], pos[1], pos[2], vel[0], vel[1], vel[2]);
+        }
+        if (getenv("BOSS_PROBE")) {
+            s16 life = 0;
+            if (t) memcpy(&life, t + 0x6E, sizeof(life));
+            fprintf(log_file(), "B %d %d\n", Game_work[0x51], life);
         }
         if (t != NULL) memcpy(at_foe, t + 0x14, 6);
         memcpy(&g108, Player_work + 0x108, 2);

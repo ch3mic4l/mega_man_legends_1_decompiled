@@ -34,6 +34,7 @@ static int unpaced;             /* --unpaced */
 static int trace_passes;
 static int told_small;
 static int small;               /* the picture last shown came from memory, at the original size */
+static int shown;
 static u32 larger = 1;          /* how many times larger "Smooth edges" last asked the renderer to draw */
 static int told_scale = 1;      /* the scale the last line named as the one in force */
 
@@ -216,6 +217,7 @@ static void apply(int scale, const char *when) {
 }
 
 void pc_render_scale_start(void) {
+    shown = 0;
     asked = 0;
     apply(pc_render_scale_option(), "");
 }
@@ -240,9 +242,14 @@ void pc_render_scale_frame(u32 vblank) {
     }
 }
 
+int pc_render_scale_has_picture(void) {
+    return shown;
+}
+
 void pc_render_scale_shown(u32 direct) {
     int now = pc_render_scale_now();
 
+    shown = 1;
     if (gpu_select_mode() == GPU_SELECT_VULKAN && now < told_scale) {
         /* the window's graphics device had less room than the one the renderer started on */
         fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d\n", told_scale, now);

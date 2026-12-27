@@ -34,6 +34,7 @@ EXPECT = {
     "backdrop_play live-1.0": VULKAN, "backdrop_play live-2.0": VULKAN, "backdrop_play weapon-5": VULKAN,
     "crosshair_join": ORIGINAL, "crosshair_join --renderer vulkan": VULKAN,
     "lock_aim": ORIGINAL, "lock_aim --cd-timing": ORIGINAL,
+    "lock_shots original": ORIGINAL,     # its other runs are a player's (no word of the helper, the player's default: nothing compared with an older picture)
     "soak": ORIGINAL, "bindings_game": ORIGINAL,
     "card_run windows": ORIGINAL, "win_window windows": ORIGINAL, "win_window linux": ORIGINAL,
     "run_remote parity": ORIGINAL, "run_remote zip_proof": ORIGINAL,
@@ -44,6 +45,7 @@ FILES = {
     "tools/pc/backdrop_play.py": ["backdrop_play live-1.0", "backdrop_play live-2.0", "backdrop_play weapon-5"],
     "tools/pc/crosshair_join.py": ["crosshair_join", "crosshair_join --renderer vulkan"],
     "tools/pc/lock_aim.py": ["lock_aim", "lock_aim --cd-timing"],
+    "tools/pc/lock_shots.py": ["lock_shots original"],
     "tools/pc/soak.py": ["soak"], "tests/bindings_game.py": ["bindings_game"],
     "tools/pc/win/card_run.py": ["card_run windows"], "tools/pc/win/win_window.py": ["win_window windows", "win_window linux"],
     "tools/pc/win/run_remote.py": ["run_remote parity", "run_remote zip_proof"], "tools/pc/win/vk_run.py": ["vk_run window"],
@@ -155,6 +157,18 @@ def lock(cd_timing, trap, tmp_path, monkeypatch):
     return [caught(lock_aim.play, tmp_path / "pc_game", tmp_path, name, case) for name, case in cases.items()]
 
 
+def shots(trap, tmp_path, monkeypatch):
+    """lock_shots.py's runs beside the original (named here, not taken from the tool's own marks), and none of its other cases says "original"."""
+    import lock_shots
+    beside = {"first_original", "first_run_original"}
+    assert {name for name in lock_shots.CASES if "original" in name} == beside
+    commands = [caught(lock_shots.play, tmp_path / "pc_game", tmp_path, name, lock_shots.CASES[name]) for name in sorted(beside)]
+    # a player's run of the same tool names neither the renderer nor Fix flicker nor a row of the helper
+    player = caught(lock_shots.play, tmp_path / "pc_game", tmp_path, "first", lock_shots.CASES["first"])
+    assert not [word for word in map(str, player) if word == "--renderer" or word.split("=")[0] in ("graphics.fix_flicker", "controls.scheme")], player
+    return commands
+
+
 def soak(trap, tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location("soak", ROOT / "tools/pc/soak.py")
     module = importlib.util.module_from_spec(spec)
@@ -227,6 +241,7 @@ CALLS = {
     "backdrop_play weapon-5": lambda *a: backdrop("weapon-5", *a),
     "crosshair_join": lambda *a: crosshair([], *a), "crosshair_join --renderer vulkan": lambda *a: crosshair(["--renderer", "vulkan"], *a),
     "lock_aim": lambda *a: lock(False, *a), "lock_aim --cd-timing": lambda *a: lock(True, *a),
+    "lock_shots original": shots,
     "soak": soak, "bindings_game": bindings, "card_run windows": card, "win_window windows": window_windows, "win_window linux": window_linux,
     "run_remote parity": parity, "run_remote zip_proof": zip_proof, "vk_run window": vk_window}
 
