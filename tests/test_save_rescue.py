@@ -424,7 +424,9 @@ class Plays:
 
 
 # ---- The three other fights, a part each. Every save is made by START in the recorded play, at a pass where 2.0-test5.1 offered Save, and
-# won after Continue by the presses in tests/data/save_rescue. The same presses without the repair are the control.
+# won after Continue by the presses in tests/data/save_rescue. The same presses without the repair are the control, but for the raid's late
+# save: there the player dies in 6.2 at pass 12060, which shows nothing. MOVED: this control presses the same 80 passes later and stays
+# alive (those presses win the repaired save neither: the pair shows that the stuck save goes on and on, not that only these presses differ).
 # SAVES: name -> (pass of START, presses up to it when they are not the recorded ones, presses of the win).
 # WON: the flags the player reaches. BACK and GIVEN: the flags below 600 Continue takes back and sets. OTHER: what may differ from the
 # recorded play at the end, because it hangs on how the player fights: shots left and flag 2E1 (it follows step 629 of the raid).
@@ -438,7 +440,8 @@ SHOTS = {0xE, 0x5E}
 REFILLED = SHOTS | {0x46}
 FIGHTS = {
     "raid": dict(link="route-cityhall_raid", place=(6, 2), says="flag 626 cleared", have=(0x626,), won=(0x640, 0x641, 0x630, 0x2C), back=set(), given=set(),
-                 keep_steps=False, other={0x2E1}, missed=set(), goal="6.2", stuck=(0x626,), saves={"lost": (20959, "raid-to-save", "raid-lost"), "late": (30456, None, "raid-late")}),
+                 keep_steps=False, other={0x2E1}, missed=set(), goal="6.2", stuck=(0x626,), saves={"lost": (20959, "raid-to-save", "raid-lost"), "late": (30456, None, "raid-late")},
+                 moved={"late": 80}),
     "woods": dict(link="card-earned-woods-license", place=(10, 0), says="flag 10 set", have=(0x26, 0x604), won=(0x10, 0x13), back=set(), given={0x10},
                   keep_steps=True, other=set(), missed={0x19, 0x395, 0x396}, goal="6.4", stuck=(0x26,), saves={"kill": (34404, None, "woods")}),
     "uptown": dict(link="card-lake-earned-mb-uptown-win", place=(25, 0), says="flag 34 cleared", have=(0x34,), won=(0x34, 0x52), back={0x34}, given=set(),
@@ -453,8 +456,10 @@ def control(name, text, was, place, goal, after, has, hasnt, lost=()):
     return [f"control {name}: {x}" for x in faults]
 
 
-def fight_presses(name):
-    return rc.pressscript.parse_script((FIGHT_PRESSES / f"{name}.press").read_text(), min_hold=rc.MIN_HOLD)
+def fight_presses(name, later=0):
+    """The recorded presses of the fight, LATER passes later. Continue's own (cd:) stay."""
+    text = re.sub(r"^pass:(\d+)", lambda m: f"pass:{int(m[1]) + later}", (FIGHT_PRESSES / f"{name}.press").read_text(), flags=re.M)
+    return rc.pressscript.parse_script(text, min_hold=rc.MIN_HOLD)
 
 
 def came_at(text, place, n):
@@ -553,7 +558,7 @@ def fight_part(g, fight):
         assert made[k][1] is None, f"the recorded {k}: {made[k][1]}"
 
     def won(k, m, off):
-        rows = fight_presses(FIGHTS[k]["saves"][m][2])
+        rows = fight_presses(FIGHTS[k]["saves"][m][2], FIGHTS[k].get("moved", {}).get(m, 0) if off else 0)
         # Uptown's win also leaves a card, from which the recorded play goes on.
         card = {"card": dict(generate=True, at=last_frame(rows) - 20, files=1, chain="copy")} if k == "uptown" else {}
         return g.run(f"win-{k}-{m}{'-off' if off else ''}", FIGHTS[k]["link"], {g.entries[FIGHTS[k]["link"]]["start"]: made[k, m][0]}, _presses=rows,
@@ -1360,6 +1365,23 @@ def test_way():
     assert passes(whole) == passes(fight_presses("woods"))
     assert passes(part) == [p + 40 for p in passes(whole) if p >= 5518 and p + 40 < 6000]
     assert [p for p in part if p["spec"].startswith("cd:")] == [p for p in whole if p["spec"].startswith("cd:")] != []
+
+
+def test_moved_control(tmp_path, monkeypatch):
+    """Only the control of the raid's late save plays later, by 80 passes, and runs as much longer; every other pair has the same presses."""
+    made, ran = MadeFights(tmp_path), {}
+    good = made.run
+    monkeypatch.setattr(made, "run", lambda name, *a, **k: ran.update({name: k}) or good(name, *a, **k))
+    for fight in FIGHTS:
+        fight_part(made, fight)
+    def specs(name):
+        return [p["spec"] for p in ran[name]["_presses"]]
+    pairs = [n for n in ran if n.startswith("win-") and not n.endswith("-off")]
+    assert sorted(pairs) == ["win-raid-late", "win-raid-lost", "win-uptown-first", "win-uptown-late", "win-woods-kill"]
+    for name in pairs:
+        later = 80 if name == "win-raid-late" else 0
+        wanted = [f"pass:{int(x[5:]) + later}" if x.startswith("pass:") else x for x in specs(name)]
+        assert specs(name + "-off") == wanted and ran[name + "-off"]["frames"] == ran[name]["frames"] + later, name
 
 
 def test_fight_allowance():
