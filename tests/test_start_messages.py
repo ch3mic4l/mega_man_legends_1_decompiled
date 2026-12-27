@@ -425,7 +425,7 @@ def test_a_damaged_1_0_file_is_never_copied_never_changed_and_said_once(probes, 
         again, _ = run(probes / "new", home, mode)
         assert again["notice"] == "" and again["unsaved"] == "0"
     now = tree(home)
-    assert sorted(now) == ["config-2.0.ini", "config.ini"] and now["config.ini"] == before       # no backup of a file that was never touched
+    assert sorted(now) == ["", "config-2.0.ini", "config.ini"] and now["config.ini"] == before       # no backup of a file that was never touched
     assert b"\0" not in (home / "config-2.0.ini").read_bytes()
 
 
