@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Synthetic packets only.
 source tools/pc/jitter_sdk.sh
+mkdir -p build/pc
+make all -j4 >build/pc/all.log || { tail -40 build/pc/all.log; exit 1; }
 icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
 export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=2
 .venv/bin/python tools/pc/functest_mjs.py --prepare-checkout

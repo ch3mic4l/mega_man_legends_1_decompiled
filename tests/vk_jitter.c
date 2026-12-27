@@ -26,6 +26,7 @@ static void coverage(float x, float y, int projected) {
     SEND(0xe3000000, 0xe407ffff, 0xe6000000);
     SEND(0x02000000, 0, XY(64,64));
     if (projected) {
+        if (projected == 2) for (int k=0;k<3;k++) at[k].whole=1;
         gpu_vk_exact(3,at);
         gpu_vk_motion(3,GPU_VK_MOTION_KNOWN,by);
     }
@@ -96,7 +97,7 @@ int main(void) {
     CHECK(upscale_begin(&s,&a,&f)==CUT_FIRST && f.reset);
     upscale_stop(&s);
     CHECK(upscale_begin(&s,&a,&f)==CUT_FIRST && f.reset);
-    for (int i=0;i<2;i++) {
+    for (int i=0;i<3;i++) {
         coverage(.375f,-.25f,i);
         coverage(-.25f,.375f,i);
     }
