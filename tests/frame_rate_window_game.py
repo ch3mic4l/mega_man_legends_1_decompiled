@@ -268,13 +268,29 @@ def pauses(run):
     return found, kinds
 
 
+def fsr_worked(plain, sharp, what):
+    """FSR 1 must have changed nearly every picture of the walk, the finished ones and those in between each for themselves."""
+    found = []
+    for kind in ("display", "full", "blend"):
+        both = [(a, b) for a, b in zip(plain, sharp, strict=True) if a.b is not None and a.b >= WALK and a.kind == b.kind == kind]
+        changed = sum(a.window != b.window for a, b in both)
+        print(f"background: {what}: FSR 1 changes {changed} of {len(both)} {kind} pictures from pass {WALK} on")
+        if changed * 10 < len(both) * 9:
+            found.append(f"{what}: FSR 1 changes only {changed} of {len(both)} {kind} pictures")
+        if not both and (kind == "display") == (what == "30"):
+            found.append(f"{what}: no {kind} picture to compare")
+    return found
+
+
 def part_background(work):
     import frame_rate_play as frp
     presses, faults = way(WALK) + walk(), []
     count = (END - 5, "count", None)
-    still, away = [count], [(1, "playing", None), *((at, "away", n) for at, n in AWAY), count]
-    lost = [(1, "playing", None), (851, "forget", 2), count]
-    base = ["--scale", "3", "--option", "game.pause_background=on"]       # 960x720: the picture of 640x480 is enlarged, so FSR 1 has work
+    # the picture of 640x480 (2x) is enlarged to 960x720, so FSR 1 has work; not by --scale 3, which sets the scale drawn at as well
+    size = (2, "size", (960, 720))
+    still, away = [size, count], [(1, "playing", None), size, *((at, "away", n) for at, n in AWAY), count]
+    lost = [(1, "playing", None), size, (851, "forget", 2), count]
+    base = ["--option", "game.pause_background=on"]
     jobs = {}
     with ThreadPoolExecutor(4) as pool:
         for fsr in ("off", "fsr1"):
@@ -315,11 +331,19 @@ def part_background(work):
         if not both or differ:
             faults.append(f"upscaler {fsr}: {differ} of {len(both)} pictures in between differ once the row was switched")
     for what in ("30", "60"):
-        plain, sharp = ([r.window for r in runs[fsr, what]["rows"]] for fsr in ("off", "fsr1"))
-        changed = sum(a != b for a, b in zip(plain, sharp, strict=True))
-        print(f"background: {what}: FSR 1 changes {changed} of {len(plain)} pictures")
-        if changed < len(plain) // 4:
-            faults.append(f"{what}: FSR 1 changes only {changed} of {len(plain)} pictures")
+        faults += fsr_worked(runs["off", what]["rows"], runs["fsr1", what]["rows"], what)
+    # planted: FSR 1 left out of the pictures in between only
+    sharp, plain = runs["fsr1", "60"]["rows"], runs["off", "60"]["rows"]
+    kept = [r.window for r in sharp]
+    for r, o in zip(sharp, plain, strict=True):
+        if r.kind == "blend":
+            r.window = o.window
+    left_out = fsr_worked(plain, sharp, "60")
+    for r, window in zip(sharp, kept, strict=True):
+        r.window = window
+    print("background: planted fault, the pictures in between without FSR 1:", left_out)
+    if len(left_out) != 1 or "blend" not in left_out[0]:
+        faults.append("planted fault not found: FSR 1 left out of the pictures in between")
     # the planted run: one pause, whose presenter forgot its picture
     planted = runs["fsr1", "60 paused, picture lost"]["seen"]["pauses"]
     print("background: planted fault, the presenter lost its picture in the pause:", planted)

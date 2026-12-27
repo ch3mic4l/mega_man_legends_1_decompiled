@@ -86,7 +86,8 @@ TABLE_USERS = {
     "tests/test_velocity_play.py": "reads the scheme's line of CONFIG only; the run it stands for is steady_window_game's (above)",
     "tests/test_original_callers.py": "this file"}
 # who starts tests/steady_window_game.py's game(): by search (test_every_caller_has_its_row)
-WINDOW_RUNS = ["tests/steady_window_game.py", "tests/test_original_callers.py", "tests/test_velocity_play.py", "tools/pc/velocity_play.py"]
+# (tests/frame_rate_window_game.py's part `keys` names the frame rate and a log beside it, no renderer and no Fix flicker)
+WINDOW_RUNS = ["tests/frame_rate_window_game.py", "tests/steady_window_game.py", "tests/test_original_callers.py", "tests/test_velocity_play.py", "tools/pc/velocity_play.py"]
 
 
 class Captured(Exception):
