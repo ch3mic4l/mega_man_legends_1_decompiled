@@ -707,7 +707,8 @@ static const char *shifts_wrong(const std::vector<Pass> low[2], bool jittered) {
 // A mask made again from the capture with "changed" (reactive.h) altered: a pixel's pair (still, moved) follows from its class and
 // cover as in reactive.frag, "changed" from the byte the game made. For looking only: where do the marks act?
 // "changed" is read from whichever of the two pictures shows more of it: `narrow` makes one of them a pixel narrower, and that is
-// done again here ("marks as wide as the change": not done, the mask before `narrow`).
+// done again here ("marks as wide as the change": not done, the mask before `narrow`; "marks a pixel narrower everywhere": `narrow`
+// 1 whatever the table says, the first repair).
 static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &p, int image, int t, uint32_t w, uint32_t h) {
     const size_t n = size_t(w)*h;
     std::vector<float> still(n), moved(n), changed(n), narrow;
@@ -738,7 +739,8 @@ static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &
         if (is("no marks under a veil") && veil > 0) c = 0;
         changed[at] = c;
     }
-    if (table.narrow != 0 && image == 0 && !is("marks as wide as the change")) {
+    const float mode = is("marks a pixel narrower everywhere") ? 1 : table.narrow;
+    if (mode != 0 && image == 0 && !is("marks as wide as the change")) {
         narrow = changed;
         for (int y = 0; y < int(h); ++y)
             for (int x = 0; x < int(w); ++x)
@@ -747,6 +749,20 @@ static Bytes remade(const char *what, const VkReactiveTable &table, const Pass &
                         const int nx = x + dx, ny = y + dy;
                         if (nx >= 0 && ny >= 0 && nx < int(w) && ny < int(h)) narrow[size_t(y)*w + size_t(x)] = std::min(narrow[size_t(y)*w + size_t(x)], changed[size_t(ny)*w + size_t(nx)]);
                     }
+        if (mode == 2) {        // a thin change keeps its marks: no wide one beside it brings them back (reactive.h)
+            std::vector<float> kept = narrow;
+            for (int y = 0; y < int(h); ++y)
+                for (int x = 0; x < int(w); ++x) {
+                    float core = 0;
+                    for (int dy = -1; dy <= 1; ++dy)
+                        for (int dx = -1; dx <= 1; ++dx) {
+                            const int nx = x + dx, ny = y + dy;
+                            if (nx >= 0 && ny >= 0 && nx < int(w) && ny < int(h)) core = std::max(core, narrow[size_t(ny)*w + size_t(nx)]);
+                        }
+                    if (core < changed[size_t(y)*w + size_t(x)]) kept[size_t(y)*w + size_t(x)] = changed[size_t(y)*w + size_t(x)];
+                }
+            narrow = kept;
+        }
         changed = narrow;
     }
     Bytes out(n);
@@ -844,7 +860,7 @@ static void replay(const char *name, bool jittered, char **files) {
                                  "marks as they are", "marks in the judged passes alone", "marks before them alone", "no marks where it begins anew",
                                  "marks in the first picture alone", "marks in the second alone", "half the marks", "marks from a half on",
                                  "no marks on pixels of no class", "no marks on pixels without a record", "no marks on lost pixels", "no marks under a veil",
-                                 "marks as wide as the change"}) {
+                                 "marks as wide as the change", "marks a pixel narrower everywhere"}) {
             const int told = !std::strcmp(what, "shift of the pass before") ? -1 : !std::strcmp(what, "shift of the pass after") ? 1 : 0;
             const bool again = !std::strncmp(what, "marks", 5) || !std::strncmp(what, "no marks", 8) || !std::strncmp(what, "half", 4);
             if ((told || again) && !jittered) continue;

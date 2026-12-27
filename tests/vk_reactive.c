@@ -138,9 +138,18 @@ static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, in
     const Dot *d = &now.at[y/n][x/n];
     int kind = d->cls == 0 ? REACTIVE_NONE : d->cls == 1 ? REACTIVE_KNOWN : d->cls == 2 ? REACTIVE_NO_RECORD : REACTIVE_LOST;
     double moved = moved_at(t, n, x, y, side), share = d->cover * t->gain, v[2];
-    if (t->narrow != 0 && mask == 0) {      /* the least of the nine, as far as the picture goes */
-        for (int j = y-1; j <= y+1; ++j) for (int i = x-1; i <= x+1; ++i)
-            if (i >= 0 && j >= 0 && i < W*n && j < H*n) moved = fmin(moved, moved_at(t, n, i, j, side));
+    if (t->narrow != 0 && mask == 0) {      /* the least of the nine, as far as the picture goes; 2: only beside a wide change */
+        double own = moved, core = 0;
+        for (int cy = y-1; cy <= y+1; ++cy) for (int cx = x-1; cx <= x+1; ++cx) {
+            double low;
+            if (cx < 0 || cy < 0 || cx >= W*n || cy >= H*n) continue;
+            low = moved_at(t, n, cx, cy, side);
+            for (int j = cy-1; j <= cy+1; ++j) for (int i = cx-1; i <= cx+1; ++i)
+                if (i >= 0 && j >= 0 && i < W*n && j < H*n) low = fmin(low, moved_at(t, n, i, j, side));
+            core = fmax(core, low);
+            if (cx == x && cy == y) moved = low;
+        }
+        if (t->narrow == 2 && core < own) moved = own;
     }
     if (share > 1) share = 1;
     for (int k = 0; k < 2; ++k) {
@@ -265,6 +274,37 @@ static void narrowed(void) {
     byte("narrowed", 1, 9, 20, 0);
 }
 
+/* The same with `narrow` 2, and a line one pixel wide beside the block: the block loses its rim, the line keeps every mark
+ * (nothing wide beside it brings them back), and so does the end of a line two wide. */
+static void thin_kept(void) {
+    static const int grey[3] = {10, 10, 10}, red[3] = {20, 0, 0};
+    static const VkReactiveTable t = {{{0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}}, .05f, .15f, 8, 2};
+    int n = (int)gpu_vk_scale();
+    for (int turn = 0; turn < 2; ++turn) {
+        clear(0);
+        quad(0, 0, 0, W, H, grey, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+        if (turn) {
+            quad(0, 10, 10, 20, 30, red, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+            quad(0, 30, 10, 31, 30, red, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+            quad(0, 40, 10, 42, 30, red, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+        }
+        judge("thin kept", 0, &t, turn == 0);
+    }
+    byte("thin kept", 0, 10, 20, 0);    /* the block's first column: the library brings it back */
+    byte("thin kept", 1, 10, 20, 1);
+    byte("thin kept", 0, 15, 20, 1);
+    byte("thin kept", 0, 9, 20, 0);
+    if (n == 1) {                       /* drawn larger, the lines are wide and lose their rim like the block */
+        byte("thin kept", 0, 30, 20, 1);    /* the line one wide */
+        byte("thin kept", 1, 30, 20, 1);
+        byte("thin kept", 0, 29, 20, 0);
+        byte("thin kept", 0, 31, 20, 0);
+        byte("thin kept", 0, 40, 20, 1);    /* the line two wide: neither column has a whole nine */
+        byte("thin kept", 0, 41, 20, 1);
+        byte("thin kept", 0, 42, 20, 0);
+    }
+}
+
 static void random_pictures(unsigned seed) {
     srand(seed);
     for (int turn = 0; turn < 8; ++turn) {
@@ -274,7 +314,7 @@ static void random_pictures(unsigned seed) {
         t.low = (float)(rand() % 10) / 100;
         t.high = t.low + (float)(1 + rand() % 40) / 100;
         t.gain = (float)(1 + rand() % 3);
-        t.narrow = (float)(rand() % 2);
+        t.narrow = (float)(rand() % 3);
         clear(top);
         for (int i = 0; i < 24; ++i) {
             int x0 = rand() % (W-1), y0 = rand() % (H-1), c[3] = {rand() % 32, rand() % 32, rand() % 32};
@@ -321,7 +361,7 @@ static void tables(void) {
         /* a known surface that did not change is left to the upscaler */
         CHECK(t->value[REACTIVE_KNOWN][0] == 0 && t->value[REACTIVE_KNOWN][2] == 0);
         CHECK(t->low > 0 && t->high > t->low && t->gain > 0);
-        CHECK(t->narrow == (v == 1));       /* 3.1 widens `reactive` itself, 2.3 does not (reactive.h) */
+        CHECK(t->narrow == (v == 1 ? 2 : 0));       /* 3.1 widens `reactive` itself, 2.3 does not (reactive.h) */
     }
 }
 
@@ -351,6 +391,7 @@ int main(void) {
         by_hand();
         steps();
         narrowed();
+        thin_kept();
         for (unsigned seed = 1; seed <= 12; ++seed) random_pictures(seed);
         /* refused: no size, outside, no table; the last masks stay */
         CHECK(!gpu_vk_reactive(0, 0, 0, H, &vk_reactive_tables[0], 0, image));

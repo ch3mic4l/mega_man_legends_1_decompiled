@@ -5,7 +5,7 @@
 /* none, known, no record, lost (cut, new object, object jump, unresolved), semi-transparent */
 const VkReactiveTable vk_reactive_tables[2] = {
     {{{0, 1, 0.1f, 1}, {0, 1, 0, 1}, {0, 1, 0.1f, 1}, {0, 1, 0.1f, 1}, {0, 1, 0.1f, 1}}, 0.1f, 0.2f, 8, 0},
-    {{{0.05f, 1, 0, 1}, {0, 1, 0, 1}, {0.05f, 1, 0, 1}, {0.05f, 1, 0, 1}, {0.05f, 1, 0, 1}}, 0.1f, 0.2f, 8, 1},
+    {{{0.05f, 1, 0, 1}, {0, 1, 0, 1}, {0.05f, 1, 0, 1}, {0.05f, 1, 0, 1}, {0.05f, 1, 0, 1}}, 0.1f, 0.2f, 8, 2},
 };
 
 #include "reactive_vert.spv.h"

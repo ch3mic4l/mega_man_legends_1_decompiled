@@ -23,11 +23,14 @@
  *            (a corner by 5), by two pixels 6.
  *   value    for each picture and each class a pair (still, moved): still + (moved - still) * changed. The class is the
  *            velocity picture's; REACTIVE_SEMI's pair is mixed in by cover * gain (at most 1).
- *   narrow   not 0: `reactive` takes, in place of "changed", the least "changed" of the pixel and its eight neighbours (those
+ *   narrow   1: `reactive` takes, in place of "changed", the least "changed" of the pixel and its eight neighbours (those
  *            inside the picture). FSR 3.1 gives each pixel the largest `reactive` of the nine around it and takes the pixel's
  *            gathered past away for about four pictures (its prepare-reactivity pass: DilateReactiveMasks, UpdateAccumulation):
  *            a mark as wide as the change costs the unchanged pixels beside it their past. One pixel narrower, the library's
  *            own widening ends where the change ends. `transparency`, which it reads as it is, is not narrowed.
+ *            2: the same, but only where that widening brings the mark back: where the largest "least" of the nine around the
+ *            pixel is under the pixel's own "changed" (a change under three pixels wide: the strip a slow thing leaves, a
+ *            line), the pixel keeps "changed". With 1 such a change has no mark at all and its ghost stays.
  * The last picture is a copy this file keeps, never the game's other display buffer.
  * Developer switch, fixed for the life of the process; needs the velocity picture. Off: no image, no pipeline, no draw. */
 static inline int vk_reactive_requested(void) {

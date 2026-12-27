@@ -61,6 +61,7 @@ fault edge    'a step'   reactive.frag 's/^        if (abs(with_now - with) >= 6
 fault rim     'a step'   reactive.frag 's/^        changed = max(changed, clamp(abs(more).*//'
 fault eager   'a step'   reactive.frag 's/abs(with_now - with) >= 6/abs(with_now - with) >= 3/'
 fault wide    'narrowed' reactive.frag 's/if (pc.narrow != 0.0) {/if (false) {/'
+fault lean    'thin kept' reactive.frag 's/if (pc.narrow == 2.0 \&\& core < changed) least = changed;//'
 fault thin    '.*mask 1' reactive.frag 's/o_transparency = mix(value.z, value.w, changed);/o_transparency = mix(value.z, value.w, least);/'
 fault cover   'line .*reactive_draws == 2'    gpu_vk.c      's/g.batch_semi |= (t->mode \& MODE_SEMI) != 0;/(void)0;/'
 fault over    'cover'    prim.frag     's/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0);/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);/'

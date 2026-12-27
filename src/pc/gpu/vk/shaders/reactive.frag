@@ -3,7 +3,7 @@
 layout(push_constant) uniform Push {
     vec4 value[5];      /* none, known, no record, lost, semi-transparent: reactive still, moved; transparency still, moved */
     float low, high, gain;
-    float narrow;       /* not 0: `reactive` takes the least "changed" of the pixel and its eight neighbours */
+    float narrow;       /* 1: `reactive` takes the least "changed" of the pixel and its eight neighbours; 2: only beside a wide change */
     ivec2 place;        /* this picture's corner in the drawing pictures */
     ivec2 size;
     int kept;           /* there is a last picture */
@@ -65,12 +65,29 @@ void main() {
     float changed = changed_at(p);
     float least = changed;      /* of the nine; past the picture's edge there is no neighbour */
     if (pc.narrow != 0.0) {
-        for (int y = -1; y <= 1; y++) {
-            for (int x = -1; x <= 1; x++) {
+        float c[25];            /* "changed" of the 5 x 5 around p; -1 past the picture's edge */
+        for (int y = -2; y <= 2; y++) {
+            for (int x = -2; x <= 2; x++) {
                 ivec2 at = p + ivec2(x, y);
-                if ((x != 0 || y != 0) && all(greaterThanEqual(at, ivec2(0))) && all(lessThan(at, pc.size))) least = min(least, changed_at(at));
+                c[(y + 2) * 5 + x + 2] = all(greaterThanEqual(at, ivec2(0))) && all(lessThan(at, pc.size)) ? changed_at(at) : -1.0;
             }
         }
+        float core = 0.0;       /* the largest of the nine pixels' own least: what the library's widening brings back to p */
+        for (int y = -1; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) {
+                float mid = c[(y + 2) * 5 + x + 2], low = mid;
+                if (mid < 0.0) continue;
+                for (int j = -1; j <= 1; j++) {
+                    for (int i = -1; i <= 1; i++) {
+                        float one = c[(y + j + 2) * 5 + x + i + 2];
+                        if (one >= 0.0) low = min(low, one);
+                    }
+                }
+                core = max(core, low);
+                if (x == 0 && y == 0) least = low;
+            }
+        }
+        if (pc.narrow == 2.0 && core < changed) least = changed;    /* a thin change: no wide one beside it brings the mark back */
     }
     int kind = min(int(v.a + 0.5), 3);
     vec4 value = mix(pc.value[kind], pc.value[4], veil);
