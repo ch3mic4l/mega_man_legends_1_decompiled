@@ -504,6 +504,9 @@ static void start_options(const PcUserConfig *config, const char *config_path, c
 
 static int setup_error(const char *what, const char *why) {
     fprintf(stderr, "pc_game: setup error: %s: %s\n", what, why);
+#ifdef _WIN32
+    pc_win_hold_console();
+#endif
     return 2;
 }
 
@@ -1869,6 +1872,9 @@ int main(int argc, char **argv) {
                                 "or run pc_game --play --chd FILE or --play --cue FILE. See %s.\n",
                         config_created ? "created player settings" : "no disc is set in", user_paths.config,
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
+#ifdef _WIN32
+                pc_win_hold_console();
+#endif
                 return 2;
             }
             if (pc_user_path_no_folder(user_config.disc)) {

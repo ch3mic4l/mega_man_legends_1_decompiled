@@ -194,6 +194,11 @@ and trailing dots/spaces are refused. Blank/file-backed scratch cards never writ
 The default card is `%LOCALAPPDATA%/mml-port/cards/card1.mcd`; explicit paths work
 when that variable is unavailable.
 
+A start that fails (m7-winpack20a) tells the player what to do: allow the folder, choose a card
+whose folders are not links, or close the other copy. After a double click the console window
+belongs to the program alone and would close with it, so `pc_win_hold_console`
+(`src/pc/win/start_error_win.c`) keeps it open until Enter. From a prompt or a script nothing waits.
+
 Each changed BIOS call writes an exclusively created same-directory `.tmp`, flushes
 its handle with `FlushFileBuffers`, closes it, then publishes with
 `MoveFileExA(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`. Initial creation

@@ -187,7 +187,7 @@ void card_host_tests(int *count, int *failed) {
     CHECK(race_lock != INVALID_HANDLE_VALUE);
     CHECK(LockFileEx(race_lock, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &ov));
     CHECK(pc_cardhost_commit(error_text, sizeof(error_text)) == -1);
-    CHECK(strstr(error_text, "lock is unsafe or card is already in use") != NULL);
+    CHECK(strstr(error_text, "already in use. Close the other copy") != NULL);
     CloseHandle(race_lock); reset();
     CHECK(open_card("card.mcd", 0) == 0); pc_cardhost_install();
     CHECK(run_child("lock", 0) == 0); CHECK(run_child("scratch", 0) == 0);
