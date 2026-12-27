@@ -1653,17 +1653,32 @@ def test_a_selection_cut_off_in_the_build_job_runs_whole_in_a_part(repo, sigint,
     test dies of the SIGINT, or it goes on and ends within the grace, so that every result is there."""
     r, fake, tmp = repo
     calls = parts_setup(r, fake, "1\ttests/test_value.py\n")
+    parts = r / "tools/orch/merge_parts.py"
+    source, changes = re.subn(r"^INLINE_CAP = .*", "INLINE_CAP = 73.5", parts.read_text(), flags=re.M)
+    assert changes == 1
+    parts.write_text(source)
     # The two workers can start in either order. Hold the slow one until
     # SIGINT, and expire the real Popen wait only once the controller has
     # recorded the quick result. The part has its own normal wait.
     script = r / "tools/orch/mergetests.py"
     text = script.read_text()
+    # Charge exactly a quarter second to the inline selection. Keep the
+    # arithmetic, the part's clock and all teardown clocks intact.
+    for prefix, stamp in (("deadline = ", 100.0), ("left = deadline - ", 100.25)):
+        read = prefix + "time.monotonic()"
+        assert text.count(read) == 1
+        text = text.replace(read, prefix + f"(time.monotonic() if STREAM else {stamp})")
+    text, changes = re.subn(r"^GRACE = .*", f"GRACE = {ready_clock.GUARD}", text, flags=re.M)
+    assert changes == 1
+    received = tmp / "inline-timeout"
     wait = "                p.wait(timeout=timeout)"
     interrupt = "                    os.killpg(p.pid, signal.SIGINT)"
     assert text.count(wait) == text.count(interrupt) == 1
     ready, release, armed = tmp / "running", tmp / "interrupted", tmp / "armed"
     script.write_text(text.replace(wait, f"""
                 if not STREAM:
+                    with Path({str(received)!r}).open("a") as record:
+                        print(timeout, file=record)
                     guard_end = time.monotonic() + {ready_clock.GUARD}
                     def both_ready():
                         rows = JOURNAL.read_text().split("\\n")[:-1]
@@ -1694,8 +1709,9 @@ def test_slow():
     git(r, "commit", "-qam", "slow test")
     tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
     command = f"env --{sigint}-signal=INT {REAL_PYTEST['MERGETESTS_PYTEST']}"
-    result = mergetip(r, fake, tmp, tip, **{**REAL_PYTEST, "MERGETESTS_PYTEST": command})
+    result = mergetip(r, fake, tmp, tip, MERGETESTS_CAP="180", **{**REAL_PYTEST, "MERGETESTS_PYTEST": command})
     log = (r / ".team/orch/mergetip.log").read_text()
+    assert received.read_text().splitlines() == ["73.25"], log
     assert result.returncode == 0, log
     inline, cut, part = log.partition("build job: cut off with no failure")
     assert armed.exists() and release.exists(), log
