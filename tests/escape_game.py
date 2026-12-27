@@ -11,6 +11,8 @@ the pictures of the Triangle runs; and up to the first mark named start... both 
 also the special weapon's button, and still down when play goes on it makes an unarmed Mega Man kick, which moves him (place `kick`). Escape must leave him where he stood. The cards are
 player_start_game.py's; tests/pc_options_live.c plays the scripts. Exit 0: all passed."""
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
+from itertools import zip_longest
 from pathlib import Path
 import fnmatch
 import os
@@ -23,11 +25,40 @@ import sys
 import player_start_game as places
 import test_options_live as live
 
+sys.path.insert(0, str(places.ROOT))
+from tools.glyph_census import walk_archive
+
 K = places.KEYS["on"]
 LOAD = places.CONTINUE + "?play .30 =in "
 OPEN = places.FIRST + places.SKIP
 TALK = LOAD + "{CIR} ?text .20 @8~{SQU}:200 .60 "
 SAVE = LOAD + "menu~Return .60 {D} {D} {D} {D} {D} {OK} ?main6 .400 =card "
+SCORES = {"race": ("st05_00.msg", 2), "raceFE": ("st05_fe.msg", 2),
+          "ball": ("st08_03.msg", 28), "ball36": ("st08_03.msg", 36)}
+
+
+@cache
+def banks():
+    """Use the whole message bank, including relative references and the editable cells."""
+    found = {}
+    for path in sorted((places.ROOT / "extract/us/disc/CDDATA/DAT").glob("*.BIN")):
+        for ent in walk_archive(path.read_bytes()):
+            key = ent.header.path.lower().replace("\\", "/").split("/")[-1]
+            if key in {bank for bank, _ in SCORES.values()}:
+                data = ent.payload[:ent.header.size]
+                if not 0 < len(data) == ent.header.size <= 65536 or found.setdefault(key, data) != data:
+                    raise ValueError(f"invalid or ambiguous bank {key}")
+    return found
+
+
+def build(folder, names):
+    if not SCORES.keys() & set(names):
+        return live.build(folder)
+    banks()
+    source = (places.ROOT / "tests/pc_options_live.c").read_text()
+    return live.build_game(folder, "#define LIVE_SCORE 1\n" + source, [*live.WRAPS, "Sound_queue_command"])
+
+
 # name -> (card, script, what each mark shows: `main` the game's state (3 play, 4 START, 5 the Support Car, 6 the card, 7 and 8 the maps), a pattern of the
 # commands the five text windows stand at, and + if a text was drawn since the mark before, = if none was)
 PLACES = {
@@ -51,11 +82,19 @@ PLACES = {
     "words": (places.shop, TALK + "=top {OK} .100 {OK} .100 =goods {OK} .100 =poor Escape .100 =w0 Escape:90 .60 =w1 {OK} .100 =w2",
               "poor 3 00958d9f00 + w0 3 00958d9f00 = w1 3 00958d9f00 = w2 3 00978d8b00 +"),
 }
+for place, (_, entry) in SCORES.items():
+    # Vary the pauses in both twins identically, including the delay before the second Back.
+    rng = random.Random(830 + entry)
+    presses = ["{U}", "{OK}", "{D}", "=second", "BACK", "=back", "BACK", "=edge", "{OK}", "{OK}", "{U}", "{OK}", "=saved"]
+    edit = " ".join(p if p.startswith("=") else f"{p} .{rng.randrange(9, 23)}" for p in presses)
+    PLACES[place] = (places.shop, LOAD + f"*score:{entry} .300 =ready " + edit + " .30",
+                     "ready 3 ce* + second 3 ce* = back 3 ce* = edge 3 ce* = saved 3 * +")
 ALONE = ("words", "kick")
 SHOWN = ("main", "ops", "leaves", "card", "act", "x", "z", "text", "moves")
 SOURCE = "src/pc/features/start_menu_save.c"
 RANGE = "Game_work[0] >= START_MENU && Game_work[0] <= ISLAND_MAP"
 FAULTS = {      # name -> (the place that must turn red, the source's text, its replacement)
+    "no backspace": ("race", "op == NAME_ENTRY || ", ""),
     "nothing on the island map": ("island", RANGE, "Game_work[0] >= START_MENU && Game_work[0] < ISLAND_MAP"),
     "nothing on the local map": ("local", RANGE, f"{RANGE} && Game_work[0] != 7"),
     "nothing in the Support Car": ("support", RANGE, f"{RANGE} && Game_work[0] != 5"),
@@ -85,7 +124,12 @@ def play(folder, program, name, place, card, back):
         shutil.copy(card, home / "card.mcd")
         options = ["--card1", str(home / "card.mcd")]
     script = place[1].replace("BACK", K["TRI"] if back == "triangle" else "Escape").format(**K)
-    run = live.play(program, home, script, *options, new=True, timeout=1500)
+    env = {}
+    if name in SCORES:
+        bank = home / "score.msg"
+        bank.write_bytes(banks()[SCORES[name][0]])
+        env["LIVE_BANK"] = str(bank)
+    run = live.play(program, home, script, *options, new=True, timeout=1500, more=env)
     run.script, run.same_card = script, card is None or (home / "card.mcd").read_bytes() == card.read_bytes()
     return run
 
@@ -93,6 +137,27 @@ def play(folder, program, name, place, card, back):
 def table(text):
     words = text.split()
     return [tuple(words[i:i + 4]) for i in range(0, len(words), 4)]
+
+
+def score_errors(run):
+    """Fixed glyph indices from Up, advance, Down (wrap), Back twice, advance twice, Up, commit."""
+    expected = {"ready": "0 0 000000", "second": "1 36 013600", "back": "0 1 013600", "edge": "0 1 013600"}
+    lines = run.text.splitlines()
+    trace = [line for line in lines if line.startswith("score ")]
+    first = int(run.marks["ready"]["pass"]) - 1
+    last = int(run.marks["end"]["pass"]) - 1
+    frames = [line.split() for line in trace]
+    if first >= last or not frames or any(len(f) != 7 for f in frames) or [f[1] for f in frames] != [str(i) for i in range(first - 301, last + 1)]:
+        return [f"incomplete score trace: {trace[:1]} .. {trace[-1:]}, ready {first}, end {last}"]
+    for mark in (*expected, "saved", "end"):
+        f = frames[int(run.marks[mark]["pass"]) - 1 - int(frames[0][1])]
+        want = expected.get(mark, "-1 -1 -")
+        if f[2] != "3" or " ".join(f[3:6]) != want or f[6] != ("-1" * 6 if mark in expected else "013601-1-1-1"):
+            return [f"{mark}: wanted {want} and {'untouched record' if mark in expected else 'stored 013601'}, got {f}"]
+    cues = [line for line in run.text.split("mark ready ", 1)[1].splitlines() if line.startswith("cue ")]
+    if cues != [f"cue 8{i} 1 0" for i in "121332212"]:
+        return [f"wrong name sounds {cues}"]
+    return []
 
 
 def judge(want, run, twin=None):
@@ -108,11 +173,20 @@ def judge(want, run, twin=None):
             continue
         if not r.same_card:
             bad.append(f"{who}: the card was written")
+        if "*score:" in r.script:
+            bad.extend(f"{who}: {error}" for error in score_errors(r))
         for name, main, ops, moved in table(want):
             m, before = r.marks[name], r.marks[order[order.index(name) - 1]]
             if m["main"] != main or not fnmatch.fnmatchcase(m["ops"], ops) or (m["moves"] != before["moves"]) != (moved == "+"):
                 bad.append(f"{who}: at {name} state {m['main']}, windows {m['ops']}, texts {before['moves']} -> {m['moves']}; wanted {main} {ops} {moved}")
     if twin is not None and not bad:
+        if "*score:" in run.script:
+            def trace(r):
+                return (line for line in r.text.splitlines() if line.startswith(("score ", "cue ")))
+            for i, (a, b) in enumerate(zip_longest(trace(run), trace(twin))):
+                if a != b:
+                    bad.append(f"first name difference at sample {i}: {a} vs {b}")
+                    break
         stood = ""
         for name in re.findall(r"(?<= )=(\w+)", " " + run.script):
             if name.startswith("start"):
@@ -148,7 +222,7 @@ def main(folder, *args):
     if mode == "--fault":
         return faults(folder)
     chosen = {f"random{n}": dice(int(n)) for n in names} if mode == "--random" else {n: PLACES[n] for n in names or PLACES}
-    program, bad = live.build(folder), 0
+    program, bad = build(folder, chosen), 0
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         made = cards(pool, folder, [p[0] for p in chosen.values()])
         runs = {(n, back): pool.submit(play, folder, program, n, p, made[p[0]], back) for n, p in chosen.items() for back in ("escape", "triangle")
@@ -176,7 +250,7 @@ def faults(folder):
     path = places.ROOT / SOURCE
     source, programs = path.read_text(), {}
     try:
-        for i, (name, (_, site, change)) in enumerate(FAULTS.items()):
+        for i, (name, (place, site, change)) in enumerate(FAULTS.items()):
             if source.count(site) != 1:
                 raise RuntimeError(f"fault {name}: {source.count(site)} sites of {site!r}")
             path.write_text(source.replace(site, change))
@@ -184,7 +258,7 @@ def faults(folder):
             if made.returncode:
                 raise RuntimeError(f"fault {name} does not build: {(made.stdout + made.stderr)[-1500:]}")
             (folder / f"fault{i}").mkdir()
-            programs[name] = folder / f"fault{i}", live.build(folder / f"fault{i}")
+            programs[name] = folder / f"fault{i}", build(folder / f"fault{i}", [place])
     finally:
         path.write_text(source)
     bad = 0

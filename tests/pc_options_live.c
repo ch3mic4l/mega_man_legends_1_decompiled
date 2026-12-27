@@ -554,6 +554,52 @@ static void release_all(void) {
     if (held_device[0] != '\0') hold_device(held_device, 0);
 }
 
+#ifdef LIVE_SCORE
+#include "memmap.h"
+#include "rec16.h"
+extern u8 D_800989D4, Moji_name_entry_glyphs[];
+static int watching_score;
+
+void __real_Sound_queue_command(u16 id, s32 a, s32 b);
+void __wrap_Sound_queue_command(u16 id, s32 a, s32 b) {
+    if (watching_score && id >= 0x81 && id <= 0x83) printf("cue %x %d %d\n", id, a, b);
+    __real_Sound_queue_command(id, a, b);
+}
+
+/* Substitute the entire stage bank in a disposable Continue run, before any conversation. */
+static void start_score(int entry) {
+    FILE *bank = fopen(getenv("LIVE_BANK"), "rb");
+    if (!bank) exit(8);
+    size_t n = fread(PS1_P(u8, STAGE_MSG_DATA), 1, 65536, bank);
+    if (!n || ferror(bank) || fgetc(bank) != EOF || fclose(bank)) exit(8);
+    D_800989D4 = 0;
+    memset(&Score_records[0], 0xff, sizeof(Score_records[0]));
+    if (!Moji_start_stage_message(0, entry)) exit(8);
+    watching_score = 1;
+}
+
+static int letter_index(unsigned glyph) {
+    for (int i = 0; i < 37; ++i)
+        if (Moji_name_entry_glyphs[i] == glyph) return i;
+    return -1;
+}
+
+static void score_pass(void) {
+    MojiSlot *s = Moji_work;
+    int editing = s->flags >> 31 && s->w6C && MOJI_SCRIPT_CMD(s)->op == 0xce && (s->flags & 0x1000000);
+    u16 stored[6];
+    memcpy(stored, (u8 *)&Score_records[0] + 4, sizeof(stored));
+    printf("score %u %d %d %d ", pc_hooks_frames_completed(), Game_work[0], editing ? s->b71 : -1, editing ? s->h86 : -1);
+    if (editing) {
+        if (!s->b72 || s->b72 > 6) exit(8);
+        for (int i = 0; i < s->b72; ++i) printf("%02d", letter_index(MOJI_ENTRY_CELL(s, i)->glyph));
+    } else printf("-");
+    printf(" ");
+    for (int i = 0; i < 6; ++i) printf("%02d", letter_index(stored[i]));
+    printf("\n");
+}
+#endif
+
 /* One word a pass at most; 1: it is done. */
 static int step(char *word) {
     char *tail;
@@ -561,6 +607,12 @@ static int step(char *word) {
 
     if (first) began = 0;
     began++;
+#ifdef LIVE_SCORE
+    if (!strncmp(word, "*score:", 7)) {
+        start_score(atoi(word + 7));
+        return 1;
+    }
+#endif
     if (word[0] == '=') {
         say("mark", word + 1);
         return 1;
@@ -976,6 +1028,9 @@ void __wrap_pc_hook_frame(void) {
     was_main = Game_work[0];
     was_scene = scene;
     if (getenv("LIVE_TRACE") != NULL && at < count) say("pass", words[at]);
+#ifdef LIVE_SCORE
+    if (watching_score) score_pass();
+#endif
     while (at < count && step(words[at])) {
         char kind = words[at++][0];
 
