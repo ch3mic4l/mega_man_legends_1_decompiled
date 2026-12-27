@@ -568,14 +568,62 @@ def test_disc_check_rejects_bad_inputs(disc_check, tmp_path):
     non_disc.write_text("Synthetic text file.\n")
     cue = tmp_path / "test.cue"
     cue.write_text('FILE "track.bin" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n')
-    cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "not a CHD or CUE file"),
-             (cue, "cannot open the BIN file named by this CUE")]
+    cases = [(tmp_path / "missing.chd", "file not found"), (non_disc, "line 1: unknown command"),
+             (cue, 'Cannot open BIN "track.bin"'), (tmp_path, "not a folder")]
     for path, expected in cases:
         p = run([disc_check, path], cwd=tmp_path)
-        assert p.returncode == 1 and p.stdout == f"{expected}\n" and not p.stderr
+        assert p.returncode == 1 and expected in p.stdout and not p.stderr, p
     (tmp_path / "track.bin").write_bytes(bytes(2352 * 20))
     p = run([disc_check, cue], cwd=tmp_path)
-    assert p.returncode == 1 and p.stdout == "this is not Mega Man Legends (USA)\n" and not p.stderr
+    assert p.returncode == 1 and p.stdout == "Cannot verify this disc. Choose Mega Man Legends (USA).\n" and not p.stderr
+
+
+SHEET = b"FILE track.bin BINARY\nTRACK 01 MODE2/2352\n"
+START = b"INDEX 01 00:00:00\n"
+
+
+@pytest.mark.parametrize("data,reason", [
+    (b"", "Empty file"), (b"PK\x03\x04" + bytes(66000), "Extract it"),
+    ("FILE x".encode("utf-16"), "UTF-16"), (bytes(2352), "Binary file"),
+    (b"x" * 65537, "64 KiB"), (SHEET + b"UNEXPECTED " + b"X" * 180, "[UNEXPECTED "),
+    (SHEET + b"TRACK 02 AUDIO", "second TRACK"), (SHEET + b"FILE other.bin BINARY", "second FILE"),
+    (SHEET.replace(b"MODE2/2352", b"AUDIO"), "use MODE2/2352, not AUDIO"),
+    (SHEET + b"INDEX 00 00:00:00\nINDEX 01 00:00:01", "00:00:01 is not supported"),
+    (SHEET + b"INDEX 00 00:00:01\n" + START, "only INDEX 01"),
+    (SHEET + START + START, "second INDEX"), (SHEET + START + b"INDEX 00 00:00:00", "second INDEX"),
+    (SHEET + b"PREGAP 00:02:01\n" + START, "invalid or misplaced"),
+    (SHEET + START + b"POSTGAP 00:00:75", "invalid or misplaced"),
+    (SHEET + b"POSTGAP 00:00:00\n" + START, "invalid or misplaced"),
+    (SHEET + b"TITLE X\rINDEX 01 00:00:01\r" + START, "line 4: INDEX 01"),
+    (SHEET + b"FLAGSX DCP\n" + START, "line 3: unknown command"),
+    (SHEET + START, "BIN size 2353 bytes"),
+], ids=lambda value: f"input-{len(value)}" if isinstance(value, bytes) else None)
+def test_disc_reason_matches_player_cli(disc_check, tmp_path, player_env, data, reason):
+    cue = tmp_path / "image.cue"
+    cue.write_bytes(data)
+    (tmp_path / "track.bin").write_bytes(bytes(2353))
+    p = run([disc_check, cue], cwd=tmp_path)
+    assert p.returncode == 1 and reason in p.stdout and len(p.stdout) < 140, p
+    print(p.stdout.strip())
+    if PROGRAM.is_file():
+        cli = run([PROGRAM, "--play", "--cue", cue], cwd=tmp_path, env=player_env)
+        assert cli.returncode == 2 and p.stdout in cli.stderr, cli
+
+
+def test_picked_binary_or_denied_sheet(disc_check, tmp_path):
+    for suffix in ("bin", "iso", "cue", "chd"):
+        path = tmp_path / ("image." + suffix)
+        path.write_bytes(b"x")
+        if suffix == "cue":
+            path.chmod(0)
+            if os.access(path, os.R_OK):
+                continue  # privileged builders can still read it
+            expected = "Check read access"
+        else:
+            expected = "CHD:" if suffix == "chd" else "not a BIN or ISO"
+        p = run([disc_check, path])
+        assert p.returncode == 1 and expected in p.stdout, p
+        print(p.stdout.strip())
 
 
 def test_disc_check_distinguishes_read_error_from_wrong_exe(disc_check, tmp_path):
@@ -596,7 +644,7 @@ def test_disc_check_distinguishes_read_error_from_wrong_exe(disc_check, tmp_path
     sectors[directory + 33:directory + 33 + len(identifier)] = identifier
     (tmp_path / "track.bin").write_bytes(sectors)
     p = run([disc_check, cue], cwd=tmp_path)
-    assert p.returncode == 1 and p.stdout == "this is not Mega Man Legends (USA)\n"
+    assert p.returncode == 1 and p.stdout == "Cannot verify this disc. Choose Mega Man Legends (USA).\n"
     p = run([disc_check, cue], cwd=tmp_path, env={**os.environ, "MML_TEST_FAIL_EXE_READ": "1"})
     assert p.returncode == 1 and p.stdout.startswith("cannot read this disc image:")
     assert "injected read failure at sector 18" in p.stdout
@@ -618,10 +666,10 @@ def test_bypass_first_run_names_config_and_disc_flags(player_env, tmp_path):
     path = Path(player_env["XDG_CONFIG_HOME"]) / "mml-pc/config-2.0.ini"
     assert p.returncode == 2 and str(path) in p.stderr and "--chd FILE" in p.stderr and "--cue FILE" in p.stderr
     assert len(p.stderr.splitlines()) == 1 and path.is_file()
-    assert f"created player settings {path}." in p.stderr and f" {ROOT}/docs/playing.md." in p.stderr
+    assert f"Created player settings at {path}." in p.stderr and f" {ROOT}/docs/playing.md." in p.stderr
     assert not Path(player_env["XDG_DATA_HOME"]).exists()
     p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)  # a later run without a disc says so; nothing is rewritten
-    assert p.returncode == 2 and len(p.stderr.splitlines()) == 1 and f"no disc is set in {path}." in p.stderr
+    assert p.returncode == 2 and len(p.stderr.splitlines()) == 1 and p.stderr.startswith("pc_game: Choose a disc") and str(path) in p.stderr
 
 
 @pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
@@ -632,7 +680,19 @@ def test_game_uses_launcher_entry_rules(player_env, tmp_path):
     assert p.returncode == 2 and "launcher: SDL_Init" in p.stderr and not path.exists()
     settings(player_env, "[launcher]\nskip=1\n")
     p = run([PROGRAM], cwd=tmp_path, env=player_env)
-    assert p.returncode == 2 and "no disc is set" in p.stderr
+    assert p.returncode == 2 and "launcher: SDL_Init" in p.stderr
+    for name in ("missing.chd", "broken.cue", "wrong.cue"):
+        if name.endswith(".cue"):
+            (tmp_path / name).write_bytes(SHEET + START if name == "wrong.cue" else b"?")
+            (tmp_path / "track.bin").write_bytes(bytes(2352 * 20))
+        settings(player_env, f"disc={tmp_path / name}\n[launcher]\nskip=1\n")
+        p = run([PROGRAM, "--play"], cwd=tmp_path, env=player_env)
+        assert p.returncode == 2 and "launcher: SDL_Init" in p.stderr, p
+    if CHD.is_file():
+        settings(player_env, f"disc={CHD}\n[launcher]\nskip=1\n")
+        p = run([PROGRAM, "--play", "--frames", "2", "--card1-scratch", "--no-audio", "--scale", "1"],
+                cwd=tmp_path, env={**player_env, "SDL_VIDEO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software"})
+        assert p.returncode == 0 and "frames 2 reached" in p.stdout, p
     p = run([PROGRAM, "--launcher"], cwd=tmp_path, env=player_env)
     assert p.returncode == 2 and "launcher: SDL_Init" in p.stderr
     for args in (["--play", "--chd", "missing.chd"], ["--no-launcher", "--chd", "missing.chd"]):
