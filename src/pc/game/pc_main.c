@@ -199,7 +199,7 @@
 #include "wav_out.h"
 #include "user_config.h"
 #include "../features/renderer_opt.h"
-#include "../features/settings/settings_import.h"
+#include "../features/settings/settings_open.h"
 #include "../features/version/version.h"
 #include "../features/fast_loading/fast_loading.h"
 #include "../features/fix_flicker/fix_flicker.h"
@@ -1818,10 +1818,18 @@ int main(int argc, char **argv) {
         const int explicit_disc = disc_option;
 #endif
 
-        if (pc_user_paths(&user_paths, err, sizeof(err)) != 0 ||
-            (imported = pc_settings_import(user_paths.config_1_0, user_paths.config, err, sizeof(err))) < 0 ||
-            pc_user_config_load(user_paths.config, &user_config, create_config, err, sizeof(err)) != 0) {
+        char settings_notice[2 * PC_USER_PATH_MAX + 512];
+
+        if (pc_user_paths(&user_paths, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
+        }
+        /* no state of the settings file stops the start (features/settings/settings_open.h) */
+        pc_settings_open(&user_paths, &user_config, create_config, &imported, err, sizeof(err), settings_notice, sizeof(settings_notice));
+        if (*settings_notice) {
+            fprintf(stderr, "pc_game: %s\n", settings_notice);
+#ifdef PC_GAME_LAUNCHER
+            pc_launcher_notice(settings_notice);
+#endif
         }
         if (imported == 2) {
             printf("pc_game: %s\n", err);
@@ -1866,9 +1874,12 @@ int main(int argc, char **argv) {
             }
             cue = user_config.disc;
             disc_checked = 1;
-        } else if (!create_config && access(user_paths.config, F_OK) != 0 && errno == ENOENT &&
-                   pc_user_config_load(user_paths.config, &user_config, &config_created, err, sizeof(err)) != 0) {
-            return setup_error("player settings", err);
+        } else if (!create_config && access(user_paths.config, F_OK) != 0 && errno == ENOENT) {
+            PcUserConfig made;
+            /* the settings stay as read; a folder that takes no file was named above */
+            if (pc_user_config_load(user_paths.config, &made, &config_created, err, sizeof(err)) != 0 && !*settings_notice) {
+                fprintf(stderr, "pc_game: The settings cannot be saved (%s). The game starts with the default settings.\n", err);
+            }
         }
 #endif
         fe_opts.window = !headless;
@@ -1884,10 +1895,13 @@ int main(int argc, char **argv) {
             .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y};
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
-                fprintf(stderr, "pc_game: Choose a disc with --play --chd FILE or --play --cue FILE. "
-                                "%s %s. See %s.\n",
-                        config_created ? "Created player settings at" : "No disc selected in", user_paths.config,
+#ifdef PC_GAME_LAUNCHER
+                fprintf(stderr, "pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, "
+                                "or give --chd FILE or --cue FILE. See %s.\n",
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
+#else
+                fprintf(stderr, "pc_game: No disc chosen yet. Give --chd FILE or --cue FILE. See %s.\n", PLAYING_GUIDE);
+#endif
 #ifdef _WIN32
                 pc_win_hold_console();
 #endif

@@ -1,5 +1,6 @@
 #include "desktop_install.h"
 #include "launcher.h"
+#include "../features/settings/settings_open.h"
 #include "../features/options/bindings_launcher.h"
 #include "../sdl/app_identity.h"
 
@@ -566,12 +567,53 @@ int test_launcher()
     }
     return result;
 }
+// A player's start up to the launcher's answer, with the calls pc_main.c makes in that order: the settings are opened (never a
+// refusal: settings_open.h), what that has to say goes to stderr and to the launcher, and the launcher runs SCRIPT (an MML_LAUNCHER_TEST
+// script; Browse uses the built-in file list). The folders come from HOME / XDG_CONFIG_HOME as in the game. One `key=value` line per
+// fact on stdout, for tools/pc/start_cases.py. With a FILE the launcher's first picture is saved there instead (BMP).
+int player_start(const char *script, const char *screenshot)
+{
+    PcUserPaths paths;
+    static PcUserConfig config;
+    static char err[PC_USER_PATH_MAX + 512], notice[2 * PC_USER_PATH_MAX + 512];
+    int imported = 0;
+    const char *keys[] = {"MML_LAUNCHER_TEST_UNSAVED", "MML_LAUNCHER_TEST_NOTICE"};
+    for (const char *key : keys)
+        if (!set_environment(key, ""))
+            return 1;
+    if (!set_environment("MML_LAUNCHER_TEST", script) || !set_environment("MML_LAUNCHER_FALLBACK", "1") ||
+        !set_environment("SDL_RENDER_DRIVER", "software") || !set_environment("MML_LAUNCHER_SCREENSHOT", screenshot ? screenshot : ""))
+        return 1;
+    pc_option_player_start(1);
+    if (pc_user_paths(&paths, err, sizeof(err)) != 0) {
+        std::printf("refused=%s\n", err);
+        return 2;
+    }
+    const int unsaved = pc_settings_open(&paths, &config, nullptr, &imported, err, sizeof(err), notice, sizeof(notice));
+    std::printf("open=%d\nimported=%d\nnotice=%s\n", unsaved, imported, notice);
+    if (*notice) {
+        std::fprintf(stderr, "pc_game: %s\n", notice);
+        pc_launcher_notice(notice);
+    }
+    std::printf("loaded_disc=%s\nloaded_volume=%d\n", config.disc, config.volume);
+    const int result = pc_launcher_run(&config, paths.config, 1, err, sizeof(err));
+    const char *shown = SDL_getenv("MML_LAUNCHER_TEST_NOTICE"), *said = SDL_getenv("MML_LAUNCHER_TEST_UNSAVED");
+    std::printf("shown=%s\nunsaved=%s\n", shown ? shown : "", said ? said : "");
+    if (result < 0) {
+        std::printf("result=error: %s\n", err);
+        return 1;
+    }
+    std::printf("result=%s\ndisc=%s\n", result == PC_LAUNCHER_START ? "Start" : "Quit", config.disc);
+    return 0;
+}
 } // namespace
 
 int main(int argc, char **argv)
 {
     if (argc == 2 && std::strcmp(argv[1], "--test") == 0)
         return test_launcher();
+    if ((argc == 3 || argc == 4) && std::strcmp(argv[1], "--player") == 0)
+        return player_start(argv[2], argc == 4 ? argv[3] : nullptr);
     if (argc > 2 && std::strcmp(argv[1], "--bindings") == 0)
         return print_bindings(argc - 2, argv + 2);
     if (argc == 3 && std::strcmp(argv[1], "--screenshot") == 0) {
@@ -579,7 +621,7 @@ int main(int argc, char **argv)
             !set_environment("MML_LAUNCHER_SCREENSHOT", argv[2]))
             return 1;
     } else if (argc != 1) {
-        std::fprintf(stderr, "usage: %s [--test | --screenshot FILE.bmp | --bindings SETTINGS...]\n", argv[0]);
+        std::fprintf(stderr, "usage: %s [--test | --screenshot FILE.bmp | --bindings SETTINGS... | --player SCRIPT [FILE.bmp]]\n", argv[0]);
         return 2;
     }
 

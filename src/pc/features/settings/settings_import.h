@@ -10,4 +10,8 @@
  * Windows: a card or disc path in the old code page of 1.0.1 becomes marked UTF-8 in the copy (../../game/old_path.h). */
 int pc_settings_import(const char *source, const char *dest, char *err, size_t size);
 
+/* Gives the file or folder `tmp` the name `dest`, in one step that refuses an existing `dest`: 0 done, -1 with errno (EEXIST: `dest`
+ * exists), 1 the file system has no such step. */
+int pc_settings_publish(const char *tmp, const char *dest);
+
 #endif

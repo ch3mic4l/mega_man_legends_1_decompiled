@@ -182,6 +182,10 @@ public:
             steps = {Target::Start, Target::Cards, Target::Card1, Target::Start};
         else if (std::strcmp(mode, "start") == 0)
             steps = {Target::Start};
+        else if (std::strcmp(mode, "start-twice") == 0)
+            steps = {Target::Start, Target::Start};
+        else if (std::strcmp(mode, "browse-start-twice") == 0)
+            steps = {Target::Browse, Target::DiscFile, Target::Start, Target::Start};
         else if (std::strcmp(mode, "pending-dialog") == 0)
             steps = {Target::Browse, Target::Quit, Target::Escape, Target::Close, Target::ReleaseDialog, Target::Quit};
         else if (std::strcmp(mode, "pending-dialog-quit") == 0)
@@ -375,8 +379,12 @@ void text_wrapped(const char *text)
 
 class Shell {
 public:
-    Shell(PcUserConfig &config, const char *config_path, unsigned cards) : config(config), config_path(config_path), cards(cards)
+    Shell(PcUserConfig &config, const char *config_path, unsigned cards, const std::string &notice)
+        : config(config), config_path(config_path), cards(cards), save_error(notice)
     {
+#ifdef PC_LAUNCHER_TEST
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_NOTICE", save_error.c_str(), true);
+#endif
         check_disc();
         pc_bindings_open(&config);
     }
@@ -448,8 +456,10 @@ public:
         ImGui::Spacing();
 
         const float unit = ImGui::GetFontSize();
-        const auto footer = ImGui::GetFrameHeightWithSpacing() +
-                            (save_error.empty() ? 2 : 5) * ImGui::GetStyle().ItemSpacing.y;
+        // The line above Start may wrap (a settings notice names a path): the pages give way to all of it, so Start stays in view.
+        const float said_height = save_error.empty() ? 0 :
+            ImGui::CalcTextSize(save_error.c_str(), nullptr, false, ImGui::GetContentRegionAvail().x).y + 3 * ImGui::GetStyle().ItemSpacing.y;
+        const auto footer = ImGui::GetFrameHeightWithSpacing() + 2 * ImGui::GetStyle().ItemSpacing.y + said_height;
         const float height = std::max(unit, ImGui::GetContentRegionAvail().y - footer);
         ImGui::BeginChild("Pages", ImVec2(unit * 10, height), ImGuiChildFlags_NavFlattened);
         for (size_t i = 0; i < std::size(pages); ++i) {
@@ -525,11 +535,16 @@ public:
                     page = Page::Cards;
                     return running;
                 }
-                if (!config_path || pc_user_config_save(config_path, &saved, error, sizeof(error)) == 0) {
+                // Settings that cannot be saved are said once; the second Start plays with them as they are.
+                if (!config_path || unsaved_said || pc_user_config_save(config_path, &saved, error, sizeof(error)) == 0) {
                     config = saved;
                     return PC_LAUNCHER_START;
                 }
-                save_error = error;
+                unsaved_said = true;
+                save_error = std::string("These settings could not be saved (") + error + "). Press Start again to play without saving them.";
+#ifdef PC_LAUNCHER_TEST
+                SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_UNSAVED", save_error.c_str(), true);
+#endif
             } else {
                 save_error = disc_status;
                 page = Page::Disc;
@@ -933,6 +948,7 @@ private:
     Page page = Page::Disc;
     Browser browser;
     std::string message, disc_status, save_error;
+    bool unsaved_said = false;
     bool disc_valid = false, capture_pad = false;
     int capture = -1;
     std::string said;     // what the last change on the Controls page has to tell
@@ -1107,6 +1123,10 @@ int pc_launcher_shift_held(void)
     return held;
 }
 
+static std::string start_notice;
+
+void pc_launcher_notice(const char *text) { start_notice = text ? text : ""; }
+
 int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned cards, char *err, size_t size)
 {
     auto fail = [err, size](const char *what, const char *detail) {
@@ -1170,7 +1190,8 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
     if (!session.graphics)
         return fail("Initialize ImGui SDL renderer backend", nullptr);
 
-    Shell shell(*config, config_path, cards);
+    Shell shell(*config, config_path, cards, start_notice);
+    start_notice.clear();
     shell.set_banner(session.banner, banner_width, banner_height);
     float scale = 0;
 #ifdef PC_LAUNCHER_TEST

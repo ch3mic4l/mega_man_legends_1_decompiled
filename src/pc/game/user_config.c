@@ -325,8 +325,10 @@ typedef struct {
 
 /* The writer records the effective assignment of each key and byte offsets around its value. Earlier duplicates
  * remain untouched. The same parse also finds where to append keys to the last occurrence of each section. */
-static void parse_line(PcUserConfig *config, ParseState *state, const char *path, unsigned lineno, int warn,
-                       const char *raw, size_t len, ConfigLine *line) {
+/* Returns 1 for a section or key this program knows (its value may still be refused), 0 for another line with something on it, -1 for an
+ * empty line, a comment or a mark. */
+static int parse_line(PcUserConfig *config, ParseState *state, const char *path, unsigned lineno, int warn,
+                      const char *raw, size_t len, ConfigLine *line) {
     char buf[INI_LINE_MAX], *key, *eq, *value;
     const char *diag = warn ? path : NULL;
     int field_index;
@@ -337,7 +339,7 @@ static void parse_line(PcUserConfig *config, ParseState *state, const char *path
     if (len >= sizeof(buf) || memchr(raw, 0, len) != NULL ||
         (len >= LEGACY_LINE_MAX && !quoted_disc && state->section <= GAMEPAD)) {
         warning(diag, lineno, "line (too long or contains NUL)");
-        return;
+        return 0;
     }
     memcpy(buf, raw, len);
     buf[len] = 0;
@@ -352,7 +354,7 @@ static void parse_line(PcUserConfig *config, ParseState *state, const char *path
         state->utf8_path = 1;
         if (line != NULL) line->utf8_mark = 1;
     }
-    if (*key == 0 || *key == '#' || *key == ';') return;
+    if (*key == 0 || *key == '#' || *key == ';') return -1;
     if (*key == '[') {
         size_t length = strlen(key);
 
@@ -364,12 +366,12 @@ static void parse_line(PcUserConfig *config, ParseState *state, const char *path
         }
         if (state->section == UNKNOWN_SECTION) warning(diag, lineno, "section");
         else if (line != NULL) line->section_anchor = 1;
-        return;
+        return state->section != UNKNOWN_SECTION;
     }
     eq = strchr(key, '=');
     if (eq == NULL) {
         warning(diag, lineno, "line (expected key=value)");
-        return;
+        return 0;
     }
     if (line != NULL) line->section_anchor = 1;
     *eq++ = 0;
@@ -393,44 +395,183 @@ static void parse_line(PcUserConfig *config, ParseState *state, const char *path
             fprintf(stderr, "pc_game: config %s:%u: two files fit this %s: using \"%s\" as version 1.0.1 did, not \"%s\"\n",
                     path, lineno, key, (const char *)config + field.offset, value);
         }
-        return;
+        return 1;
     }
     warning(diag, lineno, key);
+    return 0;
 }
 
-static int read_config(FILE *file, const char *path, PcUserConfig *config, ConfigFile *preserve) {
-    char *raw = NULL;
-    size_t capacity = 0;
-    ssize_t len;
+/* More than any settings file this program writes (eight recent discs of the longest path fit ten times). */
+#define CONFIG_FILE_MAX (1024 * 1024)
+
+/* What a read found: lines with something on them, those this program knows, and bytes that are no text. */
+typedef struct {
+    int real, understood, binary;
+} ReadFacts;
+
+/* The file's bytes, with a 0 behind them; NULL with errno (EFBIG: more than CONFIG_FILE_MAX). */
+static char *read_bytes(FILE *file, size_t *size) {
+    char *bytes = malloc(CONFIG_FILE_MAX + 2);
+    size_t n = 0, got;
+
+    if (bytes == NULL) return NULL;
+    while (n <= CONFIG_FILE_MAX && (got = fread(bytes + n, 1, CONFIG_FILE_MAX + 1 - n, file)) > 0) n += got;
+    if (ferror(file) || n > CONFIG_FILE_MAX) {
+        int saved = ferror(file) ? (errno ? errno : EIO) : EFBIG;
+        free(bytes);
+        errno = saved;
+        return NULL;
+    }
+    bytes[n] = 0;
+    *size = n;
+    return bytes;
+}
+
+/* An editor's UTF-16 file (it starts with the byte-order mark FF FE or FE FF) as UTF-8: a new block, or NULL when it is not sound UTF-16
+ * (an odd length, half a pair). */
+static char *from_utf16(const unsigned char *in, size_t size, size_t *out_size) {
+    int big = in[0] == 0xFE;
+    char *out = malloc(size * 2 + 1); /* two bytes become at most three, four become four */
+    size_t n = 0;
+
+    if (out == NULL || size % 2 != 0) {
+        free(out);
+        return NULL;
+    }
+    for (size_t i = 2; i < size; i += 2) {
+        unsigned long c = big ? (unsigned long)in[i] << 8 | in[i + 1] : (unsigned long)in[i + 1] << 8 | in[i];
+        if (c >= 0xD800 && c <= 0xDBFF && i + 3 < size) {
+            unsigned long low = big ? (unsigned long)in[i + 2] << 8 | in[i + 3] : (unsigned long)in[i + 3] << 8 | in[i + 2];
+            if (low >= 0xDC00 && low <= 0xDFFF) {
+                c = 0x10000 + ((c - 0xD800) << 10) + (low - 0xDC00);
+                i += 2;
+            }
+        }
+        if (c >= 0xD800 && c <= 0xDFFF) {
+            free(out);
+            return NULL;
+        }
+        if (c < 0x80) {
+            out[n++] = (char)c;
+        } else if (c < 0x800) {
+            out[n++] = (char)(0xC0 | c >> 6);
+            out[n++] = (char)(0x80 | (c & 0x3F));
+        } else if (c < 0x10000) {
+            out[n++] = (char)(0xE0 | c >> 12);
+            out[n++] = (char)(0x80 | (c >> 6 & 0x3F));
+            out[n++] = (char)(0x80 | (c & 0x3F));
+        } else {
+            out[n++] = (char)(0xF0 | c >> 18);
+            out[n++] = (char)(0x80 | (c >> 12 & 0x3F));
+            out[n++] = (char)(0x80 | (c >> 6 & 0x3F));
+            out[n++] = (char)(0x80 | (c & 0x3F));
+        }
+    }
+    out[n] = 0;
+    *out_size = n;
+    return out;
+}
+
+/* The settings as text. A text editor may have saved them with a byte-order mark, or as UTF-16 (Notepad's "Unicode"): the mark is left
+ * out and UTF-16 is read as the UTF-8 it stands for, so a save writes the file back as plain UTF-8. */
+static int read_settings(FILE *file, const char *path, PcUserConfig *config, ConfigFile *preserve, int warn, ReadFacts *facts) {
+    size_t size = 0, at = 0;
+    char *bytes = read_bytes(file, &size);
     ConfigLine **append = preserve != NULL ? &preserve->first : NULL;
     ParseState state = {.section = GAME};
     unsigned lineno = 0;
+    int result = 0;
 
-    while ((len = getline(&raw, &capacity, file)) >= 0) {
+    /* byte buffer bytes: the file's text, never a record */
+    if (bytes == NULL) return -1;
+    if (size >= 2 && (memcmp(bytes, "\xFF\xFE", 2) == 0 || memcmp(bytes, "\xFE\xFF", 2) == 0)) {
+        size_t decoded_size = 0;
+        char *decoded = from_utf16((const unsigned char *)bytes, size, &decoded_size);
+        if (decoded != NULL) {
+            free(bytes);
+            bytes = decoded;
+            size = decoded_size;
+        }
+    } else if (size >= 3 && memcmp(bytes, "\xEF\xBB\xBF", 3) == 0) {
+        at = 3;
+    }
+    if (facts != NULL) facts->binary = memchr(bytes + at, 0, size - at) != NULL;
+    while (at < size) {
+        const char *raw = bytes + at, *end = memchr(raw, '\n', size - at);
+        size_t len = end != NULL ? (size_t)(end - raw) + 1 : size - at;
         ConfigLine *line = NULL;
+
+        at += len;
         if (preserve != NULL) {
-            line = malloc(sizeof(*line) + (size_t)len);
-            if (line == NULL) break;
-            *line = (ConfigLine){.length = (size_t)len, .key = -1};
-            memcpy(line->text, raw, (size_t)len);
+            line = malloc(sizeof(*line) + len);
+            if (line == NULL) {
+                result = -1;
+                break;
+            }
+            *line = (ConfigLine){.length = len, .key = -1};
+            memcpy(line->text, raw, len);
             *append = line;
             append = &line->next;
-            if (preserve->eol == NULL && len && raw[len - 1] == '\n') {
+            if (preserve->eol == NULL && raw[len - 1] == '\n') {
                 preserve->eol = len >= 2 && raw[len - 2] == '\r' ? "\r\n" : "\n";
             }
         }
-        parse_line(config, &state, path, ++lineno, preserve == NULL, raw, (size_t)len, line);
+        int known = parse_line(config, &state, path, ++lineno, warn, raw, len, line);
+        if (facts != NULL && known >= 0) {
+            facts->real++;
+            facts->understood += known;
+        }
         if (preserve != NULL) {
             if (line->section_anchor && state.section < SECTION_COUNT) preserve->sections[state.section] = line;
             if (line->key >= 0) preserve->keys[line->key] = line;
         }
     }
-    free(raw);
-    return ferror(file) || len >= 0 || !feof(file) ? -1 : 0;
+    free(bytes);
+    return result;
+}
+
+int pc_user_config_damaged(const char *path, char *why, size_t size) {
+    PcUserConfig scratch;
+    ReadFacts facts = {0};
+    struct stat st;
+    FILE *file;
+    int bad, saved;
+
+    if (stat(path, &st) == 0 && S_ISDIR(st.st_mode)) {
+        snprintf(why, size, "it is a folder");
+        return 1;
+    }
+    file = fopen(path, "rb");
+    if (file == NULL) {
+        if (errno == ENOENT || errno == ENOTDIR) return 0; /* no file: nothing to keep */
+        snprintf(why, size, "%s", strerror(errno));
+        return 1;
+    }
+    pc_user_config_init(&scratch);
+    errno = 0;
+    bad = read_settings(file, path, &scratch, NULL, 0, &facts);
+    saved = errno;
+    if (fclose(file) != 0 && !bad) {
+        bad = 1;
+        saved = errno;
+    }
+    if (bad) {
+        snprintf(why, size, "%s", saved == EFBIG ? "it is too large" : saved ? strerror(saved) : "it cannot be read");
+        return 1;
+    }
+    if (facts.binary) {
+        snprintf(why, size, "it is not a text file");
+        return 1;
+    }
+    if (facts.real != 0 && facts.understood == 0) {
+        snprintf(why, size, "nothing in it is a setting");
+        return 1;
+    }
+    return 0;
 }
 
 int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config) {
-    return read_config(file, path, config, NULL);
+    return read_settings(file, path, config, NULL, 1, NULL);
 }
 
 static const char config_template[] =
@@ -750,7 +891,7 @@ int pc_user_config_save(const char *path, const PcUserConfig *config, char *err,
     pc_user_config_init(&before);
     if (exists) {
         struct stat st;
-        int read_ok = fstat(fileno(file), &st) == 0 && read_config(file, path, &before, &source) == 0;
+        int read_ok = fstat(fileno(file), &st) == 0 && read_settings(file, path, &before, &source, 0, NULL) == 0;
         if (fclose(file) != 0 || !read_ok) {
             snprintf(err, size, "cannot read config %s", path);
             goto done;

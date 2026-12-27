@@ -12,9 +12,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* Gives the finished temporary file its name, in one step that refuses an existing `dest`: 0 done, -1 with errno (EEXIST: `dest` exists),
- * 1 the file system has no such step. */
-static int publish(const char *tmp, const char *dest) {
+int pc_settings_publish(const char *tmp, const char *dest) {
 #ifdef _WIN32
     return (rename)(tmp, dest); /* the C library's own, which never replaces */
 #else
@@ -99,7 +97,7 @@ int pc_settings_import(const char *source, const char *dest, char *err, size_t s
             fclose(in);
             return -1;
         }
-        if (saved == 0) saved = (no_publish = publish(tmp, dest)) == 0 ? 0 : errno;
+        if (saved == 0) saved = (no_publish = pc_settings_publish(tmp, dest)) == 0 ? 0 : errno;
         if (saved != 0 || no_publish) unlink(tmp);
     }
     fclose(in);

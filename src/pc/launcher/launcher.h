@@ -34,6 +34,9 @@ int pc_launcher_shift_held(void);
  * cards: bit 0 and 1 for memory card 1 and 2 taken from the settings, not from the command line; Start needs a usable path only for those.
  * The standalone demo can pass NULL to suppress persistence.
  * Returns PC_LAUNCHER_START, PC_LAUNCHER_QUIT, or -1 with an error message. */
+/* A line for the player that the next pc_launcher_run shows above Start until a disc is chosen or Start is pressed (the start's word on
+ * a settings file that was set aside: features/settings/settings_open.h). The text is copied. */
+void pc_launcher_notice(const char *text);
 int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned cards, char *err, size_t size);
 
 #ifdef __cplusplus

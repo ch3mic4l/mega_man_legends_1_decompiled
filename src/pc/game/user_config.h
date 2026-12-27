@@ -55,12 +55,16 @@ typedef struct {
 /* Names in wire bit order, shared by the INI keys and SDL binding adapter. */
 const char *pc_user_button_name(int index);
 void pc_user_config_init(PcUserConfig *config);
-/* Bad entries warn once and use their default; a card or disc path with a drive and no folder warns and stays as its text
+/* Bad entries warn once and use their default; a byte-order mark is passed over and a UTF-16 file is read as its text; a card or disc path with a drive and no folder warns and stays as its text
  * (pc_user_path_no_folder). No disc access or SDL initialization. Returns -1 on an I/O error. */
 int pc_user_config_parse(FILE *file, const char *path, PcUserConfig *config);
 /* Loads existing settings. With a non-NULL created, create a missing template and set *created to 1, or 0 on load.
  * With NULL, a missing file uses defaults without creating anything. */
 int pc_user_config_load(const char *path, PcUserConfig *config, int *created, char *err, size_t size);
+/* 1 with the reason in plain words when the file at `path` cannot serve as settings: it cannot be opened or read, is a folder, is not
+ * text, or has lines and none of them is a section or key of this program. 0 for a missing file and for one that can be read (a file
+ * with some bad lines among good ones is read: each bad line warns). Prints nothing and changes nothing. */
+int pc_user_config_damaged(const char *path, char *why, size_t size);
 /* Save changed values atomically and preserve the rest of the file. Returns -1 with a message on failure. */
 int pc_user_config_save(const char *path, const PcUserConfig *config, char *err, size_t size);
 /* Windows: "D:card.mcd" means the drive's current folder, which is never used. Such a disc or card is shown for repair, not opened. */
