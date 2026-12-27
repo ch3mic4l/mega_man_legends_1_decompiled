@@ -47,7 +47,7 @@ and nm). The two generators run on the Windows build's own COFF objects (depende
 | `pc_xatest.exe`, `pc_xaplay.exe --dummy` | yes | **PASS (286 checks / 10 sectors, 80640 bytes)**; synthetic XA only |
 | `pc_padtest.exe`, `pc_padinput.exe` | yes | **PASS (211611 / 61911 checks)**; dummy video, virtual pad |
 | `pc_libgtetest.exe`, `pc_sndtest.exe` | yes | **PASS (29975 / 2936 checks)**; fatal and negative-access child controls run |
-| `pc_winpathstest.exe` | yes | **PASS (666 checks)**, among them the settings copy that never replaces a file (m7-testbuild20afix1) and the paths 1.0.1 wrote (m7-oldpaths20a); included in `--tests` |
+| `pc_winpathstest.exe` | yes | **PASS (666 checks)**, among them the settings copy that never replaces a file (m7-testbuild20afix1) and the paths 1.0.1 wrote (m7-oldpaths20a); since m7-inierr20a (not in that count) also a new player's first save with a foreign `errno`; included in `--tests` |
 | `pc_cdtest.exe`, `pc_videotest.exe` | yes | **FAIL** (13 or 14 of 35370, 14 of 248): filesystem/CUE cases; dependencies 26 and 27 below; assertions retained |
 | `pc_cardtest.exe` | yes | **PASS (10193 checks)**, 162 of them the Windows card host's (`win-cardhost`); included in `--tests` since m7-win20a |
 | `pc_cdcheck.exe`, `pc_xacheck.exe`, `pc_datacheck.exe` | yes | input-driven diagnostic tools, outside `--tests`; no native correctness claim |
@@ -362,6 +362,10 @@ saved path gets the line `# mml-pc: UTF-8 path` above it and is not decided agai
 made before that is decided at each read. A path that is good in both readings and has no file under either stays unmarked. A card path
 with other than plain letters, marked or not, needs its 1.0 card or its 2.0 card there: otherwise the start is refused and no card is
 made.
+The save keeps the reason of a failed open before it calls anything else (m7-inierr20a). `pc_old_page()` goes into Windows' own
+libraries, and system code may leave any `errno` behind: read after it, a missing settings file was reported as "cannot open config
+...: No error" and a new player could not start. `pc_winpathstest` puts such an `errno` behind the real `pc_old_page()` (`--wrap`),
+`pc_launcher_demo --test` does it for the launcher's first Start, and `tests/test_pc_user.py` behind the library calls of the save.
 A disc or card path with a drive and no folder keeps its text (`pc_user_path_no_folder`), so the launcher can show it for repair; it is
 never opened. UNC,
 device and alternate-stream output paths are refused. This is a fail-closed output policy, not a general Windows POSIX emulation;
