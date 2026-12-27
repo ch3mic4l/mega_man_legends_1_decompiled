@@ -47,7 +47,12 @@ struct Box { double x0, y0, x1, y1; };
 struct Shift { double x = 0, y = 0; };                  // of the sample point, in PS1 pixels
 struct Paint { int u0 = 0, v0 = 0, u1 = 0, v1 = 0; u32 colour = 0; int mix = -1; bool texture = false; };
 
-static bool frozen;                                     // the scene's twin that stands: no vector but 0
+// The twin of a scene: the same wall and camera, and the thing where it is at picture STAND but without a ghost of its own. A veil
+// goes with the wall, a figure stands on it and has its vector, the 2D layer stands on the screen, a texture does not run.
+// What an upscaler is off by there is what it makes of such a picture, a moving wall's grain included; it is no ghost.
+constexpr int STAND = FRAMES - 2;
+static bool held;
+static int clock_of(int t) { return held ? STAND : t; }
 
 // A projected quad: corners between the pixels, a distance, and what is known of its motion.
 static void quad(Shift s, Box b, double z, Paint p, u32 cls, double dx = 0, double dy = 0) {
@@ -58,7 +63,7 @@ static void quad(Shift s, Box b, double z, Paint p, u32 cls, double dx = 0, doub
         at[i].x = float(x[i] + s.x);
         at[i].y = float(y[i] + s.y);
         at[i].depth = float(z);
-        by[i] = {float(frozen ? 0 : dx), float(frozen ? 0 : dy)};
+        by[i] = {float(dx), float(dy)};
     }
     if (p.mix >= 0) send({0xe1000000u | u32(p.mix) << 5});      // before the corners: any command forgets them
     gpu_vk_exact(4, at);
@@ -115,6 +120,13 @@ struct Scene {
     bool still;
     std::function<Box(int t)> where;        // what has no motion data, at picture t
     std::function<void(Shift s, int t)> draw;
+    double carry = 0;                       // what the twin's thing moves a picture, with the wall
+    // where the thing is at picture t, and where it was `back` pictures before that; the twin's own places move with it
+    Box box(int t, int back = 0) const {
+        Box b = where(clock_of(t) - back);
+        if (held) b.x0 += carry*(t - STAND), b.x1 += carry*(t - STAND);
+        return b;
+    }
 };
 
 static Box run_to(int t, double x, double y, double wide, double tall, double step) {
@@ -124,25 +136,25 @@ static Box run_to(int t, double x, double y, double wide, double tall, double st
 static const std::vector<Scene> named = {
     // light added to the wall, moving
     {"glow", false, [](int t) { return run_to(t, 8, 40, 26, 30, 2.75); }, [](Shift s, int t) {
-        wall(s); quad(s, run_to(t, 8, 40, 26, 30, 2.75), 500, {0, 0, 0, 0, 0x2060a0, 1}, GPU_VK_MOTION_NO_RECORD); }},
+        wall(s); quad(s, run_to(clock_of(t), 8, 40, 26, 30, 2.75), 500, {0, 0, 0, 0, 0x2060a0, 1}, GPU_VK_MOTION_NO_RECORD); }},
     // half of the wall, half of its own colour, moving
     {"smoke", false, [](int t) { return run_to(t, 8, 40, 26, 30, 2.75); }, [](Shift s, int t) {
-        wall(s); quad(s, run_to(t, 8, 40, 26, 30, 2.75), 500, {0, 0, 0, 0, 0xe8e8e8, 0}, GPU_VK_MOTION_NO_RECORD); }},
+        wall(s); quad(s, run_to(clock_of(t), 8, 40, 26, 30, 2.75), 500, {0, 0, 0, 0, 0xe8e8e8, 0}, GPU_VK_MOTION_NO_RECORD); }},
     // a shadow: the wall minus a colour
     {"shadow", false, [](int t) { return run_to(t, 8, 40, 26, 30, 2.75); }, [](Shift s, int t) {
-        wall(s); quad(s, run_to(t, 8, 40, 26, 30, 2.75), 500, {0, 0, 0, 0, 0x404040, 2}, GPU_VK_MOTION_NO_RECORD); }},
+        wall(s); quad(s, run_to(clock_of(t), 8, 40, 26, 30, 2.75), 500, {0, 0, 0, 0, 0x404040, 2}, GPU_VK_MOTION_NO_RECORD); }},
     // a figure walking whose motion the recorder lost: class "object jump"
     {"person", false, [](int t) { return run_to(t, 10, 30, 20, 60, 2.25); }, [](Shift s, int t) {
-        wall(s); quad(s, run_to(t, 10, 30, 20, 60, 2.25), 400, cloth, GPU_VK_MOTION_OBJECT_JUMP); }},
+        wall(s); quad(s, run_to(clock_of(t), 10, 30, 20, 60, 2.25), 400, cloth, GPU_VK_MOTION_OBJECT_JUMP); }},
     // the same standing in the picture's middle while the camera follows it: the wall moves and says so
     {"follow", false, [](int) { return Box{70, 30, 90, 90}; }, [](Shift s, int t) {
-        wall(s, -1.75*t, 1.75); quad(s, {70, 30, 90, 90}, 400, cloth, GPU_VK_MOTION_UNRESOLVED); }},
+        wall(s, -1.75*t, 1.75); quad(s, {70, 30, 90, 90}, 400, cloth, held ? GPU_VK_MOTION_KNOWN : GPU_VK_MOTION_UNRESOLVED); }},
     // a picture on a wall that says it stands still while its texture runs
     {"water", false, [](int) { return Box{50, 30, 110, 90}; }, [](Shift s, int t) {
-        wall(s); quad(s, {50, 30, 110, 90}, 890, {(5*t) % 120, 128, (5*t) % 120 + 120, 188, 0, -1, true}, GPU_VK_MOTION_KNOWN); }},
+        wall(s); quad(s, {50, 30, 110, 90}, 890, {(5*clock_of(t)) % 120, 128, (5*clock_of(t)) % 120 + 120, 188, 0, -1, true}, GPU_VK_MOTION_KNOWN); }},
     // a bar that runs over the picture without a record, on whole pixels, as the 2D layer is drawn
     {"bar", false, [](int t) { return run_to(t, 8, 50, 30, 10, 3); }, [](Shift s, int t) {
-        wall(s); Box b = run_to(t, 8, 50, 30, 10, 3);
+        wall(s); Box b = run_to(clock_of(t), 8, 50, 30, 10, 3);
         send({0x60000000u | 0x30e030, xy(b.x0, b.y0), xy(b.x1 - b.x0, b.y1 - b.y0)}); }},
     // everything stands: a figure without motion data, one the resolver gave up on, glass, a bar
     {"still figure", true, [](int) { return Box{20, 20, 60, 100}; }, [](Shift s, int) {
@@ -163,12 +175,14 @@ static Scene random_scene(u32 seed) {
     const double x = std::floor(80 - wide/2), y = std::floor(60 - tall/2);
     auto where = [=](int t) { return run_to(t - 30, x, y + dy*(t - 30), wide, tall, dx + part); };
     return {names[seed], false, where, [=](Shift s, int t) {
-        const Box b = where(t);
+        Box b = where(clock_of(t));
+        const double by = held && kind < 4 ? pan*(t - STAND) : 0;
+        b.x0 += by, b.x1 += by;
         wall(s, pan*(t - 18), -pan);
         if (kind < 3) quad(s, b, 500, {0, 0, 0, 0, kind ? light : 0x3060a0, kind == 0 ? 1 : kind == 1 ? 0 : 2}, GPU_VK_MOTION_NO_RECORD);
-        else if (kind == 3) quad(s, b, 400, cloth, GPU_VK_MOTION_NEW_OBJECT);
+        else if (kind == 3) quad(s, b, 400, cloth, held ? GPU_VK_MOTION_KNOWN : GPU_VK_MOTION_NEW_OBJECT, held ? -pan : 0);
         else send({0x60000000u | light, xy(b.x0, b.y0), xy(b.x1 - b.x0, b.y1 - b.y0)});
-    }};
+    }, kind < 4 ? pan : 0};
 }
 
 static std::vector<Scene> all_scenes() {
@@ -296,20 +310,16 @@ static bool inside(Box b, double x, double y, double wider) {
     return x >= b.x0 - wider && x < b.x1 + wider && y >= b.y0 - wider && y < b.y1 + wider;
 }
 
-// `stands`: the scene's twin, every picture the one at STAND, only the sample point moves. What it is off by is no ghost.
-constexpr int STAND = FRAMES - 2;
-static Errors run(Ground &ground, const Scene &scene, const std::vector<Bytes> &truth, UpscaleVersion version, Mask mode, const VkReactiveTable *table, bool stands = false) {
+static Errors run(Ground &ground, const Scene &scene, const std::vector<Bytes> &truth, UpscaleVersion version, Mask mode, const VkReactiveTable *table) {
     Errors e;
     double sum[4]{}, steps = 0;
-    frozen = stands;
     size_t count[4]{};
     REQUIRE(!upscale_open(&ground.dev, version, {w, h, W, H}));
     std::vector<float> depth(w*h), velocity(w*h*4);
     VkImage mask[2]{};
     for (int t = 0; t < FRAMES; ++t) {
-        const int at_time = stands ? STAND : t;
         double jx = halton(1 + t % 32, 2), jy = halton(1 + t % 32, 3);
-        picture(scene, at_time, {jx/LOW, jy/LOW});
+        picture(scene, t, {jx/LOW, jy/LOW});
         Bytes low = colour(w, h);
         REQUIRE(gpu_vk_read_depth(0, 0, w, h, depth.data()) && gpu_vk_read_velocity(0, 0, w, h, velocity.data()));
         bool late = mode == LAST && t;
@@ -323,20 +333,19 @@ static Errors run(Ground &ground, const Scene &scene, const std::vector<Bytes> &
             for (int x = 0; x < W; ++x) {
                 double px = (x + .5)/HIGH, py = (y + .5)/HIGH;
                 int place = 2;
-                if (inside(scene.where(at_time), px, py, .5)) place = 0;
-                else for (int back = 1; back <= 10 && place == 2; ++back) if (inside(scene.where(at_time - back), px, py, .5)) place = 1;
+                if (inside(scene.box(t), px, py, .5)) place = 0;
+                else for (int back = 1; back <= 10 && place == 2; ++back) if (inside(scene.box(t, back), px, py, .5)) place = 1;
                 if (px < 2 || py < 2 || px > PW-2 || py > PH-2) continue;
                 const size_t at = size_t(y*W + x);
-                const double off = gap(e.last, truth[size_t(stands ? STAND - (FRAMES - JUDGED) : judged)], at);
+                const double off = gap(e.last, truth[size_t(judged)], at);
                 sum[place] += off;
                 ++count[place];
-                if (inside(scene.where(at_time), px, py, 0) && !inside(scene.where(at_time - 1), px, py, 0)) sum[3] += off, ++count[3];
+                if (inside(scene.box(t), px, py, 0) && !inside(scene.box(t, 1), px, py, 0)) sum[3] += off, ++count[3];
                 if (place == 2) for (size_t k = 0; k < 3; ++k) steps += std::abs(e.last[4*at + k] - e.last[4*at + 4 + k]) / 3.0;
             }
         }
     }
     REQUIRE(!upscale_close());
-    frozen = false;
     REQUIRE(count[0] && count[2]);
     e.on = sum[0]/double(count[0]);
     e.behind = count[1] ? sum[1]/double(count[1]) : 0;
@@ -355,6 +364,14 @@ static std::vector<Bytes> truth_of(Ground &ground, const Scene &scene) {
     }
     ground.scale(LOW);
     return out;
+}
+
+// the scene's twin through the library without a mask
+static Errors twin_of(Ground &ground, const Scene &scene, UpscaleVersion v) {
+    held = true;
+    const Errors e = run(ground, scene, truth_of(ground, scene), v, WITHOUT, nullptr);
+    held = false;
+    return e;
 }
 
 static VkReactiveTable even(float still_r, float moved_r, float still_t, float moved_t, bool known_too = true) {
@@ -418,7 +435,7 @@ static void edges(Ground &ground, const std::string &only) {
             auto truth = truth_of(ground, scene);
             print(scene.name, v, "without", run(ground, scene, truth, v, WITHOUT, nullptr));
             for (auto [low, high] : {std::pair{.05f, .15f}, {.1f, .2f}, {.1f, .3f}, {.2f, .4f}}) {
-                for (float known : {0.f, .5f, .9f}) {
+                for (float known : {0.f, .5f, 1.f}) {
                     char what[64];
                     auto table = vk_reactive_tables[v];
                     table.low = low, table.high = high, table.value[REACTIVE_KNOWN][1] = known;
@@ -427,9 +444,9 @@ static void edges(Ground &ground, const std::string &only) {
                 }
             }
             auto most = vk_reactive_tables[v];
-            for (auto &kind : most.value) kind[1] = 1;
-            print(scene.name, v, "reactive 1.0 where changed", run(ground, scene, truth, v, MASK, &most));
-            print(scene.name, v, "twin", run(ground, scene, truth, v, WITHOUT, nullptr, true));
+            for (auto &kind : most.value) kind[1] = .9f;
+            print(scene.name, v, "reactive 0.9 where changed", run(ground, scene, truth, v, MASK, &most));
+            print(scene.name, v, "twin", twin_of(ground, scene, v));
             auto full = even(1, 1, 1, 1);
             print(scene.name, v, "full", run(ground, scene, truth, v, MASK, &full));
             print(scene.name, v, "last", run(ground, scene, truth, v, LAST, &vk_reactive_tables[v]));
@@ -438,21 +455,22 @@ static void edges(Ground &ground, const std::string &only) {
     REQUIRE(seen == 1);
 }
 
-// Why the pictures `e` are not what the mask is for, against the same library without a mask: `none` the same scene, `twin` the
-// scene standing still, which has no ghost; NULL when they are. The rules ask nothing of the mask itself, only of the upscaled
+// Why the pictures `e` are not what the mask is for, against the same library without a mask: `none` the same scene, `twin` its
+// twin (`held` above), which has no ghost; NULL when they are. The rules ask nothing of the mask itself, only of the upscaled
 // pictures. A ghost is what `none` is off by more than `twin`, on the thing, on the part it just reached and behind it; from
-// GHOST on (of 255) a third of it must go, a smaller one must not grow. Elsewhere no more error, and no less sharp than
+// GHOST on (of 255) a third of it must go, at the front half of it, a smaller one must not grow. The front is where the mask of
+// another picture is wrong, so it is asked for more there. Elsewhere no more error, and no less sharp than
 // both the scene without a mask and its twin: what `none` has over its twin is old edges.
 constexpr double GHOST = 2;
-static bool stays(double none, double twin, double e) {
-    return none - twin >= GHOST ? e - twin > (none - twin)*2/3 : e > 1.02*none + .05;
+static bool stays(double none, double twin, double e, double left = 2/3.) {
+    return none - twin >= GHOST ? e - twin > (none - twin)*left : e > 1.02*none + .05;
 }
 
 static const char *refusal(const Errors &none, const Errors &twin, const Errors &e) {
     if (e.rest > 1.01*none.rest) return "more error elsewhere";
     if (e.sharp < .985*std::min(none.sharp, twin.sharp)) return "less sharp";
     if (stays(none.on, twin.on, e.on)) return "the ghost on it stays";
-    if (stays(none.front, twin.front, e.front)) return "the ghost at its front stays";
+    if (stays(none.front, twin.front, e.front, .5)) return "the ghost at its front stays";
     if (stays(none.behind, twin.behind, e.behind)) return "the ghost behind it stays";
     return nullptr;
 }
@@ -472,9 +490,9 @@ static void check(Ground &ground, const std::string &only) {
             const auto nothing = even(0, 0, 0, 0), whole = even(1, 1, 1, 1);
             const Box a = scene.where(0), b = scene.where(1);
             const bool stands = a.x0 == b.x0 && a.y0 == b.y0;
-            const Errors none = run(ground, scene, truth, v, WITHOUT, nullptr), twin = run(ground, scene, truth, v, WITHOUT, nullptr, true);
+            const Errors none = run(ground, scene, truth, v, WITHOUT, nullptr), twin = twin_of(ground, scene, v);
             print(scene.name, v, "without", none);
-            print(scene.name, v, "standing twin, without", twin);
+            print(scene.name, v, "twin, without", twin);
             // where nothing has a ghost an empty mask is as good as the right one
             const bool ghost = none.on - twin.on >= GHOST || none.front - twin.front >= GHOST || none.behind - twin.behind >= GHOST;
             // every scene made to have a ghost must have one, or its checks would ask nothing

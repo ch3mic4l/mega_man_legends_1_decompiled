@@ -14,6 +14,8 @@
  *            `high` on. 1 when there is no last picture or the place is outside it.
  *            Or, if that is more, how far min(cover * gain, 1) lies outside the values it had in the same 3 x 3 pixels: a veil
  *            that came or went is a change also where the grain under it hides the colour.
+ *            And 1 where p has a vector and none of the 3 x 3 pixels had one, or the other way round: a thing without motion data
+ *            came or went, whatever its colour.
  *   value    for each picture and each class a pair (still, moved): still + (moved - still) * changed. The class is the
  *            velocity picture's; REACTIVE_SEMI's pair is mixed in by cover * gain (at most 1).
  * The last picture is a copy this file keeps, never the game's other display buffer.
@@ -45,7 +47,7 @@ typedef struct {
 typedef struct {
     VkPipeline cover;               /* draws into the velocity picture's third channel */
     VkShaderModule cover_fs;
-    VkReactiveImage image[4];       /* reactive, transparency, the last picture's colour, its velocity picture (for the cover) */
+    VkReactiveImage image[4];       /* reactive, transparency, the last picture's colour, its velocity picture (cover and class) */
     VkRenderPass pass;
     VkFramebuffer fb;
     VkDescriptorSetLayout set_layout;

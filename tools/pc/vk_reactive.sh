@@ -56,6 +56,7 @@ fault record  'by hand'  reactive.frag 's/int kind = min(int(v.a + 0.5), 3);/int
 fault vector  'random'   reactive.frag 's/ivec2 q = p + ivec2(floor(v.xy + 0.5));/ivec2 q = p;/'
 fault around  'random'   reactive.frag 's/for (int y = -1; y <= 1; y++)/for (int y = 0; y <= 0; y++)/'
 fault veil    'random'   reactive.frag 's/^        changed = max(changed, max(thin - veil, veil - thick));//'
+fault came    'random'   reactive.frag 's/^        if (with == .*//'
 fault cover   'line .*reactive_draws == 2'    gpu_vk.c      's/g.batch_semi |= (t->mode \& MODE_SEMI) != 0;/(void)0;/'
 fault over    'cover'    prim.frag     's/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0);/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);/'
 fault fresh   'random'   gpu_vk.c      's/^    if (fresh) r->kept = 0;//'

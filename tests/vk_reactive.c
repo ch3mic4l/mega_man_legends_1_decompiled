@@ -23,6 +23,7 @@ typedef struct { Dot at[H][W]; } Picture;
 static Picture now;
 static unsigned char before[H*MOST][W*MOST][3];
 static double veil[H*MOST][W*MOST];     /* the last picture's cover */
+static char vector[H*MOST][W*MOST];     /* and whether it had a vector */
 static int kept;
 
 /* psx-spx, "Semi-transparency", on 5-bit channels */
@@ -101,6 +102,10 @@ static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y) {
             }
         }
         moved = fmax(moved, fmax(thin - fmin(share, 1), fmin(share, 1) - thick));
+        int same = 0;       /* a neighbour that also had a vector, or also had none */
+        for (int j = qy-1; j <= qy+1; ++j) for (int i = qx-1; i <= qx+1; ++i)
+            if (i >= 0 && j >= 0 && i < W*n && j < H*n && vector[j][i] == (d->cls == GPU_VK_MOTION_KNOWN)) same = 1;
+        if (!same) moved = 1;
     }
     if (share > 1) share = 1;
     for (int k = 0; k < 2; ++k) {
@@ -140,7 +145,7 @@ static void judge(const char *what, int top, const VkReactiveTable *t, int fresh
         }
     }
     for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) for (int k = 0; k < 3; ++k) before[y][x][k] = (unsigned char)stored(now.at[y/n][x/n].c[k]);
-    for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) veil[y][x] = now.at[y/n][x/n].cover;
+    for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) veil[y][x] = now.at[y/n][x/n].cover, vector[y][x] = now.at[y/n][x/n].cls == GPU_VK_MOTION_KNOWN;
     kept = 1;
 }
 
