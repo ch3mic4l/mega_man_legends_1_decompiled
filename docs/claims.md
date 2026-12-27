@@ -1302,6 +1302,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-quiet | m7-flowquiet20a r1: tools/flowreport.py, tests/test_flowreport.py | released |
 | flow-quiet | m7-flowquiet20afix1 r1: tools/flowreport.py, tests/test_flowreport.py, docs/team.md | released |
 | pass-cost | m7-passcost20a r1: tests/pc_options_live.c tests/test_menu_keys_live.py tests/test_title_mouse.py tests/test_options_live.py (profile and remove unused pass work) | released |
+| flaky-timing | m7-flaky20a r1: tests/test_flowreport.py, tests/test_orch_mergetests.py | live |
 
 ## Coordination point: `game_80037534.c`
 
