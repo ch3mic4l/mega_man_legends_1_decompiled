@@ -16,7 +16,7 @@
 #define SEND(...) do { const u32 packet[] = {__VA_ARGS__}; CHECK(gpu_vk_gp0(packet, sizeof(packet)/4) > 0); } while (0)
 enum { W = 48, H = 40, MOST = 4 };     /* the picture in PS1 pixels, and the largest drawing scale tried */
 static char error[256];
-static unsigned long compared;
+static unsigned long compared, loose;   /* loose: where the floats' rounding widens what is accepted by more than 2 of 255 */
 
 typedef struct { int c[3], cls, dx, dy, over; double cover; } Dot;
 typedef struct { Dot at[H][W]; } Picture;
@@ -24,6 +24,7 @@ static Picture now;
 static unsigned char before[H*MOST][W*MOST][3];
 static double veil[H*MOST][W*MOST];     /* the last picture's cover */
 static char vector[H*MOST][W*MOST];     /* and whether it had a vector */
+static double haze[H*MOST][W*MOST];     /* and how far its cover may be off (haze_of) */
 static int kept;
 
 /* psx-spx, "Semi-transparency", on 5-bit channels */
@@ -73,8 +74,13 @@ static int stored(int c) {
     return (int)(c * 255 / 31.0 + 0.5);
 }
 
-/* The definition again, on the processor. */
-static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y) {
+/* A 16-bit float keeps 11 bits: each fragment added may lose 1/1024 of the sum. */
+static double haze_of(const Dot *d) {
+    return d->over * fmax(d->cover, 1) / 1024;
+}
+
+/* The definition again, on the processor. side -1 or 1: with the two sums of the cover as far off as their floats may be. */
+static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, int side) {
     const Dot *d = &now.at[y/n][x/n];
     int kind = d->cls == 0 ? REACTIVE_NONE : d->cls == 1 ? REACTIVE_KNOWN : d->cls == 2 ? REACTIVE_NO_RECORD : REACTIVE_LOST;
     int qx = x + d->dx*n, qy = y + d->dy*n;
@@ -106,6 +112,25 @@ static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y) {
         for (int j = qy-1; j <= qy+1; ++j) for (int i = qx-1; i <= qx+1; ++i)
             if (i >= 0 && j >= 0 && i < W*n && j < H*n && vector[j][i] == (d->cls == GPU_VK_MOTION_KNOWN)) same = 1;
         if (!same) moved = 1;
+        /* the nine around the pixel now against the nine then; past the picture's edge the edge's own pixel counts again */
+        double sum = 0, loose = 0, most_loose = 0, least = 1, most = 0;
+        int with = 0;
+        for (int j = -1; j <= 1; ++j) {
+            for (int i = -1; i <= 1; ++i) {
+                int ax = x+i < 0 ? 0 : x+i >= W*n ? W*n-1 : x+i, ay = y+j < 0 ? 0 : y+j >= H*n ? H*n-1 : y+j;
+                int bx = qx+i < 0 ? 0 : qx+i >= W*n ? W*n-1 : qx+i, by = qy+j < 0 ? 0 : qy+j >= H*n ? H*n-1 : qy+j;
+                const Dot *a = &now.at[ay/n][ax/n];
+                double is = fmin(a->cover * t->gain, 1), was = fmin(veil[by][bx] * t->gain, 1);
+                sum += is - was;
+                loose += (haze_of(a) + haze[by][bx]) * t->gain;
+                most_loose = fmax(most_loose, fmax(haze_of(a), haze[by][bx]) * t->gain);
+                least = fmin(least, fmin(is, was));
+                most = fmax(most, fmax(is, was));
+                with += (a->cls == GPU_VK_MOTION_KNOWN) - vector[by][bx];
+            }
+        }
+        moved = fmax(moved, fmin(fmax(fabs(sum) - 5*(most - least) + side*(loose + 10*most_loose), 0), most - least));
+        if (abs(with) >= 6) moved = 1;
     }
     if (share > 1) share = 1;
     for (int k = 0; k < 2; ++k) {
@@ -128,24 +153,25 @@ static void judge(const char *what, int top, const VkReactiveTable *t, int fresh
     for (int y = 0; y < H*n; ++y) {
         for (int x = 0; x < W*n; ++x) {
             const Dot *d = &now.at[y/n][x/n];
-            /* a 16-bit float keeps 11 bits: each fragment added may lose 1/1024 of the sum */
             if (fabs(velocity[4*(y*W*n + x) + 2] - d->cover) > (d->over + 1) * fmax(d->cover, 1) / 1024) {
                 fprintf(stderr, "FAIL cover %s %dx (%d,%d) got %g expected %g\n", what, n, x, y, velocity[4*(y*W*n + x) + 2], d->cover);
                 exit(1);
             }
             for (int m = 0; m < 2; ++m) {
-                double want = wanted(t, m, n, x, y);
+                double want = wanted(t, m, n, x, y, 0), a = wanted(t, m, n, x, y, -1), b = wanted(t, m, n, x, y, 1);
                 /* half a step for the byte, one and a half for this and the last cover, added up in 16-bit floats */
-                if (fabs(got[m][y*W*n + x] - want) > 2) {
+                if (got[m][y*W*n + x] < fmin(a, b) - 2 || got[m][y*W*n + x] > fmax(a, b) + 2) {
                     fprintf(stderr, "FAIL %s %dx mask %d (%d,%d) class %d got %d expected %.2f\n", what, n, m, x, y, d->cls, got[m][y*W*n + x], want);
                     exit(1);
                 }
                 ++compared;
+                loose += fabs(a - b) > 2;
             }
         }
     }
     for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) for (int k = 0; k < 3; ++k) before[y][x][k] = (unsigned char)stored(now.at[y/n][x/n].c[k]);
-    for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) veil[y][x] = now.at[y/n][x/n].cover, vector[y][x] = now.at[y/n][x/n].cls == GPU_VK_MOTION_KNOWN;
+    for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) veil[y][x] = now.at[y/n][x/n].cover, vector[y][x] = now.at[y/n][x/n].cls == GPU_VK_MOTION_KNOWN,
+        haze[y][x] = haze_of(&now.at[y/n][x/n]);
     kept = 1;
 }
 
@@ -181,6 +207,30 @@ static void by_hand(void) {
             byte("no record", m, 20, 20, .20 + add + moved);
             byte("lost", m, 28, 20, .30 + add + moved);
             byte("semi", m, 36, 10, .40 + add + moved);     /* turn 2: (31-20, 31, 31) against (30, 10, 10) */
+        }
+    }
+}
+
+/* An edge that moves by one pixel may be the sample point; from two pixels on the first pixel past the old edge counts too.
+ * Everything has one colour, or one the wall beside it had, so that only the vector or the cover tells. */
+static void steps(void) {
+    static const int grey[3] = {10, 10, 10}, red[3] = {20, 0, 0};
+    static const VkReactiveTable t = {{{0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}}, .05f, .15f, 8};
+    int n = (int)gpu_vk_scale();
+    for (int veil_too = 0; veil_too < 2; ++veil_too) {
+        for (int step = 1; step <= 2; ++step) {
+            for (int turn = 0; turn < 2; ++turn) {
+                int x = 10 + turn*step;
+                clear(0);
+                quad(0, 0, 0, W, H, grey, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+                if (veil_too) quad(0, x, 10, x + 10, 30, red, 1, 0, 0, 0);
+                else quad(0, x, 10, x + 10, 30, grey, -1, GPU_VK_MOTION_OBJECT_JUMP, 0, 0);
+                judge("a step", 0, &t, turn == 0);
+            }
+            byte("a step", 0, 20, 20, step*n >= 2);         /* the first pixel past the old right edge */
+            byte("a step", 1, 10, 20, step*n >= 2);         /* the first pixel the left edge left */
+            byte("a step", 0, 15, 20, 0);
+            byte("a step", 1, 30, 20, 0);
         }
     }
 }
@@ -267,6 +317,7 @@ int main(void) {
         CHECK(gpu_vk_device_is_cpu());
         CHECK(!gpu_vk_read_reactive(0, (u8 *)before));      /* none made yet */
         by_hand();
+        steps();
         for (unsigned seed = 1; seed <= 12; ++seed) random_pictures(seed);
         /* refused: no size, outside, no table; the last masks stay */
         CHECK(!gpu_vk_reactive(0, 0, 0, H, &vk_reactive_tables[0], 0, image));
@@ -282,6 +333,8 @@ int main(void) {
         gpu_vk_shutdown();
         printf("%ux PASS\n", n);
     }
-    printf("reactive mask PASS (%lu mask pixels compared)\n", compared);
+    printf("%lu mask pixels compared, %lu of them with more than 2 of 255 for the floats\n", compared, loose);
+    CHECK(loose < compared/100);
+    puts("reactive mask PASS");
     return 0;
 }

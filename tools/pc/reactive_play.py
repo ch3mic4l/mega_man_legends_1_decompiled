@@ -75,13 +75,13 @@ def play(label, floors, replay):
     passes = frames + 1
 
     def game(program, name, reactive, n=2, velocity=True, dump=None, version=0):
-        until = dump[1] + 1 if dump else frames
+        until = dump[1] + 1 if dump else frames     # a dump ends early: the moments' pictures are the full run's
         os.environ.update(RV_MODE="1", MML_VK_REACTIVE=str(int(reactive)), RV_TABLE=str(version), MML_VK_DEPTH=str(int(velocity)))
         for key in ("RV_DUMP", "RV_FILE"):
             os.environ.pop(key, None)
         if dump:
             os.environ.update(RV_DUMP=f"{dump[0]}-{dump[1]}", RV_FILE=str(dump[2]))
-        one = v.run(program, label, name, n, True, ms, presses, opts, until, velocity=velocity, capture="s", start=end, weapons=plan, states=states)
+        one = v.run(program, label, name, n, True, [] if dump else ms, presses, opts, until, velocity=velocity, capture="s", start=end, weapons=plan, states=states)
         print(one.line())
         require(one.ok, one.text[-1500:])
         require(not v.sp.judge_vulkan(one, [n]), v.sp.judge_vulkan(one, [n]))

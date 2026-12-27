@@ -24,13 +24,22 @@ void main() {
     if (pc.kept != 0 && all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, pc.size))) {
         vec3 least = vec3(1.0), most = vec3(0.0);
         float thin = 1.0, thick = 0.0;
+        float least_veil = 1.0, most_veil = 0.0;    /* over both nines */
         int with = 0;       /* how many of the nine had a vector */
+        float more = 0.0;   /* the cover of the nine around p less that of the nine of the last picture */
+        int with_now = 0;
         for (int y = -1; y <= 1; y++) {
             for (int x = -1; x <= 1; x++) {
                 ivec2 at = clamp(q + ivec2(x, y), ivec2(0), pc.size - 1);
                 vec3 c = texelFetch(u_from[2], at, 0).rgb;
                 vec4 past = texelFetch(u_from[3], at, 0);
                 float was = min(past.b * pc.gain, 1.0);
+                vec4 here = texelFetch(u_from[1], clamp(p + ivec2(x, y), ivec2(0), pc.size - 1) + pc.place, 0);
+                float is = min(here.b * pc.gain, 1.0);
+                more += is - was;
+                with_now += int(here.a + 0.5) == 1 ? 1 : 0;
+                least_veil = min(least_veil, min(is, was));
+                most_veil = max(most_veil, max(is, was));
                 with += int(past.a + 0.5) == 1 ? 1 : 0;
                 least = min(least, c);
                 most = max(most, c);
@@ -42,6 +51,8 @@ void main() {
         changed = clamp((max(d.r, max(d.g, d.b)) - pc.low) / (pc.high - pc.low), 0.0, 1.0);
         changed = max(changed, max(thin - veil, veil - thick));
         if (with == (int(v.a + 0.5) == 1 ? 0 : 9)) changed = 1.0;
+        changed = max(changed, clamp(abs(more) - 5.0 * (most_veil - least_veil), 0.0, most_veil - least_veil));
+        if (abs(with_now - with) >= 6) changed = 1.0;
     }
     int kind = min(int(v.a + 0.5), 3);
     vec4 value = mix(pc.value[kind], pc.value[4], veil);

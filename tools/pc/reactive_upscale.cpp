@@ -166,7 +166,8 @@ static const std::vector<Scene> named = {
 // The same things at other places, sizes, speeds and directions, over a wall that may move too (a camera): fixed seeds.
 static Scene random_scene(u32 seed) {
     static const char *names[] = {"random 0", "random 1", "random 2", "random 3", "random 4", "random 5", "random 6", "random 7", "random 8", "random 9",
-        "random 10", "random 11", "random 12", "random 13", "random 14", "random 15", "random 16", "random 17", "random 18", "random 19"};
+        "random 10", "random 11", "random 12", "random 13", "random 14", "random 15", "random 16", "random 17", "random 18", "random 19",
+        "random 20", "random 21", "random 22", "random 23", "random 24", "random 25", "random 26", "random 27", "random 28", "random 29"};
     u32 r = seed*7919 + 17;
     auto pick = [&r](int n) { r = r*1664525 + 1013904223; return int((r >> 16) % u32(n)); };
     const int kind = int(seed % 5);
@@ -188,7 +189,7 @@ static Scene random_scene(u32 seed) {
 
 static std::vector<Scene> all_scenes() {
     auto all = named;
-    for (u32 seed = 0; seed < 20; ++seed) all.push_back(random_scene(seed));
+    for (u32 seed = 0; seed < 30; ++seed) all.push_back(random_scene(seed));
     return all;
 }
 
@@ -462,10 +463,10 @@ static void edges(Ground &ground, const std::string &only) {
 // `twin`, on the thing and behind it; from GHOST on (of 255) a third of it must go, a smaller one must not grow.
 // The front, the part the thing just reached, has no past there: the twin, which has one, is better than any mask can make it, so
 // there the measure is `full`. At most FRONT_PART of what `full` takes away may be left, and at most FRONT_MOST of 255.
-// Both were set on the seeds 0 to 9 (the right mask leaves up to .29 and 2.2; the last picture's from .53 or from 3.2 on); the seeds
-// 10 to 19 were added after that. Elsewhere no more error, and no less sharp than both the scene without a mask and its twin: what
+// Both were set on the seeds 0 to 19 (with the mask as it was then, the last picture's left from .34 or from 3.2 on); the seeds
+// 20 to 29 were added after that. Elsewhere no more error, and no less sharp than both the scene without a mask and its twin: what
 // `none` has over its twin is old edges.
-constexpr double GHOST = 2, FRONT_PART = .4, FRONT_MOST = 2.5;
+constexpr double GHOST = 2, FRONT_PART = .3, FRONT_MOST = 2.5;
 static bool stays(double none, double twin, double e) {
     return none - twin >= GHOST ? e - twin > (none - twin)*2/3 : e > 1.02*none + .05;
 }
@@ -581,7 +582,9 @@ static void replay(const char *name, char **files) {
         }
     }
     Ground ground(w, h, 2*w, 2*h);
+    int wrong = 0;
     for (auto version : {UPSCALE_23, UPSCALE_31}) {
+        std::vector<Errors> got;
         for (const char *what : {"without", "mask", "empty", "full", "last"}) {
             Errors e;
             double sum[3]{};
@@ -616,8 +619,15 @@ static void replay(const char *name, char **files) {
             REQUIRE(count[0] && count[2]);
             e.on = sum[0]/double(count[0]), e.behind = count[1] ? sum[1]/double(count[1]) : 0, e.rest = sum[2]/double(count[2]);
             print(name, version, what, e);
+            got.push_back(std::move(e));
         }
+        // the ghost less with the mask, nothing else worse, and an empty mask as none; a full one is only shown
+        const bool good = got[1].on < got[0].on && got[1].rest <= 1.01*got[0].rest && near(got[2], got[0]);
+        std::printf("%-12s %s %s\n", name, name_of(version), good ? "right" : "WRONG");
+        std::fflush(stdout);
+        wrong += !good;
     }
+    REQUIRE(!wrong);
 }
 
 // the smallest value each picture may have on a pixel without a vector, 0..255, by version: what the game's passes are held to

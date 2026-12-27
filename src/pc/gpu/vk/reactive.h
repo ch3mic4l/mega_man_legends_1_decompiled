@@ -16,6 +16,11 @@
  *            that came or went is a change also where the grain under it hides the colour.
  *            And 1 where p has a vector and none of the 3 x 3 pixels had one, or the other way round: a thing without motion data
  *            came or went, whatever its colour.
+ *            The nine places allow for a sample point that moves by up to a pixel, and hide the first pixel of an edge that
+ *            moved. So the nine around p in this picture are held against them too, as a whole: 1 where the number that have a
+ *            vector differs by 6 or more, and for min(cover * gain, 1), with r the range of its values in both nines, the
+ *            difference of the two sums less 5 r, at least 0 and at most r. An edge that moved by one pixel differs by 3 of 9
+ *            (a corner by 5), by two pixels 6.
  *   value    for each picture and each class a pair (still, moved): still + (moved - still) * changed. The class is the
  *            velocity picture's; REACTIVE_SEMI's pair is mixed in by cover * gain (at most 1).
  * The last picture is a copy this file keeps, never the game's other display buffer.
