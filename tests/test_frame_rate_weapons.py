@@ -104,7 +104,7 @@ def test_the_rate_changes_inside_every_weapons_play(foes):
         switches = frw.schedule(at, calls, seed)
         assert switches == sorted(set(switches)) and len(switches) == 13 * frw.SWITCHES <= 64        # the program takes 64
         for weapon, base in at.items():
-            assert [part for p in switches for part, first, last in frw.parts(weapon)[1] if base + first < p <= base + last][1] == "lock"
+            assert [part for p in switches for part, first, last in frw.parts(weapon)[1] if base + first <= p <= base + last][1] == "lock"
         change = (lambda w, line: line) if foes == "staged" else lambda w, line: line.replace("lock=1", "lock=0")
         problems, rows = frw.judge(at, runs(at, change, switches=switches), foes)
         assert problems == [] and all("switched at " in r and "at 30 and" in r for r in rows)

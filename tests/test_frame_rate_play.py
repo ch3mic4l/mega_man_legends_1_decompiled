@@ -58,7 +58,7 @@ def ending(last):
 def test_the_last_picture_may_lie_past_the_30_runs_end_and_no_other():
     assert problems(*ending(clock(16, "full", 7, 7, 2, 2, 7))) == []
     assert any("was never shown by the 30 run" in p for p in problems(*ending(clock(16, "full", 8, 8, 2, 2, 8))))        # a pass further
-    half = [*pair()[1][:-4], walk(7, 14), clock(15, "blend", 6, 7, 1, 2, 1007), "end"]
+    half = [*pair()[1][:-3], "end"]                                    # its last picture is vblank 15, half way to pass 7
     assert problems([*pair()[0][:-3], "end"], half) == []                                                              # ends on the way to it
     low, high = ending(clock(16, "full", 7, 7, 2, 2, 7))
     high[-4] = clock(14, "full", 6, 6, 2, 2, 99)                                                                       # not the last vblank
