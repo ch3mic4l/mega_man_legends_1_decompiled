@@ -1312,7 +1312,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flaky-timing | m7-flaky20a r1: tests/test_flowreport.py, tests/test_orch_mergetests.py | released |
 | ini-errno | m7-inierr20a r1: m7-inierr20a r1: `docs/claims.md` (own row), `src/pc/game/user_config.c` (the reason of a missing settings file), `src/pc/launcher/launcher.cpp` (test hook), `src/pc/launcher/demo.cpp`, `tools/pc/configure_pc.py` (pc_launcher_demo), `tools/pc/win/configure_win.py` (pc_winpathstest), `src/pc/win/paths_test_win.c`, `tests/test_pc_user.py`, `docs/pc-windows.md` | released |
 | disc-p3 | m7-discp3a r1: docs/building-from-your-disc.md (First run), src/pc/cd/cd_image.c (CUE file advice and BIN name display), src/pc/launcher/launcher.cpp (refusal footer and demo geometry), src/pc/launcher/demo.cpp, tests/test_pc_user.py (disc message regressions). local test: lane tip (orchestrator) | released |
-| cue-tracks | m7-cuetracks20a r1: src/pc/cd/cd_image.c src/pc/cd/cd_image.h src/pc/cd/cd_exe.c src/pc/cdtest/cdtest.c tests/test_chd_input.py tests/test_pc_user.py docs/playing.md docs/building-from-your-disc.md; local test: lane tip (orchestrator) | live |
+| cue-tracks | m7-cuetracks20a r1: src/pc/cd/cd_image.c src/pc/cd/cd_image.h src/pc/cd/cd_exe.c src/pc/cdtest/cdtest.c tests/test_chd_input.py tests/test_pc_user.py docs/playing.md docs/building-from-your-disc.md; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
