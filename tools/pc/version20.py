@@ -36,8 +36,8 @@ def load(root=ROOT):
     if not isinstance(data, dict) or set(data) != {"version", "features"}:
         raise VersionError(f"{LIST}: expected the keys version and features")
     version, rows = data["version"], data["features"]
-    if not isinstance(version, str) or not re.fullmatch(r"2\.[0-9]+(\.[0-9]+)?(-[a-z0-9]+)?", version):
-        raise VersionError(f"{LIST}: version {version!r} is not a 2.x version such as 2.0-test1")
+    if not isinstance(version, str) or not re.fullmatch(r"2\.[0-9]+(\.[0-9]+)?(-[a-z0-9]+(\.[0-9]+)?)?", version):
+        raise VersionError(f"{LIST}: version {version!r} is not a 2.x version such as 2.0-test1 or 2.0-test5.1")
     if not isinstance(rows, list) or not rows:
         raise VersionError(f"{LIST}: features is empty")
     for row in rows:

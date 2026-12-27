@@ -26,12 +26,12 @@ import re
 import runpy
 import sys
 
-TREES = ("tests", "tools", "src", "include")       # where an input of the step can lie, besides the Makefile
+TREES = ("tests", "tools", "src", "include", "config")       # where an input of the step can lie, besides the Makefile
 _BLANK = r"(?:[ \t\f\v]|/\*(?:[^*]|\*(?!/))*\*/)*"        # a comment is a blank, before the `#` and behind it; `%:` is the `#` too
 INCLUDE = re.compile(rf"^{_BLANK}(?:#|%:){_BLANK}(?:include|include_next|import|embed)\b{_BLANK}(.*)$", re.M)
 NAME = re.compile(r'"([^"\n]+)"|<([^>\n]+)>')
 # a file of the tree named in a text: a source it compiles, a table it reads
-FILE_NAME = re.compile(r"\b(?:tests|tools|src|include)/(?:[\w-]+/)*[\w-]+(?:\.\w+)+")
+FILE_NAME = re.compile(r"\b(?:tests|tools|src|include|config)/(?:[\w-]+/)*[\w-]+(?:\.\w+)+")
 END_OF_PATH = re.compile(r"(?:[\w.-]+/)*[\w-]+(?:\.\w+)+")        # a string that is a path's end, as in ROOT / "tests" / "a.txt"
 C_SUFFIXES = (".c", ".h", ".cpp", ".cc", ".hpp", ".inc", ".S")
 # folders of the checkout that git ignores: what lies there is generated, or a pinned tool, and never in a range

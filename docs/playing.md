@@ -244,12 +244,12 @@ set the seven rows of the Game page to Off. What you choose is written to the co
 | `graphics.renderer` | `original` / `high` | `original` | `high` draws the game with your graphics card. It takes effect when the game is started again. If the card cannot do it, the game starts with the original renderer and the Options screen says why. Only in builds that include it. |
 | `graphics.resolution` | `original` / `2x` / `3x` / `4x` / `6x` / `8x` / `display` | `original` | With the `high` renderer: how much finer the 3D scenes are drawn. `display` follows the size of your window. A change shows at once. |
 | `graphics.smooth_edges` | `off` / `on` | `off` | With the `high` renderer, up to `4x`: draws the scene larger and shrinks it, so edges look smoother. It needs more graphics memory. A change shows at once. |
-| `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. Where the picture already fills either dimension of the window, `filter` is used (4 times the original size in a window of 960x720, for example). It softens text and menus too. With the original renderer it uses more of the processor, most of all in a large window; with the High resolution renderer it runs on the graphics card. |
+| `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. Where the picture already fills either dimension of the window, `filter` is used (4 times the original size in a window of 960x720, for example). With the original renderer it uses more of the processor, most of all in a large window, and softens text and menus too; with the High resolution renderer it runs on the graphics card and keeps text and menus sharp. |
 | `graphics.fix_flicker` | `off` / `on` | `off`; `on` with the `high` renderer | `on` stops shapes that lie below the screen from flashing across the picture every other frame, as they do when the door opens in the first scene and after the first boss. Only the drawing changes. Other, smaller flicker near walls stays. |
 | `graphics.steady_models` | `off` / `on` | `off` | With the `high` renderer: 3D shapes stop wobbling when the camera turns. It needs a resolution above `original`, or `graphics.smooth_edges`. Text and menus stay as they are. A change shows at once. |
 | `game.run_and_shoot` | `off` / `on` | `on` | Fire the buster while you walk and turn as usual. Special weapons and the kick still stop you. Takes effect when you leave the Options screen. |
 | `game.fast_loading` | `off` / `on` | `on` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
-| `game.save_anywhere` | `off` / `on` | `on` | Adds Save to the START menu, outside boss fights, locked rooms, the robot attack on Downtown and the last fight of the raid on City Hall. Continue starts at the entrance you used. Takes effect when you leave the Options screen. |
+| `game.save_anywhere` | `off` / `on` | `on` | Adds Save to the START menu, outside boss fights, locked rooms, the robot attack on Downtown and the last fight of the raid on City Hall. Continue starts at the entrance you used. A save made during the attack on Downtown in 2.0-test5 or 2.0-test5.1 starts the attack again, so you can finish it. Takes effect when you leave the Options screen. |
 | `game.play_timer` | `off` / `on` | `on` | Show the time you have played (real time, loads excluded) at bottom right in the START menu; nothing is shown while you play. It counts in START too. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
 | `game.skip_cutscenes` | `off` / `on` | `on` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
 | `game.mash_text` | `off` / `on` | `on` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
@@ -282,9 +282,11 @@ binding. Escape and F11 are reserved. Escape cancels a binding wait.
 
 2.0 is the default; choose 1.0 (original) under Options, Controls. The table below shows the keys of both. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
-to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
+to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on. On a controller hold R2.
 While you hold lock-on, Mega Man stands still, turns to the nearest target and shoots at it; with no target nothing changes.
-When you let go, he keeps facing that way and your shots go as high or low as you aimed before.
+When you let go, he keeps facing that way and your shots go as high or low as you aimed before. On a controller, pressing R2 or L2 levels
+your aim: with no target the shots go straight ahead until you move the right stick up or down.
+The game's own Options screen (General page) also has a Lock-On setting: when it is switched off, lock-on never follows an enemy in either control scheme. Loading a save restores the Lock-On setting stored in that save.
 The arrow keys move the choice in every menu and question, beside WASD; in play they do nothing. An arrow key you gave to a button is that button
 everywhere, menus included.
 Use 2 for the aim stance, Q for L2, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
@@ -301,6 +303,8 @@ ignores the conflicting line for that scheme. OK can share Cross's key.
 
 All three sections also take `ok`, the button that 2.0's own prompts ask for (so far only Skip cutscenes). Without it,
 OK is whatever `cross` is bound to, and also the left mouse button while a text box or a menu is open.
+In 2.0 the game takes the mouse only while it aims: on the title screen, in its menu and Options, and until you first control
+Mega Man after New Game or Continue, the pointer stays free and can leave the window. START, Options and the Quit question free it again.
 The mouse OK button (left by default) presses Cross at PRESS START and in
 menus, questions and dialogue that takes control, in both schemes. In 1.0 a mouse button you gave to a game button stays that button there. During radio messages you can still move, shoot and hold lock-on.
 Loading keeps the previous controls, so holding fire through a door keeps firing. If a held button changes meaning, release it before pressing it again. Other held buttons keep working.

@@ -375,16 +375,17 @@ API, upscalers by version).
 
 Where source work for these features lands is the last bullet above, and nothing else: every 2.0 feature's hook lines
 (`PC_HOOK()` sites in the shared game code) and the `src/pc/` code behind them are committed on `mml1-2.0` only (user,
-2026-12-01 23:37). An earlier version of this paragraph said that byte-neutral source work lands on `mml1-1.0` and
-reaches 2.0 by the one-way merge; for the 2.0 features that is **superseded**. The README's sentence on byte-neutral
-work (`README.md:9` to `:11`, `:25`) still describes ordinary 1.0 work (decompilation, fixes, the record types), which keeps reaching 2.0
-by the merge `mml1-1.0` -> `mml1-2.0`; it does not apply to a 2.0 hook, even though a hook changes no PS1 byte.
+2026-12-01 23:37). Since 1.0.1 (2026-12-21), `mml1-2.0` is the integration branch (`README.md:8-12, 28-30, 41`), so
+ordinary byte-neutral work and record typing land on `mml1-2.0` too; `mml1-1.0` is frozen except for outside pull
+requests, which merge `mml1-1.0` -> `mml1-2.0` on demand.
 
-### Integration details still open (for the implementation tasks, not for the user)
+### Integration details (resolved)
 
-- **The overlay's place in the renderer's frame:** the prompt must be drawn after the game's picture and, with an
-  upscaler on, after the upscale, at display resolution. The renderer study (3/4) has to offer that layer; the timer
-  and the save study's messages use the same one.
+- **The overlay's place in the renderer's frame (built):** `src/pc/game/frontend.c:544-549, 688-689` composes the
+  shared overlay layers; the SDL presenter draws them after the game texture (`src/pc/sdl/video.c:426`), and the Vulkan
+  presenter draws them at display resolution in the final pass after picture filtering (`src/pc/gpu/vk/present.c:996-1017, 1141`).
+  The skip prompt keeps the bottom-right slot by default (moving up around text boxes, `src/pc/features/skip/skip_prompt.c:66-74`),
+  while the play timer appears only in the START menu, card lists and ending (`src/pc/features/timer_display.c:43-55`).
 - **Unpaced speed (measured, m7-skipcore20a):** B runs about 580 to 840 passes a second in a window, 19 to 28 times the
   game's 30: the 99 s opening takes 5.1 s, a 67 s scene 2.4 s. The frame buffers are not drawn meanwhile (the opening
   took 18 s when they were). That is safe: the game never reads the picture back into memory, and its only VRAM copies

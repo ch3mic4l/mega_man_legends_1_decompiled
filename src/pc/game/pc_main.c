@@ -773,8 +773,15 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 static int between_draw;
 static int between_trace;
 static int between_backdrop;
+static int report_progress;
 
 static void on_feature_pass(const PcPassEvent *ev) {
+    /* Short game_run.py checks need a heartbeat even on a static screen.
+     * --trace-passes would hash all of PS1 RAM on every pass. */
+    if (report_progress) {
+        printf("pc_game: progress %u\n", (unsigned)ev->pass);
+        fflush(stdout);
+    }
     if (between_trace && !pc_between_trace(ev->pass)) {
         fprintf(stderr, "pc_game: --between-trace failed at pass %u\n", ev->pass);
         exit(1);
@@ -829,11 +836,24 @@ static PcInputScreen input_screen(void) {
     return PC_INPUT_PLAY;
 }
 
+/* The mouse is taken only while it steers Mega Man. From the program's start, and again from the first pass with the title's task at work (its
+ * intro and demos, PRESS START, its menu, Options and Continue's card screen), it is the player's own: free, the pointer visible. That lasts through
+ * the load and whatever scene or prompt comes first, to the first pass in which the game read the pad for him (pc_aim_steered); from then on the
+ * screen decides as before (input_screen). No look is collected meanwhile, so nothing done with the mouse before turns him when it is taken. */
+static int mouse_steers;
+
+static int title_at_work(void) {
+    return Title_task_rec.b.state < 4 || title_up();
+}
+
 static void poll_input_owner(void) {
     /* Stage and area loads have no UI of their own. Keep the owner
      * from the last interactive pass, including on a fresh press. */
     static PcInputScreen owner = PC_INPUT_MENU;
     if (Game_work[0] != 1 && Game_work[0] != 2) owner = input_screen();
+    if (title_at_work()) mouse_steers = 0;
+    else if (pc_aim_steered()) mouse_steers = 1;
+    pc_input_steer(mouse_steers);
     pc_input_set_screen(owner);
     pc_input_layout(Game_work[0x54]);
 }
@@ -853,6 +873,8 @@ static void on_aim_pass(void) {
 
 static void change_scheme(int before, int now) {
     (void)before;
+    mouse_steers = 0;       /* until the next pass that steers him says otherwise: the scheme may be chosen on the title, or in START */
+    pc_input_steer(0);
     pc_input_scheme(now);
     pc_bindings_refresh();
     pc_aim_set(now);
@@ -2095,6 +2117,7 @@ int main(int argc, char **argv) {
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
     }
+    report_progress = getenv("MML_PC_PROGRESS") != NULL;
     if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
         pc_hooks_set_input_observer(on_input_pass);
     } else {

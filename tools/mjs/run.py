@@ -59,8 +59,63 @@ def pin_present(mirror, tag, sha):
     return bool(result.stdout)
 
 
+def _rev_objects(mirror, sha, *, no_walk=False, check=False):
+    cmd = [*mirror, 'rev-list', '--objects']
+    if no_walk:
+        cmd.append('--no-walk')
+    cmd.extend([sha + '^{commit}', '--'])
+    walk = subprocess.run(cmd, capture_output=True, text=True)
+    if walk.returncode != 0 or walk.stderr:
+        if check:
+            raise subprocess.CalledProcessError(walk.returncode or 1, walk.args, walk.stdout, walk.stderr)
+        return None
+    oids = [line.split(None, 1)[0] for line in walk.stdout.splitlines() if line]
+    if not oids:
+        if check:
+            raise ValueError(f'{mirror[-1]}: no objects reachable from {sha}')
+        return None
+    return oids
+
+
+def pin_objects(mirror, sha, *, full=False, check=False):
+    """Verify every object reachable from SHA exists and can be read.
+
+    When FULL is False (the warm path), every reachable object's header is checked and every object that SHA itself
+    checks out (the commit, its trees and its blobs, without parents) is inflated in full; parent commits' exclusive
+    blob bodies are not read on the warm path because no job checks out older revisions. When FULL is True (the locked
+    path), every reachable object in history is inflated in full.
+    """
+    oid_list = _rev_objects(mirror, sha, check=check)
+    if oid_list is None:
+        return False
+    payload = ('\n'.join(oid_list) + '\n').encode()
+    hdr = subprocess.run([*mirror, 'cat-file', '--batch-check=%(objecttype)'], input=payload, capture_output=True)
+    lines = hdr.stdout.splitlines()
+    if (hdr.returncode != 0 or hdr.stderr or len(lines) != len(oid_list)
+            or any(line not in (b'commit', b'tree', b'blob', b'tag') for line in lines)):
+        if check:
+            raise subprocess.CalledProcessError(hdr.returncode or 1, hdr.args, hdr.stdout, hdr.stderr)
+        return False
+    if full:
+        read_payload = payload
+    else:
+        checkout_oids = _rev_objects(mirror, sha, no_walk=True, check=check)
+        if checkout_oids is None:
+            return False
+        read_payload = ('\n'.join(checkout_oids) + '\n').encode()
+    read = subprocess.run([*mirror, 'cat-file', '--batch'], input=read_payload,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    if read.returncode != 0 or read.stderr:
+        if check:
+            raise subprocess.CalledProcessError(read.returncode or 1, read.args, stderr=read.stderr)
+        return False
+    return True
+
+
 def publish_pin(source, target, sha, *, locked=False):
-    """Warm pins need only reads. Serialize creation and repair with pushes, checking again after admission."""
+    """Warm pins need only reads: headers for reachable history plus a full inflate of the commit, trees and blobs
+    checked out by SHA (parent-only blob bodies are not read on the warm path; no job checks them out). Serialize
+    creation and repair with pushes, checking full history again after admission."""
     if not re.fullmatch('[0-9a-f]{40}', sha):
         raise ValueError(f'invalid submodule pin: {sha!r}')
     tag = 'refs/tags/pin-' + sha
@@ -69,11 +124,11 @@ def publish_pin(source, target, sha, *, locked=False):
     # A concurrent init creates the directory before HEAD.
     if not locked and not (target / 'HEAD').exists():
         return False
-    if not target.exists():
+    if not (target / 'HEAD').exists():
         subprocess.run(['git', 'init', '--bare', '-q', str(target)], check=True)
     present = pin_present(mirror, tag, sha)
     if not locked:
-        return present and subprocess.run(walk, stderr=subprocess.DEVNULL).returncode == 0
+        return present and pin_objects(mirror, sha, full=False)
 
     if subprocess.run(walk, stderr=subprocess.DEVNULL).returncode:
         kind = subprocess.run([*mirror, 'cat-file', '--batch-check=%(objecttype)'], input=sha + '\n',
@@ -84,12 +139,13 @@ def publish_pin(source, target, sha, *, locked=False):
         # Transfer without negotiation and prove connectivity before exposing a permanent tag.
         subprocess.run([*mirror, 'fetch', '--refetch', '--no-tags', '--no-write-fetch-head', '--update-shallow',
                         str(source), sha], check=True)
-        subprocess.run(walk, check=True)
+        pin_objects(mirror, sha, full=True, check=True)
         if not present and kind.stdout == f'{sha} missing\n':
             subprocess.run([*mirror, 'config', 'receive.shallowUpdate', 'true'], check=True)
             subprocess.run(['git', '-C', str(source), 'push', '--no-follow-tags', str(target), f'{sha}:{tag}'], check=True)
             present = True
-    subprocess.run(walk, check=True)
+    else:
+        pin_objects(mirror, sha, full=True, check=True)
     if not present:
         subprocess.run([*mirror, 'update-ref', '--no-deref', tag, sha, ''], check=True)
     if not pin_present(mirror, tag, sha):
