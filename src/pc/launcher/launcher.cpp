@@ -447,6 +447,13 @@ public:
         // Keep a refusal visible even at the minimum window size with large text.
         const bool refusal = (viewport->WorkSize.y < 600 || ImGui::GetFontSize() > 22) &&
                              page == Page::Disc && config.disc[0] && !disc_valid;
+        // A wrapped name or a second warning can push the whole row below the window.
+        // Scroll the details above it when the text takes more than half the available height.
+        const auto room = ImGui::GetContentRegionAvail();
+        const bool long_refusal = refusal && (!save_error.empty() ||
+            ImGui::CalcTextSize(disc_status.c_str(), nullptr, false, room.x).y > room.y / 2);
+        if (long_refusal)
+            ImGui::BeginChild("Disc details", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()), ImGuiChildFlags_NavFlattened);
         if (refusal)
             text_wrapped(disc_status.c_str());
         else
@@ -490,6 +497,8 @@ public:
         if (!save_error.empty())
             text_wrapped(save_error.c_str());
         // A long refusal can leave too little space to reach Browse in the settings pane.
+        if (long_refusal)
+            ImGui::EndChild();
         float button_width = unit * 5;
         if (refusal && page == Page::Disc) {
             ImGui::BeginDisabled(dialog != nullptr);

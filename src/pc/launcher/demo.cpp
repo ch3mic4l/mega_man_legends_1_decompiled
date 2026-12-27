@@ -659,7 +659,9 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
-    if (!test_changes(directory, disc) || !test_first_start(directory, disc) || !test_refusal_footer(directory))
+    if (!test_changes(directory, disc) || !test_first_start(directory, disc))
+        return 1;
+    if (!test_refusal_footer(directory))
         return 1;
     std::puts("pc-launcher-demo: PASS (pages, config, first Start, disc and card gating, picker, entry, capture, binding labels and swaps, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
     return 0;

@@ -646,17 +646,6 @@ def test_disc_reason_matches_player_cli(disc_check, tmp_path, player_env, data, 
         assert cli.returncode == 2 and p.stdout in cli.stderr, cli
 
 
-@pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
-def test_first_run_guide_quotes_the_player(player_env, tmp_path):
-    p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)
-    assert p.returncode == 2 and len(p.stderr.splitlines()) == 1, p
-    line = p.stderr.strip().replace(player_env["XDG_CONFIG_HOME"], "…").replace(str(ROOT), "…")
-    guide = (ROOT / "docs/building-from-your-disc.md").read_text()
-    rows = [row for row in guide.splitlines() if row.startswith("| First run |")]
-    assert len(rows) == 1 and f"`{line}`" in rows[0], (line, rows)
-    print(line)
-
-
 def test_picked_binary_or_denied_sheet(disc_check, tmp_path):
     for suffix in ("bin", "iso", "cue", "chd"):
         path = tmp_path / ("image." + suffix)
@@ -746,6 +735,17 @@ def test_game_uses_launcher_entry_rules(player_env, tmp_path):
         p = run([PROGRAM, *args], cwd=tmp_path, env=player_env)
         assert p.returncode == 2 and "missing.chd" in p.stderr and "launcher:" not in p.stderr
 
+
+
+@pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
+def test_first_run_guide_quotes_the_player(player_env, tmp_path):
+    p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)
+    assert p.returncode == 2 and len(p.stderr.splitlines()) == 1, p
+    line = p.stderr.strip().replace(player_env["XDG_CONFIG_HOME"], "…").replace(str(ROOT), "…")
+    guide = (ROOT / "docs/building-from-your-disc.md").read_text()
+    rows = [row for row in guide.splitlines() if row.startswith("| First run |")]
+    assert len(rows) == 1 and f"`{line}`" in rows[0], (line, rows)
+    print(line)
 
 
 def test_first_run_line_compiles_with_a_percent_in_the_root(tmp_path):
