@@ -24,7 +24,7 @@ format `R16G16B16A16_SFLOAT`. Read it with `gpu_vk_read_velocity` (four floats a
 | Channel | Holds |
 |---|---|
 | r, g | where the surface point shown at this pixel was in the previous game frame **minus** where it is now, in pixels of this image (PS1 pixels times N). x to the right, y down. (0, 0) whenever the class is not 1. |
-| b | 0 (kept free) |
+| b | 0; with `MML_VK_REACTIVE=1` how much the semi-transparent fragments since the last solid write changed the pixel ([upscalers-plan.md](upscalers-plan.md), "The mask") |
 | a | the class (below) |
 
 That is FSR's convention with `motionVectorScale` (1, 1) and the render size 320 N x 240 N: previous minus
@@ -85,7 +85,8 @@ The private picture of `--between-draw` and a list drawn again for checking neve
 
 - The vector says where the surface was, not whether it was visible there: a point that was hidden behind
   something else in the previous frame still gets its vector. FSR compares depth to find those.
-- Semi-transparent polygons leave no vector; what is under them keeps its own. FSR's reactive mask is U2-6's.
+- Semi-transparent polygons leave no vector; what is under them keeps its own. Where they lie is in
+  the third channel with `MML_VK_REACTIVE=1`; the mask made from it and from the classes is `src/pc/gpu/vk/reactive.h`.
 - Texture animation and palette changes do not move a surface: the vector is that of the polygon.
 - A sprite-shaped quad without a key is class 2 or 6.
 - The sky and the other backdrop layers are sprites without a projection record: class 2, vector (0, 0), also where the

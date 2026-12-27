@@ -60,6 +60,9 @@ def game(work, name, args, plan_events):
            "STEADY_WINDOW_PLAN": str(plan)}
     for gone in ("DISPLAY", "WAYLAND_DISPLAY", "SDL_VIDEODRIVER"):
         env.pop(gone, None)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
+    import gpu_run
+    env = gpu_run.child_env(env, command)       # in a run on the card: its hidden screen, else unchanged
     p = subprocess.run(["gdb-multiarch", "-nx", "-batch", "-x", __file__, "--args", *command], env=env, capture_output=True, text=True, timeout=3000)
     text = p.stdout + p.stderr
     assert p.returncode == 0 and log.is_file() and ram.is_file(), (name, p.returncode, text[-4000:])

@@ -145,7 +145,7 @@ images). "As the test gives it" is what `fsrtest` proved working.
 | Camera numbers | `cameraNear`, `cameraFar`, `cameraFovAngleVertical` (radians), `viewSpaceToMetersFactor` | 0.1, 100, 60 degrees, 1 | from the GTE's projection distance `H` and the screen height: `fov = 2 atan(120 / H)` for 240 lines (U2-2) |
 | Frame time | `frameTimeDelta` in milliseconds | 33.3 | the game pass: 33.3 (NTSC, one pass per two vblanks) |
 | Exposure | `preExposure` = 1; a 1x1 exposure image is optional (or the auto-exposure flag) | 1, none | 1, none: the picture is not HDR |
-| Reactive mask, transparency mask | optional `R8_UNORM` images at render size: where the picture changes without motion vectors (semi-transparent primitives, texture animation) | none | U2-6: the PS1's semi-transparent primitives and primitives without an R2 record |
+| Reactive mask, transparency mask | optional `R8_UNORM` images at render size: where the picture changes without motion vectors (semi-transparent primitives, texture animation) | none | **U2-6, built** ("The mask" below): both images, of the picture just drawn, at render size, from `gpu_vk_reactive` |
 | Output | an image at display size the kit writes as a storage image | `R8G8B8A8_UNORM`, storage usage | the presenter's upscaled 3D image; the 2D layer is drawn over it afterwards (plan item 2) |
 | Image states | each resource is handed over with the layout it is in (`COMPUTE_READ` = shader-read-only, `UNORDERED_ACCESS` = general); the kit returns it in that layout | inputs shader-read-only, output general | as the test |
 | Command buffer | the kit records its compute passes into our command buffer (`commandList`); nothing is submitted by the kit | one command buffer, submitted and waited for by the test | between the 3D pass and the 2D pass of the frame |
@@ -230,7 +230,7 @@ Each needs P4 and P6 unless it says otherwise. Order as listed.
 | U2-3 (**done**, "U2-3. Display colours" below) | Colour: the non-linear flags tried against the linear path on the test's frames with a gamma-encoded picture; the better one kept | `fsrtest.cpp`, the module | a table of both scores in this note |
 | U2-4 | Jitter in the push constants (3D primitives only) and the phase counter; reset on cuts (camera jump, scene change, movie, menu) | `src/pc/gpu/vk/gpu_vk.c`, `shaders/prim.*`, the module | a captured stage frame sequence upscaled without smear across a cut (home job: game graphics) |
 | U2-5 | The option: versions from the kit's list, the probe, greyed reasons, quality level; registered in the option table | `src/pc/features/upscale/`, `options-menu.md` table | the menu shows both versions; on the CPU driver both are offered; with the software renderer both are grey with the reason |
-| U2-6 | Reactive mask from semi-transparent primitives and primitives without an R2 record | `velocity.c`, the module | ghosting of a semi-transparent effect measured with and without the mask |
+| U2-6 (**built**, "The mask" below) | Both masks from semi-transparent primitives, primitives without an R2 record and changed colour | `src/pc/gpu/vk/reactive.*`, `shaders/reactive.*`, the module | ghosting of a semi-transparent effect measured with and without the mask |
 | U2-7 | The 2D layer after the upscaler at output size (text and HUD pixel-sharp, GPU-Q2) | presenter | a text box over an upscaled stage picture, sharp |
 | U2-8 | The run on real cards (this note's command, then the game) on Linux and Windows; the 16-bit variants only if the times ask for them (a DXC build step) | - | times per frame at 2x for both versions on the user's card |
 
@@ -312,6 +312,63 @@ rtx-32.log). Mean / worst in dB. The old logs label a 16-frame tail that we now 
 | 32 | 3.1.6 | Raw | 27.56 / 22.19 | 26.26 / 21.34 | 0.6172 | 0.1302 |
 | 32 | 3.1.6 | Linear | 26.40 / 21.13 | 26.86 / 21.68 | 0.7260 | 0.1374 |
 | 16 / 32 | Both | Bilinear | 24.18 / 18.91 | 23.78 / 18.69 | 0 | — / 0 |
+
+## The mask
+
+U2-6. An upscaler that works over time keeps old colour where the motion vector says the surface is the same one. It has no
+vector for a semi-transparent polygon, for a primitive without a projection record, for an object the resolver gave up on
+or for a texture that runs, and there it leaves the old picture standing (a ghost). Two images of one byte a pixel, the
+size of the drawn picture, tell it where: `reactive` (how little the old colour counts) and `transparency` (how little it
+is locked). `src/pc/gpu/vk/reactive.h` holds the definition, `reactive.c` and `shaders/reactive.frag` make it.
+Developer switch `MML_VK_REACTIVE=1`, which needs `MML_VK_VELOCITY=1`; without it there is no image, no pipeline and no draw.
+Nobody calls it in the game yet: the option is U2-5's and `PC_FSR_JOINED` stays 0.
+
+**What it knows of a pixel.**
+
+- The **class** of the velocity picture: known, or why not (nothing drawn, no record, a cut, a new object, a jump, unresolved).
+- The **cover**: the sum of what each semi-transparent fragment since the last solid write changed in the pixel, in the
+  velocity picture's third channel. A solid fragment empties it. It is drawn only for a batch that holds a semi-transparent primitive.
+- **Changed**, 0 to 1: how far the colour lies outside the colours the last picture had in the 3 x 3 pixels around the
+  place the vector names; 0 up to a distance of 0.1 of full scale, 1 from 0.2 on, and 1 without a last picture.
+
+A texture animation leaves no mark in the drawing commands that is not also left by an ordinary change of texture page, so it is
+**not told by itself**: it is seen through "changed", and one that changes less than 0.1 between two pictures is not seen.
+
+**The values** (`vk_reactive_tables`), each still -> changed:
+
+| Class | FSR 2.3.4 reactive | transparency | FSR 3.1.6 reactive | transparency | Why |
+|---|---|---|---|---|---|
+| known vector | 0 -> 0.9 | 0 -> 1 | 0 -> 0.9 | 0 -> 1 | nothing where the vector is right; the ground a glow has just left is known and changed: without this the ghost behind the thing stays (smoke, 3.1: 19.19 against 15.88) |
+| none, no record, lost | 0 -> 0.9 | 0.1 -> 1 | 0.05 -> 0.9 | 0 -> 1 | what stands loses least sharpness with the small value in `transparency` for 2.3 and in `reactive` for 3.1 |
+| semi-transparent | 0 -> 0.9 | 0.1 -> 1 | 0.05 -> 0.9 | 0 -> 1 | the same; mixed in by the cover times 8, so a faint veil counts less |
+
+0.9 and not 1: AMD's advice for both versions is to stay under 1. Of 0, 0.3, 0.6 and 0.9 the largest left the smallest error
+on and behind every moving thing, in both versions (MJS 261226-171950-abc94d). The bounds of "changed": from 0.05 to 0.15 the
+grain of a textured wall counts as change under the jitter and 3.1 loses sharpness where all stands (12.55 against 12.38 without a
+mask); from 0.1 to 0.2 it is 12.42; from 0.1 to 0.3 a shadow's ghost comes back (MJS 261226-173343-493870).
+
+**Measured** (`tools/pc/reactive_upscale.cpp`, made-up scenes, 320x240 to 640x480, 36 pictures with a moving sample point, the software
+driver): mean error of a colour byte against the same picture drawn at the output size. "On": where the thing is; "behind":
+where it was in the last ten pictures, the ghost. The wall alone has about 12, which is what the upscaler makes of its grain.
+
+| Scene | 2.3.4 on, without -> with | behind | 3.1.6 on | behind |
+|---|---|---|---|---|
+| a light added to the wall, moving | 24.5 -> 13.4 | 21.0 -> 13.8 | 21.9 -> 14.9 | 15.9 -> 13.8 |
+| smoke, half and half | 16.9 -> 9.2 | 20.7 -> 13.8 | 19.7 -> 10.8 | 19.7 -> 15.9 |
+| a shadow (the wall minus a colour) | 19.7 -> 14.7 | 20.9 -> 13.6 | 28.2 -> 17.4 | 18.7 -> 15.2 |
+| a person of class 5 (object jump), walking | 53.4 -> 30.4 | 18.6 -> 13.1 | 56.7 -> 27.9 | 15.2 -> 13.2 |
+| a bar of the 2D layer, running | 11.6 -> 4.6 | 17.4 -> 13.2 | 6.3 -> 3.9 | 13.4 -> 13.2 |
+| a texture that runs on a standing wall | 48.0 -> 26.5 | - | 57.3 -> 25.2 | - |
+| a person standing in the picture, the wall moving | 19.2 -> 19.1 | - | 18.2 -> 18.1 | - |
+| all still: a person without a vector | 17.31 -> 17.29 | - | 16.59 -> 16.70 | - |
+| all still: glass | 6.880 -> 6.883 | - | 6.825 -> 6.854 | - |
+
+A full mask is no answer: the error of everything else rises from about 12 to 14 (3.1) and 15 (2.3).
+
+**For the caller.** `gpu_vk_reactive` once for each drawn picture, after its last command and before the next picture's first; `fresh`
+at a cut (U2-4's reset). The images go into `UpscaleFrame.reactive` and `.transparency`, both or neither. They are gone with the next
+size, scale or device. A picture shown twice without being drawn again must not be asked for twice: its vectors would
+be read against itself.
 
 ## U2-7 in the Vulkan presenter
 

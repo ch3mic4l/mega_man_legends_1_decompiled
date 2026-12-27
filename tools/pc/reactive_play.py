@@ -160,6 +160,8 @@ def window():
             wav = Path(folder).resolve()/(name + ".wav")
             run = swg.game(Path(folder).resolve(), name, ["--audio-wav", str(wav)], swg.events())
             require(not swg.faults_of(run[1]), swg.faults_of(run[1]))
+            elsewhere = v.sp.game_run.gpu_run.check_run(run[2], ["--window", "--renderer", "vulkan"], f"window {name}")
+            require(elsewhere is None, elsewhere)
             got.append((run, v.sound_of(wav), table(run[2], swg.END+1)))
     (a, sound, rows), (b, other, more) = got
     require(all(a[k] == b[k] for k in (0, 1, 3)), "the window's pads, states or RAM changed")
