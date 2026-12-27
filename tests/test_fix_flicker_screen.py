@@ -79,7 +79,7 @@ def play(game, folder, presses, frames, before="off", shadow="on", **more):
     config = settings(folder)
     config.parent.mkdir(parents=True, exist_ok=True)
     if before != "kept":
-        config.write_text(original.CONFIG + (f"{KEY}={before}\n" if before else ""))
+        config.write_text(original.CONFIG.replace(f"{KEY}=off\n", "") + (f"{KEY}={before}\n" if before else ""))
     script, report = folder / "presses", folder / f"report-{before}"
     script.write_text("\n".join(presses) + "\n")
     env = {**os.environ, "HOME": str(folder), "XDG_CONFIG_HOME": str(folder / "config"), "XDG_DATA_HOME": str(folder / "data"),
@@ -245,7 +245,7 @@ def runs(program, steps, tmp_path_factory):
 @SCENE_RUNS
 @pytest.mark.parametrize("where", ["title", "start"])
 def test_the_row_acts_in_the_pass_of_the_press(runs, where):
-    """On until the player chooses, with the original renderer too; then off, on, off: each time the next picture's shapes are drawn the new way."""
+    """On until the first press, then off, on, off. Each change affects the next picture."""
     report, _, _ = runs[where, "fresh"]
     assert switches(report) == [("1", "0", "0"), ("0", "1", "1"), ("1", "0", "0"), ("0", "1", "1")]
     at = [a for a in lines(report, "AT") if a["option"] == "0"][0]

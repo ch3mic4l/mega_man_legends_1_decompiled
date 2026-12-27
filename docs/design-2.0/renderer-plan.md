@@ -913,7 +913,7 @@ For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: t
    primitives without a record get zero motion. R1 only has to keep the key with the vertex (item 4).
 7. **No Vulkan handle is hidden.** `VkDev` exposes instance, physical device, device, queue and family: AMD's kit is
    given these and our images (the reason SDL_GPU was rejected in the study).
-8. **Options.** Renderer, scale, "Fix flicker" (GPU-Q3: one option, on by default with the GPU renderer), upscaler and
+8. **Options.** Renderer, scale, "Fix flicker" (FLICKER-Q1, on for players with either renderer), upscaler and
    "30 FPS (original)" / "60 FPS" register in the option table of [options-menu.md](options-menu.md); the renderer reads
    them through one settings struct, set between frames only.
 
