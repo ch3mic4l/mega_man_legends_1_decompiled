@@ -428,6 +428,14 @@ static void close_window(void) {
 
 static void pump_window(PcFrontend *f) {
     if (pc_video_pump(f->video)) close_window();
+    if (!f->o.automated && pc_option(PC_OPT_PAUSE_BACKGROUND) && pc_video_background(f->video)) {
+        char err[256];
+        pc_audio_pause(f->audio, 1);
+        int result = pc_video_wait_focus(f->video, err, sizeof(err));
+        if (result > 0) close_window();
+        if (result < 0) ps1_fatal("background redraw: %s", err);
+        pc_audio_pause(f->audio, 0);
+    }
     follow_fullscreen(f);
 }
 

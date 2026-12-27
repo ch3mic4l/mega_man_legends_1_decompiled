@@ -1,4 +1,4 @@
-"""What a new player meets with the defaults of a player's start: scheme 2.0 and the six Game options on, together (docs/pc-port.md, "Option table").
+"""What a new player meets with the defaults of a player's start: scheme 2.0, Fix flicker and the Game options on, together (docs/pc-port.md, "Option table").
 
 Run in an MJS game-data job after `make` and `make pc`, outside pytest: .venv/bin/python tests/player_start_game.py FOLDER [NAME...]
 Developer runs of kept press files make the cards: each is the save of the moment before a talk, a shop or a fight. Then tests/pc_options_live.c plays the
@@ -101,8 +101,8 @@ def boss(folder):
 
 
 # K: the keys of OK, Triangle, Circle, Square, up, down, left, right, L2, R2 in the two schemes
-KEYS = {"on": dict(OK="Space", TRI="E", CIR="Left_Shift", SQU="F", U="W", D="S", L="A", R="D", L2="Q", R2="2"),
-        "off": dict(OK="Z", TRI="S", CIR="X", SQU="A", U="Up", D="Down", L="Left", R="Right", L2="1", R2="2")}
+KEYS = {"on": dict(OK="Space", TRI="E", CIR="Left_Shift", SQU="F", U="W", D="S", L="A", R="D", L2="Q", R2="2", LEAVE="*away:1500 .30 =focus"),
+        "off": dict(OK="Z", TRI="S", CIR="X", SQU="A", U="Up", D="Down", L="Left", R="Right", L2="1", R2="2", LEAVE="*blur .30 =blur *focus .30 =focus")}      # LEAVE: Pause in background is on for a new player, off with 1.0's settings
 CONTINUE = "title~Return .30 {D} .10 {OK} .300 {OK} .200 {OK} .200 {OK} ?main3 "
 FIRST = "title~Return .30 Return ?game scene~{OK} .60 "       # New Game, in its first scene
 SKIP = "Return .30 {OK}:120 .10 ?free "
@@ -124,10 +124,10 @@ PLACES = {      # name -> (card, on's way through the opening scene or None, scr
                    "menu~Return .60 =start2 !start2 ]]"),
     "pages": (gate, CONTINUE + "?play .30 menu~Return .60 =top !top {OK} .60 =items !items {TRI} .60 {D} {OK} .60 =special !special {TRI} .60 {D} {D} {OK} .60 =parts !parts "
                     "{TRI} .60 {D} {D} {D} {OK} .60 =weapons !weapons {TRI} .60 {D} {D} {D} {D} {OK} ?options .30 =general !general 2 .30 =controls !controls 2 .30 =graphics !graphics 2 .30 =game !game {TRI} ?menu .30 "
-                    "play~Return .30 =play !play *blur .30 =blur *focus .30 =focus"),
+                    "play~Return .30 =play !play {LEAVE}"),
     "copied": (gate, CONTINUE + "?play .30 +W .3 =W - .20 +E .3 =E - .20 +4 .3 =4 - .20 *down .3 =left *up .30 menu~Return .60 {D} {D} {D} {D} {OK} ?options .30 2 .30 =controls !controls"),
     "door": (door, CONTINUE + "?play .30 =in !in {CIR} ?main1 =gone ?play .30 =there !there +{U} .40 =walked - .20 menu~Return .60 =start !start play~Return .30 =play !play"),
-    "demo": (None, ".300 =d0 !d0 .600 =d1 !d1 .2000 =d2 !d2 .1000 =d3 !d3 .600 =d4 !d4 .1000 =d5 !d5 .1000 =d6 !d6 title~Return .30 =menu !menu .60 *blur .30 =blur *focus .30 =focus"),
+    "demo": (None, ".300 =d0 !d0 .600 =d1 !d1 .2000 =d2 !d2 .1000 =d3 !d3 .600 =d4 !d4 .1000 =d5 !d5 .1000 =d6 !d6 title~Return .30 =menu !menu .60 {LEAVE}"),
     # scheme 2.0's own devices: only for the new player
     "mouse": (None, FIRST + "*look:50,0 .3 " + SKIP + READ + "=m0 *look:200,0 .6 =m1 *look:0,60 .6 =m2 *down .4 =fire .30 *up .30 +W .15 =w0 *down .20 =w1 *up - .30 "
                     "menu~Return .60 =start !start *look:100,0 .5 =look play~Return .30 =end"),
@@ -159,7 +159,10 @@ def faults(run, script, shots):
     """What a run did not do of its script: a run that got stuck or lost a mark or a picture shows nothing about its place."""
     marks = set(re.findall(r"(?<= )=(\w+)", " " + script)) - set(run.marks)
     pictures = {n for n in re.findall(r"(?<= )!(\w+)", " " + script) if not (shots / f"{n}.png").is_file()}
-    return [*([f"exit {run.code}"] if run.code else []), *(f"no mark {m}" for m in sorted(marks)), *(f"no picture {p}" for p in sorted(pictures))]
+    gone = live.away(run)
+    return [*([f"exit {run.code}"] if run.code else []), *(f"no mark {m}" for m in sorted(marks)), *(f"no picture {p}" for p in sorted(pictures)),
+            *([f"{script.count('*away:')} times away, {len(gone)} told"] if script.count("*away:") != len(gone) else []),
+            *(f"away: {live.went_on(line)}" for line in gone if live.went_on(line))]
 
 
 def main(folder, *names):
@@ -176,7 +179,7 @@ def main(folder, *names):
             print(f"== {name} {mode}: {'; '.join(wrong) or 'ok'}")
             bad += [f"{name} {mode}: {w}" for w in wrong]
             (folder / f"{name}-{mode}.txt").write_text(run.text + run.errors)
-            print("\n".join(line for line in run.text.splitlines() if re.match(r"mark|state|stuck|pc_game: fast", line)))
+            print("\n".join(line for line in run.text.splitlines() if re.match(r"mark|state|stuck|away|pc_game: fast", line)))
             print("\n".join(line for line in run.errors.splitlines() if "START world" not in line)[-600:], flush=True)
     if bad:
         sys.exit("player_start_game: NOT DONE: " + ", ".join(bad))
