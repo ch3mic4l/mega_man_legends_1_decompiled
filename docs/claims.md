@@ -1298,6 +1298,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | cutoff-test | m7-cutoff20afix1 r1: tests/test_merge_parts.py tests/test_orch_mergetests.py | released |
 | small-carries | m7-carry20c r1: tests/test_pc_card_host.py tests/test_options_live.py tests/test_menu_keys_live.py tests/test_flowreport.py tools/pc/ssweep.sh tools/pc/ramhash_run.py src/pc/sdl/audio.h src/pc/sdl/audio.c tools/flowreport.py | released |
 | disc-message | m7-discmsg20a r1: src/pc/cd/cd_image.c, src/pc/cd/cd_image.h, src/pc/cd/cd_exe.c, src/pc/cdtest/cdtest.c, src/pc/game/pc_main.c, src/pc/game/user_config.c, src/pc/launcher/launcher.cpp, tests/test_pc_user.py, src/pc/launcher/demo.cpp, config/pc_version.yaml, tests/test_version20.py, docs/playing.md | released |
+| rel-prep52 | m7-relprep52a r1: docs/playing.md, tools/pc/dist.py and config/pc_version.yaml (README-FIRST.txt text only), test5.2 rehearsal | released |
+| rel-prep52 | m7-relprep52b r1: tools/pc/configure_pc.py, tools/pc/win/configure_win.py, tests/test_vk_shaders.py, tests/test_version20.py, config/pc_version.yaml; tools/orch/mergetests.py (VK scanner registration) | released |
+| win-pack | m7-winpack20a r1: m7-winpack20a r1: `docs/claims.md` (own row), `tools/pc/win/player20_run.py`, `tools/pc/win/package20.ps1`, `tools/pc/win/package20.py`, `src/pc/win/start_error_win.c` (new), `src/pc/win/posix_compat.h`, `src/pc/win/card_host_win.c` (messages), `src/pc/win/card_host_test_win.c` (one message), `src/pc/game/pc_main.c` (`setup_error` and the data root's message), `tools/pc/win/run_remote.py`, `tools/pc/win/mjs_win.py`, `tests/test_player20_run.py`, `tests/test_package20.py`, `tests/test_run_remote.py`, `config/gate_pytest.tsv` (own row), `docs/commands/release.md` (own row), `docs/pc-windows.md` (shared M11), `docs/release-audit-2.0.md` (item 9) | released |
 
 ## Coordination point: `game_80037534.c`
 

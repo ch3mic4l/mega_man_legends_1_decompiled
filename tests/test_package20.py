@@ -1,0 +1,571 @@
+"""tools/pc/win/package20.py: the plan both sides carry out, the Linux side with a stand-in program, and the rules, each with what turns it red.
+No game data: every log, card and archive here is made up."""
+import io
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tarfile
+import zipfile
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools/pc/win'))
+import package20 as pk  # noqa: E402
+import player20_run as p20  # noqa: E402
+
+SCRIPT = (ROOT / 'tools/pc/win/package20.ps1').read_text(encoding='ascii')
+FRAMES = 40
+DIR = r'C:\MML1\mml-test'
+PROGRAMS = {k: (Path(f'{k}.zip'), f'mml-{k}/Mega Man Legends.exe') for k in ('new', 'old10', 'old20')}
+
+
+def a_plan(cases=pk.CASES, windows=True, cue=True, faults=()):
+    return pk.plan(PROGRAMS, windows, cases, cue=cue, route_frames=FRAMES, faults=faults)
+
+
+def card(fill):
+    """A whole card with one made-up save whose checksums are right."""
+    import mcd_ref
+    import savesum_check
+    c = mcd_ref.Card()
+    c.fresh()
+    _, first = c.create(pk.SAVE, 1)
+    assert c.write(first, 0, savesum_check.seal(bytes((i * 7 + fill) & 0xFF for i in range(0x1F00)))) == 'OK'
+    return bytes(c.img)
+
+
+ENTRY = 'entry=0,1,10,-1,20,99'
+VALUES = 'life=80 zenny=20 flags=ab items=cd'
+
+
+def lines_of(run):
+    """What a good run of the plan prints."""
+    ident, out = run['id'], []
+    if run['window']:
+        out.append('pc_game: video=windows renderer=vulkan (a card)')
+    if ident in ('u10-make', 'two-make'):
+        out.append(f'pc_game: saved {pk.SAVE} on card 1 at pass=3451 cd=32: result 0')
+    if ident == 'u10-first':
+        out.append('pc_game: settings copied once from the 1.0 file A to B')
+    if ident in ('u20-make', 'paths-seed', 'two-first'):
+        out += [f'pc_game: START world choice {ENTRY} pose=1,2,3,4 {VALUES}', 'pc_game: START packing entrance for stage=0']
+    elif not re.search('make|first$|options|set$|route|far', ident):
+        out += [f'pc_game: START world placed entry=0,0,0,0,0,0 pose=0,0,0,0 life=80 zenny=0 flags=1 items=1',
+                f'pc_game: START world spawn {ENTRY} pose=0,0,0,0 {VALUES}', f'pc_game: START world placed {ENTRY} pose=10,-1,20,99 {VALUES}',
+                'pc_game: main state 3 step 2 at pass=202 cd=6', 'pc_game: main state 3 step 2 at pass=2300 cd=11']
+        if ident.startswith('paths-') or ident == 'two-new':
+            out.append('pc_game: START packing entrance for stage=0')
+    if ident in ('route', 'far'):
+        out += ['pc_game: stage visit pass=7 stage=1 win=20 area=0 play=0', f"pc_game: stage visit pass=9 {'stage=12 win=31 area=0' if ident == 'far' else 'stage=0 win=20 area=1'} play=0",
+                'pc_game: main state 1 step 0 at pass=8 cd=3']
+    if '--trace-passes' in run['args']:
+        out += [f"pc_game: pass {n} ram={'f' if ident == 'u20-other' and n > 2350 else 'a'}{n:015x} scale={3 if run['window'] else 1}" for n in range(1, run['frames'] + 2)]
+    return out + [f"pc_game: frames {run['frames']} reached"]
+
+
+REFUSED = {
+    'paths-locked-profile': 'pc_game: setup error: --card1: H/card1-2.0.mcd: Windows does not let the game write here. Allow your user to change '
+                            'this folder and its files, or choose another memory card in the launcher',
+    'paths-moved-profile': 'pc_game: setup error: --card1: H: this is a link to another folder, not a folder, or too deep. Choose a memory card in '
+                           'the launcher whose folders are all real ones',
+    'paths-too-long': "pc_game: setup error: data root: the path of the game's folder is too long. Move the folder to a shorter place, such as C:\\Games",
+    'paths-no-disc': 'pc_game: setup error: the disc image: CHD: C:\\p20\\gone\\D.chd: file not found',
+    'two-second': 'pc_game: setup error: --card1: card1-2.0.mcd: the card is already in use. Close the other copy of the game first',
+    'two-import': 'pc_game: setup error: --card1: card1.mcd: the 1.0 card is in use. Close version 1.0 of the game first'}
+REFUSED['paths-click'] = REFUSED['paths-moved-profile'] + '\n\nPress Enter to close this window.'
+
+
+def ini_text(rows, disc='D.chd', **options):
+    return pk.ini(disc, {**rows, 'options': {**rows.get('options', {}), **options}} if options else rows).encode()
+
+
+def good(text, side):
+    """{file: bytes} of a result archive in which every check holds."""
+    plan = json.loads(text)
+    files = {'side.json': json.dumps({'side': side, 'steps': len(plan['steps']), 'notes': [], 'own_before': 'x', 'own_after': 'x',
+                                      'plan': pk.hashlib.sha256(text.encode()).hexdigest()}).encode()}
+    for step in plan['steps']:
+        for run in step.get('runs', []):
+            ident = run['id']
+            done = {'exit': 0, 'why': '', 'seconds': 1, 'sent': len(run['keys']), 'refused': 0}
+            said = lines_of(run)
+            if ident in REFUSED:
+                done['exit'], said = 2, [REFUSED[ident]]
+            if step['op'] == 'click':
+                done['held'] = True
+            files[f'{ident}.out'] = '\r\n'.join(said).encode() + b'\r\n'
+            files[f'{ident}.err'] = b''
+            files[f'{ident}.json'] = json.dumps(done).encode()
+        if step['op'] == 'keep':
+            keep(files, step['name'], folder(step['name']))
+    return files
+
+
+def folder(name):
+    """What a kept folder holds after good runs."""
+    old, new = card(1), card(2)
+    nine, ten = ({'controls.mouse_sensitivity': n} for n in ('9', '10'))
+    if name.startswith('u10-') and name.endswith('build'):
+        return {'u10-same.hash': b'{"hash": 1}'}
+    if name == 'u10-before':
+        return {pk.INI10: ini_text(pk.SET10), pk.CARD10: old}
+    if name.startswith('u10'):
+        return {pk.INI10: ini_text(pk.SET10), pk.CARD10: old, pk.INI20: ini_text(pk.SET10), pk.CARD20: old}
+    if name.startswith('u20'):
+        return {pk.INI20: ini_text(pk.SET20, **(ten if name == 'u20-options' else nine)), pk.CARD20: old}
+    if name == 'paths-seed':
+        return {pk.CARD20: old}
+    if name.startswith('paths-'):
+        return {pk.CARD20: new}
+    got = {pk.INI10: ini_text(pk.SET10), pk.CARD10: old, pk.INI20: ini_text(pk.SET20)}
+    return got if name in ('two-a-before', 'two-a-import') else {**got, pk.CARD20: new}
+
+
+def keep(files, name, content):
+    for key in [k for k in files if k.startswith(f'keep-{name}/')]:
+        del files[key]
+    rows = []
+    for n, (path, data) in enumerate(content.items()):
+        files[f'keep-{name}/{n}'] = data
+        rows.append({'path': path, 'size': len(data), 'sha': pk.hashlib.sha256(data).hexdigest(), 'kept': True})
+    files[f'keep-{name}/index.json'] = b'\xef\xbb\xbf' + json.dumps({'files': rows}).encode()       # as Windows PowerShell writes UTF-8
+
+
+def result(tmp_path, name, files, text):
+    path = tmp_path / name
+    with zipfile.ZipFile(path, 'w') as z:
+        for key, data in files.items():
+            z.writestr(key.replace('/', '\\') if name.startswith('win') else key, data)        # as .NET on Windows names them
+    return pk.Result(path, text)
+
+
+def judged(tmp_path, change=None, cases=pk.CASES):
+    text, linux_text = a_plan(cases), a_plan(['route', 'far'], windows=False)
+    win, lin = good(text, 'windows'), good(linux_text, 'linux')
+    if change:
+        change(win, lin)
+    rows = pk.judge(cases, result(tmp_path, 'win.zip', win, text), result(tmp_path, 'linux.zip', lin, linux_text), cue=True, route_frames=FRAMES)
+    return rows, {name for name, ok, _ in rows if not ok}
+
+
+def test_every_check_holds_in_a_good_result(tmp_path):
+    rows, red = judged(tmp_path)
+    assert not red, red
+    assert len({name for name, _, _ in rows}) == len(rows) > 100          # one name, one check
+    assert pk.verdict(rows) == 0
+
+
+def said(ident, old, new, stream='out'):
+    """The run IDENT printed NEW instead of OLD (a regular expression)."""
+    def change(win, lin):
+        side, key = (lin, ident[4:]) if ident.startswith('lin:') else (win, ident)
+        text = side[f'{key}.{stream}'].decode()
+        got, n = re.subn(old, new, text, flags=re.M)
+        assert n, (ident, old)
+        side[f'{key}.{stream}'] = got.encode()
+    return change
+
+
+def left(name, path, data):
+    """The kept folder NAME held DATA under PATH (None: no such file)."""
+    def change(win, lin):
+        content = folder(name)
+        assert path in content or data is not None
+        content[path] = data(content[path]) if callable(data) else data
+        keep(win, name, {k: v for k, v in content.items() if v is not None})
+    return change
+
+
+def ended(ident, **kw):
+    def change(win, lin):
+        side, key = (lin, ident[4:]) if ident.startswith('lin:') else (win, ident)
+        side[f'{key}.json'] = json.dumps({**json.loads(side[f'{key}.json']), **kw}).encode()
+    return change
+
+
+def side_says(**kw):
+    def change(win, lin):
+        win['side.json'] = json.dumps({**json.loads(win['side.json']), **kw}).encode()
+    return change
+
+
+def torn(data):
+    return data[:0x2184] + bytes([data[0x2184] ^ 0xFF]) + data[0x2185:]
+
+
+def option(key, value):
+    return lambda data: re.sub(rf'(?m)^{re.escape(key)}=.*$', f'{key}={value}', data.decode()).encode()
+
+
+R = r'pc_game: frames \d+ reached'
+SPAWN = r'(START world spawn .*)zenny=20'
+# what is wrong in the result, and the only checks it may turn red
+WRONG = {
+    'a step failed': (side_says(notes=['step 3 unpack: no']), {'every step of the plan was carried out'}),
+    'another plan ran': (side_says(plan='0'), {'every step of the plan was carried out'}),
+    'the user\'s folder changed': (side_says(own_after='y'), {'the Windows user\'s own player folder'}),
+    '10 save failed': (said('u10-make', 'result 0', 'result 1'), {'up10: 1.0.3 saved the game'}),
+    '10 old stops': (said('u10-old', R, 'x'), {'up10: 1.0.3 runs to its end'}),
+    '10 old stays at the title': (said('u10-old', 'pass=2300', 'pass=1900'), {'up10: 1.0.3 plays its own save'}),
+    '10 first start fails': (ended('u10-first', exit=2), {'up10: the first start of the new version'}),
+    '10 silent import': (said('u10-first', 'settings copied once', 'x'), {'up10: the first start says it took the settings over'}),
+    '10 a setting lost': (left('u10-first', pk.INI20, option('volume', '100')), {'up10: every changed setting was taken over'}),
+    '10 the disc lost': (left('u10-first', pk.INI20, option('disc', 'E.chd')), {'up10: the disc was taken over'}),
+    '10 new stops': (ended('u10-play', why='limit', exit=-1), {'up10: the new version plays, with the disc from the 1.0.3 settings'}),
+    '10 other RAM': (left('u10-new-build', 'u10-same.hash', b'{"hash": 2}'), {'up10: behind the load the RAM is the one 1.0.3 has'}),
+    '10 not in play': (said('u10-play', 'pass=2300', 'pass=1900'), {'up10: the loaded game is in play'}),
+    '10 the 1.0 card written': (left('u10-after', pk.CARD10, torn), {'up10: the 1.0 settings and card are untouched'}),
+    '10 the 1.0 settings written': (left('u10-after', pk.INI10, option('volume', '9')), {'up10: the 1.0 settings and card are untouched'}),
+    '10 the 2.0 card torn': (left('u10-after', pk.CARD20, torn), {'up10: the 2.0 card is whole'}),
+    '10 window stops': (said('u10-keys', R, 'x'), {'up10 window: the window ran to its end'}),
+    '10 a key refused': (ended('u10-keys', refused=1), {'up10 window: the keys reached the window'}),
+    '10 the key does nothing': (said('u10-keys', 'START world', 'x'), {'up10 window: the changed key chose Continue'}),
+    '20 old options page': (ended('u20-set', exit=2), {'up20: the older test build\'s Options page'}),
+    '20 old save stops': (said('u20-make', R, 'x'), {'up20: the older test build saved the game'}),
+    '20 the old card torn': (left('u20-before', pk.CARD20, lambda d: d[:-1]), {'up20: the older card is whole', 'up20: the settings and the card are untouched'}),
+    '20 new stops': (said('u20-play', R, 'x'), {'up20: the new version plays, with the disc from the settings'}),
+    '20 another place': (said('u20-play', 'pose=10,-1,20', 'pose=11,-1,20'), {'up20: Continue has the saved zenny, life, items and place'}),
+    '20 other zenny': (said('u20-play', SPAWN, r'\1zenny=21'), {'up20: Continue has the saved zenny, life, items and place'}),
+    '20 not in play': (said('u20-play', 'pass=2300', 'pass=1900'), {'up20: the loaded game is in play'}),
+    '20 the options unused': (said('u20-play', '^(pc_game: pass 2900 ram=)a', r'\1b'), {'up20: the game runs by the scheme and game options of the file'}),
+    '20 options without effect': (said('u20-other', 'ram=f', 'ram=a'), {'up20: the other scheme alone plays another way'}),
+    '20 the settings written': (left('u20-after', pk.INI20, option('controls.scheme', '2.0')), {'up20: the settings and the card are untouched'}),
+    '20 the card written': (left('u20-after', pk.CARD20, torn), {'up20: the settings and the card are untouched'}),
+    '20 options page stops': (said('u20-options', R, 'x'), {'up20: the Options page'}),
+    '20 stepped from the default': (left('u20-options', pk.INI20, option('controls.mouse_sensitivity', '6')),
+                                    {'up20: the Options page steps on from the player\'s sensitivity'}),
+    '20 a setting dropped': (left('u20-options', pk.INI20, option('graphics.resolution', '1x')), {'up20: and keeps the other settings'}),
+    '20 the original renderer': (said('u20-keys', 'renderer=vulkan', 'renderer=original'), {'up20 window: the High renderer draws'}),
+    '20 one pass at 1x': (said('u20-keys', '^(pc_game: pass 77 .*)scale=3', r'\1scale=1'), {'up20 window: every pass is drawn at 3x'}),
+    '20 window stops': (ended('u20-keys', exit=1), {'up20 window: the window ran to its end'}),
+    '20 a key not sent': (ended('u20-keys', sent=3), {'up20 window: the keys reached the window'}),
+    '20 the key does nothing': (said('u20-keys', 'START world', 'x'), {'up20 window: the changed key chose Continue'}),
+    '20 a choice not stored': (left('u20-before', pk.INI20, option('keyboard', 'x') and option('cross', 'X')),
+                               {'up20: it holds the player\'s choices', 'up20: the settings and the card are untouched', 'up20: and keeps the other settings'}),
+    '20 a save without the fight': (said('u20-make', 'zenny=20', 'zenny=0'), {
+        'up20: the save has the zenny of the first fight', 'up20: Continue has the saved zenny, life, items and place',
+        'up20 window: the changed key chose Continue'}),
+    '10 a load without the fight': (said('u10-play', 'zenny=20', 'zenny=0'), {'up10: Continue has the zenny of the first fight',
+                                                                            'up10 window: the changed key chose Continue'}),
+    'path seed stops': (said('paths-seed', R, 'x'), {'paths: the save for these cases'}),
+    'path locked, silent': (said('paths-locked-profile', 'Allow your user', 'x'), {'paths-locked-profile: ends with a message that says what to do'}),
+    'path locked, but plays': (ended('paths-locked-profile', exit=0), {'paths-locked-profile: ends with a message that says what to do'}),
+    'path moved, 2.0-test5.2\'s words': (said('paths-moved-profile', 'H: .*', 'H: card directory is a reparse point, not a directory, or too deep'),
+                                        {'paths-moved-profile: ends with a message that says what to do'}),
+    'path too long, silent': (said('paths-too-long', 'Move the folder', 'x'), {'paths-too-long: ends with a message that says what to do'}),
+    'path no disc, silent': (said('paths-no-disc', 'file not found', 'x'), {'paths-no-disc: ends with a message that says what to do'}),
+    'path the window closed at once': (ended('paths-click', held=False), {'paths-click: after a double click the message stays until Enter'}),
+    'path the window says nothing': (said('paths-click', 'link to another', 'x'), {'paths-click: after a double click the message stays until Enter'}),
+    'path the window never closes': (ended('paths-click', why='limit'), {'paths-click: after a double click the message stays until Enter'}),
+    'two no save is made': (said('two-make', '^pc_game: saved', 'x'), {'two: the older test build makes the save'}),
+    'two old stops': (said('two-old', R, 'x'), {'two: 1.0.3 plays while the new version starts for the first time'}),
+    'two the import is silent': (said('two-import', 'Close version', 'x'), {'two: that first start says to close 1.0.3'}),
+    'two the import goes ahead': (left('two-a-import', pk.CARD20, card(3)), {'two: and makes no 2.0 card'}),
+    'two old stops beside new': (ended('two-old-again', exit=3), {'two: 1.0.3 plays beside the new version'}),
+    'two new stops': (said('two-new', R, 'x'), {'two: the new version plays beside 1.0.3'}),
+    'two new loads another': (said('two-new', SPAWN, r'\1zenny=3'), {'two: from its own save'}),
+    'two new saves nothing': (said('two-new', 'START packing', 'x'), {'two: and saves'}),
+    'two the 1.0 card written': (left('two-a', pk.CARD10, torn), {'two: the 1.0 settings and card stay as they were'}),
+    'two the new card torn': (left('two-a', pk.CARD20, torn), {'two: the new version\'s card beside 1.0.3 is whole'}),
+    'two the settings written': (left('two-a', pk.INI20, option('controls.scheme', '2.0')), {'two: its settings are the player\'s'}),
+    'two both play': (ended('two-second', exit=0), {'two: of two new copies one plays and the other says why not'}),
+    'two one is silent': (said('two-second', 'Close the other', 'x'), {'two: of two new copies one plays and the other says why not'}),
+    'two the shared card torn': (left('two-b', pk.CARD20, b''), {'two: the card both wanted is whole'}),
+    'two the shared settings written': (left('two-b', pk.INI20, option('disc', 'E')), {'two: and so are the settings'}),
+    'two stops afterwards': (said('two-alone', R, 'x'), {'two: the profile plays on afterwards'}),
+    'two the save is lost': (said('two-alone', 'START world', 'x'), {'two: with the save of the copy that played'}),
+}
+for _ident in pk.path_ids(True):
+    _run = f'paths-{_ident}'
+    WRONG[f'{_run} stops'] = (ended(_run, exit=2), {f'{_run}: starts and runs'})
+    WRONG[f'{_run} loads nothing'] = (said(_run, 'START world', 'x'), {f'{_run}: loads the save'})
+    WRONG[f'{_run} saves nothing'] = (left(_run, pk.CARD20, card(1)), {f'{_run}: saves again, a whole card'})
+    WRONG[f'{_run} tears the card'] = (left(_run, pk.CARD20, torn), {f'{_run}: saves again, a whole card'})
+for _run, _end in (('route', 'it plays in the first ruin'), ('far', 'it arrives in stage 12')):
+    _ram, _where = f'{_run}: every pass has the RAM of the Linux program', f'{_run}: the same areas and states at the same passes'
+    WRONG[f'{_run} stops'] = (said(_run, R, 'x'), {f'{_run}: the release program plays it to the end'})
+    WRONG[f'{_run} stops on Linux'] = (said(f'lin:{_run}', R, 'x'), {f'{_run}: the Linux release program plays it too'})
+    WRONG[f'{_run} one pass differs'] = (said(_run, 'pass 33 ram=a', 'pass 33 ram=b'), {_ram})
+    WRONG[f'{_run} loses passes on both sides'] = (lambda win, lin, ident=_run: [said(i, '^pc_game: pass .*$', 'x')(win, lin) for i in (ident, f'lin:{ident}')],
+                                                 {_ram})
+    WRONG[f'{_run} comes a pass later'] = (said(_run, 'visit pass=7', 'visit pass=8'), {_where})
+    WRONG[f'{_run} ends elsewhere on both sides'] = (lambda win, lin, ident=_run: [said(i, 'visit pass=9 stage=[0-9]+', 'visit pass=9 stage=3')(win, lin)
+                                                                                for i in (ident, f'lin:{ident}')], {f'{_run}: {_end}'})
+
+
+@pytest.mark.parametrize('name', WRONG)
+def test_a_wrong_result_turns_exactly_its_checks_red(tmp_path, name):
+    change, want = WRONG[name]
+    rows, red = judged(tmp_path, change)
+    assert red == want
+    assert pk.verdict(rows) == 1
+
+
+def test_every_check_has_something_that_turns_it_red(tmp_path):
+    rows, _ = judged(tmp_path)
+    assert {name for name, _, _ in rows} == set().union(*(want for _, want in WRONG.values()))
+
+
+def test_an_empty_result_fails_everything_but_never_raises(tmp_path):
+    text = a_plan()
+    nothing = result(tmp_path, 'win.zip', {'side.json': b'{}'}, text)
+    rows = pk.judge(pk.CASES, nothing, nothing, cue=True, route_frames=FRAMES)
+    assert not [name for name, ok, _ in rows if ok]
+    assert pk.verdict([]) == 1
+
+
+# --- the plan ---------------------------------------------------------------------------------------------------------------------------
+
+def test_the_plan_stays_in_its_own_folder_and_is_ascii():
+    for windows in (True, False):
+        text = a_plan(windows=windows)
+        assert text.isascii()
+        for step in json.loads(text)['steps']:
+            paths = [step.get(k, '') for k in ('to', 'from')] + [r[k] for r in step.get('runs', []) for k in ('program', 'home')]
+            paths += [a[1:] for r in step.get('runs', []) for a in r['args'] if a.startswith('@')]
+            for path in paths:
+                assert not re.search(r'^[/~\\]|^\w:|(^|/)\.\.(/|$)', path), path
+
+
+def test_names_are_used_once_and_every_run_is_judged():
+    steps = json.loads(a_plan())['steps']
+    names = [r['id'] for s in steps for r in s.get('runs', [])] + ['keep ' + s['name'] for s in steps if s['op'] == 'keep']
+    assert len(names) == len(set(names))
+    source = (ROOT / 'tools/pc/win/package20.py').read_text()
+    judge = source[source.index('# --- the checks'):]
+    for name in names:
+        ident = name.removeprefix('keep ')
+        # the two -same- runs are judged by the RAM hashes they leave in their program's build folder
+        assert ident.startswith(('paths-', 'u10-same-')) or f"'{ident}'" in judge, name
+
+
+def test_the_two_long_folders_have_their_length_whatever_the_package_is_called():
+    for name in ('p', 'mml-pc-2.0-test5.2-f5c8f57529f8-windows-x86_64'):
+        for work in (12, 25, 40):
+            programs = {k: (v[0], f'{name}/Mega Man Legends.exe') for k, v in PROGRAMS.items()}
+            steps = json.loads(pk.plan(programs, True, ['paths'], work=work))['steps']
+            at = {r['id']: 'C' * work + '/p20/' + r['program'] for s in steps for r in s.get('runs', [])}
+            assert [len(at[f'paths-{i}'].rpartition('/')[0]) for i in ('long', 'too-long')] == [218, 234]
+
+
+def test_both_sides_know_every_step():
+    for windows, known in ((True, set(re.findall(r"(?m)^        '(\w+)' \{", SCRIPT))),
+                           (False, set(re.findall(r"op == '(\w+)'", (ROOT / 'tools/pc/win/package20.py').read_text())))):
+        ops = {s['op'] for s in json.loads(a_plan(windows=windows, faults=pk.FAULTS if windows else ()))['steps']}
+        assert ops <= known, ops - known
+
+
+@pytest.mark.parametrize('name', pk.FAULTS)
+def test_each_fault_changes_the_plan_and_names_real_checks(tmp_path, name):
+    assert a_plan(faults=[name]) != a_plan()
+    rows, _ = judged(tmp_path)
+    for red in pk.FAULTS[name].red:
+        assert any(check.startswith(red) for check, _, _ in rows), red
+    with pytest.raises(pk.SetupError):
+        pk.plan(PROGRAMS, False, ['route'] if not name.startswith('route') else ['up10'], route_frames=FRAMES, faults=[name])
+
+
+def test_a_fault_holds_only_when_exactly_its_checks_are_red(capsys):
+    rows = [(f'{red} x', False, '') for red in pk.FAULTS['path-card'].red] + [('other', True, '')]
+    assert pk.verdict(rows, ['path-card']) == 0
+    assert pk.verdict(rows[1:], ['path-card']) == 1 and pk.verdict([*rows, ('more', False, '')], ['path-card']) == 1
+    assert 'NOT CAUGHT' in capsys.readouterr().out
+
+
+# --- the Linux side ---------------------------------------------------------------------------------------------------------------------
+
+def test_the_linux_side_carries_out_the_plan_and_reads_back(tmp_path):
+    body = ('#!/bin/sh\necho "home=$HOME args=$*"\nmkdir -p "$HOME/.config/mml-pc"; cat "$HOME/.config/mml-pc/config-2.0.ini"\n'
+            'echo oops >&2\nexit 3\n').encode()
+    with tarfile.open(tmp_path / 'new.zip', 'w:gz') as t:
+        info = tarfile.TarInfo('mml-new/Mega Man Legends.exe')
+        info.size, info.mode = len(body), 0o755
+        t.addfile(info, io.BytesIO(body))
+    disc = tmp_path / 'd.chd'
+    disc.write_bytes(b'disc')
+    p = pk.Plan({'new': PROGRAMS['new']}, False)
+    exe = p.unpack('new', 'a/new')
+    p.add('disc', to='a/disc/D.chd', file='D.chd')
+    p.text(f'a/home/{pk.INI20}', pk.ini('@a/disc/D.chd', {}))
+    p.run(pk.start('one', exe, 'a/home', 5, '--chd', '@a/disc/D.chd'))
+    p.add('copy', **{'from': f'a/home/{pk.INI20}', 'to': 'a/home/copy'})
+    p.add('flip', to='a/home/copy', at=0)
+    p.keep('home', 'a/home')
+    plan = tmp_path / 'plan.json'
+    plan.write_text(p.dumps())
+    assert pk.main(['linux', str(plan), '--zips', str(tmp_path), '--disc', str(disc), '--out', str(tmp_path / 'out.zip')]) == 0
+    got = pk.Result(tmp_path / 'out.zip', p.dumps())
+    assert got.same_plan and got.exit('one') == 3 and got.lines('one')[-1] == 'oops'
+    assert '--frames 5' in got.lines('one')[0] and '/p20/a/disc/D.chd' in got.lines('one')[0]
+    assert '/p20/a/disc/D.chd' in pk.settings(got.data('home', pk.INI20))['game.disc']
+    assert got.data('home', 'copy')[1:] == got.data('home', pk.INI20)[1:] and got.data('home', 'copy')[0] == ord('[') ^ 0xFF
+    assert not pk.Result(tmp_path / 'out.zip', 'other').same_plan
+
+
+def test_the_linux_side_refuses_what_only_windows_can_do(tmp_path):
+    (tmp_path / 'plan.json').write_text(json.dumps({'steps': [{'op': 'junction', 'to': 'a', 'from': 'b'}]}))
+    (tmp_path / 'd').write_bytes(b'')
+    args = ['linux', str(tmp_path / 'plan.json'), '--zips', str(tmp_path), '--out', str(tmp_path / 'o.zip')]
+    assert pk.main([*args, '--disc', str(tmp_path / 'd')]) == 2
+    assert pk.main([*args, '--disc', str(tmp_path / 'none')]) == 2
+
+
+# --- the Windows script -----------------------------------------------------------------------------------------------------------------
+
+def test_the_script_only_takes_a_digest_of_the_users_own_folder():
+    assert not re.search(r'Documents|USERPROFILE|LOCALAPPDATA|env:APPDATA', SCRIPT)
+    assert SCRIPT.count("GetFolderPath('ApplicationData')") == 1
+    own = SCRIPT[SCRIPT.index('function Own-Files'):SCRIPT.index('function Set-Player')]
+    assert not re.search(r'(?i)copy|delete|remove|move|set-content|WriteAll', own)
+
+
+def test_the_script_ends_only_its_own_programs():
+    assert not re.search(r'(?i)stop-process|taskkill|get-process', SCRIPT)
+
+
+def test_no_script_variable_hides_a_parameter():
+    params = {x.lower() for x in re.findall(r'\$(\w+)', re.search(r'(?m)^param\(.*$', SCRIPT)[0])}
+    assert params and not params & {x.lower() for x in re.findall(r'(?m)^\s*\$(\w+)\s*=', SCRIPT)}
+
+
+# --- the command ------------------------------------------------------------------------------------------------------------------------
+
+def archives(tmp_path):
+    got = {}
+    for name in ('new', 'old10', 'old20'):
+        with zipfile.ZipFile(tmp_path / f'{name}.zip', 'w') as z:
+            z.writestr(f'mml-{name}/Mega Man Legends.exe', b'MZ')
+        got[name] = tmp_path / f'{name}.zip'
+    with tarfile.open(tmp_path / 'new.tar.gz', 'w:gz') as t:
+        info = tarfile.TarInfo('mml-new/Mega Man Legends')
+        t.addfile(info, io.BytesIO(b''))
+    got['linux'] = tmp_path / 'new.tar.gz'
+    (tmp_path / 'MML.cue').write_text('FILE "MML.bin" BINARY')
+    (tmp_path / 'MML.bin').write_bytes(b'')
+    return got
+
+
+def command(tmp_path, monkeypatch, *extra, change=None, rc=0, back=None):
+    """player20_run --package with both sides replaced by good results; the exit code and the staged inputs."""
+    z, seen = archives(tmp_path), {}
+
+    def step(label, wdir, lines, **kw):
+        seen.update(kw['inputs'], wdir=wdir)
+        text = kw['inputs']['plan/plan.json'].read_text()
+        out = kw['outputs']['build/package20.zip']
+        if back is not None:
+            out.write_bytes(back)
+        elif not rc:
+            win = good(text, 'windows')
+            if change:
+                change(win, None)
+            result(tmp_path, 'win.zip', win, text)
+            out.write_bytes((tmp_path / 'win.zip').read_bytes())
+        return rc, ['log']
+
+    def linux_job(plan_file, archive, out, rerun):
+        def collect():
+            text = plan_file.read_text()
+            result(tmp_path, 'linux.zip', good(text, 'linux'), text)
+            out.write_bytes((tmp_path / 'linux.zip').read_bytes())
+        return collect
+    monkeypatch.setattr(p20.rr, 'ROOT', tmp_path)
+    monkeypatch.setattr(p20.rr.win, 'step', step)
+    monkeypatch.setattr(p20, 'linux_job', linux_job)
+    return p20.main(['--dir', DIR, '--package', str(z['new']), '--from', str(z['old10']), str(z['old20']), '--linux', str(z['linux']),
+                     '--cue', str(tmp_path / 'MML.cue'), '--route-frames', str(FRAMES), *extra]), seen
+
+
+def test_the_command_passes_on_good_results_and_stages_everything(tmp_path, monkeypatch):
+    rc, seen = command(tmp_path, monkeypatch)
+    assert rc == 0
+    assert {'zip/new.zip', 'zip/old10.zip', 'zip/old20.zip', 'disks/MML.cue', 'disks/MML.bin', f'disks/{pk.DISC}', 'bin/package20.ps1'} <= set(seen)
+
+
+def test_the_command_fails_on_one_red_check(tmp_path, monkeypatch, capsys):
+    assert command(tmp_path, monkeypatch, change=ended('u10-play', exit=1))[0] == 1
+    assert 'package20: FAIL (' in capsys.readouterr().out
+
+
+def test_a_planted_fault_has_to_be_caught(tmp_path, monkeypatch):
+    assert command(tmp_path, monkeypatch, '--case', 'paths', '--fault', 'path-card')[0] == 1       # the good result: nothing was caught
+    red = said('paths-all', 'START world', 'x'), left('paths-all', pk.CARD20, torn)
+    assert command(tmp_path, monkeypatch, '--case', 'paths', '--fault', 'path-card', change=lambda w, lin: [f(w, lin) for f in red])[0] == 0
+
+
+@pytest.mark.parametrize('kw', [{'rc': 1}, {'back': b'PK broken'}, {'back': b''}])
+def test_no_verdict_is_a_setup_error(tmp_path, monkeypatch, kw):
+    assert command(tmp_path, monkeypatch, **kw)[0] == 2
+
+
+def linux_side(tmp_path, monkeypatch, plan='p', archive=b'a', rev='1' * 40, rerun=False, submit=0, said='261226-000000-abcdef', state='done', status=0,
+               makes=True):
+    """linux_job itself, with git, the submitter, the waiter and `mjs status` replaced. Returns (the job's key, collect, the shared folder)."""
+    (tmp_path / 'plan.json').write_text(plan)
+    (tmp_path / 'new.tar.gz').write_bytes(archive)
+    monkeypatch.setattr(p20, 'RUNS', tmp_path / 'runs')
+    keys = []
+
+    def run(argv, **kw):
+        if '--key' not in argv:
+            return subprocess.CompletedProcess(argv, 1)         # the waiter: only the job's state decides
+        keys.append(argv[argv.index('--key') + 1])
+        assert argv[2] == rev and str(tmp_path / 'runs' / keys[0]) in argv[-1]
+        return subprocess.CompletedProcess(argv, submit, said + '\n', 'refused')
+
+    def ask(argv, **kw):
+        if argv[0] == 'git':
+            return rev + '\n'
+        if status:
+            raise subprocess.CalledProcessError(status, argv)
+        return json.dumps({'state': state})
+    monkeypatch.setattr(p20.subprocess, 'run', run)
+    monkeypatch.setattr(p20.subprocess, 'check_output', ask)
+    collect = p20.linux_job(tmp_path / 'plan.json', tmp_path / 'new.tar.gz', tmp_path / 'out.zip', rerun)
+    if makes:
+        (tmp_path / 'runs' / keys[0] / 'linux.zip').write_bytes(b'result')
+    return keys[0], collect
+
+
+def test_the_linux_job_is_found_again_only_for_the_same_inputs(tmp_path, monkeypatch):
+    first, collect = linux_side(tmp_path, monkeypatch)
+    collect()
+    assert (tmp_path / 'out.zip').read_bytes() == b'result'
+    assert [p.name for p in (tmp_path / 'runs' / first).iterdir()] == ['linux.zip']                  # no archive or plan stays behind
+    assert linux_side(tmp_path, monkeypatch)[0] == first
+    for other in ({'plan': 'q'}, {'archive': b'b'}, {'rev': '2' * 40}, {'rerun': True}):
+        assert linux_side(tmp_path, monkeypatch, **other)[0] != first, other
+
+
+@pytest.mark.parametrize('kw', [{'submit': 1}, {'said': 'no id'}, {'said': ''}])
+def test_a_linux_job_that_was_not_submitted_is_an_error(tmp_path, monkeypatch, kw):
+    with pytest.raises(pk.SetupError, match='not submitted'):
+        linux_side(tmp_path, monkeypatch, **kw)
+
+
+@pytest.mark.parametrize('kw', [{'state': s} for s in ('failed', 'cancelled', 'running', 'lost', '')] + [{'status': 1}, {'makes': False}])
+def test_a_linux_job_without_a_result_gives_none(tmp_path, monkeypatch, kw):
+    collect = linux_side(tmp_path, monkeypatch, **kw)[1]
+    with pytest.raises((pk.SetupError, subprocess.CalledProcessError, OSError)):        # each is exit 2 in main
+        collect()
+    assert not (tmp_path / 'out.zip').exists()
+
+
+def test_wrong_archives_and_arguments(tmp_path, monkeypatch):
+    z = archives(tmp_path)
+    monkeypatch.setattr(p20.rr, 'ROOT', tmp_path)
+    monkeypatch.setattr(p20.rr.win, 'step', lambda *a, **k: pytest.fail('no job may start'))
+    monkeypatch.setattr(p20, 'linux_job', lambda *a: pytest.fail('no job may start'))
+    base = ['--dir', DIR, '--package']
+    (tmp_path / 'broken.zip').write_bytes(b'PK')
+    assert p20.main([*base, str(tmp_path / 'none.zip'), '--case', 'paths']) == 2
+    assert p20.main([*base, str(tmp_path / 'broken.zip'), '--case', 'paths']) == 2
+    assert p20.main([*base, str(z['new']), '--case', 'up20', '--from', str(z['old10'])]) == 2       # the older 2.0 archive is missing
+    assert p20.main([*base, str(z['new']), '--case', 'route']) == 2                                  # no Linux archive to compare with
+    for argv in (['--dir', DIR, '--case', 'up10'], [*base, str(z['new']), '--no-disc'], [*base, str(z['new']), '--fault', 'none']):
+        with pytest.raises(SystemExit) as stop:
+            p20.main(argv)
+        assert stop.value.code == 2
