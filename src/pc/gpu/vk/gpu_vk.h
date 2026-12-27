@@ -32,6 +32,7 @@ void gpu_vk_shutdown(void);
 
 /* Begin a temporal picture. Requires separate native and scaled passes,
  * depth and velocity. Zero offsets restore ordinary drawing. */
+u32 gpu_vk_generation(void);
 int gpu_vk_jitter(float x, float y);
 
 /* the chosen device's name ("" before gpu_vk_init), and 1 when it is a CPU (software) driver */

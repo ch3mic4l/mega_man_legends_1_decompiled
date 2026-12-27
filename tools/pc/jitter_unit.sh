@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Disposable MJS checkout. Restore the two staged kits and run on synthetic packets only.
-set -euo pipefail
-.venv/bin/python tools/pc/vk_sdk.py restore "$GAME_WORK/tools-vkkit-36a258d2530e7327"
-.venv/bin/python tools/pc/fsr_kept.py restore "$GAME_WORK/tools-fsrkit-a52eb78310e80c87"
+# Synthetic packets only.
+source tools/pc/jitter_sdk.sh
 sdk=$(.venv/bin/python tools/pc/vk_sdk.py path)
 icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
 export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=2
@@ -21,6 +19,7 @@ for case in normal hud twice sign reset; do
         reset) sed -i 's/frame->reset = cuts != 0;/frame->reset = 0;/' src/pc/features/upscale/jitter.h; expected='f.reset' ;;
     esac
     ninja -f build/pc/build.ninja -j4 build/pc/libpcrt.a build/pc/fsr/libmml_ffx_fsr_vk.a >build/pc/unit.log || { tail -40 build/pc/unit.log; exit 1; }
+    if [[ $case == normal ]]; then compile_replay; fi
     cc -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-pie -no-pie \
         -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -I"$src" -Ibuild/pc/vk -isystem "$sdk/include" \
         tests/vk_jitter.c -Wl,--start-group build/pc/libpcrt.a build/pc/fsr/libmml_ffx_fsr_vk.a -Wl,--end-group \

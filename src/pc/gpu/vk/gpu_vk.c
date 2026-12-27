@@ -477,6 +477,8 @@ static void batch_emit(void) {
     g.batch_start = g.vtx_count;
 }
 
+u32 gpu_vk_generation(void) { return generation; }
+
 int gpu_vk_jitter(float x, float y) {
     if (!g.ready || g.failed || !velocity_live() || !g.depth.image || g.scale == 1 ||
         !(fabsf(x) <= 0.5f && fabsf(y) <= 0.5f)) return 0;

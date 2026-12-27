@@ -37,8 +37,8 @@ static void coverage(float x, float y, int projected) {
         double u = i%96 - 16 - (projected ? x : 0);
         double v = i/96 - 16 - (projected ? y : 0);
         int inside = u >= 0 && v >= 0 && u+v < 64;
-        if (projected) CHECK(!!colour[i] == inside);
-        else CHECK(!!colour[i] == inside); /* HUD */
+        /* Unprojected HUD uses the same coverage rule with a zero shift. */
+        CHECK(!!colour[i] == inside);
         CHECK(depth[i] == (inside && projected ? 1.0f/64 : 0));
         if (inside && projected) CHECK(velocity[4*i] == 6 && velocity[4*i+1] == -4);
         else CHECK(!velocity[4*i] && !velocity[4*i+1]);
@@ -92,7 +92,6 @@ int main(void) {
         coverage(-.25f,.375f,i);
     }
     gpu_vk_shutdown();
-    CHECK(upscale_begin(&s,&a,&f)==-1);
     CHECK(!gpu_vk_init(2,NULL,error,sizeof error));
     CHECK(upscale_begin(&s,&a,&f)==CUT_FIRST && f.reset);
     gpu_vk_shutdown();

@@ -18,7 +18,7 @@ typedef struct {
 
 typedef struct {
     UpscaleView last;
-    unsigned next;
+    unsigned next, generation;
     bool started;
 } UpscaleSequence;
 
@@ -54,7 +54,8 @@ static inline unsigned upscale_cuts(const UpscaleView *a, const UpscaleView *b) 
  * with that picture until upscale_run (including across a display flip).
  * -1 means do not dispatch, never reuse the previous history. */
 static inline int upscale_begin(UpscaleSequence *s, const UpscaleView *view, UpscaleFrame *frame) {
-    unsigned cuts = upscale_cuts(s->started ? &s->last : NULL, view);
+    unsigned generation = gpu_vk_generation();
+    unsigned cuts = upscale_cuts(s->started && s->generation == generation ? &s->last : NULL, view);
     unsigned index = cuts ? 0 : s->next;
     int phases = upscale_jitter(view->size, index, &frame->jitter_x, &frame->jitter_y);
     if (!phases || !gpu_vk_jitter(frame->jitter_x, frame->jitter_y)) {
@@ -62,7 +63,7 @@ static inline int upscale_begin(UpscaleSequence *s, const UpscaleView *view, Ups
         return -1;
     }
     frame->reset = cuts != 0;
-    *s = (UpscaleSequence){*view, (index + 1) % (unsigned)phases, true};
+    *s = (UpscaleSequence){*view, (index + 1) % (unsigned)phases, generation, true};
     return (int)cuts;
 }
 #endif
