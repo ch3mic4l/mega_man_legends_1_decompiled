@@ -1277,6 +1277,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | save-sweep | m7-savesweep20a r2: docs/claims.md (own row), tests/start_menu_save.c, tests/test_start_menu_save.py, tests/save_sweep.py, tests/save_sweep.inc, src/pc/features/start_menu_save.c; local test: lane tip (orchestrator) | released |
 | save-locks | m7-savelocks20a r1: docs/claims.md (own row), tests/start_menu_save.c, tests/test_start_menu_save.py, tests/save_sweep.py, tests/save_sweep.inc, src/pc/features/start_menu_save.c; local test: lane tip (orchestrator) | released |
 | save-sweep | m7-savesweep20afix1 r1: docs/claims.md (own row), docs/playing.md, tests/start_menu_save.c, tests/test_start_menu_save.py, src/pc/features/start_menu_save.c; local test: lane tip (orchestrator) | released |
+| save-rescue | m7-saverescue20a r1: docs/claims.md (own row), docs/playing.md, docs/pc-card-t9.md, src/pc/features/save_rescue.c, src/pc/features/save_rescue.h, src/pc/features/start_menu_save.c (the one call in pc_hook_save_spawn), tests/save_rescue.c, tests/test_save_rescue.py, tests/start_menu_save.c, tests/test_start_menu_save.py; local test: lane tip (orchestrator) | released |
+| save-rescue | m7-saverescue20afix1 r1: docs/claims.md (own row), tests/test_save_rescue.py; local test: lane tip (orchestrator) | released |
 | neon-small-h | m7-neonsmall20h r1: tools/mjs/run.py, tests/test_mjs_contract.py, tools/pc/compare_guard.py, tests/test_compare_guard.py | released |
 | neon-small-h | m7-neonsmall20hfix1 r1: m7-neonsmall20hfix1 r1: tools/mjs/run.py, tests/test_mjs_contract.py | released |
 | title-trim | m7-titletrim20afix1 r1: tests/test_title_mouse.py | released (local test: lane tip, orchestrator) |
@@ -1284,12 +1286,11 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | rel-prep52 | m7-relprep52a r1: docs/playing.md, tools/pc/dist.py and config/pc_version.yaml (README-FIRST.txt text only), test5.2 rehearsal | released |
 | rel-prep52 | m7-relprep52b r1: tools/pc/configure_pc.py, tools/pc/win/configure_win.py, tests/test_vk_shaders.py, tests/test_version20.py, config/pc_version.yaml; tools/orch/mergetests.py (VK scanner registration) | released |
 | save-locks | m7-savelocks20afix1 r1: docs/claims.md (own row), tests/save_sweep.py, tests/save_sweep.inc, tests/test_save_sweep.py, tests/start_menu_save.c, tests/test_start_menu_save.py, src/pc/features/start_menu_save.c; local test: lane tip (orchestrator) | released |
+| save-rescue | m7-saverescue20b r1: docs/claims.md (own row), docs/playing.md, docs/pc-card-t9.md, docs/design-2.0/save-timer.md, src/pc/features/save_rescue.c, src/pc/features/save_rescue.h, src/pc/features/start_menu_save.c, tests/save_rescue.c, tests/start_menu_save.c, tests/test_save_rescue.py, tests/data/save_rescue/ (press files), tests/rescue_saves.py and tests/rescue_plays.py (temporary); local test: lane tip (orchestrator) | released |
 | small-player | m7-smallplayer20a r1: docs/design-2.0/glyphs.md, docs/design-2.0/renderer-plan.md, tools/pc/ssweep.sh, tools/pc/ramhash_run.py, tests/escape_game.py, tests/pc_options_live.c, src/pc/features/glyphs.c, src/pc/game/frontend.c | released |
 | save-locks-hall | m7-savelocks20b r1: docs/claims.md (own row), docs/playing.md, docs/design-2.0/save-timer.md, src/pc/features/start_menu_save.c, tests/start_menu_save.c, tests/test_start_menu_save.py, tests/boss_ends.py; local test: lane tip (orchestrator) | released |
 | card-limit | m7-cardlimit20a r1: tools/pc/game_run.py src/pc/game/pc_main.c tests/test_closure.py tests/test_pc_card_host.py docs/commands/pc.md (pass watchdog) | released |
 | place-615 | m7-place61520a r1: docs/claims.md (own row), tools/pc/lock_shots.py, tests/pc_hits_live.c, tests/test_lock_shots.py, tests/place615.py (temporary), docs/pc-stagecards.md, docs/commands/pc.md (own row), config/gate_pytest.tsv; docs/claims.md (own row), tests/pc_hits_queue.c | released |
-| save-rescue | m7-saverescue20a r1: docs/claims.md (own row), docs/playing.md, docs/pc-card-t9.md, src/pc/features/save_rescue.c, src/pc/features/save_rescue.h, src/pc/features/start_menu_save.c (the one call in pc_hook_save_spawn), tests/save_rescue.c, tests/test_save_rescue.py, tests/start_menu_save.c, tests/test_start_menu_save.py; local test: lane tip (orchestrator) | released |
-| save-rescue | m7-saverescue20afix1 r1: docs/claims.md (own row), tests/test_save_rescue.py; local test: lane tip (orchestrator) | released |
 | fsr-option | m7-fsroption20afix2 r1: Drawing call inventory and option fixtures: tests/test_sink_wiring.py tests/test_fix_flicker_screen.py docs/design-2.0/renderer-plan.md src/pc/features/options/options_menu.c tests/test_options_menu.py | released |
 | audit-20 | m7-audit20a r1: docs/release-audit-2.0.md | released |
 | audit-20 | m7-audit20afix1 r1: docs/release-audit-2.0.md | released |
@@ -1301,6 +1302,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | cutoff-test | m7-cutoff20a r1: tests/test_orch_mergetests.py tests/test_mjs_portable.py | released |
 | cutoff-test | m7-cutoff20afix1 r1: tests/test_merge_parts.py tests/test_orch_mergetests.py | released |
 | small-carries | m7-carry20c r1: tests/test_pc_card_host.py tests/test_options_live.py tests/test_menu_keys_live.py tests/test_flowreport.py tools/pc/ssweep.sh tools/pc/ramhash_run.py src/pc/sdl/audio.h src/pc/sdl/audio.c tools/flowreport.py | released |
+| save-rescue | m7-saverescue20b r2: docs/claims.md (own row), tests/test_save_rescue.py; local test: lane tip (orchestrator) | released |
+| save-rescue | m7-saverescue20bfix1 r1: docs/claims.md (own row), docs/playing.md, docs/pc-card-t9.md, src/pc/features/save_rescue.c, tests/save_rescue.c, tests/test_save_rescue.py, tests/data/save_rescue/ (press files); local test: lane tip (orchestrator) | released |
 | flow-quiet | m7-flowquiet20a r1: tools/flowreport.py, tests/test_flowreport.py | released |
 | flow-quiet | m7-flowquiet20afix1 r1: tools/flowreport.py, tests/test_flowreport.py, docs/team.md | released |
 | pass-cost | m7-passcost20a r1: tests/pc_options_live.c tests/test_menu_keys_live.py tests/test_title_mouse.py tests/test_options_live.py (profile and remove unused pass work) | released |
@@ -1313,6 +1316,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | ini-errno | m7-inierr20a r1: m7-inierr20a r1: `docs/claims.md` (own row), `src/pc/game/user_config.c` (the reason of a missing settings file), `src/pc/launcher/launcher.cpp` (test hook), `src/pc/launcher/demo.cpp`, `tools/pc/configure_pc.py` (pc_launcher_demo), `tools/pc/win/configure_win.py` (pc_winpathstest), `src/pc/win/paths_test_win.c`, `tests/test_pc_user.py`, `docs/pc-windows.md` | released |
 | disc-p3 | m7-discp3a r1: docs/building-from-your-disc.md (First run), src/pc/cd/cd_image.c (CUE file advice and BIN name display), src/pc/launcher/launcher.cpp (refusal footer and demo geometry), src/pc/launcher/demo.cpp, tests/test_pc_user.py (disc message regressions). local test: lane tip (orchestrator) | released |
 | new-start | m7-newstart20a r1: docs/claims.md (own row), tools/pc/win/package20.py, tools/pc/win/package20.ps1, tools/pc/win/player20_run.py, tools/pc/win/newstart20.py (new), tests/test_package20.py, tests/test_newstart20.py (new), docs/commands/release.md, docs/pc-windows.md | released |
+| save-rescue | m7-saverescue20bfix2 r1: docs/claims.md (own row), docs/pc-card-t9.md, tests/test_save_rescue.py, tests/data/save_rescue/ (press files); local test: lane tip (orchestrator) | released |
+| save-rescue | m7-saverescue20bfix3 r1: docs/claims.md (own row), tests/test_save_rescue.py; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
