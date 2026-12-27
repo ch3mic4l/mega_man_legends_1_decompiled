@@ -138,7 +138,8 @@ PITCH = 0x200               # how far up and down the game aims
 
 def looked(hands, settings):
     """{since: (yaw, pitch)} of cd:14 with scheme 2.0, from what the hands do and the player's settings; the numbers are written down here. A hand
-    is felt from the second pass after its moment on; what is less than a unit waits for the next pass."""
+    is felt from the second pass after its moment on; what is less than a unit waits for the next pass. Up is a negative pitch, as in the game
+    (src/pc/features/aim/aim.c subtracts the look's up since m7-lockup20a; a hand's y is SDL's, down positive)."""
     mouse, stick = (int(settings.get(f"controls.{k}_sensitivity", HALF)) / HALF for k in ("mouse", "stick"))
     down = -1 if settings.get("controls.invert_stick") == "on" else 1
     moves = [(int(m[1]) + 2, int(m[5]), m[2], int(m[3]), int(m[4]))
@@ -151,7 +152,7 @@ def looked(hands, settings):
             if first <= since < first + passes:
                 size = math.hypot(x, y)
                 rate = (mouse, mouse) if what == "look" else (STICK * stick * (max(0, size - DEAD) / (32767 - DEAD)) ** 2 / size,) * 2
-                left = [left[0] + x * rate[0], left[1] - y * rate[1] * (down if what == "stick" else 1)]
+                left = [left[0] + x * rate[0], left[1] + y * rate[1] * (down if what == "stick" else 1)]
         whole = [int(v) for v in left]
         left = [v - w for v, w in zip(left, whole)]
         yaw, pitch = (yaw + whole[0]) % TURN, max(-PITCH, min(PITCH, pitch + whole[1]))

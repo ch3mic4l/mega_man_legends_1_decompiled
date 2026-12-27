@@ -1501,10 +1501,11 @@ def turned(run, off=None, key="controls.scheme", **settings):
 
 def test_the_look_is_what_the_hands_and_the_settings_say():
     hands = (ROOT / HANDS["hands"]).read_text()
-    for settings, seen in (({}, {601: (0, 0), 602: (40, 0), 611: (400, 0), 715: (636, 0), 731: (907, 0), 764: (907, 219), 781: (907, 507), 802: (907, 512)}),
-                           ({"controls.mouse_sensitivity": "10"}, {602: (80, 0), 611: (800, 0), 731: (1307, 0), 781: (1307, 507)}),
-                           ({"controls.stick_sensitivity": "1"}, {611: (400, 0), 704: (410, 0), 731: (501, 0), 781: (501, 101), 811: (501, 301)}),
-                           ({"controls.invert_stick": "on"}, {731: (907, 0), 781: (907, -507), 802: (907, -488), 811: (907, -308)})):    # watched in the game, not made here
+    for settings, seen in (({}, {601: (0, 0), 602: (40, 0), 611: (400, 0), 715: (636, 0), 731: (907, 0), 764: (907, -219), 781: (907, -507), 802: (907, -512)}),
+                           ({"controls.mouse_sensitivity": "10"}, {602: (80, 0), 611: (800, 0), 731: (1307, 0), 781: (1307, -507)}),
+                           ({"controls.stick_sensitivity": "1"}, {611: (400, 0), 704: (410, 0), 731: (501, 0), 781: (501, -101), 811: (501, -301)}),
+                           ({"controls.invert_stick": "on"}, {731: (907, 0), 781: (907, 507), 802: (907, 488), 811: (907, 308)})):    # watched in the game, not made here; up is negative since m7-lockup20a
+                                                                           # (MJS 261226-165224-79c0ed: scheme 2.0 alone, cd:14+752: pitch -16)
         want = rows.looked(hands, settings)
         assert {k: want[k] for k in seen} == seen, settings
     with pytest.raises(ValueError, match="no mouse or no stick"):
@@ -1515,7 +1516,7 @@ def test_the_mouse_and_the_stick_turn_by_the_settings():
     assert turned(looking()) == []
     assert "yaw 416 pitch 0, not 403 0" in turned(looking(), key="controls.stick_sensitivity", **{"controls.stick_sensitivity": "1"})[0]
     assert "yaw 40 pitch 0, not 80 0" in turned(looking(), **{"controls.mouse_sensitivity": "10"})[0]
-    assert "pitch 16, not 907 -16" in turned(looking(), **{"controls.invert_stick": "on"})[0]
+    assert "pitch -16, not 907 16" in turned(looking(), **{"controls.invert_stick": "on"})[0]
     assert turned(looking({620: {"yaw": "401"}})) == ["cd:14+620: he looks at yaw 401 pitch 0, not 400 0"]
     assert turned(looking(), looking()) == ["cd:14+602: without the scheme he looks at yaw 40 pitch 0, not 0 0"]
     assert turned(looking(), looking(), key="controls.mouse_sensitivity") == []     # there the scheme is on without the option too
