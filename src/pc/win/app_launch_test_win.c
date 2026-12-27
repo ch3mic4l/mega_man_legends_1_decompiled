@@ -24,7 +24,7 @@ typedef void NTAPI InitString(PUNICODE_STRING, PCWSTR);
 typedef HRESULT WINAPI NameToSid(PCWSTR, PSID *);
 
 static void *nt(const char *name) { return (void *)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), name); }
-static int fail(const char *what, long code, int rc) {
+static int fail(const char *what, DWORD code, int rc) {
     printf("pc-applaunch: %s failed (%#lx)\n", what, code);
     return rc;
 }
@@ -45,14 +45,14 @@ static int give_desktop(wchar_t *name, size_t size) {
     _snwprintf(name, size, L"%ls\\app", station);
     ws = a.lpSecurityDescriptor ? CreateWindowStationW(station, 0, MAXIMUM_ALLOWED, &a) : NULL;
     if (!ws || !SetProcessWindowStation(ws) || !CreateDesktopW(L"app", NULL, NULL, 0, GENERIC_ALL, &a))
-        return fail("window station and desktop", (long)GetLastError(), 121);
+        return fail("window station and desktop", GetLastError(), 121);
     return 0;
 }
 
 static HANDLE drives; /* the program's own device directory */
 static int set_drives(HANDLE process) {
     LONG st = ((SetProcess *)nt("NtSetInformationProcess"))(process, 23 /* ProcessDeviceMap */, &drives, sizeof(drives));
-    return st < 0 ? fail("ProcessDeviceMap", st, 121) : 0;
+    return st < 0 ? fail("ProcessDeviceMap", (DWORD)st, 121) : 0;
 }
 
 /* a device directory with the one link Q: */
@@ -64,16 +64,16 @@ static int make_drives(const wchar_t *folder) {
     wchar_t full[MAX_PATH * 2];
     LONG st;
 
-    if (!sd) return fail("security descriptor", (long)GetLastError(), 121);
+    if (!sd) return fail("security descriptor", GetLastError(), 121);
     InitializeObjectAttributes(&a, NULL, OBJ_CASE_INSENSITIVE, NULL, sd);
     st = ((MakeDir *)nt("NtCreateDirectoryObject"))(&drives, 0xF000F, &a);
-    if (st < 0) return fail("NtCreateDirectoryObject", st, 121);
+    if (st < 0) return fail("NtCreateDirectoryObject", (DWORD)st, 121);
     _snwprintf(full, MAX_PATH * 2, L"\\GLOBAL??\\%ls", folder);
     ((InitString *)nt("RtlInitUnicodeString"))(&name, L"Q:");
     ((InitString *)nt("RtlInitUnicodeString"))(&target, full);
     InitializeObjectAttributes(&a, &name, OBJ_CASE_INSENSITIVE, drives, sd);
     st = ((MakeLink *)nt("NtCreateSymbolicLinkObject"))(&link, 0xF0001, &a, &target);
-    return st < 0 ? fail("NtCreateSymbolicLinkObject", st, 121) : 0;
+    return st < 0 ? fail("NtCreateSymbolicLinkObject", (DWORD)st, 121) : 0;
 }
 
 /* A child does not inherit the drive and may not set it itself. As its debugger this tool hears of each child before that runs.
@@ -115,23 +115,23 @@ int wmain(int argc, wchar_t **argv) {
     for (; i < argc && wcsncmp(argv[i], L"--", 2) == 0; i++) {
         if (wcscmp(argv[i], L"--children") == 0) children = 1;
         else if (wcscmp(argv[i], L"--kill") == 0 && i + 1 < argc && _wtoi(argv[i + 1]) > 0) kill = (DWORD)_wtoi(argv[++i]);
-        else return fail("arguments", i, 120);
+        else return fail("arguments", (DWORD)i, 120);
     }
     if (argc - i < 2 || !GetFullPathNameW(argv[i], MAX_PATH, exe, NULL) || !GetFullPathNameW(argv[i + 1], MAX_PATH, folder, NULL))
-        return fail("arguments", argc, 120);
+        return fail("arguments", (DWORD)argc, 120);
     _snwprintf(command, 4000, L"\"%ls\"", exe);
     for (i += 2; i < argc; i++) {
-        if (wcslen(command) + wcslen(argv[i]) + 4 > 4000) return fail("arguments", i, 120);
+        if (wcslen(command) + wcslen(argv[i]) + 4 > 4000) return fail("arguments", (DWORD)i, 120);
         wcscat(command, L" \"");
         wcscat(command, argv[i]);
         wcscat(command, L"\"");
     }
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     if (!name_to_sid || FAILED(name_to_sid(L"mml.app.trial", &sid))) return fail("container name", 0, 122);
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &own)) return fail("OpenProcessToken", (long)GetLastError(), 122);
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &own)) return fail("OpenProcessToken", GetLastError(), 122);
     InitializeObjectAttributes(&none, NULL, 0, NULL, NULL);
     st = ((LowBox *)nt("NtCreateLowBoxToken"))(&box, own, TOKEN_ALL_ACCESS, &none, sid, 0, NULL, 0, NULL);
-    if (st < 0) return fail("NtCreateLowBoxToken", st, 122);
+    if (st < 0) return fail("NtCreateLowBoxToken", (DWORD)st, 122);
     if ((rc = give_desktop(desktop, 60)) != 0 || (rc = make_drives(folder)) != 0) return rc;
     si.StartupInfo.cb = sizeof(si);
     si.StartupInfo.lpDesktop = desktop;
@@ -145,9 +145,9 @@ int wmain(int argc, wchar_t **argv) {
     si.lpAttributeList = HeapAlloc(GetProcessHeap(), 0, room);
     if (!si.lpAttributeList || !InitializeProcThreadAttributeList(si.lpAttributeList, 1, 0, &room) ||
         (!children && !UpdateProcThreadAttribute(si.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, &policy, sizeof(policy), NULL, NULL)))
-        return fail("process attributes", (long)GetLastError(), 123);
+        return fail("process attributes", GetLastError(), 123);
     if (!CreateProcessAsUserW(box, exe, command, NULL, NULL, TRUE, CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | (children ? DEBUG_PROCESS : 0), NULL, NULL, &si.StartupInfo, &pi))
-        return fail("CreateProcessAsUser", (long)GetLastError(), 123);
+        return fail("CreateProcessAsUser", GetLastError(), 123);
     rc = set_drives(pi.hProcess);
     if (rc != 0) {
         TerminateProcess(pi.hProcess, 125);
@@ -162,7 +162,7 @@ int wmain(int argc, wchar_t **argv) {
         printf("pc-applaunch: ended from outside\n");
     }
     if (children && wait != WAIT_OBJECT_0) return 124; /* a debugged process ends with its debugger */
-    if (!GetExitCodeProcess(pi.hProcess, &code)) return fail("GetExitCodeProcess", (long)GetLastError(), 124);
+    if (!GetExitCodeProcess(pi.hProcess, &code)) return fail("GetExitCodeProcess", GetLastError(), 124);
     if (code != 0) printf("pc-applaunch: exit code %lu (%#lx)\n", code, code);
     return (int)code;
 }

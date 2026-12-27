@@ -141,6 +141,7 @@ static int pin_one(Host *h, const char *dir, DWORD access, char *err, size_t siz
 static int closed_error(const char *dir, char *err, size_t size) {
     return error(err, size, "%s: Windows does not let the app look at this folder. Choose a memory card in the app's own folder", dir);
 }
+static int same_place(const Host *h, char *err, size_t size);
 static int pin_dirs(Host *h, int create, char *err, size_t size) {
     char dir[ROOM];
     int closed; /* the last folder that is there could not be looked at */
@@ -170,6 +171,7 @@ static int pin_dirs(Host *h, int create, char *err, size_t size) {
                 }
                 *p = saved; return 0;
             }
+            if (same_place(h, err, size)) return -1; /* no folder is made anywhere else either */
             if (!CreateDirectoryA(dir, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) return winerror(err, size, dir);
         }
         closed = pin_one(h, dir, !h->scratch && !saved ? FILE_ADD_FILE : 0, err, size);
@@ -190,7 +192,7 @@ static int find_place(const Host *h, char out[], size_t room, char *err, size_t 
     int w = snprintf(out + n, room - n, "%s%s", *tail == '/' ? "" : "/", tail);
     return w >= 0 && (size_t)w < room - n ? 0 : error(err, size, "canonical card path too long");
 }
-/* Closed folders are not pinned: after making and locking, the card must still be where it was planned. */
+/* Closed folders are not pinned: before a folder is made and after, the card must still be where it was planned. */
 static int same_place(const Host *h, char *err, size_t size) {
     char now[sizeof(h->place)];
     if (!pc_win_app_container()) return 0;

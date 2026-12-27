@@ -201,6 +201,7 @@ static void closed_folders(void) {
     CHECK(!exists("closed/up2/app/card.mcd.lock"));
     CHECK(plan(0, "closed/alias/app/deep/n.mcd") == 0 && turn_alias("closed/up") == 0);
     CHECK(commit() == -1); reset();
+    CHECK(!exists("closed/up/app/deep") && !exists("closed/up2/app/deep")); /* nor is the card's folder made there */
     CHECK(is_img("closed/up/app/card.mcd", changed) && is_img("closed/up2/app/card.mcd", changed));
     CHECK(open_card("closed/alias/app/card.mcd", 0) == 0); pc_cardhost_install();
     CHECK(turn_alias("closed/up2") == 0);

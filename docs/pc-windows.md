@@ -288,7 +288,7 @@ and the file number are. The rule, only when `pc_win_app_container()` says 1:
   ordinary program, so from below the last closed folder down nothing is left out. The folder a file or folder is made in must
   be readable.
 - Since a closed folder cannot be pinned, each card file (`.mcd`, `.lock`, `.tmp`, a 1.0 card's lock) must lie, once
-  open, in the pinned folder by volume serial number and real name; the folder is compared again after the locks are taken.
+  open, in the pinned folder by volume serial number and real name; the folder is compared again before a missing folder is made in it and before the locks are taken.
 - **One card, two names.** Cards that exist are compared by volume serial number and file number, as ever. A card that is
   not made yet is compared by volume serial number, the real name of its folder on the volume, and its own name. The lock
   between two programs is on the `.lock` file itself, so it does not depend on the spelling. No drive name is used.
