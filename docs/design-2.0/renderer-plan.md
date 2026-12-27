@@ -220,7 +220,7 @@ renderer" and the switch needs no build flag.
 - **The choice is the row Renderer of the Graphics page** (`graphics.renderer`, m7-gfxrows20a; `src/pc/features/renderer_opt.{c,h}`), read once at
   the program's start (`pc_renderer_opt_start`, with the settings in place and before the option table comes into force); `--renderer
   original|vulkan|shadow[:N]` wins for its run and is not saved. The table is told which renderer **runs** (`pc_option_set_running`), and every row
-  that needs it (Resolution, FSR 2.3 and 3.1, Fix flicker's default) goes by that, not by the choice for the next start.
+  that needs it (Resolution, FSR 2.3 and 3.1) goes by that, not by the choice for the next start.
   A player who never chose it meets no graphics driver: nothing is probed.
   **The game always starts.** No device, or one that fails: one line on stderr, the original renderer, and the row says `This system has no supported
   graphics device`; the value stays stored and `Original` can be chosen. A device lost in play: the software GPU goes on, and the row says so.
@@ -984,7 +984,7 @@ For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: t
    primitives without a record get zero motion. R1 only has to keep the key with the vertex (item 4).
 7. **No Vulkan handle is hidden.** `VkDev` exposes instance, physical device, device, queue and family: AMD's kit is
    given these and our images (the reason SDL_GPU was rejected in the study).
-8. **Options.** Renderer, scale, "Fix flicker" (GPU-Q3: one option, on by default with the GPU renderer), upscaler and
+8. **Options.** Renderer, scale, "Fix flicker" (FLICKER-Q1, on for players with either renderer), upscaler and
    "30 FPS (original)" / "60 FPS" register in the option table of [options-menu.md](options-menu.md); the renderer reads
    them through one settings struct, set between frames only.
 
@@ -1111,7 +1111,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | P3 | Precise positions and depth as new vertex fields, read by the vertex shader, integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged; **built** (m7-steady20a: [steady-models.md](steady-models.md); the option `graphics.steady_models`) |
 | P4 | **Done (m7-depthimage20a).** Optional reciprocal depth in packet order | `gpu_vk.c`, `src/pc/gpu/vk/depth.c` | P3 | paired stage pictures and a slanted plane checked per pixel |
 | P5 | **Done (m7-precisewriters20a, joined in m7-precisejoin20a).** The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
-| P6 | Motion vectors from two frames of records; the velocity attachment | `src/pc/gpu/vk/velocity.c` (new), `framelist.c` | P4, V10 | a velocity picture of a moving camera that looks right |
+| P6 | **Done (m7-motionvec20a: [motion-vectors.md](motion-vectors.md); a developer switch, no option reads it yet).** Motion vectors from two frames of records; the velocity attachment | `src/pc/gpu/vk/velocity.c` (new), `framelist.c` | P4, V10 | a velocity picture of a moving camera that looks right |
 
 ### P4 depth picture
 

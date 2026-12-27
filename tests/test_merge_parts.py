@@ -379,6 +379,27 @@ def test_part_count_boundary():
     assert parts.count(many, None) == parts.count(many, {}) == parts.MAX_PARTS
 
 
+@pytest.mark.parametrize("override,expected", [
+    (None, "2400.0"), ("", "2400.0"), ("3600", "2400.0"), ("12.5", "12.5"),
+])
+def test_inline_worker_cap(tmp_path, monkeypatch, override, expected):
+    if override is None:
+        monkeypatch.delenv("MERGETESTS_CAP", raising=False)
+    else:
+        monkeypatch.setenv("MERGETESTS_CAP", override)
+    calls = []
+
+    def worker(*args):
+        calls.append(args[-1])
+        return 0
+
+    monkeypatch.setattr(parts, "worker", worker)
+    monkeypatch.setattr(parts.mt, "STREAM", True)
+    failed = tmp_path / "failed"
+    assert parts.inline("base", [FILE], {}, tmp_path / "journal", failed) == 0
+    assert calls == [["--cap", expected, "--failed", str(failed)]]
+
+
 @pytest.mark.parametrize("line,cut", [
     ("cut off running tests/test_a.py::test_b", True), ("pytest exit 137 without comparable results", True),
     ("pytest exit -9", True), ("pytest exit 3 without comparable results", False), ("tests/test_a.py::test_b", False),

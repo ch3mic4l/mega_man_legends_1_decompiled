@@ -466,7 +466,7 @@ def main(argv=None):
     ap.add_argument('--scene', action='append', metavar='MILESTONE:STAGE/MODE', help='instead of the built-in list; repeatable. With --unseen,\n'
                     '--times and --endings also STAGE/MODE@N: the skip is asked for N vblanks after the scene began')
     ap.add_argument('--windowed', action='store_true', help='skip each scene once more in a (dummy) window, paced and with a sound device')
-    ap.add_argument('--seen', action='store_true', help="set each scene's seen flag first: a seen scene uses the game's own skip")
+    ap.add_argument('--seen', action='store_true', help="set each scene's seen flag first: only proven repeats use the game's own skip")
     ap.add_argument('--let-go', action='store_true', help='each scene once more: OK held for two seconds and let go, then watched')
     ap.add_argument('--untouched', nargs='*', metavar='MILESTONE', help='instead: whole routes with menus, shop, saves, fights, title and demo, option\n'
                     'off against on; all of the list, or the ones named')

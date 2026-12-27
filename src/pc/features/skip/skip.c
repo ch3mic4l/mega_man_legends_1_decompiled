@@ -120,15 +120,16 @@ static u32 progress_mark(void) {
     return mark;
 }
 
-/* Whether the scene ends by its own skip: as skip_scenes.c says, else only when it has been completed before. Game_scene_skip_allowed says nothing
- * here: it is 1 from New Game on, so the game would take Start in every scene, also where its skip loses something. */
+/* A seen flag only selects the tested viewing. It says nothing about the safety of a handler's Start path. */
 static int own_skip(void) {
     int i;
 
     for (i = 0; i < pc_skip_own_scene_count; i++) {
-        if (pc_skip_own_scenes[i].stage == s.stage && pc_skip_own_scenes[i].mode == s.mode) return pc_skip_own_scenes[i].own;
+        const PcSkipScene *scene = &pc_skip_own_scenes[i];
+
+        if (scene->stage == s.stage && scene->mode == s.mode) return !scene->seen_only || Sce_flag_test(0x380 + s.mode) != 0;
     }
-    return Sce_flag_test(0x380 + s.mode) != 0;
+    return 0;
 }
 
 /* A shop runs as a scene, but there is nothing to skip: Start and OK stay the game's. */
@@ -239,6 +240,9 @@ static u16 step_fast(u32 now, int *stop) {
         *stop = 1;
         return 0;
     }
+    /* In the raid, cutting the dialogue short can end the scene before slot 3 sets flag 61E.
+     * Keep the script's timing here. The clock still runs unpaced. */
+    if (s.stage == 0x05 && s.mode == 0x0C) return 0;
     /* held, but never newly pressed: the game's own record says they were down before, so they can confirm nothing */
     pad->now |= MASH;
     return MASH;

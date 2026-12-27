@@ -1,6 +1,6 @@
-"""1.0's way for a run with --play, which since 2.0-test4 starts with control scheme 2.0 and seven game options on (docs/pc-port.md, "Option table").
+"""1.0's way for a run with --play, which starts with control scheme 2.0, Fix flicker and seven game options on (docs/pc-port.md, "Option table").
 A tool or test that replays recorded buttons or compares with the original names the old way itself, with these."""
-ROWS = {"controls.scheme": "1.0", **{f"game.{name}": "off" for name in (
+ROWS = {"controls.scheme": "1.0", "graphics.fix_flicker": "off", **{f"game.{name}": "off" for name in (
     "run_and_shoot", "fast_loading", "save_anywhere", "play_timer", "skip_cutscenes", "mash_text", "long_drops")}}
 CONFIG = "[options]\n" + "".join(f"{key}={value}\n" for key, value in ROWS.items())     # for config-2.0.ini
 
