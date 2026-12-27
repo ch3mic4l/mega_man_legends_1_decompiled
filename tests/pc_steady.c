@@ -909,7 +909,11 @@ static void case_owners(u32 seed) {
 
     gpu_select_reset();
     gpu_select_install();
+    pc_fix_flicker_install();       /* tells the row Renderer which one draws: without it Frame rate stays greyed at 30 */
+    pc_steady_models_install();
+    pc_option_start();
     to_mode(GPU_SELECT_VULKAN);
+    CHECK(pc_option_reason(PC_OPT_FRAME_RATE) == NULL && pc_option_reason(PC_OPT_UPSCALER) == NULL);
     for (pass = 1; pass <= 4000; pass++) {
         seed = seed * 1103515245u + 12345u;
         const u32 dice = seed >> 16 & 7;

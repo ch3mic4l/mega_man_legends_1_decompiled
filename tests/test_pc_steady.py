@@ -106,7 +106,10 @@ DIES = {"the division is used beyond the 16 bits of a depth"}
 
 # A mutant whose FAIL line is named: without it any failure of the run would pass for the mutant's (the blended strip's check
 # was once never reached, and this mutant "failed" at a count).
-SAYS = {"the box of the pixels a polygon may touch is the whole-pixel corners'": "steady: FAIL: the blended strip at scale"}
+SAYS = {"the box of the pixels a polygon may touch is the whole-pixel corners'": "steady: FAIL: the blended strip at scale",
+        "the text layers' end takes the lookup from the pictures in between": "steady: FAIL: pass ",
+        "the text layers never give the lookup back": "steady: FAIL: pass ",
+        "the text layers ask for no lookup": "steady: FAIL: pass "}
 
 
 def sdk_include():
@@ -404,7 +407,7 @@ def test_the_mutations_are_places_of_the_sources():
 
 def test_every_case_of_the_program_is_run_here():
     """A case added to tests/pc_steady.c and not run by this file would be a check nobody makes."""
-    usage = re.search(r'usage: pc_steady ([^\\]+?)   \(draw', (ROOT / "tests/pc_steady.c").read_text()).group(1)
+    usage = re.search(r'usage: pc_steady ([^\\]+?)   \(owners, draw', (ROOT / "tests/pc_steady.c").read_text()).group(1)
     cases = {part.split()[0] for part in usage.split(" | ")}
     here = Path(__file__).read_text()
     assert cases == {"corner", "off", "option", "owners", "draw", "ring", "trace"}
