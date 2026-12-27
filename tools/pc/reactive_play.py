@@ -108,20 +108,26 @@ def quit_run(states, text, end, yes):
 
 def shifts(text, ref, first, last):
     """The J lines of the passes first..last of a run with the moving sample point: every picture was begun for the place it is
-    shown at, with its own shift, and its colour is not the standing run's (ref: that run's R rows) in most passes."""
+    shown at, with another shift than the pass before unless it begins anew (reset: a cut starts the shifts again,
+    src/pc/features/upscale/jitter.h; pc_reactive_upscale's shifts_wrong has the same rule), and its colour is not the standing
+    run's (ref: that run's R rows) in most passes."""
     lines = {int(row[1]): row[2:] for row in (line.split() for line in text.splitlines() if line.startswith("J ")) if len(row) == 7}
-    got = []
+    got, anew = [], 0
     for p in range(first, last+1):
         require(p in lines, f"pass {p}: no J line")
         begun, x, y, reset, cuts = lines[p]
         require(begun == "1", f"pass {p}: its picture was not begun with a shift")
         require(abs(float(x)) <= .5 and abs(float(y)) <= .5 and (float(x), float(y)) != (0, 0), f"pass {p}: shift {x} {y}")
+        require(reset in ("0", "1") and (reset == "1") == (cuts != "0"), f"pass {p}: reset {reset} with cuts {cuts}")
+        if got and got[-1] == (float(x), float(y)) and reset == "0":     # a picture that begins anew (a cut) starts the shifts again
+            raise ValueError(f"passes {first}..{last}: the shifts repeat: pass {p} has the shift {x} {y} of the pass before and does not begin anew")
+        anew += reset == "1" and p > first
         got.append((float(x), float(y)))
-    require(all(a != b for a, b in zip(got, got[1:])) and len(set(got)) >= 8, f"passes {first}..{last}: the shifts repeat: {got[:10]}")
+    require(len(set(got)) >= 8, f"passes {first}..{last}: the shifts repeat: {len(set(got))} different ones, {got[:10]}")
     rows = [line.split()[1:] for line in text.splitlines() if line.startswith("R ")]
     moved = sum(rows[p-1][8] != ref[p-1][8] for p in range(first, last+1))
     require(2*moved > last-first+1, f"passes {first}..{last}: the picture is the standing run's in all but {moved} passes")
-    return f"{len(got)} passes, {len(set(got))} different shifts, the picture another than the standing run's in {moved}"
+    return f"{len(got)} passes, {len(set(got))} different shifts, {anew} begin anew, the picture another than the standing run's in {moved}"
 
 
 def stretch(rows, column):

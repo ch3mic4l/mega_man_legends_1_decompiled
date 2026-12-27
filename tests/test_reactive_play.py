@@ -114,7 +114,7 @@ def test_the_verdict_needs_every_group_and_a_replay_of_each_kind():
     rp.verdict(["scene"], False, {"scene": (0, "group scene: PASS\n")})
 
 
-def moving(first=3, last=12, begun="1", same=(), still=()):
+def moving(first=3, last=12, begun="1", same=(), still=(), anew=()):
     """R and J lines of a run with the moving sample point: Halton-like shifts, the colour another than played()'s"""
     lines = []
     for p in range(1, last+1):
@@ -122,13 +122,23 @@ def moving(first=3, last=12, begun="1", same=(), still=()):
         lines.append(f"R {p} 0 0 320 240 0 0 00000000000000aa {colour} 5000 {10*p}")
         if p >= first:
             k = p - 1 if p in same else p
-            lines.append(f"J {p} {begun} {(k % 8)/8 - .4375:.6f} {(k % 9)/9 - .4:.6f} 0 0")
+            cut = "1 512" if p in anew else "0 0"
+            lines.append(f"J {p} {begun} {(k % 8)/8 - .4375:.6f} {(k % 9)/9 - .4:.6f} {cut}")
     return "\n".join(lines) + "\n"
 
 
 def test_the_moving_sample_point_is_refused_unless_every_pass_has_its_own_shift_and_picture():
     ref = rp.table(played(12), 12)
-    assert rp.shifts(moving(), ref, 3, 12) == "10 passes, 10 different shifts, the picture another than the standing run's in 10"
+    assert rp.shifts(moving(), ref, 3, 12) == "10 passes, 10 different shifts, 0 begin anew, the picture another than the standing run's in 10"
+    # two cuts one after the other (the scripted scene's stretch, MJS 261227-004316-f9be15): the second picture begins anew with the first shift again
+    longer = rp.table(played(13), 13)
+    assert rp.shifts(moving(last=13, same=(7,), anew=(6, 7)), longer, 3, 13).startswith("11 passes, 10 different shifts, 2 begin anew,")
+    with pytest.raises(ValueError, match="pass 7 has the shift .* of the pass before and does not begin anew"):
+        rp.shifts(moving(last=13, same=(7,), anew=(6,)), longer, 3, 13)
+    with pytest.raises(ValueError, match="pass 6: reset 1 with cuts 0"):  # a reset without a cut, or a cut without one
+        rp.shifts(moving().replace(" 0 0\nJ 7 ", " 1 0\nJ 7 "), ref, 3, 12)
+    with pytest.raises(ValueError, match="pass 6: reset 0 with cuts 16"):
+        rp.shifts(moving().replace(" 0 0\nJ 7 ", " 0 16\nJ 7 "), ref, 3, 12)
     with pytest.raises(ValueError, match="pass 3: its picture was not begun with a shift"):
         rp.shifts(moving(begun="0"), ref, 3, 12)
     with pytest.raises(ValueError, match="pass 2: no J line"):           # a stretch that begins before the shifts do
