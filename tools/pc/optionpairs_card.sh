@@ -17,7 +17,11 @@ ROWS=${1:?usage: optionpairs_card.sh ROWS}
 MAKE=${OPTIONPAIRS_CARD_MAKE:-make}                 # the tests put a stand-in here
 CARD=(.venv/bin/python tools/pc/gpu_run.py --screen 1024x768 --window-manager)
 if [ -n "${OPTIONPAIRS_CARD_RUN:-}" ]; then CARD=($OPTIONPAIRS_CARD_RUN); fi
-LIMITS=(${OPTIONPAIRS_CARD_SECONDS:-300 300 1080})        # of the steps 1a, 1b, 2
+# The limits of the steps 1a, 1b, 2. Measured on the slower card (RTX 2080, MJS 261226-133333-7483f2, over `door`): the memory card is made in
+# 82 s, a run without the renderer takes 20 to 28 s and one with it 87 to 153 s. 1a is the card and five runs one after the other (the row,
+# its two options alone, everything off twice): about 390 s. With 300 s the first job of this script was cut in 1a while a run still went
+# (MJS 261227-123316-60ea0e). The three limits and the build (265 s there) stay inside the job's 40 minutes.
+LIMITS=(${OPTIONPAIRS_CARD_SECONDS:-600 420 1080})
 OWN='graphics\.(renderer|resolution|smooth_edges|steady_models)=[a-z0-9]+'
 
 prepare() {     # NAME FILE COMMAND...: a step without the card, its output in FILE
