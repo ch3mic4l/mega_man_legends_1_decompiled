@@ -76,6 +76,17 @@ const char *pc_interp_element_place(unsigned where, unsigned *line);
  *   STAGE: key.part is the handler's number; BILLBOARD: key.model, its picture.
  * Two elements of one pass with the same identity both go without a key. */
 
+/* What draws now, told to one listener (steps.c) with the reason it has no key: `why` is a PcInterpElementReason, or PC_ELEMENT_REASONS
+ * for the mesh parts nobody identifies. `rec` is the drawer's own record; for a queue element `index` is its entry, and `queued`
+ * was called when the game wrote that entry. NULL: nobody. */
+typedef struct {
+    void (*step)(const void *actor, uint64_t generation);
+    void (*queued)(bool shadow, unsigned index, const void *owner, uint64_t generation);
+    void (*draw)(unsigned site, unsigned index, const void *owner, uint64_t generation, unsigned why, const void *rec);
+    void (*end)(void);
+} PcInterpKeyListener;
+void pc_interp_key_listen(const PcInterpKeyListener *listener);
+
 /* Enable before boot. Late installation deliberately misses unknown owners
  * until their next allocation. Call cut for a discontinuity detected by N1. */
 void pc_interp_keys_enable(bool enable);

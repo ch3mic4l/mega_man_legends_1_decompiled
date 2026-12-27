@@ -82,6 +82,9 @@ static struct {
     GpuBetweenPolygon out[EDGES + 4 + FLATS];
 } filling;
 
+static const PcBetweenListener *listener;
+void pc_between_listen(const PcBetweenListener *l) { listener = l; }
+
 void pc_between_report(void) {
     fprintf(stderr, "between: completed=%llu moved-corners=%llu\n", completed, moved_corners);
     fprintf(stderr, "between: edge-polygons=%llu left-out=%llu gap-triangles=%llu flat-triangles=%llu flat-left-out=%llu\n",
@@ -859,6 +862,16 @@ bool pc_between_replay(double t) {
     return true;
 }
 
+static void tell(const PcHistory *old, unsigned index, PcMotionClass why) {
+    const Part *part = &building->parts[index];
+    const PcInterpMotion *m = &building->answers[index].motion;
+    const Part *q = part->key.object ? previous_part(part) : NULL;
+    const PcSample *last = q ? &old->sample[q - display->parts] : NULL;
+    bool shown = m->rule != PC_INTERP_NONE;
+    listener->point(index, why, shown, shown && m->from.screen != m->to.screen,
+                    shown && last ? hypot(m->from.x - last->point.x, m->from.y - last->point.y) : -1);
+}
+
 void pc_between_frame(PcInterpPass pass) {
     if (!frames) return;
     if (gpu_select_between_ready()) {
@@ -882,18 +895,21 @@ void pc_between_frame(PcInterpPass pass) {
     memset(&shot, 0, sizeof shot);
     const FrameListInfo *list = framelist_info(0);
     building->prior_list = list->number;
-    bool lists = list->state == FRAMELIST_WHOLE && list->replayable &&
-                 list->number == display->prior_list + 1 && now && !now->lost;
+    bool listless = listener && gpu_select_mode() == GPU_SELECT_SOFT;
+    bool lists = (listless || (list->state == FRAMELIST_WHOLE && list->replayable &&
+                 list->number == display->prior_list + 1)) && now && !now->lost;
     verdict = now ? pc_interp_eligible(old ? &old->pass : NULL, &pass) : PC_INTERP_FIRST;
     if (verdict == PC_INTERP_OK && (!lists || old->lost)) verdict = PC_INTERP_RESET;
     building->eligible = verdict == PC_INTERP_OK;
     building->count = now ? now->count : 0;
+    if (listener) listener->pass(verdict, &pass);
     if (building->eligible) clear_parts(old, list);
     if (building->eligible)
         for (unsigned i = 0; i < now->count; ++i) {
             PcMotionClass why = resolve(now, old, i);
             building->answers[i].why = why;
             if (building->parts[i].key.object && (why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP)) stand(now, old, i);
+            if (listener) tell(old, i, why);
         }
     if (building->eligible) {
         const PcHistory *const pass_of[2] = {old, now};

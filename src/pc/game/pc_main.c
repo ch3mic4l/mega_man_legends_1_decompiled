@@ -219,6 +219,7 @@
 #include "../features/precise/lookup.h"
 #include "../features/interp/between.h"
 #include "../features/interp/frame_rate.h"
+#include "../features/interp/steps.h"
 #include "../features/interp/backdrop.h"
 #include "../features/steady_models.h"
 #include "../features/options/option_table.h"
@@ -848,6 +849,7 @@ static void on_feature_pass(const PcPassEvent *ev) {
     /* A capture is held against the window's pictures (tools/pc/frame_rate_play.py), which judge the time at the walk. */
     if (between_draw || pc_motion_on()) pc_between_pass(pc_clock_vblanks(), between_last != 0);
     pc_motion_pass(Game_stage);         /* 2.0, developers (MML_VK_VELOCITY=1): the stage the velocity picture's counts go to */
+    pc_steps_pass(ev->pass, pc_clock_vblanks());         /* developers (--steps-log): off, nothing */
     pc_frame_rate_pass(ev->pass, pc_clock_vblanks());    /* 2.0 "Frame rate"; off: nothing */
     pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
@@ -1233,6 +1235,8 @@ int main(int argc, char **argv) {
     int between_name = -1;
     const char *pace_log = NULL;
     int pace_name = -1;
+    const char *steps_log = NULL;
+    int steps_name = -1;
     int drop_name = -1;
     u32 flicker_first = 1, flicker_last = 0;
     int flicker_name = -1;          /* the flicker log's place in out_name */
@@ -1273,6 +1277,9 @@ int main(int argc, char **argv) {
             between_draw = 1;
         } else if (strcmp(argv[i], "--pace-log") == 0 && i + 1 < argc) {
             pace_log = argv[++i];
+        } else if (strcmp(argv[i], "--steps-log") == 0 && i + 1 < argc) {
+            if (steps_log != NULL) return usage("--steps-log given twice");
+            steps_log = argv[++i];
         } else if (strcmp(argv[i], "--frame-rate-at") == 0 && i + 1 < argc) {
             if (!pc_frame_rate_add_change(argv[++i])) return usage("--frame-rate-at takes PASS:30 or PASS:60, passes growing, at most 64");
         } else if (strcmp(argv[i], "--between-at") == 0 && i + 1 < argc) {
@@ -2028,6 +2035,10 @@ int main(int argc, char **argv) {
         pace_name = nouts;
         if (add_output("--pace-log", pace_log, NULL) != 0) return 2;
     }
+    if (steps_log != NULL) {
+        steps_name = nouts;
+        if (add_output("--steps-log", steps_log, NULL) != 0) return 2;
+    }
     flicker_name = nouts + (audio_wav != NULL);
     if ((audio_wav != NULL && add_output("--audio-wav", audio_wav, NULL) != 0) ||
         (flicker_log != NULL && add_output("--flicker-log", flicker_log, NULL) != 0) ||
@@ -2155,7 +2166,7 @@ int main(int argc, char **argv) {
         int pictures = pace_log != NULL || pc_frame_rate_60() || pc_frame_rate_changes();      /* 60 FPS without a window: tests */
 
         if (frontend == NULL && (fbcensus_active() || flicker_log != NULL || between_draw || between_trace || pictures ||
-                                 pc_motion_wanted())) {
+                                 steps_log != NULL || pc_motion_wanted())) {
             gpu_select_reset();
             gpu_select_install();
         }
@@ -2185,6 +2196,16 @@ int main(int argc, char **argv) {
         setvbuf(f, NULL, _IOFBF, 65536);
         pc_frame_rate_log(f);
         atexit(pc_frame_rate_close);
+    }
+    if (steps_log != NULL) {
+        if (between_draw || pc_motion_wanted() || getenv("PC_CLASSCENSUS_DIR") != NULL) {
+            return setup_error("--steps-log", "not together with --between-draw, MML_VK_VELOCITY or PC_CLASSCENSUS_DIR");
+        }
+        FILE *f = pc_out_open(out_name[steps_name].path, err, sizeof(err));
+
+        if (f == NULL) return setup_error("--steps-log", err);
+        if (!pc_steps_begin(f)) return setup_error("--steps-log", "no memory for the table");
+        atexit(pc_steps_close);
     }
     if (between_draw && !pc_between_enable(between_at)) {
         return setup_error("--between-draw", "cannot allocate the interpolation history");

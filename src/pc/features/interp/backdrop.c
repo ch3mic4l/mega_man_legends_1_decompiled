@@ -138,6 +138,16 @@ void pc_backdrop_chain(unsigned n, const void *record, const void *chain, const 
     if (l->state != PC_BACKDROP_PLACED) l->way[0] = l->way[1] = 0;
 }
 
+int pc_backdrop_holds(const u32 *source) {
+    const u8 *at = (const u8 *)source - sizeof(u32);        /* the packet's tag */
+
+    for (unsigned n = 0; source && n < PC_BACKDROP_LAYERS; ++n) {
+        const Layer *l = &bank[(pass - 1) & 1][n];
+        if (l->pass == pass - 1 && at > l->chain && at < l->end) return l->state;
+    }
+    return -1;
+}
+
 /* The switch's call for each rectangle it draws again: moves a layer's sprite in `words`. Behind the layer's last one it returns
  * the tiles to add. `pass` has just begun and the list is the one of the pass before the last: its bank is not written again before
  * this pass's backdrop. Right behind its walk the list is the one of the pass before. */
