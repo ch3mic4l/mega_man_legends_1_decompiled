@@ -12,7 +12,9 @@
  * - WIN: the fight is already won and only its last cue is lost, so Continue
  *   sets `won`. The talk after the fight and the Bonnes' scene on the way out
  *   are not shown: only the visit that starts the fight can start them
- *   (St0a_step_woods_entry_flags).
+ *   (St0a_step_woods_entry_flags). The doors of the Woods are open after
+ *   Continue, so the player may have saved again anywhere else since: this
+ *   row looks at the two flags only.
  * Life, money, items and all other story flags stay as saved.
  *
  * No save of the original meets a row. It saves in the support car or when a
@@ -20,15 +22,18 @@
  * - Downtown: the car is in the spawn list of area 0 only
  *   (St05_entry_spawn_lists), and all doors of area 1 are locked.
  * - City Hall raid, Woods, Uptown: no list of these areas has the car, and
- *   the doors are locked from `begun` to `won`. */
+ *   the doors are locked from `begun` to `won`. So no save of the original,
+ *   in any place, has the Woods' `begun` without its `won`. One function sets
+ *   both (Stg_step_woods_boss_exit_cue) and nothing clears them. */
 enum { RESTART, WIN };
+enum { ANYWHERE = 0xFF };
 static const struct {
     unsigned char stage, area, repair;
     unsigned short begun, won;
 } missions[] = {
     {5, 1, RESTART, 9, 0x59},        /* the robot attack on Downtown: Stg_step_uptown_attack */
     {6, 2, RESTART, 0x626, 0x640},   /* City Hall raid, the last machine falls: Stg_step_raid_progress_cues */
-    {0xA, 0, WIN, 0x604, 0x10},      /* Woods, the boss is dead: Stg_step_woods_boss_exit_cue */
+    {ANYWHERE, 0, WIN, 0x26, 0x10},  /* Woods, the boss is dead: Stg_step_woods_boss_exit_cue */
     {0x19, 0, RESTART, 0x34, 0x52},  /* Uptown, scene 41 makes the boss: St19_set_flag_34_transition_41 */
 };
 
@@ -49,7 +54,7 @@ int pc_save_rescue(void) {
     if (!(Game_work[RESTORING] & 1))
         return 0;
     for (unsigned i = 0; i < sizeof missions / sizeof *missions; ++i) {
-        if ((u8)Game_work[STAGE] != missions[i].stage || (u8)Game_work[AREA] != missions[i].area ||
+        if ((missions[i].stage != ANYWHERE && ((u8)Game_work[STAGE] != missions[i].stage || (u8)Game_work[AREA] != missions[i].area)) ||
             !Sce_flag_test(missions[i].begun) || Sce_flag_test(missions[i].won))
             continue;
         if (missions[i].repair == WIN) {
