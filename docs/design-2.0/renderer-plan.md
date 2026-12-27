@@ -149,7 +149,7 @@ renderer" and the switch needs no build flag.
 - **The choice is the row Renderer of the Graphics page** (`graphics.renderer`, m7-gfxrows20a; `src/pc/features/renderer_opt.{c,h}`), read once at
   the program's start (`pc_renderer_opt_start`, with the settings in place and before the option table comes into force); `--renderer
   original|vulkan|shadow[:N]` wins for its run and is not saved. The table is told which renderer **runs** (`pc_option_set_running`), and every row
-  that needs it (Resolution, FSR 2.3 and 3.1, Fix flicker's default) goes by that, not by the choice for the next start.
+  that needs it (Resolution, FSR 2.3 and 3.1) goes by that, not by the choice for the next start.
   A player who never chose it meets no graphics driver: nothing is probed.
   **The game always starts.** No device, or one that fails: one line on stderr, the original renderer, and the row says `This system has no supported
   graphics device`; the value stays stored and `Original` can be chosen. A device lost in play: the software GPU goes on, and the row says so.
@@ -213,45 +213,46 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of `gpu_select_on_mode` or the listener calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-31 rows, 51 calls. A call the list does not have fails the test, and so does any listed call of a function that
+32 rows, 53 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
 that draws.)
 
-| Where (`file:lines`) | Call | Class |
-|---|---|---|
-| `src/pc/features/fix_flicker/fix_flicker.c:23` | `gpu_select_on_mode` | through the switch |
-| `src/pc/features/fix_flicker/fix_flicker.c:15` | `gpu_soft_set_offset_wrap` | state the software GPU keeps in every mode |
-| `src/pc/features/flickcap/flickcap.c:367` | `gpu_soft_offset_wrap` | state the software GPU keeps in every mode |
-| `src/pc/features/flickcap/flickcap.c:838, 854, 890` | `gpu_select_hold_soft_pixels` | the original renderer's pixels: refused on Vulkan before the start |
-| `src/pc/features/flickcap/flickcap.c:875, 889` | `gpu_select_set_packet_listener` | through the switch |
-| `src/pc/features/flickcap/flickcap.c:366, 427` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/features/flickcap/flickcap.c:872, 888` | `gpu_soft_set_history` | the original renderer's pixels: refused on Vulkan before the start |
-| `src/pc/features/flickcap/flickcap.c:327, 388, 873` | `gpu_soft_set_history_id` | the original renderer's pixels: refused on Vulkan before the start |
-| `src/pc/features/flickcap/flickcap.c:874, 887` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
-| `src/pc/features/flickcap/flickcap.c:395, 863` | `gpu_soft_stats` | state the software GPU keeps in every mode |
-| `src/pc/features/glyphs.c:106, 110, 162` | `gpu_select_read_rect` | through the switch |
-| `src/pc/features/glyphs.c:209` | `gpu_select_watch` | through the switch |
-| `src/pc/features/glyphs.c:111` | `gpu_select_write_rect` | through the switch |
-| `src/pc/features/key_names.c:82` | `gpu_select_write_rect` | through the switch |
-| `src/pc/features/precise/lookup.c:306` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:40, 45, 137, 233` | `vkback_built` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:123` | `vkback_device` | state the software GPU keeps in every mode |
-| `src/pc/features/steady_models.c:322` | `vkback_exact_counts` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:391, 444` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:281` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
-| `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/classcensus.c:112` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/gpu/classcensus.c:142, 152` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
-| `src/pc/gpu/classcensus.c:140, 153, 164` | `gpu_soft_stats` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:354` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:534` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:675, 685` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
-| `src/pc/gpu/gpucap.c:143` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/gpucap.c:142` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/gpu/gpucap.c:149, 159` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
-| `src/pc/gpu/gpucap.c:130` | `gpu_soft_xfer_pending` | state the software GPU keeps in every mode |
+| File | Call | Count | Class |
+|---|---|---|---|
+| `src/pc/features/fix_flicker/fix_flicker.c` | `gpu_select_on_mode` | 1 | through the switch |
+| `src/pc/features/fix_flicker/fix_flicker.c` | `gpu_soft_set_offset_wrap` | 1 | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_offset_wrap` | 1 | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_select_hold_soft_pixels` | 3 | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_select_set_packet_listener` | 2 | through the switch |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_set_history` | 2 | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_set_history_id` | 3 | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_set_tap` | 2 | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_env` | 2 | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_stats` | 2 | state the software GPU keeps in every mode |
+| `src/pc/features/glyphs.c` | `gpu_select_watch` | 1 | through the switch |
+| `src/pc/features/glyphs.c` | `gpu_select_read_rect` | 3 | through the switch |
+| `src/pc/features/glyphs.c` | `gpu_select_write_rect` | 1 | through the switch |
+| `src/pc/features/key_names.c` | `gpu_select_write_rect` | 1 | through the switch |
+| `src/pc/features/precise/lookup.c` | `gpu_soft_set_observer` | 1 | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c` | `vkback_built` | 4 | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c` | `vkback_device` | 1 | state the software GPU keeps in every mode |
+| `src/pc/features/steady_models.c` | `vkback_exact_counts` | 1 | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c` | `gpu_soft_display` | 2 | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c` | `gpu_select_set_unseen` | 1 | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
+| `src/pc/game/pc_main.c` | `vkback_upscaler` | 2 | state the software GPU keeps in every mode |
+| `src/pc/gpu/display.c` | `gpu_soft_display` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c` | `gpu_soft_env` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c` | `gpu_soft_set_tap` | 2 | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c` | `gpu_soft_stats` | 3 | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c` | `gpu_soft_display` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c` | `gpu_soft_env` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c` | `gpu_soft_set_observer` | 2 | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c` | `gpu_soft_display` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c` | `gpu_soft_env` | 1 | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c` | `gpu_soft_set_tap` | 2 | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c` | `gpu_soft_xfer_pending` | 1 | state the software GPU keeps in every mode |
 
 The four classes:
 
@@ -912,7 +913,7 @@ For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: t
    primitives without a record get zero motion. R1 only has to keep the key with the vertex (item 4).
 7. **No Vulkan handle is hidden.** `VkDev` exposes instance, physical device, device, queue and family: AMD's kit is
    given these and our images (the reason SDL_GPU was rejected in the study).
-8. **Options.** Renderer, scale, "Fix flicker" (GPU-Q3: one option, on by default with the GPU renderer), upscaler and
+8. **Options.** Renderer, scale, "Fix flicker" (FLICKER-Q1, on for players with either renderer), upscaler and
    "30 FPS (original)" / "60 FPS" register in the option table of [options-menu.md](options-menu.md); the renderer reads
    them through one settings struct, set between frames only.
 

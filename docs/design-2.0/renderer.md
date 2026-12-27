@@ -161,8 +161,8 @@ the drawing offset; fix F4). The hypotheses below are kept as they were written.
 
 **F4 in the Vulkan renderer (done):** `add_offset` in `src/pc/gpu/vk/gpu_vk.c` (used by `exec_polygon` and `exec_line`)
 leaves the sum unwrapped while `gpu_soft_offset_wrap()` is 0, as `gpu_soft.c` does; the size checks stay before it. It needs
-no option of its own: `src/pc/features/fix_flicker/` sets that switch, and its default is on with the High resolution renderer
-and off with the original one (`pc_option_default`). `exec_rect` wraps the corner before the offset, never the sum.
+no option of its own. `src/pc/features/fix_flicker/` sets that switch. Players start with it on under either renderer.
+`exec_rect` wraps the corner before the offset, never the sum.
 
 **Proven in the code:**
 
@@ -237,7 +237,7 @@ fix, U2 would fall back to FSR 2.3 only.
 
 1. **GPU-Q1.** The first upscaler job builds FSR 3.1 from AMD's source and upscales four frames on the RTX 5080 (allowed; built in `m7-fsrkit20a` and run on the RTX 5080 on 2026-12-23, [upscalers-plan.md](upscalers-plan.md)).
 2. **GPU-Q2.** Text, menus and sprites stay pixel-sharp.
-3. **GPU-Q3.** One option, "Fix flicker", on by default with the new renderer and off with the original one (built: `src/pc/features/fix_flicker/`, `src/pc/features/options/option_table.c:107-109`).
+3. **FLICKER-Q1** supersedes GPU-Q3. Fix flicker defaults to On for players using either renderer. A saved choice takes precedence.
 4. **GPU-Q4.** DLSS is dropped (U3).
 5. **GPU-Q5, Q5b.** 60 FPS by drawing in between two game passes; the game still runs at 30, and the option says so. "30 FPS (original)" stays. A 60-pass game is out ([interpolation.md](interpolation.md)).
 6. **Options screen (2026-12-21):** the graphics settings live on the Graphics page of the game's own Options screen (`Display`, `Scaling` and `Filter` in both Options and the launcher; [options-menu.md](options-menu.md)).

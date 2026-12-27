@@ -11,6 +11,11 @@
 #define PC_OPTION_LATER 0
 #endif
 
+/* Turn on only once depth, motion, jitter and the separate text layer feed the picture. */
+#ifndef PC_FSR_JOINED
+#define PC_FSR_JOINED 0
+#endif
+
 #define NOT_BUILT "Not included in this build"
 #define NEEDS_SCHEME {PC_OPT_SCHEME, "Needs control scheme 2.0"}
 #define NEEDS_RENDERER {PC_OPT_RENDERER, "Needs the High resolution renderer"}
@@ -19,7 +24,7 @@
 #define VALUES(list) .values = list, .high = sizeof(list) / sizeof(*list) - 1
 #define TOGGLE .kind = PC_OPTION_TOGGLE, VALUES(toggle)
 #define CHOICE(list) .kind = PC_OPTION_CHOICE, VALUES(list)
-/* On for a player who has not chosen, off in a developer run (the user, 2026-12-24). */
+/* On for a player who has not chosen. See default_of for developer runs. */
 #define PLAYER_ON .fallback = PC_OPTION_FOLLOWS, .player = 1
 #define RANGE(from, to, start) .kind = PC_OPTION_RANGE, .low = from, .high = to, .fallback = start, .off = start
 
@@ -35,14 +40,29 @@ static const PcOptionValue resolutions[] = { /* a name's number is the scale (re
     {.name = "original", .text = "Original (320x240)"}, {.name = "2x", .text = "2x (640x480)"}, {.name = "3x", .text = "3x (960x720)"},
     {.name = "4x", .text = "4x (1280x960)"}, {.name = "6x", .text = "6x (1920x1440)"}, {.name = "8x", .text = "8x (2560x1920)"},
     {.name = "display", .text = "Display"}};
+static char versions[2][40] = {"FSR 2.3", "FSR 3.1"};
+static const char *refused[2] = {NOT_BUILT, NOT_BUILT};
 static const PcOptionValue upscalers[] = {
     {.name = "off", .text = "Off"},
     {.name = "fsr1", .text = "FSR 1", .help = "Clean edges when the picture is enlarged. Works at once."},
-    {.name = "fsr2.3", .text = "FSR 2.3", .needs = NEEDS_RENDERER, .later = !PC_OPTION_LATER},
-    {.name = "fsr3.1", .text = "FSR 3.1", .needs = NEEDS_RENDERER, .later = !PC_OPTION_LATER}};
+    {.name = "fsr2.3", .text = versions[0], .needs = NEEDS_RENDERER},
+    {.name = "fsr3.1", .text = versions[1], .needs = NEEDS_RENDERER}};
+static char sizes[5][64];
 static const PcOptionValue qualities[] = {
-    {.name = "native", .text = "Native"}, {.name = "quality", .text = "Quality"}, {.name = "balanced", .text = "Balanced"},
-    {.name = "performance", .text = "Performance"}, {.name = "ultra", .text = "Ultra performance"}};
+    {.name = "native", .text = "Native", .help = sizes[0]},
+    {.name = "quality", .text = "Quality", .help = sizes[1]},
+    {.name = "balanced", .text = "Balanced", .help = sizes[2]},
+    {.name = "performance", .text = "Performance", .help = sizes[3]},
+    {.name = "ultra", .text = "Ultra performance", .help = sizes[4]}};
+
+void pc_option_output(unsigned width, unsigned height) {
+    static const unsigned tenths[] = {10, 15, 17, 20, 30};
+    static const char *const ratio[] = {"1x", "1.5x", "1.7x", "2x", "3x"};
+    for (int i = 0; i < 5; i++) {
+        snprintf(sizes[i], sizeof(sizes[i]), "%s. Draws %ux%u for %ux%u. Works at once.", ratio[i],
+                 width * 10 / tenths[i], height * 10 / tenths[i], width, height);
+    }
+}
 static const PcOptionValue frame_rates[] = {{.name = "30", .text = "30 FPS (original)"}, {.name = "60", .text = "60 FPS"}};
 static const PcOptionValue scalings[] = { /* the names of [display] fit */
     {.name = "4:3", .text = "4:3", .help = "The largest picture in the original shape. Works at once."}, {.name = "integer", .text = "Whole multiples", .help = "Every pixel the same size, with a border. Works at once."}, {.name = "stretch", .text = "Stretch", .help = "Stretches the picture to fill the window. Works at once."}};
@@ -103,13 +123,13 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_UPSCALER] = {.key = "graphics.upscaler", .page = PC_OPTION_GRAPHICS, .label = "Upscaler", .help = "Enlarges the picture with clean edges. Works at once.",
         CHOICE(upscalers), .built = 1},
     [PC_OPT_UPSCALER_QUALITY] = {.key = "graphics.upscaler_quality", .page = PC_OPTION_GRAPHICS, .label = "Upscaler quality", .help = "Faster or finer upscaling. Works at once.",
-        CHOICE(qualities), .needs = NEEDS_UPSCALER, .built = PC_OPTION_LATER},
+        CHOICE(qualities), .needs = NEEDS_UPSCALER, .built = PC_OPTION_LATER || PC_FSR_JOINED},
     [PC_OPT_FRAME_RATE] = {.key = "graphics.frame_rate", .page = PC_OPTION_GRAPHICS, .label = "Frame rate",
         .help = "Smoother motion at 60. The game keeps its speed. Works at once.",
         CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
     [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker",
-        .help = "Stops shapes flashing across the picture. Works at once.",
-        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = PC_OPTION_FOLLOWS, .built = 1},
+        .help = "Stops shapes flashing. On by default. Works at once.",
+        TOGGLE, PLAYER_ON, .built = 1},
     /* At the original size it would do nothing: its own test greys "On" there (src/pc/features/steady_models.c). */
     [PC_OPT_STEADY_MODELS] = {.key = "graphics.steady_models", .page = PC_OPTION_GRAPHICS, .label = "Steady models",
         .help = "3D shapes stop wobbling when the camera turns. Works at once.",
@@ -154,6 +174,7 @@ static struct {
 /* The defaults, before the first use: a feature may ask in a program that never calls pc_option_start. */
 static void ready(void) {
     if (table.ready) return;
+    if (!sizes[0][0]) pc_option_output(320, 240);
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         table.stored[i] = table.in_force[i] = rows[i].fallback;
         table.told[i] = rows[i].off;
@@ -171,6 +192,37 @@ static void tell_changes(void) {
         table.told[i] = now;
         table.changed[i](before, now);
     }
+}
+
+static const char *picture_reason(void) {
+    return PC_FSR_JOINED ? NULL : "Needs depth and motion data";
+}
+
+/* A launcher's optimistic answer must never enable a value in the game before its probe. */
+static const char *preview = NOT_BUILT;
+
+void pc_option_before_device(int kit) {
+    preview = kit ? picture_reason() : NOT_BUILT;
+}
+
+const char *pc_option_upscaler_preview(int renderer, int value) {
+    if (value < 2) return pc_option_value_reason(PC_OPT_UPSCALER, value);
+    const char *why = pc_option_reason(PC_OPT_RENDERER);
+    if (why) return why;
+    return renderer == 1 ? preview : upscalers[value].needs.reason;
+}
+
+void pc_option_probe(struct VkDev *dev, PcUpscaleProbe probe) {
+    for (int i = 0; i < 2; i++) {
+        char name[32] = "";
+        /* Ask about the card even while the game's picture inputs are missing. */
+        const char *error = dev ? probe(dev, i ? UPSCALE_31 : UPSCALE_23, 1, name) : "device lost";
+        int ok = !error && name[0];
+        snprintf(versions[i], sizeof(versions[i]), "FSR %s", ok ? name : (i ? "3.1" : "2.3"));
+        refused[i] = ok ? picture_reason() :
+                     error && !strcmp(error, "Not in this build") ? NOT_BUILT : "Not supported by this graphics card";
+    }
+    tell_changes();
 }
 
 static int has_value(const PcOptionRow *row, int value) {
@@ -196,9 +248,10 @@ void pc_option_player_start(int player) {
 /* The one place that tells a player's start from a developer run. */
 static int default_of(PcOptionId id, int player) {
     if (rows[id].fallback != PC_OPTION_FOLLOWS) return rows[id].fallback;
-    if (rows[id].player != PC_OPTION_FOLLOWS) return player ? rows[id].player : rows[id].off;
-    /* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3) */
-    return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
+    if (player) return rows[id].player;
+    /* Preserve developer replays, including a switch back to the original renderer. */
+    if (id == PC_OPT_FIX_FLICKER) return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
+    return rows[id].off;
 }
 
 int pc_option_default(PcOptionId id) {
@@ -247,6 +300,8 @@ int pc_option_in_config(PcOptionId id) {
 const char *pc_option_reason(PcOptionId id) {
     const char *reason = rows[id].built ? missing(&rows[id].needs) : NOT_BUILT;
 
+    if (id == PC_OPT_UPSCALER_QUALITY && !reason && pc_option(PC_OPT_UPSCALER) < 2)
+        return "Needs FSR 2.3 or 3.1";
     return reason == NULL && table.check[id] != NULL ? table.check[id](rows[id].off) : reason;
 }
 
@@ -254,8 +309,10 @@ const char *pc_option_value_reason(PcOptionId id, int value) {
     const PcOptionRow *row = &rows[id];
     const char *reason = pc_option_reason(id);
 
+    if (!reason && id == PC_OPT_UPSCALER && value >= 2 && !in_build(PC_OPT_RENDERER)) return NOT_BUILT;
     if (reason == NULL && row->values != NULL) reason = missing(&row->values[value].needs);
     if (reason == NULL && row->values != NULL && row->values[value].later) reason = NOT_BUILT;
+    if (reason == NULL && id == PC_OPT_UPSCALER && value >= 2) reason = refused[value - 2];
     if (reason == NULL && table.check[id] != NULL) reason = table.check[id](value);
     return reason;
 }

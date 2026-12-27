@@ -169,6 +169,11 @@ The entry is shown but greyed out, with the reason, when any of these holds:
 4. **Boss fights and sealed rooms:** a list in `src/pc/` of (stage, area) pairs, each with the scenario flag that marks
    the fight as won, written from `docs/playthrough/` and checked in play. If a live signal is found when the code is
    read (a boss gauge, the doors' lock state), it replaces list rows.
+   As built (`reason()` in `src/pc/features/start_menu_save.c`): refused while a battle display is up, and in these
+   places from the flag that starts the fight to the flag after which Continue goes on: Downtown attack (stage 5 area 1,
+   9 to 0x59), City Hall raid (6 area 2, 0x626 to 0x640), Cardon Forest woods (0xA, 0x26 to 0x604 and 0x10), 0x13 area 7
+   (until 0x53), 0x14 area 4 (0x41 to 0x50), Uptown (0x19 area 0, 0x34 to 0x52), Main Gate arena (0x1A area 15, until
+   0x6C). A battle display can end before the flag does: at City Hall 31 passes before, while the last machine falls.
 5. **Stages with no ordinary entry:** the flight and vehicle stages, the ending and the epilogue (stages 0x18, 0x1B,
    0x15 as far as seen), until each is shown to load cleanly.
 
