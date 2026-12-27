@@ -15,6 +15,10 @@ TIMES = ("interval_ns", "game_cpu_ns", "thread_cpu_ns", "render_present_ns", "wa
 COUNTERS = ("underruns", "stalls", "dropped")
 FIELDS = ("vblank", "pass", "stage", "window", *TIMES, "queued_frames", "device", *COUNTERS)
 FIELDS = (*FIELDS, "reanchors")
+# the Vulkan renderer's steps (src/pc/gpu/vk/vk_clock.h): wall times of this thread, "card" the graphics card's own; all 0 without it
+STEP_TIMES = ("draw_wait_ns", "draw_card_ns", "copy_card_ns", "read_card_ns", "blit_card_ns", "show_wait_ns", "show_card_ns", "submit_ns",
+              "acquire_ns", "handover_ns")
+STEPS = (*STEP_TIMES, "submits", "copies", "reads", "lost", "window_w", "window_h")
 
 
 def quantiles(values, scale=1):
@@ -27,17 +31,18 @@ def summarize(path, first=0, last=None, stage=None, window=None):
     selected, previous, increments = [], None, dict.fromkeys(COUNTERS, 0)
     with Path(path).open(newline="") as stream:
         reader = csv.DictReader(stream)
-        if reader.fieldnames not in (list(FIELDS), list(FIELDS[:-1])):
+        if reader.fieldnames not in (list(FIELDS), list(FIELDS[:-1]), [*FIELDS, *STEPS]):
             raise ValueError("unexpected perf CSV header")
+        fields = (*FIELDS, *STEPS) if "handover_ns" in reader.fieldnames else FIELDS
         has_reanchors = "reanchors" in reader.fieldnames
         counters = (*COUNTERS, "reanchors") if has_reanchors else COUNTERS
         increments = dict.fromkeys(counters, 0)
         for line, raw in enumerate(reader, 2):
             try:
-                row = {key: int(raw.get(key, 0)) for key in FIELDS}
+                row = {key: int(raw.get(key, 0)) for key in fields}
             except (ValueError, TypeError) as e:
                 raise ValueError(f"line {line}: invalid integer") from e
-            if any(row[key] < 0 for key in FIELDS if key != "stage"):
+            if any(row[key] < 0 for key in fields if key != "stage"):
                 raise ValueError(f"line {line}: negative measurement")
             if previous is not None and (row["vblank"] <= previous["vblank"] or
                                         any(row[k] < previous[k] for k in counters)):
@@ -55,7 +60,7 @@ def summarize(path, first=0, last=None, stage=None, window=None):
     return {"file": str(path), "frames": len(selected),
             "passes": [selected[0]["pass"], selected[-1]["pass"]],
             "target_ms": 1000 / 60,
-            "ms": {key[:-3]: quantiles([r[key] for r in selected], 1e6) for key in TIMES},
+            "ms": {key[:-3]: quantiles([r[key] for r in selected], 1e6) for key in (*TIMES, *(STEP_TIMES if len(fields) > len(FIELDS) else ()))},
             "queue_frames": quantiles([r["queued_frames"] for r in selected]),
             "cadence": {"mean_hz": 1e9 / mean_ns if mean_ns else 0,
                         "mean_ms": mean_ns / 1e6, "min_ms": min(intervals) / 1e6,

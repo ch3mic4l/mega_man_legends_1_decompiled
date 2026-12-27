@@ -11,7 +11,6 @@ error. `--history KEY`, `--alerts` and `--json` read the database back. Docs: to
 import argparse
 import concurrent.futures
 import csv
-import difflib
 import errno
 import fcntl
 import io
@@ -1279,9 +1278,15 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     if not overdue:
         return []
 
+    # Servbot blockers() holds queued/ready work on any CHANGES dependency.
+    # Filter before even a later attempt, fix name or brief can answer the review.
+    changes = {t["id"] for t in tasks if t.get("role") == "review" and t.get("state") == "done"
+               and re.search(r"^VERDICT: CHANGES REQUESTED$", t.get("note") or "", re.M)}
+    candidates = [t for t in tasks if t.get("role") == "code"
+                  and not (t.get("state") in ("queued", "ready") and changes.intersection(t.get("deps") or []))]
     attempts = {}
-    for t in tasks:
-        if t.get("role") == "code" and isinstance(t.get("id"), str) and (match := re.fullmatch(r"(.+)-r([0-9]+)", t["id"])):
+    for t in candidates:
+        if isinstance(t.get("id"), str) and (match := re.fullmatch(r"(.+)-r([0-9]+)", t["id"])):
             stem, number = match.groups()
             attempts[stem] = max(attempts.get(stem, 0), int(number))
     for target in list(overdue):
@@ -1295,13 +1300,13 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     review_starts = {target: _review_start(r) for target, r in overdue.items()}
     known_starts = [s for s in review_starts.values() if s is not None]
     oldest_start = min(known_starts) if known_starts else None
-    for t in tasks:
-        if t.get("role") != "code" or t.get("state") not in FOLLOWUP_STATES:
+    for t in candidates:
+        if t.get("state") not in FOLLOWUP_STATES:
             continue
         deps = set(t.get("deps") or [])
         raw_created = t.get("created")
         created = raw_created if _finite(raw_created) else None
-        # Explicit links (`--after` on the review or, after finish, on the reviewed task) clear a review even with an unknown start.
+        # Explicit links on eligible tasks clear a review even with an unknown start.
         # Time-based matching (`<stem>fixN` or brief reference) requires a known review start (`started <= finished`); an unknown
         # start never falls back to `finished` (m7-flowfollow1fix1).
         for target, r in list(overdue.items()):
@@ -1323,6 +1328,15 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
             text = None
         if text:
             references.update(token.rsplit("/", 1)[-1].rstrip(".") for token in re.findall(r"[\w./-]+", text))
+            # A shared stem abbreviated in a pair of explicit filenames, on one line.
+            for stem, run in re.findall(
+                    r"^Follow-up of (m7-[\w-]+) \(read \.team/\1-(r[0-9]+)-report\.md and -\2-review\.md\)",
+                    text, re.M):
+                target = f"mml-{stem}-{run}"
+                if target in overdue and overdue[target].get("report") and (
+                        Path(overdue[target]["report"]).name == f"{stem}-{run}-review.md"
+                        and review_starts[target] is not None and created > review_starts[target]):
+                    del overdue[target]
         for target, r in list(overdue.items()):
             r_start = review_starts[target]
             if r_start is not None and created > r_start and r.get("report") and Path(r["report"]).name in references:
@@ -1590,6 +1604,10 @@ def parse_review_range(text):
             add_pair(m.group(2), m.group(1))
     if pairs:
         return "ranges", pairs
+    # A positive declaration in the reviewed-at header only. Real ranges win above.
+    if not re.search(r"^(?:Review range|Range):", text, re.M | re.I) and re.search(
+            r"^Reviewed [^\n]*?, at `[0-9a-f]{40}`\. BASE and TIP are identical(?:;|\.|$)", text, re.M):
+        return "empty", None
     if REVIEW_EMPTY_RE.search(text):
         return "empty", None
     return "unreadable", "no reviewed range header (`Reviewed ... A..B` or `Range: A..B`)"
@@ -2187,7 +2205,6 @@ def _file_resolution_in_base_ref(repo, merge_sha, base_ref, fentry):
 
     merge_lines = merge_text.splitlines()
     base_lines = base_text.splitlines()
-    blocks = difflib.SequenceMatcher(None, merge_lines, base_lines, autojunk=False).get_matching_blocks()
     for hunk in fentry["hunks"]:
         hunk_lines = hunk["lines"]
         h_start = hunk["new_start"] - 1
@@ -2200,7 +2217,8 @@ def _file_resolution_in_base_ref(repo, merge_sha, base_ref, fentry):
         h_end = h_start + len(resolved_lines)
         if h_start < 0 or h_end > len(merge_lines) or merge_lines[h_start:h_end] != resolved_lines:
             return False
-        if not any(a <= h_start and h_end <= a + size for a, _b, size in blocks):
+        # A relocated copy cannot establish what happened at the conflict site.
+        if base_lines[h_start:h_end] != resolved_lines:
             return False
         need = _count_subseq(merge_lines, resolved_lines)
         if need < 1 or _count_subseq(base_lines, resolved_lines) < need:
@@ -2232,6 +2250,23 @@ def _merge_resolution_in_base(repo, merge_sha, base_refs):
         if all(_file_resolution_in_base_ref(repo, merge_sha, ref, fe) for fe in files):
             return True
     return False
+
+
+def _shared_review_scope(task, base, tip):
+    """A coder may explicitly restrict a shared range to an exact task subject."""
+    if not task or not base or not task.get("report"):
+        return None
+    match = re.fullmatch(r"mml-(m7-[\w-]+)-(r[0-9]+)", task["id"])
+    if not match:
+        return None
+    tag = " ".join(match.groups())
+    declaration = (f"Review range: `{base}..{tip}`\n"
+                   f"Other tasks' commits and merges of `{integration_branch()}` lie in that range. "
+                   f"This task's own commits are those with `{tag}` in the subject: ")
+    text = _read_text(task["report"]) or ""
+    if text.count("Review range:") == 1 and "\n" + declaration in "\n" + text:
+        return tag
+    return None
 
 
 def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branch_merges=None,
@@ -2424,7 +2459,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         if not own_commits:
             continue
         all_own_merges.update(c for c in own_commits if len(parents.get(c, ())) > 1)
-        raw_reviews.append((r, full_tip, own_commits))
+        raw_reviews.append(({**r, "review_base": full_base}, full_tip, own_commits))
 
     merge_status = _inspect_merge_commits(repo, all_own_merges, parents) if all_own_merges else {}
     prelim_reviews = []
@@ -2547,8 +2582,26 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
 
     acknowledged = []
     unmerged_reviews = []
+    coders = {t["id"]: t for t in tasks if t.get("role") == "code" and t.get("state") == "done"}
     for r in prelim_reviews:
         missing = r["own_commits"] - merged_commits
+        if missing:
+            tag = _shared_review_scope(coders.get(r.get("of")), r["review_base"], r["full_rev"])
+            if tag:
+                # Scope is per review, never a global proof of landing. Keep every
+                # file-bearing ordinary commit, unknown merge and the reviewed tip.
+                for c in missing.copy() - gap_merges - {r["full_rev"]}:
+                    if c not in subj_files:
+                        continue
+                    subject, files = subj_files[c]
+                    if tag in subject or files:
+                        continue
+                    ps = parents[c]
+                    if len(ps) == 2 and ps[1] not in parents and re.fullmatch(
+                            rf"Merge branch '{re.escape(integration_branch())}' into [\w./-]+", subject):
+                        missing.remove(c)
+                    elif len(ps) == 1 and re.match(r"\[docs\] m7-[\w-]+ r[0-9]+:", subject):
+                        missing.remove(c)
         if not missing:
             continue
         task_id = r.get("of") or r["id"]
@@ -3256,8 +3309,10 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                 alert(AlertKey.TASK_PANE_IDLE_MINUTES, ident, f"pane {pane} ({a['agent_status']}) idle for {minutes:.1f}m "
                       f"(limit {th['task_pane_idle_minutes']}m)")
     for r in d.get("unhandled_reviews", []):
+        filename = Path(r["report"]).name if r.get("report") else "the review file name"
         alert(AlertKey.REVIEW_CHANGES_UNHANDLED, r["id"], f"review of {r['of']} asked for changes {(now - r['finished']) / 60:.1f}m ago "
-              f"and has no linked follow-up (limit {th['review_changes_unhandled']}m)")
+              f"and has no unblocked follow-up (limit {th['review_changes_unhandled']}m). "
+              f"Put {filename} in the fix brief. Do not use --after {r['id']} because Servbot blocks the fix.")
     parked_at = d.get("parked_at", {})
     for lane in d["lanes"]:
         lane_tasks = [t for t in tasks if t.get("lane") == lane and t.get("role") == "code"]

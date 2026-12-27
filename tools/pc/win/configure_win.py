@@ -301,7 +301,8 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     # winpaths1: native filesystem controls (synthetic files only).
     # It links pc_game's resources too: the manifest's UTF-8 code page is part of what it tests (m7-win20a).
     path_objs = objects(["src/pc/win/paths_test_win.c"], lambda rel: rt_flags) + [f"{b}/obj/src/pc/game/user_paths.o", f"{b}/obj/src/pc/game/user_config.o", icon_o]
-    n.rule("link_winpaths", command=f"{base} -Wl,--gc-sections -o $out $in -lshell32 -lole32 -luuid",
+    # --wrap: the test runs the real pc_old_page() and then leaves the errno of its choice (m7-inierr20a)
+    n.rule("link_winpaths", command=f"{base} -Wl,--gc-sections -Wl,--wrap=pc_old_page -o $out $in -lshell32 -lole32 -luuid",
            description="LINK $out")
     progs.append(edge(f"{b}/pc_winpathstest.exe", "link_winpaths", [*path_objs, libpcrt]))
     n.build("all", "phony", progs)

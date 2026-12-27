@@ -390,6 +390,7 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
     last_pass = offset = 0
     fragment = b""
     failure = None
+    looked = screen = None      # a card run: when and at what the hidden screen's processor time stood near the end (gpu_run.no_end)
     with open(log, "w+b") as out, smoke.terminate_guard() as guard:
         guard.check()
         proc = subprocess.Popen([str(program), *extra], stdout=out, stderr=subprocess.STDOUT, env=env, preexec_fn=child,
@@ -424,9 +425,14 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
                         # be a progress record (prefix plus ten decimal digits).
                         fragment = data[data.rfind(b"\n") + 1:][:32]
                     now = time.monotonic()
+                if looked is not None and advanced > looked:
+                    looked = None                # the program went on after the look: the next quiet time gets its own
+                if looked is None and now - advanced >= timeout - min(gpu_run.SCREEN_LOOK, timeout / 2):
+                    looked, screen = now, gpu_run.screen_time(extra)
                 if now - advanced >= timeout:
-                    failure = (f"no pass advance within {timeout:g} s: hang at pass {last_pass}" if last_pass
-                               else f"no exit within {timeout:g} s: hang at pass 0")
+                    why = gpu_run.no_end(screen, gpu_run.screen_time(extra), now - looked)
+                    failure = (f"no {'pass advance' if last_pass else 'exit'} within {timeout:g} s: {why}"
+                               + (f" at pass {last_pass}" if why == "hang" else f" (at pass {last_pass})"))
                     break
                 if watch and now - t0 >= 5 * timeout:
                     failure = f"wall limit {5 * timeout:g} s at pass {last_pass}"
