@@ -2,6 +2,7 @@
 
 #ifndef MML_FSR
 static const char absent[] = "Not in this build";
+int upscale_jitter(UpscaleSize, unsigned, float *, float *) { return 0; }
 const char *upscale_probe(VkDev *, UpscaleVersion, int, char name[32]) {
     if (name) name[0] = 0;
     return absent;
@@ -23,6 +24,26 @@ extern "C" {
 #include "ffx_api.h"
 #include "ffx_upscale.h"
 #include "vk/ffx_api_vk.h"
+
+int upscale_jitter(UpscaleSize size, unsigned index, float *x, float *y) {
+    if (!x || !y || !size.width || !size.height || size.output_width < size.width ||
+        size.output_height < size.height || size.output_width > 16384 || size.output_height > 16384 ||
+        size.output_width > 8 * size.width) return 0;
+    int phases = 0;
+    ffxQueryDescUpscaleGetJitterPhaseCount count{};
+    count.header.type = FFX_API_QUERY_DESC_TYPE_UPSCALE_GETJITTERPHASECOUNT;
+    count.renderWidth = size.width;
+    count.displayWidth = size.output_width;
+    count.pOutPhaseCount = &phases;
+    if (ffxQuery(nullptr, &count.header) != FFX_API_RETURN_OK || phases <= 0) return 0;
+    ffxQueryDescUpscaleGetJitterOffset offset{};
+    offset.header.type = FFX_API_QUERY_DESC_TYPE_UPSCALE_GETJITTEROFFSET;
+    offset.index = index % phases;
+    offset.phaseCount = phases;
+    offset.pOutX = x;
+    offset.pOutY = y;
+    return ffxQuery(nullptr, &offset.header) == FFX_API_RETURN_OK ? phases : 0;
+}
 
 namespace {
 struct History {

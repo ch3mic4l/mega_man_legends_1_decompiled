@@ -30,6 +30,10 @@ int gpu_vk_init(u32 scale, const char *device, char *err, size_t err_size);
 
 void gpu_vk_shutdown(void);
 
+/* Begin a temporal picture. Requires separate native and scaled passes,
+ * depth and velocity. Zero offsets restore ordinary drawing. */
+int gpu_vk_jitter(float x, float y);
+
 /* the chosen device's name ("" before gpu_vk_init), and 1 when it is a CPU (software) driver */
 const char *gpu_vk_device_name(void);
 int gpu_vk_device_is_cpu(void);

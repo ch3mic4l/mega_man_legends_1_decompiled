@@ -90,6 +90,7 @@ typedef struct {
     s32 clip_x0, clip_x1;       /* the draw area's first and last column */
     float view_lo, view_size;   /* the viewport's first PS1 coordinate and its length, the same on both axes (objects_make) */
     s32 ink;
+    float jitter_x, jitter_y;
 } Push;
 
 /* one pixel of the staging buffer (VK_FORMAT_R8G8B8A8_UNORM: four bytes in this order; `a` holds the mask bit) */
@@ -110,6 +111,7 @@ static struct {
     s32 view_lo;        /* the viewport in PS1 coordinates, a square [view_lo, view_lo + view_size) on both axes (objects_make) */
     u32 view_size;
     VkDeviceSize allocated;
+    float jitter_x, jitter_y;
     VkImage words;
     VkDeviceMemory words_mem;
     VkImageView words_view, stage_view;
@@ -418,6 +420,8 @@ static void draw_batch(u32 n) {
         sc.extent.height = (u32)(a.y1 - a.y0) * n;
         vkCmdSetScissor(g.cmd, 0, 1, &sc);
         push.ink = 0;
+        push.jitter_x = n > 1 && velocity_live() ? g.jitter_x : 0;
+        push.jitter_y = n > 1 && velocity_live() ? g.jitter_y : 0;
         push.scale = (float)n;
         push.uv_round = n == 1 ? 0.5f : 0.0f;
         push.clip_x0 = a.x0;
@@ -471,6 +475,15 @@ static void batch_emit(void) {
     }
     draw_batch(g.scale);
     g.batch_start = g.vtx_count;
+}
+
+int gpu_vk_jitter(float x, float y) {
+    if (!g.ready || g.failed || !velocity_live() || !g.depth.image || g.scale == 1 ||
+        !(fabsf(x) <= 0.5f && fabsf(y) <= 0.5f)) return 0;
+    batch_emit();
+    g.jitter_x = x;
+    g.jitter_y = y;
+    return !g.failed;
 }
 
 /* sends what was recorded and waits for it; the vertex and staging buffers are free again afterwards */

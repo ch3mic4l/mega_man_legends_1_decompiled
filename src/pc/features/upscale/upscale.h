@@ -26,6 +26,9 @@ typedef struct {
     int reset;
 } UpscaleFrame;
 
+/* Query the kit before drawing. Offsets are render pixels, positive down. */
+int upscale_jitter(UpscaleSize size, unsigned index, float *x, float *y);
+
 /* NULL means success. Otherwise the returned static string explains why.
  * Probe does not replace a live history. name receives the kit's version.
  * Every open starts fresh. On run failure discard the entire command buffer
