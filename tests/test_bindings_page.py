@@ -99,7 +99,7 @@ FOUND_BY = {
 }
 
 
-def build(folder, fault=None):
+def build(folder, *parts):
     """The game with the player linked in (as test_pc_overlay.build_game). For a fault the changed copy of its file is an object of the link's
     own, named before the archives: it has every symbol of the real one, so the archive's copy is never taken (a fault that is not linked
     leaves the checks green, and its test fails)."""
@@ -108,7 +108,6 @@ def build(folder, fault=None):
     assert commands.returncode == 0, commands.stderr
     lines = commands.stdout.splitlines()
     extra = []
-    parts = [] if fault is None else [FAULTS[fault][:3], *FAULTS[fault][4:]]       # a fault of two files: its second part follows the words
     for n, (source, old, new) in enumerate(parts):
         text = (ROOT / source).read_text()
         assert text.count(old) == 1, f"{source} has the line {old!r} {text.count(old)} times: the fault cannot be planted"
@@ -1661,7 +1660,8 @@ def test_the_yes_tests_fail_on_a_settings_file_that_is_not_what_the_edits_give(g
 
 @pytest.mark.parametrize("fault", list(FAULTS))
 def test_a_planted_fault_is_found(tmp_path, fault):
-    faulty = build(tmp_path / "build", fault)
+    entry = FAULTS[fault]
+    faulty = build(tmp_path / "build", entry[:3], *entry[4:])
     checks = {"keys": lambda f: check_keys(faulty, f), "random": lambda f: check_random(faulty, f, 11, first="Q .10 W .10 "),    # L1 and R1 are let through by the fault, whatever the seed presses
               "rows": lambda f: check_rows(faulty, f),
               "ok key": lambda f: check_ok_key(faulty, f), "ok pad": lambda f: check_ok_pad(faulty, f), "ok mouse": lambda f: check_ok_mouse(faulty, f),
@@ -1681,4 +1681,7 @@ def test_a_planted_fault_is_found(tmp_path, fault):
 
 
 def test_every_fault_has_its_check():
-    assert FOUND_BY.keys() <= FAULTS.keys() and all(entry[3] or fault in FOUND_BY for fault, entry in FAULTS.items())
+    assert FAULTS and FOUND_BY.keys() <= FAULTS.keys()
+    for fault, entry in FAULTS.items():
+        checks = FOUND_BY.get(fault, [("keys", entry[3])])
+        assert checks and all(check and words for check, words in checks), fault

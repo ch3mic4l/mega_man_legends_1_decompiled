@@ -48,8 +48,92 @@ def run_tests(wdir, rerun=False):
     return rc or int(any(not any(line.startswith(tag + ': PASS') for line in lines) for tag in tags))
 
 
+# --app: a console's conditions (docs/pc-windows.md, "An app's own folder"). Each row is one start of pc_cardtest.exe through
+# pc_applaunch.exe: the launcher's options, the arguments, the exit code and the lines it must print (the beginning of each).
+# Exit 77: the program ends itself in the middle of a card write; 126: the launcher ends it from outside, after a completed save.
+APP_REL = r'Users\UserMgr1\AppData\Local\Packages\65352fd1-a045-48d3-b8bd-562b08a2fd09_40k8s2x10tb0g\LocalState'
+APP_HOST_CHECKS = 196  # how many checks of the card's files the suite makes in an app; a suite that makes fewer left some out
+
+
+def app_steps():
+    def start(mode, code=0, says=None, options=''):
+        return options, f'--app-start {mode} Q:\\{APP_REL}', code, (f'app-start: {mode}: ok',) if says is None else says
+    steps = [('--children', f'--app-suite Q:\\{APP_REL}', 0, ('pc-cardtest: PASS', 'win-cardhost: ')),
+             start('write'), start('read'), start('two-names'), start('in-use')]
+    for n in range(4):
+        steps += [start(f'cut{n}', 77, ('pc-applaunch: exit code 77 ',)), start('read')]
+    steps += [start('cut4', 77, ('pc-applaunch: exit code 77 ',)), start('empty')]
+    for ms in (700, 1300, 2100, 3700):
+        steps += [start('settings-loop', 126, ('app-start: settings-loop: ok', 'pc-applaunch: ended from outside after a completed save'),
+                        f'--kill {ms}'), start('settings-check')]
+    return steps
+
+
+def app_commands(wdir):
+    launch = r'bin\pc_applaunch.exe'
+    commands = ['if exist app rmdir /s /q app', 'if exist app exit /b 2', f'mkdir app\\{APP_REL}',
+                f'icacls app\\{APP_REL} /grant *S-1-15-2-1:(OI)(CI)M /q', 'if errorlevel 1 exit /b 2',
+                'icacls bin /grant *S-1-15-2-1:(OI)(CI)RX /q', 'if errorlevel 1 exit /b 2',
+                f'set MML_APP_REAL={wdir}\\app\\{APP_REL}', 'set failed=0']
+    for i, (options, args, code, _) in enumerate(app_steps()):
+        if 'in-use' in args:  # another start holds the card meanwhile; its own exit code goes into a file, whole or not at all
+            commands += [f'start /b "" cmd /d /v:on /c "{launch} bin\\pc_cardtest.exe app {args.replace("in-use", "hold")}'
+                         r' & echo !errorlevel!>app\hold.new& ren app\hold.new hold.txt"', 'ping -n 5 127.0.0.1 >nul']
+        commands += [f'echo app-step {i}', ' '.join(f'{launch} {options} bin\\pc_cardtest.exe app {args}'.split()),
+                     'set "code=%errorlevel%"', f'echo app-exit {i} %code%', f'if not "%code%"=="{code}" set failed=1']
+        if 'in-use' in args:  # the holder has to end by itself, and well
+            commands += [r'for /l %%i in (1,1,60) do if not exist app\hold.txt ping -n 2 127.0.0.1 >nul', 'set hold=missing',
+                         r'if exist app\hold.txt set /p hold=<app\hold.txt', 'echo app-exit hold %hold%', 'if not "%hold%"=="0" set failed=1']
+    return commands + ['echo app-steps done', 'exit /b %failed%']
+
+
+def app_verdict(rc, lines):
+    """The steps of --app that did not say what they must, from the job's own lines; an absent step, line or exit code is one of them."""
+    steps = app_steps()
+    lines = [line.rstrip() for line in lines]
+    parts, now, before = {}, None, []
+    for line in lines:
+        m = re.fullmatch(r'app-step (\d+)', line)
+        if m:
+            now = int(m.group(1))
+            parts[now] = []
+        else:
+            (before if now is None else parts[now]).append(line)
+    bad = []
+    for i, (_, args, code, says) in enumerate(steps):
+        part = parts.get(i, [])
+        good = [s for s in part if s.startswith('app-exit ') and s.split()[1] != 'hold'] == [f'app-exit {i} {code}']
+        good = good and not any('FAIL' in s for s in part) and all(any(s.startswith(want) for s in part) for want in says)
+        if '--app-suite' in args:
+            counts = [re.match(r'win-cardhost: (\d+) checks, (\d+) failures', s) for s in part]
+            counts = [(int(m[1]), int(m[2])) for m in counts if m]
+            good = good and len(counts) == 1 and counts[0][0] >= APP_HOST_CHECKS and counts[0][1] == 0
+        if not good:
+            bad.append(f'step {i} ({args.split()[1] if "--app-start" in args else "the suite"})')
+    # the holder: its card is open before the other start, and it ends well after that
+    user = next(i for i, step in enumerate(steps) if 'in-use' in step[1])
+    earlier = before + [s for i in range(user) for s in parts.get(i, [])]
+    if sum(s.startswith('app-start: hold: ok') for s in earlier) != 1 or [s for s in lines if s.startswith('app-exit hold')] != ['app-exit hold 0'] \
+            or 'app-exit hold 0' not in parts.get(user, []):
+        bad.append('the held card')
+    if 'app-steps done' not in lines:
+        bad.append('the end')
+    for what in bad:
+        print(f'run_remote: app: {what} is wrong or missing')
+    print(f'run_remote: app: {"FAIL" if rc or bad else "PASS"} ({len(steps)} starts)')
+    return int(bool(rc or bad))
+
+
+def run_app(wdir, rerun=False):
+    rc, lines = win.step('app', wdir, app_commands(wdir), rerun=rerun,
+                         inputs={f'bin/{n}.exe': BUILD / (n + '.exe') for n in ('pc_applaunch', 'pc_cardtest')})
+    for line in lines:
+        print(line)
+    return app_verdict(rc, lines)
+
+
 def parity(wdir, mode, frames, dump, rerun=False):
-    opts = ['--play', *original.options(), '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)]
+    opts = original.checked(['--play', *original.options(renderer='original'), '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)])
     with tempfile.TemporaryDirectory(dir=ROOT / 'build') as tmp:
         tmp = Path(tmp)
         linux_hash, linux_frame = tmp / 'linux.hash', tmp / 'linux.frame'
@@ -118,7 +202,7 @@ def zip_proof(wdir, archive, linux, frames, rerun=False):
     linux = Path(linux).resolve()
     # the root whose build/ the Linux program confines --ramhash to: the checkout for the developer pc_game, else its own folder
     root = ROOT if linux == (ROOT / 'build/pc/pc_game').resolve() else linux.parent
-    opts = ['--play', *original.options(), '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)]
+    opts = original.checked(['--play', *original.options(renderer='original'), '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)])
     (root / 'build').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=root / 'build') as tmp:
         tmp = Path(tmp)
@@ -157,6 +241,8 @@ def main(argv=None):
     build = ap.add_mutually_exclusive_group()
     build.add_argument('--no-build', action='store_true')
     build.add_argument('--farm', action='store_true', help='retired build option')
+    ap.add_argument('--app', action='store_true', help="the memory card suite, settings and cards as an app on a console has them "
+                    "(app container, closed folders above, a drive of its own); nothing is installed")
     for mode in ('tests', 'game', 'paths', 'release'):
         ap.add_argument('--' + mode, action='store_true')
     ap.add_argument('--frames', type=int, help='passes of the RAM-hash comparisons (default 3000; 300 with --zip)')
@@ -173,7 +259,7 @@ def main(argv=None):
     try:
         wdir = target(args)
         if args.zip:
-            if args.tests or args.game or args.paths or args.release:
+            if args.app or args.tests or args.game or args.paths or args.release:
                 ap.error('--zip runs alone')
             failed = zip_proof(wdir, args.zip, args.linux or ROOT / 'build/pc/pc_game', args.frames or 300, args.rerun)
             print('run_remote: ' + ('failed' if failed else 'all passed'))
@@ -183,7 +269,9 @@ def main(argv=None):
         if not args.no_build:
             subprocess.run(['nice', 'ninja', '-f', str(BUILD / 'build.ninja'), '-j16'], cwd=ROOT, check=True)
         modes = [mode for mode in ('game', 'paths', 'release') if getattr(args, mode)]
-        failed = run_tests(wdir, args.rerun) if args.tests or not modes else 0
+        failed = run_tests(wdir, args.rerun) if args.tests or not (modes or args.app) else 0
+        if args.app:
+            failed |= run_app(wdir, args.rerun)
         for mode in modes:
             failed |= parity(wdir, mode, args.frames or 3000, args.dump, args.rerun)
         print('run_remote: ' + ('failed' if failed else 'all passed'))

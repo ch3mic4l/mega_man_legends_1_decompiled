@@ -707,7 +707,7 @@ def case_player(stand, row):
     """Who started the program: a player's start (--play; --headless keeps it without a window) with no option given and a fresh settings
     folder has the long time, the same start with the option switched off has the original's. (A developer run with no option given is
     every `off` run of the other cases.)"""
-    import original     # tools/pc: since 2.0-test4 a player's start also has scheme 2.0 and six other Game options on; the route's presses are 1.0's
+    import original     # tools/pc: since 2.0-test4 a player's start also has scheme 2.0, Fix flicker and every other Game option on; the route's presses are 1.0's
     others = [arg for key, value in original.ROWS.items() if key != "game.long_drops" for arg in ("--option", f"{key}={value}")]
     home = (SCRATCH / "player-home").resolve()     # the player paths must be absolute (src/pc/game/user_paths.c)
     for name, args, factor in (("no option given", (), 2), ("the option switched off", ("--option", "game.long_drops=off"), 1)):

@@ -70,7 +70,7 @@ the page area scrolls.
   says so. Reset restores the default for one binding. Reset all restores the whole layout.
 - **Memory cards** sets card 1's path and optionally enables card 2 with its own path.
   Relative paths are resolved beside the config file.
-- **Advanced** selects an SDL renderer and can skip the launcher on later starts.
+- **Advanced → Renderer** selects the SDL driver (default `auto`). The game's **Graphics → Renderer** selects Original or High resolution on restart. Advanced also lets you skip the launcher on later starts.
 
 Use Tab and Enter or the gamepad's directional pad and confirm button to navigate. For a
 native file picker, close the picker first to return to the launcher. Quit, Escape and the
@@ -139,9 +139,9 @@ Config is `$XDG_CONFIG_HOME/mml-pc/config-2.0.ini`, falling back to `$HOME/.conf
 ### Beside an installed 1.0
 
 You can keep 1.0 and play either one: put each in its own folder. Version 2.0 has its own settings file, memory cards, app menu
-entry and desktop shortcut. On its first start it copies your 1.0 settings (`config.ini`, same folder) and your 1.0 memory cards
-once; after that the two do not share anything. What you change or save in one does not show up in the other, and 2.0 never
-writes a 1.0 file. To copy the 1.0 settings again, delete `config-2.0.ini`. It must not be a link to `config.ini`: the game then does not start.
+entry and desktop shortcut. If 2.0 has no settings yet, it can copy your 1.0 settings (`config.ini`, same folder).
+Each card is imported separately when first used. If you enable card 2 later, its 1.0 saves can be copied then.
+After import the copies are independent. Saving in 2.0 leaves your 1.0 files alone. To copy the 1.0 settings again, delete `config-2.0.ini`. It must not be a link to `config.ini`: the game then does not start.
 On a file system that cannot add a file without the risk of replacing one, 2.0 leaves the settings uncopied, says so in its output
 and starts with its defaults.
 On Windows, 1.0 and 1.0.1 wrote letters such as é differently. The copy keeps the cards and the disc 1.0 used. If the settings name
@@ -152,8 +152,8 @@ On Windows a card or disc path needs a drive and a folder (`D:/Games/card.mcd`, 
 folder, the launcher opens and says so at that field, and Start stays off until a path this start needs is repaired; without the
 launcher the start is refused. No card is made in its place.
 
-The game's and the launcher's window title say **Mega Man Legends 2.0 test build**; the launcher's also shows the version and the
-commit. `pc_game --version` prints the same line, and so does the start of every run's output.
+Both window titles show **Mega Man Legends 2.0**. A preview also identifies itself in the title.
+The launcher also shows the version and commit. Use `pc_game --version` to see the same details printed at startup.
 
 ### Where 2.0 saves
 
@@ -240,9 +240,11 @@ The Graphics page also has Display (window or full screen), Scaling and Filter, 
 In the config file an option is one `key=value` line under `[options]`. A config file copied from 1.0 has no
 such section and works unchanged: your own keys and buttons come along, and the options start with the defaults below.
 
-Nine options are on from the first start. These include control scheme 2.0 (mouse and right stick aim), Fix flicker, Run and shoot, Fast loading, Save
-anywhere, Play timer, Skip cutscenes, Mash through text and Drops last longer. To play as in 1.0, choose `1.0 (original)` under Options, Controls and
-turn off Fix flicker under Graphics and all seven rows under Game. What you choose is written to the config file and stays, whatever a later version starts with.
+**On first start**, you can aim with the mouse or right stick (control scheme 2.0). Fix flicker is on, and so are all options on the Game page:
+Run and shoot, Fast loading, Save anywhere, Pause in background, Play timer, Skip cutscenes, Mash through text and Drops last longer.
+To switch from 2.0 (mouse and stick aim) to 1.0 (original), open Options, then Controls. The change takes effect when you leave Options.
+Choose the other settings separately: Fix flicker is on the Graphics page, the rest are on the Game page.
+The game saves your choices in the config file and keeps them, even if a later version changes the defaults.
 
 | Key | Values | Default | What it does |
 | --- | --- | --- | --- |
@@ -257,16 +259,17 @@ turn off Fix flicker under Graphics and all seven rows under Game. What you choo
 | `graphics.renderer` | `original` / `high` | `original` | `high` draws the game with your graphics card. It takes effect when the game is started again. If the card cannot do it, the game starts with the original renderer and the Options screen says why. Only in builds that include it. |
 | `graphics.resolution` | `original` / `2x` / `3x` / `4x` / `6x` / `8x` / `display` | `original` | With the `high` renderer: how much finer the 3D scenes are drawn. `display` follows the size of your window. A change shows at once. |
 | `graphics.smooth_edges` | `off` / `on` | `off` | With the `high` renderer, up to `4x`: draws the scene larger and shrinks it, so edges look smoother. It needs more graphics memory. A change shows at once. |
-| `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. Where the picture already fills either dimension of the window, `filter` is used (4 times the original size in a window of 960x720, for example). With the original renderer it uses more of the processor, most of all in a large window, and softens text and menus too; with the High resolution renderer it runs on the graphics card and keeps text and menus sharp. |
+| `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (FSR 1), in place of `filter`. Where the picture already fills either dimension of the window, `filter` is used (4 times the original size in a window of 960x720, for example). With the original renderer it uses more of the processor, most of all in a large window, and softens text and menus too; with the High resolution renderer it runs on the graphics card and keeps text and menus sharp. |
 | `graphics.fix_flicker` | `off` / `on` | `on` with either renderer | `on` stops shapes that lie below the screen from flashing across the picture every other frame, as they do when the door opens in the first scene and after the first boss. Only the drawing changes. Other, smaller flicker near walls stays. |
-| `graphics.steady_models` | `off` / `on` | `off` | With the `high` renderer: 3D shapes stop wobbling when the camera turns. It needs a resolution above `original`, or `graphics.smooth_edges`. Text and menus stay as they are. A change shows at once. |
+| `graphics.steady_models` | `off` / `on` | `off` | With the `high` renderer: reduces wobble at 2x or above and at Original with Smooth edges on. Clipped shapes may still wobble. Text and menus stay as they are. A change shows at once. |
 | `game.run_and_shoot` | `off` / `on` | `on` | Fire the buster while you walk and turn as usual. Special weapons and the kick still stop you. Takes effect when you leave the Options screen. |
 | `game.fast_loading` | `off` / `on` | `on` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
 | `game.save_anywhere` | `off` / `on` | `on` | Adds Save to the START menu, outside boss fights, locked rooms, the robot attack on Downtown and the last fight of the raid on City Hall. Continue starts at the entrance you used. A save that 2.0-test5 or 2.0-test5.1 made in the middle of a fight is repaired when you continue: the attack on Downtown, the City Hall raid and the fight in Uptown start again, and the fight in the Woods counts as won, also if you have saved again somewhere else since (go to City Hall; the two scenes right after that fight are not shown). Takes effect when you leave the Options screen. |
 | `game.play_timer` | `off` / `on` | `on` | Show the time you have played (real time, loads excluded) at bottom right in the START menu; nothing is shown while you play. It counts in START too. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
 | `game.skip_cutscenes` | `off` / `on` | `on` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. Most scenes run quickly behind a black screen, even on repeat viewings. Long scenes can take several seconds. Only repeats tested to leave the same game state use the game’s own shortcut. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
 | `game.mash_text` | `off` / `on` | `on` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
-| `game.long_drops` | `off` / `on` | `on` | Refractor shards, life cubes and other dropped items lie on the ground twice as long before they blink and vanish: about 10 seconds and 2 seconds of blinking, not 5 and 1. Nothing else about them changes. |
+| `game.long_drops` | `off` / `on` | `on` | After landing, drops can last twice as long (about 10 seconds plus 2 seconds of blinking). They can disappear sooner to make room for other items or effects. |
+| `game.pause_background` | `off` / `on` | `on` | Pause the game, sound and play timer when you switch windows or minimise the game. When you return, release held controls before pressing them again. With this setting off, play continues and held gamepad controls work as soon as you return. |
 
 ```ini
 [options]
@@ -274,9 +277,9 @@ controls.scheme=1.0
 game.fast_loading=off
 ```
 
-`pc_game --list-options` prints every option with its values, its default for a player and the reason it cannot be used yet. The
-options of features still to come are in that list with `Not included in this build`; you can set them, but they do
-nothing, and the Options screen leaves their rows out. For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
+`pc_game --list-options` prints every option with its values, its default for a player and any restrictions.
+In a test build, options marked "Not included in this build" do nothing yet.
+For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
 exist stops the program with a message.
 
 ## Controls
@@ -296,9 +299,11 @@ binding. Escape and F11 are reserved. Escape cancels a binding wait.
 2.0 is the default; choose 1.0 (original) under Options, Controls. The table below shows the keys of both. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on. On a controller hold R2.
-While you hold lock-on, Mega Man stands still, turns to the nearest target and shoots at it; if the target disappears while you still hold R2 on a controller, shots go straight ahead until you move the stick or lock on again.
-When you let go, he keeps facing that way and your shots go as high or low as you aimed before. On a controller, pressing R2 or L2 levels
-your aim: with no target the shots go straight ahead until you move the right stick up or down.
+The crosshair marks where a shot goes. With the mouse it is there whenever you can shoot. With a controller it shows while you aim (the right stick, the aim stance on R2, or a shot) and for a second after, and not while you only walk.
+While you hold lock-on, Mega Man stands still, turns to the nearest target and your shots go at it. When you let go, he keeps facing that way.
+With the mouse, your shots then return to the height you set with the mouse.
+On a controller, pressing R2 or L2 levels your aim. If the target disappears while you still hold lock-on, shots go straight ahead
+until you move the right stick up or down or lock on again.
 The game's own Options screen (General page) also has a Lock-On setting: when it is switched off, lock-on never follows an enemy in either control scheme. Loading a save restores the Lock-On setting stored in that save.
 The arrow keys move the choice in every menu and question, beside WASD; in play they do nothing. An arrow key you gave to a button is that button
 everywhere, menus included.
@@ -314,8 +319,7 @@ Set `square=none` to remove the mouse shot. Changing either L2 or R2 on the mous
 Each scheme checks your bindings against its own defaults. If a swap would leave a keyless button, the game
 ignores the conflicting line for that scheme. OK can share Cross's key.
 
-All three sections also take `ok`, the button that 2.0's own prompts ask for (so far only Skip cutscenes). Without it,
-OK is whatever `cross` is bound to, and also the left mouse button while a text box or a menu is open.
+All three sections also take `ok`. Hold OK to skip a cutscene. If you leave it unset, use the button assigned to `cross` or the left mouse button.
 In 2.0 the game takes the mouse only while it aims: on the title screen, in its menu and Options, and until you first control
 Mega Man after New Game or Continue, the pointer stays free and can leave the window. START, Options and the Quit question free it again.
 The mouse OK button (left by default) presses Cross at PRESS START and in

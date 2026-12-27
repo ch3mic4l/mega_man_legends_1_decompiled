@@ -39,12 +39,26 @@ int pc_win_fullpath(const char *path, char *out, size_t size) {
     return narrow(full, out, size);
 }
 
+/* An installed app (a console's always) runs in an app container: Windows keeps the folders above the app's own closed to it, even
+ * for a look. -1: not asked yet; the tests set it. */
+static int app_container = -1;
+int pc_win_app_container(void) {
+    DWORD is = 0, n;
+    if (app_container < 0) /* -4: this process's own token (GetCurrentProcessToken) */
+        app_container = GetTokenInformation((HANDLE)(LONG_PTR)-4, TokenIsAppContainer, &is, sizeof(is), &n) && is != 0;
+    return app_container;
+}
+
 /* Check every component, including ancestors of build/. A missing final file is allowed only for creation.
- * Refuse device/UNC names and alternate data streams: these are not ordinary output files. */
-int pc_win_plain_path(const char *path, int missing_leaf) {
+ * Refuse device/UNC names and alternate data streams: these are not ordinary output files.
+ * In an app container a parent that answers "access denied" is passed over: whether IT is a link is then not known. The first folder
+ * below the last such parent is the anchor (its length in *anchor, 0: every parent was seen): it and all below it are checked as ever. */
+static int plain_path(const char *path, int missing_leaf, size_t *anchor) {
     char full[PATH_MAX];
     wchar_t w[PATH_MAX];
     size_t n;
+    int hidden = 0;
+    *anchor = 0;
     if (pc_win_fullpath(path, full, sizeof(full)) != 0 || wide(full, w) != 0) return -1;
     if (w[1] != L':' || w[2] != L'/') { errno = EACCES; return -1; }
     n = wcslen(w);
@@ -58,28 +72,98 @@ int pc_win_plain_path(const char *path, int missing_leaf) {
         w[i] = save;
         if (attrs == INVALID_FILE_ATTRIBUTES) {
             DWORD e = GetLastError();
+            if (e == ERROR_ACCESS_DENIED && i < n && pc_win_app_container()) { hidden = 1; *anchor = 0; continue; }
+            if (hidden && *anchor == 0) { errno = EACCES; return -1; } /* a new name right in a folder nobody could look at */
             if (missing_leaf && i == n && e == ERROR_FILE_NOT_FOUND) return 0;
             errno = e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND ? ENOENT : EACCES;
             return -1;
         }
         if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) { errno = ELOOP; return -1; }
         if (i < n && !(attrs & FILE_ATTRIBUTE_DIRECTORY)) { errno = ENOTDIR; return -1; }
+        if (hidden && *anchor == 0) {
+            if (!(attrs & FILE_ATTRIBUTE_DIRECTORY)) { errno = EACCES; return -1; } /* a file there: no folder to judge it by */
+            *anchor = i;
+        }
     }
     return 0;
+}
+
+int pc_win_plain_path(const char *path, int missing_leaf) {
+    return plain_path(path, missing_leaf, &(size_t){0});
+}
+
+/* The object's real name without its drive or volume. Links are resolved in it; unlike the "normalized" name it needs no look at the parents. */
+static int name_on_volume(HANDLE h, wchar_t out[PATH_MAX]) {
+    union { FILE_NAME_INFO info; char room[sizeof(FILE_NAME_INFO) + PATH_MAX * sizeof(wchar_t)]; } u;
+    size_t n;
+    if (!GetFileInformationByHandleEx(h, FileNameInfo, &u, sizeof(u))) return -1;
+    n = u.info.FileNameLength / sizeof(wchar_t);
+    if (n == 0 || n >= PATH_MAX) return -1;
+    memcpy(out, u.info.FileName, n * sizeof(wchar_t));
+    out[n] = 0;
+    return 0;
+}
+
+/* `h` lies in the opened folder `top` under `rest` (a separator and a name, or more): the same volume, and its real name is the folder's
+ * plus `rest`. No drive name is needed: a console refuses every form of a real name that holds one. */
+static int below(HANDLE top, HANDLE h, const wchar_t *rest) {
+    wchar_t actual[PATH_MAX], folder[PATH_MAX];
+    BY_HANDLE_FILE_INFORMATION a, b;
+    size_t n;
+    if (!GetFileInformationByHandle(top, &a) || !GetFileInformationByHandle(h, &b) || a.dwVolumeSerialNumber != b.dwVolumeSerialNumber ||
+        !(a.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || (a.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) ||
+        name_on_volume(top, folder) != 0 || name_on_volume(h, actual) != 0) return 0;
+    n = wcslen(folder);
+    if (n > 0 && folder[n - 1] == L'\\') n--; /* a volume's own folder */
+    return _wcsnicmp(actual, folder, n) == 0 && _wcsicmp(actual + n, rest) == 0;
+}
+
+int pc_win_handle_in(void *folder, void *file, const char *name) {
+    wchar_t rest[PATH_MAX];
+    rest[0] = L'\\';
+    if (!MultiByteToWideChar(CP_ACP, 0, name, -1, rest + 1, PATH_MAX - 1) || wcspbrk(rest + 1, L"/\\:") != NULL) return 0;
+    return below(folder, file, rest);
+}
+
+int pc_win_volume_name(void *handle, char *out, size_t size) {
+    wchar_t name[PATH_MAX];
+    BY_HANDLE_FILE_INFORMATION info;
+    if (size < 10 || !GetFileInformationByHandle(handle, &info) || name_on_volume(handle, name) != 0) return -1;
+    snprintf(out, size, "%08lx:", info.dwVolumeSerialNumber);
+    return narrow(name, out + 9, size - 9);
+}
+
+/* The opened object lies where the path says, seen from the anchor: the same volume, and its real name is the anchor's real name plus the
+ * rest of the path. A drive letter that stands for something else (a console's Q:) and what is above the anchor do not matter to this. */
+static int below_anchor(HANDLE h, wchar_t *expected, size_t anchor) {
+    wchar_t save = expected[anchor];
+    HANDLE a;
+    int ok;
+    expected[anchor] = 0;
+    a = CreateFileW(expected, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                    FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    expected[anchor] = save;
+    if (a == INVALID_HANDLE_VALUE) return -1;
+    ok = below(a, h, expected + anchor);
+    CloseHandle(a);
+    return ok ? 0 : -1;
 }
 
 /* Also validate the opened object, so a final reparse point is never followed and an ancestor redirect
  * between the name check and open is detected before bytes are written or truncated. */
 static int checked_handle(HANDLE h, const char *path, BY_HANDLE_FILE_INFORMATION *info) {
     wchar_t actual[PATH_MAX], expected[PATH_MAX], input[PATH_MAX];
+    size_t anchor = 0;
     DWORD n;
     if (h == INVALID_HANDLE_VALUE || !GetFileInformationByHandle(h, info) ||
         (info->dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) || wide(path, input) != 0) return -1;
     n = GetFullPathNameW(input, PATH_MAX, expected, NULL);
     if (n == 0 || n >= PATH_MAX) return -1;
+    for (wchar_t *p = expected; *p; p++) if (*p == L'/') *p = L'\\';
+    if (pc_win_app_container() && plain_path(path, 0, &anchor) != 0) return -1;
+    if (anchor != 0) return below_anchor(h, expected, anchor);
     n = GetFinalPathNameByHandleW(h, actual, PATH_MAX, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
     if (n == 0 || n >= PATH_MAX) return -1;
-    for (wchar_t *p = expected; *p; p++) if (*p == L'/') *p = L'\\';
     return _wcsicmp(wcsncmp(actual, L"\\\\?\\", 4) == 0 ? actual + 4 : actual, expected) == 0 ? 0 : -1;
 }
 
@@ -150,6 +234,38 @@ const char *pc_win_data_root(void) {
         if (narrow(module, data_root, sizeof(data_root)) != 0) return NULL;
     }
     return data_root;
+}
+
+static char app_folder[PATH_MAX];
+
+int pc_win_set_app_folder(const char *path) {
+    char full[PATH_MAX];
+    size_t n;
+    app_folder[0] = 0;
+    if (!pc_win_app_container()) { errno = EPERM; return -1; }
+    if (pc_win_plain_path(path, 0) != 0 || pc_win_fullpath(path, full, sizeof(full)) != 0) return -1;
+    n = strlen(full);
+    if (n > 3 && full[n - 1] == '/') full[n - 1] = 0;
+    strcpy(app_folder, full);
+    return 0;
+}
+
+const char *pc_win_app_folder(void) { return app_folder[0] != 0 ? app_folder : NULL; }
+
+int pc_win_app_dir(const char *path, int in_closed) {
+    wchar_t w[PATH_MAX];
+    DWORD attrs, e;
+    if (wide(path, w) != 0) return -1;
+    attrs = GetFileAttributesW(w);
+    if (attrs == INVALID_FILE_ATTRIBUTES) {
+        e = GetLastError();
+        if (e == ERROR_ACCESS_DENIED) return 1;
+        if (in_closed || (e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND)) { errno = EACCES; return -1; }
+        return _wmkdir(w);
+    }
+    if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) { errno = ELOOP; return -1; }
+    if (!(attrs & FILE_ATTRIBUTE_DIRECTORY)) { errno = ENOTDIR; return -1; }
+    return 0;
 }
 
 int pc_win_appdata(char *out, size_t size) {

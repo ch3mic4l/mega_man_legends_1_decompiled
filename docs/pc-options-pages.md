@@ -53,6 +53,9 @@ passes `docs/design-2.0/flicker.md` names are; the game's memory is the same aft
 and that the choice is saved and read back; and it plays with random buttons from three fixed seeds, the row on in one run and off in the other: the
 memory must be the same on every pass. `python tests/test_fix_flicker_screen.py FOLDER PASS...` prints, for a visit from START at each of these
 passes, whether the replay still gets past the boss: `VISIT_AT` and `SHIFT` come from there.
+A run with no word of the option in its settings file starts with it on (a player's default since m7-padcross20a). The last tests play the running jump
+in Cardon Forest from Continue at the support car (the release check's card `support-card`), as a player starts the program: with no settings file no
+pass is torn; with `graphics.fix_flicker=off` saved the jump's passes are, the line is still in the file, and the game's memory is the same on every pass.
 
 ## Key bindings
 

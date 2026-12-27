@@ -188,7 +188,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     rt_objs += objects([r for r in src["runtime"] if r.startswith(cp.VK_SRC_DIR)], lambda rel: rt_flags + vk_flags,
                        order_only=vk_headers or None)
     rt_objs.append(cp.upscale_object(edge, b, vk, fsr, "windows"))
-    sdl_objs = objects(src["sdl"], lambda rel: rt_flags + [sdl_inc], order_only=sdl_stamp[1])
+    sdl_objs = objects(src["sdl"], lambda rel: rt_flags + cp.title_flags(b, rel) + [sdl_inc], order_only=sdl_stamp[1])
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
     libpcovl = edge(f"{b}/libpcovl.a", "ar", ovl_objs)
     libpcrt = edge(f"{b}/libpcrt.a", "ar", rt_objs)
@@ -232,15 +232,19 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     card_sources.append("src/pc/win/card_host_test_win.c")
     card_objs = objects(card_sources, lambda rel: rt_flags + [root_define] +
                        (["-Dmain=pc_cardtest_main"] if rel.endswith("/cardtest.c") else []))
-    program(cp.CARDTEST_NAME, card_objs, [libpcrt], with_syms=False)
-    pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc, "-DPC_GAME_LAUNCHER"] + cp.version_include(b, rel), order_only=sdl_stamp[1])
+    config_objs = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_paths", "user_config")]     # --app-start: an app's settings and cards
+    program(cp.CARDTEST_NAME, card_objs + config_objs, [libpcrt], with_syms=False)
+    # m7-xboxsave20a: starts a test program as a console starts an app (run_remote.py --app)
+    n.rule("link_applaunch", command=f"{base} -municode -o $out $in -ladvapi32", description="LINK $out")
+    progs.append(edge(f"{b}/pc_applaunch.exe", "link_applaunch", objects(["src/pc/win/app_launch_test_win.c"], lambda rel: rt_flags)))
+    pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc, "-DPC_GAME_LAUNCHER"] + cp.title_flags(b, rel) + cp.version_include(b, rel), order_only=sdl_stamp[1])
     # the ImGui launcher (m7-winwindow1), as configure_pc's with_launcher block
     imgui = "tools/imgui"
     cxx_flags = [*LAUNCHER_CXX, sdl_inc, f"-I{imgui}", f"-I{imgui}/backends"]
 
     def cxx_object(source, extra):
         return edge(f"{b}/obj/{source}.o", "cxx", f"{source}.cpp", order_only=sdl_stamp[1],
-                    variables={"cxxflags": " ".join([*cxx_flags, *extra])})
+                    variables={"cxxflags": " ".join([*cxx_flags, *extra, *cp.title_flags(b, source + '.cpp')])})
 
     libimgui = edge(f"{b}/libimgui.a", "ar", [cxx_object(f"{imgui}/{name}", []) for name in LAUNCHER_IMGUI])
     banner_c = edge(f"{b}/gen/launcher_banner.c", "embed", "docs/images/banner.jpg", implicit=["tools/pc/embed_file.py"],
@@ -265,10 +269,10 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
                                      f"-Wl,--start-group $libs -Wl,--end-group $chdr $syms -T {cp.ARENA_LD} $sdl -lm -ldbghelp -mconsole "
                                      f"-lshell32 -lole32 -luuid", description="LINK $out")
     release_flags = rt_flags + [sdl_inc, "-DPC_GAME_LAUNCHER", "-DPC_RELEASE"]
-    rel_objs = [edge(f"{b}/obj-release/{rel[:-2]}.o", "cc", rel, variables={"cflags": " ".join(cp.unique(release_flags + cp.version_include(b, rel)))},
+    rel_objs = [edge(f"{b}/obj-release/{rel[:-2]}.o", "cc", rel, variables={"cflags": " ".join(cp.unique(release_flags + cp.title_flags(b, rel) + cp.version_include(b, rel)))},
                      order_only=sdl_stamp[1]) for rel in src["pcgame"]]
     rel_objs.append(edge(f"{b}/obj-release/{LAUNCHER_DIR}/launcher.o", "cxx", f"{LAUNCHER_DIR}/launcher.cpp", order_only=sdl_stamp[1],
-                         variables={"cxxflags": " ".join([*cxx_flags, *cp.OWN_WARN, "-DPC_RELEASE"])}))
+                         variables={"cxxflags": " ".join([*cxx_flags, *cp.OWN_WARN, "-DPC_RELEASE", *cp.title_flags(b, f"{LAUNCHER_DIR}/launcher.cpp")])}))
     rel_objs += [banner_o, icon_o]
     program(PCGAME_RELEASE, rel_objs, [libpcsdl, libpcrt, libgame, libpcovl, libpcstubs, libimgui], with_sdl=True,
             rule="linkxx_release", order_only=[notice])

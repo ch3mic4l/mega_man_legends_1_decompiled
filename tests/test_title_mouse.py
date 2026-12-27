@@ -14,6 +14,10 @@ first twin moves it by one count where the other moves it far; and what the mous
 title's intro, and from the title menu's last passes to the first pass with Mega Man in hand) reaches nobody now, where the old program kept
 "the look comes from the mouse" from it and so drew the aim mark in play before the mouse was moved there. The second twin's scripts move it
 where both agree (`*same`).
+
+Without the focus a player's game stands still (Pause in background). What the scripts prove of a game that RUNS without it (the mouse is free, and what it
+did meanwhile turns nothing) they prove with that option off, by name (AWAKE). With it on, one more definition (`left`): the same input with the window
+left and come back to by real time, wherever nothing is held down, is the same game on every pass as without leaving it.
 Needs `make pc` and the disc."""
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -22,7 +26,7 @@ import re
 
 import pytest
 
-from test_options_live import DUMMY, WORKERS, ok, play, pytestmark     # noqa: F401  (without the game it skips here too; it puts tools/pc on the path)
+from test_options_live import DUMMY, WORKERS, away, ok, play, pytestmark, went_on     # noqa: F401  (without the game it skips here too; it puts tools/pc on the path)
 import gpu_run
 import test_menu_keys_live as keys
 
@@ -33,7 +37,9 @@ MOVE = "*free:" + os.environ.get("MML_MOUSE_MOVE", "400,-300")       # only whil
 SAME = MOVE.replace("free", "same")                                    # only where the program before the rule has it or has it not as this one
 SEED = int(os.environ.get("MML_MOUSE_SEED", "0"))
 
-# A new player's first minutes: nothing chosen, so scheme 2.0. A mark after each step, and what the mouse is there.
+AWAKE = ("--option", "game.pause_background=off")      # the game runs without the focus: these scripts count its passes there
+
+# A new player's first minutes: nothing chosen but AWAKE, so scheme 2.0. A mark after each step, and what the mouse is there.
 FIRST = ("?start .20 =press title~Return .30 =menu S S .10 Space ?options .30 =options 2 .20 =controls E ?title .30 =menu2 W W .10 "
          "Return ?game =load scene~Space .60 =scene Return .30 =prompt Space:120 .10 =after free~Space ?hand .4 =hand text~W @8~F:400 .30 D .10 Space "
          f"play~D,Space .20 =play *look:100,0 .3 =looked {SAME} .3 menu~Return .20 =start play~Return .30 =back *blur .5 =blur *focus .5 =focus "
@@ -150,7 +156,7 @@ def vulkan():
 def test_a_new_player_keeps_the_mouse_until_mega_man_is_in_hand(runs, twins, tmp_path, renderer):
     if renderer == "vulkan":
         driver, options = vulkan()
-        run = first(runs.game, tmp_path, options=options, driver=driver)
+        run = first(runs.game, tmp_path, options=(*options, *AWAKE), driver=driver)
     else:
         run = twins["first-2.0", None]
     assert broken(run) is None, broken(run)
@@ -273,7 +279,7 @@ MOVED = (f"?start .20 {MOVE} .5 title~Return .30 {MOVE} .5 S S .10 Space ?option
 def test_what_the_mouse_did_while_free_turns_nothing_when_it_is_taken(runs, tmp_path):
     """The definition: the same play with the mouse moved far while it is free, and moved by one count, is the same game on every pass."""
     moved, still, kept = _run_jobs(
-        lambda job: first(runs.game, tmp_path / job[0], job[1], fault=job[2], twin=True),
+        lambda job: first(runs.game, tmp_path / job[0], job[1], fault=job[2], twin=True, options=AWAKE),
         [("moved", MOVED, None), ("still", MOVED.replace(MOVE, "*free:1,0"), None), ("kept", MOVED, "keep")],
     )
     assert broken(moved) is None, broken(moved)
@@ -283,13 +289,61 @@ def test_what_the_mouse_did_while_free_turns_nothing_when_it_is_taken(runs, tmp_
     assert same(kept, still) is not None and kept.marks["turned"]["yaw"] != still.marks["turned"]["yaw"]
 
 
+# The player's real default: the window is left in play, in START and in play again; the mouse is moved far meanwhile.
+AWAY = "*away:1500:" + MOVE.removeprefix("*free:")
+LEFT = (TO_HAND + f" .10 =before {AWAY} =back .20 =still *look:100,0 .3 =looked .20 menu~Return .20 =start {AWAY} =start2 .20 play~Return .30 =again "
+        f"{AWAY} =back2 .20 *look:-60,0 .3 =looked2")
+
+
+def left(script):
+    """The same input without leaving the window: *away takes two passes, as .1 does."""
+    return re.sub(r"\*away:\S+", ".1", script)
+
+
+def test_the_window_left_and_come_back_to(runs, tmp_path):
+    """Pause in background as a new player has it: each time the focus is lost no pass is computed until it is back, by real time; the mouse is free
+    meanwhile, is taken again in play and not in START, and what it did turns nothing: every pass is that of a player who never left."""
+    on, never, kept, awake = _run_jobs(
+        lambda job: first(runs.game, tmp_path / job[0], job[1], fault=job[2], twin=job[0] != "awake", options=job[3]),
+        [("on", LEFT, None, ()), ("never", left(LEFT), None, ()), ("kept", LEFT, "keep", ()), ("awake", LEFT, None, AWAKE)])
+    assert ok(on).marks["before"]["options"][12] == "1" and broken(on) is None, broken(on)
+    print("AWAY", away(on))
+    assert [went_on(a) for a in away(on)] == [None] * 3, away(on)
+    assert {n: at(on, n) for n in ("before", "back", "still", "start", "start2", "again", "back2")} == dict(
+        before=1, back=1, still=1, start=0, start2=0, again=1, back2=1)
+    assert same(on, never) is None, same(on, never)
+    assert on.marks["still"]["yaw"] == on.marks["before"]["yaw"] != on.marks["looked"]["yaw"] and on.marks["looked2"]["yaw"] != on.marks["back2"]["yaw"]
+    # planted: a program that keeps what the mouse did meanwhile; a game that goes on; a return that came too early; a mouse that stayed taken
+    assert same(kept, never) is not None and kept.marks["still"]["yaw"] != never.marks["still"]["yaw"]
+    assert [went_on(a) for a in away(ok(awake))] == ["the game went on without the focus"] * 3, away(awake)
+    line = away(on)[0]
+    assert went_on({**line, "took": line["ms"] - 1}) == "the game went on before the focus was back"
+    assert went_on({**line, "rel": 1}) == went_on({**line, "cursor": 0}) == "the mouse was not free without the focus"
+
+
+def test_a_random_player_who_leaves_the_window(runs, tmp_path):
+    """The same definition with random play from the first room on, the window left six times at random places for random times."""
+    rnd = random.Random(41 + SEED)
+    own = keys.OWN["2.0"]
+    pool = [f"+{own[k]} .{rnd.randrange(3, 40)} -" for k in "UDLRUU"] + [own["C"], own["K"], "Mouse", "F", SAME, "*same:-55,20", f"Return .25 {SAME} .5 Return .25", ".9"]
+    words = [rnd.choice(pool) for _ in range(50)]
+    for _ in range(6):
+        words.insert(rnd.randrange(len(words)), f".9 *away:{rnd.randrange(100, 1200)}:{rnd.randrange(-600, 601)},{rnd.randrange(-300, 301)}")
+    script = "*questions " + keys.GAME.format(**own) + "?hand .10 " + " ".join(words) + " - .30"
+    gone, never = _run_jobs(lambda job: first(runs.game, tmp_path / job[0], job[1], twin=True), [("gone", script), ("never", left(script))])
+    assert broken(gone) is None, broken(gone)
+    print("AWAY", away(gone))
+    assert [went_on(a) for a in away(gone)] == [None] * 6, away(gone)
+    assert same(gone, never) is None, same(gone, never)
+
+
 def scripted(scheme, seed):
     """A random player at the title and beyond: the scheme's keys, clicks, the wheel, the mouse where it is free, the focus."""
     rnd = random.Random(seed)
     own = keys.OWN[scheme]
     pool = ([own[k] for k in "UDLRCK"] * 3 + [own["C"]] * 6 + ["Return"] * 3 + [TRIANGLE[scheme], "Mouse", "*mb:3:1 .3 *mb:3:0", "*wheel:1", "*wheel:-1", SAME,
             "*same:-37,11", "*blur .3 *focus", ".7", ".30"])
-    return "*questions ?start .20 " + " ".join(rnd.choice(pool) for _ in range(90)) + " - .30"
+    return "*questions *returns ?start .20 " + " ".join(rnd.choice(pool) for _ in range(90)) + " - .30"
 
 
 def played_in(scheme, seed):
@@ -299,17 +353,17 @@ def played_in(scheme, seed):
     own = keys.OWN[scheme]
     pool = ([f"+{own[k]} .{rnd.randrange(3, 40)} -" for k in "UDLRUU"] + [own["C"], own["K"], "Mouse", "F", "*wheel:1", SAME, SAME, "*same:-55,20", "*blur .3 *focus",
             f"Return .25 {SAME} .5 Return .25", ".9"])
-    return "*questions " + keys.GAME.format(**own) + "?hand .10 " + " ".join(rnd.choice(pool) for _ in range(60)) + " - .30"
+    return "*questions *returns " + keys.GAME.format(**own) + "?hand .10 " + " ".join(rnd.choice(pool) for _ in range(60)) + " - .30"
 
 
 TWINS = {
-    "first-2.0": ("2.0", FIRST, ()),
+    "first-2.0": ("2.0", FIRST, AWAKE),
     "first-1.0": ("1.0", "?start .20 *look:50,50 title~Return .30 *mb:1:1 .4 *mb:1:0 ?game scene~Z .60 *look:90,0 Return .30 Z:120 .10 free~Z "
                          "*look:300,0 .5 text~Up @8~Z:400 .30 Right .10 Z play~Right,Z .20 *look:100,0 +Up .30 - *wheel:1 .20 menu~Return .20 play~Return .30", ()),
     "pad-2.0": ("2.0", "*pad ?start .20 title~Return .30 Return ?game scene~Z .60 Return .30 Z:120 .10 free~Z .10 *stick:20000,-9000 .20 *stick:0,0 "
                        "text~Up @8~Z:400 .30 play~Right,Z +Up .30 - .20 menu~Return .20 play~Return .30", ()),
-    **{f"title-{scheme}-{11 + SEED}": (scheme, scripted(scheme, 11 + SEED), ()) for scheme in keys.SCHEMES},
-    **{f"play-{scheme}-{21 + SEED}": (scheme, played_in(scheme, 21 + SEED), ("--option", "game.skip_cutscenes=on")) for scheme in keys.SCHEMES},
+    **{f"title-{scheme}-{11 + SEED}": (scheme, scripted(scheme, 11 + SEED), AWAKE) for scheme in keys.SCHEMES},
+    **{f"play-{scheme}-{21 + SEED}": (scheme, played_in(scheme, 21 + SEED), ("--option", "game.skip_cutscenes=on", *AWAKE)) for scheme in keys.SCHEMES},
 }
 
 
@@ -321,7 +375,7 @@ def twins(runs, request):
         name, fault = job
         scheme, text, options = TWINS[name]
         if name == "first-2.0":
-            return first(runs.game, runs.folder / f"{name}-{fault}", text, fault=fault, twin=True)
+            return first(runs.game, runs.folder / f"{name}-{fault}", text, fault=fault, twin=True, options=options)
         return runs(f"{name}-{fault}", text, scheme, *options, card=False, more={"LIVE_STEER": fault} if fault else None)
 
     cache = _Cache(one)
