@@ -363,11 +363,11 @@ where it was in the last ten pictures, the ghost. The wall alone has about 12, w
 
 | Scene | 2.3.4 on, without -> with | front | behind | 3.1.6 on | front | behind |
 |---|---|---|---|---|---|---|
-| a light added to the wall, moving | 24.5 -> 13.0 | 51.3 -> 13.3 | 21.0 -> 13.7 | 21.9 -> 13.5 | 39.7 -> 12.9 | 15.9 -> 13.6 |
-| smoke, half and half | 16.9 -> 9.4 | 31.0 -> 9.0 | 20.7 -> 13.7 | 19.7 -> 9.6 | 38.3 -> 8.8 | 19.7 -> 13.8 |
-| a shadow (the wall minus a colour) | 19.7 -> 12.8 | 37.4 -> 13.8 | 20.9 -> 13.6 | 28.2 -> 13.3 | 41.6 -> 13.4 | 18.7 -> 13.7 |
+| a light added to the wall, moving | 24.5 -> 13.0 | 51.3 -> 13.1 | 21.0 -> 13.7 | 21.9 -> 13.1 | 39.7 -> 12.4 | 15.9 -> 13.6 |
+| smoke, half and half | 16.9 -> 9.4 | 31.0 -> 8.9 | 20.7 -> 13.7 | 19.7 -> 9.4 | 38.3 -> 8.2 | 19.7 -> 13.6 |
+| a shadow (the wall minus a colour) | 19.7 -> 12.7 | 37.4 -> 13.6 | 20.9 -> 13.7 | 28.2 -> 12.9 | 41.6 -> 12.4 | 18.7 -> 13.6 |
 | a person of class 5 (object jump), walking | 53.4 -> 24.2 | 50.4 -> 22.6 | 18.6 -> 13.0 | 56.7 -> 24.4 | 54.6 -> 22.5 | 15.2 -> 13.2 |
-| a bar of the 2D layer, running | 11.6 -> 3.9 | 22.4 -> 2.1 | 17.4 -> 13.3 | 6.3 -> 3.8 | 19.0 -> 2.8 | 13.4 -> 13.4 |
+| a bar of the 2D layer, running | 11.6 -> 3.8 | 22.4 -> 2.0 | 17.4 -> 13.3 | 6.3 -> 3.7 | 19.0 -> 2.7 | 13.4 -> 13.3 |
 | a texture that runs on a standing wall | 48.0 -> 22.5 | - | - | 57.3 -> 21.7 | - | - |
 | a person standing in the picture, the wall moving | 19.20 -> 19.14 | - | - | 18.18 -> 18.19 | - | - |
 | all still: a person without a vector | 17.31 -> 17.29 | - | - | 16.59 -> 16.70 | - | - |
@@ -376,6 +376,26 @@ where it was in the last ten pictures, the ghost. The wall alone has about 12, w
 Sharpness where all stands (the mean step from a pixel to its right neighbour, over the wall): 10.84 -> 10.81 with 2.3.4, 9.13 -> 9.20 with 3.1.6.
 The same mode holds these scenes and forty random ones (other places, sizes, speeds, directions, a moving wall) to written rules,
 and a full mask must break them, and where there is a ghost an empty one and the last picture's too: `refusal` in `tools/pc/reactive_upscale.cpp`.
+
+A thing that moves by less than three drawn pixels a picture is only seen as an edge that moved in some pictures, for the sample
+point moves too: up to half of the ghost at its front may stay (`SLOW_PART`). The mask in use passes in all 98 runs (MJS
+261226-213223-5f0300). One run is red all the same, for its planted faults: at the slow bar of random scene 35 with 3.1.6 the last
+picture's mask leaves 48 % at the front and passes the limit of 50 %, and an empty mask is off from no mask by 0.7 % where 0.5 %
+is allowed. The limits were left as they were set before that scene was seen.
+
+**In the game** (`tools/pc/reactive_play.sh`, a card; the last ten of 36 passes from 2x to 4x, against the same passes drawn at 4x; no moving sample
+point yet, so the old pictures add no detail here and a full mask looks better than it is; MJS 261226-213225-f7ac99):
+
+| Stretch | 2.3.4 on, without -> with | behind | rest | 3.1.6 on | behind | rest |
+|---|---|---|---|---|---|---|
+| a scripted scene, an effect | 9.57 -> 6.27 | 2.83 -> 2.66 | 3.94 -> 3.91 | 9.91 -> 6.47 | 8.01 -> 2.98 | **3.79 -> 3.92** |
+| a boss, an effect | 3.44 -> 1.84 | 1.42 -> 1.18 | 1.15 -> 1.14 | 3.48 -> 2.23 | 1.52 -> 1.34 | 1.64 -> 1.59 |
+| a boss, a figure without a vector | 1.61 -> 0.78 | 1.03 -> 0.54 | 3.28 -> 2.65 | 1.06 -> 0.65 | 0.73 -> 0.57 | 3.59 -> 3.33 |
+
+Open: in the scripted scene 3.1.6 is 3.4 % further off in the rest, over the limit of 1 %. That rest is 2,859 pixels a picture, against
+at least 49,932 that change; all are without a vector, and none stood for ten passes. The "changed" half of the mask does it (3.95 alone), not the
+small values (3.75 alone), and in the pixels that are not marked now (3.60 -> 3.95), not in the marked ones (4.74 -> 3.72): MJS
+261226-214740-767a6b. To be measured again with U2-4's moving sample point, before the option is opened.
 
 A full mask is no answer: the error of everything else rises from about 12 to 14 (3.1) and 15 (2.3).
 
