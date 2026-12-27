@@ -22,6 +22,7 @@ import zlib
 SIZE = (800, 660)               # src/pc/launcher/launcher.cpp, SDL_CreateWindow
 BUTTON = (42, 78, 124)          # Dear ImGui's dark button on the launcher's page colour (style_for_scale)
 BROWSE_X, BROWSE_TOP = 221, 275  # inside the left edge of Browse, left of its letters; below the banner
+ASIDE = (790, 285)              # nothing lies there: a button under the pointer has another colour
 START = (644, 632)              # the middle of Start: 5 letters' width of 17, beside Quit
 SECONDS = {'launcher': 40, 'browse': 20, 'read': 10, 'start': 10, 'close': 40}
 TITLE = re.compile(r'.+ - \S+ \([0-9a-f]{12}(\+dirty)?\)')
@@ -129,6 +130,10 @@ class Screen:
     def fake(self, kind, detail, x=0, y=0):
         self.send(self.xtest, 2, struct.pack('<BBxxII8xhh8x', kind, detail, 0, self.root if kind == 6 else 0, x, y))
 
+    def point(self, x, y):
+        self.fake(6, 0, x, y)
+        self.windows()                  # a reply: the server has taken the events
+
     def click(self, x, y):
         for dx in (3, 1, 0):            # a hand arrives; it does not appear on the button
             self.fake(6, 0, x + dx, y)
@@ -227,6 +232,7 @@ def drive(run, proc, screen, back, path_of):
                 if not y:
                     raise Stuck('no Browse button in the picture')
                 click(256, y)
+                at = window[2]
                 time.sleep(1.5)
                 for _ in range(action.get('up', 0)):
                     data = shot('browsing')
@@ -234,6 +240,7 @@ def drive(run, proc, screen, back, path_of):
                     if not up:
                         raise Stuck('no Up button in the picture')
                     click(235, up)
+                    screen.point(at[0] + ASIDE[0], at[1] + ASIDE[1])
                     time.sleep(0.3)
                 shot('browsing')
                 # the rows are as wide as the list's frame. Searched downwards, right of the buttons, again when a click has opened a folder.

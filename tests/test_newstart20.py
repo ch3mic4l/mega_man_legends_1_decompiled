@@ -73,7 +73,8 @@ class Proc:
 class Screen:
     """A launcher that behaves. BAD names what it does wrong."""
 
-    def __init__(self, monkeypatch, bad='', known=False):
+    def __init__(self, monkeypatch, bad='', known=False, deep=0):
+        self.deep, self.pointer = deep, (0, 0)          # DEEP: so many times Up until the disc's folder is in the list
         self.bad, self.proc, self.chosen, self.game, self.closed, self.browsing, self.clicks, self.looks = bad, Proc(), known, False, [], False, [], 0
         monkeypatch.setattr(ns, 'texts', self.texts)
         now = [0.0]
@@ -99,17 +100,26 @@ class Screen:
 
     def picture(self, window, size):
         line = {True: bytes([*ns.BUTTON[::-1], 0]), False: bytes([*PAGE[::-1], 0])}
-        return b''.join(line[330 <= y < 357 and self.bad != 'no-button'] * size[0] for y in range(size[1]))
+        rows = [line[330 <= y < 357 and self.bad != 'no-button'] for y in range(size[1])]
+        if self.browsing:                                       # the row of Up; brighter while the pointer is on it, as Dear ImGui draws it
+            rows[380:407] = [bytes([250, 150, 66, 0]) if 386 <= self.pointer[1] < 413 else line[True]] * 27
+        return b''.join(row * size[0] for row in rows)
+
+    def point(self, x, y):
+        self.pointer = x, y
 
     def click(self, x, y):
         self.clicks.append((x, y))
+        self.pointer = x, y
         if y == 6 + 343:
             self.browsing = True
         elif (x, y) == (5 + ns.START[0], 6 + ns.START[1]):
             if self.bad == 'dies':
                 self.proc.returncode = 3
             self.game = self.chosen and self.bad != 'refused'
-        elif self.browsing and 420 <= y < 440 and self.bad != 'no-disc':
+        elif self.browsing and 386 <= y < 413 and x < 300:
+            self.deep -= 1
+        elif self.browsing and self.deep == 0 and 420 <= y < 440 and self.bad != 'no-disc':
             self.chosen = True
 
     def close_window(self, window):
@@ -129,6 +139,15 @@ def test_a_person_gets_through(monkeypatch, tmp_path):
     assert [x[0] for x in got['did']] == ['launcher', 'browse', 'start', 'close'] and not got['stuck'] and ns.TITLE.fullmatch(got['title'])
     assert got['chose'] == '/root/d/x.chd' and screen.closed == [8]
     assert {p.name for p in tmp_path.iterdir()} >= {'r-launcher.png', 'r-chosen.png', 'r-game.png'}
+
+
+def test_up_is_found_again_after_a_click_on_it(monkeypatch, tmp_path):
+    do = [{'do': 'launcher'}, {'do': 'browse', 'file': 'd/x.chd', 'up': 3}, {'do': 'start'}]
+    got, screen = drive(monkeypatch, tmp_path, do, deep=3)
+    assert not got['stuck'] and screen.deep == 0
+    monkeypatch.setattr(Screen, 'point', lambda self, x, y: None)          # the pointer stays on the button, as in the first real run
+    got, _ = drive(monkeypatch, tmp_path, do, deep=3)
+    assert got['stuck'] == 'browse: no Up button in the picture'
 
 
 def test_a_window_that_is_replaced_is_not_taken(monkeypatch, tmp_path):
