@@ -96,7 +96,8 @@ def test_planted_fault(tmp_path, name):
 # scene and the control without the repair), mission (item and two more saves), more, twins; raid, woods, uptown (the three other fights).
 
 # Every pass: the attack's flags, what the player owns and what changed. HAVE says for each channel what there is now (how many, or the
-# value): on the first pass in play and after each change, so an empty channel speaks too. RESCUE_* in the environment takes one thing out.
+# value): on the first pass in play and after each change, so an empty channel speaks too. HERE says where the player is and his life, on
+# the first pass in a place and on every 60th pass: a run that ended early stops saying it. RESCUE_* in the environment takes one thing out.
 OBSERVER = r"""
 #include <stdlib.h>
 #include "../runtime/kernel.h"
@@ -107,7 +108,7 @@ static void rescue_have(unsigned count, const char *channel, int value, int say)
 static void rescue_watch(void) {
     static u8 flags[256], items[256], list[32];
     static unsigned count;
-    static int life, zenny, live, given;
+    static int life, zenny, live, given, here;
     PL_WORK *who = (PL_WORK *)Player_work;
     const u8 *own = (const u8 *)&who->f4F4;
     const char *hash = getenv("RESCUE_HASH");
@@ -154,6 +155,10 @@ static void rescue_watch(void) {
     rescue_have(count, "LIST", listed, first || memcmp(list, Moji_scenario_list, sizeof list));
     rescue_have(count, "LIFE", who->life, first || life != who->life);
     rescue_have(count, "ZENNY", Game_zenny[0], first || zenny != Game_zenny[0]);
+    int place = (u8)Game_work[0x50] << 8 | (u8)Game_work[0x51];
+    if (first || place != here || count % 60 == 0)
+        fprintf(stderr, "\nHERE %u %d.%d %d\n", count, place >> 8, place & 255, who->life);
+    here = place;
     memcpy(flags, Sce_flag, sizeof flags);
     memcpy(items, own, sizeof items);
     memcpy(list, Moji_scenario_list, sizeof list);
@@ -209,6 +214,49 @@ def continued(text, place="5.1"):
     assert first, "never in the attack's area"
     last = max(i for i, x in enumerate(lines) if x.split()[1:2] == [first] and x.split()[0] in (*CHANNELS, "HAVE"))
     return "\n".join(lines[:last + 1])
+
+
+def seen(text):
+    """Where the player was seen: (pass, place, life, the flags set then), in the order of the log."""
+    flags, out = set(), []
+    for line in text.splitlines():
+        p = line.split()
+        if line.startswith("FLAG "):
+            n, _, on = p[3].partition("=")
+            (flags.add if on == "1" else flags.discard)(int(n, 16))
+        elif line.startswith("HERE "):
+            out.append((int(p[1]), p[2], int(p[3]), frozenset(flags)))
+    return out
+
+
+def restored_faults(now, was, lost=(), gained=()):
+    """What Continue brought back (NOW) that is not the saved state (WAS) with the flags LOST and GAINED. Life and shots, which every
+    Continue fills, are not compared, and STAGE_READY may be there or not."""
+    before, after = ({*s["flags"], *s["steps"]} - {STAGE_READY} for s in (was, now))
+    owned = [{i: v for i, v in s["items"].items() if i not in REFILLED} for s in (was, now)]
+    return [name for name, wrong in (("flags", after != before - {*lost} | {*gained}), ("items", owned[0] != owned[1]), ("zenny", was["zenny"] != now["zenny"])) if wrong]
+
+
+def control_faults(text, was, place, goal, after, has, hasnt, lost=()):
+    """Why TEXT, a run that must not win, shows nothing: it has to bring back the save (its state WAS, in PLACE, without the flags LOST), and
+    the player has to be seen alive in GOAL at pass AFTER or later, where the repaired run had won, with the flags HAS and without HASNT,
+    after no death and no loss of HAS on the way."""
+    try:
+        faults = restored_faults(state(continued(text, place)), was, lost)
+    except AssertionError as e:
+        return [f"no Continue: {e}"]
+    if faults:
+        return [f"another state after Continue: {faults}"]
+    way = seen(text)
+    way = way[next((i for i, w in enumerate(way) if w[1] == place), len(way)):]
+    for number, where, life, flags in way:
+        if life <= 0:
+            return [f"dead in {where} at pass {number}"]
+        if missing := {*has} - flags:
+            return [f"flags {sorted(f'{n:x}' for n in missing)} gone in {where} at pass {number}"]
+        if where == goal and number >= after:
+            return [f"flags {sorted(f'{n:x}' for n in flags & {*hasnt})} set in {goal}"] if flags & {*hasnt} else []
+    return [f"not seen in {goal} at pass {after} or later, last {way[-1][:3] if way else None}"]
 
 
 # "The area's opening handler is done": the game itself clears it at every stage start (Stage_enter_selected_area), Continue or not.
@@ -300,6 +348,7 @@ class Plays:
         assert not done.returncode, f"{name}: exit {done.returncode}: {text[-1500:]}"
         why = rc.judge(e, a, paths, text, done.returncode, self.work / (name + ".jev")) if cut is None and "_presses" not in changed and set(extra) <= {"--save-anywhere"} else "not judged"
         assert not e.get("card") or paths[name].is_file(), f"{name}: no card was written"
+        (self.work / (name + ".log")).write_text(text)  # kept, so that a finding can be looked into
         print(f"== {name}: {time.monotonic() - begin:.0f} s, release check: {why or 'all facts'}", flush=True)
         return text, why
 
@@ -365,7 +414,7 @@ class Plays:
             text, _ = self.run(f"twin-{name}-{seed}-{'off' if off else 'on'}", "card-attack-unforged-win", {"card-attack": card}, env=env, cut=0,
                                frames=8500, without=("card", "checks"), extra=[*moves, "--save-anywhere"])
             rows.append([x.split()[1:] for x in text.splitlines() if x.startswith("HASH ")])
-        in_play = [r for r in rows[0] if r[2].startswith("3/")]
+        in_play = min(([r for r in side if r[2].startswith("3/")] for side in rows), key=len)
         assert len(rows[0]) == len(rows[1]), f"twin {name} {seed}: {len(rows[0])} and {len(rows[1])} passes"
         assert len(in_play) > 2000, f"twin {name} {seed}: only {len(in_play)} passes in play"
         first = next((i for i, (a, b) in enumerate(zip(*rows)) if a != b), None)
@@ -379,6 +428,7 @@ class Plays:
 # SAVES: name -> (pass of START, presses up to it when they are not the recorded ones, presses of the win).
 # WON: the flags the player reaches. BACK and GIVEN: the flags below 600 Continue takes back and sets. OTHER: what may differ from the
 # recorded play at the end, because it hangs on how the player fights: shots left and flag 2E1 (it follows step 629 of the raid).
+# GOAL and STUCK: where the control must be seen when the repaired run has won, and the flags of the fight it must still have there.
 # MISSED: what the recorded play has and the repaired save has not. In the Woods these are two scenes the player does not see: the talk
 # after the fight (395) and the Bonnes' scene on the way to City Hall (19, 396). The fight's own visit alone starts them.
 FIGHT_PRESSES = ROOT / "tests/data/save_rescue"
@@ -388,29 +438,40 @@ SHOTS = {0xE, 0x5E}
 REFILLED = SHOTS | {0x46}
 FIGHTS = {
     "raid": dict(link="route-cityhall_raid", place=(6, 2), says="flag 626 cleared", have=(0x626,), won=(0x640, 0x641, 0x630, 0x2C), back=set(), given=set(),
-                 keep_steps=False, other={0x2E1}, missed=set(), saves={"lost": (20959, "raid-to-save", "raid-lost"), "late": (30456, None, "raid-late")}),
+                 keep_steps=False, other={0x2E1}, missed=set(), goal="6.2", stuck=(0x626,), saves={"lost": (20959, "raid-to-save", "raid-lost"), "late": (30456, None, "raid-late")}),
     "woods": dict(link="card-earned-woods-license", place=(10, 0), says="flag 10 set", have=(0x26, 0x604), won=(0x10, 0x13), back=set(), given={0x10},
-                  keep_steps=True, other=set(), missed={0x19, 0x395, 0x396}, saves={"kill": (34404, None, "woods")}),
+                  keep_steps=True, other=set(), missed={0x19, 0x395, 0x396}, goal="6.4", stuck=(0x26,), saves={"kill": (34404, None, "woods")}),
     "uptown": dict(link="card-lake-earned-mb-uptown-win", place=(25, 0), says="flag 34 cleared", have=(0x34,), won=(0x34, 0x52), back={0x34}, given=set(),
-                   keep_steps=False, other=set(), missed=set(), saves={"first": (29716, None, "uptown"), "late": (29825, None, "uptown")}),
+                   keep_steps=False, other=set(), missed=set(), goal="25.0", stuck=(0x34,), saves={"first": (29716, None, "uptown"), "late": (29825, None, "uptown")}),
 }
+
+
+def control(name, text, was, place, goal, after, has, hasnt, lost=()):
+    """control_faults as findings of the part, printed. AFTER None: the repaired run did not win either, so nothing can be shown."""
+    faults = ["the repaired run has no win to wait for"] if after is None else control_faults(text, was, place, goal, after, has, hasnt, lost)
+    print("CONTROL", name, faults or f"seen alive in {goal} at pass {after} or later, not won", "last seen", [w[:3] for w in seen(text)[-1:]], flush=True)
+    return [f"control {name}: {x}" for x in faults]
 
 
 def fight_presses(name):
     return rc.pressscript.parse_script((FIGHT_PRESSES / f"{name}.press").read_text(), min_hold=rc.MIN_HOLD)
 
 
-def until(text, place, n):
-    """The log up to the end of the pass in which flag N came, after the first pass in PLACE (what the save itself has is there on that
-    pass). None: it never came."""
+def came_at(text, place, n):
+    """The pass in which flag N came, after the first pass in PLACE (what the save itself has is there on that pass). None: it never came."""
     lines = text.splitlines()
     start = next((int(x.split()[1]) for x in lines if x.startswith("FLAG ") and x.split()[2] == place), None)
     if start is None:
         return None
-    at = next((x.split()[1] for x in lines if x.startswith("FLAG ") and x.split()[3] == f"{n:x}=1" and int(x.split()[1]) > start), None)
+    return next((int(x.split()[1]) for x in lines if x.startswith("FLAG ") and x.split()[3] == f"{n:x}=1" and int(x.split()[1]) > start), None)
+
+
+def until(text, place, n):
+    """The log up to the end of the pass in which flag N came. None: it never came."""
+    lines, at = text.splitlines(), came_at(text, place, n)
     if at is None:
         return None
-    return "\n".join(lines[:1 + max(i for i, x in enumerate(lines) if x.split()[1:2] == [at] and x.split()[0] in (*CHANNELS, "HAVE"))])
+    return "\n".join(lines[:1 + max(i for i, x in enumerate(lines) if x.split()[1:2] == [str(at)] and x.split()[0] in (*CHANNELS, "HAVE"))])
 
 
 def last_frame(presses):
@@ -514,7 +575,11 @@ def fight_part(g, fight):
                 bad.append(f"{k} {m}: {'not won' if repaired else 'won without the repair'}")
             if (says in text) != repaired:
                 bad.append(f"{k} {m}: {'not repaired' if repaired else 'repaired in the control'}")
-        now, unrepaired = state(continued(on, place)), state(continued(off, place))
+        try:
+            now, unrepaired = state(continued(on, place)), state(continued(off, place))
+        except AssertionError as e:
+            bad.append(f"{k} {m}: no Continue: {e}")
+            continue
         faults = fight_continue_faults(k, now, was, unrepaired)
         print("CONTINUE", k, m, faults or "as saved but for the repair", "life", was["life"], "->", now["life"], "zenny", now["zenny"], len(was["items"]), "items, shots",
               {f"{i:x}": (was["items"].get(i, 0), now["items"].get(i, 0)) for i in sorted(REFILLED)}, flush=True)
@@ -522,6 +587,7 @@ def fight_part(g, fight):
             bad.append(f"continue {k} {m}: {faults}")
         if fight_continue_faults(k, unrepaired, was, unrepaired) == []:
             bad.append(f"continue {k} {m}: the check does not see the missing repair")
+        bad += control(f"{k} {m}", off, was, place, f["goal"], came_at(on, place, end), f["stuck"], {*f["won"]} - {*f["stuck"]})
         ends = [until(t, place, end) for t in (on, made[k][0])]
         if None in ends:
             bad.append(f"end {k} {m}: no flag {end:x}")
@@ -574,11 +640,12 @@ def again_part(g, kill):
     """The Woods save KILL, continued without the repair and saved again elsewhere: each such save reaches City Hall's scene (flag 13)
     with the repair and never without it, and a save made after the repair needs no other."""
     bad, link, cards, at = [], FIGHTS["woods"]["link"], {"kill": kill}, {"kill": ((10, 0), 0)}
+    states = {}
     start = g.entries[link]["start"]
     for name, (before, repaired, place, pressed, later) in AGAIN.items():
         source = g.cards / f"src-again-{name}.mcd"
         shutil.copyfile(cards[before], source)
-        cards[name], was, text = start_save(g, f"again-{name}", link, source, pressed, place, {} if repaired else {"RESCUE_OFF": "1"}, _presses=way(*at[before], pressed))
+        cards[name], states[name], _ = start_save(g, f"again-{name}", link, source, pressed, place, {} if repaired else {"RESCUE_OFF": "1"}, _presses=way(*at[before], pressed))
         at[name] = place, later
         have = {f"{n:x}": g.flag(cards[name], n) for n in (0x26, 0x10, 0x13, 0x604)}
         print("save again", name, "from", before, "in", place, "at pass", pressed, "sha256", hashlib.sha256(cards[name].read_bytes()).hexdigest(), have, flush=True)
@@ -593,13 +660,23 @@ def again_part(g, kill):
     played = g.pool({(name, off): (lambda name=name, off=off: go(name, off)) for name in AGAIN for off in (False, True)})
     for (name, off), text in played.items():
         _, repaired, place, _, _ = AGAIN[name]
-        came, says = until(text, "{}.{}".format(*place), 0x13) is not None, "save rescue: stage={} area={} flag 10 set".format(*place) in text
+        spot = "{}.{}".format(*place)
+        came, says = came_at(text, spot, 0x13) is not None, "save rescue: stage={} area={} flag 10 set".format(*place) in text
         print("AGAIN", name, "without" if off else "with", "the repair:", changes(text, 0x26, 0x10, 0x13), "places", [(v["stage"], v["area"]) for v in rc.stage_visits(text)],
               "repaired now" if says else "not repaired now", flush=True)
         if came != (repaired or not off):
             bad.append(f"again {name}: {'won without the repair' if came else 'not won'}")
         if says != (not repaired and not off):
             bad.append(f"again {name}: {'repaired' if says else 'not repaired'}")
+        if off and not repaired:
+            bad += control(f"again {name}", text, states[name], spot, "6.4", came_at(played[name, False], spot, 0x13), (0x26,), (0x10, 0x13))
+            continue
+        try:
+            faults = restored_faults(state(continued(text, spot)), states[name], gained=() if repaired else (0x10,))
+        except AssertionError as e:
+            faults = f"no Continue: {e}"
+        if faults:
+            bad.append(f"again {name}: Continue brought back something else: {faults}")
     print("not as wanted:", bad, flush=True)
     assert not bad, bad
     print("save rescue: the Woods save can be finished after each save made since:", *AGAIN, flush=True)
@@ -696,6 +773,9 @@ def mission_part(g, part):
     print("CONTINUE without the repair: flags lost", sorted(f"{n:x}" for n in gone), flush=True)
     if gone != {STAGE_READY}:
         bad.append("continue off")
+    for name, moment, has, lost in (("off", begin, (9,), ()), ("keep", "boss", (0x611, 0x620), (9,))):
+        if name in played:
+            bad += control(name, played[name][0], g.saved[moment], "5.1", "5.1", came_at(played[moment][0], "5.1", 0x660), has, (0x59, 0x660), lost)
     for name in moments:
         now, was = state(continued(played[name][0])), g.saved[name]
         faults = continue_faults(now, was, unrepaired["life"])
@@ -721,12 +801,14 @@ def mission_part(g, part):
 
     # 4. The doors open: the recorded play goes on from the won card into City Hall.
     def city_hall(name, card):
-        text, why = g.run(name, "route-cityhall_raid", {"card-attack-unforged-win": card}, "plain")
-        return [(v["stage"], v["area"]) for v in rc.stage_visits(text)], why
+        text, why = g.run(name, "route-cityhall_raid", {"card-attack-unforged-win": card})
+        return [(v["stage"], v["area"]) for v in rc.stage_visits(text)], why, text
 
     doors = g.pool({m: (lambda m=m: city_hall("hall-" + m, g.cards / f"again-{m}.mcd")) for m in (*moments, "off")})
-    print("places visited after the win:", doors, flush=True)
-    for m, (visits, _) in doors.items():
+    print("places visited after the win:", {m: d[:2] for m, d in doors.items()}, flush=True)
+    inside = next((w[0] for w in seen(doors[begin][2]) if w[1] == "6.2"), None)
+    bad += control("doors", doors["off"][2], state(played["off"][0]), "5.1", "5.1", inside, (9,), (0x59,))
+    for m, (visits, *_) in doors.items():
         if ((6, 2) in visits) == (m == "off"):
             bad.append("doors " + m)
     print("not as wanted:", bad, flush=True)
@@ -760,11 +842,12 @@ BACK = dict(SAVED, flags={0x100})
 UNREPAIRED = dict(SAVED, flags={9, 0x100, 0x607})
 END = dict(SAVED, flags={9, 0x59, 0x100, STAGE_READY, 0x52D, 0x660}, zenny=45)
 WON = {9, 0x59, 0x660}
+BOSS = {0x611, 0x620}
 
 
 def made_log(*passes):
     """What the observer prints for made-up passes (number, stage.area, what there is). test_observer holds the real observer to it."""
-    was, out = None, []
+    was, there, out = None, None, []
     for number, place, now in passes:
         old, first = was or NOTHING, was is None
         if first:
@@ -777,7 +860,9 @@ def made_log(*passes):
         for channel, key in zip(CHANNELS, ("flags", "items", "texts", "life", "zenny")):
             if first or old[key] != now[key]:
                 out.append(f"HAVE {number} {channel} {now[key] if channel in ('LIFE', 'ZENNY') else len(now[key])}")
-        was = now
+        if place != there or number % 60 == 0:
+            out.append(f"HERE {number} {place} {now['life']}")
+        was, there = now, place
     return "\n".join(out) + "\n"
 
 
@@ -1042,9 +1127,11 @@ class MadeUp(Plays):
         self.seed, self.saved, self.wrong = tmp_path / "seed", {}, wrong
 
     def result(self, name):
-        won = name not in ("again-off", "again-keep")
+        won = name not in ("again-off", "again-keep", "hall-off")
         r = dict(back=BACK if won else UNREPAIRED, end=END if won else UNREPAIRED, card=WON if won else {9},
                  places=[(5, 1), (6, 2)] if name != "hall-off" else [(5, 1)])
+        if name == "again-keep":
+            r["back"] = r["end"] = dict(SAVED, flags={0x100, *BOSS})
         if name == "again-gift":
             r["end"] = dict(END, flags=END["flags"] | {0x5FF}, items={**END["items"], 0x80: 1})
         if self.wrong and self.wrong[0] == name:
@@ -1054,11 +1141,11 @@ class MadeUp(Plays):
     def run(self, name, *a, **k):
         r = self.result(name)
         (self.cards / (name + ".mcd")).write_bytes(made_card(r["card"]))
-        return made_log((3139, "1.0", dict(NOTHING, life=80)), (3140, "5.1", r["back"]), (9000, "5.1", r["end"])) + "".join(
+        return made_log((3139, "1.0", dict(NOTHING, life=80)), (3140, "5.1", r["back"]), (9000, "6.2" if (6, 2) in r["places"] and name.startswith("hall-") else "5.1", r["end"])) + "".join(
             f"pc_game: stage visit pass=1 stage={s} win={19 + s} area={a} play=1 input=1\n" for s, a in r["places"]), None
 
     def kept_save(self, moment):
-        self.saved[moment] = state(made_log((1, "5.1", SAVED)))
+        self.saved[moment] = state(made_log((1, "5.1", dict(SAVED, flags=SAVED["flags"] | BOSS) if moment == "boss" else SAVED)))
 
     def forged(self, *a, **k):
         pass
@@ -1104,7 +1191,8 @@ class MadeFights(MadeUp):
         r = self.result(name)
         fight = name.partition("-")[2].partition("-")[0]
         place = "{}.{}".format(*FIGHTS[fight]["place"]) if fight in FIGHTS else "5.1"
-        return made_log((3139, "1.0", dict(NOTHING, life=80)), (3140, place, r["back"]), (9000, place, r["end"])) + r["says"] + "".join(
+        goal = FIGHTS[fight]["goal"] if fight in FIGHTS else place
+        return made_log((3139, "1.0", dict(NOTHING, life=80)), (3140, place, r["back"]), (9000, goal, r["end"])) + r["says"] + "".join(
             f"pc_game: stage visit pass=1 stage={s} win={19 + s} area={a} play=1 input=1\n" for s, a in r["places"]), r["why"]
 
     def fight_save(self, fight, moment, seed):
@@ -1167,9 +1255,9 @@ class MadeAgain(MadeFights):
     def result(self, name):
         play, off = name.removesuffix("-off").removeprefix("save-").removeprefix("again-"), name.endswith("-off")
         repaired, place = AGAIN[play][1], AGAIN[play][2]
-        mended = repaired or not off
+        mended = repaired or not off and not name.startswith("save-")
         r = dict(place=place, packed=place, card={0x26} | ({0x10} if repaired else set()), first=set(COMMON) | {0x26} | ({0x10} if mended else set()),
-                 last={0x13} if mended else set(), says=not repaired and not off, damaged=False)
+                 last={0x13} if mended and not name.startswith("save-") else set(), says=not repaired and not off, damaged=False)
         if self.wrong and self.wrong[0] == name:
             r[self.wrong[1]] = self.wrong[2]
         return r
@@ -1212,6 +1300,55 @@ def test_again_part(tmp_path, name):
     with pytest.raises(AssertionError, match=re.escape(why)) as stop:
         again_part(MadeAgain(tmp_path, *wrong), kill)
     print(name, "->", str(stop.value).splitlines()[0])
+
+
+# What a control may leave behind that shows nothing, made from the log of a good one: nothing at all, no Continue, an end on the way, the
+# death and the new game after it (as the Woods save of stage 17 did with presses 160 passes later: every flag gone, alive in 0.0).
+def on_pass(text, *numbers):
+    return "".join(x + "\n" for x in text.splitlines() if x.split()[1:2] and x.split()[1] in numbers)
+
+
+def reset(text):
+    begun = on_pass(text, "3139", "3140")
+    now = state(begun)
+    return begun + "".join(f"FLAG 5906 0.0 {n:x}=0 life=80 zenny=20\n" for n in sorted(now["flags"] | now["steps"])) + "HERE 5906 0.0 80\nHERE 9000 0.0 80\n"
+
+
+BLIND = {
+    "empty log": lambda text: "",
+    "missing Continue": lambda text: on_pass(text, "3139"),
+    "early end": lambda text: on_pass(text, "3139", "3140"),
+    "early death": lambda text: on_pass(text, "3139", "3140") + "HERE 5880 5.1 0\n" + on_pass(text, "9000"),
+    "new game": reset,
+    "other state": lambda text: text.replace("ZENNY 3140 20", "ZENNY 3140 21").replace("HAVE 3140 ZENNY 20", "HAVE 3140 ZENNY 21"),
+}
+BLIND_SAYS = {"empty log": "never in the attack's area", "missing Continue": "never in the attack's area", "early end": "not seen in ", "early death": "dead in 5.1 at pass 5880",
+              "new game": "gone in 0.0 at pass 5906", "other state": "another state after Continue: ['zenny']"}
+CONTROLS = {**{f"win-{f}-{m}-off": (f, f"{f} {m}") for f in FIGHTS for m in FIGHTS[f]["saves"]},
+            **{f"again-{n}-off": ("again", f"again {n}") for n, row in AGAIN.items() if not row[1]},
+            "again-off": ("item", "off"), "again-keep": ("mission", "keep"), "hall-off": ("item", "doors")}
+
+
+@pytest.mark.parametrize("fault", BLIND)
+@pytest.mark.parametrize("control", CONTROLS)
+def test_blind_control(tmp_path, monkeypatch, control, fault):
+    """No control passes because nothing was seen: each one of each part, with each log that shows nothing."""
+    part, name = CONTROLS[control]
+    made = (MadeAgain if part == "again" else MadeFights if part in FIGHTS else MadeUp)(tmp_path)
+    good = made.run
+
+    def run(play, *a, **k):
+        text, why = good(play, *a, **k)
+        return (BLIND[fault](text), why) if play == control else (text, why)
+
+    monkeypatch.setattr(made, "run", run)
+    kill = tmp_path / "old-woods-kill.mcd"
+    kill.write_bytes(made_card({0x26, 0x604}))
+    with pytest.raises(AssertionError, match=re.escape(BLIND_SAYS[fault])) as stop:
+        again_part(made, kill) if part == "again" else fight_part(made, part) if part in FIGHTS else mission_part(made, part)
+    said = str(stop.value).splitlines()[0]
+    print(control, fault, "->", said)
+    assert name in said or (control == "again-off" and fault in ("empty log", "missing Continue"))
 
 
 def test_way():
