@@ -38,7 +38,7 @@ features:
   - option: graphics.display
     text: Fullscreen or window can be chosen on the Graphics page of the Options screen, while the game runs.
   - option: graphics.fix_flicker
-    text: Fix flicker can be turned on or off on the Graphics page of the Options screen, while the game runs. Until you choose, it follows the renderer, off with the original one. Shapes below the screen no longer flash across the picture in some scenes, such as the door scene at the start.
+    text: Fix flicker, on with either renderer unless you turn it off on the Graphics page of the Options screen. Changes take effect at once. Shapes below the screen no longer flash across the picture in some scenes, such as the door scene at the start.
   - option: graphics.scaling
     text: How the picture fills the window can be chosen on the Graphics page of the Options screen, while the game runs.
   - option: graphics.filter
