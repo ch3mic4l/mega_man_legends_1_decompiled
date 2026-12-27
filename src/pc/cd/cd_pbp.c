@@ -79,7 +79,26 @@ static const char *read_index(PcPbp *pbp, u32 *sectors) {
         return "missing disc section";
     }
     if (!memcmp(magic, "PSTITLEIMG", 10)) {
-        return "multiple discs are unsupported. Use a single-disc image.";
+        /* pop-fe also uses the five-slot title table for just one disc. */
+        u8 slots[5 * 4];
+        if (psar + 0x200 + sizeof(slots) > length ||
+            !read_at(file, psar + 0x200, slots, sizeof(slots))) {
+            return "incomplete disc list";
+        }
+        if (!memcmp(slots, "\0PGD", 4)) {
+            return encrypted;
+        }
+        for (int i = 4; i < 20; i += 4) {
+            if (le32(slots + i)) {
+                return "multiple discs are unsupported. Use a single-disc image.";
+            }
+        }
+        uint64_t relative = le32(slots);
+        if (relative < 0x200 + sizeof(slots) || psar + relative + sizeof(magic) > length ||
+            !read_at(file, psar + relative, magic, sizeof(magic))) {
+            return "invalid disc offset";
+        }
+        psar += relative;
     }
     if (!memcmp(magic, "\0PGD", 4)) {
         return encrypted;

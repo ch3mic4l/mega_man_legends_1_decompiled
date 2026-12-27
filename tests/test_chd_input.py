@@ -212,6 +212,18 @@ def test_pbp_absolute_lead_out(checker, tmp_path, frame, sectors):
     assert f"track 1: {sectors} sectors, byte equality and SHA-1 equality" in run(checker, path, "--raw", ref)
 
 
+def test_pbp_single_title(checker, tmp_path):
+    raw = frames(33)
+    image = pbp_image(raw)
+    image[80:80] = bytes(0x8000)
+    image[80:96] = b"PSTITLEIMG000000"
+    struct.pack_into("<I", image, 80 + 0x200, 0x8000)
+    path, ref = tmp_path / "title.pbp", tmp_path / "title.bin"
+    path.write_bytes(image)
+    ref.write_bytes(raw)
+    assert "track 1: 33 sectors, byte equality and SHA-1 equality" in run(checker, path, "--raw", ref)
+
+
 def test_pbp_damage(checker, tmp_path):
     raw = frames(33)
     ref = tmp_path / "ref.bin"
@@ -234,7 +246,7 @@ def test_pbp_damage(checker, tmp_path):
         refused(original[:cut], reason)
     for pos, value, reason in [
         (0, b"fake", "header"), (8, b"\x00", "section offsets"), (36, b"\xff"*4, "section offsets"),
-        (80, b"PSTITLEIMG", "multiple discs"), (80, b"\0PGD", "encrypted"), (80, b"X", "unrecognized"),
+        (80, b"PSTITLEIMG", "invalid disc offset"), (80, b"\0PGD", "encrypted"), (80, b"X", "unrecognized"),
         (80+1024, b"\0PGD", "encrypted"), (toc, b"\0PGD", "encrypted"),
         (toc+17, b"\2", "one data track"), (toc+30, b"\1", "one data track"),
         (toc+38, b"\3", "one data track"), (toc+27, b"\xfa", "lead-out"),
@@ -252,6 +264,24 @@ def test_pbp_damage(checker, tmp_path):
         damaged = original.copy()
         damaged[pos:pos+len(value)] = value
         refused(damaged, reason)
+
+    title = original.copy()
+    title[80:80] = bytes(0x8000)
+    title[80:96] = b"PSTITLEIMG000000"
+    slots = 80 + 0x200
+    refused(title[:slots+19], "incomplete disc list")
+    for offset in (0x213, len(title)-80-11, 0xffffffff):
+        struct.pack_into("<I", title, slots, offset)
+        refused(title, "invalid disc offset")
+    title[slots:slots+4] = b"\0PGD"
+    refused(title, "encrypted")
+    struct.pack_into("<I", title, slots, 0x8000)
+    for slot in range(1, 5):
+        extra = title.copy()
+        struct.pack_into("<I", extra, slots + slot*4, 0x180000)
+        refused(extra, "multiple discs")
+    title[80+0x8000:80+0x8000+10] = b"PSTITLEIMG"
+    refused(title, "unrecognized")
 
     # Shortening the final stream can leave all spans valid. The inflater must reject it.
     # A stored byte has no checksum,

@@ -15,7 +15,7 @@ are little endian. P denotes the last section's file offset.
 | Location | Meaning and source |
 | --- | --- |
 | 0, 8 through 24 | PBP Format gives a zero byte and PBP, then eight 32-bit section offsets after the version. Equal offsets allow empty sections. The version is unused. |
-| P | PBP Format identifies PSISOIMG0000. PSTITLEIMG identifies a multi-disc collection (task format specification). The retail encryption note identifies PGD. We refuse a zero byte followed by PGD at the section, disc information or TOC start. |
+| P | PBP Format identifies PSISOIMG0000. [pop-fe](https://github.com/sahlberg/pop-fe/blob/a030c915/popstation.py#L3464-L3505) also wraps a single disc in PSTITLEIMG. At wrapper + 200 read five relative 32-bit offsets. Require only the first populated, pointing past the table to PSISOIMG0000. Use that disc offset as P below. The retail encryption note identifies PGD. We refuse a zero byte followed by PGD at the section, disc list, disc, disc information or TOC start. |
 | P + 800 | TOC List gives ten-byte lead-in entries. Point at +2 selects A0, A1, A2 and 01 in order. +7 holds first and last track numbers, then the three-byte lead-out and track start times. Data track control is 41. The start time 00:02:00 corresponds to LBA zero. |
 | P + 81B | A2 can be a duration (49:31:70 here) or an absolute address (49:33:70 with the 150-sector pregap, as copied from a CloneCD table by popstationr in toc.c). |
 | P + 4000 | Sector List gives 32-byte rows. Each starts with a 32-bit relative offset and 16-bit length. The reader requires consecutive blocks and zero offset and length in unused rows. Other fields are ignored. |
