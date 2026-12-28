@@ -27,9 +27,13 @@ make pc && make win-run WIN_DIR='C:\MML1\mml-<task>'     # copy to the PC, the n
 
 `configure_win.py` uses `configure_pc.py`'s source lists and flags, with the differences its docstring lists: MinGW's tools, no
 `-fno-pie`, `-D__USE_MINGW_ANSI_STDIO=1 -Wno-format -mcmodel=small`, the Psy-Q `EnterCriticalSection`/`ExitCriticalSection` renamed
-(they collide with kernel32's), `src/pc/win/posix_compat.h` force-included, `src/pc/win/*.c` in place of the card host and the Jev
+(they collide with kernel32's), the Psy-Q `__main` renamed to `PsyQ_main`, `src/pc/win/posix_compat.h` force-included, `src/pc/win/*.c` in place of the card host and the Jev
 link, `-static` links with `-mconsole`. The overlays go through `tools/pc/win/ovl_link_win.py` (ovl_link.py with MinGW's ld, objcopy
 and nm). The two generators run on the Windows build's own COFF objects (dependency 21, m7-wincfg1): see "Standalone configure" below.
+
+MinGW calls `__main` to run static constructors. The Windows C preprocessor renames the explicit call in `src/main/game.c`
+and its empty definition in `libsys.c` together. The compiler-generated startup call still resolves to the CRT. Both builds
+of `pc_game.exe` check a constructor counter before processing arguments, so even `--version` fails on zero or repeated calls.
 
 ## What builds and what runs
 
@@ -137,7 +141,7 @@ The Windows build no longer needs a Linux PC build. `configure_win.py` gives `bu
 - `gen_syms.py --nm <MinGW>/x86_64-w64-mingw32-nm` writes `build/win/syms.ld`. Only the PC objects' defined names come through nm
   (`nm -f sysv`); the PS1 ELFs are read as before.
 - `closure.py --binutils <MinGW>/x86_64-w64-mingw32- --libc mingw --rename EnterCriticalSection=PsyQ_EnterCriticalSection --rename
-  ExitCriticalSection=PsyQ_ExitCriticalSection` writes `build/win/closure/`. Symbols come through `nm -f sysv`; sections and
+  ExitCriticalSection=PsyQ_ExitCriticalSection --rename __main=PsyQ_main` writes `build/win/closure/`. Symbols come through `nm -f sysv`; sections and
   relocations through `objdump -h`/`-r`, keyed by section name. Two sections with one name in an object are an error. A local label
   that `ld -r` kept from several sources (an overlay's `.LC0`s) reaches every section it names: only constant sections, so the
   walk's result stays the same. `--libc mingw` classifies library references against MinGW-w64's static libraries

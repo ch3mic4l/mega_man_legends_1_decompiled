@@ -1186,7 +1186,22 @@ static void report_timer(void) {
     fprintf(stderr, "pc_game: play time %s%s\n", text, time.flags & CARD20_IMPORTED ? " (imported)" : "");
 }
 
+#ifdef __MINGW32__
+/* The CRT must have walked the executable's constructor list exactly once before entering main. */
+static volatile unsigned startup_count;
+
+static void __attribute__((constructor)) startup_probe(void) {
+    ++startup_count;
+}
+#endif
+
 int main(int argc, char **argv) {
+#ifdef __MINGW32__
+    if (startup_count != 1) {
+        fprintf(stderr, "pc_game: expected one startup constructor call, got %u\n", startup_count);
+        return 1;
+    }
+#endif
 #ifdef PC_GAME_LAUNCHER
     if (argc == 2 && (strcmp(argv[1], "--install-desktop") == 0 || strcmp(argv[1], "--uninstall-desktop") == 0)) {
         return desktop_command(strcmp(argv[1], "--install-desktop") == 0);
