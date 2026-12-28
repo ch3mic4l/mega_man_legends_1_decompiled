@@ -13,6 +13,7 @@ static BOOL told_information(HANDLE h, BY_HANDLE_FILE_INFORMATION *info) {
 #include "../runtime/outpath.h"
 #include "../game/user_config.h"
 #include "../game/user_paths.h"
+#include "../features/settings/settings_open.h"
 #include <errno.h>
 #include <pthread.h>
 #include <string.h>
@@ -269,6 +270,30 @@ static void hidden_parents(const char *root) {
     CHECK(pc_user_config_load(user.config, &config, &created, err, sizeof(err)) == 0 && created);
     config.scale = 3; CHECK(pc_user_config_save(user.config, &config, err, sizeof(err)) == 0);
     CHECK(pc_user_config_load(user.config, &config, &created, err, sizeof(err)) == 0 && !created && config.scale == 3);
+    /* m7-inimsg20ajoin: the start's own opener in the app's folder, its parents closed. A good file is read as it is; a damaged one gets
+     * the name beside itself and a fresh file is there at once; without a file the first start makes one. None of the three ends in a
+     * session that saves nothing. */
+    static const char junk[] = "these lines are\nno settings at all\n";
+    static char notice[1024], note[1024];
+    char kept[PATH_MAX + 16];
+    int imported = 0, races = race_calls;
+    FILE *bad;
+    CHECK(pc_settings_open(&user, &config, &created, &imported, note, sizeof(note), notice, sizeof(notice)) == 0 && !created && !imported &&
+          notice[0] == 0 && config.scale == 3);
+    bad = fopen(user.config, "wb"); CHECK(bad != NULL); if (bad != NULL) { fputs(junk, bad); fclose(bad); }
+    snprintf(kept, sizeof(kept), "%s.damaged", user.config);
+    CHECK(pc_settings_open(&user, &config, &created, &imported, note, sizeof(note), notice, sizeof(notice)) == 0 && created && config.scale == 2);
+    printf("pc-winpaths: app folder, damaged settings: %s\n", notice);
+    CHECK(strstr(notice, "(nothing in it is a setting)") != NULL && strstr(notice, "The old file is kept as ") != NULL && strstr(notice, kept) != NULL);
+    CHECK(file_is(kept, junk) && !file_is(user.config, junk));
+    config.scale = 3; CHECK(pc_user_config_save(user.config, &config, err, sizeof(err)) == 0);
+    CHECK(pc_settings_open(&user, &config, &created, &imported, note, sizeof(note), notice, sizeof(notice)) == 0 && !created && notice[0] == 0 &&
+          config.scale == 3);
+    CHECK(unlink(kept) == 0 && unlink(user.config) == 0);
+    CHECK(pc_settings_open(&user, &config, &created, &imported, note, sizeof(note), notice, sizeof(notice)) == 0 && created && !imported &&
+          notice[0] == 0);
+    CHECK(GetFileAttributesA(user.config) != INVALID_FILE_ATTRIBUTES && !pc_user_config_writes_off());
+    race_calls = races;
     CHECK(unlink(user.config) == 0); AT(p, "up/app/mml-pc"); CHECK(_rmdir(p) == 0);
     AT(p, "up/config.ini"); CHECK(pc_user_ensure_parent(p, err, sizeof(err)) != 0);
     AT(p, "up/made/config.ini"); CHECK(pc_user_ensure_parent(p, err, sizeof(err)) != 0);
@@ -437,6 +462,7 @@ int main(void) {
     }
     {
         /* m7-testbuild20afix1: the first copy of the 1.0 settings never replaces a 2.0 file made between the look and the move */
+        /* m7-inimsg20ajoin: the source is a settings file (a file without one setting is not copied: m7-inimsg20a) */
         char dir[PATH_MAX], source[PATH_MAX], dest[PATH_MAX], pattern[PATH_MAX];
         WIN32_FIND_DATAA found;
         HANDLE h;
@@ -446,16 +472,16 @@ int main(void) {
         snprintf(dest, sizeof(dest), "%s/config-2.0.ini", dir);
         snprintf(pattern, sizeof(pattern), "%s/config*", dir);
         CHECK(mkdir(dir, 0700) == 0);
-        f = fopen(source, "wb"); CHECK(f != NULL); if (f) { fputs("volume=60\n", f); fclose(f); }
-        race_rival = "volume=33\n";
+        f = fopen(source, "wb"); CHECK(f != NULL); if (f) { fputs("[audio]\nvolume=60\n", f); fclose(f); }
+        race_rival = "[audio]\nvolume=33\n";
         CHECK(pc_settings_import(source, dest, err, sizeof(err)) == 0);
         CHECK(race_calls == 1);
-        CHECK(file_is(dest, "volume=33\n") && file_is(source, "volume=60\n"));
+        CHECK(file_is(dest, "[audio]\nvolume=33\n") && file_is(source, "[audio]\nvolume=60\n"));
         CHECK(unlink(dest) == 0);
         race_rival = NULL;
         CHECK(pc_settings_import(source, dest, err, sizeof(err)) == 1);
         CHECK(race_calls == 2);
-        CHECK(file_is(dest, "volume=60\n") && file_is(source, "volume=60\n"));
+        CHECK(file_is(dest, "[audio]\nvolume=60\n") && file_is(source, "[audio]\nvolume=60\n"));
         h = FindFirstFileA(pattern, &found);
         if (h != INVALID_HANDLE_VALUE) { do files++; while (FindNextFileA(h, &found)); FindClose(h); }
         CHECK(files == 2); /* no temporary file is left */

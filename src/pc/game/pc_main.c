@@ -200,7 +200,7 @@
 #include "wav_out.h"
 #include "user_config.h"
 #include "../features/renderer_opt.h"
-#include "../features/settings/settings_import.h"
+#include "../features/settings/settings_open.h"
 #include "../features/version/version.h"
 #include "../features/fast_loading/fast_loading.h"
 #include "../features/fix_flicker/fix_flicker.h"
@@ -1108,6 +1108,8 @@ static int add_output(const char *option, const char *file, const char *suffix) 
     return 0;
 }
 
+static int settings_out = -1; /* the place of the player's settings in out_name, with the 1.0 settings behind it */
+
 static int same_output(int own, int other) {
     if (out_suffix[own] != NULL) {
         return pc_out_name_numbered(&out_name[other], &out_name[own], out_suffix[own]);
@@ -1135,6 +1137,9 @@ static int check_outputs(const PcFrontendOptions *fe_opts, char *err, size_t err
     }
     for (i = 0; i < nouts; i++) {
         for (k = i + 1; k < total; k++) {
+            /* the 2.0 and the 1.0 settings name may be one file (a link): then neither is written (settings_open.h), and that pair is no
+             * conflict. Each still stands against every other output. */
+            if (settings_out >= 0 && i == settings_out && k == settings_out + 1) continue;
             if (same_output(i, k)) {
                 snprintf(err, err_size, "the file is also one of %s", k < nouts ? out_option[k] : k < navoid
                          ? "a memory card (its image, temporary file or lock)" : "the picture files (--dump-*, --perf-log)");
@@ -1820,10 +1825,19 @@ int main(int argc, char **argv) {
         const int explicit_disc = disc_option;
 #endif
 
-        if (pc_user_paths(&user_paths, err, sizeof(err)) != 0 ||
-            (imported = pc_settings_import(user_paths.config_1_0, user_paths.config, err, sizeof(err))) < 0 ||
-            pc_user_config_load(user_paths.config, &user_config, create_config, err, sizeof(err)) != 0) {
+        char settings_notice[2 * PC_USER_PATH_MAX + 512];
+
+        if (pc_user_paths(&user_paths, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
+        }
+        /* no state of the settings file stops the start; when it is not ours to write, no save of this run writes
+         * (features/settings/settings_open.h: the guard is in pc_user_config_save itself) */
+        pc_settings_open(&user_paths, &user_config, create_config, &imported, err, sizeof(err), settings_notice, sizeof(settings_notice));
+        if (*settings_notice) {
+            fprintf(stderr, "pc_game: %s\n", settings_notice);
+#ifdef PC_GAME_LAUNCHER
+            pc_launcher_notice(settings_notice);
+#endif
         }
         if (imported == 2) {
             printf("pc_game: %s\n", err);
@@ -1845,6 +1859,8 @@ int main(int argc, char **argv) {
             const char *saved = disc_option ? cue : user_config.disc;
             disc_checked = *saved && !pc_user_path_no_folder(saved) && pc_user_disc_check(saved, err, sizeof(err)) == 0;
             open_launcher = !disc_checked;
+            /* what the start has to say about the settings is read in the launcher: a window's start has no terminal */
+            if (*settings_notice) open_launcher = 1;
         }
         if (open_launcher) {
             int result;
@@ -1868,9 +1884,12 @@ int main(int argc, char **argv) {
             }
             cue = user_config.disc;
             disc_checked = 1;
-        } else if (!create_config && access(user_paths.config, F_OK) != 0 && errno == ENOENT &&
-                   pc_user_config_load(user_paths.config, &user_config, &config_created, err, sizeof(err)) != 0) {
-            return setup_error("player settings", err);
+        } else if (!create_config && access(user_paths.config, F_OK) != 0 && errno == ENOENT) {
+            PcUserConfig made;
+            /* the settings stay as read; a folder that takes no file was named above */
+            if (pc_user_config_load(user_paths.config, &made, &config_created, err, sizeof(err)) != 0 && !*settings_notice) {
+                fprintf(stderr, "pc_game: The settings cannot be saved (%s). The game starts with the default settings.\n", err);
+            }
         }
 #endif
         fe_opts.window = !headless;
@@ -1886,10 +1905,13 @@ int main(int argc, char **argv) {
             .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y};
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
-                fprintf(stderr, "pc_game: Choose a disc with --play --chd FILE (.chd or .pbp) or --play --cue FILE. "
-                                "%s %s. See %s.\n",
-                        config_created ? "Created player settings at" : "No disc selected in", user_paths.config,
+#ifdef PC_GAME_LAUNCHER
+                fprintf(stderr, "pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, "
+                                "or give --chd FILE (.chd or .pbp) or --cue FILE. See %s.\n",
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
+#else
+                fprintf(stderr, "pc_game: No disc chosen yet. Give --chd FILE (.chd or .pbp) or --cue FILE. See %s.\n", PLAYING_GUIDE);
+#endif
 #ifdef _WIN32
                 pc_win_hold_console();
 #endif
@@ -2072,6 +2094,7 @@ int main(int argc, char **argv) {
     if (player) {       /* the user's own settings file, outside build/ as a rule: not confined */
         const char *settings[2] = {user_paths.config, user_paths.config_1_0};
 
+        settings_out = nouts;
         for (i = 0; i < 2; i++) {       /* and the 1.0 file beside it, which nothing here may write */
             snprintf(out_name[nouts].path, sizeof(out_name[nouts].path), "%s", settings[i]);
             if (realpath(settings[i], out_name[nouts].real) == NULL) {

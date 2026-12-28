@@ -30,6 +30,10 @@ int pc_win_lstat(const char *path, struct stat *st);
 int pc_win_open(const char *path, int flags, ...);
 /* Full volume serial + 64-bit file index; never use the CRT's folded st_ino for identity. */
 int pc_win_identity(const char *path, int fd, unsigned long long *volume, unsigned long long *index);
+/* One start at a time judges and moves a damaged settings file (features/settings/settings_open.c): a named mutex of the file's full
+ * path, never waited for. 0 taken, -1 another start holds it or it cannot be made. */
+int pc_win_settings_lock(const char *path);
+void pc_win_settings_unlock(void);
 int pc_win_plain_path(const char *path, int missing_leaf);
 int pc_win_fullpath(const char *path, char *out, size_t size);
 const char *pc_win_data_root(void);

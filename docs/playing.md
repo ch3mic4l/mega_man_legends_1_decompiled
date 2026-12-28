@@ -141,12 +141,22 @@ In a source checkout `make install-desktop` (and `make uninstall-desktop`) does 
 Config is `$XDG_CONFIG_HOME/mml-pc/config-2.0.ini`, falling back to `$HOME/.config/mml-pc/config-2.0.ini`
 (Windows with HOME unset: `%APPDATA%\mml-pc\config-2.0.ini`).
 
+The game starts whatever state that file is in. If it cannot be read as settings (another program wrote over it), the game keeps it
+beside itself as `config-2.0.ini.damaged`, makes a fresh file, starts with the default settings and says so once, on a line above
+the launcher's Start button. A link to a good settings file somewhere else is read, and saved through, like a file of its own. If the
+file is not the game's own to change (it is a link to a damaged or missing file, it is version 1.0's settings under a second name
+or through a link, it is a folder or cannot be read, or it is damaged and cannot be moved aside), the game changes nothing on the
+disk, plays with what it could read or the defaults, saves no settings that time and says so. A good settings file in a folder that
+cannot be written is read as usual; when the game later tries to save a setting, it says that it could not.
+If the disc was moved or deleted, the launcher opens on its disc page: choose it again.
+Every such message: [start-messages.md](start-messages.md).
+
 ### Beside an installed 1.0
 
 You can keep 1.0 and play either one: put each in its own folder. Version 2.0 has its own settings file, memory cards, app menu
 entry and desktop shortcut. If 2.0 has no settings yet, it can copy your 1.0 settings (`config.ini`, same folder).
 Each card is imported separately when first used. If you enable card 2 later, its 1.0 saves can be copied then.
-After import the copies are independent. Saving in 2.0 leaves your 1.0 files alone. To copy the 1.0 settings again, delete `config-2.0.ini`. It must not be a link to `config.ini`: the game then does not start.
+After import the copies are independent. Saving in 2.0 leaves your 1.0 files alone. To copy the 1.0 settings again, delete `config-2.0.ini`.
 On a file system that cannot add a file without the risk of replacing one, 2.0 leaves the settings uncopied, says so in its output
 and starts with its defaults.
 On Windows, 1.0 and 1.0.1 wrote letters such as é differently. The copy keeps the cards and the disc 1.0 used. If the settings name
