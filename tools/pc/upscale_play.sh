@@ -35,12 +35,12 @@ if [[ " $* " == *" faults "* ]]; then
 fi
 build play_game
 # Every argument is one lane: the arguments of one upscale_play.py. The lanes run side by side, each with a hidden screen and a ledger of
-# its own (gpu_run.py), and their outputs follow each other in the lanes' order. A lane without both PASS lines fails the job.
+# its own (gpu_run.py), and every line begins with its lane's number. A lane without both PASS lines fails the job.
 lane=0 pids=()
 for words in "$@"; do
     lane=$((lane + 1))
     read -ra list <<<"$words"
-    "$py" tools/pc/gpu_run.py -- "$py" -u tools/pc/upscale_play.py --out "play-$lane" "${list[@]}" >"build/pc/lane-$lane.log" 2>&1 </dev/null &
+    "$py" tools/pc/gpu_run.py -- "$py" -u tools/pc/upscale_play.py --out "play-$lane" "${list[@]}" 2>&1 </dev/null | tee "build/pc/lane-$lane.log" | sed -u "s/^/$lane| /" &
     pids+=($!)
 done
 bad=0
@@ -48,7 +48,6 @@ for ((k = 1; k <= lane; k++)); do
     status=0
     wait "${pids[k - 1]}" || status=$?
     echo "==== lane $k: exit $status"
-    cat "build/pc/lane-$k.log"
     if [[ $status != 0 ]] || ! grep -q '^upscale-play: PASS' "build/pc/lane-$k.log" || ! grep -q '^gpu-run: PASS' "build/pc/lane-$k.log"; then bad=$((bad + 1)); fi
 done
 echo "upscale-lanes: $([[ $bad == 0 ]] && echo PASS || echo FAIL) $lane lanes, $bad failed"
