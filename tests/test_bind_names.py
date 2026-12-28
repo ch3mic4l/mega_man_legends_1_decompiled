@@ -68,7 +68,6 @@ FAULTS["a controller button without its written name"] = (
     '    else snprintf(out, size, "%s", name);\n')
 # the Keyboard column 40 pixels and its gap left of its place: its cells stand in the labels
 FAULTS["a column begins in its neighbour"] = (page.PAGE, "    x[0] = (float)list->x + label + GAP;", "    x[0] = (float)list->x + label - 40.0f;")
-page.FAULTS.update({name: (*fault[:3], None, *fault[3:]) for name, fault in FAULTS.items()})
 
 
 # --- the list, by rules that are not the program's ---
@@ -349,7 +348,8 @@ def test_a_button_has_one_name_in_the_text_boxes_start_and_the_page(game, tmp_pa
 # --- PLANTED ---
 
 def planted(tmp_path_factory, fault, check, words):
-    bad = page.build(tmp_path_factory.mktemp("fault"), fault)
+    entry = FAULTS[fault]
+    bad = page.build(tmp_path_factory.mktemp("fault"), entry[:3], *entry[3:])
     with pytest.raises(AssertionError, match=words) as found:
         check(bad, tmp_path_factory.mktemp("run"))
     print(f"PLANTED {fault}: {str(found.value).splitlines()[0][:300]}")
@@ -439,7 +439,7 @@ def test_the_longest_names_are_all_whole(game, tmp_path):
     print(f"LONGEST: {[(given, text, high) for given, text, high, *_ in rows]}")
 
 
-@pytest.mark.parametrize("fault, check, words", [
+CHECKS = [
     ("a brief name too long for any column", backspace_run, "a text is cut"),
     ("a name too wide is cut, not made smaller", lambda game, folder: longest_run(game, folder), "a text is cut"),
     ("letters smaller than the least", backspace_run, "lower than the least"),
@@ -450,7 +450,16 @@ def test_the_longest_names_are_all_whole(game, tmp_path):
     ("the page has the old mouse names", lambda game, folder: all_mouse(game, folder), "left shows `Left button`"),
     ("a controller button without its written name", lambda game, folder: three(game, folder, 3), "the controller column of row"),
     ("a column begins in its neighbour", bars_run, "run into each other"),
-])
+]
+
+
+def test_every_fault_has_its_check():
+    assert FAULTS and {fault for fault, _, _ in CHECKS} == FAULTS.keys()
+    for fault, check, words in CHECKS:
+        assert callable(check) and words, fault
+
+
+@pytest.mark.parametrize("fault, check, words", CHECKS)
 def test_planted_faults_are_found(tmp_path_factory, fault, check, words):
     planted(tmp_path_factory, fault, check, words)
 

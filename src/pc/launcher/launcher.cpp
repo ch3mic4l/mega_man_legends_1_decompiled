@@ -21,6 +21,10 @@
 #include <string>
 #include <vector>
 
+#ifdef PC_LAUNCHER_TEST
+void pc_launcher_test_button(const char *label);
+#endif
+
 namespace {
 namespace fs = std::filesystem;
 
@@ -50,7 +54,7 @@ bool is_disc(const fs::path &path)
         if (ch >= 'A' && ch <= 'Z')
             ch += 'a' - 'A';
     }
-    return ext == ".chd" || ext == ".cue";
+    return ext == ".pbp" || ext == ".chd" || ext == ".cue";
 }
 
 // A drive without a folder: shown for repair, never opened.
@@ -182,6 +186,10 @@ public:
             steps = {Target::Start, Target::Cards, Target::Card1, Target::Start};
         else if (std::strcmp(mode, "start") == 0)
             steps = {Target::Start};
+        else if (std::strcmp(mode, "start-twice") == 0)
+            steps = {Target::Start, Target::Start};
+        else if (std::strcmp(mode, "browse-start-twice") == 0)
+            steps = {Target::Browse, Target::DiscFile, Target::Start, Target::Start};
         else if (std::strcmp(mode, "pending-dialog") == 0)
             steps = {Target::Browse, Target::Quit, Target::Escape, Target::Close, Target::ReleaseDialog, Target::Quit};
         else if (std::strcmp(mode, "pending-dialog-quit") == 0)
@@ -294,9 +302,15 @@ public:
                         return false;
                 }
             } else if (phase == 0 && point.valid) {
+                // A line of text that comes or goes moves the buttons: the click waits until its target was in one place for two frames.
+                const bool settled = seen && point.position.x == click.x && point.position.y == click.y;
+                seen = true;
                 click = point.position;
                 io.AddMousePosEvent(click.x, click.y);
-                ++phase;
+                if (settled) {
+                    seen = false;
+                    ++phase;
+                }
             } else if (phase == 1) {
                 io.AddMousePosEvent(click.x, click.y);
                 io.AddMouseButtonEvent(0, true);
@@ -323,6 +337,10 @@ public:
     {
         if (steps.empty() || !ImGui::IsItemVisible())
             return;
+#ifdef PC_LAUNCHER_TEST
+        if (target == Target::Browse || target == Target::Start || target == Target::Quit)
+            pc_launcher_test_button(target == Target::Browse ? "Browse" : target == Target::Start ? "Start" : "Quit");
+#endif
         const auto min = ImGui::GetItemRectMin();
         const auto max = ImGui::GetItemRectMax();
         points[static_cast<size_t>(target)] = {{(min.x + max.x) / 2, (min.y + max.y) / 2}, true, ImGui::IsItemFocused()};
@@ -360,6 +378,7 @@ private:
     int phase = 0;
     int frames = 0;
     ImVec2 click{};
+    bool seen = false;      // click holds the target's place of the frame before
     ImGuiKey navigation = ImGuiKey_None, held = ImGuiKey_None;
     bool activating = false;
     SDL_JoystickID joystick_id = 0;
@@ -375,7 +394,8 @@ void text_wrapped(const char *text)
 
 class Shell {
 public:
-    Shell(PcUserConfig &config, const char *config_path, unsigned cards) : config(config), config_path(config_path), cards(cards)
+    Shell(PcUserConfig &config, const char *config_path, unsigned cards, const std::string &notice)
+        : config(config), config_path(config_path), cards(cards), notice(notice)
     {
         check_disc();
         pc_bindings_open(&config);
@@ -436,14 +456,36 @@ public:
         ImGui::SetNextWindowPos(viewport->WorkPos);
         ImGui::SetNextWindowSize(viewport->WorkSize);
         ImGui::Begin("Launcher", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
-        draw_heading();
+        // Keep a refusal visible even at the minimum window size with large text.
+        const bool refusal = (viewport->WorkSize.y < 600 || ImGui::GetFontSize() > 22) &&
+                             page == Page::Disc && config.disc[0] && !disc_valid;
+        // A wrapped name or a second warning can push the whole row below the window.
+        // Scroll the details above it when the text takes more than half the available height.
+        const auto room = ImGui::GetContentRegionAvail();
+        const bool long_refusal = refusal && (!save_error.empty() ||
+            ImGui::CalcTextSize(disc_status.c_str(), nullptr, false, room.x).y > room.y / 2);
+        if (long_refusal)
+            ImGui::BeginChild("Disc details", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()), ImGuiChildFlags_NavFlattened);
+        if (refusal)
+            text_wrapped(disc_status.c_str());
+        else
+            draw_heading();
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
 
         const float unit = ImGui::GetFontSize();
-        const auto footer = ImGui::GetFrameHeightWithSpacing() +
-                            (save_error.empty() ? 2 : 5) * ImGui::GetStyle().ItemSpacing.y;
+        // The line above Start may wrap (a settings notice names a path): the pages give way to all of it, so Start stays in view.
+        // What the start had to say about the settings stays above Start; a refusal of this window comes under it.
+        // While the built-in file list is open it has the room: under two or three lines of text it would have no row left to click.
+        float said_height = 0;
+        const bool say = !browser.shown;
+        const std::string *const start_lines[] = {&notice, &save_error};
+        for (const std::string *line : start_lines)
+            if (say && !line->empty())
+                said_height += ImGui::CalcTextSize(line->c_str(), nullptr, false, ImGui::GetContentRegionAvail().x).y +
+                               ImGui::GetStyle().ItemSpacing.y;
+        const auto footer = ImGui::GetFrameHeightWithSpacing() + 2 * ImGui::GetStyle().ItemSpacing.y + said_height;
         const float height = std::max(unit, ImGui::GetContentRegionAvail().y - footer);
         ImGui::BeginChild("Pages", ImVec2(unit * 10, height), ImGuiChildFlags_NavFlattened);
         for (size_t i = 0; i < std::size(pages); ++i) {
@@ -458,7 +500,7 @@ public:
         ImGui::SameLine();
         ImGui::BeginChild("Settings", ImVec2(0, height), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened);
         switch (page) {
-        case Page::Disc: draw_disc(window, script); break;
+        case Page::Disc: draw_disc(window, script, refusal); break;
         case Page::Display: draw_display(script); break;
         case Page::Audio: draw_audio(script); break;
         case Page::Controls: draw_controls(script); break;
@@ -473,15 +515,42 @@ public:
         ImGui::EndChild();
 
         ImGui::Separator();
-        if (!save_error.empty())
+        if (say && !notice.empty()) {
+            text_wrapped(notice.c_str());
+#ifdef PC_LAUNCHER_TEST
+            SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_NOTICE", notice.c_str(), true);
+#endif
+        }
+        if (say && !save_error.empty())
             text_wrapped(save_error.c_str());
-        const float button_width = unit * 5;
+#ifdef PC_LAUNCHER_TEST
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_DISC_STATUS",
+                                   (std::string(page == Page::Disc ? "disc page: " : "another page: ") + disc_status).c_str(), true);
+#endif
+        // A long refusal can leave too little space to reach Browse in the settings pane.
+        if (long_refusal)
+            ImGui::EndChild();
+        float button_width = unit * 5;
+        if (refusal && page == Page::Disc) {
+            ImGui::BeginDisabled(dialog != nullptr);
+            draw_browse(window, script);
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            const float remaining = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x;
+            button_width = std::min(button_width, remaining / 2);
+        }
         const float buttons_width = 2 * button_width + ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - buttons_width));
         ImGui::BeginDisabled(dialog != nullptr || !disc_valid || capture >= 0 ||
                              (uses_card(0) && no_folder(config.card1)) || (uses_card(1) && no_folder(config.card2_path)));
         const bool start = ImGui::Button("Start", ImVec2(button_width, 0));
         script.track(Target::Start);
+#ifdef PC_LAUNCHER_TEST
+        // whether a player can press Start, and the line under the notice: for a script that did not get its answer
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_START",
+                                   !ImGui::IsItemVisible() ? "out of view" : disc_valid ? "in view" : "in view, off", true);
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAID", say ? save_error.c_str() : "", true);
+#endif
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(dialog != nullptr);
@@ -512,11 +581,17 @@ public:
                     page = Page::Cards;
                     return running;
                 }
-                if (!config_path || pc_user_config_save(config_path, &saved, error, sizeof(error)) == 0) {
+                // Settings that cannot be saved are said once; the second Start plays with them as they are.
+                if (!config_path || unsaved_said || pc_user_config_save(config_path, &saved, error, sizeof(error)) == 0) {
                     config = saved;
                     return PC_LAUNCHER_START;
                 }
-                save_error = error;
+                unsaved_said = true;
+                save_error = std::string("These settings could not be saved (") + error + "). Press Start again to play without saving them.";
+#ifdef PC_LAUNCHER_TEST
+                SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_UNSAVED", save_error.c_str(), true);
+                SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAVE_ERROR", error, true);
+#endif
             } else {
                 save_error = disc_status;
                 page = Page::Disc;
@@ -539,7 +614,7 @@ private:
             return;
         }
         if (!config.disc[0]) {
-            disc_status = "Select a CHD or CUE image.";
+            disc_status = "Select a CHD, CUE or PBP image.";
             return;
         }
 #ifdef PC_LAUNCHER_TEST
@@ -563,7 +638,7 @@ private:
             return;
         }
         if (!is_disc(path)) {
-            message = "Select a CHD or CUE file.";
+            message = "Extract archives first. Choose the .cue, .chd or .pbp, not a BIN or ISO.";
             return;
         }
         std::strcpy(config.disc, path);
@@ -573,18 +648,8 @@ private:
         browser.shown = false;
     }
 
-    void draw_disc(SDL_Window *window, Script &script)
+    void draw_browse(SDL_Window *window, Script &script)
     {
-        ImGui::TextUnformatted("Disc image");
-        if (config.disc[0])
-            text_wrapped(config.disc);
-        text_wrapped(disc_status.c_str());
-#ifdef PC_LAUNCHER_TEST
-        if (script.active() && SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD") && !disc_valid &&
-            disc_status.find("not a CHD or CUE") != std::string::npos)
-            SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
-#endif
-        ImGui::BeginDisabled(dialog != nullptr);
         if (ImGui::Button("Browse")) {
             message.clear();
             const auto directory = browse_directory(config, config_path);
@@ -596,7 +661,7 @@ private:
             if (fallback && std::strcmp(fallback, "1") == 0) {
                 browser.open(directory);
             } else {
-                static constexpr SDL_DialogFileFilter filters[] = {{"Disc images", "chd;cue"}, {"CHD", "chd"}, {"CUE", "cue"}};
+                static constexpr SDL_DialogFileFilter filters[] = {{"Disc images", "chd;cue;pbp"}, {"CHD", "chd"}, {"CUE", "cue"}, {"PBP", "pbp"}};
                 dialog = std::make_shared<Dialog>(directory);
 #ifdef PC_LAUNCHER_TEST
                 const char *mode = SDL_getenv("MML_LAUNCHER_TEST");
@@ -608,6 +673,22 @@ private:
             }
         }
         script.track(Target::Browse);
+    }
+
+    void draw_disc(SDL_Window *window, Script &script, bool refusal)
+    {
+        ImGui::TextUnformatted("Disc image");
+        if (config.disc[0])
+            text_wrapped(config.disc);
+        if (!refusal) text_wrapped(disc_status.c_str());
+#ifdef PC_LAUNCHER_TEST
+        const char *bad = SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD"); // the text the player must read
+        if (script.active() && bad && *bad && !disc_valid && disc_status.find(bad) != std::string::npos)
+            SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
+#endif
+        ImGui::BeginDisabled(dialog != nullptr);
+        if (!refusal)
+            draw_browse(window, script);
         if (!browser.shown && config.recent[0][0]) {
             if (ImGui::BeginCombo("Recent discs", "Choose a recent image")) {
                 for (const auto &recent : config.recent) {
@@ -914,6 +995,8 @@ private:
     Page page = Page::Disc;
     Browser browser;
     std::string message, disc_status, save_error;
+    const std::string notice;    // the start's line about the settings (pc_launcher_notice)
+    bool unsaved_said = false;
     bool disc_valid = false, capture_pad = false;
     int capture = -1;
     std::string said;     // what the last change on the Controls page has to tell
@@ -1088,6 +1171,10 @@ int pc_launcher_shift_held(void)
     return held;
 }
 
+static std::string start_notice;
+
+void pc_launcher_notice(const char *text) { start_notice = text ? text : ""; }
+
 int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned cards, char *err, size_t size)
 {
     auto fail = [err, size](const char *what, const char *detail) {
@@ -1114,12 +1201,20 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
         return fail("Attach launcher test gamepad", SDL_GetError());
     // 800x660: the tallest page needs 634 px under the 267 px banner at scale 1 (pc-launcher-test checks
     // no page scrolls); with a 32 px top bar and a title bar it fits a 1366x768 screen's usable height.
-    const std::string title = std::string(PC_APP_TITLE " - ") + pc_version();
+#ifdef PC_LAUNCHER_TEST
+    const std::string title = PC_APP_TITLE; // The standalone demo has no game binary to identify.
+#else
+    const std::string title = std::string(PC_APP_PREFIX " ") + pc_version();
+#endif
     session.window = SDL_CreateWindow(title.c_str(), 800, 660, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
     if (!session.window)
         return fail("Create launcher window", SDL_GetError());
     pc_app_icon_set(session.window);
     SDL_SetWindowMinimumSize(session.window, 560, 390);
+#ifdef PC_LAUNCHER_TEST
+    if (SDL_getenv("MML_LAUNCHER_PREVIEW_MIN"))
+        SDL_SetWindowSize(session.window, 560, 390);
+#endif
     // A null renderer name lets SDL use SDL_HINT_RENDER_DRIVER, as in the game's video path.
     session.renderer = SDL_CreateRenderer(session.window, nullptr);
     if (!session.renderer)
@@ -1147,7 +1242,8 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
     if (!session.graphics)
         return fail("Initialize ImGui SDL renderer backend", nullptr);
 
-    Shell shell(*config, config_path, cards);
+    Shell shell(*config, config_path, cards, start_notice);
+    start_notice.clear();
     shell.set_banner(session.banner, banner_width, banner_height);
     float scale = 0;
 #ifdef PC_LAUNCHER_TEST
@@ -1166,8 +1262,11 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
                  event.window.windowID == SDL_GetWindowID(session.window)))
                 return PC_LAUNCHER_QUIT;
         }
-        const float new_scale = std::max(1.0f, SDL_GetWindowDisplayScale(session.window) /
+        float new_scale = std::max(1.0f, SDL_GetWindowDisplayScale(session.window) /
                                                 std::max(1.0f, SDL_GetWindowPixelDensity(session.window)));
+#ifdef PC_LAUNCHER_TEST
+        if (SDL_getenv("MML_LAUNCHER_PREVIEW_DOUBLE")) new_scale = 2.0f;
+#endif
         if (std::abs(new_scale - scale) > 0.01f) {
             scale = new_scale;
             style_for_scale(scale);

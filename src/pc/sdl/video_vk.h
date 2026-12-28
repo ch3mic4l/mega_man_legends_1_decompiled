@@ -27,7 +27,8 @@ PcVideoVk *pc_video_vk_open(SDL_Window *window, SDL_ScaleMode filter, SDL_Render
  * (one line on stderr; the picture then in show is left out). -1 with a message when that fails or it is lost again within
  * PC_VIDEO_VK_STEADY pictures: close it. */
 #define PC_VIDEO_VK_STEADY 120u
-int pc_video_vk_draw(PcVideoVk *vk, const u8 *rgb, u32 w, u32 h, const PcVideoArea *area, char *err, size_t err_size);
+int pc_video_vk_draw(PcVideoVk *vk, const u8 *rgb, u32 w, u32 h, const PcVideoArea *area, int redraw, char *err, size_t err_size);
+/* Returns 1 if show restarted the presenter and lost this picture. */
 int pc_video_vk_show(PcVideoVk *vk, char *err, size_t err_size);
 
 /* The overlay's items for the pictures from now on (vkpresent_overlay); NULL: none. */

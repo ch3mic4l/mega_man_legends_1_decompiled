@@ -50,6 +50,9 @@ int vkpresent_draw(VkPresent *p, const u8 *rgb, u32 w, u32 h, u32 window_w, u32 
  * own picture there. */
 int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 step, u32 x, u32 y, u32 w, u32 h, u32 window_w, u32 window_h);
 
+/* Prepare another show of the last direct picture, including its layers. */
+int vkpresent_redraw(VkPresent *p, u32 window_w, u32 window_h);
+
 /* The scale the last picture taken is shown at if it came straight from the Vulkan GPU, else 0. With "Smooth edges" it is drawn
  * larger (gpu_vk_shrink) and shrunk to that before the window's filter. */
 u32 vkpresent_direct(const VkPresent *p);

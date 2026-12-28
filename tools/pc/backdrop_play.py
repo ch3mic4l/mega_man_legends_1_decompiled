@@ -84,11 +84,12 @@ CASES = {
 
 
 # the script of the live cases, in turn_aim.py's words (1.0's keys; =NAME starts a stretch)
+# Town lacks the gauge for target tracking (Actor_action_aim_target). After LOCK levels the 2.0 view, tilt the stick while holding it.
 LIVE = ("?game *pad ?play .60 =stand .30 =stick_right *stick:32000,0 .90 =stick_left *stick:-32000,0 .120 *stick:0,0 .10 =stick_slow *stick:14000,0 .60 *stick:0,0 .10 "
         "=look +2 .10 *stick:0,-32000 .25 *stick:0,32000 .50 *stick:0,-32000 .25 *stick:0,0 - .20 =look_buttons +2+1 .10 +2+1+Up .40 +2+1+Down .80 +2+1+Up .40 - .20 "
         "=button_right +W .70 - .10 =button_left +Q .120 - .10 "
         "=run +Up .40 - .10 =jump +Up+Z .10 +Up .20 - .10 =quick +Left .3 +Left+X .12 - .40 +Down .3 +Down+X .12 - .40 "
-        "=shoot +A .20 - .10 +S .20 - .20 =lock *foe:600,300,0 +LOCK .30 +LOCK+A .10 - .10 *foe:-500,-300,0 +LOCK .30 - *foe:none .20 "
+        "=shoot +A .20 - .10 +S .20 - .20 =lock *foe:600,300,0 +LOCK .10 *stick:0,32000 .20 *stick:0,0 +LOCK+A .10 - .10 *foe:-500,-300,0 +LOCK .30 - *foe:none .20 "
         "=menu menu~Return .60 =back play~Return .40 =blur *focus:0 .30 *focus:1 .30 =after_blur *stick:20000,0 +W .40 *stick:0,0 - .10 =random ")
 # a special weapon: a shot held while he locks on, stands, runs and turns
 WEAPON = ("?game *pad ?play .60 *calm .4 *foe:none *weapon:%d .90 =turn *stick:32000,0 .50 *stick:-32000,0 .70 *stick:0,0 .10 =shot *foe:300,0,250 +LOCK .16 "
@@ -121,10 +122,11 @@ def live_run(game, folder, scheme, words, card, presses, mode):
     env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE_LOG": str(home / "live.log"),
            "LIVE": turn_aim.script(words, scheme == "2.0", True), "LIVE_TWIN": "1",
            **{k: os.environ[k] for k in ("VK_ICD_FILENAMES", "VK_DRIVER_FILES") if k in os.environ}}
-    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-audio", *original.options(), "--renderer", "vulkan",
-                           "--jev-record", "--jev-log", str((home / "pad").relative_to(ROOT)), "--press-file", str(script), "--card1", str(card),
-                           "--card1-scratch", "--option", f"controls.scheme={scheme}", *(["--between-draw", "--between-backdrop"] if mode == "on" else [])],
-                          cwd=ROOT, env=env, capture_output=True, text=True, timeout=3000)
+    done = subprocess.run(original.checked(
+        [str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-audio", *original.options(renderer="vulkan"),
+         "--jev-record", "--jev-log", str((home / "pad").relative_to(ROOT)), "--press-file", str(script), "--card1", str(card),
+         "--card1-scratch", "--option", f"controls.scheme={scheme}", *(["--between-draw", "--between-backdrop"] if mode == "on" else [])]),
+        cwd=ROOT, env=env, capture_output=True, text=True, timeout=3000)
     (folder / f"{mode}.log").write_text(done.stdout + done.stderr)
     if done.returncode or "gpu_select: renderer=vulkan" not in done.stderr or not re.search(r"fallbacks=0\b", done.stderr):
         raise ValueError(f"{mode}: exit {done.returncode}, or not on the Vulkan renderer to the end\n{done.stdout[-400:]}\n{done.stderr[-1200:]}")

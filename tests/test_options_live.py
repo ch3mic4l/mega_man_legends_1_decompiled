@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -17,7 +18,8 @@ from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, build_game
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
 WRAPS = ["pc_hook_frame", "pc_video_open_player", "pc_video_set_overlay", "pc_input_set_screen", "SDL_RenderPresent",
-         "pc_video_present", "vkback_set_picture", "vkback_start", "pc_options_menu_pass", "pc_hook_key_name", "pc_input_steer", "pc_input_handle_event"]
+         "pc_video_present", "vkback_set_picture", "vkback_start", "pc_options_menu_pass", "pc_hook_key_name", "pc_input_steer", "pc_input_handle_event",
+         "SDL_WaitEventTimeout"]
 WORKERS = min(8, len(os.sched_getaffinity(0)))
 
 
@@ -50,6 +52,26 @@ def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900, ne
     return Live(p.stdout, p.stderr, p.returncode)
 
 
+def away(run):
+    """The `away` lines of a run, one for each *away of its script."""
+    lines = re.findall(r"^away (.*)$", run.text, re.M)
+    got = [{k: int(v) for k, v in re.findall(r"(\w+)=(-?\d+)", line)} for line in lines]
+    assert all(tuple(g) == ("pass", "ms", "took", "passes", "waits", "rel", "cursor") for g in got), f"unparsed: {lines}"
+    return got
+
+
+def went_on(line):
+    """What an `away` line says against Pause in background, or None: from the loss of the focus to its return no pass was computed (the one in
+    which it returns is the 1), the return came by real time, and meanwhile the mouse was free."""
+    if line["passes"] != 1 or line["waits"] < 1:
+        return "the game went on without the focus"
+    if line["took"] < line["ms"]:
+        return "the game went on before the focus was back"
+    if line["rel"] != 0 or line["cursor"] != 1:
+        return "the mouse was not free without the focus"
+    return None
+
+
 def played(folder, n, path):
     """A script file; its first line may be `# OPTION...` for the program, `# new OPTION...` for a new player's start."""
     text = path.read_text()
@@ -59,11 +81,13 @@ def played(folder, n, path):
     return play(program, folder / f"home{n}", rest if options else text, *options[new:], shots=folder / f"shots{n}", new=new)
 
 
-GAME = {"game.run_and_shoot": 1, "game.fast_loading": 2, "game.save_anywhere": 3, "game.play_timer": 4, "game.skip_cutscenes": 5, "game.mash_text": 6, "game.long_drops": 11}
-SIX = " Down ".join(["{0}"] * 7)     # one press left or right on each row of the Game page (seven since "Drops last longer"; the name is older)
+GAME = {"game.run_and_shoot": 1, "game.fast_loading": 2, "game.save_anywhere": 3, "game.play_timer": 4, "game.skip_cutscenes": 5, "game.mash_text": 6, "game.long_drops": 11, "game.pause_background": 12}
+GAME_PRESSES = " Down ".join(["{0}"] * len(GAME))
 WALKS = ".30 +Up+X .20 ={0}0 +Up+X+A .20 ={0}1 - .20"     # walk, then fire while walking
 NEW_GAME = "title~Return .30 Return ?game "
-PROMPT = "scene~Z .60 Return .30 =prompt Z:120 .10 =after "
+# Also imported as PROMPT by the bindings-page walk. No OK press until control returns.
+OPENING = "scene~Z .160 =opening Return .30 =fade ?free =control "
+PROMPT = OPENING
 TEXT = "free~Z text~Up =text @8~A:140 =read "        # the first door, and the box behind it
 
 
@@ -98,18 +122,30 @@ def ok(run):
     return run
 
 
+def opening_exit(run):
+    """One Start in 00/01 reaches player control within the opening load, without holding OK."""
+    before, fade, control = (run.marks[name] for name in ("opening", "fade", "control"))
+    assert before["stage"] == "0" and before["scene"].endswith("/01") and not before["scene"].startswith("0/")
+    assert "opening prompt active" not in run.errors
+    assert control["stage"] == "0" and control["scene"] == "0/01" and control["main"] == "3"
+    assert fade["owner"] == "0" and "Skip Cutscene" not in fade["overlay"]
+    assert "run fast" not in run.errors
+    assert 0 < int(control["pass"]) - int(before["pass"]) < 240
+
+
 def test_on_from_the_title_off_from_start(game, tmp_path):
     """Every option switched on from the title is saved and acts after a restart; switched off from START it stops acting, and stays off."""
-    ok(play(game, tmp_path, f"title~Return .30 Down Down Z ?options .30 1 .20 {SIX.format('Right')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left Left .20 S ?title .20"))
+    ok(play(game, tmp_path, f"title~Return .30 Down Down Z ?options .30 1 .20 {GAME_PRESSES.format('Right')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left Left .20 S ?title .20"))
     rows = saved(tmp_path)
     assert {k: rows.get(k) for k in GAME} == dict.fromkeys(GAME, "on") and rows["controls.button_pictures"] == "ybax", rows
 
-    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =play {WALKS.format('s')} menu~Return .20 =menu "
-                  f"Up Up Up Up .10 Z ?options .30 1 .20 {SIX.format('Left')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left .20 S ?menu .20 play~Return .30 =off "
+    run = ok(play(game, tmp_path, f"{NEW_GAME}{OPENING}{TEXT}play~Right,Z .20 =play {WALKS.format('s')} menu~Return .20 =menu "
+                  f"Up Up Up Up .10 Z ?options .30 1 .20 {GAME_PRESSES.format('Left')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left .20 S ?menu .20 play~Return .30 =off "
                   f"{WALKS.format('u')} menu~Return .20 =menu2"))
     m = run.marks
-    assert m["prompt"]["options"].startswith("1111111") and m["off"]["options"].startswith("0010000")     # fast loading: the program's next start
-    assert m["prompt"]["owner"] == "1" and "skip: stage 00 scene 01 run fast" in run.errors
+    assert m["fade"]["options"][11:] == "11" and m["off"]["options"][11:] == "00"
+    assert m["fade"]["options"].startswith("1111111") and m["off"]["options"].startswith("0010000")     # fast loading: the program's next start
+    opening_exit(run)
     assert "fast wait begin" in run.text + run.errors
     assert not timer(m["play"]) and timer(m["menu"]) and not timer(m["off"]) and not timer(m["menu2"])
     mashed = moves(run, "text", "read")
@@ -117,53 +153,58 @@ def test_on_from_the_title_off_from_start(game, tmp_path):
     rows = saved(tmp_path)
     assert all(rows.get(k, "off") == "off" for k in GAME) and rows.get("controls.button_pictures", "shapes") == "shapes", rows
 
-    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}"))
+    run = ok(play(game, tmp_path, f"{NEW_GAME}{OPENING}{TEXT}"))
     assert moves(run, "text", "read") > mashed * 3 // 2, (mashed, moves(run, "text", "read"))     # a mashed line is there at once, not letter by letter
-    assert run.marks["prompt"]["options"].startswith("0000000") and "Skip Cutscene" not in run.marks["prompt"]["overlay"]
+    assert run.marks["fade"]["options"][11:] == "00"
+    opening_exit(run)
+    assert run.marks["fade"]["options"].startswith("0000000")
     assert "run fast" not in run.errors and "fast wait begin" not in run.text + run.errors
 
 
 def test_on_from_start(game, tmp_path):
     """The same from START: nothing acts before, everything after, Save and Options open and close in turn, and a restart finds them on."""
-    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =before {WALKS.format('u')} menu~Return .20 =menu Up Up Up .10 Z ?options .30 1 .20 "
-                  f"{SIX.format('Right')} .20 S ?menu .20 =menuon play~Return .30 =on {WALKS.format('s')} menu~Return .20 Up Up Up .10 Z ?main6 .60 =save S .60 ?play =back "
+    run = ok(play(game, tmp_path, f"{NEW_GAME}{OPENING}{TEXT}play~Right,Z .20 =before {WALKS.format('u')} menu~Return .20 =menu Up Up Up .10 Z ?options .30 1 .20 "
+                  f"{GAME_PRESSES.format('Right')} .20 S ?menu .20 =menuon play~Return .30 =on {WALKS.format('s')} menu~Return .20 Up Up Up .10 Z ?main6 .60 =save S .60 ?play =back "
                   "menu~Return .20 Up Up Up Up .10 Z ?options .30 =again S ?menu .20 Up Up Up .10 Z ?main6 .60 =save2 S .60 ?play =end"))
     m = run.marks
-    assert "Skip Cutscene" not in m["prompt"]["overlay"] and "run fast" not in run.errors and not timer(m["before"]) and not timer(m["menu"])
+    opening_exit(run)
+    assert not timer(m["before"]) and not timer(m["menu"])
     assert m["on"]["options"].startswith("3101111") and timer(m["menuon"]) and not timer(m["on"])
     assert walked(run, "s") > 0 and walked(run, "u") < walked(run, "s") / 2, (walked(run, "s"), walked(run, "u"))
     assert m["save"]["main"] == m["save2"]["main"] == "6" and m["again"]["main"] == "4" and m["back"]["main"] == "3"
     assert {k: saved(tmp_path).get(k) for k in GAME} == dict.fromkeys(GAME, "on")
     slow = moves(run, "text", "read")
-    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}"))
+    run = ok(play(game, tmp_path, f"{NEW_GAME}{OPENING}{TEXT}"))
     assert slow > moves(run, "text", "read") * 3 // 2 and "fast wait begin" in run.text + run.errors
-    assert run.marks["prompt"]["options"].startswith("3111111") and "Skip Cutscene" in run.marks["prompt"]["overlay"] and "run fast" in run.errors
+    assert run.marks["fade"]["options"][11:] == "11"
+    opening_exit(run)
+    assert run.marks["fade"]["options"].startswith("3111111")
 
 
 def test_a_new_players_defaults_and_a_choice_of_the_old_way(game, tmp_path):
-    """No settings: scheme 2.0 and the seven Game options. All eight put back to 1.0's in the Options screen are written and there at the next start; so are the new
+    """No settings: scheme 2.0 and the eight Game options. All nine put back to 1.0's in the Options screen are written and there at the next start; so are the new
     ones chosen again. A choice from START is written the same way."""
     old, new = dict(dict.fromkeys(GAME, "off"), **{"controls.scheme": "1.0"}), dict(dict.fromkeys(GAME, "on"), **{"controls.scheme": "2.0"})
-    run = ok(play(game, tmp_path, f"title~Return .30 =fresh S S .10 Space ?options .30 =page 2 .20 A .20 2 .20 2 .20 {SIX.format('A').replace('Down', 'S')} .20 E ?title .30 =off",
+    run = ok(play(game, tmp_path, f"title~Return .30 =fresh S S .10 Space ?options .30 =page 2 .20 A .20 2 .20 2 .20 {GAME_PRESSES.format('A').replace('Down', 'S')} .20 E ?title .30 =off",
                   new=True))
-    assert run.marks["fresh"]["options"][1:8] == "1111111" and run.marks["fresh"]["options"][11] == "1" and run.marks["page"]["owner"] == "2" and run.marks["page"]["captured"] == "0"
+    assert run.marks["fresh"]["options"][1:8] == "1111111" and run.marks["fresh"]["options"][11:] == "11" and run.marks["page"]["owner"] == "2" and run.marks["page"]["captured"] == "0"
     assert saved(tmp_path) == old
-    run = ok(play(game, tmp_path, f"title~Return .30 =kept Down Down .10 Z ?options .30 2 .20 Right .20 2 .20 2 .20 {SIX.format('Right')} .20 S ?title .30", new=True))
-    assert run.marks["kept"]["options"][1:8] == "0000000" and run.marks["kept"]["options"][11] == "0" and "fast loading" not in run.text + run.errors
+    run = ok(play(game, tmp_path, f"title~Return .30 =kept Down Down .10 Z ?options .30 2 .20 Right .20 2 .20 2 .20 {GAME_PRESSES.format('Right')} .20 S ?title .30", new=True))
+    assert run.marks["kept"]["options"][1:8] == "0000000" and run.marks["kept"]["options"][11:] == "00" and "fast loading" not in run.text + run.errors
     assert saved(tmp_path) == new
     run = ok(play(game, tmp_path, f"title~Return .30 =again Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space text~W @8~F:400 .30 D .10 Space "
                   f"play~D,Space menu~Return .20 W W W W .10 Space ?options .30 2 .20 A .20 E ?menu .20 =old", new=True))
-    assert run.marks["again"]["options"][1:8] == "1111111" and run.marks["again"]["options"][11] == "1" and run.marks["old"]["options"][7] == "0"
+    assert run.marks["again"]["options"][1:8] == "1111111" and run.marks["again"]["options"][11:] == "11" and run.marks["old"]["options"][7] == "0"
     assert saved(tmp_path) == {**new, "controls.scheme": "1.0"}
 
 
 def test_every_way_to_start_has_its_defaults(game, tmp_path):
-    """The eight options as the running game reads them (the scheme, then the Game page), for each way in: a player's start has the new ones where nobody
+    """The nine options as the running game reads them (the scheme, then the Game page), for each way in: a player's start has the new ones where nobody
     chose, a run without --play has 1.0's, whatever the settings file says; 1.0 chosen stays, over restarts and out of a copied 1.0 file."""
     disc = ["--chd", str(DISC), "--no-audio"]
     no_flags = f"[game]\ndisc={DISC}\n[launcher]\nskip=1\n"
     old = original.CONFIG
-    new, none = "11111111", "00000000"
+    new, none = "111111111", "000000000"
     ways = {        # name: (what it reads, arguments, config-2.0.ini, 1.0's config.ini)
         "play": (new, ["--play", *disc], None, None),
         "play_no_launcher": (new, ["--play", "--no-launcher", *disc], None, None),
@@ -176,7 +217,7 @@ def test_every_way_to_start_has_its_defaults(game, tmp_path):
         "empty_settings": (new, ["--play", *disc], "", None),
         "copied_settings": (new, ["--play", *disc], None, "[audio]\nvolume=60\n[keyboard]\ncross=F\n"),
         "scheme_by_flag": ("0" + new[1:], ["--play", *disc, "--option", "controls.scheme=1.0"], None, None),
-        "loading_by_flag": ("11011111", ["--play", *disc, "--option", "game.fast_loading=off"], None, None),
+        "loading_by_flag": ("110111111", ["--play", *disc, "--option", "game.fast_loading=off"], None, None),
         "scheme_chosen": ("0" + new[1:], ["--play", *disc], "[options]\ncontrols.scheme=1.0\n", None),
         "scheme_copied": ("0" + new[1:], ["--play", *disc], None, "[options]\ncontrols.scheme=1.0\n"),
         "all_chosen": (none, ["--play", *disc], old, None),
@@ -186,8 +227,9 @@ def test_every_way_to_start_has_its_defaults(game, tmp_path):
         "developer_no_launcher": (none, ["--no-launcher", *disc], None, None),
         "developer_frames": (none, ["--frames", "100", *disc], None, None),
         "developer_beside_settings": (none, disc, "[options]\ncontrols.scheme=2.0\ngame.mash_text=on\n", None),
-        "drops_by_flag": (new[:7] + "0", ["--play", *disc, "--option", "game.long_drops=off"], None, None),
-        "developer_option": ("10000000", [*disc, "--option", "controls.scheme=2.0"], None, None)}
+        "drops_by_flag": ("111111101", ["--play", *disc, "--option", "game.long_drops=off"], None, None),
+        "pause_by_flag": ("111111110", ["--play", *disc, "--option", "game.pause_background=off"], None, None),
+        "developer_option": ("100000000", [*disc, "--option", "controls.scheme=2.0"], None, None)}
 
     def read(name):
         want, args, settings, legacy = ways[name]
@@ -201,7 +243,7 @@ def test_every_way_to_start_has_its_defaults(game, tmp_path):
         for _ in range(2):      # the second start finds what the first one left
             p = subprocess.run([str(game), *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
             m = re.search(r"^mark m .*options=(\d+)", p.stdout, re.M)
-            got.append(m[1][7] + m[1][1:7] + m[1][11] if m and p.returncode == 0 else (p.stdout + p.stderr)[-400:])
+            got.append(m[1][7] + "".join(m[1][i] for i in GAME.values()) if m and p.returncode == 0 else (p.stdout + p.stderr)[-400:])
         return got
 
     with ThreadPoolExecutor(min(4, len(os.sched_getaffinity(0)))) as pool:
@@ -237,16 +279,27 @@ def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
     pick = "Down Down Z ?options .30 2 .20 Right .8 S ?title .20 =set W W " if two else ""
     menu = ("menu~Return .20 W W W .10 Space ?options .30 =general 2 .20 =page S S S S S S S S .10 *down .10 =clicked E .10 =page2 E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
             "*pad .20 =n0 *stick:0,-20000 .10 =n1 *stick:0,0 .10") if two else ""
-    run = ok(play(game, tmp_path, f"title~Return .30 {pick}Return ?game scene~{'Space' if two else 'Z'} .60 Return .30 =prompt *down .200 =held *up .10 "
+    run = ok(play(game, tmp_path, f"title~Return .30 {pick}Return ?game scene~{'Space' if two else 'Z'} .160 =opening Return .30 =fade ?free =control "
                   f"free~{'Space' if two else 'Z'} play~{'Space' if two else 'Z'} .100 =l0 *look:100,0 .3 =l1 *down .4 =shot *up .20 {menu}", "--option", "game.skip_cutscenes=on"))
     m = run.marks
-    assert m["prompt"]["owner"] == "1" and "skip: stage 00 scene 01 run fast" in run.errors
+    opening_exit(run)
     assert (m["l0"]["yaw"] != m["l1"]["yaw"]) == two and (m["shot"]["fire"] != "00") == two
     if two:
         assert saved(tmp_path)["controls.scheme"] == "2.0"
         assert m["general"]["owner"] == m["page"]["owner"] == m["clicked"]["owner"] == m["inmenu"]["owner"] == "2" and m["closed"]["owner"] == "0"
         assert m["closed"]["fire"] == "00" and m["again"]["fire"] != "00" and m["n0"]["pitch"] != m["n1"]["pitch"]
         assert (m["clicked"]["sub"], m["page2"]["sub"], m["page2"]["page"], m["page2"]["row"]) == ("1", "0", "1", "8"), (m["clicked"], m["page2"])
+
+
+    # Follow the recorded boss fight in 1.0. Switch only once the boss is down.
+    switch = "*modern " if two else ""
+    script = f".13700 ?scene {switch}.20 =before Return .30 =prompt *down .200 =held *up .10 ?free =back"
+    run = ok(play(game, tmp_path / "boss", script, "--jev-record", "--jev-log", f"build/pc/skip-{os.getpid()}-{scheme}.pad",
+                  "--press-file", "config/pc_play_kattelox.press", "--option", "game.skip_cutscenes=on"))
+    prompt = run.marks["prompt"]
+    assert prompt["stage"] == "0" and prompt["scene"] == "1/03" and prompt["options"][7] == str(int(two))
+    assert prompt["owner"] == "1" and "Skip Cutscene" in prompt["overlay"]
+    assert "skip: stage 00 scene 03 run fast" in run.errors and run.marks["back"]["scene"] == "0/03"
 
 
 def test_a_quit_question_is_answered_only_when_the_script_says_so(game, tmp_path):
@@ -262,6 +315,30 @@ def test_a_quit_question_is_answered_only_when_the_script_says_so(game, tmp_path
         run = play(game, tmp_path / name, f"{word}{start}{ask}=one play~Return .30 {ask}=two")
         assert run.code == 7 and "stuck question" in run.text and "two" not in run.marks and ("one" in run.marks) == bool(marks), (name, run.code, run.text[-600:])
         assert len(re.findall(r"^mark question ", run.text, re.M)) == marks
+
+
+def test_a_script_that_waits_for_the_focus_for_ever_ends_and_says_why(game, tmp_path):
+    """A player's start pauses without the focus, so a script that counts passes there would never give it back: it ends within a minute with the
+    reason. With the option off the same script goes on, and *away comes back by itself. A word *away cannot mean is refused."""
+    script = "?start .20 =before *blur .5 =blur *focus .5 =focus"
+    began = time.monotonic()
+    run = play(game, tmp_path / "stuck", script, new=True, timeout=300)
+    took = time.monotonic() - began
+    print("stuck after", round(took), "s:", run.errors.strip().splitlines()[-1])
+    assert took < 60, took
+    assert run.code == 7 and "stuck focus " in run.text and set(run.marks) == {"before"}, (run.code, run.marks.keys())
+    assert "live: the game waits for the window's focus (Pause in background is on)" in run.errors and "stopped before `.5`" in run.errors, run.errors[-600:]
+    on = ok(play(game, tmp_path / "off", script, "--option", "game.pause_background=off", new=True))
+    assert on.marks["before"]["options"][12] == "0" and {"blur", "focus"} <= set(on.marks)
+    back = ok(play(game, tmp_path / "away", "?start .20 =before *away:1500 .5 =focus", new=True))
+    assert back.marks["before"]["options"][12] == "1" and [went_on(a) for a in away(back)] == [None], away(back)
+    random_player = "*returns " + script.replace("=focus", "*blur .5 *focus .5 =focus")      # the game may stand still at any *blur, and goes on by itself
+    runs = [ok(play(game, tmp_path / f"returns{n}", random_player, new=True)) for n in range(2)]
+    assert all(r.marks["before"]["options"][12] == "1" and {"blur", "focus"} <= set(r.marks) for r in runs)
+    assert runs[0].marks["focus"]["pass"] == runs[1].marks["focus"]["pass"]
+    for word in ("*away", "*away:", "*away:99", "*away:10001", "*away:500x", "*away:500:3", "*away:500:3,4,5"):
+        run = play(game, tmp_path / "bad", f"?start .20 {word} =never", new=True)
+        assert run.code == 8 and f"live: {word}: *away:MS" in run.errors and "never" not in run.marks, (word, run.code, run.errors[-300:])
 
 
 @pytest.fixture(scope="module")

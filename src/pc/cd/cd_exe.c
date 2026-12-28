@@ -168,35 +168,34 @@ int pc_user_disc_check(const char *path, char *err, size_t size) {
     char why[PC_CD_ERR_SIZE];
 
     if (stat(path, &st) != 0) {
-        set_err(err, size, "%s", errno == ENOENT || errno == ENOTDIR ? "file not found" : "cannot access this file");
+        set_err(err, size, "%s", errno == ENOENT || errno == ENOTDIR ? "file not found. Choose it again." : "Cannot access file. Check permissions.");
         return -1;
     }
     if (!S_ISREG(st.st_mode)) {
-        set_err(err, size, "not a CHD or CUE file");
+        set_err(err, size, "Choose a .chd, .cue or .pbp file, not a folder or device.");
         return -1;
     }
     PcCdImage *image = pc_cd_image_open(path, why, sizeof(why));
     if (image == NULL) {
-        const char *ext = strrchr(path, '.');
-        const char *msg = "not a CHD or CUE file";
-        if (strncmp(why, "cannot open the image ", sizeof("cannot open the image ") - 1) == 0) {
-            msg = "cannot open the BIN file named by this CUE";
-        } else if (strncmp(why, "drive-relative ", sizeof("drive-relative ") - 1) == 0) {
-            msg = why;
-        } else if (ext != NULL && strcasecmp(ext, ".chd") == 0) {
-            msg = "cannot open this CHD file";
-        }
-        set_err(err, size, "%s", msg);
+        set_err(err, size, "%s", why);
         return -1;
     }
     int read_status;
     u8 *buf = read_exe(image, "ROCK_NEO.EXE", US_EXE_SHA1, &exe, &read_status, why, sizeof(why));
+    int short_data = pc_cd_image_check_us_data(image, buf != NULL, err, size);
     pc_cd_image_close(image);
+    if (short_data) {
+        free(buf);
+        return -1;
+    }
     if (buf == NULL) {
-        if (read_status == PC_CD_ISO_IO_ERROR)
-            set_err(err, size, "cannot read this disc image: %s", why);
+        const char *pbp = strstr(why, "PBP: ");
+        if (read_status == PC_CD_ISO_IO_ERROR && pbp != NULL)
+            set_err(err, size, "%s", pbp); /* it says itself what to do, and the copy may be good: whole, no "Check your copy" */
+        else if (read_status == PC_CD_ISO_IO_ERROR)
+            set_err(err, size, "cannot read this disc image: %.66s. Check your copy.", why);
         else
-            set_err(err, size, "this is not Mega Man Legends (USA)");
+            set_err(err, size, "Cannot verify this disc. Choose Mega Man Legends (USA).");
         return -1;
     }
     free(buf);

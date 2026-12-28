@@ -47,7 +47,7 @@ and nm). The two generators run on the Windows build's own COFF objects (depende
 | `pc_xatest.exe`, `pc_xaplay.exe --dummy` | yes | **PASS (286 checks / 10 sectors, 80640 bytes)**; synthetic XA only |
 | `pc_padtest.exe`, `pc_padinput.exe` | yes | **PASS (211611 / 61911 checks)**; dummy video, virtual pad |
 | `pc_libgtetest.exe`, `pc_sndtest.exe` | yes | **PASS (29975 / 2936 checks)**; fatal and negative-access child controls run |
-| `pc_winpathstest.exe` | yes | **PASS (666 checks)**, among them the settings copy that never replaces a file (m7-testbuild20afix1) and the paths 1.0.1 wrote (m7-oldpaths20a); included in `--tests` |
+| `pc_winpathstest.exe` | yes | **PASS (666 checks)**, among them the settings copy that never replaces a file (m7-testbuild20afix1) and the paths 1.0.1 wrote (m7-oldpaths20a); since m7-inierr20a (not in that count) also a new player's first save with a foreign `errno`; included in `--tests` |
 | `pc_cdtest.exe`, `pc_videotest.exe` | yes | **FAIL** (13 or 14 of 35370, 14 of 248): filesystem/CUE cases; dependencies 26 and 27 below; assertions retained |
 | `pc_cardtest.exe` | yes | **PASS (10193 checks)**, 162 of them the Windows card host's (`win-cardhost`); included in `--tests` since m7-win20a |
 | `pc_cdcheck.exe`, `pc_xacheck.exe`, `pc_datacheck.exe` | yes | input-driven diagnostic tools, outside `--tests`; no native correctness claim |
@@ -194,6 +194,13 @@ and trailing dots/spaces are refused. Blank/file-backed scratch cards never writ
 The default card is `%LOCALAPPDATA%/mml-port/cards/card1.mcd`; explicit paths work
 when that variable is unavailable.
 
+A start that fails (m7-winpack20a) tells the player what to do: allow the folder, choose a card
+whose folders are not links, or close the other copy. The path of the
+game's folder may have 229 characters; a longer one is refused with the advice to move the folder
+to a shorter place. After a double click the console window
+belongs to the program alone and would close with it, so `pc_win_hold_console`
+(`src/pc/win/start_error_win.c`) keeps it open until Enter. From a prompt or a script nothing waits.
+
 Each changed BIOS call writes an exclusively created same-directory `.tmp`, flushes
 its handle with `FlushFileBuffers`, closes it, then publishes with
 `MoveFileExA(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)`. Initial creation
@@ -269,6 +276,49 @@ Continue reached stage 5 on both and preserved the image. These are measured car
 bytes, not a claim that all runtime state or all routes are identical. The task
 report binds the final rerun to its tested commit. Native console-close/logoff
 injection was not exercised; the native signal controls exercise CRT raise only.
+
+## An app's own folder (m7-xboxsave20a)
+
+A program that is installed as an app runs in an app container, on a console always. There (measured on the console,
+2026-12-26) every folder above the app's own answers "access denied", `Q:\` too; no form of a real name that holds a drive
+or a volume id is told (error 5), but the name on the volume (`FileNameInfo`), the volume's serial number, the attributes
+and the file number are. The rule, only when `pc_win_app_container()` says 1:
+
+- A parent that answers "access denied" is passed over. Everything readable is checked, and pinned against renaming, as in an
+  ordinary program, so from below the last closed folder down nothing is left out. The folder a file or folder is made in must
+  be readable.
+- Since a closed folder cannot be pinned, each card file that is opened by its path (`.mcd`, `.lock`, a 1.0 card's lock) must lie, once
+  open, in the pinned folder by volume serial number and real name; the folder is compared again before a missing folder is made in it and before the locks are taken.
+- **A save never looks a name up from the top** (m7-xboxsave20afix1). The old `.tmp`, the new one and the card are names in the pinned
+  folder's own handle (`NtCreateFile`), and the file that is renamed over the card is the open one that was written
+  (`NtSetInformationFile`), so no other folder's file can be replaced or deleted, whatever the path leads to meanwhile. Win32's own rename looks its
+  target up again and cannot promise that. If the system does not offer these calls, or the card's path leads to another folder just
+  before the rename, nothing is replaced, the card stays marked as not saved, the game says so and tries again at the next call and at exit.
+  An ordinary program keeps `MoveFileExA`: there every folder of the path is pinned.
+- **One card, two names.** Cards that exist are compared by volume serial number and file number, as ever. A card that is
+  not made yet is compared by volume serial number, the real name of its folder on the volume, and its own name. The lock
+  between two programs is on the `.lock` file itself, so it does not depend on the spelling. No drive name is used.
+- **Not checked any more, in an app only:** whether a closed parent is itself a link, and what the drive letter stands for.
+
+The settings (`mml-pc/config-2.0.ini`) and the cards (`mml-pc/card1.mcd`) lie in the one folder the app's front names with
+`pc_win_set_app_folder(path)` before the settings are read; without it they are refused, never put elsewhere. That folder must be
+the app's **LocalState**: Microsoft says of it that it "is backed up to the cloud"
+([LocalFolder](https://learn.microsoft.com/en-us/uwp/api/windows.storage.applicationdata.localfolder)) and that "Local app
+data reliably persists through app updates"
+([Store and retrieve app data](https://learn.microsoft.com/en-us/windows/apps/develop/data/store-and-retrieve-app-data)).
+In an app `LOCALAPPDATA` names another folder (`AC`), which those pages do not mention, so it is never used there. Uninstalling the
+app deletes LocalState with the saves in it. An ordinary program cannot name such a folder (the call is refused).
+
+`tools/pc/win/run_remote.py --app` runs this on the Windows PC without installing anything: `pc_applaunch.exe`
+(`src/pc/win/app_launch_test_win.c`) starts `pc_cardtest.exe` in an app container, with closed parents and a drive `Q:` only it sees:
+the whole card suite, then single starts (settings and a save written, read by the next start, two starts at once, the
+program ended at each step of a card write and in the middle of saving settings). Every start that opens the cards compares both whole
+cards, all 131072 bytes, with images the test builds itself. Settings are interrupted only after that start has completed a
+save; the file must then equal one of the two complete versions kept by an undisturbed start. The verdict also needs the exit code of every start, the
+start that holds the card included, and the number of host checks. The laptop still tells real names with a
+drive where the console does not; the code asks for none.
+
+**Not tried on a real machine:** a full disk and a power cut. What is shown is a program that ends, or is ended, at any step of a save.
 
 ## Backtraces and LLP64 source audit (m7-winpack1)
 
@@ -362,6 +412,10 @@ saved path gets the line `# mml-pc: UTF-8 path` above it and is not decided agai
 made before that is decided at each read. A path that is good in both readings and has no file under either stays unmarked. A card path
 with other than plain letters, marked or not, needs its 1.0 card or its 2.0 card there: otherwise the start is refused and no card is
 made.
+The save keeps the reason of a failed open before it calls anything else (m7-inierr20a). `pc_old_page()` goes into Windows' own
+libraries, and system code may leave any `errno` behind: read after it, a missing settings file was reported as "cannot open config
+...: No error" and a new player could not start. `pc_winpathstest` puts such an `errno` behind the real `pc_old_page()` (`--wrap`),
+`pc_launcher_demo --test` does it for the launcher's first Start, and `tests/test_pc_user.py` behind the library calls of the save.
 A disc or card path with a drive and no folder keeps its text (`pc_user_path_no_folder`), so the launcher can show it for repair; it is
 never opened. UNC,
 device and alternate-stream output paths are refused. This is a fail-closed output policy, not a general Windows POSIX emulation;
@@ -503,7 +557,28 @@ Run natively at `e0134dab17`, programs built for the task's own folders:
 
 Letters outside the PC's own code page failed before `utf8.manifest`. The runs above were made without the real 1.0.1 program. With it
 (`--old`, m7-testbuild20a, the release program of `d9ee8aa76b`), 34 checks pass: 1.0.1, 2.0 and 1.0.1 again start on one set of folders, neither
-changes the other's files, and 1.0.1 warns about nothing of 2.0's. Not covered: a pad in the hand, the launcher window, a CUE disc named by a `\` or drive path.
+changes the other's files, and 1.0.1 warns about nothing of 2.0's. Not covered: a pad in the hand, a CUE disc named by a `\` or drive path.
+The launcher of the published package is started and used by `player20_run.py --package`, case `new` (m7-newstart20a, 2026-12-27).
+
+## The published packages on Windows (m7-winpack20a, 2026-12-26)
+
+`player20_run.py --package` ([commands](commands/release.md)) unpacks the release zips on the Windows PC and plays them, headless and in a
+hidden window. On 1.0.3, 2.0-test5.1 and 2.0-test5.2:
+
+- **Upgrades:** the new version takes the 1.0.3 settings, disc and card over once and leaves the 1.0 files as they were; a test5.1 profile is
+  used as it is. The game uses them: Continue stands at the saved place with the saved zenny and items, the changed key works in the window,
+  the RAM follows the saved control scheme, the Options page steps on from the saved sensitivity, and the High renderer draws every pass at 3x.
+- **Paths:** a space, an accent and Japanese letters in the program's, the profile's and the disc's folder, paths over 200 characters, a
+  read-only program folder and a CUE/BIN disc start, load and save.
+- **Played:** the RAM hash of every pass is the Linux package's on two recorded routes: the longest with a new player's defaults (483,262
+  passes, 2070 s beside a second run, never leaves the first ruin) and the one that goes farthest from a new game (95,048 passes, 201 s, 22
+  areas, ends in stage 12).
+- **Two copies at once:** 1.0.3 beside 2.0 plays; of two 2.0 copies on one profile the second is refused; every card stays whole.
+- **Repaired here, not in test5.2:** the messages for a folder without write access, a linked folder, a card in use and too long a path now
+  say what to do, and after a double click the window stays until Enter.
+
+Not proven: a real desktop (no job of these gets the keyboard focus, so mouse aiming is not driven), the player's own `%APPDATA%` folder
+(the runs set `HOME`; the case `new` sets no `HOME` and a made-up `%APPDATA%`), and a graphics card other than the PC's Intel Iris Xe.
 
 ## The Vulkan presenter (m7-winvk20a, 2026-12-22)
 

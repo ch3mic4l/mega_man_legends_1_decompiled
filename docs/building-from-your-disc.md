@@ -77,7 +77,9 @@ existing version metadata and extracts files under `extract/us/`; the matching b
 and produces the ELF symbol information the PC build uses. Direct CHD input removes extraction from
 runtime sector reads; it does not remove those initial build inputs. The CHD itself is opened read-only.
 
-If you already have a raw BIN/CUE, put it at `disks/us/MML.bin` and `disks/us/MML.cue`. The CUE must name
+The PC player accepts a CUE with MODE2/2352 data and raw AUDIO tracks in one BIN or separate BIN files.
+
+For build extraction, if you already have a raw BIN/CUE, put it at `disks/us/MML.bin` and `disks/us/MML.cue`. The CUE must name
 the BIN and describe one `MODE2/2352` track starting at `INDEX 01 00:00:00`. Run the same commands, replacing
 `make extract` with the following to keep your existing BIN rather than generating one from a CHD:
 
@@ -195,12 +197,12 @@ Run the release checklist at the tag revision. Release 1.0 keeps the original ga
 scratch directories for `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. Run from an empty directory outside the
 clone and set `R` to its absolute checkout path. The first command skips the interactive disc picker.
 The button files of the later rows were recorded with 1.0's options, and a player's start has 2.0's: before them add
-`[options]` with `controls.scheme=1.0`, and `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`,
-`game.play_timer`, `game.skip_cutscenes`, `game.mash_text` and `game.long_drops` each `=off`, to the new `config-2.0.ini`.
+`[options]` with `controls.scheme=1.0`, and `graphics.fix_flicker`, `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`,
+`game.play_timer`, `game.skip_cutscenes`, `game.mash_text`, `game.long_drops` and `game.pause_background` each `=off`, to the new `config-2.0.ini`.
 
 | Step | Command (from the scratch working directory) | Result |
 | --- | --- | --- |
-| First run | `"$R/build/pc/pc_game" --no-launcher` | exit 2, one line `pc_game: created player settings …/mml-pc/config-2.0.ini. Choose your own disc there …`; only `config-2.0.ini` is made |
+| First run | `"$R/build/pc/pc_game" --no-launcher` | exit 2, one line `pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, or give --chd FILE (.chd or .pbp) or --cue FILE. See …/docs/playing.md.` Only `config-2.0.ini` is made. |
 | Title | `"$R/build/pc/pc_game" --play --headless --frames 600 --trace-state` with `disc=$R/disks/us/MEGAMAN_LEGENDS.chd` set | trace reaches `stage=1 window=0x00000014` (the title), then exits at the frame limit |
 | First ruin | `"$R/build/pc/pc_game" --play --headless --frames 5000 --press-file "$R/config/pc_r5_bgm.press" --trace-state` | exit 0, `stage=0 window=0x00000013` (first ruin, area 1); `card1.mcd` and its `.lock` made in `$XDG_DATA_HOME/mml-pc/` |
 | Save | the support-car card (below) copied to `$XDG_DATA_HOME/mml-pc/card1.mcd`; `"$R/build/pc/pc_game" --play --headless --frames 12500 --press-file "$R/config/pc_play_savepoint.press"` | exit 0; `savesum_check.py`: DASH00, DASH01 ok |
@@ -239,7 +241,7 @@ without the desktop shortcut.
    `T=$(mktemp -d) && export XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data"`
    then `cd "$T" && "$R/build/pc/pc_game"`. The launcher opens.
    (If `mktemp` fails, nothing is exported: stop there.) The two exports last until step 7 unsets them.
-3. Choose your own CHD or CUE on the Disc page and select **Start**. The launcher saves
+3. Choose your own CHD, CUE or PBP on the Disc page and select **Start**. The launcher saves
    `"$T/config/mml-pc/config-2.0.ini"` and opens the game. The logos lead to the title with music. F11 goes fullscreen and back.
 4. Press Return, choose New Game with W and S, press Space. The opening scene plays (Return, then Space held for
    3 seconds, skips it). In the first ruin: W, A, S and D walk, the mouse turns, Space advances Roll's messages, sound effects play. A
