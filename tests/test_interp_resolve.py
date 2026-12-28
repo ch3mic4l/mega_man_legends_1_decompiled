@@ -27,6 +27,7 @@ def test_edges_and_mutants(tmp_path):
     for rule, (before, after) in enumerate([
         ("v->previous->r[i][j] * v->model[j]", "v->previous->r[i][j] * v->model[0]"),
         ("delta + 12", "12"),
+        ("z > limit ? z : limit", "z > limit ? z : z"),
         (".rule = PC_INTERP_NONE", ".rule = PC_INTERP_WORLD"),
     ], 1):
         mutant = tmp_path / f"rule{rule}.c"
@@ -56,14 +57,23 @@ TABLE = [max(0, ((0x40000 // (i+256) + 1) >> 1) - 257) for i in range(257)]
 
 
 def project(view, h, offsets):
-    z = min(view[2] >> 12, 65535)
-    assert 2*z > h
+    z = max(0, min(view[2] >> 12, 65535))
+    if 2*z <= h:        # the division overflows: the GTE takes its largest quotient
+        return screen(view, 131071, offsets)
     bits = 16 - z.bit_length()
     divisor = z << bits
     estimate = TABLE[(divisor - 0x7fc0) >> 7] + 257
     correction = (0x2000080 - divisor*estimate) >> 8
     inverse = (correction*estimate + 128) >> 8
-    q = min(((h << bits)*inverse + 32768) >> 16, 131071)
+    return screen(view, min(((h << bits)*inverse + 32768) >> 16, 131071), offsets)
+
+
+def drawn_depth(view, h):
+    """Twice the depth (Q12) the corner stands at on the screen: never nearer than half of H."""
+    return max(2*view[2], h << 12)
+
+
+def screen(view, q, offsets):
     xy = [q*max(-32768, min(x >> 12, 32767)) + o for x, o in zip(view, offsets)]
     packed = sum((max(-1024, min(x >> 16, 1023)) & 65535) << (16*i)
                  for i, x in enumerate(xy))
@@ -76,14 +86,16 @@ def test_forward_twin(tmp_path):
     lib.scene.restype = None
     out = (c.c_double * 9)()
     count = 50000
-    for keyed in (0, 1):
-        rng = random.Random(0x4E33 + keyed)
+    # near: corners round the depth where the GTE's division stops, and behind the camera
+    for keyed, near in ((0, False), (1, False), (0, True), (1, True)):
+        rng = random.Random(0x4E33 + keyed + 2*near)
+        kinds = [0]*4
         peak = total = 0
         for _ in range(count):
             a, b = rng.randrange(4), rng.randrange(4)
             old, now = transform(rng, a), transform(rng, b)
             prev, current = transform(rng, a), transform(rng, b)
-            p = [rng.randint(-500, 500), rng.randint(-400, 400), rng.randint(1400, 12000)]
+            p = [rng.randint(-500, 500), rng.randint(-400, 400), rng.randint(-600, 900) if near else rng.randint(1400, 12000)]
             # Keyed transforms already include model scale. Bake it into
             # both recorded matrices, keeping coefficients signed 16-bit.
             if keyed:
@@ -104,14 +116,15 @@ def test_forward_twin(tmp_path):
             assert out[1:4] == [x/4096 for x in first]
             assert out[6] == word
             assert out[4:6] == [x/65536 for x in left]
-            za, zb = first[2] << b, last[2] << a
+            kinds[2*(first[2] >> 12 <= h//2) + (last[2] >> 12 <= k//2)] += 1
+            za, zb = drawn_depth(first, h) << b, drawn_depth(last, k) << a
             mid = [Fraction(x*za + y*zb, (za+zb)*65536) for x, y in zip(left, right)]
             error = hypot(out[7]-mid[0], out[8]-mid[1])
             peak, total = max(peak, error), total + error
         for scale in (1, 4):
-            print(f"keyed={keyed} n={count} {scale}x endpoints exact, midpoint px "
+            print(f"keyed={keyed} near={near} {kinds} n={count} {scale}x endpoints exact, midpoint px "
                   f"max={scale*peak:.6g} mean={scale*total/count:.6g}")
-        assert peak < 1e-10
+        assert peak < 1e-10 and (min(kinds) > 1000 if near else kinds == [count, 0, 0, 0])
 
 
 IDENTITY = [4096, 0, 0, 0, 4096, 0, 0, 0, 4096, 0, 0, 0]

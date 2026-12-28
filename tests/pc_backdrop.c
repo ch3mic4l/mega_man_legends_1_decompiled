@@ -227,8 +227,11 @@ static void script(int seed) {
     if (CASE("random")) drift_y = near(-3000, 3000);
 }
 
+static u32 two(void) { return 2; }
+
 int main(int argc, char **argv) {
-    assert(argc == 5);          /* CASE SCALE T SEED */
+    int ahead = argc == 6 && !strcmp(argv[5], "ahead");     /* the window's path: drawn right behind the walk, twice at two times */
+    assert(argc == 5 || ahead);          /* CASE SCALE T SEED [ahead] */
     scenario = argv[1];
     unsigned scale = (unsigned)atoi(argv[2]);
     t = atof(argv[3]);
@@ -245,13 +248,14 @@ int main(int argc, char **argv) {
     Camera_follow_position_y[0] = 321;
     load(0);
     textures();
-    assert(pc_between_enable(t));
-    pc_backdrop_log(1);
+    assert(ahead ? pc_between_play(true) : pc_between_enable(t));
+    if (ahead) gpu_select_between_ahead(two);
+    else pc_backdrop_log(1);
     flip(0);
     for (int i = 0; i < PASSES + 1; ++i) {
         if (i < PASSES) build(i);
         flip(i < PASSES && pose[i].cut);        /* ends the drawing of pass i - 1 */
-        if (i && gpu_select_between_ready()) {
+        if (!ahead && i && gpu_select_between_ready()) {
             mid[i - 1] = malloc(small);
             assert(mid[i - 1] && gpu_select_between_pixels(picture, 0));
             crop(mid[i - 1], picture, scale);
@@ -261,6 +265,11 @@ int main(int argc, char **argv) {
             live[i] = malloc(small);
             assert(live[i] && vkback_picture_pixels(picture, 0));
             crop(live[i], picture, scale);
+        }
+        if (ahead && i && i < PASSES && pc_between_replay(1 - t)) {     /* another time first: it leaves nothing behind */
+            mid[i] = malloc(small);
+            assert(mid[i] && pc_between_replay(t) && gpu_vk_between_pixels(picture));
+            crop(mid[i], picture, scale);
         }
     }
     unsigned compared = 0, moved = 0;

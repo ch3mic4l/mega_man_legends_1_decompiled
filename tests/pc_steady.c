@@ -5,6 +5,8 @@
  *   option         the row `graphics.steady_models`: off by default; greyed, and reading off, with the original renderer and at
  *                  scale 1, each with its reason; in force on the Vulkan renderer above 1x                        (Vulkan for the rest)
  *   off            the option off, the original renderer or scale 1: the lookup and the record stay off, nothing is counted
+ *   owners SEED    the lookup's users: Upscaler, Frame rate, Steady models, the scale and an in-between user change at random; the lookup is
+ *                  on while one of them wants it, and never leaves the in-between user while that one holds it
  *   draw MODE [SCALE]
  *                  one scene through the sink switch on the Vulkan renderer at SCALE (default 4), MODE = off | on | measure:
  *                  3D polygons whose corners all have a record with a place between the pixels, 2D shapes, a polygon with a
@@ -899,6 +901,48 @@ static void case_trace(const char *file, const char *how) {
 
 #endif /* MML_VK */
 
+#ifdef MML_VK
+/* As pc_main.c orders a pass: the frame rate's part first (features/interp/between.c takes and gives back PC_PRECISE_BETWEEN), this feature last. */
+static void case_owners(u32 seed) {
+    u32 pass, kept = 0, texts = 0, steady = 0;
+    int held = 0, scale = 1;
+
+    gpu_select_reset();
+    gpu_select_install();
+    pc_fix_flicker_install();       /* tells the row Renderer which one draws: without it Frame rate stays greyed at 30 */
+    pc_steady_models_install();
+    pc_option_start();
+    to_mode(GPU_SELECT_VULKAN);
+    CHECK(pc_option_reason(PC_OPT_FRAME_RATE) == NULL && pc_option_reason(PC_OPT_UPSCALER) == NULL);
+    for (pass = 1; pass <= 4000; pass++) {
+        seed = seed * 1103515245u + 12345u;
+        const u32 dice = seed >> 16 & 7;
+        if (dice == 0 || pass == 2) CHECK(pc_option_set(PC_OPT_UPSCALER, !pc_option_stored(PC_OPT_UPSCALER)) == 0);
+        if (dice == 1 || pass == 4) CHECK(pc_option_set(PC_OPT_FRAME_RATE, !pc_option_stored(PC_OPT_FRAME_RATE)) == 0);
+        if (dice == 2) pc_steady_models_force((int)(seed >> 20 & 1));
+        if (dice == 3) to_scale((u32)(scale = 1 + (int)(seed >> 20 & 1)));
+        const int sixty = pc_option(PC_OPT_FRAME_RATE) == 1, was_held = held;
+        if (sixty != held) {
+            CHECK(pc_precise_lookup_use(PC_PRECISE_BETWEEN, sixty) == 0);
+            held = sixty;
+        }
+        pc_steady_models_pass(pass, 2);
+        const int text = pc_option(PC_OPT_UPSCALER) != 0 && !sixty;
+        const int want = held || text || pc_steady_models_active();
+        if (pc_precise_lookup_on() != want || pc_precise_enabled != want || (want && pc_precise_lookup_stats()->capacity == 0)) {
+            printf("steady: FAIL: pass %u: lookup %d record %d, wanted %d (60 FPS %d, held before %d, text %d, steady %d)\n", pass,
+                   pc_precise_lookup_on(), pc_precise_enabled, want, held, was_held, text, pc_steady_models_active());
+            exit(1);
+        }
+        kept += was_held && held;
+        texts += text;
+        steady += pc_steady_models_active() != 0;
+    }
+    CHECK(kept > 500 && texts > 500 && steady > 500);
+    printf("owners: %u passes held at 60, %u with text, %u with steady models\n", kept, texts, steady);
+}
+#endif
+
 int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "corner") == 0) {
         case_corner();
@@ -907,6 +951,8 @@ int main(int argc, char **argv) {
     } else if (argc == 2 && strcmp(argv[1], "option") == 0) {
         case_option();
 #ifdef MML_VK
+    } else if (argc == 3 && strcmp(argv[1], "owners") == 0) {
+        case_owners((u32)strtoul(argv[2], NULL, 10));
     } else if (argc == 3 && strcmp(argv[1], "ring") == 0) {
         case_ring((u32)strtoul(argv[2], NULL, 10));
     } else if (argc >= 3 && argc <= 5 && strcmp(argv[1], "draw") == 0) {
@@ -915,7 +961,7 @@ int main(int argc, char **argv) {
         case_trace(argv[2], argv[3]);
 #endif
     } else {
-        printf("usage: pc_steady corner | off | option | draw off|on|measure [SCALE [SHRINK]] | ring SEED | trace FILE closed|open   (draw, ring, trace: a build with Vulkan)\n");
+        printf("usage: pc_steady corner | off | option | owners SEED | draw off|on|measure [SCALE [SHRINK]] | ring SEED | trace FILE closed|open   (owners, draw, ring, trace: a build with Vulkan)\n");
         return 2;
     }
     printf("steady: PASS %s\n", argv[1]);

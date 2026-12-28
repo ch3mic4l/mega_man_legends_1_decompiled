@@ -983,7 +983,7 @@ static void case_scenes(const char *dir, u32 n, u32 k, char **files, int count) 
         resize((int)(area.w * n), (int)(area.h * n));
         CHECK(pc_display_rgb(gpu_select_vram(), &area, native_rgb, sizeof(native_rgb)) == (size_t)area.w * area.h * 3, "the picture");
         for (p = 0; p < 2; p++) {       /* twice: the first picture of all moves the renderer onto the window's device */
-            const PcVideoArea at = {area.x, area.y};
+            const PcVideoArea at = {area.x, area.y, 0};
 
             if (p == 1) {
                 play_scene(files[i], AS_DRAWN);
@@ -1031,7 +1031,7 @@ static void case_filters(const char *dir, char **files, int count) {
             to_picture(4, how & 1 ? 2 : 1);
             upscaler(how >> 1);
             for (p = 0; p < 2; p++) {
-                PcVideoArea at;
+                PcVideoArea at = {0};
 
                 play_scene(files[i], AS_DRAWN);
                 CHECK(pc_display_rgb(gpu_select_vram(), &area, native_rgb, sizeof(native_rgb)) == (size_t)area.w * area.h * 3, "the picture");
@@ -1117,7 +1117,7 @@ static void case_cost(u32 n, u32 k, u32 passes, char **files, int count) {
         double ms;
 
         for (p = 0; p < passes + 3; p++) {      /* three to warm up */
-            PcVideoArea at;
+            PcVideoArea at = {0};
 
             if (p == 3) {
                 t0 = SDL_GetTicksNS();

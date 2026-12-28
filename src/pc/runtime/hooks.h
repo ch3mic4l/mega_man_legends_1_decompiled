@@ -39,6 +39,9 @@ void pc_hooks_set_aim(const PcAimHooks *hooks);
 /* The handlers of PC_HOOK(solids_queued) and PC_HOOK(spheres_queued) (src/pc/features/aim/targets.h); NULL removes one. */
 void pc_hooks_set_targets(PcHookFn solids, PcHookFn spheres);
 
+/* The handler of PC_HOOK(walked) (src/pc/features/interp/frame_rate.h); NULL removes it. */
+void pc_hooks_set_walked(void (*fn)(int walked));
+
 /* PC_HOOK(idle) has no handler to install: it moves the virtual clock (src/pc/runtime/clock.c) to the next vertical blank, so one call is
  * exactly one vblank (the counter, the pad refresh, the VSyncCallback function, and the CD events due up to it), whatever the time of day
  * in the tick (a vblank already due and not yet handled is the one it handles). No wall-clock sleep, no window. */

@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #include "gpu_soft.h"
+#include "vk/framelist.h"
 #include "vk/vk_backend.h"   /* GpuVkCorner */
 
 /* The sink switch of the 2.0 renderer (docs/design-2.0/renderer-plan.md, row V8): the one place the game's GPU input passes on its
@@ -237,8 +238,34 @@ void gpu_select_between(GpuBetweenFn blend);
  * many more sprites of four words to draw right behind it, under the same state (0: none). Stays set until the next reset. */
 typedef u32 (*GpuBetweenSpriteFn)(const u32 *source, u32 *words, const u32 (**extra)[4]);
 void gpu_select_between_sprites(GpuBetweenSpriteFn move);
+/* Polygons an armed replay draws beside its list: asked before each entry `index` of list `which` and once behind the last,
+ * answers how many to draw there. Each is an entry of its own (kind, code, vertices, count, env) with its words and, if
+ * `exact`, its corners. Stays set until the next reset. */
+typedef struct {
+    FrameListEntry entry;
+    u32 words[12];
+    GpuVkCorner at[4];
+} GpuBetweenPolygon;
+typedef u32 (*GpuBetweenFillFn)(u32 which, u32 index, const GpuBetweenPolygon **out);
+void gpu_select_between_fill(GpuBetweenFillFn fill);
+/* The exact corners a kept entry was drawn at; 0: none, or their records are gone. */
+int gpu_select_exact_corners(const FrameListEntry *e, const u32 *words, GpuVkCorner at[4]);
 int gpu_select_between_ready(void);
+/* For the test reader: the armed replay could not be made because its list began or ended in the middle of an upload. */
+int gpu_select_between_split(void);
 int gpu_select_between_pixels(u32 *out, int live);
+
+/* The in-between pictures of the list being drawn, for the window (features/interp/frame_rate.h). `seeds` is asked at each
+ * flip (GP1(05h)) while the motion lists are kept: how many copies of the VRAM of that moment to keep, 0 to 3. Right after
+ * the ordering table was walked each gpu_select_between_walk draws the list so far again, with moved corners, into the next
+ * copy: 1, or 0 when it could not be drawn whole. gpu_select_between_step: 1 while the picture of walk `step` (from 1) since
+ * the last flip can be shown. NULL: one copy at every flip, for gpu_select_between. */
+typedef u32 (*GpuBetweenSeeds)(void);
+void gpu_select_between_ahead(GpuBetweenSeeds seeds);
+int gpu_select_between_walk(GpuBetweenFn blend);
+int gpu_select_between_step(u32 step);
+/* 0: the graphics device has no memory for the copies at this scale */
+int gpu_select_between_room(void);
 /* Discard the previous presentation and notify the exact-corner recorder. */
 void gpu_select_reset_history(void);
 typedef void (*GpuHistoryReset)(void);

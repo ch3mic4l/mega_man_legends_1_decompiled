@@ -47,7 +47,8 @@ def test_a_run_on_another_device_is_refused(between, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
-                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap"])
+                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside",
+                                  "stood-kind", "stood-jump", "stood-new", "stood-scale"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_between(between, case, scale, depth):
@@ -76,8 +77,8 @@ def test_random_wrapped_polygons_are_the_same_in_the_private_picture(between, sc
 
 
 @pytest.mark.parametrize("src,case,scale,old,new,diagnostic,depth", [
-    ("gpu/vk/gpu_vk.c", "half", 1, "    if (g.depth.image) switch_depth();\n", "    if (0) switch_depth();\n", "!memcmp(depth, live_depth, bytes)", "1"),
-    ("gpu/vk/gpu_vk.c", "start", 1, "    if (g.depth.image) depth_copy(&g.depth, g.cmd, between.depth.image, &between.depth.layout);\n", "",
+    ("gpu/vk/gpu_vk.c", "half", 1, "    if (g.depth.image) switch_depth(&set->depth);\n", "    if (0) switch_depth(&set->depth);\n", "!memcmp(depth, live_depth, bytes)", "1"),
+    ("gpu/vk/gpu_vk.c", "start", 1, "    if (g.depth.image) depth_copy(&g.depth, g.cmd, set->depth.image, &set->depth.layout);\n", "",
      "604, 324", "1"),
     ("gpu/gpu_select.c", "check", 1, "vkback_depth_aside(1) && ", "", "!memcmp(a, b, bytes)", "1"),
     ("gpu/vk/gpu_vk.c", "wrap", 1, "    vp.x = vp.y = (float)(g.view_lo * (s32)n);\n",
@@ -90,8 +91,8 @@ def test_random_wrapped_polygons_are_the_same_in_the_private_picture(between, sc
      "    vp.x = vp.y = between.active ? 0.0f : (float)(g.view_lo * (s32)n);\n", "!memcmp(depth, live_depth, bytes)", "1"),
     ("gpu/gpu_select.c", "counted", 1, "memcpy(s.feat_seen, feats, sizeof(feats));", "", "found == 1", "1"),
     ("features/steady_models.c", "check", 4, "out[i].whole = 1;", "out[i].whole = !replay;", "!c.differing", "1"),
-    ("features/interp/between.c", "clipped", 4, "!exact[i].whole && ", "", "!result[", "1"),
-    ("features/interp/between.c", "deep", 1, "(1-fraction)*m->previous[2]", "(1-fraction)*exact[i].depth", "1.f/384", "1"),
+    ("features/interp/between.c", "clipped", 4, "    *word = pc_interp_blend(m, t).screen;", "    if (m->from.x < 1024) *word = pc_interp_blend(m, t).screen;", "!result[", "1"),
+    ("features/interp/between.c", "deep", 1, "(1-t)*m->previous[2]", "(1-t)*exact->depth", "1.f/384", "1"),
 ])
 def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic, depth):
     src = Path("src/pc") / src
@@ -108,11 +109,18 @@ def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic, depth):
         red.append(p.returncode != 0 and diagnostic in p.stderr)
     assert any(red)
 
+STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_enable's; pc_between_replay has a t of its own
+
+
 @pytest.mark.parametrize("case,old,new,diagnostic", [
-    ("half", "fraction = t;", "fraction = 1;", "!memcmp(result,"),
-    ("start", "fraction = t;", "fraction = 0.5;", "!memcmp(result,"),
-    ("end", "fraction = t;", "fraction = 0.5;", "!memcmp(result,"),
+    ("half", STARTS, STARTS.replace("= t", "= t*0 + 1"), "!memcmp(result,"),
+    ("start", STARTS, STARTS.replace("= t", "= t*0 + 0.5"), "!memcmp(result,"),
+    ("end", STARTS, STARTS.replace("= t", "= t*0 + 0.5"), "!memcmp(result,"),
     ("jump", "!continuous(q, part)", "(!continuous(q, part) && 0)", "!memcmp(result,"),
+    ("stood-kind", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),
+    ("stood-jump", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),
+    ("stood-new", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_OBJECT_JUMP", "!memcmp(result,"),
+    ("stood-scale", "part->scale != (now->camera.shift & 31u)", "0", "!memcmp(result,"),
     ("root-limit", "fabs((double)root) >", "fabs((double)root) >=", "!memcmp(result,"),
     ("offset-over", "fabs(step - root) >", "fabs(step - root) > 1 +", "!memcmp(result,"),
     ("placed", "pass.camera_reset |= shot.reset;", "pass.camera_reset |= 0;", "!gpu_select_between_ready()"),
@@ -129,6 +137,169 @@ def test_between_fault(tmp_path, case, old, new, diagnostic):
     assert p.returncode == 0, p.stdout + p.stderr
     p = play(out, case, 1, good=False)
     assert p.returncode != 0 and diagnostic in p.stderr
+
+
+REPLAY = "    armed = display;\n    fraction = t;"
+
+
+@pytest.mark.parametrize("src,old,new,diagnostic", [
+    ("features/interp/between.c", REPLAY, REPLAY.replace("= t", "= t*0 + 0.5"), "!memcmp(result, want, bytes)"),
+    ("features/interp/between.c", REPLAY, REPLAY.replace("= t", "= 1 - t"), "!memcmp(result, want, bytes)"),
+    ("gpu/vk/gpu_vk.c", "    between.taken++;\n", "    between.taken += 2;\n", "gpu_select_between_step(k)"),
+])
+def test_ahead_fault(tmp_path, src, old, new, diagnostic):
+    """The window's path with a wrong time, the time from the wrong end, and steps counted wrong. (Another step's picture: tests/test_pc_scaleplay.py.)"""
+    src = Path("src/pc") / src
+    original = src.read_text()
+    assert original.count(old) == 1
+    mutant = tmp_path / src.name
+    mutant.write_text(original.replace(old, new))
+    out = tmp_path / "mutant"
+    p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
+    assert p.returncode == 0, p.stdout + p.stderr
+    p = play(out, "ahead", 1, good=False)
+    assert p.returncode != 0 and diagnostic in p.stderr
+
+
+@pytest.mark.parametrize("old,new,case", [
+    ("gpu_select_between_fill(beside_list);", "gpu_select_between_fill(fraction < 9 ? NULL : beside_list);", "edge"),                                                     # the bare strip
+    ("fraction*e->depth[0] + (1 - fraction)*e->depth[1] < depth", "0", "edge"),                         # all of them under the far tile
+    ("filling.last = i;", "filling.last = framelist_info(which)->entries - 1;", "edge"),                # over the gauge
+    ("placed(e, 1 - fraction, p)", "placed(e, 1, p)", "edge"),                                          # where it was a pass before
+    ("if (!beside(there, n, &s) || beside(here, n, &s)) return;", "if ((!beside(there, n, &s) || beside(here, n, &s)) && 0) return;", "edge-inside"),                    # a tile that went for another reason
+])
+@pytest.mark.parametrize("scale", [1, 4])
+def test_edge_fault(tmp_path, old, new, case, scale):
+    """The strip beside the picture that the newest list does not cover half way back."""
+    src = Path("src/pc/features/interp/between.c")
+    original = src.read_text()
+    assert original.count(old) == 1
+    mutant = tmp_path / src.name
+    mutant.write_text(original.replace(old, new))
+    out = tmp_path / "mutant"
+    p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
+    assert p.returncode == 0, p.stdout + p.stderr
+    p = play(out, case, scale, good=False, N4_STEADY="1")
+    assert p.returncode != 0 and "edges: Assertion" in p.stderr
+
+
+@pytest.mark.parametrize("scale", [1, 2, 4])
+@pytest.mark.parametrize("case", ["edge", "edge-inside"])
+def test_edge_at_exact_corners(between, case, scale):
+    play(between, case, scale, N4_STEADY="1")
+
+
+@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("scale", [1, 2, 4])
+@pytest.mark.parametrize("steady", [False, True])
+def test_a_cut_up_face_has_no_gap_half_way(between, scale, seed, steady):
+    """The twin: 58 random camera steps; what the finished pictures never show, no picture in between shows."""
+    out = play(between, "cut-up", scale, seed, **({"N4_STEADY": "1"} if steady else {})).stderr
+    drawn = int(re.search(r"gap-triangles=(\d+)", out)[1])
+    assert drawn or steady, out
+
+
+@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("scale", [1, 2, 4])
+@pytest.mark.parametrize("steady", [False, True])
+def test_the_maps_own_gap_triangles_are_drawn_half_way(between, scale, seed, steady):
+    """The same twin for a face that is four tiles of the map: its gap triangles are the map's, culled where the finished picture has no gap."""
+    out = play(between, "cut-map", scale, seed, **({"N4_STEADY": "1"} if steady else {})).stderr
+    assert int(re.search(r"flat-triangles=(\d+)", out)[1]) or steady, out
+    assert re.search(r"gap-triangles=0 .*flat-left-out=0", out), out
+
+
+@pytest.mark.parametrize("old,new,diagnostic", [
+    ("if (index == 0) flat_find(which);", "if (index > 99) flat_find(which);", "!holes"),                                                                       # none made
+    ("if (!middle || !memcmp(at[0], at[1]", "if (middle || !memcmp(at[0], at[1]", "!holes"),                                 # not known as one
+    ("off = 4;\n                if (done", "off = 4;\n                if (c || done", "!holes"),                              # only the first corner is looked at
+    ("building->answers[k + i].flat = true;", "building->answers[k + i].flat = false;", "!strange"),                         # one the game sent, closed since
+])
+def test_cut_map_fault(tmp_path, old, new, diagnostic):
+    cut_fault(tmp_path, "cut-map", old, new, diagnostic)
+
+
+@pytest.mark.parametrize("old,new,diagnostic", [
+    ("if (fraction != 1)\n        for (unsigned i = 0, found = gaps", "if (fraction > 1)\n        for (unsigned i = 0, found = gaps", "!holes"),     # none made
+    ("area(at[0], at[2], at[1]) * area(at[0], at[2], at[3]) > 0", "area(at[0], at[2], at[1]) * area(at[0], at[2], at[3]) < 0", "!holes"),       # the sides without a gap
+    ("n += !sent(which, index, words);", "n += !sent(which, index, words) || true;", "!strange"),                                           # drawn a second time over the game's own
+    ("if (count == 3 && closed(a, words, exact))", "if (count == 3 && 0 && closed(a, words, exact))", "!strange"),      # one the game sent, closed since
+])
+def test_cut_up_fault(tmp_path, old, new, diagnostic):
+    cut_fault(tmp_path, "cut-up", old, new, diagnostic)
+
+
+@pytest.mark.parametrize("case,old,new,diagnostic", [
+    ("cut-map", "if (index == 0) flat_find(which);", "if (index > 99) flat_find(which);", "4*cut_total[1].holes <= cut_total[0].holes"),
+    ("cut-up", "if (fraction != 1)\n        for (unsigned i = 0, found = gaps", "if (fraction > 1)\n        for (unsigned i = 0, found = gaps",
+     "4*cut_total[1].holes <= cut_total[0].holes"),
+    ("cut-up", "{with[1], middle}, {with[1], outer", "{with[1], (middle + 2) % 4}, {with[1], outer", "cut_total[1].strange <= 12"),       # a wrong corner
+])
+def test_cut_fault_with_steady_corners(tmp_path, case, old, new, diagnostic):
+    cut_fault(tmp_path, case, old, new, diagnostic, N4_STEADY="1")
+
+
+@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("scale", [1, 2])
+@pytest.mark.parametrize("case", ["wall", "wall-cut"])
+def test_a_wall_over_the_player_is_see_through_half_way_too(between, case, scale, seed):
+    """The twin: 478 random camera steps; half way the wall is see-through exactly where the game's own rule makes it so."""
+    play(between, case, scale, seed)
+
+
+@pytest.mark.parametrize("case,old,new,diagnostic", [
+    ("wall", "if (veiled(from)) words[0]", "if (0 && veiled(from)) words[0]", "!other"),                                # solid over the player
+    ("wall", "pc_interp_blend(&c->motion, fraction).screen", "pc_interp_blend(&c->motion, 1).screen", "!other"),          # asked at the finished place
+    ("wall", "if (!c->veil || c->motion", "if (c->motion", "!other"),                                                   # one the game never asks about too
+    ("wall", "if (farthest >= (1 - fraction)*player[0] + fraction*player[1]) return false;", "(void)player;", "!other"),    # one behind the player too
+    ("wall", "const double depth = depth_at(&c->motion, fraction);", "const double depth = depth_at(&c->motion, 1);", "!other"),  # its depth at the finished place
+    ("wall", "(1 - fraction)*player[0] + fraction*player[1]", "player[1]", "!other"),                                    # the player's depth in the newest pass
+    ("wall", "armed->answers[last-1].veil == PC_VEIL_NEAR", "false", "!other"),                                          # far ones of the near kind too
+    ("wall", "high[1] >= 0x79", "high[1] >= 0", "!other"),                                                              # over his head
+    ("wall-cut", "a->inner ? a->vertex.projection - a->inner :", "a->inner > 9 ? 0 :", "!other"),                    # an inner point is taken for the first corner
+    ("wall-cut", "veil(filling.out[n++].words, middle, 1);", "n++; (void)middle;", "!other"),                           # its gap triangles stay solid
+])
+def test_wall_fault(tmp_path, case, old, new, diagnostic):
+    cut_fault(tmp_path, case, old, new, diagnostic)
+
+
+@pytest.mark.parametrize("seed", range(4))
+@pytest.mark.parametrize("scale", [1, 2, 4])
+def test_an_object_that_turns_solid_is_see_through_half_way(between, scale, seed):
+    """398 random passes of an object with two faces: see-through half way exactly if the face is, or all of the object was a pass earlier."""
+    play(between, "fade", scale, seed)
+
+
+@pytest.mark.parametrize("old,new", [
+    ("if (clear) words[0] |= 0x02000000u;", "(void)clear;"),                                # solid over the player
+    (".drawn |= e->code & 2 ? 1 : 2;", ".drawn |= 1;"),                                     # one that was solid too
+    ("a->clear = q->drawn == 1;", "a->clear = q->drawn & 1;"),                              # a solid body with a pane of glass
+    ("display->parts[found - display->parts].drawn", "display->parts[v->projection - 1].drawn"),   # noted at a corner nobody asks
+    ("part->drawn = 0;", "(void)0;"),                                                       # what an older pass had there
+])
+def test_fade_fault(tmp_path, old, new):
+    cut_fault(tmp_path, "fade", old, new, "result[row + x] == (in ? colour[want] : ground)")
+
+
+def cut_fault(tmp_path, case, old, new, diagnostic, **env):
+    src = Path("src/pc/features/interp/between.c")
+    original = src.read_text()
+    assert original.count(old) == 1
+    mutant = tmp_path / src.name
+    mutant.write_text(original.replace(old, new))
+    out = tmp_path / "mutant"
+    p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
+    assert p.returncode == 0, p.stdout + p.stderr
+    runs = [play(out, case, 2, seed, good=False, **env) for seed in range(4)]
+    assert any(p.returncode != 0 and f"Assertion `{diagnostic}'" in p.stderr for p in runs)
+
+
+@pytest.mark.parametrize("load", [0, 1500])
+@pytest.mark.parametrize("scale", [2, 4])
+def test_what_a_picture_of_the_window_costs(between, scale, load):
+    """Printed, not judged: only a run on the card (docs/mjs.md, "GPU jobs") is worth quoting."""
+    out = play(between, "bench-pairs", scale, load).stdout
+    assert re.search(rf"^in-between picture: scale={scale} quads={load} pairs=60 .* picture=-?[\d.]+", out, re.M), out
 
 
 @pytest.mark.parametrize("scale", [1, 2, 4])

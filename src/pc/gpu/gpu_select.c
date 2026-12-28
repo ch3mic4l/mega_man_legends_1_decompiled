@@ -2003,15 +2003,27 @@ static int motion_seed;     /* the private picture is wanted: its starting image
 static int split_start[2];
 static GpuBetweenFn between_fn;
 static GpuBetweenSpriteFn between_sprite;
+static GpuBetweenFillFn between_fill;
 static int between_ready;
+static int between_split;
+static GpuBetweenSeeds between_seeds;
+
+void gpu_select_between_ahead(GpuBetweenSeeds seeds) {
+    between_seeds = seeds;
+    if (!seeds) vkback_between_discard();
+}
 
 void gpu_select_between(GpuBetweenFn blend) {
     between_fn = blend;
-    between_ready = 0;
+    between_ready = between_split = 0;
 }
 
 void gpu_select_between_sprites(GpuBetweenSpriteFn move) {
     between_sprite = move;
+}
+
+void gpu_select_between_fill(GpuBetweenFillFn fill) {
+    between_fill = fill;
 }
 
 int gpu_select_between_ready(void) {
@@ -2019,24 +2031,60 @@ int gpu_select_between_ready(void) {
            list_shrink == vkback_shrink() && !vkback_error();
 }
 
+int gpu_select_between_split(void) {
+    return between_split;
+}
+
 int gpu_select_between_pixels(u32 *out, int live) {
     if (live) return s.mode == GPU_SELECT_VULKAN && vkback_picture_pixels(out, 0);
     return gpu_select_between_ready() && vkback_between_pixels(out);
 }
 
+static int upload_pending(void) {
+    GpuSoftXfer up;
+
+    gpu_soft_xfers(&up, NULL);
+    return up.active;
+}
+
+int gpu_select_exact_corners(const FrameListEntry *e, const u32 *words, GpuVkCorner at[4]) {
+    return e->exact && s.exact_fn != NULL && s.exact_fn(s.exact_user, words, e->count, e->record, at, 1);
+}
+
+static int draw_beside(u32 sent[6], const GpuBetweenPolygon *p, u32 n) {
+    int ok = 1;
+
+    gpu_soft_set_unseen(0);
+    vkback_between_extra(1);        /* as the added sprites: the list's own drawing is counted without them */
+    for (; ok && n > 0; --n, ++p) {
+        u32 env[6];
+        u32 count = framelist_env_delta(sent, &p->entry, p->words, env);
+
+        ok = count == 0 || vkback_gp0(env, count) == count;
+        if (ok && p->entry.exact) vkback_exact(p->entry.vertices, p->at);
+        ok = ok && vkback_gp0(p->words, p->entry.count) == 1;
+    }
+    vkback_between_extra(0);
+    return ok;
+}
+
 /* Copies and uploads are the writes captured by the backend. Replay no
  * GPUREAD or transfer command. Send the original state even for a polygon
  * whose own page will replace part of E1. */
-static int draw_between(void) {
-    const FrameListInfo *list = framelist_info(1);
+static int draw_between(u32 which, GpuBetweenFn blend) {
+    const FrameListInfo *list = framelist_info(which);
     u32 sent[6] = {0};
     int ok = 1, drew = 0;
-    if (!between_fn || list->state != FRAMELIST_WHOLE || !list->replayable ||
-        split_start[0] || split_start[1] || !vkback_between_begin()) return 0;
-    for (u32 i = 0; ok && i < list->entries; ++i) {
-        const FrameListEntry *e = framelist_entry(1, i);
+    if (!blend || list->state != FRAMELIST_WHOLE || !list->replayable ||
+        split_start[0] || (which ? split_start[1] : upload_pending()) || !vkback_between_begin()) return 0;
+    for (u32 i = 0; ok && i <= list->entries; ++i) {
+        const GpuBetweenPolygon *beside = NULL;
+        u32 besides = between_fill ? between_fill(which, i, &beside) : 0;
+        if (besides) ok = draw_beside(sent, beside, besides);
+        if (!ok || i == list->entries) break;
+        const FrameListEntry *e = framelist_entry(which, i);
         if (e->kind != FRAMELIST_DRAW && e->kind != FRAMELIST_FILL) continue;
-        const u32 *words = framelist_words(1, e);
+        const u32 *words = framelist_words(which, e);
         u32 copy[12], more = 0;
         const u32 (*extra)[4] = NULL;
         GpuVkCorner at[4];
@@ -2048,13 +2096,12 @@ static int draw_between(void) {
         }
         if (e->kind == FRAMELIST_DRAW) drew = 1;
         if ((e->code >> 5) == 1) {
-            if (e->count > 12 || (e->exact && (!s.exact_fn ||
-                !s.exact_fn(s.exact_user, words, e->count, e->record, at, 1)))) {
+            if (e->count > 12 || (e->exact && !gpu_select_exact_corners(e, words, at))) {
                 ok = 0;
                 break;
             }
             memcpy(copy, words, e->count * sizeof(u32));
-            between_fn(copy, e->record, e->exact ? at : NULL);
+            blend(copy, e->record, e->exact ? at : NULL);
             if (e->exact) vkback_exact(e->vertices, at);
             words = copy;
         } else if ((e->code & 0xfc) == 0x64 && e->count == 4 && between_sprite) {
@@ -2074,11 +2121,18 @@ static int draw_between(void) {
     return vkback_between_end() && ok && drew;
 }
 
-static int upload_pending(void) {
-    GpuSoftXfer up;
+int gpu_select_between_walk(GpuBetweenFn blend) {
+    return s.fl_on && motion_only && s.mode == GPU_SELECT_VULKAN && list_scale == vkback_scale() &&
+           list_shrink == vkback_shrink() && draw_between(0, blend) && !failed();
+}
 
-    gpu_soft_xfers(&up, NULL);
-    return up.active;
+int gpu_select_between_room(void) {
+    return vkback_between_room();
+}
+
+int gpu_select_between_step(u32 step) {
+    return s.fl_on && s.mode == GPU_SELECT_VULKAN && list_scale == vkback_scale() && list_shrink == vkback_shrink() &&
+           !vkback_error() && vkback_between_ready(step);
 }
 
 static void redraw_vulkan(void *user, const u32 *words, u32 count, const FrameListEntry *entry) {
@@ -2308,9 +2362,12 @@ static void list_flip(u32 word) {
     split_start[0] = (motion_only || list_scale > 1) && upload_pending();
     framelist_flip(word);
     if (motion_only && s.mode == GPU_SELECT_VULKAN) {
-        between_ready = draw_between();
+        u32 seeds = between_seeds ? between_seeds() : 1;
+
+        between_split = between_fn != NULL && (split_start[0] || split_start[1]);
+        between_ready = draw_between(1, between_fn);
         between_fn = NULL;
-        if (motion_seed && !upload_pending()) (void)vkback_between_seed();
+        if (motion_seed && seeds && !upload_pending()) (void)vkback_between_seeds(seeds);
         else vkback_between_discard();
     }
 }

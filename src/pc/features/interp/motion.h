@@ -22,7 +22,7 @@ typedef enum {
     PC_MOTION_CUT = GPU_VK_MOTION_CUT,                  /* the two passes are no pair (pc_interp_eligible, the camera's cut rules, a broken list) */
     PC_MOTION_NEW_OBJECT = GPU_VK_MOTION_NEW_OBJECT,    /* its object or part was not drawn in the pass before */
     PC_MOTION_OBJECT_JUMP = GPU_VK_MOTION_OBJECT_JUMP,  /* its object moved beyond its kind's limit, or its slot was reused */
-    PC_MOTION_UNRESOLVED = GPU_VK_MOTION_UNRESOLVED,    /* the resolver refused it: a wrapped coordinate, another lens, too near, no exact earlier place */
+    PC_MOTION_UNRESOLVED = GPU_VK_MOTION_UNRESOLVED,    /* the resolver refused it: a wrapped coordinate, another lens */
     PC_MOTION_CLASSES = GPU_VK_MOTION_CLASSES
 } PcMotionClass;
 

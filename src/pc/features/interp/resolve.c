@@ -92,6 +92,11 @@ static PcInterpScreen project(const PcInterpCamera *c, const double p[3]) {
     return (PcInterpScreen){x, y, pack(x, y)};
 }
 
+double pc_interp_depth(double z, uint16_t h, unsigned shift) {
+    double limit = h > 2 ? h / 2.0 : 1;
+    return ldexp(z > limit ? z : limit, -(int)(shift & 31));
+}
+
 PcInterpMotion pc_interp_resolve(const PcInterpVertex *v, bool recorded,
                                  const PcInterpCamera *old, const PcInterpCamera *now,
                                  PcInterpReason pass) {
@@ -134,16 +139,12 @@ PcInterpMotion pc_interp_resolve(const PcInterpVertex *v, bool recorded,
         }
         if (p[i] != v->view[i]) stationary = false;
     }
-    if (floor(p[2]) <= old->h / 2 || floor(v->view[2]) <= now->h / 2) {
-        m.why = PC_NEAR;
-        return m;
-    }
     m.rule = v->keyed ? PC_INTERP_KEY : PC_INTERP_WORLD;
     m.why = PC_RESOLVED;
     for (int i = 0; i < 3; i++) m.previous[i] = p[i];
     if (!stationary) m.from = project(old, p);
-    m.depth_from = ldexp(p[2], -shift(old));
-    m.depth_to = ldexp(v->view[2], -shift(now));
+    m.depth_from = pc_interp_depth(p[2], old->h, old->shift);
+    m.depth_to = pc_interp_depth(v->view[2], now->h, now->shift);
     return m;
 }
 

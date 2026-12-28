@@ -18,34 +18,74 @@ typedef struct {
     PcInterpKey key;
     int16_t root[3];
     unsigned group, shift, corner;
+    unsigned scale;             /* the draw scale its corners were projected with */
     PcInterpPoint origin;
+    unsigned char drawn;        /* clear_parts(): the object had see-through faces (1), solid faces (2) in this pass's picture */
     unsigned next;
 } Part;
 
 typedef struct {
     PcVertex vertex;
     PcInterpMotion motion;
-    GpuVkCorner previous;
-    bool exact;
+    GpuVkCorner previous;       /* at motion.from */
+    unsigned char inner;        /* PcSample.inner */
+    unsigned char veil;         /* PcSample.veil */
+    bool clear;                 /* its object was see-through in the pass before, every face of it */
+    bool flat;                  /* flat_faces(): a corner of a triangle without area that the game sent */
     unsigned char why;  /* PcMotionClass: the corner has a place in the pass before, or why it has none */
 } Answer;
 
+/* A polygon of the pass before that the newest pass left out because it lies wholly beside its picture. Its corners' motions
+ * run backwards: `from` under the newest camera, `to` where it was drawn. */
 typedef struct {
+    GpuBetweenPolygon drawn;
+    Answer corner[4];
+    double depth[2];            /* mean of its corners, at motion.from and motion.to */
+    bool gap;                   /* gaps(): a triangle, with the face's centre as a fourth corner that is not drawn */
+} Edge;
+enum { EDGES = 1024 };
+
+/* A triangle without area that the game did not send: two ends of a side and its middle, in this order: end, middle, end. */
+typedef struct {
+    Answer corner[3];
+} Flat;
+enum { FLATS = 2048, FLAT_SLOTS = 1024 };
+
+typedef struct {
+    Edge edge[EDGES];
+    unsigned edges;
+    Flat flat[FLATS];
+    unsigned flats;
     Part parts[PC_HISTORY_POINTS];
     unsigned heads[4096];
     Answer answers[PC_HISTORY_POINTS];
     unsigned count;
+    double veil_depth[2], veil_near[2];     /* veiled(): the player's depth and the game's 0x181 in the older and the newer pass */
     bool eligible;
     unsigned prior_list;
 } Frame;
 
 static Frame *frames, *building, *display, *armed;
 static double fraction;
+static bool ahead;      /* the window's in-between pictures: drawn right after the walk, not at the next flip */
+static PcInterpReason verdict = PC_INTERP_FIRST;
 static bool replaying;  /* the private picture is wanted (pc_between_enable); else only the answers (pc_between_answers) */
 static unsigned long long completed, moved_corners, pending_corners;
+static unsigned long long edges_drawn, edges_lost, gaps_drawn, flats_drawn, flats_lost;
+static struct {
+    unsigned next;      /* the armed frame's edges drawn so far in this replay */
+    u32 last;           /* the list's last polygon of the world */
+    bool any;
+    GpuBetweenPolygon flat[FLATS];      /* those with a gap under them half way, in the order of the list */
+    u32 before[FLATS];                  /* the entry each is drawn before */
+    unsigned flats, next_flat;
+    GpuBetweenPolygon out[EDGES + 4 + FLATS];
+} filling;
 
 void pc_between_report(void) {
     fprintf(stderr, "between: completed=%llu moved-corners=%llu\n", completed, moved_corners);
+    fprintf(stderr, "between: edge-polygons=%llu left-out=%llu gap-triangles=%llu flat-triangles=%llu flat-left-out=%llu\n",
+            edges_drawn, edges_lost, gaps_drawn, flats_drawn, flats_lost);
     pc_backdrop_report();
 }
 int pc_between_recording;
@@ -105,12 +145,14 @@ static void observe(size_t index) {
     const PcInterpKey *key = pc_interp_key_current();
     Part *part = &building->parts[index];
     part->key.object = NULL;
+    part->drawn = 0;
     if (!key || !key->object || key->site == PC_KEY_UNFLAGGED) return;
     const u8 *owner = key->object;
     unsigned id = key->site < PC_KEY_BILLBOARD ? owner[1] : 0; /* PS1-layout */
     bool interior = key->site == PC_KEY_PLACED && id >= 32 && !(id >= 96 && id < 128);
     part->key = *key;
     part->group = id & (id < 32 ? 0xf0 : 0xe0);
+    part->scale = g_scratch[0x74] & 31;
     part->shift = key->site == PC_KEY_AIR || key->site == PC_KEY_JOINT ? g_scratch[0x74] & 31 : 0;
     if (key->site < PC_KEY_BILLBOARD)
         memcpy(part->root, owner + (interior ? 56 : 20), sizeof part->root);
@@ -167,15 +209,39 @@ static bool continuous(const Part *a, const Part *b) {
     return false;
 }
 
+/* The exact place at `from` is not held to the GTE's -1024..1023: it is no word of a packet, and a corner that stayed where it is
+ * for that would tear the polygon off its neighbours. */
+static void settle(Answer *a, const PcVertex *v, unsigned h) {
+    a->vertex = *v;
+    PcVertex from = {.x = a->motion.from.x, .y = a->motion.from.y, .h = h};
+    memcpy(from.view, a->motion.previous, sizeof from.view);
+    (void)pc_steady_place(&from, &a->previous);
+}
+
+/* AN OBJECT WITHOUT A SURE PLACE IN THE PASS BEFORE (new, jumped, or of a kind nobody measured) is shown in its newest pose where it
+ * stands in the world: only the camera moves. Left where it is in the picture, a door tore off its wall when the camera turned. */
+static void stand(const PcHistory *now, const PcHistory *old, unsigned index) {
+    const Part *part = &building->parts[index];
+    Answer *a = &building->answers[index];
+    if ((part->key.site >= PC_KEY_BILLBOARD && part->key.site != PC_KEY_STAGE) || part->scale != (now->camera.shift & 31u)) return;
+    a->motion = pc_history_resolve(index, SIZE_MAX, PC_SCALED_WORLD).motion;
+    if (a->motion.rule == PC_INTERP_NONE) return;
+    a->motion.rule = PC_INTERP_KEY;     /* no part of the ground: fill() sorts by that */
+    settle(a, &now->sample[index].point, old->matrix[0].h);
+}
+
 /* One projection of the pass just finished against the pass before it: the answer both the private picture (blend) and the
- * velocity picture (pc_between_motion) read. The class says which rule refused it; nothing is refused here that the
- * private picture would move. */
+ * velocity picture (pc_between_motion) read. The class says which rule refused it: an object
+ * without a place in the pass before has no vector, though the private picture moves it with the camera (stand). */
 static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigned index) {
     const PcSample *s = &now->sample[index];
     const PcVertex *v = &s->point;
     const Part *part = &building->parts[index];
     Answer *a = &building->answers[index];
     a->motion.rule = PC_INTERP_NONE;
+    a->inner = s->inner;
+    a->veil = s->veil;
+    a->flat = a->clear = false;
     if (!s->stored) return PC_MOTION_NO_RECORD;
     if (s->wrapped) return PC_MOTION_UNRESOLVED;
     const PcProjection *p = &now->matrix[v->number - 1];
@@ -185,7 +251,11 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
         const PcInterpTransform *prior = pc_interp_key_previous(&part->key, NULL);
         const Part *q = prior ? previous_part(part) : NULL;
         if (!q) return PC_MOTION_NEW_OBJECT;
-        if (!pc_interp_key_kept(&part->key)) return PC_MOTION_UNRESOLVED;
+        a->clear = q->drawn == 1;
+        if (!pc_interp_key_kept(&part->key)) {
+            stand(now, old, index);
+            return PC_MOTION_UNRESOLVED;
+        }
         if (part->key.site >= PC_KEY_BILLBOARD) {
             if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return PC_MOTION_OBJECT_JUMP;
         } else if (!continuous(q, part)) return PC_MOTION_OBJECT_JUMP;
@@ -203,12 +273,11 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
         memcpy(in.view, v->view, sizeof in.view);
         if (fixed_quad(part->key.site)) {
             const PcVertex *prev = &last->point;
-            if (!last->stored || before.mode != after.mode || floor(prev->view[2]) <= before.h/2 ||
-                floor(v->view[2]) <= after.h/2) return PC_MOTION_UNRESOLVED;
+            if (!last->stored || before.mode != after.mode) return PC_MOTION_UNRESOLVED;
             a->motion = (PcInterpMotion){
                 .rule = PC_INTERP_KEY, .from = {prev->x, prev->y, prev->screen}, .to = in.newest,
-                .depth_from = ldexp(prev->view[2], -(before.shift & 31)),
-                .depth_to = ldexp(v->view[2], -(after.shift & 31))
+                .depth_from = pc_interp_depth(prev->view[2], before.h, before.shift),
+                .depth_to = pc_interp_depth(v->view[2], after.h, after.shift)
             };
             memcpy(a->motion.previous, prev->view, sizeof prev->view);
         } else {
@@ -223,12 +292,68 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
         return a->motion.verdict == PC_INTERP_NEW_OBJECT ? PC_MOTION_NEW_OBJECT :
                a->motion.verdict == PC_INTERP_REUSED_SLOT || a->motion.verdict == PC_INTERP_TELEPORT ? PC_MOTION_OBJECT_JUMP :
                PC_MOTION_UNRESOLVED;
-    a->vertex = *v;
-    PcVertex from = {.x = a->motion.from.x, .y = a->motion.from.y,
-                     .h = old_h};
-    memcpy(from.view, a->motion.previous, sizeof from.view);
-    a->exact = pc_steady_corner(&from, a->motion.from.screen, &a->previous) != PC_STEADY_SATURATED;
+    settle(a, v, old_h);
     return PC_MOTION_KNOWN;
+}
+
+static unsigned stride_of(u32 word) {
+    unsigned code = word >> 24;
+    return 1 + ((code >> 2) & 1) + ((code >> 4) & 1);
+}
+
+static unsigned corners_of(u32 word) {
+    return word >> 24 & 8 ? 4 : 3;
+}
+
+/* The armed frame's answer for a corner of its list, or NULL when it has none. */
+static const Answer *answer(u32 record, u32 word) {
+    const PcVertex *v = record ? pc_precise_vertex(record) : NULL;
+    if (!v || !v->projection || v->projection > armed->count) return NULL;
+    const Answer *a = &armed->answers[v->projection-1];
+    return a->motion.rule == PC_INTERP_NONE || word != v->screen || memcmp(v, &a->vertex, sizeof *v) ? NULL : a;
+}
+
+static double depth_at(const PcInterpMotion *m, double t) {
+    return (1 - t)*m->depth_from + t*m->depth_to;
+}
+
+/* One corner to t of its way from motion.from to motion.to, where `word` and `exact` have it. */
+static void move(const Answer *a, double t, u32 *word, GpuVkCorner *exact) {
+    const PcInterpMotion *m = &a->motion;
+    *word = pc_interp_blend(m, t).screen;
+    if (!exact) return;
+    double w = t*m->depth_to / depth_at(m, t);
+    /* Whole corners carry depth only; the renderer does not read their place. */
+    exact->x = (float)((1-w)*a->previous.x + w*exact->x);
+    exact->y = (float)((1-w)*a->previous.y + w*exact->y);
+    exact->depth = (float)((1-t)*m->previous[2] + t*exact->depth);
+}
+
+/* THE GAPS OF A CUT-UP FACE. Tile_split_quad and its two map model twins send a near face as four quads, whose middle points round
+ * for themselves and can fall inside the straight side of the uncut neighbour. The game closes each gap that its own picture has with a
+ * thin triangle (NCLIP above 0), and sends none for the sides that have none. Half way other sides gape, and the sky showed
+ * through the ground as a bright line: gaps() makes those triangles from the quads' own words. One the game sent whose gap is closed
+ * half way is not drawn: over see-through water it would lie on its own quads. */
+
+static void spot(u32 word, const GpuVkCorner *exact, double out[2]) {
+    bool whole = !exact || exact->whole;
+    out[0] = whole ? (int16_t)word : exact->x;
+    out[1] = whole ? (int16_t)(word >> 16) : exact->y;
+}
+
+/* Twice the area of p q r, as NCLIP has it. */
+static double area(const double p[2], const double q[2], const double r[2]) {
+    return (q[0]-p[0])*(r[1]-p[1]) - (q[1]-p[1])*(r[0]-p[0]);
+}
+
+/* A moved textured triangle of the world on two corners and one middle of a cut-up face, or one of the map's own (flat_faces): is
+ * there no gap under it any more? */
+static bool closed(const Answer *const a[3], const u32 *words, const GpuVkCorner *exact) {
+    if (words[0] >> 26 != 9 || !a[0] || !a[1] || !a[2]) return false;
+    if (!(a[0]->flat && a[1]->flat && a[2]->flat) && !!a[0]->inner + !!a[1]->inner + !!a[2]->inner != 1) return false;
+    double at[3][2];
+    for (unsigned i = 0; i < 3; ++i) spot(words[1 + 2*i], exact ? &exact[i] : NULL, at[i]);
+    return area(at[0], at[1], at[2]) <= 0;
 }
 
 PcMotionClass pc_between_motion(const PcVertex *v, u32 word, const GpuVkCorner *exact, float by[2]) {
@@ -242,7 +367,6 @@ PcMotionClass pc_between_motion(const PcVertex *v, u32 word, const GpuVkCorner *
     /* blend's own tests: the record is this pass's, the packet still holds the projected word */
     if (word != v->screen || memcmp(v, &a->vertex, sizeof *v)) return PC_MOTION_NO_RECORD;
     if (exact && !exact->whole) {
-        if (!a->exact) return PC_MOTION_UNRESOLVED;
         by[0] = a->previous.x - exact->x;
         by[1] = a->previous.y - exact->y;
     } else {
@@ -253,48 +377,425 @@ PcMotionClass pc_between_motion(const PcVertex *v, u32 word, const GpuVkCorner *
     return PC_MOTION_KNOWN;
 }
 
+/* THE WALL IN FRONT OF THE PLAYER. Model_draw_entry_mode1 and _mode2 make a map model face see-through when all of it is nearer than the
+ * player (some kinds only when it is near the camera besides) and its four corners reach over the middle of the picture (x 151..169,
+ * y 121..159), where the player stands. A wall that passes in one step is so in no finished picture, but half way it is, and hid the
+ * player for that picture. So the same questions, the depths too, are asked at the places of the picture in between, for a cut-up face
+ * at the corners of the whole face. What is see-through stays so. */
+static bool veiled(const Answer *a) {
+    /* 1-based: a cut-up face's inner points follow its fourth corner; else `a` is the first corner */
+    const unsigned last = a->inner ? a->vertex.projection - a->inner : a->vertex.projection + 3;
+    int low[2] = {INT32_MAX, INT32_MAX}, high[2] = {INT32_MIN, INT32_MIN};
+    double nearest = INFINITY, farthest = 0;
+    if (last < 4 || last > armed->count) return false;
+    for (unsigned i = last - 4; i < last; ++i) {
+        const Answer *c = &armed->answers[i];
+        if (!c->veil || c->motion.rule == PC_INTERP_NONE) return false;
+        const u32 word = pc_interp_blend(&c->motion, fraction).screen;
+        const int at[2] = {(int16_t)word, (int16_t)(word >> 16)};
+        for (unsigned k = 0; k < 2; ++k) {
+            if (at[k] < low[k]) low[k] = at[k];
+            if (at[k] > high[k]) high[k] = at[k];
+        }
+        const double depth = depth_at(&c->motion, fraction);
+        nearest = fmin(nearest, depth);
+        farthest = fmax(farthest, depth);
+    }
+    const double *player = armed->veil_depth, *close = armed->veil_near;
+    if (farthest >= (1 - fraction)*player[0] + fraction*player[1]) return false;
+    if (armed->answers[last-1].veil == PC_VEIL_NEAR && nearest >= (1 - fraction)*close[0] + fraction*close[1]) return false;
+    return high[0] >= 0x97 && low[0] < 0xAA && high[1] >= 0x79 && low[1] < 0xA0;
+}
 
-static void blend(u32 *words, const u32 record[4], GpuVkCorner *exact) {
-    if (fraction == 1) return;
-    unsigned code = words[0] >> 24;
-    unsigned stride = 1 + ((code >> 2) & 1) + ((code >> 4) & 1);
-    unsigned count = code & 8 ? 4 : 3;
-    for (unsigned i = 0; i < count; ++i) {
-        const PcVertex *v = record[i] ? pc_precise_vertex(record[i]) : NULL;
-        if (!v || !v->projection || v->projection > armed->count) continue;
-        Answer *a = &armed->answers[v->projection-1];
-        const PcInterpMotion *m = &a->motion;
-        u32 *word = &words[1 + stride*i];
-        if (m->rule == PC_INTERP_NONE || *word != v->screen ||
-            memcmp(v, &a->vertex, sizeof *v) || (exact && !exact[i].whole && !a->exact)) continue;
-        u32 original = *word;
-        *word = pc_interp_blend(m, fraction).screen;
-        pending_corners += *word != original;
-        if (exact) {
-            double depth = (1 - fraction)*m->depth_from + fraction*m->depth_to;
-            double w = fraction*m->depth_to / depth;
-            /* Whole corners carry depth only. They move without an exact earlier place. */
-            if (a->exact) {
-                exact[i].x = (float)((1-w)*a->previous.x + w*exact[i].x);
-                exact[i].y = (float)((1-w)*a->previous.y + w*exact[i].y);
-            }
-            exact[i].depth = (float)((1-fraction)*m->previous[2] + fraction*exact[i].depth);
+/* AN OBJECT THAT TURNS SOLID. The game itself makes a door or a booth see-through while it stands before the player, and solid again in the
+ * pass that has it beside him. Half way it is still before him: so an object is see-through there if either finished picture has it so.
+ * All its faces must have been: one with a pane of glass in a solid body keeps the body solid. What was drawn is noted at the one part
+ * that previous_part() finds for the object. The list walked last belongs to the pass before, whose parts `display` holds. */
+static void clear_parts(const PcHistory *old, const FrameListInfo *list) {
+    for (u32 i = 0; i < list->entries; ++i) {
+        const FrameListEntry *e = framelist_entry(0, i);
+        if (e->kind != FRAMELIST_DRAW || e->code >> 5 != 1) continue;
+        const u32 *words = framelist_words(0, e);
+        for (unsigned c = 0; c < corners_of(words[0]); ++c) {
+            const PcVertex *v = e->record[c] ? pc_precise_vertex(e->record[c]) : NULL;
+            if (!v || !v->projection || v->projection > old->count) continue;
+            const Part *part = &display->parts[v->projection - 1];
+            if (!part->key.object || memcmp(v, &old->sample[v->projection - 1].point, sizeof *v)) continue;
+            const Part *found = previous_part(part);
+            if (found) display->parts[found - display->parts].drawn |= e->code & 2 ? 1 : 2;
         }
     }
 }
 
-static bool start(double t, bool replay) {
-    if (!(t >= 0 && t <= 1)) return false;
-    if (frames) {
-        /* The answers are on already; the private picture can only be asked for before them. */
-        return !replay || replaying;
+static void veil(u32 *words, const Answer *const *a, unsigned count) {
+    bool clear = true;
+    for (unsigned i = 0; i < count; ++i) clear &= a[i] && a[i]->clear;
+    if (clear) words[0] |= 0x02000000u;
+    if (words[0] >> 26 != 9 && words[0] >> 26 != 11) return;        /* map models are textured and flat */
+    const Answer *from = a[0];
+    for (unsigned i = 0; i < count; ++i) {
+        if (!a[i]) return;
+        if (a[i]->inner) from = a[i];
     }
+    if (veiled(from)) words[0] |= 0x02000000u;
+}
+
+static void blend(u32 *words, const u32 record[4], GpuVkCorner *exact) {
+    if (fraction == 1) return;
+    const Answer *a[4] = {0};
+    unsigned stride = stride_of(words[0]), count = corners_of(words[0]);
+    for (unsigned i = 0; i < count; ++i) {
+        u32 *word = &words[1 + stride*i], original = *word;
+        a[i] = answer(record[i], original);
+        if (!a[i]) continue;
+        move(a[i], fraction, word, exact ? &exact[i] : NULL);
+        pending_corners += *word != original;
+    }
+    veil(words, a, count);
+    if (count == 3 && closed(a, words, exact))
+        for (unsigned i = 1; i < 3; ++i) {      /* a point: no pixel */
+            words[1 + 2*i] = words[1];
+            if (exact) exact[i] = exact[0];
+        }
+}
+
+/* The polygon at t of its way; false: a side of a cut-up face without a gap there, nothing to draw. */
+static bool placed(const Edge *e, double t, GpuBetweenPolygon *p) {
+    *p = e->drawn;
+    unsigned stride = stride_of(p->words[0]), n = e->gap ? 4 : corners_of(p->words[0]);
+    double at[4][2];
+    for (unsigned i = 0; i < n; ++i) {
+        u32 *word = &p->words[1 + stride*i];
+        move(&e->corner[i], t, word, p->entry.exact ? &p->at[i] : NULL);
+        spot(*word, p->entry.exact ? &p->at[i] : NULL, at[i]);
+    }
+    if (e->gap) return area(at[0], at[2], at[1]) * area(at[0], at[2], at[3]) > 0;   /* the middle on the centre's side */
+    const Answer *const a[] = {&e->corner[0], &e->corner[1], &e->corner[2]};
+    return n == 4 || !closed(a, p->words, p->entry.exact ? p->at : NULL);
+}
+
+/* The game's own triangle on these three corners, among the up to four behind the quads. */
+static bool sent(u32 which, u32 index, const u32 *words) {
+    for (u32 i = index; i < index + 4 && i < framelist_info(which)->entries; ++i) {
+        const FrameListEntry *e = framelist_entry(which, i);
+        if (e->kind != FRAMELIST_DRAW || e->code >> 2 != 9 || e->count != 7) return false;
+        const u32 *w = framelist_words(which, e);
+        unsigned same = 0;
+        for (unsigned c = 1; c < 6; c += 2) same += w[c] == words[1] || w[c] == words[3] || w[c] == words[5];
+        if (same == 3) return true;
+    }
+    return false;
+}
+
+/* If entries index-4 to index-1 are the four quads of one face, the triangles the game did not send for it. `answers`: the quads'
+ * corners, or NULL to look them up in the armed frame. */
+static unsigned gaps(u32 which, u32 index, const Edge *answers, Edge out[4]) {
+    const FrameListEntry *e[4];
+    const u32 *w[4];
+    const Answer *a[4][4];
+    unsigned face = 0, outer[4] = {0}, centre = 0;
+    for (unsigned q = 4; q-- > 0; ) {
+        if (index < 4) return 0;
+        e[q] = framelist_entry(which, index - 4 + q);
+        if (e[q]->kind != FRAMELIST_DRAW || e[q]->code >> 2 != 11 || e[q]->count != 9 || e[q]->unseen) return 0;
+        w[q] = framelist_words(which, e[q]);
+        unsigned outers = 0, centres = 0;
+        for (unsigned c = 0; c < 4; ++c) {
+            a[q][c] = answers ? &answers[q].corner[c] : answer(e[q]->record[c], w[q][1 + 2*c]);
+            if (!a[q][c]) return 0;
+            unsigned inner = a[q][c]->inner;
+            if (!inner) {
+                outer[q] = c;
+                outers++;
+                continue;
+            }
+            unsigned base = a[q][c]->vertex.projection - inner;
+            if (face && face != base) return 0;
+            face = base;
+            if (inner == PC_INNER_CENTRE) {
+                centre = c;         /* the last one found is quad 0's */
+                centres++;
+            }
+        }
+        if (outers != 1 || centres != 1) return 0;
+    }
+    GpuVkCorner at[4][4];
+    for (unsigned q = 0; q < 4; ++q)
+        if (e[q]->exact != e[0]->exact || (e[q]->exact && !gpu_select_exact_corners(e[q], w[q], at[q]))) return 0;
+    static const unsigned char middles[] = {PC_INNER_AB, PC_INNER_AC, PC_INNER_DB, PC_INNER_DC};
+    unsigned n = 0;
+    for (unsigned m = 0; m < 4; ++m) {
+        unsigned with[4], middle = 0, found = 0;
+        for (unsigned q = 0; q < 4; ++q)
+            for (unsigned c = 0; c < 4; ++c)
+                if (a[q][c]->inner == middles[m]) {
+                    with[found++ % 4] = q;
+                    middle = c;
+                }
+        if (found != 2) return 0;
+        const unsigned from[4][2] = {{with[0], outer[with[0]]}, {with[1], middle}, {with[1], outer[with[1]]}, {0, centre}};
+        Edge *g = &out[n];
+        g->gap = true;
+        g->drawn.entry = *e[0];
+        g->drawn.entry.code &= (u8)~8;
+        g->drawn.entry.vertices = 3;
+        g->drawn.entry.count = 7;
+        u32 *words = g->drawn.words;
+        words[0] = w[0][0] & ~0x08000000u;
+        for (unsigned i = 0; i < 4; ++i) {
+            unsigned q = from[i][0], c = from[i][1];
+            g->corner[i] = *a[q][c];
+            words[1 + 2*i] = w[q][1 + 2*c];
+            words[2 + 2*i] = (w[q][2 + 2*c] & 0xffff) | (i < 2 ? w[0][2 + 2*i] & 0xffff0000u : 0);    /* the clut, then the page */
+            if (e[0]->exact) g->drawn.at[i] = at[q][c];
+        }
+        n += !sent(which, index, words);
+    }
+    return n;
+}
+
+/* THE MAP'S OWN GAP TRIANGLES. Where a tile of four quads meets a tile of one, the map holds a triangle on the two ends of the
+ * shared side and its middle. It has no area in the world; the game culls it (NCLIP) unless its own picture has a gap there. Half way
+ * the gap can be open although neither picture has it: so the unsent ones are kept with their places, and flat_find() draws those
+ * that are open. The game never made their packet: the quad on the middle lends its colour, its state and the texture of that side. */
+static bool in_line(const int16_t a[3], const int16_t b[3], const int16_t p[3]) {
+    int64_t u[3], v[3];
+    for (int i = 0; i < 3; ++i) {
+        u[i] = b[i] - a[i];
+        v[i] = p[i] - a[i];
+    }
+    return u[1]*v[2] == u[2]*v[1] && u[2]*v[0] == u[0]*v[2] && u[0]*v[1] == u[1]*v[0];
+}
+
+static void flat_faces(const PcHistory *now, const PcHistory *old) {
+    building->flats = 0;
+    for (unsigned k = 0; k + 2 < now->count; ++k) {
+        const PcSample *s = &now->sample[k];
+        if (!s->face || s[0].corner || s[1].face != s->face || s[1].corner != 1 || s[2].face != s->face || s[2].corner != 2) continue;
+        if (s[0].wrapped || s[1].wrapped || s[2].wrapped || building->parts[k].key.object) continue;
+        for (unsigned m = 0; m < 3; ++m) {
+            const unsigned order[3] = {(m + 1) % 3, m, (m + 2) % 3};
+            const int16_t *at[3];
+            bool middle = true;
+            for (unsigned i = 0; i < 3; ++i) at[i] = s[order[i]].point.input;
+            for (unsigned i = 0; i < 3; ++i) middle &= 2*at[1][i] == at[0][i] + at[2][i];
+            if (!middle || !memcmp(at[0], at[1], 3 * sizeof *at[0])) continue;
+            if (s[0].stored) {      /* the packet was made: NCLIP is asked before it */
+                for (unsigned i = 0; i < 3; ++i) building->answers[k + i].flat = true;
+            } else if (building->flats == FLATS) {
+                flats_lost++;
+            } else {
+                Flat *f = &building->flat[building->flats];
+                bool known = true;
+                for (unsigned i = 0; i < 3 && known; ++i) {
+                    f->corner[i].motion = pc_history_resolve(k + order[i], SIZE_MAX, PC_UNKNOWN_FORM).motion;
+                    known = f->corner[i].motion.rule != PC_INTERP_NONE;
+                    if (known) settle(&f->corner[i], &s[order[i]].point, old->matrix[0].h);
+                }
+                building->flats += known;
+            }
+            break;
+        }
+    }
+}
+
+static unsigned flat_slot(const int16_t at[3]) {
+    return ((unsigned)(at[0]*31 + at[1])*31 + (unsigned)at[2]) % FLAT_SLOTS;
+}
+
+/* The open ones of the armed frame, each behind the first polygon that has its middle for a corner and a side on its line. */
+static void flat_find(u32 which) {
+    static unsigned heads[FLAT_SLOTS], chain[FLATS];
+    static bool done[FLATS];
+    filling.flats = filling.next_flat = 0;
+    if (fraction == 1 || !armed->flats) return;
+    memset(heads, 0, sizeof heads);
+    for (unsigned i = 0; i < armed->flats; ++i) {
+        unsigned slot = flat_slot(armed->flat[i].corner[1].vertex.input);
+        chain[i] = heads[slot];
+        heads[slot] = i + 1;
+        done[i] = false;
+    }
+    for (u32 index = 0; index < framelist_info(which)->entries; ++index) {
+        const FrameListEntry *e = framelist_entry(which, index);
+        if (e->kind != FRAMELIST_DRAW || (e->code >> 2 != 9 && e->code >> 2 != 11) || e->unseen) continue;
+        const u32 *w = framelist_words(which, e);
+        const unsigned n = corners_of(w[0]);
+        const Answer *a[4];
+        bool world = true;
+        for (unsigned c = 0; c < n && world; ++c) {
+            a[c] = answer(e->record[c], w[1 + 2*c]);
+            world = a[c] && a[c]->motion.rule == PC_INTERP_WORLD;
+        }
+        if (!world) continue;
+        for (unsigned c = 0; c < n; ++c)
+            for (unsigned next = heads[flat_slot(a[c]->vertex.input)]; next; next = chain[next - 1]) {
+                const Flat *f = &armed->flat[next - 1];
+                const int16_t *from = f->corner[0].vertex.input, *to = f->corner[2].vertex.input;
+                unsigned side = 4, off = 4;
+                if (done[next - 1] || memcmp(f->corner[1].vertex.input, a[c]->vertex.input, sizeof f->corner[1].vertex.input)) continue;
+                for (unsigned i = 0; i < n; ++i)
+                    if (!in_line(from, to, a[i]->vertex.input)) off = i;
+                    else if (memcmp(a[i]->vertex.input, a[c]->vertex.input, sizeof a[i]->vertex.input)) side = i;
+                if (side == 4 || off == 4) continue;
+                done[next - 1] = true;
+                Edge g = {.gap = true, .corner = {f->corner[0], f->corner[1], f->corner[2], *a[off]}};
+                GpuVkCorner at[4];
+                if (e->exact) {
+                    if (!gpu_select_exact_corners(e, w, at)) continue;
+                    g.drawn.at[3] = at[off];
+                    for (unsigned i = 0; i < 3; ++i) (void)pc_steady_place(&f->corner[i].vertex, &g.drawn.at[i]);
+                }
+                g.drawn.entry = *e;
+                g.drawn.entry.code &= (u8)~8;
+                g.drawn.entry.vertices = 3;
+                g.drawn.entry.count = 7;
+                u32 *words = g.drawn.words;
+                words[0] = w[0] & ~0x08000000u;
+                for (unsigned i = 0; i < 4; ++i) words[1 + 2*i] = g.corner[i].vertex.screen;
+                words[2] = (w[2 + 2*side] & 0xffff) | (w[2] & 0xffff0000u);
+                words[4] = (w[2 + 2*c] & 0xffff) | (w[4] & 0xffff0000u);
+                words[6] = w[2 + 2*side] & 0xffff;
+                if (!placed(&g, fraction, &filling.flat[filling.flats])) continue;
+                filling.before[filling.flats++] = index + 1;
+            }
+    }
+}
+
+/* THE PICTURE'S EDGE. The newest list has no tile that left the picture with this pass, but half way back it is still partly in
+ * view: without it a turning camera showed a bare strip at that side. So the polygons of the world that the pass before drew and
+ * that lie wholly beyond one side of the newest picture are taken from its list, moved ahead, and drawn at their depth. */
+static bool beside(const double at[4][2], unsigned n, const FrameListState *s) {
+    const double low[2] = {s->area_x1 - s->offset_x, s->area_y1 - s->offset_y};
+    const double high[2] = {s->area_x2 + 1 - s->offset_x, s->area_y2 + 1 - s->offset_y};
+    for (unsigned axis = 0; axis < 2; ++axis) {
+        unsigned below = 0, above = 0;
+        for (unsigned i = 0; i < n; ++i) {
+            below += at[i][axis] <= low[axis];
+            above += at[i][axis] >= high[axis];
+        }
+        if (below == n || above == n) return true;
+    }
+    return false;
+}
+
+static void edge(const PcHistory *old, const FrameListEntry *e, const u32 *words) {
+    unsigned stride = stride_of(words[0]), n = corners_of(words[0]);
+    double there[4][2], here[4][2];
+    if (e->kind != FRAMELIST_DRAW || e->code >> 5 != 1 || e->unseen || e->count > 12) return;
+    if (building->edges == EDGES) {
+        edges_lost++;
+        return;
+    }
+    Edge *out = &building->edge[building->edges];
+    out->gap = false;
+    out->depth[0] = out->depth[1] = 0;
+    for (unsigned i = 0; i < n; ++i) {
+        const PcVertex *found = e->record[i] ? pc_precise_vertex(e->record[i]) : NULL;
+        if (!found || !found->projection || found->projection > old->count) return;
+        unsigned index = found->projection - 1;
+        const PcVertex *v = &old->sample[index].point;
+        if (memcmp(found, v, sizeof *v) || words[1 + stride*i] != v->screen || display->parts[index].key.object ||
+            old->matrix[v->number - 1].form != PC_SCALED_WORLD) return;
+        Answer *a = &out->corner[i];
+        a->motion = pc_history_ahead(index).motion;
+        if (a->motion.rule == PC_INTERP_NONE) return;
+        settle(a, v, pc_history_newest_h());
+        a->inner = old->sample[index].inner;
+        there[i][0] = a->motion.from.x;
+        there[i][1] = a->motion.from.y;
+        here[i][0] = v->x;
+        here[i][1] = v->y;
+        out->depth[0] += a->motion.depth_from / n;
+        out->depth[1] += a->motion.depth_to / n;
+    }
+    FrameListState s;
+    framelist_state(e, words, &s);
+    if (!beside(there, n, &s) || beside(here, n, &s)) return;
+    if (e->exact && !gpu_select_exact_corners(e, words, out->drawn.at)) return;
+    out->drawn.entry = *e;
+    memcpy(out->drawn.words, words, e->count * sizeof *words);
+    building->edges++;
+}
+
+/* The mean depth of a polygon of the world in the armed list. */
+static bool world_depth(u32 which, u32 index, double *depth) {
+    const FrameListEntry *e = framelist_entry(which, index);
+    if (e->kind != FRAMELIST_DRAW || e->code >> 5 != 1) return false;
+    const u32 *words = framelist_words(which, e);
+    unsigned stride = stride_of(words[0]), n = corners_of(words[0]);
+    *depth = 0;
+    for (unsigned i = 0; i < n; ++i) {
+        const Answer *a = answer(e->record[i], words[1 + stride*i]);
+        if (!a || a->motion.rule != PC_INTERP_WORLD) return false;
+        *depth += depth_at(&a->motion, fraction) / n;
+    }
+    return true;
+}
+
+/* The lists run from far to near: each edge polygon goes before the first polygon of the world that is nearer than it, the
+ * rest behind the last one, and so all of them under the text and the gauges. */
+static u32 fill(u32 which, u32 index, GpuBetweenPolygon *out) {
+    double depth = 0;
+    if (index == 0) {
+        filling.next = 0;
+        filling.any = false;
+        if (fraction == 1 || !armed->edges) return 0;
+        for (u32 i = framelist_info(which)->entries; i-- > 0 && !filling.any; ) {
+            filling.any = world_depth(which, i, &depth);
+            filling.last = i;
+        }
+    }
+    if (!filling.any || filling.next == armed->edges || index > filling.last + 1) return 0;
+    if (index <= filling.last && !world_depth(which, index, &depth)) return 0;
+    u32 n = 0;
+    for (; filling.next < armed->edges; ++filling.next) {
+        const Edge *e = &armed->edge[filling.next];
+        if (index <= filling.last && fraction*e->depth[0] + (1 - fraction)*e->depth[1] < depth) break;
+        GpuBetweenPolygon *p = &out[n];
+        if (!placed(e, 1 - fraction, p)) continue;
+        n++;
+        /* the other buffer's place in VRAM: the drawing area and the offset are this list's */
+        memcpy(&p->entry.env[2], &framelist_entry(which, filling.last)->env[2], 3 * sizeof p->entry.env[0]);
+    }
+    edges_drawn += n;
+    return n;
+}
+
+static u32 beside_list(u32 which, u32 index, const GpuBetweenPolygon **out) {
+    Edge gap[4];
+    u32 n = 0;
+    if (index == 0) flat_find(which);
+    while (filling.next_flat < filling.flats && filling.before[filling.next_flat] == index) filling.out[n++] = filling.flat[filling.next_flat++];
+    flats_drawn += n;
+    const u32 flat = n;
+    if (fraction != 1)
+        for (unsigned i = 0, found = gaps(which, index, NULL, gap); i < found; ++i) {
+            const Answer *const middle[] = {&gap[i].corner[1]};
+            if (!placed(&gap[i], fraction, &filling.out[n])) continue;
+            veil(filling.out[n++].words, middle, 1);
+        }
+    gaps_drawn += n - flat;
+    *out = filling.out;
+    return n + fill(which, index, filling.out + n);
+}
+
+static void release(void) {
+    gpu_select_between_fill(NULL);
+    pc_history_observe(NULL);
+    pc_history_enable(false);
+    pc_precise_lookup_use(PC_PRECISE_BETWEEN, 0);
+    free(frames);
+    frames = building = display = armed = NULL;
+}
+
+/* `replay`: the private picture is wanted too, not the answers alone. */
+static bool start(double t, bool replay) {
+    if (frames) return false;
     frames = calloc(2, sizeof *frames);
-    if (!frames || !pc_history_enable(true) || pc_precise_lookup_enable(1)) {
-        pc_precise_lookup_enable(0);
-        pc_history_enable(false);
-        free(frames);
-        frames = NULL;
+    /* the lookup first: it may be on for another feature, and must then stay on as it is */
+    if (!frames || pc_precise_lookup_use(PC_PRECISE_BETWEEN, 1) || !pc_history_enable(true)) {
+        release();
         return false;
     }
     building = frames;
@@ -303,8 +804,12 @@ static bool start(double t, bool replay) {
     pc_between_recording = 1;
     replaying = replay;
     pc_interp_keys_enable(true);
-    if (replay) gpu_select_motion_lists();
-    else gpu_select_answer_lists();
+    if (replay) {
+        gpu_select_motion_lists();
+        gpu_select_between_fill(beside_list);
+    } else {
+        gpu_select_answer_lists();
+    }
     pc_backdrop_enable(t);
     pc_history_observe(observe);
     pc_history_begin();
@@ -312,11 +817,46 @@ static bool start(double t, bool replay) {
 }
 
 bool pc_between_enable(double t) {
-    return !frames && start(t, true);
+    return t >= 0 && t <= 1 && start(t, true);
 }
 
+/* On already with the private picture: that gives the same answers. */
 bool pc_between_answers(void) {
-    return start(1, false);
+    return frames || start(1, false);
+}
+
+bool pc_between_play(bool on) {
+    if (on) {
+        /* a developer's --frame-list has the lists for itself */
+        if (gpu_select_framelist_on() || !start(0, true)) return false;
+        ahead = true;
+        verdict = PC_INTERP_FIRST;
+        shot.reset = true;
+        follow = (PcFollowHistory){0};
+        return true;
+    }
+    if (!ahead) return false;
+    ahead = false;
+    gpu_select_between(NULL);
+    pc_between_recording = 0;
+    pc_interp_keys_enable(false);
+    gpu_select_framelist(0, 0);
+    release();
+    return true;
+}
+
+PcInterpReason pc_between_verdict(void) { return verdict; }
+
+bool pc_between_replay(double t) {
+    if (!ahead || !display->eligible || framelist_info(0)->number != display->prior_list + 1) return false;
+    armed = display;
+    fraction = t;
+    pending_corners = 0;
+    pc_backdrop_replay(t);
+    if (!gpu_select_between_walk(blend)) return false;
+    completed++;
+    moved_corners += pending_corners;
+    return true;
 }
 
 void pc_between_frame(PcInterpPass pass) {
@@ -342,19 +882,50 @@ void pc_between_frame(PcInterpPass pass) {
     memset(&shot, 0, sizeof shot);
     const FrameListInfo *list = framelist_info(0);
     building->prior_list = list->number;
-    building->eligible = list->state == FRAMELIST_WHOLE && list->replayable &&
-                         list->number == display->prior_list + 1 && now && old && !now->lost && !old->lost &&
-                         pc_interp_eligible(&old->pass, &pass) == PC_INTERP_OK;
+    bool lists = list->state == FRAMELIST_WHOLE && list->replayable &&
+                 list->number == display->prior_list + 1 && now && !now->lost;
+    verdict = now ? pc_interp_eligible(old ? &old->pass : NULL, &pass) : PC_INTERP_FIRST;
+    if (verdict == PC_INTERP_OK && (!lists || old->lost)) verdict = PC_INTERP_RESET;
+    building->eligible = verdict == PC_INTERP_OK;
     building->count = now ? now->count : 0;
+    if (building->eligible) clear_parts(old, list);
     if (building->eligible)
-        for (unsigned i = 0; i < now->count; ++i) building->answers[i].why = resolve(now, old, i);
+        for (unsigned i = 0; i < now->count; ++i) {
+            PcMotionClass why = resolve(now, old, i);
+            building->answers[i].why = why;
+            if (building->parts[i].key.object && (why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP)) stand(now, old, i);
+        }
+    if (building->eligible) {
+        const PcHistory *const pass_of[2] = {old, now};
+        for (unsigned i = 0; i < 2; ++i) {
+            const int shift = -(int)(pass_of[i]->camera.shift & 31);
+            building->veil_near[i] = ldexp(0x181, shift);
+            building->veil_depth[i] = pass_of[i]->veil_depth ? ldexp(pass_of[i]->veil_depth, shift) : ldexp(now->veil_depth, -(int)(now->camera.shift & 31));
+        }
+    }
+    building->flats = 0;
+    if (building->eligible) flat_faces(now, old);
+    building->edges = 0;
+    if (building->eligible)
+        for (u32 i = 0, run = 0; i < list->entries; ++i) {
+            const FrameListEntry *e = framelist_entry(0, i);
+            unsigned before = building->edges;
+            edge(old, e, framelist_words(0, e));
+            run = building->edges > before ? run + 1 : 0;
+            if (run < 4 || building->edges + 4 > EDGES) continue;
+            Edge *last = &building->edge[building->edges];
+            unsigned found = gaps(0, i + 1, last - 4, last);
+            for (unsigned k = 0; k < found; ++k) memcpy(last[k].depth, last[-1].depth, sizeof last->depth);
+            building->edges += found;
+            if (found) run = 0;
+        }
     /* At this frame top the previous OT has been drawn, but its ending
      * flip is still ahead. Preserve display until the flip consumes it. */
     armed = display;
     const FrameListInfo *previous = framelist_info(1);
     bool consecutive = previous->state == FRAMELIST_WHOLE && previous->replayable &&
                        previous->number == armed->prior_list && list->number == armed->prior_list + 1;
-    gpu_select_between(replaying && armed->eligible && consecutive ? blend : NULL);
+    gpu_select_between(replaying && !ahead && armed->eligible && consecutive ? blend : NULL);
     Frame *spare = display;
     display = building;
     building = spare;

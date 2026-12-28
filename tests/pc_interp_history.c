@@ -117,6 +117,45 @@ static void point(int x) {
     pc_hook_precise_project(view, 32768, x, 0, ctrl, x/2, input, 1);
 }
 
+/* A face of the map is drawn at x 0..64, then its inner points: the camera moves
+ * by 8 between the passes, so each moves as a corner does, a pass before at (x+8)/2. */
+static void face(int cell, int inner) {
+    static const int8_t corner[12] = {0, 0, 0, 64, 0, 0, 0, 0, 0, 64, 0, 0};
+    int16_t at[3] = {cell, 0, 512};
+    int x[] = {cell, cell + 64, cell, cell + 64, cell + 32, cell, cell + 64, cell + 32, cell + 32, cell + 64};
+    pc_hook_interp_tile(corner, corner, at, 0, 0, 0, 1);
+    for (int i = 0; i < 4 + inner; i++) {
+        if (i == 3) pc_hook_interp_tile(corner, corner, at, 0, 0, 3, 1);
+        if (i == 4) pc_hook_interp_split();
+        int64_t input[] = {(int16_t)x[i], 0, 512}, view[] = {4096LL * ((int16_t)x[i] + (int32_t)ctrl[5]), 0, 4096LL * 512};
+        pc_hook_precise_project(view, 32768, x[i], 0, ctrl, (view[0] / 4096) / 2.0, input, 1);
+    }
+}
+
+static void inner_points(void) {
+    pc_history_begin();         /* forget the full pass */
+    memset(ctrl + 24, 0, 8);
+    g_scratch[0x74] = 0;
+    start(8);
+    face(0, 6);
+    pc_history_finish(play);
+    start(0);
+    face(0, 6);                 /* 0..9: a cut-up face */
+    point(32);                  /* 10: no point of the map */
+    face(32760, 6);             /* 11..20: its right corners do not fit a halfword */
+    face(0, 2);                 /* 21..26: the next face begins before all six came */
+    face(0, 0);                 /* 27..30: a whole face */
+    const PcHistory *h = pc_history_finish(play);
+    assert(h->count == 31);
+    for (unsigned i = 0; i < h->count; i++) {
+        PcHistoryResult r = pc_history_resolve(i, SIZE_MAX, PC_UNKNOWN_FORM);
+        if (i == 10) assert(r.reason == PC_HISTORY_FORM);
+        else if (i == 11 || i == 13) assert(r.reason == PC_HISTORY_OK);
+        else if (i > 10 && i < 21) assert(r.reason == PC_HISTORY_WRAP);
+        else assert(r.reason == PC_HISTORY_OK && r.motion.rule == PC_INTERP_WORLD && r.motion.from.x == r.motion.to.x + 4);
+    }
+}
+
 int main(void) {
     assert(pc_history_enable(true));
     start(2);
@@ -153,6 +192,7 @@ int main(void) {
     h = pc_history_finish(play);
     assert(h->count == PC_HISTORY_MATRICES && h->lost == 1);
     assert(pc_history_resolve(0, SIZE_MAX, PC_SCALED_WORLD).reason == PC_HISTORY_LOST);
+    inner_points();
     pc_history_enable(false);
     pc_hook_interp_camera();
     assert(!pc_history_finish(play) && !pc_history_old() && !pc_precise_enabled);

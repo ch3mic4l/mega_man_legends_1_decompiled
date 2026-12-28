@@ -98,7 +98,7 @@ static void precise_report(void) {
 /* The developer switches that do not choose the renderer: they work with either one, so also where start() is not reached. */
 static void switches(void) {
     gpu_select_framelist(list_on, list_every);
-    if (precise_on && pc_precise_lookup_enable(1) != 0) {
+    if (precise_on && pc_precise_lookup_use(PC_PRECISE_DEVELOPER, 1) != 0) {
         fprintf(stderr, "pc_game: --precise: no memory for the table of exact corners; every corner stays whole-pixel\n");
     }
     if (precise_trace != 0) {

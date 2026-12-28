@@ -136,8 +136,8 @@ def test_a_greyed_row_says_why(programs):
         assert [t for t in texts if t.startswith(("Not included", "Needs"))] == ([reason] if reason else []), steps
 
 
-HIDDEN = ["graphics.upscaler_quality", "graphics.frame_rate"]      # the two rows no build has yet; the renderer's rows are in every table since gfx-rows
-NO_RENDERER = ["graphics.renderer", "graphics.resolution", "graphics.smooth_edges", "graphics.steady_models"]      # and gone in a program built without it
+HIDDEN = ["graphics.upscaler_quality"]      # the row no build has yet; the renderer's rows are in every table since gfx-rows
+NO_RENDERER = ["graphics.renderer", "graphics.resolution", "graphics.smooth_edges", "graphics.frame_rate", "graphics.steady_models"]      # and gone in a program built without it
 
 
 @pytest.mark.parametrize("build", ["shipped", "all"])

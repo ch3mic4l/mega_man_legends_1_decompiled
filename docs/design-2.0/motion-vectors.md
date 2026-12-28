@@ -69,7 +69,8 @@ the same record of a corner (`precise/record.c`), the same history of two passes
 object keys (`interp/keys.c`) and the same cut rules that place the in-between picture. `resolve()` now also
 says why it has no answer; `pc_between_motion` turns one answer into a vector:
 
-- exact corners (Steady models, or the depth picture's corners): the earlier exact place minus this one;
+- exact corners (Steady models, or the depth picture's corners): the earlier exact place minus this one (the earlier place is
+  not held to the picture's -1024 to 1023);
 - whole-pixel corners: the earlier whole pixel minus the packet's.
 
 `pc_between_answers()` switches the answers on without the private in-between picture, so the velocity picture
@@ -188,8 +189,8 @@ What the pictures show, and what is left for the upscaler work to decide:
 
 - **Unresolved is large** where the camera is near big surfaces: the cockpit of the flight scene (59% of the picture),
   the counter and floor of the shop, the near ground of the town street (40% in stage 5). These are the resolver's
-  refusals (`between.c`: a wrapped coordinate, a part of another lens, a corner too near the eye, no exact earlier
-  place). FSR treats an unknown pixel as not moving, which is wrong for them in a turn. Lever: the resolver, not this file.
+  refusals (`between.c`: a wrapped coordinate, a part of another lens). When this was measured it also refused corners too
+  near the eye and those without an exact earlier place; since m7-pace60x20afix1 both have a vector. FSR treats an unknown pixel as not moving, which is wrong for them in a turn. Lever: the resolver, not this file.
 - **Standing people are often class 5** (object jump: `continuous()` or `pc_interp_object` refuses the pair), 3% to 14% of
   a town stage. The in-between picture snaps the same objects. Lever: the key and limit rules of `interp/keys.c`.
 - **The longest vector called known was 654.6 PS1 pixels** (boss room at 4x, pass 5485), more than the picture is wide.

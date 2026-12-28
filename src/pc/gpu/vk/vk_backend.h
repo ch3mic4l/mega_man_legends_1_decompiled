@@ -15,7 +15,9 @@ struct VkDev;
 /* Zero for a missing kit, otherwise identify the current renderer device. */
 int vkback_upscaler(struct VkDev **device, unsigned *generation);
 void vkback_between_discard(void);
-int vkback_between_seed(void);
+int vkback_between_seeds(u32 count);
+int vkback_between_ready(u32 step);
+int vkback_between_room(void);
 int vkback_between_begin(void);
 void vkback_between_extra(int on);
 int vkback_between_end(void);

@@ -15,9 +15,14 @@ void pc_backdrop_chain(unsigned n, const void *record, const void *chain, const 
 #define pc_hook_interp_sample(...) ((void)(pc_between_recording && (pc_between_sample(__VA_ARGS__), 1)))
 #define pc_hook_interp_target(...) ((void)(pc_between_recording && (pc_between_target(__VA_ARGS__), 1)))
 void pc_hook_interp_tile(const void *model, const void *face, const void *pos, unsigned flags, unsigned shift, unsigned first, unsigned line);
+void pc_hook_interp_split(void);    /* before the two projections of a cut-up face's inner points */
+void pc_hook_interp_veil(int asked, int near_only); /* after the four projections of a map model face: may it be see-through in front of the player, and only when near */
 
 /* N8. Do not evaluate the model or scratchpad arguments when disabled. */
 extern int pc_interp_keys_enabled;
+/* Who owns each record of the game's pools, kept from the start on so that 60 FPS can be switched on at any time. */
+extern int pc_interp_owners_enabled;
+#define PC_OWNERS_CALL(fn, ...) ((void)(pc_interp_owners_enabled && (fn(__VA_ARGS__), 1)))
 void pc_keys_frame(int loading);
 void pc_keys_cut(void);
 void pc_keys_reset(int players, const void *player);
@@ -34,9 +39,9 @@ void pc_keys_model(unsigned site, const void *rec, unsigned part, unsigned mesh,
 #define PC_KEYS_CALL(fn, ...) ((void)(pc_interp_keys_enabled && (fn(__VA_ARGS__), 1)))
 #define pc_hook_key_frame(...) PC_KEYS_CALL(pc_keys_frame, __VA_ARGS__)
 #define pc_hook_key_cut() PC_KEYS_CALL(pc_keys_cut)
-#define pc_hook_key_reset(...) PC_KEYS_CALL(pc_keys_reset, __VA_ARGS__)
-#define pc_hook_key_take(p, off) PC_KEYS_CALL(pc_keys_slot, p, off, 1)
-#define pc_hook_key_free(p) PC_KEYS_CALL(pc_keys_slot, p, 0, 0)
+#define pc_hook_key_reset(...) PC_OWNERS_CALL(pc_keys_reset, __VA_ARGS__)
+#define pc_hook_key_take(p, off) PC_OWNERS_CALL(pc_keys_slot, p, off, 1)
+#define pc_hook_key_free(p) PC_OWNERS_CALL(pc_keys_slot, p, 0, 0)
 #define pc_hook_key_draw(...) PC_KEYS_CALL(pc_keys_draw, __VA_ARGS__)
 #define pc_hook_key_end() PC_KEYS_CALL(pc_keys_end)
 /* N9 (src/pc/features/interp/keys.c): the actor a pool walk is stepping (0 after its call), a queued effect packet, a queued shadow
@@ -255,5 +260,9 @@ void pc_hook_drop_wait(unsigned char *rec);
 void pc_hook_drop_blink(unsigned char *rec);
 unsigned char *pc_long_drops_give_way(void);
 #define pc_hook_drop_give_way() do { unsigned char *given = pc_long_drops_give_way(); if (given != 0) return given; } while (0)
+
+/* Game_run_frame_loop, right after it gave this pass's ordering table to the GPU (`walked`) or left it out: the in-between pictures
+ * of 60 FPS are drawn here (src/pc/features/interp/frame_rate.h). */
+void pc_hook_walked(int walked);
 
 #endif /* PC_HOOKS_H */

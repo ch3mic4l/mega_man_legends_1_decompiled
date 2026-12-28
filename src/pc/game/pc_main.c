@@ -218,6 +218,7 @@
 #include "../features/aim/targets.h"
 #include "../features/precise/lookup.h"
 #include "../features/interp/between.h"
+#include "../features/interp/frame_rate.h"
 #include "../features/interp/backdrop.h"
 #include "../features/steady_models.h"
 #include "../features/options/option_table.h"
@@ -489,6 +490,7 @@ static void start_options(const PcUserConfig *config, const char *config_path, c
     pc_fsr1_install();
     pc_fix_flicker_install();
     pc_steady_models_install();     /* why the row `graphics.steady_models` is greyed (the renderer, the scale) */
+    pc_frame_rate_install();
     pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
     pc_renderer_opt_start(config_path);
     wait_for_picture = window;
@@ -821,6 +823,7 @@ static void motion_report(void) {
 
 /* Interactive play needs load boundaries and glyph updates even without a script. */
 static int between_draw;
+static double between_at = 0.5;         /* --between-at K/N: as features/interp/show.c asks for step K of N */
 static int between_trace;
 static int between_backdrop;
 static int report_progress;
@@ -845,8 +848,10 @@ static void on_feature_pass(const PcPassEvent *ev) {
         if (ev->pass == between_last) between_file = NULL;
         else between_first++;
     }
-    if (between_draw || pc_motion_on()) pc_between_pass(pc_clock_vblanks());
+    /* A capture is held against the window's pictures (tools/pc/frame_rate_play.py), which judge the time at the walk. */
+    if (between_draw || pc_motion_on()) pc_between_pass(pc_clock_vblanks(), between_last != 0);
     pc_motion_pass(Game_stage);         /* 2.0, developers (MML_VK_VELOCITY=1): the stage the velocity picture's counts go to */
+    pc_frame_rate_pass(ev->pass, pc_clock_vblanks());    /* 2.0 "Frame rate"; off: nothing */
     pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
@@ -1089,7 +1094,7 @@ static int plan_card(uint32_t slot, const CardOpt *o, int is_default, int player
 
 /* Every file the run can write: the run's own outputs [0, nouts), then the cards' files, then the picture files (check_outputs adds those). With a
  * suffix, an entry is the stem of files numbered as the run goes (stem + number + suffix). */
-#define OUT_OWN (PC_RAMHASH_NAMES + 9)
+#define OUT_OWN (PC_RAMHASH_NAMES + 10)
 static PcOutName out_name[OUT_OWN + PC_CARDHOST_NAMES + PC_FRONTEND_MAX_DUMPS + 1];
 static const char *out_option[OUT_OWN], *out_suffix[OUT_OWN];
 static int nouts;
@@ -1234,6 +1239,8 @@ int main(int argc, char **argv) {
     const char *flicker_log = NULL, *flicker_passes = NULL, *drop_trace = NULL;
     const char *between_path = NULL;
     int between_name = -1;
+    const char *pace_log = NULL;
+    int pace_name = -1;
     int drop_name = -1;
     u32 flicker_first = 1, flicker_last = 0;
     int flicker_name = -1;          /* the flicker log's place in out_name */
@@ -1272,6 +1279,16 @@ int main(int argc, char **argv) {
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--between-draw") == 0) {
             between_draw = 1;
+        } else if (strcmp(argv[i], "--pace-log") == 0 && i + 1 < argc) {
+            pace_log = argv[++i];
+        } else if (strcmp(argv[i], "--frame-rate-at") == 0 && i + 1 < argc) {
+            if (!pc_frame_rate_add_change(argv[++i])) return usage("--frame-rate-at takes PASS:30 or PASS:60, passes growing, at most 64");
+        } else if (strcmp(argv[i], "--between-at") == 0 && i + 1 < argc) {
+            const char *at = argv[++i];
+
+            if (at[0] < '1' || at[0] > '3' || at[1] != '/' || at[2] <= at[0] || at[2] > '4' || at[3] != '\0')
+                return usage("--between-at takes K/N, 1/2 to 3/4");
+            between_at = (double)(at[0] - '0') / (at[2] - '0');
         } else if (strcmp(argv[i], "--between-backdrop") == 0) {
             between_backdrop = 1;
         } else if (strcmp(argv[i], "--between-trace") == 0) {
@@ -2042,6 +2059,7 @@ int main(int argc, char **argv) {
     for (int k = 0; k < nouts; k++) {
         out_option[k] = "--ramhash/--ramlines";
     }
+    if (between_at != 0.5 && !between_draw) return usage("--between-at needs --between-draw");
     if (between_backdrop && !between_draw) return usage("--between-backdrop needs --between-draw");
     pc_backdrop_log(between_backdrop);
     if (between_path) {
@@ -2049,6 +2067,10 @@ int main(int argc, char **argv) {
             return usage("--between-capture needs --between-draw and no --exit-after-dumps");
         between_name = nouts;
         if (add_output("--between-capture", between_path, NULL)) return 2;
+    }
+    if (pace_log != NULL) {
+        pace_name = nouts;
+        if (add_output("--pace-log", pace_log, NULL) != 0) return 2;
     }
     flicker_name = nouts + (audio_wav != NULL);
     if ((audio_wav != NULL && add_output("--audio-wav", audio_wav, NULL) != 0) ||
@@ -2178,9 +2200,15 @@ int main(int argc, char **argv) {
                 return setup_error("PC_FBCENSUS_DIR", err);
             }
         }
-        if (frontend == NULL && (fbcensus_active() || flicker_log != NULL || between_draw || between_trace || pc_motion_wanted())) {
+        int pictures = pace_log != NULL || pc_frame_rate_60() || pc_frame_rate_changes();      /* 60 FPS without a window: tests */
+
+        if (frontend == NULL && (fbcensus_active() || flicker_log != NULL || between_draw || between_trace || pictures ||
+                                 pc_motion_wanted())) {
             gpu_select_reset();
             gpu_select_install();
+        }
+        if (frontend == NULL && pictures) {
+            pc_clock_set_vblank_observer(pc_frontend_headless_vblank);
         }
     }
     if (classcensus_begin_dir(getenv("PC_CLASSCENSUS_DIR"), fbcensus_leg, pc_hooks_frames_completed, err, sizeof(err)) != 0) {
@@ -2198,7 +2226,15 @@ int main(int argc, char **argv) {
         }
         atexit(close_flicker_log);
     }
-    if (between_draw && !pc_between_enable(0.5)) {
+    if (pace_log != NULL) {
+        FILE *f = pc_out_open(out_name[pace_name].path, err, sizeof(err));
+
+        if (f == NULL) return setup_error("--pace-log", err);
+        setvbuf(f, NULL, _IOFBF, 65536);
+        pc_frame_rate_log(f);
+        atexit(pc_frame_rate_close);
+    }
+    if (between_draw && !pc_between_enable(between_at)) {
         return setup_error("--between-draw", "cannot allocate the interpolation history");
     }
     if (between_draw) atexit(pc_between_report);

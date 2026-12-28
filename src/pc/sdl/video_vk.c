@@ -102,7 +102,7 @@ static int restart(PcVideoVk *vk, char *err, size_t err_size) {
 
 /* the picture from memory, or (area) the game's own from the Vulkan GPU */
 static int take(PcVideoVk *vk, const u8 *rgb, u32 w, u32 h, const PcVideoArea *area, u32 ww, u32 wh) {
-    return area != NULL ? vkpresent_draw_vram(vk->present, rgb, area->x, area->y, w, h, ww, wh)
+    return area != NULL ? vkpresent_draw_vram(vk->present, rgb, area->step, area->x, area->y, w, h, ww, wh)
                         : vkpresent_draw(vk->present, rgb, w, h, ww, wh);
 }
 
@@ -136,6 +136,10 @@ void pc_video_vk_overlay(PcVideoVk *vk, const PcOverlay *overlay) {
 
 u32 pc_video_vk_direct(const PcVideoVk *vk) {
     return vkpresent_direct(vk->present);
+}
+
+u32 pc_video_vk_between(const PcVideoVk *vk) {
+    return vkpresent_between(vk->present);
 }
 
 const u8 *pc_video_vk_shown(PcVideoVk *vk, u32 *w, u32 *h) {

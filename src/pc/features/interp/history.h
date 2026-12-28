@@ -10,6 +10,9 @@ typedef enum {
     PC_UNKNOWN_FORM, PC_SCALED_WORLD, PC_UNSCALED_WORLD, PC_SCREEN_RELATIVE, PC_ROUNDED_WORLD
 } PcScaleForm;
 
+/* The five inner points of a face A B C D (Tile_split_quad): the middles of its sides and its centre. */
+enum { PC_INNER_AB = 1, PC_INNER_AC, PC_INNER_DB, PC_INNER_CENTRE, PC_INNER_DC, PC_INNER_REPEAT };
+
 typedef struct {
     PcInterpTransform rt;
     PcScaleForm form;
@@ -18,12 +21,17 @@ typedef struct {
     bool normal;
 } PcProjection;
 
+/* Where such a face must be: nearer than the player (veil_depth), or besides that nearer than the game's 0x181. */
+enum { PC_VEIL_ANY = 1, PC_VEIL_NEAR };
+
 typedef struct {
     PcVertex point;
     uintptr_t model, face;
     int32_t world[3];
     unsigned corner, line;
+    unsigned char inner;    /* an inner point of a cut-up face: PC_INNER_AB ... in the order of projection; 0: none */
     bool wrapped, stored;
+    unsigned char veil;     /* a corner of a face that is see-through in front of the player: PC_VEIL_ANY or _NEAR; 0: never */
 } PcSample;
 
 typedef struct {
@@ -31,6 +39,7 @@ typedef struct {
     PcInterpCamera camera;
     unsigned views, count, matrices, lost, store_misses;
     bool mixed_lenses;
+    int32_t veil_depth;     /* the player's (scratchpad 0x1C0), 0: no face asked */
     PcProjection matrix[PC_HISTORY_MATRICES];
     PcSample sample[PC_HISTORY_POINTS];
 } PcHistory;
@@ -60,4 +69,7 @@ typedef struct {
 /* Specify the form from draw provenance if it is known to the caller.
  * old_index == SIZE_MAX uses the prior pass's uniform projection settings. */
 PcHistoryResult pc_history_resolve(size_t index, size_t old_index, PcScaleForm form);
+/* The other way round: a world point of the prior pass, seen by the newest camera (`from`), and where it was drawn (`to`). */
+PcHistoryResult pc_history_ahead(size_t old_index);
+uint16_t pc_history_newest_h(void);
 #endif

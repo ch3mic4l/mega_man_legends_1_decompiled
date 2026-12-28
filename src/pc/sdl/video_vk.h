@@ -36,6 +36,7 @@ void pc_video_vk_overlay(PcVideoVk *vk, const PcOverlay *overlay);
 
 /* vkpresent_direct of the last picture taken */
 u32 pc_video_vk_direct(const PcVideoVk *vk);
+u32 pc_video_vk_between(const PcVideoVk *vk);
 
 /* vkpresent_test_shown: the window's pixels as last shown, if the presenter was opened while it keeps them */
 const u8 *pc_video_vk_shown(PcVideoVk *vk, u32 *w, u32 *h);

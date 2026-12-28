@@ -343,4 +343,7 @@ Join 60 FPS at gpu_vk_layers_at in src/pc/gpu/vk/gpu_vk.c. When the presenter
 selects the finished in-between image, it must also select the world and ink
 captured during that same replay. The live page pair describes a different
 instant. Until replay owns a pair, presenting the whole in-between picture can
-alternate filtered and sharp letters.
+alternate filtered and sharp letters. So at 60 FPS there are no layers
+(`pc_steady_models_pass`): text is enlarged with the picture, as before U2-7, and does
+not flicker. The presenter never composes them over an in-between picture (the
+`between-text` case of tests/pc_scaleplay.c).

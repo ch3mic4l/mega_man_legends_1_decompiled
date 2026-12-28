@@ -81,6 +81,15 @@ void gpu_vk_sink(const u32 *words, u32 count, void *user);
  * Only the separate test readback submits and waits. */
 void gpu_vk_between_discard(void);
 int gpu_vk_between_seed(void);
+/* `count` (1 to GPU_VK_BETWEEN_MAX) seeds of one flip, for as many replays of its list; each begin takes the next. A device
+ * without the memory answers 0 from then on and draws as ever. */
+#define GPU_VK_BETWEEN_MAX 3u
+int gpu_vk_between_seeds(u32 count);
+/* Whether the replay begun as number `step` (from 1) since the last flip's seeds ended well. gpu_vk_between_picture
+ * (gpu_vk_share.h) gives its picture. */
+int gpu_vk_between_ready(u32 step);
+/* 0 once a set did not fit at this scale */
+int gpu_vk_between_room(void);
 int gpu_vk_between_begin(void);
 void gpu_vk_between_extra(int on);         /* the commands until the next call are not the list's: not counted */
 int gpu_vk_between_end(void);

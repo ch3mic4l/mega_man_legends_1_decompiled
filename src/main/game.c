@@ -173,6 +173,7 @@ void Game_run_frame_loop(void) {
         if (Frame_skip_draw_otag[0] == 0) {
             DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         }
+        PC_HOOK(walked, Frame_skip_draw_otag[0] == 0);
         Pads_update();
         /* flip the buffer: the other display buffer and ordering tables are cleared and become current */
         buf = *cur_buf ^ 1;

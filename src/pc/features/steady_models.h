@@ -40,6 +40,8 @@ typedef enum {
 /* One corner: `word` is the packet's position word (y << 16 | x, as the record matched it). Fills `out` (x and y in the word's
  * space, the half pixel taken off; depth = the view depth) unless the answer is PC_STEADY_SATURATED. Pure: no state. */
 PcSteadyHow pc_steady_corner(const PcVertex *v, u32 word, GpuVkCorner *out);
+/* The same without a word to hold it against: for a place that was computed and never sent (interp/between.c). */
+PcSteadyHow pc_steady_place(const PcVertex *v, GpuVkCorner *out);
 
 /* The option's value in force: the one place the option state is read (pc_option on the row `graphics.steady_models`; it reads
  * off while the row is greyed: the original renderer draws, or the scale is 1). */
