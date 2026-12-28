@@ -72,6 +72,7 @@
 #include "../features/options/options_menu.h"
 #include "../features/renderer_opt.h"
 #include "../features/steady_models.h"
+#include "../features/skip/skip.h"
 #include "../gpu/vk/vk_backend.h"
 #include "../gpu/vk/present.h"
 #include "../features/aim/aim.h"
@@ -1199,7 +1200,7 @@ void __wrap_pc_hook_frame(void) {
 void __real_pc_input_set_screen(PcInputScreen now);
 void __wrap_pc_input_set_screen(PcInputScreen now) {
     owner = now;
-    if (now == PC_INPUT_SKIP && Game_stage == 0 && D_800C4C48[1] == 1) fprintf(stderr, "opening prompt active\n");
+    if (now == PC_INPUT_TEXT && pc_skip_state().show == PC_SKIP_SHOWN && Game_stage == 0 && D_800C4C48[1] == 1) fprintf(stderr, "opening prompt active\n");
     __real_pc_input_set_screen(now);
 }
 

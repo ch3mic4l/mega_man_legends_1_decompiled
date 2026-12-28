@@ -358,7 +358,7 @@ def scene(on, skip=True):
 
 def scene_prompt(on):
     """Keep the opening walk and focus checks in scene(). The scene after the boss still takes Start for the prompt."""
-    s = "*pad .13700 " + ("*scheme:1 " if on else "") + "*look:3,0 ?scene .20 Return .30 =prompt !prompt .20"
+    s = "*pad .13700 " + ("*scheme:1 " if on else "") + "*look:3,0 ?scene .20 Return .30 =prompt !prompt .20 Z:120 ?free .30 ?hand *look:3,0 .20"
     return s, route("kattelox", 13700) + ["--option", "game.skip_cutscenes=on"], {
         "Skip prompt: none": bare(lambda p: p["skip"] and p["scene"] and p["scheme"])}
 

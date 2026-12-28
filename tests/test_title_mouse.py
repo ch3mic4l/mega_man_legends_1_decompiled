@@ -45,7 +45,7 @@ FIRST = ("?start .20 =press title~Return .30 =menu S S .10 Space ?options .30 =o
          f"play~D,Space .20 =play *look:100,0 .3 =looked {SAME} .3 menu~Return .20 =start play~Return .30 =back *blur .5 =blur *focus .5 =focus "
          "*pad .20 =pad *stick:20000,0 .10 =stick *stick:0,0 .10 *unplug .20 =unplugged")
 # The shortest path from the title through the opening to Mega Man in hand (for the `never` and `late` planted faults).
-TO_HAND = "?start .20 title~Return .30 Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space ?hand .10"
+TO_HAND = "?start .20 title~Return .30 Return ?game scene~Space .160 Return .10 free~Space ?hand .10"
 FIRST_TAKEN = {"hand", "play", "looked", "back", "focus", "pad", "stick", "unplugged"}
 FIRST_FREE = {"press", "menu", "options", "controls", "menu2", "load", "scene", "fade", "after", "start", "blur"}
 
@@ -430,7 +430,7 @@ def test_a_twin_that_computes_something_else_is_told(runs, menus):
 def test_the_scheme_chosen_in_options(runs):
     """On the title 2.0 is put to 1.0 and back, then in START the same: the mouse is free in every menu, free in play with 1.0 and taken with 2.0."""
     text = ("?start .20 title~Return .30 S S .10 Space ?options .30 2 .20 Left .20 =t10 E ?title .30 =title10 Down Down .10 Z ?options .30 2 .20 Right .20 S ?title .30 "
-            "=title20 W W .10 Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space ?hand .20 =play20 menu~Return .20 W W W W .10 Space ?options .30 2 .20 Left "
+            "=title20 W W .10 Return ?game scene~Space .160 Return .10 free~Space ?hand .20 =play20 menu~Return .20 W W W W .10 Space ?options .30 2 .20 Left "
             ".20 E ?menu .20 =start10 play~Return .30 =play10 menu~Return .20 Up Up Up Up .10 Z ?options .30 2 .20 Right .20 S ?menu .20 =start20 play~Return .30 =back20")
     run = runs("scheme", text, "2.0", "--option", "game.skip_cutscenes=on", card=False)
     assert broken(run) is None, broken(run)
