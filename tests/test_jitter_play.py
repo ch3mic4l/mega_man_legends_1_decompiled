@@ -250,6 +250,16 @@ def test_resume_plays_every_group_at_the_tree_it_is_called_from(tmp_path):
     assert "/mjs/jobs/261226" not in "\n".join(python)
 
 
+def test_the_probes_of_resume_compile_on_any_machine(tmp_path):
+    """`compile-only probes`: the same two programs without a card or a prepared set (a CPU job proves that the probes still compile)."""
+    (tmp_path / "kit").mkdir()
+    done, built, python, _ = resumed(tmp_path, ("compile-only", "probes"), environment={"MJS_GPU": ""})
+    assert done.returncode == 0, done.stderr
+    tip = (built / "tip_game").read_text()
+    assert tip.count('printf("focus-event %d') == 2 and tip.count("jitter_caption") == 3 and "#define JITTER_RESUME" in tip
+    assert "JITTER_RESUME" not in (built / "base_game").read_text() and not any("jitter_play.py" in line for line in python)
+
+
 def test_resume_in_two_card_jobs(tmp_path):
     prepared(tmp_path)
     done, built, python, make = resumed(tmp_path, ("resume", PREPARED, "first"))

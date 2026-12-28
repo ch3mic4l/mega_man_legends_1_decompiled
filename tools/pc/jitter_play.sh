@@ -74,6 +74,8 @@ if [[ ${1:-} == compile-only ]]; then
     py=.venv/bin/python
     "$py" tools/pc/vk_sdk.py restore "$GAME_WORK/$("$py" tools/pc/vk_sdk.py kept-name)"
     export MML_VK=1
+    # `compile-only probes`: the two programs as `resume` builds them (the focus and caption probes in the tip), on any machine
+    [[ ${2:-} != probes ]] || export J_REV="$rev"
 else
     test "${MJS_GPU:?}" = 1
     source tools/pc/jitter_sdk.sh
