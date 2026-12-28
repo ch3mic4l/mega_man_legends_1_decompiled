@@ -1190,7 +1190,7 @@ The owner is saved where the element is queued and used up where it is drawn:
   flight (`src/ovl/st02/flight_motion.c`), the body shadow and the four part shadows of
   the st05 landing actor (`src/ovl/st05/stage_objects.c`, parts 0 and 3, 6,
   9, 12), and the shadows, trails, rings and quads of stages 5, 6, 0a to 0c, 0e,
-  10, 11 and 14 that N11 names ("What was repaired"). Every place is listed in [element-sites.md](element-sites.md), which
+  10, 11, 14, 17, 19, 1a, 1d and 1e that N11 names ("What was repaired"). Every place is listed in [element-sites.md](element-sites.md), which
   `tools/pc/elemcensus.py` makes from the game C and checks (a declaration not
   directly before its call, a constant number in a loop, a writer whose
   address is taken, an append outside the writers).
@@ -1293,7 +1293,7 @@ included (a run bound by N frames holds N+1 lines: the top of pass N+1 is
 logged before the bound ends it; exactly that count is required, or for the
 entry that ends at its save the stated least). The scene's line names what was judged; an entry that states no
 fact and no card is printed as not judged and the job ends red (none of the
-thirteen is such an entry). Two planted failures (`N9_SCENE_PLANT=1`, table
+eighteen is such an entry). Two planted failures (`N9_SCENE_PLANT=1`, table
 `SCENE_PLANTS`) leave out the entry's last presses in every binary alike and
 must be refused with equal chains: `start` without the two START presses
 (`gmode=3, expected 4`), `save` without the presses of the second save (the
@@ -1324,6 +1324,11 @@ written`).
 | `woods` | `card-forest-entrance-unforged` | N11's of stage 0a, the boss of the Cardon woods (ends at its save: at least 50600) |
 | `cardon` | `card-cardon-chapter4` | N11's of stages 0c and 0e (ends at its save: at least 51400) |
 | `lake` | `card-lake-chained-chapter7` | N11's of stages 0b and 14 |
+| `airship` | `card-lake-earned-mb-city-gauge` | N11's of stage 17 (ends at its save: at least 43400) |
+| `uptown` | `card-lake-earned-mb-uptown-win` | N11's of stage 19 (ends at its save: at least 31900) |
+| `street` | `card-lake-earned-mb-street2` | N11's of stage 1d (ends at its save: at least 27600) |
+| `omega` | `card-lake-earned-mb-maingate-door-omega` | N11's of stage 1a (ends at its save: at least 29800) |
+| `ending` | `seg_lake_earned_mb_maingate_omega_through` | N11's of stages 1a and 1e, played to the end |
 
 Two plants run in a scene:
 

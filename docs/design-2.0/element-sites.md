@@ -22,9 +22,9 @@ not the tree's. What the columns mean and what the tool cannot see: the tool's o
 |---|---|---|---|---|---|---|---|
 | `Shadow_queue_actor` | shadow | 269 | 269 | 0 | 0 | 0 | 210 |
 | `Shadow_queue_actor_unclamped` | shadow | 1 | 1 | 0 | 0 | 0 | 1 |
-| `Effect_take_sprite_primitive` | sprite or square | 56 | 0 | 11 | 45 | 25 | 20 |
+| `Effect_take_sprite_primitive` | sprite or square | 56 | 0 | 26 | 30 | 25 | 20 |
 | `Effect_take_line_primitive` | line | 6 | 0 | 0 | 6 | 2 | 1 |
-| `Shadow_queue_at_ground` | shadow | 25 | 0 | 15 | 10 | 1 | 20 |
+| `Shadow_queue_at_ground` | shadow | 25 | 0 | 21 | 4 | 1 | 20 |
 
 All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 (st00 and st09 tile triggers, each part 0 of its own record). Calls of `Effect_draw_queued_squares` outside its own file: 0 (the square kind is never drawn; its switch is off). Writer names in comments: 290; in arms the PC build does not compile: 0; prototypes and definitions: 144. Functions still `INCLUDE_ASM` in the files read (not seen by this tool): 0 in 0 files.
 
@@ -93,32 +93,32 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | ovl/st17/glow_sparks.c:617 | `St17_spark_write_aged_sprite_packet_early` | `sprite_primitive` |  | one a call | conditional | withheld: no declaration |
 | ovl/st17/glow_sparks.c:638 | `Stg_spark_write_aged_sprite_packet_B524_slot3` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st17/part_motion_particles.c:797 | `St17_queue_textured_quad_at_point` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
-| ovl/st17/part_motion_particles.c:1196 | `St17_draw_interpolated_sparks` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st17/point_actors_shots.c:2405 | `Stg_homing_shot_draw_quads` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st17/point_actors_shots.c:2553 | `Stg_sprite_drop_step` | `at_ground` | `&r->pos` | one a call | conditional | withheld: no declaration |
-| ovl/st17/point_actors_shots.c:2859 | `Stg_row_prims_emit` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st17/point_actors_shots.c:2896 | `Stg_ring_rows_emit_expand` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st17/point_actors_shots.c:2944 | `Stg_ring_rows_emit_fade` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st17/point_actors_shots.c:4219 | `St17_draw_sphere_quads` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
+| ovl/st17/part_motion_particles.c:1197 | `St17_draw_interpolated_sparks` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part index |
+| ovl/st17/point_actors_shots.c:2406 | `Stg_homing_shot_draw_quads` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part count |
+| ovl/st17/point_actors_shots.c:2554 | `Stg_sprite_drop_step` | `at_ground` | `&r->pos` | one a call | conditional | withheld: no declaration |
+| ovl/st17/point_actors_shots.c:2861 | `Stg_row_prims_emit` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part count |
+| ovl/st17/point_actors_shots.c:2906 | `Stg_ring_rows_emit_expand` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part i |
+| ovl/st17/point_actors_shots.c:2956 | `Stg_ring_rows_emit_fade` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part i |
+| ovl/st17/point_actors_shots.c:4226 | `St17_draw_sphere_quads` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part i |
 | ovl/st17/spark_groups.c:342 | `Stg_spark_write_sprite_packet_AF38` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st17/spark_groups.c:364 | `Stg_spark_write_aged_sprite_packet_AF38` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st17/spark_groups.c:386 | `Stg_spark_write_aged_sprite_packet_early` | `sprite_primitive` |  | one a call | conditional | withheld: no declaration |
-| ovl/st19/proximity_actor_shots.c:1172 | `Stg_homing_shot_draw_quads` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st19/proximity_actor_shots.c:1332 | `Stg_sprite_drop_step` | `at_ground` | `&rec->pos` | one a call | conditional | withheld: no declaration |
-| ovl/st19/proximity_actor_shots.c:1620 | `Stg_row_prims_emit` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st19/proximity_actor_shots.c:1657 | `Stg_ring_rows_emit_expand` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st19/proximity_actor_shots.c:1705 | `Stg_ring_rows_emit_fade` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st19/sparks_and_particles.c:589 | `St19_sparks_step_draw` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st1a/boss_and_shots.c:1629 | `Stg_sprite_drop_step` | `at_ground` | `&record->pos` | one a call | conditional | withheld: no declaration |
-| ovl/st1a/boss_and_shots.c:2362 | `Stg_hoverer_run` | `at_ground` | `(u8 *)record + 0xAC` | one a call | conditional | withheld: no declaration |
+| ovl/st19/proximity_actor_shots.c:1173 | `Stg_homing_shot_draw_quads` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part count |
+| ovl/st19/proximity_actor_shots.c:1334 | `Stg_sprite_drop_step` | `at_ground` | `&rec->pos` | one a call | conditional | declared: part 0 |
+| ovl/st19/proximity_actor_shots.c:1623 | `Stg_row_prims_emit` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part count |
+| ovl/st19/proximity_actor_shots.c:1668 | `Stg_ring_rows_emit_expand` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part i |
+| ovl/st19/proximity_actor_shots.c:1718 | `Stg_ring_rows_emit_fade` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part i |
+| ovl/st19/sparks_and_particles.c:591 | `St19_sparks_step_draw` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part spark_index + (counters[2u * spark_index] >= 0x40) * 16 |
+| ovl/st1a/boss_and_shots.c:1630 | `Stg_sprite_drop_step` | `at_ground` | `&record->pos` | one a call | conditional | declared: part 0 |
+| ovl/st1a/boss_and_shots.c:2364 | `Stg_hoverer_run` | `at_ground` | `(u8 *)record + 0xAC` | one a call | conditional | declared: part 0 |
 | ovl/st1a/effects.c:908 | `Stg_fx_spark_line` | `line_primitive` |  | one a call | fixed | withheld: no declaration |
-| ovl/st1a/effects.c:1066 | `St1a_draw_packet_row` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st1a/effects.c:1726 | `MainGate_draw_spark_quads` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st1a/foe_combat.c:2223 | `Stg_draw_radial_bands` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st1a/ground_actors.c:3346 | `MainGate_step_scripted_text_actor` | `at_ground` | `&draw_pos` | one a call | conditional | withheld: no declaration |
-| ovl/st1a/quad_actors_shutters.c:765 | `MainGate_draw_timed_red_quad` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
-| ovl/st1d/enemy_shots.c:389 | `Stg_sprite_drop_step` | `at_ground` | `&rec->pos` | one a call | conditional | withheld: no declaration |
-| ovl/st1e/sprite_scroll_textures.c:246 | `Ending_queue_fixed_shadow` | `at_ground` | `&((StgRec *)hdr)->f38` | one a call | fixed | withheld: no declaration |
+| ovl/st1a/effects.c:1067 | `St1a_draw_packet_row` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part panelIndex |
+| ovl/st1a/effects.c:1728 | `MainGate_draw_spark_quads` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part spark_index |
+| ovl/st1a/foe_combat.c:2224 | `Stg_draw_radial_bands` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part band + slot * 24 |
+| ovl/st1a/ground_actors.c:3347 | `MainGate_step_scripted_text_actor` | `at_ground` | `&draw_pos` | one a call | conditional | declared: part 0 |
+| ovl/st1a/quad_actors_shutters.c:768 | `MainGate_draw_timed_red_quad` | `sprite_primitive` |  | one a call | fixed | declared: part 0 |
+| ovl/st1d/enemy_shots.c:390 | `Stg_sprite_drop_step` | `at_ground` | `&rec->pos` | one a call | conditional | declared: part 0 |
+| ovl/st1e/sprite_scroll_textures.c:247 | `Ending_queue_fixed_shadow` | `at_ground` | `&((StgRec *)hdr)->f38` | one a call | fixed | declared: part 0 |
 
 ## Shadows of a record
 
@@ -340,7 +340,7 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | ovl/st19/near_actors_and_gun_foes.c:499 | `Stg_near_actor_step` | `actor` | `(u8 *)actor` | one a call | conditional | the record |
 | ovl/st19/near_actors_and_gun_foes.c:2981 | `St19_update_eight_point_actor` | `actor` | `(u8 *)actor` | one a call | conditional | the record |
 | ovl/st19/proximity_actor_shots.c:471 | `St19_update_proximity_actor` | `actor` | `(u8 *)actor` | one a call | conditional | the record |
-| ovl/st19/proximity_actor_shots.c:1826 | `Stg_route_actor_run` | `actor` | `(u8 *)h` | one a call | conditional | the record |
+| ovl/st19/proximity_actor_shots.c:1833 | `Stg_route_actor_run` | `actor` | `(u8 *)h` | one a call | conditional | the record |
 | ovl/st1a/actor_chaser.c:299 | `MainGate_step_actor_variant_0_scene_cues` | `actor` | `(u8 *)record` | one a call | conditional | the record |
 | ovl/st1a/actor_chaser.c:518 | `MainGate_step_actor_variant_1_scene_cues` | `actor` | `(u8 *)record` | one a call | conditional | the record |
 | ovl/st1a/actor_chaser.c:856 | `MainGate_step_kind_09_actor` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
@@ -350,7 +350,7 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | ovl/st1a/foe_combat.c:217 | `MainGate_step_kind_13_scene_indexed_mode` | `actor` | `(u8 *)record` | one a call | conditional | the record |
 | ovl/st1a/foe_combat.c:315 | `MainGate_step_kind_13_sub_1_actor` | `actor` | `(u8 *)obj` | one a call | conditional | the record |
 | ovl/st1a/foe_combat.c:1034 | `Stg_foe_step_combat_actor` | `actor` | `(u8 *)foe` | one a call | conditional | the record |
-| ovl/st1a/foe_combat.c:2414 | `MainGate_step_kind_16_actor` | `actor` | `(u8 *)record` | one a call | fixed | the record |
+| ovl/st1a/foe_combat.c:2415 | `MainGate_step_kind_16_actor` | `actor` | `(u8 *)record` | one a call | fixed | the record |
 | ovl/st1a/ground_actors.c:201 | `Stg_actor_slot_run` | `actor` | `(u8 *)obj` | one a call | conditional | the record |
 | ovl/st1a/ground_actors.c:775 | `Stg_actor_update` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st1a/ground_actors.c:1321 | `Stg_ground_obj_run` | `actor` | `(u8 *)obj` | one a call | fixed | the record |

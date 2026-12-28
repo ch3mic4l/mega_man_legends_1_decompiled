@@ -206,7 +206,28 @@ def test_this_tree():
                         ("src/ovl/st0e/ruins_actors.c", "Stg_hoverer_run", "Shadow_queue_at_ground", "0"),
                         ("src/ovl/st10/walker_and_shots.c", "Stg_sprite_drop_step", "Shadow_queue_at_ground", "0"),
                         ("src/ovl/st11/npcs_and_shooters.c", "Stg_sprite_drop_step", "Shadow_queue_at_ground", "0"),
-                        ("src/ovl/st14/boss_and_lake_group.c", "Stg_hoverer_run", "Shadow_queue_at_ground", "0")]
+                        ("src/ovl/st14/boss_and_lake_group.c", "Stg_hoverer_run", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st17/part_motion_particles.c", "St17_draw_interpolated_sparks", "Effect_take_sprite_primitive", "index"),
+                        ("src/ovl/st17/point_actors_shots.c", "St17_draw_sphere_quads", "Effect_take_sprite_primitive", "i"),
+                        ("src/ovl/st17/point_actors_shots.c", "Stg_homing_shot_draw_quads", "Effect_take_sprite_primitive", "count"),
+                        ("src/ovl/st17/point_actors_shots.c", "Stg_ring_rows_emit_expand", "Effect_take_sprite_primitive", "i"),
+                        ("src/ovl/st17/point_actors_shots.c", "Stg_ring_rows_emit_fade", "Effect_take_sprite_primitive", "i"),
+                        ("src/ovl/st17/point_actors_shots.c", "Stg_row_prims_emit", "Effect_take_sprite_primitive", "count"),
+                        ("src/ovl/st19/proximity_actor_shots.c", "Stg_homing_shot_draw_quads", "Effect_take_sprite_primitive", "count"),
+                        ("src/ovl/st19/proximity_actor_shots.c", "Stg_ring_rows_emit_expand", "Effect_take_sprite_primitive", "i"),
+                        ("src/ovl/st19/proximity_actor_shots.c", "Stg_ring_rows_emit_fade", "Effect_take_sprite_primitive", "i"),
+                        ("src/ovl/st19/proximity_actor_shots.c", "Stg_row_prims_emit", "Effect_take_sprite_primitive", "count"),
+                        ("src/ovl/st19/proximity_actor_shots.c", "Stg_sprite_drop_step", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st19/sparks_and_particles.c", "St19_sparks_step_draw", "Effect_take_sprite_primitive", "spark_index + (counters[2u * spark_index] >= 0x40) * 16"),
+                        ("src/ovl/st1a/boss_and_shots.c", "Stg_hoverer_run", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st1a/boss_and_shots.c", "Stg_sprite_drop_step", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st1a/effects.c", "MainGate_draw_spark_quads", "Effect_take_sprite_primitive", "spark_index"),
+                        ("src/ovl/st1a/effects.c", "St1a_draw_packet_row", "Effect_take_sprite_primitive", "panelIndex"),
+                        ("src/ovl/st1a/foe_combat.c", "Stg_draw_radial_bands", "Effect_take_sprite_primitive", "band + slot * 24"),
+                        ("src/ovl/st1a/ground_actors.c", "MainGate_step_scripted_text_actor", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st1a/quad_actors_shutters.c", "MainGate_draw_timed_red_quad", "Effect_take_sprite_primitive", "0"),
+                        ("src/ovl/st1d/enemy_shots.c", "Stg_sprite_drop_step", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st1e/sprite_scroll_textures.c", "Ending_queue_fixed_shadow", "Shadow_queue_at_ground", "0")]
     assert squares == 0 and totals["appends"] == 2
     # the names the table leaves out (comments, arms the PC build does not compile), counted a second way
     commented = hidden = 0

@@ -47,6 +47,12 @@ SCENES = {
     "woods": ("card-forest-entrance-unforged", "the boss of the Cardon woods (stage 0a), then the way to the forest", 50600),
     "cardon": ("card-cardon-chapter4", "the Cardon forest and its sub-gate (stages 0c and 0e)", 51400),
     "lake": ("card-lake-chained-chapter7", "Lake Jyun, its sub-gate and what follows (stages 0b, 0d and 14)"),
+    # These play the long earned chain first (about half an hour), so each is a job of its own or shares one with one other.
+    "airship": ("card-lake-earned-mb-city-gauge", "the fight in the air (stage 17)", 43400),
+    "uptown": ("card-lake-earned-mb-uptown-win", "the fight in the city's old town (stage 19)", 31900),
+    "street": ("card-lake-earned-mb-street2", "the ruined streets (stage 1d)", 27600),
+    "omega": ("card-lake-earned-mb-maingate-door-omega", "the Main Gate to the last door (stage 1a)", 29800),
+    "ending": ("seg_lake_earned_mb_maingate_omega_through", "the last boss and the ending (stages 1a and 1e)"),
 }
 
 # Frozen Kattelox root p95 and allowed change of part offset, in world

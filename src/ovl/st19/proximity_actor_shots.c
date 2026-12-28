@@ -1169,6 +1169,7 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     for (count = 0; count < 4; count++) {
         u = St19_homing_shot_quad_uvs[count].u;
         v = St19_homing_shot_quad_uvs[count].v;
+        PC_HOOK(key_part, count);
         packet = Effect_take_sprite_primitive();
         packet[1] = 0x2E808080;
         packet[2] = obj->quad[count].xy0;
@@ -1329,6 +1330,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
             ((St19DropRec *)rec)->spr.f97 = St19_sprite_drop_flag8_set_frame_bytes_97[idx * 2];
         }
         rec->f8C = 0x2C808080;
+        PC_HOOK(key_part, 0);
         Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);
     }
     if ((rec->f0B != 0) && (rec->pos.y < 0)) {
@@ -1617,6 +1619,7 @@ void Stg_row_prims_emit(u8 *obj) {
 
     count = 0;
     do {
+        PC_HOOK(key_part, count);
         packet = (u32 *)Effect_take_sprite_primitive();
         index = count & 0xFF;
         packet[1] = 0x2E80C080;
@@ -1654,13 +1657,15 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
         s16 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
 
         if (St19_ring_emission_rows[i].start < phase && phase < St19_ring_emission_rows[i].start + 16) {
-            u32 *packet = Effect_take_sprite_primitive();
+            u32 *packet;
             s32 red, green, blue;
             s16 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
             s16 radial; /* NEEDED (formlint): s16 to s32: 72 lines, size 668 to 664 B. */
             s16 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
             SVECTOR point;
 
+            PC_HOOK(key_part, i);
+            packet = Effect_take_sprite_primitive();
             phase = (u32)r->fCC - St19_ring_emission_rows[i].start;
             angle = (St19_ring_emission_rows[i].angle + phase * 24) & 0xFFF;
             height = St19_ring_emission_rows[i].rise - phase * (St19_ring_emission_rows[i].rise / 16);
@@ -1702,13 +1707,15 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
 
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(St19_ring_emission_rows[i].start + 16)) {
-            u32 *packet = Effect_take_sprite_primitive();
+            u32 *packet;
             s32 red, green, blue;
             s16 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
             s16 radial; /* NEEDED (formlint): s16 to s32: 49 lines, size 764 to 760 B. */
             s16 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
             SVECTOR point;
 
+            PC_HOOK(key_part, i);
+            packet = Effect_take_sprite_primitive();
             if ((u32)r->fCC < (u32)St19_ring_emission_rows[i].start) {
                 red = 0x60;
                 green = 0xE0;

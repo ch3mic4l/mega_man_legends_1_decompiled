@@ -1063,6 +1063,7 @@ void St1a_draw_packet_row(void *record) {
         point.x = panelIndex * 50 - 200;
         point.z = 512;
         point.y = rec->f1E;
+        PC_HOOK(key_part, panelIndex);
         packet = Effect_take_sprite_primitive();
         /* Colour, then the texture corners with the CLUT and texture page words. */
         packet[1] = 0x2E202020;
@@ -1723,6 +1724,7 @@ void MainGate_draw_spark_quads(ObjHdr *header) {
             v = St1a_spark_quad_v[palette_index * 4];
             u2 = u + St1a_spark_quad_u_delta[palette_index * 4];
             v2 = v + St1a_spark_quad_v_delta[palette_index * 4];
+            PC_HOOK(key_part, spark_index);
             packet = Effect_take_sprite_primitive();
             gs = (u32)v << 8;
             rm = u & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */
