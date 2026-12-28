@@ -193,7 +193,7 @@ def build(name):
 
 def control(source):
     lines = source.splitlines(True)
-    hooks = [line for line in lines if b"PC_HOOK(key_" in line]
+    hooks = [line for line in lines if re.search(rb"PC_HOOK\(key_(?!name\b)", line)]
     if not hooks or any(not re.fullmatch(rb"\s*PC_HOOK\(key_\w+[^;]*\);(?: /\* PS1-layout \*/)?\s*", line)
                         for line in hooks):
         raise ValueError("missing or non-standalone key hook")
@@ -209,9 +209,11 @@ def binaries(scene=None):
     # Other tasks can land above N8 while its gate runs. Keep their changes
     # identical in both twins and remove only the N8 game hooks for the control.
     paths = [Path(p) for p in subprocess.check_output(
-        ["git", "grep", "-l", "-F", "PC_HOOK(key_", "--", "src/main", "src/ovl"],
+        ["git", "grep", "-l", "-P", r"PC_HOOK\(key_(?!name\b)", "--", "src/main", "src/ovl"],
         text=True).splitlines()]
-    assert len(paths) == 13
+    # key_name is another feature's hook (the name of a keyboard key, collide_moji_hud.c), no part of the store's.
+    # The files that place elements (elements.PARTS) are among these; the others hold the store's other hooks.
+    assert {Path(p) for p in elements.PARTS} <= set(paths) and len(paths) - len(elements.PARTS) == 11, paths
     saved = {p: p.read_bytes() for p in {*paths, KEYS, *NOTES, *map(Path, elements.PARTS), Path(elements.DROP_FILE)}}
     try:
         build("off")

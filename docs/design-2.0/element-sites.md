@@ -22,9 +22,9 @@ not the tree's. What the columns mean and what the tool cannot see: the tool's o
 |---|---|---|---|---|---|---|---|
 | `Shadow_queue_actor` | shadow | 269 | 269 | 0 | 0 | 0 | 210 |
 | `Shadow_queue_actor_unclamped` | shadow | 1 | 1 | 0 | 0 | 0 | 1 |
-| `Effect_take_sprite_primitive` | sprite or square | 56 | 0 | 1 | 55 | 25 | 20 |
+| `Effect_take_sprite_primitive` | sprite or square | 56 | 0 | 11 | 45 | 25 | 20 |
 | `Effect_take_line_primitive` | line | 6 | 0 | 0 | 6 | 2 | 1 |
-| `Shadow_queue_at_ground` | shadow | 25 | 0 | 3 | 22 | 1 | 20 |
+| `Shadow_queue_at_ground` | shadow | 25 | 0 | 15 | 10 | 1 | 20 |
 
 All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 (st00 and st09 tile triggers, each part 0 of its own record). Calls of `Effect_draw_queued_squares` outside its own file: 0 (the square kind is never drawn; its switch is off). Writer names in comments: 290; in arms the PC build does not compile: 0; prototypes and definitions: 144. Functions still `INCLUDE_ASM` in the files read (not seen by this tool): 0 in 0 files.
 
@@ -40,38 +40,38 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | ovl/st03/hoverers_tile_cubes.c:1085 | `Stg_hoverer_run` | `at_ground` | `(u8 *)rec + 0xAC` | one a call | conditional | withheld: no declaration |
 | ovl/st05/stage_objects.c:930 | `St05_step_attack_actor_shadow` | `at_ground` | `&v` | one a call | conditional | declared: part 0 |
 | ovl/st05/stage_objects.c:938 | `St05_step_attack_actor_shadow` | `at_ground` | `&v` | several (in a loop) | conditional | declared: part i |
-| ovl/st05/stage_objects.c:4086 | `Stg_sprite_drop_step` | `at_ground` | `&rec->pos` | one a call | conditional | withheld: no declaration |
-| ovl/st05/stage_objects.c:6392 | `Stg_hoverer_run` | `at_ground` | `(u8 *)&((St05ModelRec *)obj)->pos_copy` | one a call | conditional | withheld: no declaration |
-| ovl/st06/charge_and_path_actors.c:451 | `St06_step_actor_with_variant_dispatch` | `at_ground` | `(u8 *)h + 0x14` | one a call | fixed | withheld: no declaration |
-| ovl/st06/flyers_and_routes.c:167 | `Stg_update_flyer` | `at_ground` | `&actor->pos` | one a call | conditional | withheld: no declaration |
-| ovl/st06/flyers_and_routes.c:2406 | `Stg_homing_shot_draw_quads` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st06/route_and_puff_fx.c:837 | `Stg_step_jittered_quad_effect` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st06/timed_motion_actors.c:170 | `St06_step_timed_motion_actor` | `at_ground` | `&((StgRec *)h)->f180[0]` | one a call | fixed | withheld: no declaration |
-| ovl/st0a/boss_exit.c:471 | `St0a_update_scaled_model` | `at_ground` | `(u8 *)h + 0x38` | one a call | conditional | withheld: no declaration |
-| ovl/st0a/shots_and_particles.c:789 | `Stg_sprite_drop_step` | `at_ground` | `&r->pos` | one a call | conditional | withheld: no declaration |
-| ovl/st0a/shots_and_particles.c:1064 | `Stg_row_prims_emit` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st0a/shots_and_particles.c:1095 | `Stg_ring_rows_emit_expand` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st0a/shots_and_particles.c:1146 | `Stg_ring_rows_emit_fade` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st0a/shots_and_particles.c:1209 | `St0a_woods_homing_object_obj_call` | `at_ground` | `&tmp` | one a call | fixed | withheld: no declaration |
+| ovl/st05/stage_objects.c:4087 | `Stg_sprite_drop_step` | `at_ground` | `&rec->pos` | one a call | conditional | declared: part 0 |
+| ovl/st05/stage_objects.c:6393 | `Stg_hoverer_run` | `at_ground` | `(u8 *)&((St05ModelRec *)obj)->pos_copy` | one a call | conditional | withheld: no declaration |
+| ovl/st06/charge_and_path_actors.c:452 | `St06_step_actor_with_variant_dispatch` | `at_ground` | `(u8 *)h + 0x14` | one a call | fixed | declared: part 0 |
+| ovl/st06/flyers_and_routes.c:168 | `Stg_update_flyer` | `at_ground` | `&actor->pos` | one a call | conditional | declared: part 0 |
+| ovl/st06/flyers_and_routes.c:2407 | `Stg_homing_shot_draw_quads` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
+| ovl/st06/route_and_puff_fx.c:839 | `Stg_step_jittered_quad_effect` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part point + (shade_index & 8) * 2 |
+| ovl/st06/timed_motion_actors.c:171 | `St06_step_timed_motion_actor` | `at_ground` | `&((StgRec *)h)->f180[0]` | one a call | fixed | declared: part 0 |
+| ovl/st0a/boss_exit.c:472 | `St0a_update_scaled_model` | `at_ground` | `(u8 *)h + 0x38` | one a call | conditional | declared: part 0 |
+| ovl/st0a/shots_and_particles.c:790 | `Stg_sprite_drop_step` | `at_ground` | `&r->pos` | one a call | conditional | declared: part 0 |
+| ovl/st0a/shots_and_particles.c:1066 | `Stg_row_prims_emit` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part count |
+| ovl/st0a/shots_and_particles.c:1105 | `Stg_ring_rows_emit_expand` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part i |
+| ovl/st0a/shots_and_particles.c:1158 | `Stg_ring_rows_emit_fade` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part i |
+| ovl/st0a/shots_and_particles.c:1216 | `St0a_woods_homing_object_obj_call` | `at_ground` | `&tmp` | one a call | fixed | declared: part 0 |
 | ovl/st0a/woods_boss.c:595 | `Stg_spark_write_sprite_packet` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st0a/woods_boss.c:616 | `Stg_spark_write_aged_sprite_packet` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st0a/woods_boss.c:640 | `Stg_spark_write_aged_sprite_packet_early` | `sprite_primitive` |  | one a call | conditional | withheld: no declaration |
 | ovl/st0b/effects_and_shots.c:607 | `Stg_spark_write_sprite_packet` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st0b/effects_and_shots.c:633 | `Stg_spark_write_aged_sprite_packet` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st0b/effects_and_shots.c:658 | `Stg_spark_write_aged_sprite_packet_early` | `sprite_primitive` |  | one a call | conditional | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:2885 | `Stg_homing_shot_draw_quads` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:3040 | `Stg_sprite_drop_step` | `at_ground` | `&((StgMove *)rec)->pos` | one a call | conditional | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:3329 | `Stg_row_prims_emit` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:3361 | `Stg_ring_rows_emit_expand` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:3412 | `Stg_ring_rows_emit_fade` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:4817 | `St0b_draw_homing_trail_quads` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:5781 | `Stg_object_step_then_fill_packet` | `sprite_primitive` |  | one a call | conditional | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:6158 | `Stg_draw_slot_pair_spiral` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:6172 | `Stg_draw_slot_pair_spiral` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:6261 | `Stg_draw_slot_pair_spread` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:6280 | `Stg_draw_slot_pair_spread` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
-| ovl/st0b/effects_and_shots.c:6366 | `Stg_draw_slot_single` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
-| ovl/st0c/turning_and_leashed_actors.c:1867 | `Stg_sprite_drop_step` | `at_ground` | `&rec->pos` | one a call | conditional | withheld: no declaration |
+| ovl/st0b/effects_and_shots.c:2886 | `Stg_homing_shot_draw_quads` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part count |
+| ovl/st0b/effects_and_shots.c:3041 | `Stg_sprite_drop_step` | `at_ground` | `&((StgMove *)rec)->pos` | one a call | conditional | withheld: no declaration |
+| ovl/st0b/effects_and_shots.c:3331 | `Stg_row_prims_emit` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part count |
+| ovl/st0b/effects_and_shots.c:3371 | `Stg_ring_rows_emit_expand` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part i |
+| ovl/st0b/effects_and_shots.c:3424 | `Stg_ring_rows_emit_fade` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part i |
+| ovl/st0b/effects_and_shots.c:4824 | `St0b_draw_homing_trail_quads` | `sprite_primitive` |  | several (in a loop) | conditional | declared: part count |
+| ovl/st0b/effects_and_shots.c:5789 | `Stg_object_step_then_fill_packet` | `sprite_primitive` |  | one a call | conditional | declared: part 0 |
+| ovl/st0b/effects_and_shots.c:6166 | `Stg_draw_slot_pair_spiral` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
+| ovl/st0b/effects_and_shots.c:6180 | `Stg_draw_slot_pair_spiral` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
+| ovl/st0b/effects_and_shots.c:6269 | `Stg_draw_slot_pair_spread` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
+| ovl/st0b/effects_and_shots.c:6288 | `Stg_draw_slot_pair_spread` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
+| ovl/st0b/effects_and_shots.c:6374 | `Stg_draw_slot_single` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
+| ovl/st0c/turning_and_leashed_actors.c:1868 | `Stg_sprite_drop_step` | `at_ground` | `&rec->pos` | one a call | conditional | declared: part 0 |
 | ovl/st0d/near_actors_and_awards.c:2618 | `Stg_spark_write_sprite_packet` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st0d/near_actors_and_awards.c:2640 | `Stg_spark_write_aged_sprite_packet` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st0d/near_actors_and_awards.c:2664 | `Stg_spark_write_aged_sprite_packet_early` | `sprite_primitive` |  | one a call | conditional | withheld: no declaration |
@@ -80,13 +80,13 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | ovl/st0d/near_actors_and_awards.c:3851 | `Stg_draw_slot_pair_spread` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st0d/near_actors_and_awards.c:3870 | `Stg_draw_slot_pair_spread` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st0d/near_actors_and_awards.c:3956 | `Stg_draw_slot_single` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
-| ovl/st0e/ruins_actors.c:3385 | `Stg_hoverer_run` | `at_ground` | `(u8 *)rec + 0xAC` | one a call | conditional | withheld: no declaration |
+| ovl/st0e/ruins_actors.c:3386 | `Stg_hoverer_run` | `at_ground` | `(u8 *)rec + 0xAC` | one a call | conditional | declared: part 0 |
 | ovl/st0e/switches_and_objects.c:2356 | `Stg_object_step_then_fill_packet` | `sprite_primitive` |  | one a call | conditional | withheld: no declaration |
 | ovl/st0e/switches_and_objects.c:2693 | `Stg_fx_spark_line` | `line_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st10/walker_and_shots.c:950 | `Stg_homing_shot_draw_quads` | `sprite_primitive` |  | several (in a loop) | conditional | withheld: no declaration |
-| ovl/st10/walker_and_shots.c:1078 | `Stg_sprite_drop_step` | `at_ground` | `&((StgMove *)rec)->pos` | one a call | conditional | withheld: no declaration |
-| ovl/st11/npcs_and_shooters.c:1873 | `Stg_sprite_drop_step` | `at_ground` | `&obj->pos` | one a call | conditional | withheld: no declaration |
-| ovl/st14/boss_and_lake_group.c:3022 | `Stg_hoverer_run` | `at_ground` | `(u8 *)r + 0xAC` | one a call | conditional | withheld: no declaration |
+| ovl/st10/walker_and_shots.c:1079 | `Stg_sprite_drop_step` | `at_ground` | `&((StgMove *)rec)->pos` | one a call | conditional | declared: part 0 |
+| ovl/st11/npcs_and_shooters.c:1874 | `Stg_sprite_drop_step` | `at_ground` | `&obj->pos` | one a call | conditional | declared: part 0 |
+| ovl/st14/boss_and_lake_group.c:3023 | `Stg_hoverer_run` | `at_ground` | `(u8 *)r + 0xAC` | one a call | conditional | declared: part 0 |
 | ovl/st14/stage_objects.c:2576 | `Stg_fx_spark_line` | `line_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st17/glow_sparks.c:558 | `Stg_spark_write_sprite_packet_B524` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
 | ovl/st17/glow_sparks.c:594 | `Stg_spark_write_aged_sprite_packet_B524_slot1` | `sprite_primitive` |  | one a call | fixed | withheld: no declaration |
@@ -188,11 +188,11 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | ovl/st05/stage_objects.c:3673 | `St05_step_scene_actor_turn_after_animation` | `actor` | `(u8 *)obj` | one a call | fixed | the record |
 | ovl/st05/stage_objects.c:3708 | `St05_step_actor_animated_advance` | `actor` | `(u8 *)actor` | one a call | fixed | the record |
 | ovl/st05/stage_objects.c:3745 | `St05_step_actor_move_with_sparkles` | `actor` | `(u8 *)obj` | one a call | conditional | the record |
-| ovl/st05/stage_objects.c:4731 | `Stg_throwable_run` | `actor` | `(u8 *)obj` | one a call | fixed | the record |
-| ovl/st05/stage_objects.c:5208 | `Stg_eighth_scale_actor_frame_update` | `actor` | `(u8 *)obj` | one a call | conditional | the record |
-| ovl/st05/stage_objects.c:5493 | `Stg_route_actor_run` | `actor` | `(u8 *)h` | one a call | conditional | the record |
-| ovl/st05/stage_objects.c:6011 | `Stg_facing_actor_run` | `actor` | `(u8 *)obj` | one a call | conditional | the record |
-| ovl/st05/stage_objects.c:6610 | `St05_step_actor_follow_player_pose` | `actor` | `record_bytes` | one a call | fixed | the record |
+| ovl/st05/stage_objects.c:4732 | `Stg_throwable_run` | `actor` | `(u8 *)obj` | one a call | fixed | the record |
+| ovl/st05/stage_objects.c:5209 | `Stg_eighth_scale_actor_frame_update` | `actor` | `(u8 *)obj` | one a call | conditional | the record |
+| ovl/st05/stage_objects.c:5494 | `Stg_route_actor_run` | `actor` | `(u8 *)h` | one a call | conditional | the record |
+| ovl/st05/stage_objects.c:6012 | `Stg_facing_actor_run` | `actor` | `(u8 *)obj` | one a call | conditional | the record |
+| ovl/st05/stage_objects.c:6611 | `St05_step_actor_follow_player_pose` | `actor` | `record_bytes` | one a call | fixed | the record |
 | ovl/st05/talk_npcs.c:893 | `Stg_update_actor_and_companion` | `actor` | `(u8 *)actor` | one a call | conditional | the record |
 | ovl/st05/vertical_scene_actors.c:482 | `St05_update_objcall_counter_object` | `actor` | `(u8 *)obj` | one a call | fixed | the record |
 | ovl/st05/vertical_scene_actors.c:648 | `St05_update_objcall_mode_object` | `actor` | `(u8 *)obj` | one a call | fixed | the record |
@@ -200,9 +200,9 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | ovl/st06/contribution_dialogue.c:380 | `St06_step_talk_npc_14` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st06/contribution_talkers.c:285 | `Stg_talker_frame_update_1AFC` | `actor` | `(u8 *)((StgRec *)h)` | one a call | conditional | the record |
 | ovl/st06/contribution_talkers.c:497 | `St06_step_mode_actor_with_shadow` | `actor` | `(u8 *)((StgRec *)h)` | one a call | conditional | the record |
-| ovl/st06/flyers_and_routes.c:2963 | `Stg_throwable_run` | `actor` | `(u8 *)stg` | one a call | fixed | the record |
-| ovl/st06/flyers_and_routes.c:3650 | `Stg_wait_city_hall_bobbing_path` | `actor` | `(u8 *)actor` | one a call | fixed | the record |
-| ovl/st06/flyers_and_routes.c:3970 | `Stg_route_actor_run` | `actor` | `(u8 *)r` | one a call | conditional | the record |
+| ovl/st06/flyers_and_routes.c:2964 | `Stg_throwable_run` | `actor` | `(u8 *)stg` | one a call | fixed | the record |
+| ovl/st06/flyers_and_routes.c:3651 | `Stg_wait_city_hall_bobbing_path` | `actor` | `(u8 *)actor` | one a call | fixed | the record |
+| ovl/st06/flyers_and_routes.c:3971 | `Stg_route_actor_run` | `actor` | `(u8 *)r` | one a call | conditional | the record |
 | ovl/st06/grounded_scene_actor.c:142 | `Stg_state_dispatch_frame_update_b` | `actor` | `(u8 *)((StgRec *)obj)` | one a call | conditional | the record |
 | ovl/st06/leashed_scene_actors.c:134 | `St06_init_scene_actor_wait_selector_1` | `actor` | `(u8 *)r` | one a call | fixed | the record |
 | ovl/st06/leashed_scene_actors.c:169 | `St06_step_timed_animation_row` | `actor` | `(u8 *)r` | one a call | fixed | the record |
@@ -271,7 +271,7 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | ovl/st0a/near_actors.c:1181 | `Stg_near_actor_step` | `actor` | `(u8 *)actor` | one a call | conditional | the record |
 | ovl/st0a/near_actors.c:2568 | `Stg_actor_slot_run` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st0a/shots_and_particles.c:540 | `Stg_step_scene_actor_reply` | `actor` | `(u8 *)actor` | one a call | conditional | the record |
-| ovl/st0a/shots_and_particles.c:1474 | `Stg_throwable_run` | `actor` | `(u8 *)r` | one a call | fixed | the record |
+| ovl/st0a/shots_and_particles.c:1481 | `Stg_throwable_run` | `actor` | `(u8 *)r` | one a call | fixed | the record |
 | ovl/st0a/woods_boss.c:871 | `Stg_turning_actor_update` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st0a/woods_boss.c:1426 | `Stg_shooter_run` | `actor` | `(u8 *)r` | one a call | conditional | the record |
 | ovl/st0a/woods_boss.c:1827 | `Stg_leash_obj_run` | `actor` | `(u8 *)h` | one a call | conditional | the record |
@@ -280,7 +280,7 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | ovl/st0a/woods_scenes_and_hopper.c:1646 | `St0a_set_woods_actor_anim_19_wait_scene_5` | `actor` | `(u8 *)r` | one a call | fixed | the record |
 | ovl/st0a/woods_scenes_and_hopper.c:1670 | `St0a_set_woods_actor_anim_9_move_on_scene_5` | `actor` | `(u8 *)r` | one a call | fixed | the record |
 | ovl/st0a/woods_scenes_and_hopper.c:1684 | `St0a_step_woods_scene_actor_mode` | `actor` | `(u8 *)actor` | one a call | conditional | the record |
-| ovl/st0b/effects_and_shots.c:3492 | `Stg_throwable_run` | `actor` | `(u8 *)rec` | one a call | fixed | the record |
+| ovl/st0b/effects_and_shots.c:3498 | `Stg_throwable_run` | `actor` | `(u8 *)rec` | one a call | fixed | the record |
 | ovl/st0b/scene_and_near_actors.c:3454 | `Stg_near_actor_step` | `actor` | `(u8 *)actor` | one a call | conditional | the record |
 | ovl/st0c/route_and_facing_actors.c:284 | `Stg_facing_actor_run` | `actor` | `(u8 *)fx` | one a call | conditional | the record |
 | ovl/st0c/subgate_scene_and_near_actors.c:1042 | `Stg_actor_shadow_step` | `actor` | `(u8 *)actor` | one a call | conditional | the record |
@@ -289,14 +289,14 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | ovl/st0c/turning_and_leashed_actors.c:644 | `Stg_turning_actor_update` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st0c/turning_and_leashed_actors.c:1202 | `Stg_shooter_run` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st0c/turning_and_leashed_actors.c:1600 | `Stg_leash_obj_run` | `actor` | `(u8 *)hdr` | one a call | conditional | the record |
-| ovl/st0c/turning_and_leashed_actors.c:2009 | `Stg_route_actor_run` | `actor` | `(u8 *)fx` | one a call | conditional | the record |
+| ovl/st0c/turning_and_leashed_actors.c:2010 | `Stg_route_actor_run` | `actor` | `(u8 *)fx` | one a call | conditional | the record |
 | ovl/st0d/near_actors_and_awards.c:541 | `Stg_near_actor_step` | `actor` | `(u8 *)actor` | one a call | conditional | the record |
 | ovl/st0d/near_actors_and_awards.c:1876 | `St0d_run_camera_scene_actor` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st0e/ruins_actors.c:1015 | `Stg_actor_variant_step` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st0e/ruins_actors.c:2087 | `St0e_step_spawned_child_actor` | `actor` | `(u8 *)obj` | one a call | conditional | the record |
 | ovl/st0e/ruins_actors.c:2398 | `Stg_eighth_scale_actor_frame_update` | `actor` | `(u8 *)h` | one a call | conditional | the record |
 | ovl/st0e/ruins_actors.c:2690 | `Stg_leaper_frame_update` | `actor` | `(u8 *)obj` | one a call | conditional | the record |
-| ovl/st0e/ruins_actors.c:3896 | `Stg_step_cardon_burst_actor` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
+| ovl/st0e/ruins_actors.c:3897 | `Stg_step_cardon_burst_actor` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st0e/stage_entry_and_cutscene.c:675 | `Stg_actor_slot_run` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st0f/area_spawns_and_near_actors.c:723 | `Stg_near_actor_step` | `actor` | `(u8 *)actor` | one a call | conditional | the record |
 | ovl/st0f/area_spawns_and_near_actors.c:2040 | `Stg_state_dispatch_frame_update` | `actor` | `(u8 *)(StgRec *)h` | one a call | conditional | the record |
@@ -332,7 +332,7 @@ All: 357 calls in 116 files. Appends to the sprite queue outside the writers: 2 
 | ovl/st14/actor_attacks.c:849 | `Stg_actor_slot_run` | `actor` | `(u8 *)h` | one a call | conditional | the record |
 | ovl/st14/boss_and_lake_group.c:1462 | `St14_boss_step_combat` | `actor` | `(u8 *)boss` | one a call | conditional | the record |
 | ovl/st14/boss_and_lake_group.c:1997 | `Stg_throwable_run` | `actor` | `(u8 *)r` | one a call | fixed | the record |
-| ovl/st14/boss_and_lake_group.c:3039 | `St14_actor_23_run` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
+| ovl/st14/boss_and_lake_group.c:3040 | `St14_actor_23_run` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st14/interactive_and_patrol_actors.c:869 | `Stg_actor_variant_step` | `actor` | `record_bytes` | one a call | conditional | the record |
 | ovl/st14/interactive_and_patrol_actors.c:1997 | `Stg_actor_update` | `actor` | `(u8 *)rec` | one a call | conditional | the record |
 | ovl/st14/stage_objects.c:2613 | `Stg_actor_frame_update` | `actor` | `(u8 *)rec` | one a call | conditional | the record |

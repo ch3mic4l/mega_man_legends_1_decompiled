@@ -184,7 +184,29 @@ def test_this_tree():
     assert declared == [("src/main/stage_fx.c", "Stage_pickup_update", "Effect_take_sprite_primitive", "0"),
                         ("src/ovl/st02/flight_motion.c", "St02_step_tumbling_arc_fx", "Shadow_queue_at_ground", "0"),
                         ("src/ovl/st05/stage_objects.c", "St05_step_attack_actor_shadow", "Shadow_queue_at_ground", "0"),
-                        ("src/ovl/st05/stage_objects.c", "St05_step_attack_actor_shadow", "Shadow_queue_at_ground", "i")]
+                        ("src/ovl/st05/stage_objects.c", "St05_step_attack_actor_shadow", "Shadow_queue_at_ground", "i"),
+                        ("src/ovl/st05/stage_objects.c", "Stg_sprite_drop_step", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st06/charge_and_path_actors.c", "St06_step_actor_with_variant_dispatch", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st06/flyers_and_routes.c", "Stg_update_flyer", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st06/route_and_puff_fx.c", "Stg_step_jittered_quad_effect", "Effect_take_sprite_primitive", "point + (shade_index & 8) * 2"),
+                        ("src/ovl/st06/timed_motion_actors.c", "St06_step_timed_motion_actor", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st0a/boss_exit.c", "St0a_update_scaled_model", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st0a/shots_and_particles.c", "St0a_woods_homing_object_obj_call", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st0a/shots_and_particles.c", "Stg_ring_rows_emit_expand", "Effect_take_sprite_primitive", "i"),
+                        ("src/ovl/st0a/shots_and_particles.c", "Stg_ring_rows_emit_fade", "Effect_take_sprite_primitive", "i"),
+                        ("src/ovl/st0a/shots_and_particles.c", "Stg_row_prims_emit", "Effect_take_sprite_primitive", "count"),
+                        ("src/ovl/st0a/shots_and_particles.c", "Stg_sprite_drop_step", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st0b/effects_and_shots.c", "St0b_draw_homing_trail_quads", "Effect_take_sprite_primitive", "count"),
+                        ("src/ovl/st0b/effects_and_shots.c", "Stg_homing_shot_draw_quads", "Effect_take_sprite_primitive", "count"),
+                        ("src/ovl/st0b/effects_and_shots.c", "Stg_object_step_then_fill_packet", "Effect_take_sprite_primitive", "0"),
+                        ("src/ovl/st0b/effects_and_shots.c", "Stg_ring_rows_emit_expand", "Effect_take_sprite_primitive", "i"),
+                        ("src/ovl/st0b/effects_and_shots.c", "Stg_ring_rows_emit_fade", "Effect_take_sprite_primitive", "i"),
+                        ("src/ovl/st0b/effects_and_shots.c", "Stg_row_prims_emit", "Effect_take_sprite_primitive", "count"),
+                        ("src/ovl/st0c/turning_and_leashed_actors.c", "Stg_sprite_drop_step", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st0e/ruins_actors.c", "Stg_hoverer_run", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st10/walker_and_shots.c", "Stg_sprite_drop_step", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st11/npcs_and_shooters.c", "Stg_sprite_drop_step", "Shadow_queue_at_ground", "0"),
+                        ("src/ovl/st14/boss_and_lake_group.c", "Stg_hoverer_run", "Shadow_queue_at_ground", "0")]
     assert squares == 0 and totals["appends"] == 2
     # the names the table leaves out (comments, arms the PC build does not compile), counted a second way
     commented = hidden = 0

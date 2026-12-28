@@ -448,6 +448,7 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
             St06_actor_append_near_object_b((StgRec *)h);
         }
     }
+    PC_HOOK(key_part, 0);
     Shadow_queue_at_ground((u8 *)h + 0x14, 0x100, 0x200, 0); /* PS1-layout */
 }
 

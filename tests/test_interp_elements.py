@@ -89,10 +89,23 @@ def test_plant_anchor():
 
 # file -> hook -> lines expected. From the game's code, not from the store: nine indirect calls in the pool walks,
 # two allocators, three shadow writers, one loop per queue drawer (the sprite drawer has two source arms), four handlers;
-# the places that tell their elements apart (key_part: the pickup's sprite, the st05 attack actor's two shadow places).
+# the places that tell their elements apart (key_part, one line for each row of elements.PARTS).
 HOOKS = {
     "src/main/stage_fx.c": {"key_part": 1},
-    "src/ovl/st05/stage_objects.c": {"key_part": 2},
+    "src/ovl/st02/flight_motion.c": {"key_part": 1},
+    "src/ovl/st05/stage_objects.c": {"key_part": 3},
+    "src/ovl/st06/charge_and_path_actors.c": {"key_part": 1},
+    "src/ovl/st06/flyers_and_routes.c": {"key_part": 1},
+    "src/ovl/st06/route_and_puff_fx.c": {"key_part": 1},
+    "src/ovl/st06/timed_motion_actors.c": {"key_part": 1},
+    "src/ovl/st0a/boss_exit.c": {"key_part": 1},
+    "src/ovl/st0a/shots_and_particles.c": {"key_part": 5},
+    "src/ovl/st0b/effects_and_shots.c": {"key_part": 6},
+    "src/ovl/st0c/turning_and_leashed_actors.c": {"key_part": 1},
+    "src/ovl/st0e/ruins_actors.c": {"key_part": 1},
+    "src/ovl/st10/walker_and_shots.c": {"key_part": 1},
+    "src/ovl/st11/npcs_and_shooters.c": {"key_part": 1},
+    "src/ovl/st14/boss_and_lake_group.c": {"key_part": 1},
     "src/main/game_states.c": {"key_step": 18},
     "src/main/model_tables.c": {"key_prim": 2, "key_element": 3, "key_end": 3},
     "src/main/shadow.c": {"key_shadow": 3, "key_element": 1, "key_end": 1},
@@ -188,7 +201,7 @@ def test_observer_fits(tmp_path, monkeypatch):
     for name, calls in elements.PARTS.items():
         text = (tmp_path / name).read_text()
         for call, label, part in calls:
-            found = re.findall(r"PC_HOOK\(key_part, (\w+)\);\n\s*audit_part\(\"" + re.escape(label) + r"\", (\w+)\);\n\s*"
+            found = re.findall(r"PC_HOOK\(key_part, ([^;\n]+)\);\n\s*audit_part\(\"" + re.escape(label) + r"\", ([^;\n]+)\);\n\s*"
                                + re.escape(call), text)
             assert found == [(part, part)], (name, label, found)
             named += 1

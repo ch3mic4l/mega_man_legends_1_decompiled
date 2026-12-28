@@ -1185,11 +1185,12 @@ The owner is saved where the element is queued and used up where it is drawn:
   element is told by the place that queued it and the number the game's own
   code gives it there: the line before the call declares it
   (`PC_HOOK(key_part, n);`, `n` the game's part index or 0 for a place with
-  one element). Four places declare today: the pickup's sprite
+  one element). The places that declare today: the pickup's sprite
   (`src/main/stage_fx.c`), the shadow of the tumbling thing in the opening
-  flight (`src/ovl/st02/flight_motion.c`), and the body shadow and the four part shadows of
+  flight (`src/ovl/st02/flight_motion.c`), the body shadow and the four part shadows of
   the st05 landing actor (`src/ovl/st05/stage_objects.c`, parts 0 and 3, 6,
-  9, 12). Every place is listed in [element-sites.md](element-sites.md), which
+  9, 12), and the shadows, trails, rings and quads of stages 5, 6, 0a to 0c, 0e,
+  10, 11 and 14 that N11 names ("What was repaired"). Every place is listed in [element-sites.md](element-sites.md), which
   `tools/pc/elemcensus.py` makes from the game C and checks (a declaration not
   directly before its call, a constant number in a loop, a writer whose
   address is taken, an append outside the writers).

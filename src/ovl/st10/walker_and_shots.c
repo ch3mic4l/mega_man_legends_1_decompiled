@@ -1075,6 +1075,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
             *((u8 *)rec + 0x97) = St10_sprite_drop_mask8_frame_v[k * 2]; /* PS1-layout */
         }
         rec->f8C = 0x2C808080;
+        PC_HOOK(key_part, 0);
         Shadow_queue_at_ground(&((StgMove *)rec)->pos, 0x30, 0x200, 0);
     }
     if (rec->f0B != 0 && ((StgMove *)rec)->pos.y < 0) {
