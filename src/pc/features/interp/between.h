@@ -23,6 +23,7 @@ bool pc_between_replay(double t);
 void pc_between_frame(PcInterpPass pass);
 /* `measured_later`: the time since the last pass is not judged here (pc_between_verdict). */
 void pc_between_pass(unsigned ticks, bool measured_later);
+bool pc_between_camera_reset(void);
 void pc_between_report(void);
 bool pc_between_trace(unsigned pass);
 bool pc_between_capture(FILE *out, unsigned pass);
