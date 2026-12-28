@@ -116,13 +116,33 @@ def test_the_real_tables_switches_are_read_and_its_joined_rows_are_not_built():
     (".built = PC_OPTION_LATER", ".built = PC_OPTION_LATER || PC_FSR_JOINED"),
     (".built = PC_OPTION_LATER", ".built = PC_OPTION_SOON"), (".built = PC_OPTION_LATER", ".built = !PC_OPTION_LATER"), ('"g.b"', '"g.a"'),
     ('    [PC_OPT_B] = {.key = "g.b", TOGGLE, .built = PC_OPTION_LATER},\n', ""), ("[PC_OPT_B]", "[PC_OPT_D]"), ("    [PC_OPT_B]", "        [PC_OPT_B]"),
-    ("    PC_OPT_B,\n", ""), ("    PC_OPT_A,\n    PC_OPT_B,\n", "    PC_OPT_B,\n    PC_OPT_A,\n"), ("    PC_OPT_COUNT\n", ""), ("typedef enum", "enum"),
+    ("    PC_OPT_B,\n", ""), ("    PC_OPT_B,\n", "    PC_OPT_B,\n    PC_OPT_B,\n"), ("    PC_OPT_B,\n", "    PC_OPT_A,\n"), ("    PC_OPT_COUNT\n", ""), ("typedef enum", "enum"),
+    ("[PC_OPT_B]", "[PC_OPT_A]"), ('    [PC_OPT_B] = {.key = "g.b", TOGGLE, .built = PC_OPTION_LATER},\n', '    [PC_OPT_B] = {.key = "g.b", TOGGLE, .built = PC_OPTION_LATER},\n' * 2),
     ('.key = "g.b"', '.label = "b"')])
 def test_a_table_that_is_not_read_for_sure_stops(old, new):
-    """A row without its `built`, with two, with another word, a key twice, a row or an id missing, in another order or indented otherwise."""
+    """A row without its `built`, with two, with another word, a key twice, a row or an id missing or twice, one id for two rows, or a row indented otherwise."""
     assert old in SOURCE + HEADER
     with pytest.raises(op.SetupError):
         op.built(SOURCE.replace(old, new), HEADER.replace(old, new))
+
+
+A_ROW, B_ROW = '    [PC_OPT_A] = {.key = "g.a", .label = "A",\n        TOGGLE, .built = 1},\n', '    [PC_OPT_B] = {.key = "g.b", TOGGLE, .built = PC_OPTION_LATER},\n\n'
+
+
+def test_the_rows_of_the_file_may_stand_in_another_order_than_the_ids():
+    """As the real file has them since Pause in background (the row on the Game page, the id the last): each row names its id. What is read is the
+    same and in the ids' order, which is that of --list-options; and the real file is such a file, or this test would have nothing real behind it."""
+    assert A_ROW + B_ROW in SOURCE
+    moved = SOURCE.replace(A_ROW + B_ROW, B_ROW + A_ROW)
+    assert list(op.built(moved, HEADER).items()) == list(op.built(SOURCE, HEADER).items()) == [("g.a", True), ("g.b", False)]
+    other = HEADER.replace("    PC_OPT_A,\n    PC_OPT_B,\n", "    PC_OPT_B,\n    PC_OPT_A,\n")
+    assert list(op.built(SOURCE, other)) == list(op.built(moved, other)) == ["g.b", "g.a"]
+    header, source = op.OPTION_HEADER.read_text(), op.OPTION_TABLE.read_text()
+    ids = re.findall(r"^    (PC_OPT_\w+),$", header, re.M)
+    in_file = re.findall(r"^    \[(PC_OPT_\w+)\] = ", source, re.M)
+    assert sorted(ids) == sorted(in_file) and len(set(ids)) == len(ids) > 20 and ids != in_file and ids[-1] == "PC_OPT_PAUSE_BACKGROUND"
+    keys = dict(re.findall(r'^    \[(PC_OPT_\w+)\] = \{\.key = "([^"]+)"', source, re.M))
+    assert [k for k in (keys[i] for i in ids) if k in op.built(source, header)] == list(op.built(source, header))
 
 
 @pytest.mark.parametrize("checks,says", [
@@ -769,9 +789,12 @@ def test_where_the_settings_file_keeps_an_option():
 };
 '''
     assert op.not_in_options(source, ["g.a", "g.b", "g.c"]) == {"g.b", "g.c"}
-    for keys in (["g.a", "g.b"], ["g.b", "g.a", "g.c"], []):
+    assert op.not_in_options(source, ["g.b", "g.a", "g.c"]) == {"g.b", "g.c"}        # the order of --list-options is the ids', the file's may be another
+    for keys in (["g.a", "g.b"], ["g.a", "g.b", "g.d"], ["g.a", "g.b", "g.c", "g.c"], ["g.a", "g.b", "g.b"], []):
         with pytest.raises(op.SetupError):
             op.not_in_options(source, keys)
+    with pytest.raises(op.SetupError):       # a key in two rows
+        op.not_in_options(source.replace('"g.c"', '"g.a"'), ["g.a", "g.a", "g.b"])
 
 
 def test_an_option_kept_elsewhere_is_set_by_the_command(tmp_path):

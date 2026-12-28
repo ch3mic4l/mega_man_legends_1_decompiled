@@ -338,8 +338,8 @@ def defaults_row(player, needs, ask):
 def not_in_options(source, keys):
     """The options the player's settings file does not keep under [options] (`.setting` or `.game_byte` in the table's source): set by --option."""
     rows = re.findall(r'^    \[PC_OPT_\w+\] = \{\.key = "([^"]+)"(.*?)(?=^    \[PC_OPT_|^\};)', source, re.M | re.S)
-    if [k for k, _ in rows] != list(keys):
-        raise SetupError("option_table.c: its rows are not those of --list-options")
+    if sorted(k for k, _ in rows) != sorted(keys) or len({k for k, _ in rows}) != len(rows):      # each once; the file's rows may stand in any order (see built)
+        raise SetupError("option_table.c: its rows are not those of --list-options, each once")
     return {k for k, rest in rows if re.search(r"\.(setting|game_byte)\b", rest)}
 
 
@@ -359,11 +359,15 @@ def built_value(text, switches):
 
 def built(source, header):
     """{key: is its row built} of the rows of option_table.c that hold a value, read from the source: no program is needed. The ids of
-    option_table.h say which rows there are; a row that cannot be read is an error, never a row left out."""
+    option_table.h say which rows there are, and their order (the program's, and that of --list-options); a row that cannot be read is an error,
+    never a row left out. The rows of the file may stand in another order than the ids: each names its id (`[PC_OPT_X] = `), so the compiler puts it
+    in its place, and the file has them so since Pause in background (its row stands on the Game page, its id is the last)."""
     ids = re.search(r"^typedef enum \{\n((?: {4}PC_OPT_\w+,\n)+) {4}PC_OPT_COUNT\n\} PcOptionId;", header, re.M)
     rows = re.findall(r'^    \[(PC_OPT_\w+)\] = \{\.key = "([^"]+)"(.*?)(?=^    \[PC_OPT_|^\};)', source, re.M | re.S)
-    if not ids or [i for i, _, _ in rows] != re.findall(r"PC_OPT_\w+", ids[1]):
-        raise SetupError("option_table.c: its rows are not the ids of option_table.h, each once and in their order")
+    order = re.findall(r"PC_OPT_\w+", ids[1]) if ids else []
+    if not ids or len(set(order)) != len(order) or sorted(i for i, _, _ in rows) != sorted(order):
+        raise SetupError("option_table.c: its rows are not the ids of option_table.h, each once")
+    rows.sort(key=lambda row: order.index(row[0]))
     out, keys, switches = {}, [key for _, key, _ in rows], switches_of(source)
     for _, key, rest in rows:
         state = re.findall(r"\.built = ([^,}]*)[,}]", rest)       # the whole initializer, up to the next field or the row's end
