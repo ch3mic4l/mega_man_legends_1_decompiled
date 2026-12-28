@@ -591,7 +591,7 @@ static void on_command(int kind, const u32 *words, u32 count_words, void *user) 
 
 /* ---- the switch ----------------------------------------------------------------------------------------------------------------- */
 
-bool pc_steps_begin(FILE *out, bool pixels) {
+bool pc_steps_begin(FILE *out) {
     static const PcInterpKeyListener keys = {on_step, on_queued, on_draw, between_steps};
     static const PcBetweenListener answers = {on_pass, on_point};
 
@@ -605,7 +605,6 @@ bool pc_steps_begin(FILE *out, bool pixels) {
     g->callers = 1;             /* 0: no place */
     gpu_soft_stats(&g->from);
     gpu_soft_set_tap(on_command, NULL);
-    if (gpu_select_mode() == GPU_SELECT_SOFT && !pixels) gpu_soft_set_drawing(0);
     pc_interp_key_listen(&keys);
     pc_between_listen(&answers);
     return true;

@@ -26,10 +26,9 @@ typedef enum {
     PC_STEPS_RESULTS
 } PcStepsResult;
 
-/* `pixels`: somebody needs the software GPU's picture; else it draws nothing, which changes no number here and is faster.
- * Before boot, with the software or the Vulkan GPU installed as the game's. False: no memory. Closing writes the table and its last line
+/* Before boot, with the software or the Vulkan GPU installed as the game's. False: no memory. Closing writes the table and its last line
  * `end`; when something was left out (a full table, a lost command) it ends the program with status 1 instead. */
-bool pc_steps_begin(FILE *out, bool pixels);
+bool pc_steps_begin(FILE *out);
 /* Top of each pass, before pc_frame_rate_pass. */
 void pc_steps_pass(unsigned pass, unsigned vblanks);
 void pc_steps_close(void);
