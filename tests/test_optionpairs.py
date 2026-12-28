@@ -1772,7 +1772,11 @@ BYPASSED = "graphics.filter=linear,graphics.renderer=high,graphics.resolution=4x
     # in MJS 261227-123115-a8fa26: there the window was made sharp at the first pass only, and the row passed; in 261227-140512-ce09ef it was
     # made sharp at its opening, the frontend asked for the smooth filter right after, and the row passed again: the mutant now wraps the request)
     pytest.param("sharp", ["door"], ["graphics.filter=linear"], ["graphics.filter=linear"], ["so nothing shows that graphics.filter ran"], id="sharp-filter-alone-never-drawn"),
-    pytest.param("", ["door"], ["graphics.filter=linear"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-filter-alone")])
+    pytest.param("", ["door"], ["graphics.filter=linear"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-filter-alone"),
+    # m7-pairsjoin20a: Pause in background (pbp-input's row) has to run as off in the test's runs (`same` in its entry): a picture that differs is found
+    pytest.param("background", ["door"], ["game.pause_background=on"], ["game.pause_background=on"],
+                 ["game.pause_background=on has to be as ", " here (`same` in the checks file), and is not"], id="background-pause-shows-in-a-run"),
+    pytest.param("", ["door"], ["game.pause_background=on"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-pause-alone")])
 def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     """In the real game. Each option of a pair is right alone, and the two together are not; Fix flicker writes a byte of the game's memory; an entry
     says that the sight is seen on a route where no mouse aims (the entry's text, with one route more, in place of a mutant); and, the control, the same

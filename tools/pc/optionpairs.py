@@ -2,7 +2,7 @@
 """The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
 
   .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list] [--rules]
-                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names|room|plain|sharp] [--checks FILE]
+                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names|room|plain|sharp|background] [--checks FILE]
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
 each choice is tried with `--option`, and one the program greys is tried again beside every usable value until it works. What stays greyed is
@@ -1370,7 +1370,7 @@ def main(argv=None):
     ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one, '': everything off. A player's defaults are the row --list marks \"(the defaults)\")")
     ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
     ap.add_argument("--keep", type=Path, help="copy every record and log there")
-    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names", "room", "plain", "sharp"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
+    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names", "room", "plain", "sharp", "background"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
     ap.add_argument("--checks", type=Path, default=CHECKS)
     a = ap.parse_args(argv)
     began = time.monotonic()

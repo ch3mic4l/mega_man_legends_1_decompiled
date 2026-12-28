@@ -13,7 +13,9 @@
  *             so is the window when it opens (optionpairs_mutant_window): the start-up pictures before the first pass are enlarged too, and
  *             one of them drawn smooth would be a picture that differs. The hook at the opening alone was not enough: the frontend asks for
  *             the option's filter again right after it (frontend.c, start_display_options), and the row passed (MJS 261227-140512-ce09ef).
- *             With the renderer it is made sharp at the first pass, as before: the pictures before it come from memory alone and are not counted */
+ *             With the renderer it is made sharp at the first pass, as before: the pictures before it come from memory alone and are not counted
+ *   background  Pause in background, which may do nothing in a run of the test (its entry's `same`), shows the picture with another Scaling
+ *             from the first pass on: the memory stays as it is, only the pictures differ */
 #include "hooks.h"
 #include "pc_hooks.h"
 #include "plwork.h"
@@ -69,7 +71,7 @@ void optionpairs_mutant_window(PcVideo *v) {
 void optionpairs_mutant(const PcPassEvent *ev);
 void optionpairs_mutant(const PcPassEvent *ev) {
     static s32 x, z;
-    static int done, drawn;
+    static int done, drawn, moved;
     PL_WORK *pl = (PL_WORK *)Player_work;
     const char *name = getenv("OPTIONPAIRS_MUTANT");
     int timer = pc_option(PC_OPT_PLAY_TIMER) != 0, ybax = pc_option(PC_OPT_BUTTON_PICTURES) == 1;
@@ -81,6 +83,10 @@ void optionpairs_mutant(const PcPassEvent *ev) {
         drawn = 1;
         if (strcmp(name, "plain") == 0 && pc_option(PC_OPT_UPSCALER) != 0) pc_video_set_picture(optionpairs_window(), (PcUserFit)((fit + 1) % 3), PC_USER_FILTER_LINEAR);
         if (strcmp(name, "sharp") == 0) pc_video_set_picture(optionpairs_window(), (PcUserFit)fit, PC_USER_FILTER_NEAREST);
+    }
+    if (!moved && optionpairs_window() != NULL && strcmp(name, "background") == 0 && pc_option(PC_OPT_PAUSE_BACKGROUND)) {
+        moved = 1;
+        pc_video_set_picture(optionpairs_window(), (PcUserFit)((pc_option(PC_OPT_SCALING) + 1) % 3), (PcUserFilter)pc_option(PC_OPT_FILTER));
     }
     if (ev->pass == 1200 && timer && (strcmp(name, "alone") == 0 || (strcmp(name, "together") == 0 && ybax))) Sce_flag[0xFF] ^= 1;
     if (ev->pass == 1200 && strcmp(name, "memory") == 0 && pc_option(PC_OPT_FIX_FLICKER)) Sce_flag[0xFF] ^= 1;
