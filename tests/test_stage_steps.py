@@ -1,5 +1,6 @@
 """tools/pc/stage_steps.py: what it reads, what it refuses, what its table may not leave out."""
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -150,6 +151,92 @@ def test_the_default_routes_are_in_the_manifest():
     import release_check
     doc, _ = release_check.load(charged=True)
     assert len(ss.closure(doc["milestones"], ss.COVER)) > len(ss.COVER)
+
+
+def test_tables_of_two_revisions_are_not_added_up(tmp_path, capsys):
+    write(tmp_path / "a", "one", log(row()))
+    write(tmp_path / "b", "two", log(row()))
+    path = tmp_path / "b/two.json"
+    path.write_text(path.read_text().replace('"revision": "r"', '"revision": "q"'))
+    assert ss.main(["table", str(tmp_path / "a"), str(tmp_path / "b")]) == 1
+    assert "different revisions: one r, two q" in capsys.readouterr().out
+    assert ss.main(["table", str(tmp_path / "b")]) == 0
+
+
+def test_a_run_of_no_commit_is_said(tmp_path, capsys):
+    write(tmp_path / "a", "one", log(row()))
+    path = tmp_path / "a/one.json"
+    ss.main(["table", str(tmp_path / "a")])
+    assert "NOT OF A COMMIT" not in capsys.readouterr().out
+    path.write_text(path.read_text().replace('"dirty": []', '"dirty": ["src/x.c"]'))
+    ss.main(["table", str(tmp_path / "a")])
+    assert "NOT OF A COMMIT: one ran with uncommitted src/x.c" in capsys.readouterr().out
+
+
+def test_a_table_cut_off_while_it_was_written_is_refused(tmp_path):
+    write(tmp_path / "a", "one", log(row()))
+    path = tmp_path / "a/one.json"
+    path.write_text(path.read_text()[:-20])
+    assert ss.main(["table", str(tmp_path / "a")]) == 2
+
+
+def play(monkeypatch, tmp_path, logs, status=0, mode="answers", nm=0):
+    """`play` of the two shortest routes, with the release check's runner standing in: it leaves LOGS (entry: text) and returns STATUS."""
+    import release_check
+    seen = []
+
+    def run_local(doc, a, made):
+        made.append(tmp_path)
+        for e in doc["milestones"]:
+            seen.append(release_check.command(e, a, tmp_path, {}))
+            if logs.get(e["id"]) is not None:
+                (tmp_path / f"{e['id']}.steps").write_text(logs[e["id"]])
+        return status
+
+    def run(command, **_):
+        assert command[0] == "nm"
+        if nm:
+            raise subprocess.CalledProcessError(nm, command)
+        return subprocess.CompletedProcess(command, 0, "0000000000001000 T __executable_start\n", "")
+
+    monkeypatch.setattr(release_check, "run_local", run_local)
+    monkeypatch.setattr(release_check, "command", lambda e, a, work, cards, **_: ["pc_game", e["id"]])
+    monkeypatch.setattr(release_check, "revision", lambda: "r")
+    monkeypatch.setattr(release_check, "dirty", lambda: [])
+    monkeypatch.setattr(ss.subprocess, "run", run)
+    got = ss.main(["play", "--out", str(tmp_path / "out"), "--entries", "area2-barrier", "boss-kattelox", "--mode", mode])
+    return got, seen
+
+
+def test_play_asks_for_60_and_the_table_and_writes_one_file_each(monkeypatch, tmp_path):
+    got, seen = play(monkeypatch, tmp_path, {"area2-barrier": log(row()), "boss-kattelox": log(row())})
+    assert got == 0 and len(seen) == 2
+    for command in seen:
+        assert command[2:6] == ["--option", "graphics.frame_rate=60", "--option", "graphics.renderer=original"]
+        assert command[6:] == ["--steps-log", str(tmp_path / f"{command[1]}.steps")]
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["area2-barrier.json", "boss-kattelox.json"]
+
+
+@pytest.mark.parametrize("text, status, mode, why", [
+    (None, 0, "answers", "No such file"),                                   # the program ended before it opened the table
+    (log(row())[:-4], 0, "answers", "no end"),                              # ... while it wrote it
+    (log(row()), 0, "pictures", "played as answers, not pictures"),         # the renderer fell back
+    (log(row()), 1, "answers", None),                                       # the table is whole, the route's own rules failed
+])
+def test_a_route_that_did_not_come_to_its_end_fails_the_run(monkeypatch, tmp_path, capsys, text, status, mode, why):
+    good = log(row(), mode=mode)
+    got, _ = play(monkeypatch, tmp_path, {"area2-barrier": good, "boss-kattelox": text}, status, mode)
+    out = capsys.readouterr().out
+    assert got == 1
+    assert (tmp_path / "out/area2-barrier.json").is_file()
+    if why:
+        assert "stage-steps: FAIL boss-kattelox: " in out and why in out and "1 of 2 tables" in out
+        assert not (tmp_path / "out/boss-kattelox.json").exists()
+
+
+def test_a_symbol_reader_that_fails_is_no_clean_run(monkeypatch, tmp_path):
+    logs = {"area2-barrier": log(row()), "boss-kattelox": log(row())}
+    assert play(monkeypatch, tmp_path, logs, nm=1)[0] == 2
 
 
 @pytest.mark.parametrize("name, is_queue", [

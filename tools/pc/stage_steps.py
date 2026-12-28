@@ -12,7 +12,7 @@
   stage_steps.py same DIR DIR
         whether two runs of the same routes (answers and pictures) have the same numbers.
 
-Exit status: 0; 1 a route failed, a table is not whole, two runs differ; 2 usage or set-up.
+Exit status: 0; 1 a route failed, a table is not whole or not of one revision, two runs differ; 2 usage or set-up.
 """
 import argparse
 import json
@@ -201,6 +201,8 @@ def tables(folders):
                 raise LogError(f"{doc['entry']} is there twice")
     if not out:
         raise LogError("no table there")
+    if len({doc["revision"] for doc in out.values()}) > 1:
+        raise LogError("tables of different revisions: " + ", ".join(f"{doc['entry']} {doc['revision']}" for doc in out.values()))
     return out
 
 
@@ -253,7 +255,8 @@ def limits(docs):
 def table(a):
     docs = tables(a.folders)
     stages, things, only_new = add_up(docs)
-    print(f"{len(docs)} routes, revision {', '.join(sorted({d['revision'] for d in docs.values()}))}\n")
+    print(f"{len(docs)} routes, revision {next(iter(docs.values()))['revision']}")
+    print("".join(f"NOT OF A COMMIT: {d['entry']} ran with uncommitted {', '.join(d['dirty'])}\n" for d in docs.values() if d["dirty"]))
     print("| Stage | Areas | Passes | Blended | Moved corners | With a place before | Projected, then drawn | Handlers alive | Slots reused | Steps (primitives) |")
     print("|---:|---|---:|---:|---:|---:|---:|---:|---:|---|")
     for n in range(STAGES):
@@ -331,7 +334,7 @@ def main(argv=None):
     except LogError as why:
         print(f"stage-steps: FAIL {why}")
         return 1
-    except (OSError, ValueError) as why:
+    except (OSError, ValueError, subprocess.SubprocessError) as why:
         print(f"stage-steps: {why}", file=sys.stderr)
         return 2
 
