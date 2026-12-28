@@ -760,7 +760,7 @@ SCRIPT = "the case's script"
 WALK = "config/pc_play_road_stage10_shop.press"
 # the recording's presses from the first one after its word to the shopkeeper (CIRCLE at pass 7512) to the cut of the case's walk (city(10740))
 AFTER_TALK = "".join(x for x in (ROOT / WALK).read_text().splitlines(True) if x.startswith("pass:") and 7512 < int(x[5:].split()[0]) < 10740)
-LAYER = "static const PcOverlay *crosshair_layer(void) {\n    const PcDisplayArea *area = &shown_area;\n\n"
+LAYER = "static const PcOverlay *crosshair_layer(void) {\n    static PcOverlay between;\n    const PcDisplayArea *area = &shown_area;\n\n"
 # what is up, by the game's text windows: 0 none, 1 a text, 2 a text command that waits for an answer (the list of src/pc/features/skip)
 WINDOWS = ('#include "mojislot.h"\n#include "ps1ptr.h"\nextern MojiSlot Moji_work[];\nstatic int fault_window(void) {\n    int up = 0;\n\n'
            "    for (int i = 0; i < 5; i++) {\n        int op;\n\n        if (!(Moji_work[i].flags >> 31)) continue;\n        if (up == 0) up = 1;\n"
