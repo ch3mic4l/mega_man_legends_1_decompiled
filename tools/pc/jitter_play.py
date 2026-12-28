@@ -6,6 +6,7 @@ from unittest.mock import patch
 from collections import Counter
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -122,16 +123,39 @@ W_JOB = "261226-194643-bc61dd"
 W_REV = "3065923ca9b4c6127abafd5ba8fe6be1b0a491ba"
 
 
+CARDED = [k for k in OLD + NEW[:2] if v.GROUPS[k][1]]      # the groups that start from a memory card, in the order they are played
+
+
+def prepared_only():
+    """While it holds, a card is only taken from the prepared set (jitter_play.sh prepare, a job on a CPU): the card job makes none.
+    A card that is not there, or whose key or bytes are another's, is refused before the generator would start."""
+    def refuse(*_a, **_k):
+        raise ValueError("missing card: not in the prepared set, and the card job makes none")
+    real = v.frame_card.ensure
+
+    def ensure(name, spec, program, *a, **k):
+        # a plain card first: its maker would delete the stale files before it starts
+        if not spec.get("release_card") and not v.frame_card.cached(name, spec, Path(program)):
+            refuse()
+        with patch.object(v.frame_card, "replay_release", side_effect=refuse), patch.object(v.frame_card.game_run, "run", side_effect=refuse):
+            path, sha, made = real(name, spec, program, *a, **k)
+        require(not made, "missing card: made in the card job")
+        return path, sha, made
+    return patch.object(v.frame_card, "ensure", side_effect=ensure)
+
+
 def cards(command):
+    require(len(CARDED) == 9 and set(CARDED) | {"played", "played2", "death", "screens"} == set(v.GROUPS), "the groups with a card changed")
     if command == "prepare":
-        for label in NEW[:2]:
+        for label in CARDED:
             v.setup(label, v.PC/"pc_game")
         return
-    with patch.object(v.frame_card, "replay_release", side_effect=ValueError("missing release card")):
-        for label in NEW[:2]:
+    with prepared_only():
+        for label in CARDED:
             v.setup(label, v.PC/"generator")
             with patch.object(v.frame_card, "cached_card", return_value=None):
-                reject(lambda: v.setup(label, v.PC/"generator"), "missing release card")
+                reject(lambda: v.setup(label, v.PC/"generator"), "missing card")
+    print("prepared set:", len(CARDED), "groups' cards taken, none made; planted: each one missing refused")
 
 
 def jump(samples):
@@ -239,29 +263,135 @@ def retained(text, log):
     return records
 
 
-def resume(window_only):
+def first_part(jobs, first, rev):
+    """The records of the first card job of two (`resume PREPARED first`), for the second: its own job, this revision, ended whole
+    (its last file), and every record the one its log printed, in the groups' order."""
+    folder = Path(jobs)/first
+    try:
+        ended = (folder/"exit").read_text()
+        done = (folder/"work"/"jitter-first.done").read_text()
+        text = (folder/"work"/"jitter-results.jsonl").read_text()
+        log = (folder/"out.log").read_text()
+    except OSError as error:
+        raise ValueError(f"first part missing: {error.filename}") from error
+    require(ended.strip() == "0" and done == f"{rev} {first}\n", "first part foreign or not ended")
+    require(re.findall(r"^mjs-entry: rev=(\S+)", log, re.M) == [rev], "first part of another revision")
+    records = saved(text)
+    emitted = [[first, rev, k, ast.literal_eval(data)] for k, data in re.findall(r"^cuts (\S+) (.+)$", log, re.M)]
+    require(records == emitted and [r[2] for r in records] == OLD, "first part's records are not its log's")
+    require(len(re.findall(r"^replay \S+ \[", log, re.M)) == 1 and len(re.findall(r"^off equal played ", log, re.M)) == 1,
+            "first part without its capture or its reference twin")
+    return records
+
+
+def resume():
+    """`jitter_play.sh resume PREPARED [first | rest FIRST]` at the tree it is called from: every group and the window at this
+    revision, the cards only from the prepared set. Nothing is taken from an older tree's job. One card job (all), or two: `first`
+    plays the eleven groups of the full run with its reference twin and its capture, `rest` the two with the weapon probes and the
+    window, and judges the fourteen records of both."""
+    job, rev, part = os.environ["MJS_JOB_ID"], os.environ["J_REV"], os.environ["J_PART"]
+    require(part in ("all", "first", "rest"), "unknown part")
+    require(set(OLD + NEW[:2]) == set(v.GROUPS) and len(OLD + NEW) == 14, "routes changed")
+    mine = dict(all=OLD + NEW, first=OLD, rest=NEW)[part]
+    records, expected = [], []
+    if part == "rest":
+        jobs, first = os.environ["J_JOBS"], os.environ["J_FIRST"]
+        records = first_part(jobs, first, rev)
+        expected = [[first, rev, k] for k in OLD]
+    else:
+        require(not (v.PC/"cut.bin").exists(), "old capture")
+    work = Path(os.environ["GAME_WORK"])
+    path = work/"jitter-results.jsonl"
+    captures, failures = 0, []
+    with path.open("w") as out, prepared_only():
+        for label in mine:
+            try:
+                if label == "window":
+                    os.environ["J_WINDOW"] = "1"
+                    stats = window()
+                    os.environ.pop("J_WINDOW")
+                else:
+                    stats, number = play(label, label == "played", label in NEW, v.PC/"generator")
+                    captures += number
+            except (ValueError, subprocess.CalledProcessError) as error:
+                # the other groups are still played and named; the job fails all the same, and its records are short
+                print("FAILED", label, error)
+                failures.append(label)
+                if len(failures) == 2:
+                    raise
+                continue
+            print(json.dumps([job, rev, label, stats]), file=out, flush=True)
+    require(not failures, f"failed routes {failures}")
+    require(captures == (part != "rest"), f"{captures} captures")
+    expected += [[job, rev, k] for k in mine]
+    records += saved(path.read_text())
+    if part == "first":
+        require([r[:3] for r in records] == expected, "wrong group or origin")
+        (work/"jitter-first.done").write_text(f"{rev} {job}\n")
+        print("jitter-play first: PASS", len(records), "groups at", rev, "the rest: resume", os.environ["J_PREPARED"], "rest", job)
+        return
+    total = aggregate(records, expected)
+    require(len(records) == 14, "incomplete collection")
+    print("aggregate", len(records), expected, dict(total))
+    if part == "rest":
+        with tempfile.TemporaryDirectory(dir=v.PC) as folder:
+            def other(change):
+                bad = Path(folder)/first
+                shutil.rmtree(bad, ignore_errors=True)
+                (bad/"work").mkdir(parents=True)
+                for name in ("out.log", "exit", "work/jitter-first.done", "work/jitter-results.jsonl"):
+                    shutil.copy(Path(jobs)/first/name, bad/name)
+                change(bad)
+                return lambda: first_part(folder, first, rev)
+
+            def edit(name, old, new):
+                def change(bad):
+                    text = (bad/name).read_text()
+                    require(old in text, f"nothing to plant in {name}")
+                    (bad/name).write_text(text.replace(old, new, 1))
+                return change
+            reject(other(lambda bad: (bad/"work"/"jitter-first.done").unlink()), "first part missing")
+            reject(other(edit("work/jitter-first.done", rev, "0"*40)), "first part foreign or not ended")
+            reject(other(edit("exit", "0", "124")), "first part foreign or not ended")
+            reject(other(edit("out.log", "mjs-entry: rev="+rev, "mjs-entry: rev="+"0"*40)), "first part of another revision")
+            reject(other(edit("out.log", "\ncuts screens ", "\ncuts other ")), "first part's records are not its log's")
+            reject(other(edit("work/jitter-results.jsonl", '"cuts": ', '"cuts": 1')), "first part's records are not its log's")
+            reject(other(lambda bad: (bad/"work"/"jitter-results.jsonl").write_text(
+                "".join((bad/"work"/"jitter-results.jsonl").read_text().splitlines(True)[:-1]))), "first part's records are not its log's")
+            reject(other(edit("out.log", "\nreplay ", "\nreplayed ")), "first part without its capture")
+            reject(other(edit("out.log", "\noff equal played ", "\noff other played ")), "first part without its capture")
+    for i in (0,11,12,13):
+        row = records[i]
+        for name,replacement in (("missing",[]),("doubled",[row,row])):
+            print(name,row[2])
+            reject(lambda: aggregate(records[:i]+replacement+records[i+1:],expected),"wrong group or origin")
+        for field,value in enumerate(("foreign-job","0"*40,"other",dict(row[3],missed=1))):
+            bad = [r.copy() for r in records]
+            bad[i][field] = value
+            print("foreign",row[2],field)
+            reject(lambda: aggregate(bad,expected),"invalid cuts" if field==3 else "wrong group or origin")
+    reject(lambda: aggregate(records[::-1],expected),"wrong group or origin")
+    print("jitter-play resume: PASS 13 groups and the window at", rev)
+
+
+def window_only():
+    """The mode `window` of the tree of 89110e961d (jitter_play.sh refuses it at any other tree): the window alone, beside the kept
+    rows of that tree's two jobs."""
     job,rev = os.environ["MJS_JOB_ID"],os.environ["J_REV"]
     log = Path(f"/mjs/jobs/{OLD_JOB}/out.log").read_text()
     records = kept(log)
     expected = [[OLD_JOB,OLD_REV,k] for k in OLD]
-    if window_only:
-        before = Path(f"/mjs/jobs/{W_JOB}/work/jitter-results.jsonl").read_text()
-        producer = Path(f"/mjs/jobs/{W_JOB}/out.log").read_text()
-        records += retained(before,producer)
-        expected += [[W_JOB,W_REV,k] for k in NEW[:2]]
+    before = Path(f"/mjs/jobs/{W_JOB}/work/jitter-results.jsonl").read_text()
+    producer = Path(f"/mjs/jobs/{W_JOB}/out.log").read_text()
+    records += retained(before,producer)
+    expected += [[W_JOB,W_REV,k] for k in NEW[:2]]
     aggregate(records,expected)
     require(set(OLD+NEW[:2])==set(v.GROUPS),"routes changed")
     path = Path(os.environ["GAME_WORK"])/"jitter-results.jsonl"
-    with path.open("w") as out, patch.object(v.frame_card,"replay_release",side_effect=ValueError("missing release card")):
-        for label in (NEW[2:] if window_only else NEW):
-            if label=="window":
-                os.environ["J_WINDOW"]="1"
-                stats = window()
-            else:
-                stats,number = play(label,False,True)
-                require(not number,"extra capture")
-            print(json.dumps([job,rev,label,stats]),file=out,flush=True)
-    expected += [[job,rev,k] for k in (NEW[2:] if window_only else NEW)]
+    with path.open("w") as out:
+        os.environ["J_WINDOW"]="1"
+        print(json.dumps([job,rev,"window",window()]),file=out,flush=True)
+    expected += [[job,rev,"window"]]
     records += saved(path.read_text())
     total = aggregate(records,expected)
     require(len(records)==14,"incomplete collection")
@@ -273,10 +403,9 @@ def resume(window_only):
     reject(lambda: kept(log.replace("replay played", "replay other")), "old capture")
     reject(lambda: kept(log.replace("807090 cut", "0 cut")), "history")
     reject(lambda: kept(log.replace("cuts played {","cuts played !",1)), "malformed cuts")
-    if window_only:
-        reject(lambda: saved(before.rstrip()[:-1]),"Expecting")
-        reject(lambda: retained(before,producer.replace(W_REV,rev)),"foreign producer")
-        reject(lambda: retained(before.replace("163","162",1),producer),"producer mismatch")
+    reject(lambda: saved(before.rstrip()[:-1]),"Expecting")
+    reject(lambda: retained(before,producer.replace(W_REV,rev)),"foreign producer")
+    reject(lambda: retained(before.replace("163","162",1),producer),"producer mismatch")
     for i in (0,11,12,13):
         row = records[i]
         for name,replacement in (("missing",[]),("doubled",[row,row])):
@@ -290,10 +419,13 @@ def resume(window_only):
     reject(lambda: aggregate(records[::-1],expected),"wrong group or origin")
 
 
-def play(label, first, continuation=False):
+def play(label, first, continuation=False, generator=None):
+    """One group: the tip with the sample point off and on (and before both, when `first`, the reference program). `continuation`:
+    the two groups with the weapon probes, judged by their actions and their corners too. `generator`: the program the prepared
+    cards were made with (resume); None: the full run, which makes its cards with the tip."""
     os.environ.pop("MML_VK_VELOCITY", None)
     base, tip, ms, presses, opts, windows, plan, at, states, end, frames = v.prepare(
-        label, 977 if continuation else 1907, v.PC/"generator" if continuation else None)
+        label, 977 if continuation else 1907, generator)
     if continuation and plan:
         presses.append({"spec":"pass:5810","button":"CROSS","hold":18})
     require(ms, f"no moments for {label}")
@@ -451,7 +583,7 @@ if __name__=="__main__":
         sys.exit(0)
     os.environ["MML_VK_DEPTH"]="1"
     if sys.argv[1:] in (["resume"],["window"]):
-        resume(sys.argv[1:]==["window"])
+        resume() if sys.argv[1:]==["resume"] else window_only()
         sys.exit(0)
     require(not sys.argv[1:],"unknown mode")
     total, captures = Counter(), 0
