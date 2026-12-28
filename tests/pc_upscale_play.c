@@ -4,7 +4,8 @@
  * PLAY_PLAN: `PASS WORD` pairs with blanks between them, passes not falling, done at the top of the pass before anything looks at the rows:
  *     KEY=VALUE     a row of the Options pages, by the function the pages call
  *     size:WxH      the window gets this size
- *     focus         the window loses the focus; 300 ms later it has it back (from another thread: the game stands in its wait until then)
+ *     focus         the window loses the focus and has to be drawn again; 300 ms later it has it back (from another thread: the game stands in its
+ *                   wait until then, as a player's does: a plan with this word takes back that scripted runs never wait)
  *     fail:open | fail:run | fail:submit      the next one of these the presenter makes fails (present.h, VKPRESENT_FAULT_LIVE_*)
  * PLAY_FAULT: a fault for the whole run, which the judge must find:
  *     keep          the library is never told of a cut
@@ -16,6 +17,7 @@
 #include "../features/options/option_table.h"
 #include "../features/upscale/picture.h"
 #include "../gpu/vk/present.h"
+#include "../game/frontend.h"
 #include "../sdl/video.h"
 #include "clock.h"
 #include "runtime.h"
@@ -110,10 +112,15 @@ static void play_word(const char *word) {
     if (sscanf(word, "size:%dx%d", &w, &h) == 2) {
         if (!SDL_SetWindowSize(windows[0], w, h)) play_stop("no new size:", SDL_GetError());
     } else if (strcmp(word, "focus") == 0) {
-        SDL_Event e = {.window = {.type = SDL_EVENT_WINDOW_FOCUS_LOST, .windowID = SDL_GetWindowID(windows[0])}};
+        /* a hidden screen may never have given it the focus */
+        static const SDL_EventType all[] = {SDL_EVENT_WINDOW_FOCUS_GAINED, SDL_EVENT_WINDOW_FOCUS_LOST, SDL_EVENT_WINDOW_EXPOSED};
 
-        id = e.window.windowID;
-        SDL_PushEvent(&e);
+        id = SDL_GetWindowID(windows[0]);
+        for (unsigned i = 0; i < 3; i++) {
+            SDL_Event e = {.window = {.type = all[i], .windowID = id}};
+
+            if (!SDL_PushEvent(&e)) play_stop("no event:", SDL_GetError());
+        }
         if (SDL_AddTimer(300, focus_back, &id) == 0) play_stop("no timer:", SDL_GetError());
     } else if (strcmp(word, "fail:open") == 0) {
         vkpresent_test_faults(VKPRESENT_FAULT_LIVE_OPEN);
@@ -126,6 +133,17 @@ static void play_word(const char *word) {
     }
     SDL_free(windows);
     printf("play: pass=%u %s\n", pass_now, word);
+}
+
+PcFrontend *__real_pc_frontend_start(const PcFrontendOptions *o, const char *root, const PcOutName *avoid, int navoid, char *err, size_t err_size);
+PcFrontend *__wrap_pc_frontend_start(const PcFrontendOptions *o, const char *root, const PcOutName *avoid, int navoid, char *err, size_t err_size);
+PcFrontend *__wrap_pc_frontend_start(const PcFrontendOptions *o, const char *root, const PcOutName *avoid, int navoid, char *err, size_t err_size) {
+    static PcFrontendOptions mine;
+    const char *plan = getenv("PLAY_PLAN");
+
+    mine = *o;
+    if (plan != NULL && strstr(plan, " focus") != NULL) mine.automated = 0;
+    return __real_pc_frontend_start(&mine, root, avoid, navoid, err, err_size);
 }
 
 void __real_pc_frame_rate_plan(unsigned pass);
@@ -147,6 +165,8 @@ void __wrap_pc_upscale_begun(int page, const PcUpscalePicture *picture, u32 clea
         begun_serial[picture->serial % 4096] = picture->serial;
         begun_pass[picture->serial % 4096] = pass_now;
         reset_serial[picture->serial % 4096] = 0;
+        printf("upscale-begun pass=%u page=%d picture=%u version=%d jitter=%.4f,%.4f clears=%u through=%d\n", pass_now, page, picture->serial, picture->version,
+               (double)picture->frame.jitter_x, (double)picture->frame.jitter_y, clears, pc_upscale_through());
     }
     __real_pc_upscale_begun(page, picture, clears);
 }

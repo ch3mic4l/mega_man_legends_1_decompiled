@@ -121,16 +121,34 @@ def test_near_blank_and_stale():
         u.near(off, on)
 
 
-def test_a_standing_picture_settles():
+def test_what_stands_still_settles():
     off, on = records()
     assert u.still(off, on) == (0, 0, 0)
-    off["hash"][100:160] = 1
-    on["grid"][100:160] = off["grid"][100]
-    on["grid"][100:120, 0, 0] = np.arange(20)[:, None]      # it may move while it settles
-    assert u.still(off, on) == (1, 60, 0)
-    on["grid"][150, 0, 0] = 9
-    with pytest.raises(ValueError, match="still: the picture of vblanks 101 to 160 moves by"):
+    off["grid"][100:160, :5, :6] = 50                       # a corner stands, the rest runs on: 4 x 5 parts have only standing ones around them
+    on["grid"][100:160, :5, :6] = 51
+    on["grid"][100:125, 0, 0] = np.arange(27, 52)[:, None]  # it may drift a little,
+    on["grid"][105, 0, 0] = 0                               # and jump while it settles
+    on["grid"][100:160, 4, 5] = np.arange(60)[:, None]      # and at the edge, beside what moves
+    on["grid"][130, 1, 1] = 53                              # by 2
+    assert u.still(off, on) == (20, 20 * 59, 2)
+    on["grid"][150, 0, 0] = 48
+    with pytest.raises(ValueError, match="still: the part 0,0 of vblanks 102 to 160 moves by 3 after 29 of them, at vblank 151"):
         u.still(off, on)
+    on["grid"][150, 0, 0] = 51
+    on["serial"][130:134] = 0                               # shown as drawn on the way: what comes after settles anew, and too short to ask about
+    assert u.still(off, on) == (20 * 2, 20 * (29 + 25), 1)
+
+
+def test_a_run_that_only_waited_is_the_other_run():
+    _, ref = records()
+    assert u.paired_same(ref, ref.copy()) == 200
+    for field in ("hash", "serial"):
+        run = ref.copy()
+        run[field][150] += 1
+        with pytest.raises(ValueError, match="paused: 1 of 200 pictures .* the first at vblank 151"):
+            u.paired_same(ref, run)
+    with pytest.raises(ValueError, match="paused: other vertical blanks"):
+        u.paired_same(ref, ref[:-1])
 
 
 def test_the_text_layer():
