@@ -588,9 +588,10 @@ place. Seeds and replays make no new image set (gpu_vk_generation stays), and
 the phase is stepped by upscale_begin alone, once a game picture, so a picture
 shown twice does not step it. tests/vk_jitter.c holds this for one to
 GPU_VK_BETWEEN_MAX pictures in between and for the mask (the same bytes with
-two pictures in between as with none); tools/pc/jitter_unit.sh plants the four
-faults (the shift in a replay, its velocity, the mask during one, a new image
-set).
+two pictures in between as with none); tools/pc/jitter_unit.sh runs it on a
+graphics card (never on a software driver: without a card it exits 2) and plants
+the four faults (the shift in a replay, its velocity, the mask during one, a new
+image set).
 
 In the game the two do not meet yet. With the motion data on
 (MML_VK_VELOCITY=1) pc_main.c asks pc_between_answers at its start, and

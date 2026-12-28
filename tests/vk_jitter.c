@@ -149,8 +149,16 @@ int main(void) {
     char error[256];
     CHECK(!setenv("MML_VK_DEPTH","1",1) && !setenv("MML_VK_VELOCITY","1",1));
     CHECK(upscale_begin(&s,&a,&f) == -1);
-    CHECK(!gpu_vk_init(2,NULL,error,sizeof error));
-    CHECK(gpu_vk_device_is_cpu());
+    /* Exit 2: no graphics card, so nothing was tested. A failed check is exit 1. */
+    if (gpu_vk_init(2,NULL,error,sizeof error)) {
+        fprintf(stderr,"pc_jitter: NO CARD: Vulkan does not start here: %s\n",error);
+        return 2;
+    }
+    if (gpu_vk_device_is_cpu()) {
+        fprintf(stderr,"pc_jitter: NO CARD: the Vulkan device here is a software driver, %s\n",gpu_vk_device_name());
+        return 2;
+    }
+    fprintf(stderr,"pc_jitter: device %s\n",gpu_vk_device_name());      /* read by jitter_unit.sh */
     CHECK(!gpu_vk_jitter(NAN,0) && !gpu_vk_jitter(0,0.51f));
     for (int k=0;k<2;k++) {
         int count = k ? 18 : 32;

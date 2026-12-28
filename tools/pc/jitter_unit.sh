@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Synthetic packets only.
+# Synthetic packets only, drawn on a graphics card: run it in a `tools/mjs/run.py --gpu` job. The driver is the machine's own; without a
+# card, or with a software driver, tests/vk_jitter.c ends with 2 and so does this script. It never falls back to a software driver.
 source tools/pc/jitter_sdk.sh
 mkdir -p build/pc
 make all -j4 >build/pc/all.log || { tail -40 build/pc/all.log; exit 1; }
-icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
-export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=2
 .venv/bin/python tools/pc/functest_mjs.py --prepare-checkout
 export MML_VK=1 MML_FSR=1
 .venv/bin/python tools/pc/configure_pc.py
@@ -47,6 +46,11 @@ for case in "${cases[@]}"; do
     rc=0
     build/pc/pc_jitter >build/pc/case.log 2>&1 || rc=$?
     cat build/pc/case.log
+    if [[ $rc == 2 ]]; then
+        echo "jitter_unit.sh: case $case was not tested: this test needs a graphics card (tools/mjs/run.py --gpu) and never draws in software" >&2
+        exit 2
+    fi
+    [[ $(grep -c '^pc_jitter: device .' build/pc/case.log) == 1 ]] || { echo "jitter_unit.sh: case $case does not name the card it drew on" >&2; exit 1; }
     if [[ $case == normal ]]; then
         test "$rc" = 0
         [[ $(grep -c 'pictures in between.* PASS$' build/pc/case.log) == 5 ]] || { echo "jitter_unit.sh: not all five runs with pictures in between passed" >&2; exit 1; }
@@ -61,4 +65,4 @@ cp build/pc/original.vert "$vert"
 cp build/pc/original.gpu "$gpu"
 cp build/pc/original.seq "$seq"
 [[ $red == $((${#cases[@]}-1)) ]]
-echo "jitter-unit: PASS normal, $red planted faults red"
+echo "jitter-unit: PASS normal, $red planted faults red, on $(sed -n 's/^pc_jitter: device //p' build/pc/case.log)"
