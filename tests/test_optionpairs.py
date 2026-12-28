@@ -1171,8 +1171,8 @@ def test_each_run_says_that_it_ended(tmp_path, monkeypatch, capsys):
 
 
 def test_each_run_says_how_far_the_whole_has_come(tmp_path, monkeypatch, capsys):
-    """The last part of each line counts the routes that have ended, in the order of the lines, and gives the seconds since the runs began
-    was started: a job that was cut off shows how many runs it made in its time, and a route that hangs shows as lines that stop.
+    """The last part of each line counts the routes that have ended, in the order of the lines, and gives the seconds since the runs
+    began: a job that was cut off shows how many runs it made in its time, and a route that hangs shows as lines that stop.
     (Twelve rows were cut off on 2026-12-27 and 28 with nothing to size the next try by.)"""
     out = command(tmp_path, monkeypatch, capsys, "early", [])[1].out
     lines = [line for line in out.splitlines() if line.startswith("optionpairs: ran ")]
