@@ -48,7 +48,7 @@ def test_a_run_on_another_device_is_refused(between, tmp_path, monkeypatch):
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
                                   "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside",
-                                  "stood-kind", "stood-jump", "stood-new", "stood-scale"])
+                                  "stood-kind", "stood-jump", "stood-new", "stood-scale", "motion-first"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_between(between, case, scale, depth):
@@ -125,6 +125,8 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     ("offset-over", "fabs(step - root) >", "fabs(step - root) > 1 +", "!memcmp(result,"),
     ("placed", "pass.camera_reset |= shot.reset;", "pass.camera_reset |= 0;", "!gpu_select_between_ready()"),
     ("extra", "list->number == display->prior_list + 1", "true", "!gpu_select_between_ready()"),
+    # m7-fsrjoin20a: 60 FPS started beside the motion data, which the upscaler's shifted pictures need
+    ("motion-first", "    if (frames) return false;\n", "    if (frames && !replay) return false;\n", "!pc_between_play(true)"),
 ])
 def test_between_fault(tmp_path, case, old, new, diagnostic):
     src = Path("src/pc/features/interp/between.c")
