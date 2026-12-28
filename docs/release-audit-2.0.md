@@ -33,7 +33,7 @@ Read down by player impact. F numbers follow the feature list, Q numbers the Dec
 | F23 Escape backs out, confirm quit | START → Quit game, title Escape/Select asks too. Window close still exits. T/test_options_live.py:274,313,369 | as decided |
 | F03 game-style pages, both menus | Title and START → Options, L2/R2 pages. Display, Scaling, Filter shared with launcher. T/test_options_live.py:101, src/pc/game/pc_main.c:434 | as decided |
 | OPTBACK darker interior even on exit | T/test_options_live.py:418 checks each pass | as decided |
-| F11 / Q3 prompt before skip | Game → Skip cutscenes on. Start then hold OK three seconds. Shops excluded. Fast path mutes and fades back (docs/pc-skip.md:28). O131, skip/skip.c:165–209 | as decided |
+| F11 / Q3 prompt before skip | Game → Skip cutscenes on. Start alone skips the New Game opening. In other skippable scenes press Start then hold OK three seconds. Shops excluded. Fast path mutes and fades back (docs/pc-skip.md:28). O131, skip/skip.c:165–209 | as decided |
 | Q6 visible hold progress | Lower right ring and bound button, avoids overlap. skip/skip_prompt.c:100–145 | as decided |
 | Q7 stop for choice then resume | skip/skip.c:247–314, T/test_pc_skip.py:336 | as decided |
 | Q1/Q1b prove both routes, allow counter/RNG differences only | Fast unseen and muted on first view. Seen bit alone enables native skip except 06/13. No positive replay list. m7-skipseen20a. skip/skip.c:125, skip/skip_scenes.c:5, design-2.0/scene-census.md:6–11. Unknown coverage ≠ observed loss | differs |

@@ -341,8 +341,8 @@ def death(on):
 
 
 def scene(on, skip=True):
-    s = "*pad title~Return .30 Return ?game scene~Z .60 *look:3,0 .20 =scene !scene "
-    s += "Return .30 =prompt !prompt Z:120 .10 " if skip else ""
+    s = "*pad title~Return .30 Return ?game scene~Z .160 *look:3,0 .20 =scene !scene "
+    s += "Return .30 =fade !fade " if skip else ""
     # the scene ends in a load: the mouse is free there and what it is moved looks nowhere (m7-titlemouse20a), so the look that shows the crosshair
     # before the text waits until he is in hand (?hand: six passes of play)
     s += "free~Z .30 ?hand .4 *look:2,-20 .8 =free !free text~Up =text !text .10 *look:2,10 .30 =boxed @8~A:140 play~Right,Z .20 =play "
@@ -352,8 +352,15 @@ def scene(on, skip=True):
             "text box": lambda pics: after(pics, lambda p: p["window"] and p["main"] == 3 and not p["scene"]),
             "no focus: none": bare(lambda p: not p["focus"]), "back with the focus": lambda pics: after(pics, lambda p: not p["focus"])}
     if skip:
-        need["Skip prompt: none"] = bare(lambda p: p["skip"])
+        need["opening: no prompt"] = lambda pics: bool(pics) and not any(p["skip"] for p in pics)
     return s, ["--option", f"game.skip_cutscenes={'on' if skip else 'off'}"], need
+
+
+def scene_prompt(on):
+    """Keep the opening walk and focus checks in scene(). The scene after the boss still takes Start for the prompt."""
+    s = "*pad .13700 " + ("*scheme:1 " if on else "") + "*look:3,0 ?scene .20 Return .30 =prompt !prompt .20"
+    return s, route("kattelox", 13700) + ["--option", "game.skip_cutscenes=on"], {
+        "Skip prompt: none": bare(lambda p: p["skip"] and p["scene"] and p["scheme"])}
 
 
 def moves(on):
@@ -739,6 +746,7 @@ class Cases(dict):
 
 BACK = {"back after Options": lambda pics: after(pics, lambda p: p["options"])}
 CASES = Cases({"stick": stick, "no_pad": no_pad, "stick_menus": held(menus, drop=("elsewhere after the menu",), **BACK), "stick_death": held(death),
+         "scene_prompt": scene_prompt, "stick_scene_prompt": held(scene_prompt),
          "stick_scene": held(scene), "stick_scene_seen": held(lambda on: scene(on, False)), "stick_moves": held(moves), "stick_area": held(area),
          "stick_stage": held(stage), "stick_boss": held(boss), "stick_random1": stick_dice(11), "stick_random2": stick_dice(12), "stick_random3": stick_dice(13),
          "menus": menus, "death": death, "scene": scene, "scene_seen": lambda on: scene(on, False), "moves": moves, "area": area, "stage": stage, "boss": boss,
@@ -746,7 +754,7 @@ CASES = Cases({"stick": stick, "no_pad": no_pad, "stick_menus": held(menus, drop
          "stick_map": chart, "stick_save": saving, "stick_shop": shop, "stick_continue": resume, "stick_demo": demo,
          "brush": dice(31)})        # brush: he stands at a wall and fires along it; the mark gets past a place where the whole units of the probe's way are stopped (SLIP)
 CARD = ("stick_shop", "stick_continue")      # Continue from the City Hall card
-LATE_ON = ("area", "stage", "boss", "stick_area", "stick_stage", "stick_boss", "stick_shop")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
+LATE_ON = ("area", "stage", "boss", "stick_area", "stick_stage", "stick_boss", "stick_shop", "scene_prompt", "stick_scene_prompt")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
 
 FRONT, MARK = "src/pc/game/frontend.c", "src/pc/features/aim/crosshair.c"
 NO_SHOT = "static int no_shot_for_long(void) {\n    const PL_WORK *pl = (const PL_WORK *)Player_work;\n"
@@ -1137,6 +1145,9 @@ if __name__ == "__main__":
         program = build(here)
         bad = []
         names = list(CASES) if sys.argv[1:] == ["all"] else sys.argv[1:]
+        for opening in ("scene", "stick_scene"):
+            if opening in names and opening + "_prompt" not in names:
+                names.append(opening + "_prompt")
         if any(each in CARD for each in names):
             import lock_aim
             CITY.append(lock_aim.city_card())
