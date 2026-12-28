@@ -94,6 +94,8 @@ static struct {
     bool reset, sampled, direct, tracking;
     PcInterpPoint player;
 } shot, last_shot;
+
+bool pc_between_camera_reset(void) { return last_shot.reset; }
 static PcFollowHistory follow;
 
 /* Event numbers match N7. 105..107 denote continuous paths 5..7. */

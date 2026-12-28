@@ -9,7 +9,7 @@
  * size, R16G16B16A16_SFLOAT. Per pixel, for the last solid write in GP0 order (depth.c's rules, by the same shader):
  *   r, g  where the surface point shown here was in the previous GAME frame MINUS where it is now, in pixels of this image
  *         (drawing pixels: PS1 pixels times the drawing scale; x to the right, y down). (0, 0) when not known.
- *   b     0 (kept free)
+ *   b     0, or with MML_VK_REACTIVE=1 what lies over the pixel half transparent (reactive.h, "cover")
  *   a     the class (PcMotionClass in src/pc/features/interp/motion.h): 0 nothing drawn here since the last clear, 1 a known
  *         vector, 2.. the reason there is none.
  * Developer switch, fixed for the life of the process. Off: no image, no buffer, no draw. */

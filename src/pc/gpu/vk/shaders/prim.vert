@@ -9,6 +9,8 @@ layout(push_constant) uniform Push {
     int clip_x1;
     float view_lo;      /* the viewport: a square of PS1 coordinates [view_lo, view_lo + view_size) on both axes, which holds */
     float view_size;    /* every position a vertex can have, so the driver clips no triangle (gpu_vk.c, objects_make) */
+    int ink;
+    float jitter_x, jitter_y;
 } pc;
 
 layout(location = 0) in ivec2 a_pos;    /* VRAM x, y (drawing offset already added) */
@@ -54,7 +56,13 @@ void main() {
     /* The exact place only in the pass at scale: the native pass (scale 1), which textures and reads use, keeps the whole pixel.
      * A whole-pixel corner x and an exact corner at x.0 give the same position. */
     vec2 at = a_exact.w != 0.0 && pc.scale != 1.0 ? a_exact.xy : vec2(a_pos);
-    vec2 p = ((at - pc.view_lo) * pc.scale + 0.5) / (pc.view_size * pc.scale);
+    // Only projected corners have a depth, including whole-pixel projections.
+    // Move coverage in all three passes. The motion attribute stays in the
+    // unshifted coordinate system, as required by the upscaler.
+    vec2 pixel = (at - pc.view_lo) * pc.scale + 0.5;
+    if (a_exact.z > 0.0 && pc.ink == 0)
+        pixel += vec2(pc.jitter_x, pc.jitter_y);
+    vec2 p = pixel / (pc.view_size * pc.scale);
 
     gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
     v_col = vec3(a_col.rgb);
