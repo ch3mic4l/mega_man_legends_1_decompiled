@@ -140,6 +140,7 @@ def still(off, on, settle):
     step = np.zeros((len(on), 24, 32), np.int16)
     step[1:] = np.abs(np.diff(on["grid"].astype(np.int16), axis=0)).max(axis=3)
     found = vblanks = most = 0
+    wrong = []
     for y in range(24):
         for x in range(32):
             edges = np.flatnonzero(np.diff(np.concatenate([[0], same[:, y, x].astype(np.int8), [0]])))
@@ -148,9 +149,15 @@ def still(off, on, settle):
                     continue
                 half = a + settle
                 moved = int(step[half:b, y, x].max())
-                require(moved <= STILL_PART, f"still: the part {x},{y} of vblanks {off['vblank'][a]} to {off['vblank'][b - 1]} moves by {moved} after {half - a} of them, "
-                                             f"at vblank {on['vblank'][half + int(step[half:b, y, x].argmax())]}")
+                if moved > STILL_PART:
+                    at = half + int(step[half:b, y, x].argmax())
+                    wrong.append((f"still: the part {x},{y} of vblanks {off['vblank'][a]} to {off['vblank'][b - 1]} moves by {moved} after {half - a} of them, "
+                                  f"at vblank {on['vblank'][at]}", int(off["vblank"][a]), int(on["vblank"][at]), moved))
                 found, vblanks, most = found + 1, vblanks + int(b - a), max(most, moved)
+    if wrong:
+        cuts = sorted({int(v) for v in on["vblank"][ours & (on["reset"] != 0)]})
+        where = sorted({(a, at, moved) for _, a, at, moved in wrong})
+        raise ValueError(f"{wrong[0][0]}; {len(wrong)} such parts, (from vblank, at vblank, by): {where[:12]}; the library's cuts at {cuts[:40]}")
     return found, vblanks, most
 
 

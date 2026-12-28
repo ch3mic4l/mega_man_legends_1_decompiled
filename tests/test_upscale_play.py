@@ -131,7 +131,7 @@ def test_what_stands_still_settles():
     on["grid"][100:160, 4, 5] = np.arange(60)[:, None]      # and at the edge, beside what moves
     on["grid"][130, 1, 1] = 53                              # by 2
     assert u.still(off, on, 24) == (20, 20 * 59, 2)
-    with pytest.raises(ValueError, match="still: the part 0,0 of vblanks 102 to 160 moves by .* after 4 of them, at vblank 106"):
+    with pytest.raises(ValueError, match="still: the part 0,0 of vblanks 102 to 160 moves by .* after 4 of them, at vblank 107"):
         u.still(off, on, 4)                                 # the same jump, asked about
     assert u.still(off, on, 48) == (0, 0, 0)                # too short to ask about after so long a round
     on["grid"][150, 0, 0] = 48

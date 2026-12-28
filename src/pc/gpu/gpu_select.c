@@ -2618,7 +2618,10 @@ int gpu_select_set_picture(u32 scale, u32 shrink, char *why, size_t why_size) {
         (void)failed();     /* the software GPU goes on, with the line of every failure */
         return -1;
     }
-    if (gpu_select_scale() != before || gpu_select_shrink() != before_shrink || vkback_inputs_made() != inputs) gpu_select_reset_history();
+    if (gpu_select_scale() != before || gpu_select_shrink() != before_shrink) gpu_select_reset_history();
+    /* The same size with or without FSR's inputs: only the lists begin anew. The corners' records hold for the picture in hand,
+     * which would else be drawn in whole pixels, one jump at every switch. */
+    else if (vkback_inputs_made() != inputs && s.fl_on) list_begin();
     return 0;
 }
 
