@@ -576,6 +576,30 @@ camera jump. The replay changes the preceding colours while holding the
 cut picture fixed, then counts differing output pixels with and without
 the reset for each version. The input pictures stay in the job.
 
+#### The sample point beside 60 FPS (m7-fsrjoin20a)
+
+A picture in between is a replay of the game's list into a set of its own
+(gpu_vk_between_begin to _end). While one is open the renderer has no sample
+point: the shift is 0, no velocity and no cover is written, the depth goes to
+the set's own picture, and gpu_vk_jitter and gpu_vk_reactive refuse. So the
+colour, depth, motion data and hint the renderer holds stay those of the last
+game picture, and a picture in between is a plain picture at the unshifted
+place. Seeds and replays make no new image set (gpu_vk_generation stays), and
+the phase is stepped by upscale_begin alone, once a game picture, so a picture
+shown twice does not step it. tests/vk_jitter.c holds this for one to
+GPU_VK_BETWEEN_MAX pictures in between and for the mask (the same bytes with
+two pictures in between as with none); tools/pc/jitter_unit.sh plants the four
+faults (the shift in a replay, its velocity, the mask during one, a new image
+set).
+
+In the game the two do not meet yet. With the motion data on
+(MML_VK_VELOCITY=1) pc_main.c asks pc_between_answers at its start, and
+"Frame rate" 60 then cannot start: between.c's start() returns false while
+the answers are held, and the game goes on at 30 (tests/pc_between.c, case
+motion-first). PC_FSR_JOINED stays 0. The join that draws the upscaler's
+output has to lift that refusal and then give each picture in between an input
+of its own; that is not built here.
+
 ### U2-8 picture review
 
 In the special and weapons runs, 24.7% and 8.0% of corners respectively
@@ -599,6 +623,10 @@ says why it refuses. On the branch that joins the mask with the sample point the
 `window` mode refuses, rightly: that tree is no longer the one of 3065923ca9
 plus three probes, so the kept rows are not about its program. The new check has
 its made-up tests only; no window run of the jitter tool was made with it.
+On that branch `prepare` and `resume` run at the tree they are called from
+(m7-fsrjoin20a; docs/commands/pc.md): the cards come from a job on a CPU, the
+card job plays every group and the window at its own revision, and no row of an
+older tree is taken.
 
 <!-- jitter probes
 32b2a78f8d640ce7e3b93824d62674d0a9492c36
