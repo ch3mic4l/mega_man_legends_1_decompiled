@@ -48,7 +48,7 @@ TENTHS = {"native": 10, "quality": 15, "balanced": 17, "performance": 20, "ultra
 RESOLUTION = {1: "original", 2: "2x", 3: "3x", 4: "4x"}
 WINDOW = {1: (640, 480), 2: (960, 720), 3: (1280, 960), 4: (1280, 960)}
 # The limits, set before the first run on a card.
-NEAR, NEAR_PART, MOVED, STILL, STILL_PART, TEXT, SETTLE = 3.0, 40, 4.0, 24, 2, 1, 14
+NEAR, NEAR_PART, MOVED, STILL, STILL_PART, TEXT, SETTLE = 3.0, 40, 4.0, 12, 2, 1, 14
 ROW = np.dtype([("vblank", "<u4"), ("made", "<u4"), ("w", "<u4"), ("h", "<u4"), ("wanted", "<i4"), ("serial", "<u4"), ("begun", "<u4"), ("reset", "<u4"),
                 ("hash", "<u8"), ("at", "<i8"), ("grid", "u1", (24, 32, 3))])
 FIRST_3D = (205, 220)       # passes of the group "played" in which the opening's first 3D picture comes up
@@ -123,8 +123,15 @@ def near(off, on, least=30):
     return len(ours), float(far[ours].mean()), float(far[ours].max()), float(part[ours].max()), asked
 
 
-def still(off, on):
-    """(stretches of a part, their vertical blanks, the most one moved in the second halves). A stretch ends where the library's pictures do."""
+def cycle(rows, drawn_scale):
+    """The vertical blanks of one round of the sample point: 8 x (shown width / drawn width)^2 pictures of two vertical blanks each
+    (docs/design-2.0/upscalers-plan.md, "Jitter"). A standing picture has all its samples after one round, not before."""
+    shown = min(int(rows["w"].max()), int(rows["h"].max()) * 4 // 3)
+    return 2 * int(8 * max(1.0, shown / (320 * drawn_scale)) ** 2)
+
+
+def still(off, on, settle):
+    """(stretches of a part, their vertical blanks, the most one moved after its first `settle`). A stretch ends where the library's pictures do."""
     ours = on["serial"] != 0
     same = np.zeros((len(off), 24, 32), bool)                   # [i]: the part and those around it are what they were at i - 1
     parts = (off["grid"][1:] == off["grid"][:-1]).all(axis=3) & (ours[1:] & ours[:-1])[:, None, None]
@@ -137,9 +144,9 @@ def still(off, on):
         for x in range(32):
             edges = np.flatnonzero(np.diff(np.concatenate([[0], same[:, y, x].astype(np.int8), [0]])))
             for a, b in zip(edges[::2], edges[1::2]):
-                if b - a < STILL:
+                if b - a < settle + STILL:
                     continue
-                half = (a + b) // 2
+                half = a + settle
                 moved = int(step[half:b, y, x].max())
                 require(moved <= STILL_PART, f"still: the part {x},{y} of vblanks {off['vblank'][a]} to {off['vblank'][b - 1]} moves by {moved} after {half - a} of them, "
                                              f"at vblank {on['vblank'][half + int(step[half:b, y, x].argmax())]}")
@@ -207,6 +214,7 @@ class Play:
         moments, presses, opts, end, weapons = route
         folder = OUT / label / name
         folder.mkdir(parents=True, exist_ok=True)
+        self.cycle = None if upscaler in ("off", "fsr1") else (quality, resolution)
         self.name, self.resolution, self.off = f"{label} {name}", resolution, upscaler == "off"
         self.log, self.pictures = folder / "pictures.log", folder / "pictures.rgb"
         for old in (self.log, self.pictures):
@@ -247,6 +255,10 @@ class Play:
         return out
 
 
+def settling(on):
+    return cycle(on.rows, drawn(*on.cycle))
+
+
 def twin(off, on):
     """The definition: the same input gives the same RAM on every pass, the same RAM chain and the same sound, whatever the upscaler does."""
     errors, lines = sp.judge_definition(getattr(off, "run", off), on.run)
@@ -283,7 +295,7 @@ def judge(off, on, keep=(), least=30):
     ask(lambda: plain(off.rows, on.rows, lambda i: pixels_of(off, on, i)), lambda r: f"{r[0]} shown as drawn, equal to Off's but {r[1]} (the last one drawn shifted)")
     ask(lambda: near(off.rows, on.rows, least), lambda r: f"{r[0]} out of the library with {int(((on.rows['reset'] != 0) & (on.rows['serial'] != 0)).sum())} on a cut, off by {r[1]:.2f} on average, "
         f"{r[2]:.2f} at most, {r[3]:.0f} in one part; {r[4]} questions for an old picture")
-    stands = ask(lambda: still(off.rows, on.rows), lambda r: f"{r[0]} standing stretches of a part ({r[1]} vblanks, moved by {r[2]} at most)")
+    stands = ask(lambda: still(off.rows, on.rows, settling(on)), lambda r: f"{r[0]} standing stretches of a part ({r[1]} vblanks, moved by {r[2]} at most)")
     print(f"play    {on.name}: {len(on.rows)} pictures; " + "; ".join(said))
     for a, b in keep:
         mine = {int(x) for x in on.rows["vblank"][(on.rows["made"] >= a) & (on.rows["made"] <= b) & (on.rows["serial"] != 0)]}
@@ -355,7 +367,7 @@ def part_scales(versions, scales=(1, 2, 3, 4)):
     for scale in scales:
         off, got, route, last = part_group("played", versions, scale, size=WINDOW[scale])
         for on in got.values():
-            stands += (guard(f"still {on.name}", lambda on=on: still(off.rows, on.rows)) or [0])[0]
+            stands += (guard(f"still {on.name}", lambda on=on: still(off.rows, on.rows, settling(on))) or [0])[0]
         if scale == 2 and got:
             planted(off, next(iter(got.values())), last)
     guard("still", lambda: require(stands > 0, "no standing picture in any run: the rule `still` was asked nothing"))
@@ -383,7 +395,7 @@ def planted(off, on, last):
     shaking = on.rows.copy()
     shaking["serial"][moving:moving + 40] = np.arange(1, 41)
     shaking["grid"][moving:moving + 40:2] = 9
-    reject(lambda: still(flat, shaking), "still: the part 0,0 of vblanks")
+    reject(lambda: still(flat, shaking, 20), "still: the part 0,0 of vblanks")
     a, b = last + 5, last + 40
     mine = {int(x) for x in on.rows["vblank"][(on.rows["made"] >= a) & (on.rows["made"] <= b) & (on.rows["serial"] != 0)]}
     whole = [p for _, p in off.whole(a, b, mine)]

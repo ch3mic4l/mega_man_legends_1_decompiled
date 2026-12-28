@@ -123,20 +123,30 @@ def test_near_blank_and_stale():
 
 def test_what_stands_still_settles():
     off, on = records()
-    assert u.still(off, on) == (0, 0, 0)
+    assert u.still(off, on, 24) == (0, 0, 0)
     off["grid"][100:160, :5, :6] = 50                       # a corner stands, the rest runs on: 4 x 5 parts have only standing ones around them
     on["grid"][100:160, :5, :6] = 51
     on["grid"][100:125, 0, 0] = np.arange(27, 52)[:, None]  # it may drift a little,
     on["grid"][105, 0, 0] = 0                               # and jump while it settles
     on["grid"][100:160, 4, 5] = np.arange(60)[:, None]      # and at the edge, beside what moves
     on["grid"][130, 1, 1] = 53                              # by 2
-    assert u.still(off, on) == (20, 20 * 59, 2)
+    assert u.still(off, on, 24) == (20, 20 * 59, 2)
+    with pytest.raises(ValueError, match="still: the part 0,0 of vblanks 102 to 160 moves by .* after 4 of them, at vblank 106"):
+        u.still(off, on, 4)                                 # the same jump, asked about
+    assert u.still(off, on, 48) == (0, 0, 0)                # too short to ask about after so long a round
     on["grid"][150, 0, 0] = 48
-    with pytest.raises(ValueError, match="still: the part 0,0 of vblanks 102 to 160 moves by 3 after 29 of them, at vblank 151"):
-        u.still(off, on)
+    with pytest.raises(ValueError, match="still: the part 0,0 of vblanks 102 to 160 moves by 3 after 24 of them, at vblank 151"):
+        u.still(off, on, 24)
     on["grid"][150, 0, 0] = 51
     on["serial"][130:134] = 0                               # shown as drawn on the way: what comes after settles anew, and too short to ask about
-    assert u.still(off, on) == (20 * 2, 20 * (29 + 25), 1)
+    assert u.still(off, on, 13) == (20 * 2, 20 * (29 + 25), 1)
+
+
+@pytest.mark.parametrize("w, h, scale, vblanks", [(640, 480, 2, 16), (960, 720, 2, 36), (1280, 960, 2, 64), (1280, 960, 3, 28), (1100, 480, 2, 16), (320, 240, 2, 16)])
+def test_a_round_of_the_sample_point(w, h, scale, vblanks):
+    rows = records()[1]
+    rows["w"], rows["h"] = w, h
+    assert u.cycle(rows, scale) == vblanks
 
 
 def test_a_run_that_only_waited_is_the_other_run():
