@@ -26,7 +26,8 @@ Planted faults: the window run judged without the runs of the other sizes, and w
 skip judged without the run whose START and OK come later, without the rule for the fast run, and with a picture of the game in it.
 So must a pause whose presenter has lost its picture (a run of its own: the pause then draws the small copy from memory).
 
-On a card: the part `background` inside tools/pc/gpu_run.py, which gets every run's lines to judge.
+On a card: the part `background` inside tools/pc/gpu_run.py, which gets every run's lines to judge. The windows are real there, and one that
+opens takes the focus from the one before, whose game then pauses as it should: the runs that may pause have the screen for themselves.
 
 Needs build/pc/pc_game (make pc-vk-game), the disc and gdb, which sends the events (this file is its script too).
 """
@@ -36,10 +37,12 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 WALK, END = 740, 1300
+UNASKED = "paused though this run did not ask for it: something else took the focus"
 SIZES = ((640, 480), (900, 500))
 OPTIONS = ["--option", "graphics.renderer=high", "--option", "graphics.resolution=2x"]
 # passes; the player walks to and fro over all of it but the pause
@@ -89,6 +92,7 @@ def game(work, name, rate, presses, plan, end, options=(), more=None, closed=Non
     elsewhere = gpu_run.check_run(text, command[1:], name)
     rows, walks, bad, nothing = frp.read(files["pace.log"].read_text(), name)
     bad += [elsewhere] if elsewhere else []
+    bad += [f"{name}: {line}" for line in text.splitlines() if line.endswith(UNASKED)]
     print("\n".join(frp.told(name, rows, walks, nothing)))
     import scale_play as sp
     passes, _, wrong = sp.pass_rows(text)
@@ -326,19 +330,37 @@ def part_background(work):
     still, away = [size, count], [(1, "playing", None), size, *((at, "away", n) for at, n in AWAY), count]
     lost = [(1, "playing", None), size, (851, "forget", 2), count]
     base = ["--option", "game.pause_background=on"]
+
+    def start(pool, fsr, what, rate, plan, more=()):
+        return pool.submit(game, work, f"{what}, upscaler {fsr}", rate, presses, plan, END, [*base, "--option", f"graphics.upscaler={fsr}", *more])
+
     jobs = {}
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(4) as pool:         # these count as automated: no focus pauses them
         for fsr in ("off", "fsr1"):
-            def start(what, rate, plan, more=(), fsr=fsr):
-                jobs[fsr, what] = pool.submit(game, work, f"{what}, upscaler {fsr}", rate, presses, plan, END, [*base, "--option", f"graphics.upscaler={fsr}", *more])
-            start("30", 30, still)
-            start("60", 60, still)
-            start("60 paused", 60, away)
-            start("switched", 60, still, SWITCHED)
-            start("switched paused", 60, away, SWITCHED)
-        start("60 paused, picture lost", 60, lost)
-        start("30, text in the picture", 30, [(1, "whole", None), *still])
+            jobs[fsr, "30"] = start(pool, fsr, "30", 30, still)
+            jobs[fsr, "60"] = start(pool, fsr, "60", 60, still)
+            jobs[fsr, "switched"] = start(pool, fsr, "switched", 60, still, SWITCHED)
+        jobs["fsr1", "30, text in the picture"] = start(pool, "fsr1", "30, text in the picture", 30, [(1, "whole", None), *still])
+    with ThreadPoolExecutor(1) as alone:        # one window at a time: another one that opens on the same screen takes the focus
+        for fsr in ("off", "fsr1"):
+            jobs[fsr, "60 paused"] = start(alone, fsr, "60 paused", 60, away)
+            jobs[fsr, "switched paused"] = start(alone, fsr, "switched paused", 60, away, SWITCHED)
+        jobs["fsr1", "60 paused, picture lost"] = start(alone, "fsr1", "60 paused, picture lost", 60, lost)
     runs = {key: job.result() for key, job in jobs.items()}
+    if "MML_CARD" in os.environ:                # planted: a second window beside a run that may pause
+        with ThreadPoolExecutor(2) as pool:
+            first = start(pool, "off", "60 paused, a window opens beside it", 60, away)
+            log = work / "60 paused, a window opens beside it, upscaler off/pace.log"
+            while not first.done() and not (log.is_file() and log.stat().st_size):      # it plays, so from here on it may pause
+                time.sleep(0.2)
+            beside = start(pool, "off", "30, the window beside it", 30, still).result()
+        refused = [line for line in first.result()["bad"] if line.endswith(UNASKED)]
+        print("background: planted fault, another window takes the focus:", refused)
+        faults += beside["bad"]
+        if not refused:
+            faults.append("planted fault not found: another window took the focus")
+    else:
+        print("background: not on a card: the windows are not on one screen, none takes another's focus")
     for fsr in ("off", "fsr1"):
         low = runs[fsr, "30"]
         whole = runs["fsr1", "30, text in the picture"] if fsr == "fsr1" else low
@@ -463,7 +485,8 @@ def under_gdb():
     gdb.execute("run")
     at, memory, done = 0, None, 0
     seen = {"pauses": [], "count": None}
-    keys_read = waiting = None              # "away": breakpoints where the window's events are read, and where the pause begins
+    keys_read = pause_begins = None         # "away": breakpoints where the window's events are read, and where the pause begins
+    waiting, paused = False, 0              # the focus was taken and the pause has not begun; the pauses so far
     question, answered, answers = None, 0, []              # while the question is up no pass begins: its answers go out one at each reading of the keys
     while gdb.selected_inferior().pid != 0:
         if question is not None and question.hit_count != answered:
@@ -472,10 +495,17 @@ def under_gdb():
             answered += 1
             gdb.execute("continue")
             continue
-        if waiting is not None and waiting.hit_count:       # the pause has begun: what stands there, then draw it again, then the focus back
+        if pause_begins is not None and pause_begins.hit_count != paused:       # what stands there, then draw it again, then the focus back
+            paused += 1
+            if not waiting:                 # a fault of the run, which goes on to its end so that its lines can be judged
+                print(f"\npass {at}: {UNASKED}", flush=True)
+                push(number("(int)SDL_EVENT_WINDOW_FOCUS_GAINED").to_bytes(4, "little"))
+                if keys_read is not None:
+                    left += 1               # the pause reads the events once more to take the focus back
+                gdb.execute("continue")
+                continue
             one = {"at": away_at, "clock": number("(unsigned)pc_clock_vblanks()"), "before": shown()}
-            waiting.delete()
-            waiting = None
+            waiting = False
             if forget:
                 gdb.execute("set var 'frontend.c'::active->video->vk->present->direct = 0")
             push(number("(int)SDL_EVENT_WINDOW_EXPOSED").to_bytes(4, "little"))
@@ -489,7 +519,7 @@ def under_gdb():
                 keys_read.delete()
                 keys_read = None
                 if one is None:
-                    waiting = gdb.Breakpoint("pc_video_wait_focus")
+                    waiting = True
                     push(number("(int)SDL_EVENT_WINDOW_FOCUS_LOST").to_bytes(4, "little"))
                 else:
                     one["again"] = shown()
@@ -520,7 +550,7 @@ def under_gdb():
 
         def finish():
             """Every event sent and every pause over: the rest at full speed."""
-            if done == len(plan) and top.enabled and at >= max(m for m, *_ in plan) and keys_read is None and waiting is None:
+            if done == len(plan) and top.enabled and at >= max(m for m, *_ in plan) and keys_read is None and not waiting:
                 top.enabled = False
                 Path(os.environ["FRAME_RATE_PLAN"]).with_suffix(".done").write_text(json.dumps(seen))
 
@@ -544,12 +574,13 @@ def under_gdb():
             elif kind == "playing":         # a run cut at a pass counts as automated, and no automated run pauses
                 gdb.execute("set var 'frontend.c'::active->o.automated = 0")
                 push(number("(int)SDL_EVENT_WINDOW_FOCUS_GAINED").to_bytes(4, "little"))
+                pause_begins = gdb.Breakpoint("pc_video_wait_focus")
             elif kind == "whole":           # no text layer from here on: gpu_vk_layers returns at once
                 for what in ("enabled", "page[0]", "page[1]"):
                     gdb.execute(f"set var 'gpu_vk.c'::layers.{what} = 0")
                 gdb.selected_inferior().write_memory(number("(long)&gpu_vk_layers"), b"\xc3")
             elif kind in ("away", "forget"):
-                assert keys_read is None and waiting is None, "the pause before is not over"
+                assert keys_read is None and not waiting and pause_begins is not None, "the pause before is not over, or no `playing`"
                 keys_read, left, one, away_at, forget = gdb.Breakpoint("pc_video_pump"), how, None, at, kind == "forget"
             elif kind == "option":          # as the player's choice on the page: it waits for the row's own moment
                 assert number(f"(int)pc_option_set({how[0]}, {how[1]})") == 0, how
