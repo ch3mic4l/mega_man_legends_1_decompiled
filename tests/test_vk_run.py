@@ -76,7 +76,8 @@ def test_window_step(built, monkeypatch, capsys):
     assert vk_run.main(['--dir', DIR, '--window', '--seconds', '3']) == 0
     (label, _, lines, kw), = seen
     assert label == 'vkrun' and kw['desktop'] and kw['home_only'] and r'-File bin\vk_run.ps1 -Seconds 3 -Options "' in lines[0]
-    assert lines[0].endswith('"' + ' '.join(vk_run.original.options()) + '"')       # the script skips the opening scenes with START
+    # the script skips the opening scenes with START; both its runs draw with the original renderer (tests/test_original_callers.py)
+    assert lines[0].endswith('"' + ' '.join(vk_run.original.options(renderer="original")) + '"') and lines[0].endswith('graphics.fix_flicker=off --renderer original"')
     assert lines[1] == 'echo vkrun-exit: %errorlevel%' and lines[2] == 'ver >nul'
     assert [p.name for p in (built / 'vkrun').iterdir()] == ['vulkan-title-window.png']
     assert 'all passed' in capsys.readouterr().out

@@ -139,7 +139,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
      stick moved meanwhile. The heading stays where the lock turned him. (Until m7-lockaim20a the 2.0 aim pitch took
      +0x108 over and kept it: after a lock on something near and low every later shot went into the ground.)
      The lock starts from level, not from the 2.0 aim pitch, and a controller's press of R2, or of L2 before it, sets that pitch to 0, because
-     no crosshair shows it there (m7-lockup20a, after the player's shots went into the ceiling). While the lock follows a target the look
+     no crosshair shows it there once he has not aimed for a second (m7-lockup20a, after the player's shots went into the ceiling). While the lock follows a target the look
      does not turn him: at a stick sensitivity of 9 or 10, or with a fast mouse, it is quicker than the lock's own turn (0x80 a pass).
   2. `shot_pitch`, in `Camera_get_shot_pitch` (`src/main/game_80037534.c:1210`): in the 2.0 scheme returns the 2.0 aim
      pitch (the PC layer's value; the lock's +0x108 while the lock follows a target) also when the aim camera is not up. One main function, so every weapon
@@ -195,6 +195,9 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   `Pc_aim_hooks`; (b) and (c) stay open. Hooks 2 and 3 return a value, so their lines stand inside `#ifdef VERSION_PC`. Crosshair
   drawing (`src/pc/features/aim/crosshair.c`, with color, size and opacity rows in Options) and hook 4 (run-and-shoot,
   `src/pc/features/run_shoot.c`, m7-runshoot20a) are built too.
+  With the mouse the crosshair shows whenever the mouse looked last. With a
+  controller it shows while he aims and one second after, not while he only walks: the right stick out of its dead zone, the aim stance, or a
+  shot; the user, 2026-12-25, m7-padcross20a. The exact rule: `src/pc/features/aim/aim.h`.
 - **PS1 side effect:** none: `PC_HOOK` is empty on the PS1 build (`make check` proves it).
 - **With the options off:** each hook first tests the scheme and option and returns at once with the game's own value
   (the separate per-merge 1.0 mode replay check was dropped on 2026-12-20, FOUND-Q4).

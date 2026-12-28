@@ -1188,8 +1188,10 @@ int main(int argc, char **argv) {
         silent |= strcmp(argv[a], "--list-options") == 0;
         version_only |= argc == 2 && strcmp(argv[a], "--version") == 0;
     }
-    if (!silent) printf("%s %s  renderers: original%s\n", PC_APP_TITLE, pc_version(), pc_renderer_vulkan_built() ? ", vulkan" : "");
+    if (!silent) printf("%s %s\n", PC_APP_PREFIX, pc_version());
     if (version_only) return 0;
+    /* the first line is the version alone (tools/pc/beside10.py matches the whole of it); what was built in follows on a line of its own */
+    if (!silent) printf("renderers: original%s\n", pc_renderer_vulkan_built() ? ", vulkan" : "");
 #ifdef _WIN32
     /* Resolve before defaults or any output option is processed. Explicit --data-root overrides
      * the portable layout (the directory containing this executable); cwd is irrelevant. */
@@ -1886,7 +1888,7 @@ int main(int argc, char **argv) {
             .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y};
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
-                fprintf(stderr, "pc_game: Choose a disc with --play --chd FILE or --play --cue FILE. "
+                fprintf(stderr, "pc_game: Choose a disc with --play --chd FILE (.chd or .pbp) or --play --cue FILE. "
                                 "%s %s. See %s.\n",
                         config_created ? "Created player settings at" : "No disc selected in", user_paths.config,
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
@@ -2135,6 +2137,9 @@ int main(int argc, char **argv) {
         return setup_error("--flicker-log", PC_FLICKCAP_NEEDS_ORIGINAL);
     }
     if (pc_frontend_wanted(&fe_opts)) {
+        fe_opts.automated = frame_limit || have_jev || pc_pad_script_count() || ramhash_file || audio_wav ||
+                            flicker_log || spu_snap_dir || drop_trace || fe_opts.perf_file ||
+                            fe_opts.ndumps || fe_opts.nlate || fe_opts.overlay_test_card || pc_render_scale_dump_shown();
         frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, out_name, navoid, err, sizeof(err));
         if (frontend == NULL) {
             return setup_error("the picture", err);

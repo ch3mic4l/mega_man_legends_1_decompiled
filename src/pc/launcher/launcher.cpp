@@ -21,6 +21,10 @@
 #include <string>
 #include <vector>
 
+#ifdef PC_LAUNCHER_TEST
+void pc_launcher_test_button(const char *label);
+#endif
+
 namespace {
 namespace fs = std::filesystem;
 
@@ -50,7 +54,7 @@ bool is_disc(const fs::path &path)
         if (ch >= 'A' && ch <= 'Z')
             ch += 'a' - 'A';
     }
-    return ext == ".chd" || ext == ".cue";
+    return ext == ".pbp" || ext == ".chd" || ext == ".cue";
 }
 
 // A drive without a folder: shown for repair, never opened.
@@ -323,6 +327,10 @@ public:
     {
         if (steps.empty() || !ImGui::IsItemVisible())
             return;
+#ifdef PC_LAUNCHER_TEST
+        if (target == Target::Browse || target == Target::Start || target == Target::Quit)
+            pc_launcher_test_button(target == Target::Browse ? "Browse" : target == Target::Start ? "Start" : "Quit");
+#endif
         const auto min = ImGui::GetItemRectMin();
         const auto max = ImGui::GetItemRectMax();
         points[static_cast<size_t>(target)] = {{(min.x + max.x) / 2, (min.y + max.y) / 2}, true, ImGui::IsItemFocused()};
@@ -439,6 +447,13 @@ public:
         // Keep a refusal visible even at the minimum window size with large text.
         const bool refusal = (viewport->WorkSize.y < 600 || ImGui::GetFontSize() > 22) &&
                              page == Page::Disc && config.disc[0] && !disc_valid;
+        // A wrapped name or a second warning can push the whole row below the window.
+        // Scroll the details above it when the text takes more than half the available height.
+        const auto room = ImGui::GetContentRegionAvail();
+        const bool long_refusal = refusal && (!save_error.empty() ||
+            ImGui::CalcTextSize(disc_status.c_str(), nullptr, false, room.x).y > room.y / 2);
+        if (long_refusal)
+            ImGui::BeginChild("Disc details", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()), ImGuiChildFlags_NavFlattened);
         if (refusal)
             text_wrapped(disc_status.c_str());
         else
@@ -482,13 +497,17 @@ public:
         if (!save_error.empty())
             text_wrapped(save_error.c_str());
         // A long refusal can leave too little space to reach Browse in the settings pane.
+        if (long_refusal)
+            ImGui::EndChild();
+        float button_width = unit * 5;
         if (refusal && page == Page::Disc) {
             ImGui::BeginDisabled(dialog != nullptr);
             draw_browse(window, script);
             ImGui::EndDisabled();
             ImGui::SameLine();
+            const float remaining = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x;
+            button_width = std::min(button_width, remaining / 2);
         }
-        const float button_width = unit * 5;
         const float buttons_width = 2 * button_width + ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - buttons_width));
         ImGui::BeginDisabled(dialog != nullptr || !disc_valid || capture >= 0 ||
@@ -555,7 +574,7 @@ private:
             return;
         }
         if (!config.disc[0]) {
-            disc_status = "Select a CHD or CUE image.";
+            disc_status = "Select a CHD, CUE or PBP image.";
             return;
         }
 #ifdef PC_LAUNCHER_TEST
@@ -579,7 +598,7 @@ private:
             return;
         }
         if (!is_disc(path)) {
-            message = "Extract archives first. Choose the .cue or .chd, not a BIN or ISO.";
+            message = "Extract archives first. Choose the .cue, .chd or .pbp, not a BIN or ISO.";
             return;
         }
         std::strcpy(config.disc, path);
@@ -602,7 +621,7 @@ private:
             if (fallback && std::strcmp(fallback, "1") == 0) {
                 browser.open(directory);
             } else {
-                static constexpr SDL_DialogFileFilter filters[] = {{"Disc images", "chd;cue"}, {"CHD", "chd"}, {"CUE", "cue"}};
+                static constexpr SDL_DialogFileFilter filters[] = {{"Disc images", "chd;cue;pbp"}, {"CHD", "chd"}, {"CUE", "cue"}, {"PBP", "pbp"}};
                 dialog = std::make_shared<Dialog>(directory);
 #ifdef PC_LAUNCHER_TEST
                 const char *mode = SDL_getenv("MML_LAUNCHER_TEST");
@@ -623,8 +642,8 @@ private:
             text_wrapped(config.disc);
         if (!refusal) text_wrapped(disc_status.c_str());
 #ifdef PC_LAUNCHER_TEST
-        if (script.active() && SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD") && !disc_valid &&
-            disc_status.find("Empty file.") != std::string::npos)
+        const char *bad = SDL_getenv("MML_LAUNCHER_TEST_EXPECT_BAD"); // the text the player must read
+        if (script.active() && bad && *bad && !disc_valid && disc_status.find(bad) != std::string::npos)
             SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAW_BAD", "1", true);
 #endif
         ImGui::BeginDisabled(dialog != nullptr);
@@ -1136,7 +1155,11 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
         return fail("Attach launcher test gamepad", SDL_GetError());
     // 800x660: the tallest page needs 634 px under the 267 px banner at scale 1 (pc-launcher-test checks
     // no page scrolls); with a 32 px top bar and a title bar it fits a 1366x768 screen's usable height.
-    const std::string title = std::string(PC_APP_TITLE " - ") + pc_version();
+#ifdef PC_LAUNCHER_TEST
+    const std::string title = PC_APP_TITLE; // The standalone demo has no game binary to identify.
+#else
+    const std::string title = std::string(PC_APP_PREFIX " ") + pc_version();
+#endif
     session.window = SDL_CreateWindow(title.c_str(), 800, 660, SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
     if (!session.window)
         return fail("Create launcher window", SDL_GetError());

@@ -242,8 +242,8 @@ def run_one(mode, out, binary, args):
     env = dict(os.environ, XDG_CONFIG_HOME=str(xdg / 'config'), XDG_DATA_HOME=str(xdg / 'data'),
                SDL_VIDEO_DRIVER='dummy', SDL_AUDIO_DRIVER='dummy',
                SOAK_METRICS=str(directory / 'metrics.csv'), SOAK_CONTROL_FD=str(child.fileno()))
-    command = [str(binary), '--play', *original.options(), '--no-audio', '--jev-log', str(directory / 'game.jev'),
-               '--jev-record', '--jev-step', '1800', '--trace-state']
+    command = original.checked([str(binary), '--play', *original.options(renderer='original'), '--no-audio', '--jev-log', str(directory / 'game.jev'),
+                                '--jev-record', '--jev-step', '1800', '--trace-state'])
     if args.pilot:
         command += ['--headless']
     if args.loader:

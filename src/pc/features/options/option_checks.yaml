@@ -241,6 +241,15 @@ options:
         from: cd:15+8
         test: tests/optionpairs_rows.py::text_mashed
         with: [game.skip_cutscenes]
+  game.pause_background:
+    kind: draws only
+    why: in a player's window it stops the game's passes and the sound while another window has the focus, and lets the held buttons go
+      (src/pc/game/frontend.c, the top of the frame loop; src/pc/sdl/video.c, pc_video_pump and pc_video_wait_focus). A run with scripted presses or
+      a number of passes never stops there (frontend.c, `!f->o.automated`; pc_main.c sets it for --press-file and --frames), and every run of
+      this test is one. The kind is the promise that is checked in these runs, not what a player sees
+    same:
+      on: no run of the test leaves its window and none may stop, so on has to run as off, pictures too; the pause itself, with the focus
+        really lost, is run by tools/pc/focus_pause.py and tests/test_focus_live.py in their own window (docs/commands/pc.md), not here
   game.long_drops:
     kind: changes play
     why: a drop that has come to rest lies 300 passes and blinks twice its 30 to 37, not 150 and once (src/pc/features/long_drops.c); the fall, the

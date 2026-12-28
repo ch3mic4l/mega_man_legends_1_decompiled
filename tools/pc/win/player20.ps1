@@ -88,7 +88,9 @@ Settings $d @('[audio]', 'volume=60') 'config.ini'
 $iniHash = Hash $ini
 $rc = Play $d @()
 Check 'first start: exit 0' ($rc -eq 0)
-Check 'first start: says what the build is' (@($script:log -match '^Mega Man Legends 2\.0 test build 2\.').Count -eq 1)
+$identity = @($script:log -cmatch '^Mega Man Legends ')
+$pattern = '^' + [regex]::Escape($env:MML_EXPECTED_BUILD) + ' \([0-9a-f]{12}(\+dirty)?\)$'
+Check 'first start: says what the build is' ($identity.Count -eq 1 -and $identity[0] -cmatch $pattern)
 Check 'first start: the 1.0 settings are copied, and unchanged' ((Copied $d) -and (Hash $ini) -eq $iniHash)
 Check 'first start: fast loading is on, as for every player who has not chosen' (@($script:log -match '^pc_game: fast loading: on').Count -eq 1)
 Settings $d @('[audio]', 'volume=70') 'config.ini'
