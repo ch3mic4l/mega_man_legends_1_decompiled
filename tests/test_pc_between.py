@@ -118,8 +118,8 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     ("end", STARTS, STARTS.replace("= t", "= t*0 + 0.5"), "!memcmp(result,"),
     ("jump", "!continuous(q, part, &taken)", "(!continuous(q, part, &taken) && 0)", "!memcmp(result,"),
     # the recorder of steps took any corner of the part for this one's place before: a standing door "moved" across its own width
-    ("stood-kind", "        was = m.from;", "", "fabs(own[i] - want)"),
-    ("own-squash", ".previous = pc_interp_key_previous(&part->key, NULL)};", ".previous = &p->rt};", "fabs(own[i] - want)"),
+    ("stood-kind", "        was = m.from;", "", "fabs(way[i] - want)"),
+    ("own-squash", ".previous = pc_interp_key_previous(&part->key, NULL)};", ".previous = &p->rt};", "fabs(way[i] - want)"),
     ("stood-kind", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),
     ("stood-jump", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),
     ("stood-new", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_OBJECT_JUMP", "!memcmp(result,"),

@@ -26,7 +26,7 @@ static u32 quad[2][5], body[2][5];      /* body: a second face of the same objec
 static const char *scenario;
 static double own[4];       /* what the listener was told of the four corners' own movement */
 static void told_pass(PcInterpReason verdict, const PcInterpPass *pass) { (void)verdict, (void)pass; }
-static void told_point(unsigned index, const PcBetweenPoint *p) { assert(index < 4 && p->shown); own[index] = p->own; }
+static void told_point(unsigned index, const PcBetweenPoint *p) { assert(index < 4); own[index] = p->shown ? p->own : -1; }
 #define CASE(s) (!strcmp(scenario, s))
 /* MML_VK_DEPTH=1: the same scenes with the depth picture. It may change no
  * colour, live or private, and no private draw may touch the live depth. */
@@ -1056,11 +1056,8 @@ int main(int argc, char **argv) {
         pc_hook_key_frame(0);
     } else flip(pass);
     if (!CASE("empty")) draw(1);
-    for (unsigned i = 0; told && i < 4; ++i) {
-        double want = CASE("own-way") ? 32 : CASE("own-squash") && (i & 1) ? 4 : 0;
-        fprintf(stderr, "corner %u: own movement %g, wanted %g\n", i, own[i], want);
-        assert(fabs(own[i] - want) < 0.05);
-    }
+    double way[4];      /* of this pass; judged after the picture, so a fault of the picture is named as one */
+    memcpy(way, own, sizeof way);
     assert(vkback_picture_pixels(live, 0));
     assert(gpu_vk_read_depth(0, 0, 1024*scale, 512*scale, live_depth) == depth_on);
     if (CASE("loss")) {
@@ -1130,6 +1127,11 @@ int main(int argc, char **argv) {
         }
     }
     assert(!memcmp(result, CASE("start") ? prior : live, bytes));
+    for (unsigned i = 0; told && i < 4; ++i) {
+        double want = CASE("own-way") ? 32 : CASE("own-squash") && (i & 1) ? 4 : 0;
+        fprintf(stderr, "corner %u: own movement %g, wanted %g\n", i, way[i], want);
+        assert(fabs(way[i] - want) < 0.05);
+    }
     if (CASE("wrap-random")) {
         size_t lit = 0;
         for (size_t y = 0; y < 240*(size_t)scale; ++y)
