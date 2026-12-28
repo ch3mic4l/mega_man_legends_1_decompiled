@@ -283,7 +283,7 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of `gpu_select_on_mode` or the listener calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-35 rows, 55 calls. A call the list does not have fails the test, and so does any listed call of a function that
+36 rows, 56 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -310,6 +310,7 @@ that draws.)
 | `src/pc/features/renderer_opt.c` | `vkback_device` | 1 | state the software GPU keeps in every mode |
 | `src/pc/features/steady_models.c` | `vkback_exact_counts` | 1 | state the software GPU keeps in every mode |
 | `src/pc/features/upscale/live.c` | `vkback_generation` | 1 | state the software GPU keeps in every mode |
+| `src/pc/features/upscale/live.c` | `vkback_page_world` | 1 | state the software GPU keeps in every mode |
 | `src/pc/features/upscale/live.c` | `vkback_unshifted` | 1 | state the software GPU keeps in every mode |
 | `src/pc/features/upscale/live.c` | `vkback_page_clears` | 1 | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c` | `gpu_soft_display` | 2 | state the software GPU keeps in every mode |

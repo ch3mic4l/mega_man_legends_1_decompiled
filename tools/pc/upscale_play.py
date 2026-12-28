@@ -24,7 +24,7 @@ A part that finds too few pictures to ask about FAILS. Every rule has a planted 
 is shifted) or in the record; the reason it must be refused with is written beside it.
 
 Parts: `scales` (the way from power-on into the first ruin, Resolution 1x to 4x), `changes` (rows, window, focus, failures, random plans),
-`faults`, the names of GROUPS of tools/pc/velocity_play.py (its situations), `sheet` (the pictures for the user: GAME PICTURES, they stay in
+`hashes` (the original renderer against the upscaler off and each version: 300 and 3000 passes, random buttons), `faults`, the names of GROUPS of tools/pc/velocity_play.py (its situations), `sheet` (the pictures for the user: GAME PICTURES, they stay in
 the job's private folder). Last line `upscale-play: PASS|FAIL ...`; exit status 0, 1 a check failed, 2 set-up."""
 import argparse
 import os
@@ -83,7 +83,10 @@ def plain(off, on):
         while k > 0 and on["serial"][k] == 0 and on["hash"][k] == on["hash"][i]:
             k -= 1
         near = float(mean(off["grid"][i:i + 1], on["grid"][i:i + 1])[0])
-        require(on["serial"][k] != 0 and near <= NEAR, f"plain: the picture of vblank {on['vblank'][i]} (pass {on['made'][i]}) is not the Off run's (off by {near:.2f})")
+        if on["serial"][k] == 0 or near > NEAR:
+            seen = [f"{on['vblank'][j]}:{on['made'][j]}:{on['serial'][j] or ('=' if off['hash'][j] == on['hash'][j] else 'x')}{'r' if on['reset'][j] else ''}" for j in range(max(0, i - 12), min(len(on), i + 6))]
+            raise ValueError(f"plain: the picture of vblank {on['vblank'][i]} (pass {on['made'][i]}) is not the Off run's (off by {near:.2f}); "
+                             f"{len(wrong)} such; around it (vblank:pass:library's number, = the Off run's, x not): {' '.join(seen)}")
         last += on["serial"][k] != 0
     return int(mine.sum()), last
 
@@ -224,7 +227,8 @@ class Play:
 
 
 def twin(off, on):
-    errors, lines = sp.judge_definition(off.run, on.run)
+    """The definition: the same input gives the same RAM on every pass, the same RAM chain and the same sound, whatever the upscaler does."""
+    errors, lines = sp.judge_definition(getattr(off, "run", off), on.run)
     print(*lines, sep="\n")
     require(not errors, errors)
 
@@ -416,6 +420,38 @@ def part_changes(versions, randoms=2, seed=20):
             guard(f"changes {ver} fail:{what}", failing)
 
 
+def part_hashes(versions, randoms=2, seed=20):
+    """The original renderer, the High resolution renderer with the upscaler off, and each version, on one input: 300 and 3000 passes from
+    power-on, then seeded random buttons from power-on and from a town and a fight, where the library must have made pictures."""
+    route, _, _ = route_of("played")
+    cases = {f"{n}-passes": ((*route[:3], n, None), 0) for n in (300, 3000)}
+    for k in range(randoms):
+        cases[f"random-{seed}-{k}"] = (([], sp.random_presses(random.Random(f"{seed}-{k}"), 1, 2900), route[2], 3000, None), 0)
+        for label in ("scene", "special"):
+            moments, presses, opts, _, _ = route_of(label)[0]
+            begin = LAST[label] + 1
+            before = [e for e in presses if int(e["spec"].split(":")[1]) < begin] if all(e["spec"].startswith("pass:") for e in presses) else v.setup(label, PC / "generator")[1]
+            cases[f"random-{seed}-{k}-{label}"] = ((moments, before + sp.random_presses(random.Random(f"{seed}-{k}-{label}"), begin, 900), opts, begin + 950, None), 200)
+    for case, (way, least) in cases.items():
+        def one(case=case, way=way, least=least):
+            moments, presses, opts, end, _ = way
+            first = sp.Run(v.A, PC / "pc_game", OUT, "hashes", f"{case}-original", ["--option", "graphics.renderer=original"], moments, presses, opts, end, window=True)
+            print(first.line(), flush=True)
+            require(first.ok and "gpu_select: renderer=vulkan" not in first.text, f"{first.name}: not a whole run of the original renderer: {first.msg}")
+            for upscaler in ("off", *(VERSIONS[x] for x in versions)):
+                run = Play("hashes", f"{case}-{upscaler}", way, upscaler=upscaler, resolution=2)
+                twin(first, run)
+                ours = int((run.rows["serial"] != 0).sum())
+                require(upscaler == "off" or ours >= least, f"{run.name}: only {ours} pictures out of the library")
+                print(f"hashes  {run.name}: RAM of {len(run.run.passes)} passes, chain and sound equal to the original renderer's; {ours} pictures out of the library")
+            if case == "300-passes":        # the planted fault: one pass's hash is another
+                spoiled = list(run.run.passes)
+                spoiled[150] = (spoiled[150][0], "0" * len(spoiled[150][1]))
+                run.run.passes = spoiled
+                reject(lambda: twin(first, run), "the game's RAM differs from off's")
+        guard(f"hashes {case}", one)
+
+
 def part_faults(versions):
     """Each fault is in the program; the judge must refuse the run with the reason beside it."""
     route, _, last = route_of("played")
@@ -512,15 +548,20 @@ def main():
         print("upscale-play: linked", sys.argv[2])
         return 0
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("parts", nargs="+", choices=["scales", "changes", "faults", "sheet", *v.GROUPS])
+    ap.add_argument("parts", nargs="+", choices=["scales", "changes", "hashes", "faults", "sheet", *v.GROUPS])
     ap.add_argument("--versions", nargs="+", default=list(VERSIONS), choices=list(VERSIONS))
     ap.add_argument("--random", type=int, default=2)
     ap.add_argument("--seed", type=int, default=20)
+    ap.add_argument("--out", default="play", help="the folder under build/pc (lanes side by side need one each)")
     a = ap.parse_args()
+    require(re.fullmatch(r"play[a-z0-9-]*", a.out), f"--out {a.out}: not a play folder")
+    global OUT
+    OUT = PC / a.out
     OUT.mkdir(parents=True, exist_ok=True)
     with __import__("jitter_play").prepared_only():
         for part in a.parts:
             own = {"scales": lambda: part_scales(a.versions), "changes": lambda: part_changes(a.versions, a.random, a.seed), "faults": lambda: part_faults(a.versions),
+                   "hashes": lambda: part_hashes(a.versions, a.random, a.seed),
                    "sheet": lambda: part_sheet(a.versions)}
             guard(part, own.get(part, lambda part=part: part_group(part, a.versions)))
     for f in FAILURES:

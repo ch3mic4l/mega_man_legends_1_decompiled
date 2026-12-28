@@ -39,6 +39,7 @@ void vkback_inputs(int on) { gpu_vk_inputs(on); }
 int vkback_inputs_made(void) { return !injected && gpu_vk_inputs_made(); }
 u32 vkback_generation(void) { return gpu_vk_generation(); }
 u32 vkback_page_clears(int page) { return gpu_vk_page_clears(page); }
+int vkback_page_world(int page) { return gpu_vk_world_at(0, page ? 256 : 0, 320, 240); }
 void vkback_unshifted(void) { (void)gpu_vk_jitter(0, 0); }
 #else
 void vkback_layers(int enabled) { (void)enabled; }
@@ -56,6 +57,7 @@ void vkback_inputs(int on) { (void)on; }
 int vkback_inputs_made(void) { return 0; }
 u32 vkback_generation(void) { return 0; }
 u32 vkback_page_clears(int page) { (void)page; return 0; }
+int vkback_page_world(int page) { (void)page; return 0; }
 void vkback_unshifted(void) {}
 #endif
 

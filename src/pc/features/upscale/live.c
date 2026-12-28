@@ -108,8 +108,9 @@ void pc_upscale_pass(unsigned vblanks) {
             if (p.frame.projection_h == 0) p.version = -1;      /* no lens set yet: nothing 3D has been drawn */
         }
     }
-    /* A picture that is not going through FSR is shown as drawn, so it must not be drawn shifted. */
-    if (p.version < 0 || !pc_upscale_through()) {
+    /* A picture that is not going through FSR is shown as drawn, so it must not be drawn shifted. The one just finished has not been
+     * in the window yet: when it cannot go through, the next one likely cannot either. */
+    if (p.version < 0 || !pc_upscale_through() || !vkback_page_world(!page)) {
         vkback_unshifted();
         p.frame.jitter_x = p.frame.jitter_y = 0;
     }

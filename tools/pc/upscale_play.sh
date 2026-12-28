@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# tools/pc/upscale_play.py in a disposable `run.py --gpu` job: upscale_play.sh PREPARED PART ...   (PREPARED: the MJS job of a finished
+# tools/pc/upscale_play.py in a disposable `run.py --gpu` job: upscale_play.sh PREPARED LANE ...   (a LANE: the arguments
+# of one upscale_play.py in one word, like "changes --versions 23"; PREPARED: the MJS job of a finished
 # `jitter_play.sh prepare`, whose cards, generator and kit are taken; its revision may be an older one: a card is input, checked by its key).
 set -euo pipefail
 : "${MJS_JOB_ID:?}"
 id='^[0-9]{6}-[0-9]{6}-[0-9a-f]{6}$'
-[[ $# -ge 2 && $1 =~ $id ]] || { echo "usage: upscale_play.sh PREPARED PART ...   (PREPARED: an MJS job id)" >&2; exit 2; }
+[[ $# -ge 2 && $1 =~ $id ]] || { echo "usage: upscale_play.sh PREPARED LANE ...   (PREPARED: an MJS job id)" >&2; exit 2; }
 test "${MJS_GPU:?}" = 1
 py=.venv/bin/python
 src=/mjs/jobs/$1/work/jitter-cards
@@ -33,4 +34,22 @@ if [[ " $* " == *" faults "* ]]; then
     git checkout -q -- "$shader"
 fi
 build play_game
-exec "$py" tools/pc/gpu_run.py -- "$py" -u tools/pc/upscale_play.py "$@"
+# Every argument is one lane: the arguments of one upscale_play.py. The lanes run side by side, each with a hidden screen and a ledger of
+# its own (gpu_run.py), and their outputs follow each other in the lanes' order. A lane without both PASS lines fails the job.
+lane=0 pids=()
+for words in "$@"; do
+    lane=$((lane + 1))
+    read -ra list <<<"$words"
+    "$py" tools/pc/gpu_run.py -- "$py" -u tools/pc/upscale_play.py --out "play-$lane" "${list[@]}" >"build/pc/lane-$lane.log" 2>&1 </dev/null &
+    pids+=($!)
+done
+bad=0
+for ((k = 1; k <= lane; k++)); do
+    status=0
+    wait "${pids[k - 1]}" || status=$?
+    echo "==== lane $k: exit $status"
+    cat "build/pc/lane-$k.log"
+    if [[ $status != 0 ]] || ! grep -q '^upscale-play: PASS' "build/pc/lane-$k.log" || ! grep -q '^gpu-run: PASS' "build/pc/lane-$k.log"; then bad=$((bad + 1)); fi
+done
+echo "upscale-lanes: $([[ $bad == 0 ]] && echo PASS || echo FAIL) $lane lanes, $bad failed"
+[[ $bad == 0 ]]
