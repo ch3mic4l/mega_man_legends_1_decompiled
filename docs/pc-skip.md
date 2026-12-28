@@ -7,7 +7,13 @@ Part of [pc-port.md](pc-port.md), "Video"; a file of its own because that one is
 menu, a prompt or a skip ends at once and the handler only passes on; a button it kept from the game stays kept until it is let go. No game hook of its own: it takes `PC_HOOK(pads_update)`, in front of the handler
 already there, and edits port 1's buffer just before the game reads it.
 
-- **The player:** Start in a scene shows the prompt and is kept from the game (also in a scene the save has seen). OK held for 3 seconds skips; letting
+- **Opening after New Game.** Press Start once, with either setting. Stage 00, active scene mode 01
+  (flag 604 in the stage entry table) runs `St00_step_scene_01` in `src/ovl/st00/scene_cues.c`.
+  The hook leaves the mapped pad alone. State 6 checks the Start edge once the fade is over,
+  then starts fade 10 and advances to state 7 for the usual handoff. A press during loading
+  is not queued. There is no prompt, hold or fast run. The same rule covers repeat viewings.
+  See the [scene census](design-2.0/scene-census.md) for the other handlers that check Start.
+- **Other cutscenes:** Start shows the prompt and is kept from the game (also in a scene the save has seen). OK held for 3 seconds skips; letting
   go empties the ring; 5 seconds without OK, or a question, hides the prompt; taps
   under half a second are meant for the text and do not keep it up. OK must go down after the prompt came up. The title screen and its demo
   keep their own Start.
@@ -22,7 +28,7 @@ already there, and edits port 1's buffer just before the game reads it.
   layer names OK's buttons (`pc_input_ok_bits`): Cross while OK follows it, none for a key or a mouse button that is OK alone, and that button for
   one that is OK and a button. Once a skip runs, all buttons are kept from the game, and one held then stays kept until it is let go.
 - **For the prompt** (`src/pc/features/skip/skip.h`): `pc_skip_state` gives hidden, shown or skipping, and 0 to 1.
-- **The game's own skip** is limited to repeat viewings of the stage and mode pairs in `skip_scenes.c`. The flag at
+- **After a hold**, the game's own skip is limited to repeat viewings of the stage and mode pairs in `skip_scenes.c`. The flag at
   `0x380 + mode` identifies a repeat. Neither that flag alone nor `Game_scene_skip_allowed` proves a safe skip.
   In the charged replays below, watching and skipping agreed at the first return of control on flags, items, zenny,
   chapter, stage request, save data and pose. Music agreed after 120 passes. To repeat the comparison use
@@ -30,11 +36,10 @@ already there, and edits port 1's buffer just before the game reads it.
 
   | Stage/mode | Replay | Passes watching / skipping (m7-skipseen20a) |
   | --- | --- | --- |
-  | 00/01 | `death-continue-title:00/01` (also `first-fights:00/01`) | 3164 / 222 |
   | 07/24 | `seg_lake_takeoff:07/24` | 2287 / 283 |
   | 18/30 | `seg_lake_takeoff:18/30` | 3084 / 277 |
 
-  Every other viewing runs fast, including scenes with a choice. For example, the native skip in 06/1A bypassed
+  Every other confirmed hold runs fast, including scenes with a choice. For example, the native skip in 06/1A bypassed
   a question and changed the player's position. In 09/17 it left a different scenario flag. With the option off,
   Start goes to the game as usual. For an approved skip, Start is given every other pass until the scene moves to another step, so an answer that comes too early is given again. Not taken in 2
   seconds, or not over 5 seconds later: the rest is run fast.
@@ -56,8 +61,10 @@ already there, and edits port 1's buffer just before the game reads it.
   with a line in the log, after 60 seconds of game time in which no scene step, script position or text moved, or after 10 minutes in all.
 - **Each skip** prints `pc_game: skip: stage SS scene MM HOW: passes, seconds of the game, real seconds`.
 - **Tests:** `tests/test_pc_skip.py` (the states, random buttons compared in every pass, and each wait of the table, on a made-up game; the list of
-  the game's pad readers against its code; the opening scene watched and skipped). `tools/pc/skip_compare.py` does the
-  latter for its list of scenes: stage, position, money, items, flags, save and music must be equal.
+  the game's pad readers against its code). `tools/pc/skip_compare.py --scene first-fights:00/01 --windowed`
+  compares one Start press with the option off and on under scheme 2.0. Both runs must enter the exit fade
+  immediately and agree on its pass, state at first control and settled music. Other scenes compare watching
+  with holding OK. Stage, position, money, items, flags, save and music must be equal.
   `tools/pc/skip_shop.py` (`tests/test_pc_skip_shop.py`): both shops with random Start, OK and list presses, the game's memory equal after every pass
   with the option off and on.
 - **Two such runs in one tree** (two tests at once) keep apart: `release_check.run_local` tells its caller its run folder, whose name is also in the
@@ -81,8 +88,8 @@ and over the Options screen, it draws nothing.
   picture; a new prompt starts at the bottom right. A closed box counts for 8 vertical blanks more, since the picture on show is up to two
   passes old.
 - **Size:** in the game's pixels like all of the overlay, inside the game's picture at every window size and scaling mode, never in the black bars.
-- **Tests:** `tests/test_pc_skip_prompt.py` (the layer with a planted fault for each rule, then the opening scene with a scripted pad: its life, the
-  devices and no difference without Start; 06/1A for a text box; the opening scene and the bright 07/24 for window sizes, scaling modes and the
+- **Tests:** `tests/test_pc_skip_prompt.py` (the opening with held and repeated Start, then the prompt in 00/02 with a scripted pad: its life, the
+  devices and no difference without Start; 06/1A for a text box; 00/02 and the bright 07/24 for window sizes, scaling modes and the
   text's contrast, at least 4.5 to 1; random buttons in three scenes, first viewings and seen ones, against what the buttons promise and the
   letters the GPU drew; random bindings of OK on real SDL devices, the shown input held). The runs of one scene are forks of one game start that
   stands at the scene's first pass (class `Served`), compared in the tests with runs that have a start of their own. `tools/pc/skip_prompt_shots.py` takes pictures of real scenes and compares whole routes, option off against on.

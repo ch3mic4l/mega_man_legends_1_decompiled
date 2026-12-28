@@ -25,7 +25,7 @@ that time the window shows **Loading...** at the bottom right, in the game's own
 disc). It goes away when the game draws its first picture. Later loads look as they do on the PlayStation.
 
 At the title, press Return (Start) or click, then use W and S or the arrow keys to choose New Game and Space (Cross)
-or a click to confirm the menus. Wait through the opening scene, or press Start and hold Space for 3 seconds to skip it. The first ruin
+or a click to confirm the menus. Wait through the opening scene, or press Start once to skip it. The first ruin
 then shows the player, HUD and Roll's tutorial messages; Space or a click also advances those messages.
 Keep the default controls below in mind: W, A, S and D move, the mouse aims and its left button fires.
 With control scheme 1.0 the arrow keys move, Q/W (L1/R1) turn and Z is Cross.
@@ -141,12 +141,22 @@ In a source checkout `make install-desktop` (and `make uninstall-desktop`) does 
 Config is `$XDG_CONFIG_HOME/mml-pc/config-2.0.ini`, falling back to `$HOME/.config/mml-pc/config-2.0.ini`
 (Windows with HOME unset: `%APPDATA%\mml-pc\config-2.0.ini`).
 
+The game starts whatever state that file is in. If it cannot be read as settings (another program wrote over it), the game keeps it
+beside itself as `config-2.0.ini.damaged`, makes a fresh file, starts with the default settings and says so once, on a line above
+the launcher's Start button. A link to a good settings file somewhere else is read, and saved through, like a file of its own. If the
+file is not the game's own to change (it is a link to a damaged or missing file, it is version 1.0's settings under a second name
+or through a link, it is a folder or cannot be read, or it is damaged and cannot be moved aside), the game changes nothing on the
+disk, plays with what it could read or the defaults, saves no settings that time and says so. A good settings file in a folder that
+cannot be written is read as usual; when the game later tries to save a setting, it says that it could not.
+If the disc was moved or deleted, the launcher opens on its disc page: choose it again.
+Every such message: [start-messages.md](start-messages.md).
+
 ### Beside an installed 1.0
 
 You can keep 1.0 and play either one: put each in its own folder. Version 2.0 has its own settings file, memory cards, app menu
 entry and desktop shortcut. If 2.0 has no settings yet, it can copy your 1.0 settings (`config.ini`, same folder).
 Each card is imported separately when first used. If you enable card 2 later, its 1.0 saves can be copied then.
-After import the copies are independent. Saving in 2.0 leaves your 1.0 files alone. To copy the 1.0 settings again, delete `config-2.0.ini`. It must not be a link to `config.ini`: the game then does not start.
+After import the copies are independent. Saving in 2.0 leaves your 1.0 files alone. To copy the 1.0 settings again, delete `config-2.0.ini`.
 On a file system that cannot add a file without the risk of replacing one, 2.0 leaves the settings uncopied, says so in its output
 and starts with its defaults.
 On Windows, 1.0 and 1.0.1 wrote letters such as é differently. The copy keeps the cards and the disc 1.0 used. If the settings name
@@ -270,9 +280,9 @@ The game saves your choices in the config file and keeps them, even if a later v
 | `graphics.steady_models` | `off` / `on` | `off` | With the `high` renderer: reduces wobble at 2x or above and at Original with Smooth edges on. Clipped shapes may still wobble. Text and menus stay as they are. A change shows at once. |
 | `game.run_and_shoot` | `off` / `on` | `on` | Fire the buster while you walk and turn as usual. Special weapons and the kick still stop you. Takes effect when you leave the Options screen. |
 | `game.fast_loading` | `off` / `on` | `on` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
-| `game.save_anywhere` | `off` / `on` | `on` | Adds Save to the START menu, outside boss fights, locked rooms, the robot attack on Downtown and the last fight of the raid on City Hall. Continue starts at the entrance you used. A save made during the attack on Downtown in 2.0-test5 or 2.0-test5.1 starts the attack again, so you can finish it. Takes effect when you leave the Options screen. |
+| `game.save_anywhere` | `off` / `on` | `on` | Adds Save to the START menu, outside boss fights, locked rooms, the robot attack on Downtown and the last fight of the raid on City Hall. Continue starts at the entrance you used. A save that 2.0-test5 or 2.0-test5.1 made in the middle of a fight is repaired when you continue: the attack on Downtown, the City Hall raid and the fight in Uptown start again, and the fight in the Woods counts as won, also if you have saved again somewhere else since (go to City Hall; the two scenes right after that fight are not shown). Takes effect when you leave the Options screen. |
 | `game.play_timer` | `off` / `on` | `on` | Show the time you have played (real time, loads excluded) at bottom right in the START menu; nothing is shown while you play. It counts in START too. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
-| `game.skip_cutscenes` | `off` / `on` | `on` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. Most scenes run quickly behind a black screen, even on repeat viewings. Long scenes can take several seconds. Only repeats tested to leave the same game state use the game’s own shortcut. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
+| `game.skip_cutscenes` | `off` / `on` | `on` | Press Start once to skip the opening after New Game. In other cutscenes press Start, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. Most scenes run quickly behind a black screen, even on repeat viewings. Long scenes can take several seconds. Outside the opening, only repeats tested to leave the same game state use the game’s own shortcut. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
 | `game.mash_text` | `off` / `on` | `on` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
 | `game.long_drops` | `off` / `on` | `on` | After landing, drops can last twice as long (about 10 seconds plus 2 seconds of blinking). They can disappear sooner to make room for other items or effects. |
 | `game.pause_background` | `off` / `on` | `on` | Pause the game, sound and play timer when you switch windows or minimise the game. When you return, release held controls before pressing them again. With this setting off, play continues and held gamepad controls work as soon as you return. |
@@ -325,7 +335,7 @@ Set `square=none` to remove the mouse shot. Changing either L2 or R2 on the mous
 Each scheme checks your bindings against its own defaults. If a swap would leave a keyless button, the game
 ignores the conflicting line for that scheme. OK can share Cross's key.
 
-All three sections also take `ok`. Hold OK to skip a cutscene. If you leave it unset, use the button assigned to `cross` or the left mouse button.
+All three sections also take `ok`. Hold OK at the skip prompt. The opening needs only Start. If you leave it unset, use the button assigned to `cross` or the left mouse button.
 In 2.0 the game takes the mouse only while it aims: on the title screen, in its menu and Options, and until you first control
 Mega Man after New Game or Continue, the pointer stays free and can leave the window. START, Options and the Quit question free it again.
 The mouse OK button (left by default) presses Cross at PRESS START and in

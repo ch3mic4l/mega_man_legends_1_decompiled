@@ -202,7 +202,7 @@ The button files of the later rows were recorded with 1.0's options, and a playe
 
 | Step | Command (from the scratch working directory) | Result |
 | --- | --- | --- |
-| First run | `"$R/build/pc/pc_game" --no-launcher` | exit 2, one line `pc_game: Choose a disc with --play --chd FILE (.chd or .pbp) or --play --cue FILE. Created player settings at …/mml-pc/config-2.0.ini. See …/docs/playing.md.` Only `config-2.0.ini` is made. |
+| First run | `"$R/build/pc/pc_game" --no-launcher` | exit 2, one line `pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, or give --chd FILE (.chd or .pbp) or --cue FILE. See …/docs/playing.md.` Only `config-2.0.ini` is made. |
 | Title | `"$R/build/pc/pc_game" --play --headless --frames 600 --trace-state` with `disc=$R/disks/us/MEGAMAN_LEGENDS.chd` set | trace reaches `stage=1 window=0x00000014` (the title), then exits at the frame limit |
 | First ruin | `"$R/build/pc/pc_game" --play --headless --frames 5000 --press-file "$R/config/pc_r5_bgm.press" --trace-state` | exit 0, `stage=0 window=0x00000013` (first ruin, area 1); `card1.mcd` and its `.lock` made in `$XDG_DATA_HOME/mml-pc/` |
 | Save | the support-car card (below) copied to `$XDG_DATA_HOME/mml-pc/card1.mcd`; `"$R/build/pc/pc_game" --play --headless --frames 12500 --press-file "$R/config/pc_play_savepoint.press"` | exit 0; `savesum_check.py`: DASH00, DASH01 ok |

@@ -88,7 +88,7 @@ void pc_hook_save_spawn(const void *request) {
     /* Whether Save anywhere is on now or not: the save is lost without it. */
     int again = pc_save_rescue();
     if (trace && again)
-        fprintf(stderr, "pc_game: save rescue: stage=%u area=%u flag %x cleared\n", entrance.b16, entrance.b17, again);
+        fprintf(stderr, "pc_game: save rescue: stage=%u area=%u flag %x %s\n", entrance.b16, entrance.b17, again, Sce_flag_test(again) ? "set" : "cleared");
 }
 
 static const char *reason(void) {

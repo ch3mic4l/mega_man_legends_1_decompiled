@@ -84,6 +84,8 @@ TABLE_USERS = {
     "tests/test_options_screen.py": "the Options screen's rows as text and what it writes back",
     # new with mml1-2.0 at db4f97009f (m7-padcross20afix2): tools/pc/velocity_play.py's group `window` starts steady_window_game.game(), and this test of it reads CONFIG
     "tests/test_velocity_play.py": "reads the scheme's line of CONFIG only; the run it stands for is steady_window_game's (above)",
+    # new with the join of start-messages (m7-inimsg20ajoin): its links to and from a 1.0 settings file hold CONFIG as the file's text
+    "tests/test_start_nowrite_live.py": "the text of the settings file a link points at; it reads what is said and which files change, no picture is compared",
     "tests/test_original_callers.py": "this file"}
 # who starts tests/steady_window_game.py's game(): by search (test_every_caller_has_its_row)
 # (tests/frame_rate_window_game.py's part `keys` names the frame rate and a log beside it, no renderer and no Fix flicker)
@@ -271,10 +273,10 @@ def package_replays(trap, tmp_path, monkeypatch):
     monkeypatch.setattr(player.rr.win, "step", windows)
     caught(player.main, ["--dir", DIR, "--package", str(z["new"]), "--from", str(z["old10"]), str(z["old20"]), "--linux", str(z["linux"])])
     commands = []
-    for side, expected in (("linux", ["far"]), ("windows", ["u10-same-new", "far"])):
+    for side, expected in (("linux", ["far"]), ("new", []), ("windows", ["u10-same-new", "far"])):
         steps = json.loads(plans[side].read_text())["steps"]
-        runs = [run for step in steps if step["op"] == "run" for run in step["runs"]]
-        assert [r["id"] for r in runs if "--renderer" in r["args"]] == expected, side
+        runs = [run for step in steps for run in step.get("runs", [])]        # the replays and the starts through the launcher
+        assert runs and [r["id"] for r in runs if "--renderer" in r["args"]] == expected, side
         for run in runs:
             if run["id"] in expected:
                 # Start-Run passes these arguments to Start-Process. On Linux also follow the plan through to Popen.

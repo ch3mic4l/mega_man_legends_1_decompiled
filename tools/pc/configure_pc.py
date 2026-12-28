@@ -1281,7 +1281,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         # the demo's settings code takes Windows' path calls from demo.cpp (PC_OLD_PATH_TEST), which can leave any errno behind them
         config_test = edge(f"{b}/obj/src/pc/game/user_config_test.o", "cc", "src/pc/game/user_config.c",
                            variables={"cflags": " ".join(unique(rt_flags + ["-DPC_OLD_PATH_TEST"]))})
-        config_objects = [config_test, f"{b}/obj/src/pc/game/user_paths.o"]
+        config_objects = ([config_test, f"{b}/obj/src/pc/game/user_paths.o"] +
+                          [f"{b}/obj/src/pc/features/settings/{name}.o" for name in ("settings_import", "settings_open")])
         progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, desktop_object, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))

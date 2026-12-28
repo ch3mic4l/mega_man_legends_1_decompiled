@@ -1,7 +1,7 @@
 """The Skip Cutscene prompt on screen (src/pc/features/skip/skip_prompt.c; docs/pc-skip.md, "The prompt on screen").
 
 The layer test runs it on the real overlay lists with everything else made up (tests/pc_skip_prompt.c); each planted fault is a change of one
-line of the source that this program must refuse. The game tests play New Game into the opening scene with a scripted pad, in a window without a
+line of the source that this program must refuse. The game tests reach a ruin scene with a scripted pad, in a window without a
 screen (tools/pc/skip_prompt_shots.py, skip_prompt_probe.c); they need `make pc` and the disc. The prompt's checks for a whole run are
 `faults`, and the probe can break the prompt to show that they see it.
 """
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src/pc/features/skip/skip_prompt.c"
 START, CROSS = "30-34:8", "4000"
 LIFE = {"HOLD": f"{START},60-150:{CROSS},200-420:{CROSS}", "AFTER": 90, "END": 40000}     # to 90 vertical blanks after the scene
-ROUTES = {"dark": ("first-fights", "00/01"), "box": ("card-earned-woods-license", "06/1a"), "bright": ("seg_lake_takeoff", "07/24")}
+ROUTES = {"dark": ("boss-kattelox", "00/02"), "box": ("card-earned-woods-license", "06/1a"), "bright": ("seg_lake_takeoff", "07/24")}
 YELLOW = (255, 208, 64)
 
 
@@ -141,7 +141,7 @@ def alone(tmp_path_factory):
         out = folder / name
         out.mkdir()
         route, scene = ROUTES[place]
-        text = shots.run(commands[route], out / "trace", **{"SCENE": scene, "SHOTS": out, "QUICK": "" if place == "dark" else 1, **told})
+        text = shots.run(commands[route], out / "trace", **{"SCENE": scene, "SHOTS": out, "QUICK": 1, **told})
         return text, shots.rows(out / "trace"), out
     play.commands, play.folder = commands, folder
     return play
@@ -154,7 +154,7 @@ def game(alone):
     try:
         for place, (route, scene) in ROUTES.items():
             (alone.folder / f"served-{place}").mkdir()
-            served[place] = shots.Served(alone.commands[route], alone.folder / f"served-{place}", SCENE=scene, QUICK="" if place == "dark" else 1)
+            served[place] = shots.Served(alone.commands[route], alone.folder / f"served-{place}", SCENE=scene, QUICK=1)
 
         def play(name, place="dark", **told):
             out = alone.folder / name
@@ -169,6 +169,25 @@ def game(alone):
 
 def in_scene(rows):
     return [r for r in rows if r["t"] is not None]
+
+
+@SCENES
+@pytest.mark.parametrize("scheme,start", [("2.0", "300-900:8"), ("1.0", "330-334:8,340-344:8,352-356:8")])
+def test_opening_twins(alone, scheme, start):
+    """Same pad, same RAM and picture every pass through the return to play."""
+    rng = random.Random(scheme)
+    other = [f"{t}-{t + rng.randrange(4, 20)}:{rng.choice(('10', '20', '40', '80', '4000', '1000'))}" for t in range(80, 440, 25)]
+    runs = []
+    for on in (False, True):
+        text, rows, _ = alone(f"opening-{scheme}-{on}", on=on, SCENE="00/01", FROM="boot",
+                              OPTION=f"controls.scheme={scheme}", HOLD=",".join([start, *other]), END=960, AFTER=180)
+        assert bool(re.search(shots.ACTED, text)) == on
+        assert any(r["scene"] == 1 for r in rows)
+        assert all(not r["show"] and not r["drawn"] and not r["unseen"] for r in rows)
+        assert rows[-1]["scene"] == -1 and rows[-1]["play"] == 3 and rows[-1]["t"] < 960
+        runs.append(rows)
+    for off, on in zip(*runs, strict=True):
+        assert off == on, f"first difference at pass {off['pass']}"
 
 
 @SCENES
@@ -371,57 +390,68 @@ WINDOWS = {f"{place}-{name}-{FITS[fit]}": (fit, place, {"OPTION": f"graphics.sca
 
 def windows(pool, play, place, suffix="", **more):
     names = [k for k in WINDOWS if WINDOWS[k][1] == place]
-    return dict(zip(names, pool.map(lambda k: play(k.replace(":", "") + suffix, place, HOLD=f"{START},60-150:{CROSS}", END=155, SHOT_AT="148",
+    return dict(zip(names, pool.map(lambda k: play(k.replace(":", "") + suffix, place, HOLD=f"{START},60-150:{CROSS}", END=155, SHOT_AT="70,148" if place == "dark" else "148",
                                                    **more, **WINDOWS[k][2]), names)))
 
 
 @SCENES
 def test_window_sizes_and_scaling(game, alone):
     """With and without the prompt over the same picture: only its own rectangle changes, that lies in the picture, and it can be read. The bright
-    scene lies minutes into its route: its runs open their windows at the scene, from one game start. The dark one is at the start of the game, so
+    scene lies minutes into its route: its runs open their windows at the scene, from one game start. The dark one is in the first ruin, so
     each of its windows is opened both ways, and the two must give the same rows and the same pictures."""
     with ThreadPoolExecutor(6) as pool:
         runs = windows(pool, alone, "dark") | windows(pool, game, "bright")
         again = windows(pool, game, "dark", "-again")
     for name, (_, rows, out) in again.items():
         files = {f.name: f.read_bytes() for f in out.glob("*.ppm")}
-        assert len(files) == 2 and files == {f.name: f.read_bytes() for f in runs[name][2].glob("*.ppm")}, name
+        assert len(files) == 4 and files == {f.name: f.read_bytes() for f in runs[name][2].glob("*.ppm")}, name
         assert rows == runs[name][1], name
         sizes = [picture(next(runs[k][2].glob("*-prompt.ppm")))[:2] for k in (name, name.replace("dark", "bright"))]
         assert sizes[0] == sizes[1], (name, sizes)
     for name, (_, rows, out) in runs.items():
         fit, place, _ = WINDOWS[name]
-        files = sorted(out.glob("*-prompt.ppm"))
-        assert files, name
-        t = int(files[0].name.split("-")[0])
-        w, h, on = picture(files[0])
-        assert (w, h) == {"1": (320, 240), "3": (960, 720), "wide": (1000, 600), "full": (1024, 768)}[name.split("-")[1]], (name, w, h)
-        _, _, off = picture(out / f"{t}-plain.ppm")
-        x0, y0, pw, ph = shown(fit, w, h)
-        top, bottom, left = next(r["drawn"] for r in rows if r["t"] == t)
-        want = (x0 + pw - left * ph / 240, y0 + top * ph / 240, x0 + pw - 8 * ph / 240, y0 + bottom * ph / 240)
-        changed = [(i // 3 % w, i // 3 // w) for i in range(0, len(on), 3) if on[i:i + 3] != off[i:i + 3]]
-        xs, ys = [x for x, _ in changed], [y for _, y in changed]
-        got = (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
-        print(name, (w, h), got)
-        assert all(abs(a - b) <= 2 for a, b in zip(got, want)), (name, got, want)
-        assert x0 <= got[0] and y0 <= got[1] and got[2] <= x0 + pw and got[3] <= y0 + ph, (name, got)
+        # 00/02 fades up before the ring reaches halfway. Check both pictures.
+        files = sorted(out.glob("*-prompt.ppm"), key=lambda p: int(p.name.split("-")[0]))
+        targets = [70, 148] if place == "dark" else [148]
+        for target, path in zip(targets, files, strict=True):
+            t = int(path.name.split("-")[0])
+            assert target <= t < target + 10, (name, target, t)
+            check_window_picture(name, rows, fit, place, path, t, target)
 
-        def light(x, y, of=on):
-            i = (y * w + x) * 3
-            return sum(k * ((c / 255) ** 2.2) for k, c in zip((0.2126, 0.7152, 0.0722), of[i:i + 3]))
-        behind = sorted(light(x, y, off) for x, y in changed)[len(changed) // 2]
-        assert behind > 0.4 if place == "bright" else behind < 0.05, (name, behind)
+
+def check_window_picture(name, rows, fit, place, path, t, target):
+    w, h, on = picture(path)
+    assert (w, h) == {"1": (320, 240), "3": (960, 720), "wide": (1000, 600), "full": (1024, 768)}[name.split("-")[1]], (name, w, h)
+    _, _, off = picture(path.parent / f"{t}-plain.ppm")
+    x0, y0, pw, ph = shown(fit, w, h)
+    top, bottom, left = next(r["drawn"] for r in rows if r["t"] == t)
+    want = (x0 + pw - left * ph / 240, y0 + top * ph / 240, x0 + pw - 8 * ph / 240, y0 + bottom * ph / 240)
+    changed = [(i // 3 % w, i // 3 // w) for i in range(0, len(on), 3) if on[i:i + 3] != off[i:i + 3]]
+    xs, ys = [x for x, _ in changed], [y for _, y in changed]
+    got = (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
+    print(name, (w, h), got)
+    assert all(abs(a - b) <= 2 for a, b in zip(got, want)), (name, got, want)
+    assert x0 <= got[0] and y0 <= got[1] and got[2] <= x0 + pw and got[3] <= y0 + ph, (name, got)
+
+    def light(x, y, of=on):
+        i = (y * w + x) * 3
+        return sum(k * ((c / 255) ** 2.2) for k, c in zip((0.2126, 0.7152, 0.0722), of[i:i + 3]))
+    behind = sorted(light(x, y, off) for x, y in changed)[len(changed) // 2]
+    if place == "bright":
+        assert behind > 0.4, (name, behind)
+    elif target == 70:
+        assert behind < 0.05, (name, behind)
+    if target == 148:
         # half a ring: gold to the right of its middle, none to the left
         gold = [x for x, y in changed if tuple(on[(y * w + x) * 3:(y * w + x) * 3 + 3]) == YELLOW]
         middle = x0 + pw - (8 + 6 + 8) * ph / 240
         assert len(gold) >= 10 * (ph / 240) ** 2 and sum(x + 0.5 < middle - ph / 240 for x in gold) == 0, (name, len(gold))
-        # the letters against what lies behind them, as WCAG counts it
-        label = sorted(light(x, y) for y in range(int(want[1] + 5 * ph / 240), int(want[3] - 5 * ph / 240))
-                       for x in range(int(want[0] + 8 * ph / 240), int(want[0] + 70 * ph / 240)))
-        contrast = (label[int(len(label) * 0.97)] + 0.05) / (label[len(label) // 2] + 0.05)
-        print(name, f"behind {behind:.3f} contrast {contrast:.1f}")
-        assert contrast >= 4.5, (name, contrast)
+    # the letters against what lies behind them, as WCAG counts it
+    label = sorted(light(x, y) for y in range(int(want[1] + 5 * ph / 240), int(want[3] - 5 * ph / 240))
+                   for x in range(int(want[0] + 8 * ph / 240), int(want[0] + 70 * ph / 240)))
+    contrast = (label[int(len(label) * 0.97)] + 0.05) / (label[len(label) // 2] + 0.05)
+    print(name, f"behind {behind:.3f} contrast {contrast:.1f}")
+    assert contrast >= 4.5, (name, contrast)
 
 
 @SCENES
@@ -448,7 +478,7 @@ def test_a_trace_of_a_shared_start_that_cannot_be_written_fails(game, alone, tmp
     with pytest.raises(RuntimeError, match="exit 1: (.|\n)*PROMPT the trace could not be written"):
         game.served["dark"].play(tmp_path, HOLD="", END=20)
     assert in_scene(game("after-full-disk", HOLD="", END=20)[1])
-    route, scene = ROUTES["dark"]
+    route, scene = "boss-kattelox", "00/01"
     start = shots.Served(alone.commands[route], tmp_path, SCENE=scene)
     try:
         with pytest.raises(RuntimeError, match="SERVE the trace could not be written"):

@@ -277,6 +277,49 @@ bytes, not a claim that all runtime state or all routes are identical. The task
 report binds the final rerun to its tested commit. Native console-close/logoff
 injection was not exercised; the native signal controls exercise CRT raise only.
 
+## An app's own folder (m7-xboxsave20a)
+
+A program that is installed as an app runs in an app container, on a console always. There (measured on the console,
+2026-12-26) every folder above the app's own answers "access denied", `Q:\` too; no form of a real name that holds a drive
+or a volume id is told (error 5), but the name on the volume (`FileNameInfo`), the volume's serial number, the attributes
+and the file number are. The rule, only when `pc_win_app_container()` says 1:
+
+- A parent that answers "access denied" is passed over. Everything readable is checked, and pinned against renaming, as in an
+  ordinary program, so from below the last closed folder down nothing is left out. The folder a file or folder is made in must
+  be readable.
+- Since a closed folder cannot be pinned, each card file that is opened by its path (`.mcd`, `.lock`, a 1.0 card's lock) must lie, once
+  open, in the pinned folder by volume serial number and real name; the folder is compared again before a missing folder is made in it and before the locks are taken.
+- **A save never looks a name up from the top** (m7-xboxsave20afix1). The old `.tmp`, the new one and the card are names in the pinned
+  folder's own handle (`NtCreateFile`), and the file that is renamed over the card is the open one that was written
+  (`NtSetInformationFile`), so no other folder's file can be replaced or deleted, whatever the path leads to meanwhile. Win32's own rename looks its
+  target up again and cannot promise that. If the system does not offer these calls, or the card's path leads to another folder just
+  before the rename, nothing is replaced, the card stays marked as not saved, the game says so and tries again at the next call and at exit.
+  An ordinary program keeps `MoveFileExA`: there every folder of the path is pinned.
+- **One card, two names.** Cards that exist are compared by volume serial number and file number, as ever. A card that is
+  not made yet is compared by volume serial number, the real name of its folder on the volume, and its own name. The lock
+  between two programs is on the `.lock` file itself, so it does not depend on the spelling. No drive name is used.
+- **Not checked any more, in an app only:** whether a closed parent is itself a link, and what the drive letter stands for.
+
+The settings (`mml-pc/config-2.0.ini`) and the cards (`mml-pc/card1.mcd`) lie in the one folder the app's front names with
+`pc_win_set_app_folder(path)` before the settings are read; without it they are refused, never put elsewhere. That folder must be
+the app's **LocalState**: Microsoft says of it that it "is backed up to the cloud"
+([LocalFolder](https://learn.microsoft.com/en-us/uwp/api/windows.storage.applicationdata.localfolder)) and that "Local app
+data reliably persists through app updates"
+([Store and retrieve app data](https://learn.microsoft.com/en-us/windows/apps/develop/data/store-and-retrieve-app-data)).
+In an app `LOCALAPPDATA` names another folder (`AC`), which those pages do not mention, so it is never used there. Uninstalling the
+app deletes LocalState with the saves in it. An ordinary program cannot name such a folder (the call is refused).
+
+`tools/pc/win/run_remote.py --app` runs this on the Windows PC without installing anything: `pc_applaunch.exe`
+(`src/pc/win/app_launch_test_win.c`) starts `pc_cardtest.exe` in an app container, with closed parents and a drive `Q:` only it sees:
+the whole card suite, then single starts (settings and a save written, read by the next start, two starts at once, the
+program ended at each step of a card write and in the middle of saving settings). Every start that opens the cards compares both whole
+cards, all 131072 bytes, with images the test builds itself. Settings are interrupted only after that start has completed a
+save; the file must then equal one of the two complete versions kept by an undisturbed start. The verdict also needs the exit code of every start, the
+start that holds the card included, and the number of host checks. The laptop still tells real names with a
+drive where the console does not; the code asks for none.
+
+**Not tried on a real machine:** a full disk and a power cut. What is shown is a program that ends, or is ended, at any step of a save.
+
 ## Backtraces and LLP64 source audit (m7-winpack1)
 
 The Windows `execinfo.h` exposes the existing `backtrace` API without including
