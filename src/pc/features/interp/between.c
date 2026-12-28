@@ -189,12 +189,13 @@ static const Part *previous_part(const Part *p) {
     return NULL;
 }
 
-/* N8 measured kinds. Both bounds are inclusive, in world units. */
+/* What `continuous` measured of a pair: for the recorder of steps (steps.c). */
 typedef struct {
     bool limited;           /* the kind has a row */
     double root, offset;    /* the largest component of the object's own step, and of the part's step against its object */
 } Taken;
 
+/* N8 measured kinds. Both bounds are inclusive, in world units. */
 static bool continuous(const Part *a, const Part *b, Taken *taken) {
     static const unsigned limits[][3] = {
         {0,216,192}, {0x2000,30,32}, {0x2003,256,160}, {0x2005,24,32}, {0x200a,256,32},
