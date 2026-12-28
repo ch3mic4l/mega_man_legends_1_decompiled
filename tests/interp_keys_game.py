@@ -41,6 +41,12 @@ SCENES = {
     # third item is the least number of passes its trace must hold.
     "shop": ("card-road-stage10", "the Junk Shop (two parts bought), the START screen (both equipped), the road", 30300),
     "save": ("support-save2", "the SUPPORT screen and the game's own save to file 2"),
+    # The four that hold N11's repaired places (docs/design-2.0/interpolation.md, "What was repaired"); st05's is in
+    # "landing", st10's and st11's in "shop".
+    "cityhall": ("card-cityhall-unforged-heal", "City Hall's plaza after the attack (stage 6): the flyers, the smoke", 53600),
+    "woods": ("card-forest-entrance-unforged", "the boss of the Cardon woods (stage 0a), then the way to the forest", 50600),
+    "cardon": ("card-cardon-chapter4", "the Cardon forest and its sub-gate (stages 0c and 0e)", 51400),
+    "lake": ("card-lake-chained-chapter7", "Lake Jyun, its sub-gate and what follows (stages 0b, 0d and 14)"),
 }
 
 # Frozen Kattelox root p95 and allowed change of part offset, in world

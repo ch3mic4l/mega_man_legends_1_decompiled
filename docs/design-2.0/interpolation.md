@@ -1293,7 +1293,7 @@ included (a run bound by N frames holds N+1 lines: the top of pass N+1 is
 logged before the bound ends it; exactly that count is required, or for the
 entry that ends at its save the stated least). The scene's line names what was judged; an entry that states no
 fact and no card is printed as not judged and the job ends red (none of the
-nine is such an entry). Two planted failures (`N9_SCENE_PLANT=1`, table
+thirteen is such an entry). Two planted failures (`N9_SCENE_PLANT=1`, table
 `SCENE_PLANTS`) leave out the entry's last presses in every binary alike and
 must be refused with equal chains: `start` without the two START presses
 (`gmode=3, expected 4`), `save` without the presses of the second save (the
@@ -1320,6 +1320,10 @@ written`).
 | `start` | `pause-return` | the START screen opened and closed |
 | `shop` | `card-road-stage10` | the Junk Shop, the START screen's equipping, the road (the entry ends at its save, below its frame count in passes: at least 30300) |
 | `save` | `support-save2` | the SUPPORT screen and the game's own save |
+| `cityhall` | `card-cityhall-unforged-heal` | N11's repaired places of stage 6 (ends at its save: at least 53600) |
+| `woods` | `card-forest-entrance-unforged` | N11's of stage 0a, the boss of the Cardon woods (ends at its save: at least 50600) |
+| `cardon` | `card-cardon-chapter4` | N11's of stages 0c and 0e (ends at its save: at least 51400) |
+| `lake` | `card-lake-chained-chapter7` | N11's of stages 0b and 14 |
 
 Two plants run in a scene:
 
