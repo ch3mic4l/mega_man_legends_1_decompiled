@@ -126,11 +126,13 @@ GPUSOFT_NAME = "pc_gpusoft"
 # src/pc/gpu/vk/ compiles to empty objects, but for the presenter's "not in this build" answers (present.c): no Vulkan header is needed by
 # any build, and the comparison harness is not built.
 VK_SRC_DIR = "src/pc/gpu/vk/"
+# the game's side of FSR 2.3 and 3.1 drives the renderer's shift: with MML_VK=1 it is compiled as that directory's files are
+UPSCALE_LIVE = "src/pc/features/upscale/live.c"
 GPUVK_DIR = "src/pc/gpuvk/"
 GPUVK_NAME = "pc_gpuvkcmp"
 VK_ENV = "MML_VK"
 VK_SHADERS = ("prim.vert", "prim.frag", "present.vert", "present.frag", "present_vram.frag", "shrink.frag", "overlay.frag", "easu.frag",
-              "rcas.frag", "reactive.vert", "reactive.frag")
+              "rcas.frag", "compose.frag", "reactive.vert", "reactive.frag")
 GTETEST_NAME = "pc_gtetest"
 LIBGTETEST_NAME = "pc_libgtetest"
 SNDTEST_NAME = "pc_sndtest"
@@ -905,6 +907,10 @@ def repo_root_define(root):
     return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
 
 
+def vk_source(rel):
+    return rel.startswith(VK_SRC_DIR) or rel == UPSCALE_LIVE
+
+
 def upscale_object(edge, b, vk, fsr, target):
     flags = ["-std=c++20", "-O2", "-ffunction-sections", "-fdata-sections"]
     if fsr:
@@ -1120,8 +1126,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if fsr:
         vk_flags.append("-DMML_FSR")
         runtime.append(VK_SRC_DIR + "ffx_loader.c")
-    rt_objs = objects([r for r in runtime if not r.startswith(VK_SRC_DIR)], lambda rel: rt_flags)
-    rt_objs += objects([r for r in runtime if r.startswith(VK_SRC_DIR)], lambda rel: rt_flags + vk_flags, order_only=vk_headers or None)
+    rt_objs = objects([r for r in runtime if not vk_source(r)], lambda rel: rt_flags)
+    rt_objs += objects([r for r in runtime if vk_source(r)], lambda rel: rt_flags + vk_flags, order_only=vk_headers or None)
     rt_objs.append(upscale_object(edge, b, vk, fsr, "linux"))
     gv_objs = objects(vk["sources"], lambda rel: rt_flags + vk_flags + [f"-I{VK_SRC_DIR[:-1]}"], order_only=vk_headers) if vk else []
     gt_objs = objects(gputest, lambda rel: rt_flags)

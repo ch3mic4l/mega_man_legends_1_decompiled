@@ -238,7 +238,7 @@ void pc_steady_models_pass(u32 pass, int stage) {
     g.pass = pass;
     g.stage = stage;
     int steady = can && pc_steady_models_option() != 0;
-    g.depth_only = gpu_select_mode() == GPU_SELECT_VULKAN && vk_depth_requested() && (!steady || g.measure);
+    g.depth_only = gpu_select_mode() == GPU_SELECT_VULKAN && (gpu_select_inputs_made() || vk_depth_requested()) && (!steady || g.measure);
     /* U2-7 needs the record even at 1x, without asking for subpixel drawing. */
     /* Not at 60 FPS: the pictures in between have no layers, and text enlarged in two ways by turns would flicker. */
     int layers = gpu_select_mode() == GPU_SELECT_VULKAN && pc_option(PC_OPT_UPSCALER) && pc_option(PC_OPT_FRAME_RATE) != 1;

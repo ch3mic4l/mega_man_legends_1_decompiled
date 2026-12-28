@@ -7,6 +7,7 @@
 #include "smooth_edges.h"
 #include "../gpu/gpu_select.h"
 #include "options/option_table.h"
+#include "upscale/live.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -32,6 +33,7 @@ static int nplan;
 static int dump_shown;
 static int unpaced;             /* --unpaced */
 static int trace_passes;
+static int drawing = 1;         /* ... and what that came to with "Upscaler quality" (pc_upscale_scale) */
 static int told_small;
 static int small;               /* the picture last shown came from memory, at the original size */
 static int shown;
@@ -65,7 +67,7 @@ static void row_changed(int before, int now) {
 /* The row's line: what is in force where that is not simply the value shown. */
 static const char *row_help(void) {
     static char text[96];
-    int now = pc_render_scale_now();
+    int now = pc_render_scale_now() < drawing ? pc_render_scale_now() : wanted;     /* less than "Upscaler quality" asks for is no lack */
 
     if (chosen != 0) {
         snprintf(text, sizeof(text), "This run was started with a fixed scale: %dx.", now);
@@ -190,7 +192,7 @@ void pc_render_scale_args(int *argc, char **argv) {
 /* asks the renderer for `scale`, with or without "Smooth edges", and says what came of it */
 static void apply(int scale, const char *when) {
     char why[256];
-    int now, was = pc_render_scale_now(), before = wanted;
+    int now, was = pc_render_scale_now(), before = wanted, draw = pc_upscale_scale(scale);
 
     if (gpu_select_mode() == GPU_SELECT_SHADOW) {
         if (scale > 1) {
@@ -199,17 +201,20 @@ static void apply(int scale, const char *when) {
         return;
     }
     wanted = scale;
+    drawing = draw;
     larger = pc_smooth_edges_factor(scale);
-    if (gpu_select_set_picture((u32)scale, larger, why, sizeof(why)) != 0 || gpu_select_mode() != GPU_SELECT_VULKAN) {
+    if (gpu_select_set_picture((u32)draw, larger, why, sizeof(why)) != 0 || gpu_select_mode() != GPU_SELECT_VULKAN) {
         return;     /* a failed renderer has said so itself (gpu_select.h); the original renderer has no scale */
     }
     now = pc_render_scale_now();
     told_small = 0;
     told_scale = now;
-    if (now != scale) {
+    if (now != draw) {
         if (now != was || scale != before || when[0] == '\0') {     /* told once, not again for a change of "Smooth edges" */
-            fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d%s\n", scale, now, when);
+            fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d%s\n", draw, now, when);
         }
+    } else if (draw != scale) {
+        fprintf(stderr, "pc_game: scale %d, drawn at %d for the upscaler%s\n", scale, draw, when);
     } else if (now != was || (scale > 1 && when[0] == '\0')) {
         fprintf(stderr, "pc_game: scale %d%s\n", scale, when);
     }
@@ -219,12 +224,15 @@ static void apply(int scale, const char *when) {
 void pc_render_scale_start(void) {
     shown = 0;
     asked = 0;
+    (void)pc_upscale_edge();
     apply(pc_render_scale_option(), "");
 }
 
 void pc_render_scale_frame(u32 vblank) {
     char when[48];
-    int i, scale = asked, smooth = pc_smooth_edges_frame(vblank);
+    int i, scale = asked, smooth = pc_smooth_edges_frame(vblank) | pc_upscale_edge();
+
+    smooth |= pc_upscale_scale(wanted) != drawing;      /* "Upscaler quality" */
 
     asked = 0;
     for (i = 0; i < nplan; i++) {
@@ -236,7 +244,7 @@ void pc_render_scale_frame(u32 vblank) {
         scale = wanted;
     }
     /* `wanted` too: after one that did not fit, the player may choose the very scale that is in force instead of it */
-    if (scale != 0 && (scale != pc_render_scale_now() || scale != wanted || smooth) && gpu_select_mode() != GPU_SELECT_SOFT) {
+    if (scale != 0 && (pc_upscale_scale(scale) != pc_render_scale_now() || scale != wanted || smooth) && gpu_select_mode() != GPU_SELECT_SOFT) {
         snprintf(when, sizeof(when), " from vblank %u", (unsigned)vblank);
         apply(scale, when);
     }

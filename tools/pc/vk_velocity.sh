@@ -54,7 +54,7 @@ fault() {
                 changed "$src/gpu_vk.c" "$dir/gpu_vk.c" "$name" ;;
         far)    sed -i 's/if (!(fabsf(by\[i\].dx) <= 4096.0f) || !(fabsf(by\[i\].dy) <= 4096.0f)) {/if (!(fabsf(by[i].dx) <= 4096.0f)) {/' "$dir/gpu_vk.c"
                 changed "$src/gpu_vk.c" "$dir/gpu_vk.c" "$name" ;;
-        always) sed -i 's/if (!vk_velocity_requested()) return 1;//' "$dir/gpu_vk.c"
+        always) sed -i 's/if (!inputs_wanted && !vk_velocity_requested()) return 1;//' "$dir/gpu_vk.c"
                 changed "$src/gpu_vk.c" "$dir/gpu_vk.c" "$name" ;;
         *)      echo "vk_velocity: no such fault: $name" >&2; exit 1 ;;
     esac

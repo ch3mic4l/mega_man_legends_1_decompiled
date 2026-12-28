@@ -87,6 +87,10 @@ void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window
 #define VKPRESENT_FAULT_OPEN 32u            /* vkpresent_open fails */
 /* Bits 6 through 18 fail the optional filter objects in creation order (pass through framebuffer). */
 #define VKPRESENT_FAULT_FSR(index) (1u << (6 + (index)))
+/* FSR 2.3 and 3.1: the context, the call for one picture, and handing its commands to the card */
+#define VKPRESENT_FAULT_LIVE_OPEN (1u << 19)
+#define VKPRESENT_FAULT_LIVE_RUN (1u << 20)
+#define VKPRESENT_FAULT_LIVE_SUBMIT (1u << 21)
 void vkpresent_test_faults(u32 faults);
 
 /* 1: presenters opened from now on also copy what they show back to memory. They wait long for the window system and the device
@@ -98,6 +102,8 @@ void vkpresent_test_slow(uint64_t image_ns, uint64_t gpu_ns);
 /* The window's pixels of the last vkpresent_show, RGBA; NULL when it left the picture out, before the first and without capture.
  * Waits for the GPU. */
 const u8 *vkpresent_test_shown(VkPresent *p, u32 *w, u32 *h);
+/* The serial (features/upscale/picture.h) of the picture shown through FSR 2.3 or 3.1, 0 when the last one was not. */
+u32 vkpresent_test_live(const VkPresent *p);
 /* the presenter opened last and not closed yet, and the swapchains it has made */
 VkPresent *vkpresent_test_current(void);
 u32 vkpresent_test_swapchains(const VkPresent *p);

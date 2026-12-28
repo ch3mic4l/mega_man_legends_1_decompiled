@@ -11,6 +11,8 @@ bool pc_between_enable(double t);
 /* The same answers without the private picture: nothing is copied or drawn again at a flip (the velocity picture's switch,
  * motion.h). True also when pc_between_enable was called before. */
 bool pc_between_answers(void);
+/* Gives them back, at a frame top. Nothing while the private picture is on. */
+void pc_between_answers_off(void);
 
 /* The window's in-between pictures (frame_rate.h), on and off at any frame top. With them on,
  * pc_between_verdict after pc_between_pass says whether the pass about to be walked and the one

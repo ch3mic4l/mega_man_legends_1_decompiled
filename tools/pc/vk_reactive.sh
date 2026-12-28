@@ -67,7 +67,7 @@ fault thin    '.*mask 1' reactive.frag 's/o_transparency = mix(value.z, value.w,
 fault cover   'line .*reactive_draws == 2'    gpu_vk.c      's/g.batch_semi |= (t->mode \& MODE_SEMI) != 0;/(void)0;/'
 fault over    'cover'    prim.frag     's/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0);/float(max(change.r, max(change.g, change.b))) \/ 31.0, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);/'
 fault fresh   'a step'   gpu_vk.c      's/^    if (fresh) r->kept = 0;//'
-fault always  'line'     gpu_vk.c      's/if (g.velocity.image \&\& vk_reactive_requested()) {/if (g.velocity.image) {/'
+fault always  'line'     gpu_vk.c      's/if (g.velocity.image \&\& (inputs_wanted || vk_reactive_requested())) {/if (g.velocity.image) {/'
 wait
 rc=0
 [[ -e build/reactive-right ]] || rc=1

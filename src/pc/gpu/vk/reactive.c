@@ -90,6 +90,16 @@ static VkResult make_target(VkReactive *r, VkDevice d) {
     return vkCreateFramebuffer(d, &fi, NULL, &r->fb);
 }
 
+void reactive_from(VkReactive *r, VkDevice d, VkImageView colour, VkImageView velocity) {
+    const VkImageView views[4] = {colour, velocity, r->image[COLOUR].view, r->image[VEIL].view};
+    VkDescriptorImageInfo from[4];
+    VkWriteDescriptorSet w = {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = r->set, .descriptorCount = 4,
+                              .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = from};
+
+    for (int i = 0; i < 4; ++i) from[i] = (VkDescriptorImageInfo){r->sampler, views[i], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    vkUpdateDescriptorSets(d, 1, &w, 0, NULL);
+}
+
 static VkResult make_inputs(VkReactive *r, VkDevice d, VkImageView colour, VkImageView velocity) {
     VkSamplerCreateInfo si = {.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO, .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
                               .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE};
@@ -99,9 +109,6 @@ static VkResult make_inputs(VkReactive *r, VkDevice d, VkImageView colour, VkIma
     VkDescriptorPoolSize room = {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 4};
     VkDescriptorPoolCreateInfo pi = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, .maxSets = 1, .poolSizeCount = 1, .pPoolSizes = &room};
     VkDescriptorSetAllocateInfo ai = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, .descriptorSetCount = 1};
-    VkDescriptorImageInfo from[4];
-    VkWriteDescriptorSet w = {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .descriptorCount = 4,
-                              .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = from};
 
     TRY(vkCreateSampler(d, &si, NULL, &r->sampler));
     TRY(vkCreateDescriptorSetLayout(d, &li, NULL, &r->set_layout));
@@ -109,12 +116,7 @@ static VkResult make_inputs(VkReactive *r, VkDevice d, VkImageView colour, VkIma
     ai.descriptorPool = r->pool;
     ai.pSetLayouts = &r->set_layout;
     TRY(vkAllocateDescriptorSets(d, &ai, &r->set));
-    from[0] = (VkDescriptorImageInfo){r->sampler, colour, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    from[1] = (VkDescriptorImageInfo){r->sampler, velocity, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    from[2] = (VkDescriptorImageInfo){r->sampler, r->image[COLOUR].view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    from[3] = (VkDescriptorImageInfo){r->sampler, r->image[VEIL].view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    w.dstSet = r->set;
-    vkUpdateDescriptorSets(d, 1, &w, 0, NULL);
+    reactive_from(r, d, colour, velocity);
     return VK_SUCCESS;
 }
 
@@ -219,6 +221,53 @@ void reactive_read(VkReactive *r, VkCommandBuffer cmd, int mask, VkBuffer buffer
     vkCmdCopyImageToBuffer(cmd, r->image[mask].image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, buffer, 1, &c);
     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &host, 0, NULL, 0, NULL);
     to_layout(&r->image[mask], cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+}
+
+/* ---- a display page's world ----------------------------------------------------------------------------------- */
+
+VkResult world_make(VkWorldPage *p, const VkDev *dev, VkExtent2D size, VkDeviceSize *allocated) {
+    const VkImageUsageFlags to = VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+
+    TRY(make_picture(&p->colour, dev, size, VK_FORMAT_R8G8B8A8_UNORM, to | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, allocated));
+    TRY(make_picture(&p->depth, dev, size, VK_FORMAT_R32_SFLOAT, to, allocated));
+    TRY(make_picture(&p->motion, dev, size, VK_FORMAT_R32G32_SFLOAT, to, allocated));
+    return make_picture(&p->velocity, dev, size, VK_FORMAT_R16G16B16A16_SFLOAT, to | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, allocated);
+}
+
+void world_drop(VkWorldPage *p, VkDevice d) {
+    VkReactiveImage *all[4] = {&p->colour, &p->depth, &p->motion, &p->velocity};
+
+    for (int i = 0; i < 4; ++i) {
+        vkDestroyImageView(d, all[i]->view, NULL);
+        vkDestroyImage(d, all[i]->image, NULL);
+        vkFreeMemory(d, all[i]->memory, NULL);
+    }
+    memset(p, 0, sizeof(*p));
+}
+
+void world_take(VkWorldPage *p, VkCommandBuffer cmd, VkExtent2D size, VkImage colour, VkImage depth, VkImage velocity, unsigned y) {
+    const VkImageLayout from = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, to = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    const VkImageSubresourceLayers one = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    const VkImageCopy c = {one, {0, (s32)y, 0}, one, {0, 0, 0}, {size.width, size.height, 1}};
+    /* the first two channels in the format the upscalers take: every device can blit both formats (the specification's table) */
+    const VkImageBlit b = {one, {{0, (s32)y, 0}, {(s32)size.width, (s32)(y + size.height), 1}}, one,
+                           {{0, 0, 0}, {(s32)size.width, (s32)size.height, 1}}};
+    VkReactiveImage *all[4] = {&p->colour, &p->depth, &p->motion, &p->velocity};
+
+    for (int i = 0; i < 4; ++i) to_layout(all[i], cmd, to);
+    vkCmdCopyImage(cmd, colour, from, p->colour.image, to, 1, &c);
+    vkCmdCopyImage(cmd, depth, from, p->depth.image, to, 1, &c);
+    vkCmdCopyImage(cmd, velocity, from, p->velocity.image, to, 1, &c);
+    vkCmdBlitImage(cmd, velocity, from, p->motion.image, to, 1, &b, VK_FILTER_NEAREST);
+    for (int i = 0; i < 4; ++i) to_layout(all[i], cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+}
+
+void world_was(VkWorldPage *p, VkReactive *r, VkCommandBuffer cmd) {
+    to_layout(&p->colour, cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+    to_layout(&p->velocity, cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+    reactive_keep(r, cmd, p->colour.image, p->velocity.image, 0, 0);
+    to_layout(&p->colour, cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    to_layout(&p->velocity, cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
 #else /* !MML_VK */
 typedef int reactive_not_built;

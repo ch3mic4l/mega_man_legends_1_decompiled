@@ -35,6 +35,8 @@ void vkback_between_extra(int on) { gpu_vk_between_extra(on); }
 int vkback_between_end(void) { return !injected && gpu_vk_between_end(); }
 int vkback_between_pixels(u32 *out) { return !injected && gpu_vk_between_pixels(out); }
 int vkback_depth_aside(int on) { return !injected && gpu_vk_depth_aside(on); }
+void vkback_inputs(int on) { gpu_vk_inputs(on); }
+int vkback_inputs_made(void) { return !injected && gpu_vk_inputs_made(); }
 #else
 void vkback_layers(int enabled) { (void)enabled; }
 void vkback_projected(int any) { (void)any; }
@@ -47,6 +49,8 @@ void vkback_between_extra(int on) { (void)on; }
 int vkback_between_end(void) { return 0; }
 int vkback_between_pixels(u32 *out) { (void)out; return 0; }
 int vkback_depth_aside(int on) { (void)on; return 0; }
+void vkback_inputs(int on) { (void)on; }
+int vkback_inputs_made(void) { return 0; }
 #endif
 
 int vkback_picture_pixels(u32 *pixels, int write) {

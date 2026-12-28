@@ -219,6 +219,8 @@
 #include "../features/precise/lookup.h"
 #include "../features/interp/between.h"
 #include "../features/interp/frame_rate.h"
+#include "../features/upscale/live.h"
+#include "../features/upscale/picture.h"
 #include "../features/interp/backdrop.h"
 #include "../features/steady_models.h"
 #include "../features/options/option_table.h"
@@ -430,16 +432,22 @@ static void warn_if_ignored(PcOptionId id) {
         fprintf(stderr, "pc_game: --option %s has no effect: %s\n", pc_option_row(id)->key, reason);
 }
 
+/* "Upscaler quality" says what it draws at now and for which size of the picture in the window. */
+static void quality_sizes(void) {
+    const unsigned resolution = (unsigned)pc_render_scale_option();
+    UpscaleSize size = {0, 0, 320u * resolution, 240u * resolution};
+
+    (void)pc_upscale_output(320, 240, &size);
+    pc_option_output((int)resolution, size.output_width, size.output_height);
+}
+
 static void refresh_upscalers(void) {
-    static unsigned last, scale;
+    static unsigned last;
     static int active;
-    unsigned generation, now = gpu_select_scale();
+    unsigned generation;
     struct VkDev *device;
 
-    if (scale != now) {
-        scale = now;
-        pc_option_output(320 * scale, 240 * scale);
-    }
+    quality_sizes();
     /* The Vulkan presenter moves the renderer on the first game picture, not on window creation. */
     if (wait_for_picture && gpu_select_mode() == GPU_SELECT_VULKAN && !pc_render_scale_has_picture()) return;
     wait_for_picture = 0;
@@ -849,6 +857,8 @@ static void on_feature_pass(const PcPassEvent *ev) {
         else between_first++;
     }
     /* A capture is held against the window's pictures (tools/pc/frame_rate_play.py), which judge the time at the walk. */
+    pc_frame_rate_plan(ev->pass);
+    pc_upscale_pass(pc_clock_vblanks());    /* 2.0, FSR 2.3 and 3.1: before the pass's answers and before 60 FPS takes the lists */
     if (between_draw || pc_motion_on()) pc_between_pass(pc_clock_vblanks(), between_last != 0);
     pc_motion_pass(Game_stage);         /* 2.0, developers (MML_VK_VELOCITY=1): the stage the velocity picture's counts go to */
     pc_frame_rate_pass(ev->pass, pc_clock_vblanks());    /* 2.0 "Frame rate"; off: nothing */

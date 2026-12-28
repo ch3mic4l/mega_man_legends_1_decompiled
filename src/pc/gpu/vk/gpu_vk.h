@@ -143,6 +143,16 @@ void gpu_vk_motion(u32 corners, u32 cls, const GpuVkMotion *by);
 int gpu_vk_reactive(u32 x, u32 y, u32 w, u32 h, const struct VkReactiveTable *table, int fresh, struct VkImage_T *out[2]);
 int gpu_vk_read_reactive(u32 mask, u8 *out);
 
+/* Depth, velocity and the masks for the player's FSR 2.3 or 3.1, without a developer switch: from the next gpu_vk_set_picture,
+ * _move or _init on, which makes the images again when this changed. gpu_vk_inputs_made: 1 while the images in use have them. */
+void gpu_vk_inputs(int on);
+int gpu_vk_inputs_made(void);
+
+/* How often display page 0 or 1 was cleared whole: the moment its next picture begins. gpu_vk_page_touched: every clear,
+ * primitive and write there. Both count while the layers are kept apart (gpu_vk_layers). */
+u32 gpu_vk_page_clears(int page);
+u32 gpu_vk_page_touched(int page);
+
 /* While on, a kept list drawn again for its check writes its depth to a picture of its own: the check puts the colour back
  * itself, and its whole-VRAM writes would clear the live depth. 1 also without a depth picture, 0 after a Vulkan failure. */
 int gpu_vk_depth_aside(int on);

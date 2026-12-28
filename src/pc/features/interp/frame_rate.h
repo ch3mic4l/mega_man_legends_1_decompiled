@@ -27,6 +27,8 @@ void pc_frame_rate_close(void);
 bool pc_frame_rate_add_change(const char *text);
 bool pc_frame_rate_changes(void);
 
+/* --frame-rate-at's changes that are due; pc_frame_rate_pass does it too. Earlier for who must hear of them first (FSR 2.3 and 3.1). */
+void pc_frame_rate_plan(unsigned pass);
 /* The top of a pass of the frame loop. The option is applied here. */
 void pc_frame_rate_pass(unsigned pass, unsigned vblanks);
 

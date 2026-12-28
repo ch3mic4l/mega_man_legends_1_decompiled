@@ -47,6 +47,9 @@ void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window
 #include <string.h>
 
 #include "../../features/fsr1/fsr1.h"
+#include "../../features/upscale/picture.h"
+#include "reactive.h"
+#include "compose_frag.spv.h"
 #include "easu_frag.spv.h"
 #include "rcas_frag.spv.h"
 #define EASU_FORMAT VK_FORMAT_R32G32B32A32_SFLOAT
@@ -136,8 +139,26 @@ typedef struct {
     VkDeviceMemory mem;
 } Layer;
 
+/* FSR 2.3 or 3.1 on the 3D part of the game's picture; its context is the library wrapper's (features/upscale/upscale.h) */
+typedef struct {
+    int open;               /* the context, of `version` and `size` */
+    int version;
+    UpscaleSize size;
+    VkShaderModule fs;
+    VkPipeline compose;
+    VkDescriptorSet set;    /* made once, for the presenter's life */
+    VkImage image;
+    VkDeviceMemory mem;
+    VkImageView view;
+    u32 serial;             /* the picture in `image`; 0: none, and no history */
+    u32 touched;            /* ... gpu_vk_page_touched of its page then */
+    int text;               /* ... which has text over it, in `ink` */
+    int shown;              /* the window shows `image` */
+} Live;
+
 struct VkPresent {
     Layer world, ink;
+    Live live;
     int split;
     VkDev dev;
     Fsr fsr;
@@ -652,6 +673,8 @@ static int make_chain(VkPresent *p, u32 w, u32 h) {
 /* ---- a frame -------------------------------------------------------------------------------------------------- */
 
 /* the swapchain for the window as it is now */
+static void live_none(VkPresent *p);
+
 static int fit_window(VkPresent *p, u32 window_w, u32 window_h) {
     if (p->stale || p->chain == VK_NULL_HANDLE || p->asked_w != window_w || p->asked_h != window_h) {
         return make_chain(p, window_w, window_h) ? 0 : -1;
@@ -691,6 +714,7 @@ int vkpresent_draw(VkPresent *p, const u8 *rgb, u32 w, u32 h, u32 window_w, u32 
         drop_small(p);
     }
     p->split = 0;
+    live_none(p);           /* a film, or a picture the Vulkan GPU does not hold */
     p->direct = 0;
     p->log_w = w;
     p->log_h = h;
@@ -803,6 +827,242 @@ static int from_vram(VkPresent *p, u32 x, u32 y, u32 scale) {
     return wait_frame(p);
 }
 
+/* ---- FSR 2.3 and 3.1 (docs/design-2.0/upscalers-plan.md, "Live") ------------------------------------------------- */
+
+/* The picture is shown as drawn. What comes after it has no history. */
+static void live_none(VkPresent *p) {
+    p->live.shown = 0;
+    p->live.serial = 0;
+    pc_upscale_went(0);
+}
+
+static void drop_live_image(VkPresent *p) {
+    VkDevice d = p->dev.device;
+    Live *l = &p->live;
+
+    vkDestroyImageView(d, l->view, NULL);
+    vkDestroyImage(d, l->image, NULL);
+    vkFreeMemory(d, l->mem, NULL);
+    l->view = VK_NULL_HANDLE;
+    l->image = VK_NULL_HANDLE;
+    l->mem = VK_NULL_HANDLE;
+}
+
+/* Everything goes, with no frame in flight: Off leaves nothing behind. */
+static void drop_live(VkPresent *p) {
+    VkDevice d = p->dev.device;
+    Live *l = &p->live;
+    const VkDescriptorSet set = l->set;
+
+    if (l->open) {
+        (void)upscale_close();
+    }
+    drop_live_image(p);
+    vkDestroyPipeline(d, l->compose, NULL);
+    vkDestroyShaderModule(d, l->fs, NULL);
+    memset(l, 0, sizeof(*l));
+    l->set = set;
+}
+
+static void live_failed(VkPresent *p, const char *why) {
+    drop_live(p);
+    live_none(p);
+    pc_upscale_fail(why);
+}
+
+/* The context and the output for this version and size; NULL when they stand. */
+static const char *live_ready(VkPresent *p, const PcUpscalePicture *picture) {
+    Live *l = &p->live;
+    const UpscaleSize *a = &picture->size, *b = &l->size;
+    const char *why;
+
+    if (!l->compose && (!make_shader(p, compose_frag_spv, sizeof(compose_frag_spv), &l->fs)
+                        || !make_pipeline(p, l->fs, p->pass, BLEND_NONE, &l->compose))) {
+        return "no pipeline for its picture";
+    }
+    if (l->open && l->version == picture->version && a->width == b->width && a->height == b->height
+        && a->output_width == b->output_width && a->output_height == b->output_height) {
+        return NULL;
+    }
+    if (l->open) {
+        (void)upscale_close();
+    }
+    l->open = 0;
+    l->serial = 0;
+    drop_live_image(p);
+    if (!make_image(p, PICTURE_FORMAT, a->output_width, a->output_height, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &l->image,
+                    &l->mem, &l->view)) {
+        return "no graphics memory for its picture";
+    }
+    bind_picture(p, l->set, l->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    why = fault(VKPRESENT_FAULT_LIVE_OPEN) ? "a test asked for this failure" : upscale_open(&p->dev, (UpscaleVersion)picture->version, *a);
+    if (why != NULL) {
+        return why;
+    }
+    l->open = 1;
+    l->version = picture->version;
+    l->size = *a;
+    return NULL;
+}
+
+static void all_done(VkPresent *p) {    /* what was written before is there for every shader after */
+    VkMemoryBarrier mb;
+
+    memset(&mb, 0, sizeof(mb));
+    mb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    mb.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
+    mb.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    vkCmdPipelineBarrier(p->cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                         0, 1, &mb, 0, NULL, 0, NULL);
+}
+
+/* One command buffer of its own, finished on return. `run`: the world through the library; without it only the text is taken
+ * again. 0: the device is lost (p->error). *why: the library or the card refused, nothing of it is to be shown. */
+static int live_draw(VkPresent *p, u32 y, u32 scale, UpscaleFrame *run, const char **why) {
+    VkCommandBufferBeginInfo bi;
+    VkSubmitInfo si;
+    VkResult r;
+    Push push;
+
+    *why = NULL;
+    memset(&bi, 0, sizeof(bi));
+    bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    if (!ok(p, vkResetCommandBuffer(p->cmd, 0), "vkResetCommandBuffer") || !ok(p, vkBeginCommandBuffer(p->cmd, &bi), "vkBeginCommandBuffer")) {
+        return 0;
+    }
+    all_done(p);
+    memset(&push, 0, sizeof(push));
+    push.place[2] = push.window[0] = (s32)p->pic_w;
+    push.place[3] = push.window[1] = (s32)p->pic_h;
+    if (p->live.text) {
+        push.picture[1] = (s32)y * (s32)scale;
+        push.smooth = -(s32)scale;      /* the coverage too (present_vram.frag) */
+        draw_into(p, p->ink.fb, p->pic_w, p->pic_h, p->vram_pipeline, p->ink.source, &push);
+    }
+    if (run != NULL) {
+        push.picture[1] = 0;            /* the page's own image */
+        push.smooth = (s32)scale;
+        draw_into(p, p->world.fb, p->pic_w, p->pic_h, p->vram_pipeline, p->world.source, &push);
+        all_done(p);
+        image_barrier(p, p->live.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, 0, VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT,
+                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
+        run->commands = p->cmd;
+        run->colour = p->world.image;
+        run->output = p->live.image;
+        *why = fault(VKPRESENT_FAULT_LIVE_RUN) ? "a test asked for this failure" : upscale_run(run);
+        if (*why != NULL) {
+            (void)vkResetCommandBuffer(p->cmd, 0);
+            return 1;
+        }
+        image_barrier(p, p->live.image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_WRITE_BIT,
+                      VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+    }
+    if (!ok(p, vkEndCommandBuffer(p->cmd), "vkEndCommandBuffer")) {
+        return 0;
+    }
+    memset(&si, 0, sizeof(si));
+    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+    si.commandBufferCount = 1;
+    si.pCommandBuffers = &p->cmd;
+    r = fault(VKPRESENT_FAULT_LIVE_SUBMIT) ? VK_ERROR_OUT_OF_DEVICE_MEMORY : vkQueueSubmit(p->dev.queue, 1, &si, p->fence);
+    if (r == VK_ERROR_OUT_OF_HOST_MEMORY || r == VK_ERROR_OUT_OF_DEVICE_MEMORY) {   /* nothing was submitted */
+        *why = "no graphics memory to draw it";
+        return 1;
+    }
+    if (!ok(p, r, "upscaling the game's picture")) {
+        return 0;
+    }
+    p->pending = 1;
+    return wait_frame(p);
+}
+
+/* After from_vram: `pic` holds the whole picture as drawn, to be shown if this one does not go through FSR. 0: the device is lost. */
+static int live_picture(VkPresent *p, u32 x, u32 y, u32 w, u32 h, u32 window_w, u32 window_h) {
+    Live *l = &p->live;
+    const int version = pc_upscale_wanted();
+    const PcUpscalePicture *picture = NULL;
+    const u32 scale = p->direct;
+    VkWorldInputs in;
+    VkPresentRect at;
+    VkImageView world, ink;
+    UpscaleFrame frame;
+    const char *why;
+
+    if (version < 0) {
+        if (l->compose || l->fs || l->open || l->image) {
+            drop_live(p);
+        }
+        l->shown = 0;
+        return 1;
+    }
+    vkpresent_fit_rect(p->config.fit, w, h, window_w, window_h, &at);
+    pc_upscale_window(window_w && window_h && at.w > 0 ? (u32)at.w : 0, window_w && window_h && at.h > 0 ? (u32)at.h : 0,
+                      p->dev.props.limits.maxImageDimension2D);
+    if (pc_upscale_failure() == NULL && p->between == 0 && p->shrink == 1 && gpu_vk_world_at(x, y, w, h)) {
+        picture = pc_upscale_shown(y != 0, gpu_vk_page_clears(y != 0));
+    }
+    if (picture == NULL || picture->version != version || picture->generation != gpu_vk_generation()
+        || picture->size.width != w * scale || picture->size.height != h * scale) {
+        live_none(p);
+        return 1;
+    }
+    if (l->serial == picture->serial) {     /* shown again: once through the library, or it would be its own past */
+        const int text = gpu_vk_layers_at(x, y, w, h, &world, &ink);
+
+        if (!text) {
+            if (l->text || l->touched != gpu_vk_page_touched(y != 0)) {     /* drawn on since: the output is no longer this picture */
+                live_none(p);
+            }
+            return 1;
+        }
+        l->text = 1;
+        if (!layer_ready(p, &p->ink, ink)) {
+            live_failed(p, "no graphics memory for the text");
+            return 1;
+        }
+        if (!live_draw(p, y, scale, NULL, &why)) {
+            return 0;
+        }
+        if (why != NULL) {
+            live_failed(p, why);
+        }
+        return 1;
+    }
+    why = live_ready(p, picture);
+    if (why != NULL) {
+        live_failed(p, why);
+        return 1;
+    }
+    frame = picture->frame;
+    frame.reset = frame.reset || l->serial == 0 || picture->serial != l->serial + 1;
+    if (!gpu_vk_world(x, y, w, h, &vk_reactive_tables[version], frame.reset, &in)) {
+        live_none(p);
+        return 1;
+    }
+    l->text = in.ink != VK_NULL_HANDLE;
+    if (!layer_ready(p, &p->world, in.colour) || (l->text && !layer_ready(p, &p->ink, in.ink))) {
+        live_failed(p, "no graphics memory for its inputs");
+        return 1;
+    }
+    frame.depth = in.depth;
+    frame.motion = in.motion;
+    frame.reactive = in.mask[0];
+    frame.transparency = in.mask[1];
+    if (!live_draw(p, y, scale, &frame, &why)) {
+        return 0;
+    }
+    if (why != NULL) {
+        live_failed(p, why);
+        return 1;
+    }
+    l->serial = picture->serial;
+    l->touched = gpu_vk_page_touched(y != 0);
+    l->shown = 1;
+    pc_upscale_went(1);
+    return 1;
+}
+
 int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 step, u32 x, u32 y, u32 w, u32 h, u32 window_w, u32 window_h) {
     const u32 limit = p->dev.props.limits.maxImageDimension2D < p->dev.props.limits.maxFramebufferWidth
                           ? p->dev.props.limits.maxImageDimension2D : p->dev.props.limits.maxFramebufferWidth;
@@ -859,7 +1119,14 @@ int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 step, u32 x, u32 y, u32
     p->direct = scale;
     p->log_w = w;
     p->log_h = h;
+    if (!live_picture(p, x, y, w, h, window_w, window_h)) {
+        return -1;
+    }
     return fit_window(p, window_w, window_h);
+}
+
+u32 vkpresent_test_live(const VkPresent *p) {
+    return p->live.shown ? p->live.serial : 0;
 }
 
 u32 vkpresent_between(const VkPresent *p) {
@@ -1075,6 +1342,9 @@ static Shown enlarge(VkPresent *p, Shown in, const VkPresentRect *at);
 static Shown picture_filters(VkPresent *p, const VkPresentRect *at) {
     Shown out = {p->dset, p->pic_w, p->pic_h};
 
+    if (p->direct && p->live.shown) {       /* FSR 2.3 or 3.1 has run already (live_picture) */
+        return (Shown){p->live.set, p->live.size.output_width, p->live.size.output_height};
+    }
     if (p->split && pc_fsr1_on() && at->w > (s32)(out.w / p->shrink) && at->h > (s32)(out.h / p->shrink)) {
         Shown world = {p->world.set, out.w, out.h};
         if (p->shrink > 1) world = shrink_picture(p, &world);
@@ -1099,6 +1369,7 @@ static int record(VkPresent *p, const Target *t) {
     VkPresentRect at;
     Shown shown;
     Push push;
+    int live;
 
     if (!ok(p, vkResetCommandBuffer(p->cmd, 0), "vkResetCommandBuffer")) {
         return 0;
@@ -1125,6 +1396,7 @@ static int record(VkPresent *p, const Target *t) {
     }
     vkpresent_fit_rect(p->config.fit, p->log_w, p->log_h, p->extent.width, p->extent.height, &at);
     shown = picture_filters(p, &at);
+    live = shown.set == p->live.set;
     overlay_upload(p);
     memset(&black, 0, sizeof(black));
     black.color.float32[3] = 1.0f;
@@ -1152,10 +1424,11 @@ static int record(VkPresent *p, const Target *t) {
         push.window[1] = (s32)p->extent.height;
         push.picture[0] = (s32)shown.w;
         push.picture[1] = (s32)shown.h;
-        push.smooth = shown.set == p->fsr.set ? p->split : p->config.smooth;
-        vkCmdBindPipeline(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, shown.set == p->fsr.set ? p->fsr.sharpen : p->pipeline);
+        push.smooth = live ? p->live.text : shown.set == p->fsr.set ? p->split : p->config.smooth;
+        vkCmdBindPipeline(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                          live ? p->live.compose : shown.set == p->fsr.set ? p->fsr.sharpen : p->pipeline);
         VkDescriptorSet inputs[] = {shown.set, shown.set, shown.set, shown.set};
-        if (p->split && shown.set == p->fsr.set) {
+        if (live ? p->live.text : p->split && shown.set == p->fsr.set) {
             inputs[1] = p->ink.set;
             inputs[2] = p->world.set;
             inputs[3] = p->dset;
@@ -1464,7 +1737,7 @@ static int make_layout(VkPresent *p) {
         return 0;
     }
     psize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    psize.descriptorCount = 7u + PC_OVERLAY_MAX_ITEMS; /* three pictures, two pairs for layers, overlay slots */
+    psize.descriptorCount = 8u + PC_OVERLAY_MAX_ITEMS; /* four pictures, two pairs for layers, overlay slots */
     memset(&dp, 0, sizeof(dp));
     dp.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     dp.maxSets = psize.descriptorCount;
@@ -1485,6 +1758,7 @@ static int make_layout(VkPresent *p) {
            && ok(p, vkAllocateDescriptorSets(d, &da, &p->ink.source), "ink source")
            && ok(p, vkAllocateDescriptorSets(d, &da, &p->world.set), "world picture")
            && ok(p, vkAllocateDescriptorSets(d, &da, &p->ink.set), "ink picture")
+           && ok(p, vkAllocateDescriptorSets(d, &da, &p->live.set), "upscaled picture")
            && ok(p, vkAllocateDescriptorSets(d, &da, &p->small_set), "vkAllocateDescriptorSets");
 }
 
@@ -1839,6 +2113,7 @@ void vkpresent_close(VkPresent *p) {
     d = p->dev.device;
     vkDeviceWaitIdle(d);        /* a lost device answers at once */
     drop_fsr(p);
+    drop_live(p);
     drop_targets(p);
     vkDestroySwapchainKHR(d, p->chain, NULL);
     drop_picture(p);

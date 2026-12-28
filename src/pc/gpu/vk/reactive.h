@@ -85,7 +85,26 @@ void reactive_drop(VkReactive *r, VkDevice device);
 void reactive_build(VkReactive *r, VkCommandBuffer cmd, unsigned x, unsigned y, const VkReactiveTable *table);
 /* Afterwards, with colour and velocity in transfer-source layout: keeps the picture at (x, y) as the last one. */
 void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, VkImage velocity, unsigned x, unsigned y);
+/* The next builds read these two instead, while no command buffer that uses the masks is pending. */
+void reactive_from(VkReactive *r, VkDevice device, VkImageView colour, VkImageView velocity);
 /* mask 0 or 1 into the buffer, one byte a pixel; ends in shader-read layout again */
 void reactive_read(VkReactive *r, VkCommandBuffer cmd, int mask, VkBuffer buffer);
+
+/* What FSR 2.3 and 3.1 read of one display page (docs/design-2.0/upscalers-plan.md, "Live"): 320 x 240 PS1 pixels at the drawing
+ * scale, taken before the first text or picture of the screen goes over the 3D world. Taken again, the page starts anew. */
+typedef struct {
+    VkReactiveImage colour;     /* as drawn: a 5-bit channel c is c / 31 */
+    VkReactiveImage depth;      /* R32F, 1/SZ, 0 unknown */
+    VkReactiveImage motion;     /* RG32F, previous minus current, drawn pixels */
+    VkReactiveImage velocity;   /* the velocity picture itself, for the masks */
+} VkWorldPage;
+
+VkResult world_make(VkWorldPage *p, const VkDev *dev, VkExtent2D size, VkDeviceSize *allocated);
+void world_drop(VkWorldPage *p, VkDevice device);
+/* Outside a render pass, the three whole drawing pictures in transfer-source layout: the rectangle of the page's size whose
+ * first line is `y`. All four end in shader-read layout. */
+void world_take(VkWorldPage *p, VkCommandBuffer cmd, VkExtent2D size, VkImage colour, VkImage depth, VkImage velocity, unsigned y);
+/* After reactive_build from this page: keeps it as the last picture. The page ends in shader-read layout again. */
+void world_was(VkWorldPage *p, VkReactive *r, VkCommandBuffer cmd);
 #endif
 #endif

@@ -782,7 +782,10 @@ static u32 beside_list(u32 which, u32 index, const GpuBetweenPolygon **out) {
     return n + fill(which, index, filling.out + n);
 }
 
+static bool stopped;    /* it was on before: what was noted of the camera then is no neighbour of what comes next */
+
 static void release(void) {
+    stopped = true;
     gpu_select_between_fill(NULL);
     pc_history_observe(NULL);
     pc_history_enable(false);
@@ -824,7 +827,19 @@ bool pc_between_enable(double t) {
 
 /* On already with the private picture: that gives the same answers. */
 bool pc_between_answers(void) {
-    return frames || start(1, false);
+    if (frames) return true;
+    if (!start(1, false)) return false;
+    shot.reset |= stopped;
+    follow = (PcFollowHistory){0};
+    return true;
+}
+
+void pc_between_answers_off(void) {
+    if (!frames || replaying) return;
+    pc_between_recording = 0;
+    pc_interp_keys_enable(false);
+    gpu_select_answer_lists_off();
+    release();
 }
 
 bool pc_between_play(bool on) {

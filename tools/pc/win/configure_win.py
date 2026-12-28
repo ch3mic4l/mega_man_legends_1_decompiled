@@ -184,8 +184,8 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     if fsr:
         vk_flags.append("-DMML_FSR")
         src["runtime"].append(cp.VK_SRC_DIR + "ffx_loader.c")
-    rt_objs = objects([r for r in src["runtime"] if not r.startswith(cp.VK_SRC_DIR)], lambda rel: rt_flags)
-    rt_objs += objects([r for r in src["runtime"] if r.startswith(cp.VK_SRC_DIR)], lambda rel: rt_flags + vk_flags,
+    rt_objs = objects([r for r in src["runtime"] if not cp.vk_source(r)], lambda rel: rt_flags)
+    rt_objs += objects([r for r in src["runtime"] if cp.vk_source(r)], lambda rel: rt_flags + vk_flags,
                        order_only=vk_headers or None)
     rt_objs.append(cp.upscale_object(edge, b, vk, fsr, "windows"))
     sdl_objs = objects(src["sdl"], lambda rel: rt_flags + cp.title_flags(b, rel) + [sdl_inc], order_only=sdl_stamp[1])

@@ -56,7 +56,7 @@ ROWS = {
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
 HIGH = ("graphics.resolution", "graphics.smooth_edges", "graphics.frame_rate", "graphics.steady_models")        # in the build, and usable while the High resolution renderer runs
-IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.fix_flicker",
+IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.upscaler_quality", "graphics.fix_flicker",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
 FLICKER = "graphics.fix_flicker"       # on for a player too; a developer run's follows the renderer, so it has no one old value
 PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2] and row[0] in ("off|on", "1.0|2.0")]     # the ten a player starts with on
@@ -78,9 +78,9 @@ def index(key, name):
 @pytest.fixture(scope="module")
 def programs(tmp_path_factory):
     out = tmp_path_factory.mktemp("options")
-    for name, later in (("shipped", 0), ("all", 1)):
+    for name, later, joined in (("shipped", 0, 1), ("all", 1, 1), ("before", 0, 0)):      # before: a program whose picture path takes no upscaler
         p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", f"-DPC_OPTION_LATER={later}",
-                            f"-DPC_FSR_JOINED={later}", "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/cd", "-Isrc/pc/game", "tests/pc_option_table.c",
+                            f"-DPC_FSR_JOINED={joined}", "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/cd", "-Isrc/pc/game", "tests/pc_option_table.c",
                             "src/pc/features/options/option_table.c", "src/pc/features/fast_loading/fast_loading.c",
                             "src/pc/game/user_config.c", "src/pc/game/user_paths.c", "-o", out / name],
                            cwd=ROOT, capture_output=True, text=True)
@@ -106,7 +106,7 @@ def test_the_table_is_the_agreed_one(run):
     assert list(got) == list(ROWS)
     for key, row in ROWS.items():
         assert len(row) == 6, f"{key}: state a player's and a developer run's default"
-        assert got[key] == (*row[:2], *row[3:], SCHEME if key in LOOK else RENDERER if key in HIGH else "-" if key in IN_USE else NOT_BUILT)
+        assert got[key] == (*row[:2], *row[3:], SCHEME if key in LOOK else RENDERER if key in HIGH else "Needs an upscaler" if key == "graphics.upscaler_quality" else "-" if key in IN_USE else NOT_BUILT)
         assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[3].lower()
 
 
@@ -184,10 +184,10 @@ def test_button_pictures_follow_the_controller_for_a_player_who_has_not_chosen(r
 
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
-    assert run("set", "graphics.renderer=high", "set", "graphics.upscaler_quality=quality", "start", "get", "graphics.upscaler_quality", build="shipped") == [
+    assert run("set", "graphics.renderer=high", "set", "graphics.upscaler_quality=quality", "start", "get", "graphics.upscaler_quality", build="before") == [
         f"0/1 {NOT_BUILT}"]
     # a value of its own can be missing too
-    assert run("set", "graphics.renderer=high", "set", "graphics.upscaler=fsr2.3", "start", "get", "graphics.upscaler", build="shipped") == [f"0/2 {NOT_BUILT}"]
+    assert run("set", "graphics.renderer=high", "set", "graphics.upscaler=fsr2.3", "start", "get", "graphics.upscaler", build="before") == [f"0/2 {NOT_BUILT}"]
 
 
 def test_the_frame_rate_works_only_while_the_high_resolution_renderer_runs(run):
@@ -218,13 +218,75 @@ def test_needs_and_reasons(run):
         f"0/2 {RENDERER}", "0/0 Needs an upscaler", "1/1 -", "0/0 Needs FSR 2.3 or 3.1", "0/1 Not supported by this graphics device"]
 
 
-@pytest.mark.parametrize("build", ["shipped", "all"])
+def test_sixty_and_the_temporal_versions_shut_each_other_out(run):
+    """The one in force greys the other with its reason, whichever was first; nothing stored changes; FSR 1 goes with both."""
+    up, rate = "graphics.upscaler", "graphics.frame_rate"
+    both = ("get", up, "get", rate)
+    ready = ("set", "graphics.renderer=high", "probe", -1, "start")
+    taken, at_30 = "FSR 2.3 and 3.1 work at 30 FPS", "Works at 30 FPS"
+    for n, version in ((2, "fsr2.3"), (3, "fsr3.1")):
+        assert run(*ready, "set", f"{up}={version}", *both, "why", rate, 1, "why", up, 5 - n, "set", f"{rate}=60", *both, "why", up, 5 - n)[1:] == [
+            f"{n}/{n} -", "0/0 -", taken, "-", f"0/{n} {at_30}", "1/1 -", at_30]
+        # 60 first: the version is refused to whoever asks, and comes by itself when 60 goes
+        assert run(*ready, "set", f"{rate}=60", "set", f"{up}={version}", *both, "set", f"{rate}=30", *both, "why", rate, 1)[1:] == [
+            f"0/{n} {at_30}", "1/1 -", f"{n}/{n} -", "0/0 -", taken]
+        # both in a settings file: 60 is in force
+        assert run("set", f"{rate}=60", "set", f"{up}={version}", *ready, *both)[1:] == [f"0/{n} {at_30}", "1/1 -"]
+        # a 60 that cannot run (no Vulkan renderer) greys nothing with its own reason
+        assert run("set", f"{rate}=60", "set", f"{up}={version}", "probe", -1, "start", *both)[1:] == [f"0/{n} {RENDERER}", f"0/1 {RENDERER}"]
+    assert run(*ready, "set", f"{up}=fsr1", "set", f"{rate}=60", *both, "why", up, 1)[1:] == ["1/1 -", "1/1 -", "-"]
+    assert run(*ready, "why", rate, 1, "why", up, 2)[1:] == ["-", "-"]
+
+
+def test_random_orders_never_have_both_and_never_change_what_was_chosen(run):
+    import random
+    dice = random.Random(20261228)
+    names_of = {"graphics.upscaler": ("off", "fsr1", "fsr2.3", "fsr3.1"), "graphics.frame_rate": ("30", "60")}
+    both_stored = 0
+    for _ in range(60):
+        steps, stored, want = [], {"graphics.upscaler": 0, "graphics.frame_rate": 0}, []
+        for _ in range(12):
+            key = dice.choice(list(names_of))
+            stored[key] = dice.randrange(len(names_of[key]))
+            steps += ["set", f"{key}={names_of[key][stored[key]]}", "get", "graphics.upscaler", "get", "graphics.frame_rate"]
+            want.append(dict(stored))
+        got = run("set", "graphics.renderer=high", "probe", -1, "start", *steps)[1:]
+        for n, now in enumerate(want):
+            up, rate = (tuple(map(int, line.split(" ")[0].split("/"))) for line in got[2 * n:2 * n + 2])
+            assert (up[1], rate[1]) == (now["graphics.upscaler"], now["graphics.frame_rate"]), steps
+            clash = up[1] >= 2 and rate[1] == 1
+            both_stored += clash
+            assert (up[0], rate[0]) == ((0, 1) if clash else (up[1], rate[1])), steps
+    assert both_stored > 50
+
+
+def test_a_version_that_stopped_is_greyed_until_it_is_tried_again(run):
+    get = ("get", "graphics.upscaler")
+    ready = ("set", "graphics.renderer=high", "set", "graphics.upscaler=fsr3.1", "probe", -1, "start")
+    stopped = "0/3 Stopped on this graphics card"
+    assert run(*ready, *get, "failed", 1, *get, "why", "graphics.upscaler", 2, "failed", -1, *get, "failed", 0, *get)[1:] == [
+        "3/3 -", stopped, "-", "3/3 -", "3/3 -"]
+    assert run(*ready, "failed", 1, "probe", -1, *get)[2:] == ["3/3 -"]                 # a new device answers anew
+    assert run("watch", "graphics.upscaler", *ready, "failed", 1, "failed", -1)[1:] == ["changed 0 3", "changed 3 0", "changed 0 3"]
+
+
+def test_what_each_quality_draws(run):
+    """The library's ratios (its documentation: 1, 1.5, 1.7, 2 and 3), a whole scale, the next one up, never below 2."""
+    import math
+    for scale in range(1, 9):
+        want = [max(2, math.ceil(scale * 10 / tenths)) for tenths in (10, 15, 17, 20, 30)]
+        assert run("drawn", scale) == [" ".join(map(str, want))]
+
+
+@pytest.mark.parametrize("build", ["shipped", "all", "before"])
 def test_launcher_preview(run, build):
     for kit in (0, 1):
         for renderer in (0, 1):
-            supported = "-" if build == "all" else "Needs depth and motion data"
+            supported = "-" if build != "before" else "Needs depth and motion data"
             why = (supported if kit else NOT_BUILT) if renderer else RENDERER
             assert run("preview", kit, renderer, build=build) == ["-", "-", why, why]
+            sixty = "Works at 30 FPS" if why == "-" else why
+            assert run("preview60", kit, renderer, build=build) == ["-", "-", sixty, sixty]
             assert run("norenderer", "preview", kit, renderer, build=build) == ["-", "-", NOT_BUILT, NOT_BUILT]
 
 
@@ -243,17 +305,17 @@ def test_temporal_versions(run, tmp_path):
         path.write_text(f"[options]\n{chosen}\n")
         for source in (("import", path), ("set", chosen)):
             steps = (*source, "probe", -1, "start", "get", key, "running", "graphics.renderer", 1, "get", key)
-            assert run(*steps, build="shipped") == [both, f"0/{i+2} {RENDERER}", f"0/{i+2} Needs depth and motion data"]
+            assert run(*steps, build="before") == [both, f"0/{i+2} {RENDERER}", f"0/{i+2} Needs depth and motion data"]
             live = f"{i+2}/{i+2} -"
             off = f"0/{i+2} Not supported by this graphics card"
             names = ["FSR 2.3 / FSR 3.1.8", "FSR 2.3.7 / FSR 3.1"]
             assert run(*steps, "probe", 1-i, "get", key, "probe", i, "get", key, "probe", -1, "get", key,
                        "probe", 2, "get", key) == [both, f"0/{i+2} {RENDERER}", live, names[1-i], live, names[i], off,
                                                   both, live, "FSR 2.3 / FSR 3.1", off]
-        for level, size in (("quality", "1.5x. Draws 853x640"), ("balanced", "1.7x. Draws 752x564"),
-                            ("performance", "2x. Draws 640x480"), ("ultra", "3x. Draws 426x320")):
+        for level, size in (("native", "Draws 1280x960"), ("quality", "Draws 960x720"), ("balanced", "Draws 960x720"),
+                            ("performance", "Draws 640x480"), ("ultra", "Draws 640x480")):
             assert run("set", "graphics.renderer=high", "probe", -1, "start", "set", chosen,
-                       "set", f"{key}_quality={level}", "help", key+"_quality") == [both, size + " for 1280x960. Works at once."]
+                       "set", f"{key}_quality={level}", "help", key+"_quality") == [both, size + " for 1440x1080. Works at once."]
 
 
 def test_a_player_has_fix_flicker_on_with_either_renderer_until_chosen(run, tmp_path):
@@ -508,7 +570,7 @@ def test_command_line_of_the_game(game, run):
         assert p.returncode == 2 and why in p.stderr
     p = game("--option", "graphics.upscaler_quality=quality", "--option", "game.play_timer=off", "--chd", "missing.chd")
     assert p.returncode == 2 and [line for line in p.stderr.splitlines() if "no effect" in line] == [
-        f"pc_game: --option graphics.upscaler_quality has no effect: {NOT_BUILT}"]
+        f"pc_game: --option graphics.upscaler_quality has no effect: Needs an upscaler"]
     if not vulkan:      # a build without the renderer says so, and goes on
         p = game("--option", "graphics.renderer=high", "--chd", "missing.chd")
         assert p.returncode == 2 and f"pc_game: --option graphics.renderer has no effect: {NOT_BUILT}" in p.stderr.splitlines()

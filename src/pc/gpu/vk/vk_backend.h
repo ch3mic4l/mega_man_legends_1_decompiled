@@ -92,5 +92,7 @@ void vkback_inject_failure(const char *why);
 int vkback_set_picture(u32 shown, u32 shrink, char *err, size_t err_size);
 u32 vkback_scale(void);
 u32 vkback_shrink(void);
+void vkback_inputs(int on);         /* gpu_vk_inputs */
+int vkback_inputs_made(void);
 
 #endif /* PC_GPU_VK_BACKEND_H */

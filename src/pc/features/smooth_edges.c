@@ -32,6 +32,7 @@ int pc_smooth_edges_option(void) {
 }
 
 const char *pc_smooth_edges_reason(int scale) {
+    if (pc_option(PC_OPT_UPSCALER) >= 2) return "FSR 2.3 and 3.1 smooth the edges themselves";
     return scale * PC_SMOOTH_EDGES_K > PC_RENDER_SCALE_MAX ? "Only up to 4 times the original resolution" : NULL;
 }
 
