@@ -2,6 +2,7 @@
 """Skip cutscene against watching (docs/pc-port.md, "Skip cutscene"): each scene is reached by the release check's own replay, then watched by a
 scripted reader and, in a second run, skipped after the prompt's hold. Both must end with the same stage, position, money, items, flags, save and
 music; counters, random numbers and play time may differ (the user's SKIP-Q1b). Each scene is made a first viewing unless --seen. Needs the disc and builds pc_game.
+For 00/01 compare one Start press with the option off and on, from New Game.
 --unseen, --times and --endings are about what a skip leaves undrawn (docs/pc-skip.md) and need the build with the Vulkan renderer: make pc-vk-skip."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -27,7 +28,7 @@ SCENES = [('first-fights', '00/01'), ('boss-kattelox', '00/02'), ('boss-kattelox
           ('card-cityhall-unforged-heal', '06/13'), ('card-earned-woods-license', '06/1a'), ('card-attack', '05/05'),
           ('card-attack', '09/17'), ('card-attack', '03/61'), ('card-attack', '06/0d')]
 # whole routes played by their own script, option off against on: what the skip must leave alone. boot: on from the first pass; play: from the first
-# walk, for the routes that press Start in the opening (which now asks for the prompt)
+# walk, for routes that originally needed their Start presses before the first walk
 UNTOUCHED = [('boot-title', 'boot'), ('menu-options-cancel', 'boot'), ('reset-attract-second-game', 'play'), ('pause-return', 'play'),
              ('tutorial-question', 'play'), ('death-gameover-title', 'play'), ('city-shop-northgate', 'play'), ('stage06-continue', 'boot'),
              ('death-continue-title', 'play'), ('support-save2', 'boot'), ('seg_lake_battle', 'boot'), ('route-attack_robot1', 'boot'),
@@ -177,7 +178,10 @@ def replay(entry, full, options, work, scene, seen, skip, window=False):
     cmd[cmd.index('--frames') + 1] = str(entry['frames'] + 45000)
     if window:
         cmd += ['--window', '--jev-record', '--jev-log', f'build/pc/skip-{work.name}-{stage}{mode}-{int(skip)}.jev']
-    if skip:
+    if scene == '00/01':
+        cmd += ['--option', 'controls.scheme=2.0', '--option', 'game.skip_cutscenes=' + ('on' if skip else 'off')]
+        skip = 4 if skip else 3
+    elif skip:
         cmd.append('--skip-cutscene')
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', MML_PC_MISSING='abort', SKIP_TRIAL=f'{stage}:{mode}:{int(skip)}:{int(seen)}')
     picture = ROOT / f'build/pc/skip-{work.name}-{stage}{mode}-{int(skip)}.ppm'
@@ -413,6 +417,22 @@ def ending_verdict(how, run, rows, drawn):
     return against_drawn(rows, drawn)
 
 
+def opening(off, on):
+    for enabled, run in enumerate((off, on)):
+        if isinstance(run, str):
+            return 'UNKNOWN', run
+        info = run['INFO']
+        if info['installed'] != str(enabled) or info['prompts'] != '0' or info['skipped'] != '0' or run['log']:
+            return 'FINDING', f'option {enabled}: unexpected installation, prompt or skip'
+        start, fade = int(info['start']), int(info['fade'])
+        if not (0 < start < fade <= start + 4):
+            return 'FINDING', f'option {enabled}: Start at {start}, no immediate fade ({fade})'
+    diff = differences(off, on)
+    if off['END'] != on['END'] or off['INFO']['fade'] != on['INFO']['fade']:
+        diff.append('different end state or fade pass')
+    return ('FINDING', '; '.join(diff)) if diff else ('PASS', 'one Start, equal with option off and on')
+
+
 def judge(watched, skipped, let_go=False):
     """(verdict, detail): PASS, FINDING for a difference, UNKNOWN when a run did not get there or nothing was skipped."""
     for name, run in (('watched', watched), ('skipped', skipped)):
@@ -481,6 +501,10 @@ def main(argv=None):
     ap.add_argument('--timeout', type=float, default=1800)
     a = ap.parse_args(argv)
     scenes = [tuple(s.split(':')) for s in a.scene] if a.scene else SCENES
+    if not a.untouched and (a.unseen or a.times or a.endings or a.let_go):
+        if a.scene and any(scene.partition('@')[0] == '00/01' for _, scene in scenes):
+            ap.error('00/01 has no hold or hidden run')
+        scenes = [item for item in scenes if item[1] != '00/01']
     if any('@' in scene for _, scene in scenes) and not (a.unseen or a.times or a.endings):
         ap.error('--scene with @N needs --unseen, --times or --endings')
     if a.lens and not a.unseen:
@@ -597,10 +621,11 @@ def main(argv=None):
     with ThreadPoolExecutor(max_workers=max(1, a.jobs // 2)) as pool:
         for name, scene, pairs in pool.map(pair, scenes):
             for kind, watched, skipped in pairs:
-                verdict, detail = judge(watched, skipped, kind == 'let go')
+                verdict, detail = opening(watched, skipped) if scene == '00/01' else judge(watched, skipped, kind == 'let go')
                 bad += verdict != 'PASS'
                 print(f'skip_compare: {verdict} {scene} ({name}, {kind}): {detail}')
-                for label, run in (('watched', watched), ('skipped', skipped)):
+                labels = ('off', 'on') if scene == '00/01' else ('watched', 'skipped')
+                for label, run in zip(labels, (watched, skipped)):
                     if not isinstance(run, str):
                         print(f'  {label}: {json.dumps(run["INFO"])}')
                         for line in run['log']:

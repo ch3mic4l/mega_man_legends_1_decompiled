@@ -839,15 +839,15 @@ def test_disc_check_accepts_us_chd(disc_check):
 
 
 @pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")
-def test_bypass_first_run_names_config_and_disc_flags(player_env, tmp_path):
-    p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)
+def test_bypass_first_run_names_the_launcher_and_the_disc_flags_and_no_file(player_env, tmp_path):
+    """m7-inimsg20a: the line sends nobody to the settings file; the launcher or a flag chooses the disc."""
     path = Path(player_env["XDG_CONFIG_HOME"]) / "mml-pc/config-2.0.ini"
-    assert p.returncode == 2 and str(path) in p.stderr and "--chd FILE" in p.stderr and "--cue FILE" in p.stderr
-    assert len(p.stderr.splitlines()) == 1 and path.is_file()
-    assert f"Created player settings at {path}." in p.stderr and f" {ROOT}/docs/playing.md." in p.stderr
+    want = ("pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, or give --chd FILE (.chd or .pbp) or "
+            f"--cue FILE. See {ROOT}/docs/playing.md.\n")
+    for _ in range(2):      # a later run without a disc says the same; the settings file is made once, for the launcher to fill
+        p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)
+        assert p.returncode == 2 and p.stderr == want and path.is_file()
     assert not Path(player_env["XDG_DATA_HOME"]).exists()
-    p = run([PROGRAM, "--no-launcher"], cwd=tmp_path, env=player_env)  # a later run without a disc says so; nothing is rewritten
-    assert p.returncode == 2 and len(p.stderr.splitlines()) == 1 and p.stderr.startswith("pc_game: Choose a disc") and str(path) in p.stderr
 
 
 @pytest.mark.skipif(not PROGRAM.is_file(), reason="build pc_game first")

@@ -310,8 +310,9 @@ static void on_pads_update(void) {
     s.hidden_ok &= still & ok_bits;
     ok = s.host.ok_held();      /* every pass, so that no old press waits for the next prompt */
     asking = pc_skip_asks() || pc_skip_player_plays();
+    /* St00_step_scene_01 owns Start, including the fade out. Leave the original pad edge intact. */
     scene = D_800C4C48[0] != 0 && D_800C4C48[1] != NO_MODE && D_800C4C48[1] != TITLE_MODE && D_800C4C48[1] != DEMO_MODE &&
-            Game_work[0] == 3 && !in_shop();
+            Game_work[0] == 3 && !in_shop() && !(Game_stage == 0 && D_800C4C48[1] == 1);
     if (s.on && (s.phase == IDLE || s.phase == PROMPT)) watch_prompt(raw, pressed, scene, asking, ok, ok_bits);
     if (s.phase != IDLE && s.phase != PROMPT) {
         s.hidden |= s.phase == ANSWER ? raw & PC_PAD_START : raw;   /* Start would set off the scene's own skip at once */

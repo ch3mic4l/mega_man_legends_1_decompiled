@@ -485,7 +485,7 @@ shutdown. The console handler is registered after the CRT handlers, so Ctrl+C an
 Ctrl+Break save and exit even outside a card call; inherited SIGINT ignore remains
 ignored for Ctrl+C. UNC/device/ADS, short-name aliases and trailing dots/spaces are refused;
 SIGHUP has no Windows counterpart. Directory fsync has no supported Win32 user
-handle equivalent; the write-through move is the durability request. Native
+handle equivalent; the write-through move is the durability request. A full disk and a power cut were not tried on a real Windows machine. Native
 `pc_cardtest` shares the image/model tests and substitutes a Windows host harness.
 Unlike the Linux mode-preserving write-back, replacement does not preserve the
 old file's attributes or ACL: the temporary has normal attributes and inherits
@@ -495,6 +495,9 @@ level. The six numbered kill hooks cover five distinct publication states:
 step 5 coincides with step 4 because there is no directory fsync. The 36 Linux
 hard-linked-temporary kill trials have no Windows counterpart; Windows checks
 one stale-hard-link unlink instead.
+Inside an app container the folders above the app's own are closed; what is
+checked then, how a save stays in the pinned folder, and what a card's identity rests on, is in
+[An app's own folder](pc-windows.md#an-apps-own-folder-m7-xboxsave20a).
 See [Windows memory cards](pc-windows.md#windows-memory-cards-m7-wincard1) for
 commands, real save/Continue comparison and the separate rows 8/10 output-alias
 integration requirement; this port does not close that common confinement gap.

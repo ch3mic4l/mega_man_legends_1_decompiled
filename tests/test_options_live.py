@@ -85,7 +85,9 @@ GAME = {"game.run_and_shoot": 1, "game.fast_loading": 2, "game.save_anywhere": 3
 GAME_PRESSES = " Down ".join(["{0}"] * len(GAME))
 WALKS = ".30 +Up+X .20 ={0}0 +Up+X+A .20 ={0}1 - .20"     # walk, then fire while walking
 NEW_GAME = "title~Return .30 Return ?game "
-PROMPT = "scene~Z .60 Return .30 =prompt Z:120 .10 =after "
+# Also imported as PROMPT by the bindings-page walk. No OK press until control returns.
+OPENING = "scene~Z .160 =opening Return .30 =fade ?free =control "
+PROMPT = OPENING
 TEXT = "free~Z text~Up =text @8~A:140 =read "        # the first door, and the box behind it
 
 
@@ -120,19 +122,30 @@ def ok(run):
     return run
 
 
+def opening_exit(run):
+    """One Start in 00/01 reaches player control within the opening load, without holding OK."""
+    before, fade, control = (run.marks[name] for name in ("opening", "fade", "control"))
+    assert before["stage"] == "0" and before["scene"].endswith("/01") and not before["scene"].startswith("0/")
+    assert "opening prompt active" not in run.errors
+    assert control["stage"] == "0" and control["scene"] == "0/01" and control["main"] == "3"
+    assert fade["owner"] == "0" and "Skip Cutscene" not in fade["overlay"]
+    assert "run fast" not in run.errors
+    assert 0 < int(control["pass"]) - int(before["pass"]) < 240
+
+
 def test_on_from_the_title_off_from_start(game, tmp_path):
     """Every option switched on from the title is saved and acts after a restart; switched off from START it stops acting, and stays off."""
     ok(play(game, tmp_path, f"title~Return .30 Down Down Z ?options .30 1 .20 {GAME_PRESSES.format('Right')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left Left .20 S ?title .20"))
     rows = saved(tmp_path)
     assert {k: rows.get(k) for k in GAME} == dict.fromkeys(GAME, "on") and rows["controls.button_pictures"] == "ybax", rows
 
-    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =play {WALKS.format('s')} menu~Return .20 =menu "
+    run = ok(play(game, tmp_path, f"{NEW_GAME}{OPENING}{TEXT}play~Right,Z .20 =play {WALKS.format('s')} menu~Return .20 =menu "
                   f"Up Up Up Up .10 Z ?options .30 1 .20 {GAME_PRESSES.format('Left')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left .20 S ?menu .20 play~Return .30 =off "
                   f"{WALKS.format('u')} menu~Return .20 =menu2"))
     m = run.marks
-    assert m["prompt"]["options"][11:] == "11" and m["off"]["options"][11:] == "00"
-    assert m["prompt"]["options"].startswith("1111111") and m["off"]["options"].startswith("0010000")     # fast loading: the program's next start
-    assert m["prompt"]["owner"] == "1" and "skip: stage 00 scene 01 run fast" in run.errors
+    assert m["fade"]["options"][11:] == "11" and m["off"]["options"][11:] == "00"
+    assert m["fade"]["options"].startswith("1111111") and m["off"]["options"].startswith("0010000")     # fast loading: the program's next start
+    opening_exit(run)
     assert "fast wait begin" in run.text + run.errors
     assert not timer(m["play"]) and timer(m["menu"]) and not timer(m["off"]) and not timer(m["menu2"])
     mashed = moves(run, "text", "read")
@@ -140,29 +153,32 @@ def test_on_from_the_title_off_from_start(game, tmp_path):
     rows = saved(tmp_path)
     assert all(rows.get(k, "off") == "off" for k in GAME) and rows.get("controls.button_pictures", "shapes") == "shapes", rows
 
-    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}"))
+    run = ok(play(game, tmp_path, f"{NEW_GAME}{OPENING}{TEXT}"))
     assert moves(run, "text", "read") > mashed * 3 // 2, (mashed, moves(run, "text", "read"))     # a mashed line is there at once, not letter by letter
-    assert run.marks["prompt"]["options"][11:] == "00"
-    assert run.marks["prompt"]["options"].startswith("0000000") and "Skip Cutscene" not in run.marks["prompt"]["overlay"]
+    assert run.marks["fade"]["options"][11:] == "00"
+    opening_exit(run)
+    assert run.marks["fade"]["options"].startswith("0000000")
     assert "run fast" not in run.errors and "fast wait begin" not in run.text + run.errors
 
 
 def test_on_from_start(game, tmp_path):
     """The same from START: nothing acts before, everything after, Save and Options open and close in turn, and a restart finds them on."""
-    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =before {WALKS.format('u')} menu~Return .20 =menu Up Up Up .10 Z ?options .30 1 .20 "
+    run = ok(play(game, tmp_path, f"{NEW_GAME}{OPENING}{TEXT}play~Right,Z .20 =before {WALKS.format('u')} menu~Return .20 =menu Up Up Up .10 Z ?options .30 1 .20 "
                   f"{GAME_PRESSES.format('Right')} .20 S ?menu .20 =menuon play~Return .30 =on {WALKS.format('s')} menu~Return .20 Up Up Up .10 Z ?main6 .60 =save S .60 ?play =back "
                   "menu~Return .20 Up Up Up Up .10 Z ?options .30 =again S ?menu .20 Up Up Up .10 Z ?main6 .60 =save2 S .60 ?play =end"))
     m = run.marks
-    assert "Skip Cutscene" not in m["prompt"]["overlay"] and "run fast" not in run.errors and not timer(m["before"]) and not timer(m["menu"])
+    opening_exit(run)
+    assert not timer(m["before"]) and not timer(m["menu"])
     assert m["on"]["options"].startswith("3101111") and timer(m["menuon"]) and not timer(m["on"])
     assert walked(run, "s") > 0 and walked(run, "u") < walked(run, "s") / 2, (walked(run, "s"), walked(run, "u"))
     assert m["save"]["main"] == m["save2"]["main"] == "6" and m["again"]["main"] == "4" and m["back"]["main"] == "3"
     assert {k: saved(tmp_path).get(k) for k in GAME} == dict.fromkeys(GAME, "on")
     slow = moves(run, "text", "read")
-    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}"))
+    run = ok(play(game, tmp_path, f"{NEW_GAME}{OPENING}{TEXT}"))
     assert slow > moves(run, "text", "read") * 3 // 2 and "fast wait begin" in run.text + run.errors
-    assert run.marks["prompt"]["options"][11:] == "11"
-    assert run.marks["prompt"]["options"].startswith("3111111") and "Skip Cutscene" in run.marks["prompt"]["overlay"] and "run fast" in run.errors
+    assert run.marks["fade"]["options"][11:] == "11"
+    opening_exit(run)
+    assert run.marks["fade"]["options"].startswith("3111111")
 
 
 def test_a_new_players_defaults_and_a_choice_of_the_old_way(game, tmp_path):
@@ -263,16 +279,27 @@ def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
     pick = "Down Down Z ?options .30 2 .20 Right .8 S ?title .20 =set W W " if two else ""
     menu = ("menu~Return .20 W W W .10 Space ?options .30 =general 2 .20 =page S S S S S S S S .10 *down .10 =clicked E .10 =page2 E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
             "*pad .20 =n0 *stick:0,-20000 .10 =n1 *stick:0,0 .10") if two else ""
-    run = ok(play(game, tmp_path, f"title~Return .30 {pick}Return ?game scene~{'Space' if two else 'Z'} .60 Return .30 =prompt *down .200 =held *up .10 "
+    run = ok(play(game, tmp_path, f"title~Return .30 {pick}Return ?game scene~{'Space' if two else 'Z'} .160 =opening Return .30 =fade ?free =control "
                   f"free~{'Space' if two else 'Z'} play~{'Space' if two else 'Z'} .100 =l0 *look:100,0 .3 =l1 *down .4 =shot *up .20 {menu}", "--option", "game.skip_cutscenes=on"))
     m = run.marks
-    assert m["prompt"]["owner"] == "1" and "skip: stage 00 scene 01 run fast" in run.errors
+    opening_exit(run)
     assert (m["l0"]["yaw"] != m["l1"]["yaw"]) == two and (m["shot"]["fire"] != "00") == two
     if two:
         assert saved(tmp_path)["controls.scheme"] == "2.0"
         assert m["general"]["owner"] == m["page"]["owner"] == m["clicked"]["owner"] == m["inmenu"]["owner"] == "2" and m["closed"]["owner"] == "0"
         assert m["closed"]["fire"] == "00" and m["again"]["fire"] != "00" and m["n0"]["pitch"] != m["n1"]["pitch"]
         assert (m["clicked"]["sub"], m["page2"]["sub"], m["page2"]["page"], m["page2"]["row"]) == ("1", "0", "1", "8"), (m["clicked"], m["page2"])
+
+
+    # Follow the recorded boss fight in 1.0. Switch only once the boss is down.
+    switch = "*modern " if two else ""
+    script = f".13700 ?scene {switch}.20 =before Return .30 =prompt *down .200 =held *up .10 ?free =back"
+    run = ok(play(game, tmp_path / "boss", script, "--jev-record", "--jev-log", f"build/pc/skip-{os.getpid()}-{scheme}.pad",
+                  "--press-file", "config/pc_play_kattelox.press", "--option", "game.skip_cutscenes=on"))
+    prompt = run.marks["prompt"]
+    assert prompt["stage"] == "0" and prompt["scene"] == "1/03" and prompt["options"][7] == str(int(two))
+    assert prompt["owner"] == "1" and "Skip Cutscene" in prompt["overlay"]
+    assert "skip: stage 00 scene 03 run fast" in run.errors and run.marks["back"]["scene"] == "0/03"
 
 
 def test_a_quit_question_is_answered_only_when_the_script_says_so(game, tmp_path):

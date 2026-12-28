@@ -138,7 +138,7 @@ the first ruin's boss room and the town from cards) and after each holds R1: a s
   under test run once more on the original renderer with the arguments both take, and the RAM hash chain, the sound, the
   state lines and the native pictures must be the same; an output missing on either side fails.
   `--game-arg`, `--vulkan-arg` and `--expect-line` pass more arguments to the game and name a line each Vulkan run must
-  print: `--game-arg=--skip-cutscene` with the situation `opening-skip` (a scene skipped, then the first passes after
+  print: `--game-arg=--skip-cutscene` with the situation `opening-skip` (the original New Game exit on Start and the first passes after
   it), `--vulkan-arg=--frame-list --vulkan-arg=check:1` (every kept list drawn again and compared).
 - `tests/steady_window_game.py` (a script for a game-data job, with gdb): the game in a window at 4x, keys and the window's
   focus sent as SDL events. The option off and on: the player walks, stands still while the window has no focus, walks

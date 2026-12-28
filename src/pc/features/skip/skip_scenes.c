@@ -2,7 +2,6 @@
 #include "skip.h"
 
 const PcSkipScene pc_skip_own_scenes[] = {
-    {0x00, 0x01, 1},
     {0x07, 0x24, 1},
     {0x18, 0x30, 1},
 };
