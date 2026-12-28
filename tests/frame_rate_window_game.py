@@ -404,9 +404,11 @@ def part_background(work):
     # planted: the window has its size only some passes after the start
     late = runs["fsr1", "switched, the size late"]
     refused = same_pictures(runs["fsr1", "switched"], late)
-    print(f"background: planted fault, the window's size comes late: the first picture {late['rows'][0].window}, not {whole['rows'][0].window};", refused)
+    # (the pictures before the second pass are alike: no run has asked for its size yet)
+    other = [(r, o) for r, o in zip(late["rows"], runs["fsr1", "switched"]["rows"]) if r.window != o.window]
+    print("background: planted fault, the window's size comes late:", *[f"{len(other)} other pictures, the first at vblank {r.clock}: {r.window}, not {o.window};" for r, o in other[:1]], refused)
     faults += late["bad"]
-    if not refused or late["rows"][0].window == whole["rows"][0].window:
+    if not refused or not other:
         faults.append("planted fault not found: a picture in a window of another size")
     # planted: 60 held to the run with the text apart, and the two references of the switched run exchanged
     wrong_text = frp.judge(apart["rows"], runs["fsr1", "60"]["rows"], "60 against the text apart")
