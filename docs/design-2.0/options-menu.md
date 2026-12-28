@@ -372,7 +372,7 @@ window dimensions change only the scale that `Display` selects (`pc_render_scale
 | `Fast loading` | `Off` / `On` | **`On`** | `game.fast_loading` | next load | |
 | `Save anywhere` | `Off` / `On` | **`On`** | `game.save_anywhere` | on close | |
 | `Play timer` | `Off` / `On` | **`On`** | `game.play_timer` | now | |
-| `Skip cutscenes` | `Off` / `On`; help line: `In a cutscene press Start, then hold OK 3 seconds. Works at once.` | **`On`** | `game.skip_cutscenes` | now | |
+| `Skip cutscenes` | `Off` / `On`; help line: `Start skips opening. Otherwise, Start + hold OK 3s. Works at once.` | **`On`** | `game.skip_cutscenes` | now | |
 | `Mash through text` | `Off` / `On` | **`On`** | `game.mash_text` | now | |
 | `Drops last longer` | `Off` / `On`; help line: `Drops can last twice as long after landing. Works at once.` | **`On`** | `game.long_drops` | now | |
 | `Pause in background` | `Off` / `On` | **`On`** | `game.pause_background` | now | |

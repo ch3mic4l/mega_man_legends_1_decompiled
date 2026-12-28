@@ -102,8 +102,8 @@ def instrument(seed):
         insert("game/pc_main.c", "    return skip_window ? pc_input_ok_held()", """
     if (getenv("FOCUS_HOLD")) return pc_pad_mask() & PC_PAD_CROSS;""")
         insert("game/pc_main.c", "        if (changed && mask) pc_glyph_script_pad();", """
-            if (getenv("FOCUS_HOLD") && ev->pass >= 635 && ev->pass <= 659) {
-                mask = ev->pass < 659 ? PC_PAD_CROSS : 0;
+            if (getenv("FOCUS_HOLD") && ev->pass >= 13800 && ev->pass <= 13839) {
+                mask = ev->pass < 13806 ? PC_PAD_START : (ev->pass >= 13815 && ev->pass < 13839 ? PC_PAD_CROSS : 0);
                 changed = 1;
             }
             static unsigned rng = SEED;
@@ -183,7 +183,7 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
         press.write_text(script)
         env["FOCUS_ROUTE"] = str(press)
     if route == "skip":
-        env["FOCUS_ROUTE"] = "config/pc_play_area2.press"
+        env["FOCUS_ROUTE"] = "config/pc_play_kattelox.press"
         env["FOCUS_HOLD"] = "1"
     if route in ("map", "items", "parts", "options", "action", "quit"):
         # vk_scale.sh entry, with the extra Quit row from test_options_live.py.
@@ -344,7 +344,7 @@ def main():
             ("intro", "2.0", [250, 950, 2090, 4190, 5600, 7100], 7400, []),
             ("market", "1.0", [8000], 8000, ["--save-stage", "4", "--save-entry", "1", "--save-pos", "-52,-1,317,0"]),
             ("shop", "1.0", [5308, 5500, 5950, 6250], 6410, ["--save-card-from", str(folder / "shop.mcd")]),
-            ("skip", "1.0", [658], 720, ["--skip-cutscene"]),
+            ("skip", "1.0", [13838], 13900, ["--skip-cutscene"]),
             ("quit", "1.0", [0], 2180, []),
             ("action", "1.0", [1904, 1916, 1965, 2005, 2015], 2080, []),
             ("death", "1.0", [230, 400, 729, 750, 1360, 1520, 2800, 4300, 6800], 6950, []),

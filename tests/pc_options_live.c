@@ -24,6 +24,7 @@
  *     *support    asks for the support car's menu as the stage objects do (as --support-at)
  *     *unplug     the gamepad is gone; the keys are pressed on the keyboard again
  *     *pad        plugs a gamepad in, *pad:VVVV:PPPP one of that vendor and product; from here on the keys' buttons are pressed on it
+ *     *modern      switch to scheme 2.0 when a scheme 1.0 recording hands over to the player
  *     *down *up   the left mouse button, whatever the keys do meanwhile
  *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there; *left:X,Y the left one
  *     *key:KEY:D  the key down (D 1) or up (0), with a gamepad plugged in too; D 2: the event a keyboard repeats while the key stays down
@@ -71,6 +72,7 @@
 #include "../features/options/options_menu.h"
 #include "../features/renderer_opt.h"
 #include "../features/steady_models.h"
+#include "../features/skip/skip.h"
 #include "../gpu/vk/vk_backend.h"
 #include "../gpu/vk/present.h"
 #include "../features/aim/aim.h"
@@ -777,6 +779,12 @@ static int step(char *word) {
         return 1;
     }
     if (strncmp(word, "*rand:", 6) == 0) return random_input(word, began);
+    if (strcmp(word, "*modern") == 0) {
+        if (pc_option_set(PC_OPT_SCHEME, 1) != 0) exit(8);
+        pc_option_moment(PC_OPTION_ON_CLOSE);
+        if (pc_option(PC_OPT_SCHEME) != 1) exit(8);
+        return 1;
+    }
     if (strcmp(word, "*gameover") == 0) {
         if (Game_work[0] != 3) exit(8);
         Game_work[0] = 9; /* PS1-layout: the game record's state and step, as the player's last record leaves them (actor_actions.c, Actor_state_save) */
@@ -1192,6 +1200,7 @@ void __wrap_pc_hook_frame(void) {
 void __real_pc_input_set_screen(PcInputScreen now);
 void __wrap_pc_input_set_screen(PcInputScreen now) {
     owner = now;
+    if (now == PC_INPUT_TEXT && pc_skip_state().show == PC_SKIP_SHOWN && Game_stage == 0 && D_800C4C48[1] == 1) fprintf(stderr, "opening prompt active\n");
     __real_pc_input_set_screen(now);
 }
 
