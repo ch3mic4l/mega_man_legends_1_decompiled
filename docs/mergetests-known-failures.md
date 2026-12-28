@@ -26,4 +26,3 @@ is a new failure and fails the gate. A test that keeps showing up here is a test
 
 | date | MJS job | BASE | test (pytest node id) |
 | --- | --- | --- | --- |
-| 2026-12-28 | 261228-020023-68c1a8 | e60c78a9ee47 | `tests/test_pc_flickcap.py::test_the_settings_file_is_no_link_to_the_1_0_one` |
