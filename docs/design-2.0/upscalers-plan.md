@@ -628,6 +628,19 @@ On that branch `prepare` and `resume` run at the tree they are called from
 card job plays every group and the window at its own revision, and no row of an
 older tree is taken.
 
+The first whole run on a card at the joined tree (MJS 261227-202701-b62333 at
+f7dbfdfd25) showed that the count "one step in the views" was written for the
+tree of 89110e961d: since 9669b5cde9 the renderer comes to the window's device
+with the first picture shown, so its move onto the presenter is before the first
+view and all 961 views stand on the same image set. The rule is now told by the
+order of the program's own output (tools/pc/jitter_play.py, `rebuilds`): every
+view stands on the image set of the renderer's last line before it (`from` + 1),
+the lines count on one by one, the views step as often as lines stand between
+views (0 here, 1 at 89110e961d), and there is exactly one move onto the
+presenter. Its planted faults run on each run's own output (`plant_rebuilds`);
+the missing reset at a new image set is planted at a step put into the views
+when the run has none.
+
 <!-- jitter probes
 32b2a78f8d640ce7e3b93824d62674d0a9492c36
 e581536eeb9a76a8668be84d37f081e3439b5ff2

@@ -14,17 +14,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
 import jitter_play as jp  # noqa: E402
 
 VIEW = "1 2 0 3 0 0 0 0 0 100 200 300 0 0".split()       # stage area scene screen page movie load fade placed x y z yaw pitch
-PRINTED = "image-rebuild move=0 presenter=0 from=1 scale=2\nimage-rebuild move=1 presenter=1 from=2 scale=2\n"
+FIRST_SET = "image-rebuild move=0 presenter=0 from=1 scale=2"
 
 
-def views(steps=(5,)):
-    """Twelve passes: the first picture, then nothing changes but the image set at the passes of `steps`, each with its reset."""
-    rows, made = [], 2
-    for p in range(1, 13):
-        made += p in steps
-        cut = "1" if p == 1 or p in steps else "0"
+def output(move=1, extra=(), passes=12):
+    """A run's output in the program's order: the first image set; the move onto the presenter before the view of pass `move`; one
+    more image set before each pass of `extra`; a view a pass, on the set the renderer last made, with its reset where the set is
+    new; the move back at the end. Returns the views' rows and the text."""
+    text, rows, made = [FIRST_SET], [], 2
+    for p in range(1, passes + 1):
+        new = p > 1 and (p == move or p in extra)
+        if p == move:
+            text.append(f"image-rebuild move=1 presenter=1 from={made} scale=2")
+            made += 1
+        if p in extra:
+            text.append(f"image-rebuild move=0 presenter=0 from={made} scale=2")
+            made += 1
+        cut = "1" if p == 1 or new else "0"
         rows.append([str(p), cut, cut, *VIEW, str(made)])
-    return rows
+        text.append("view " + " ".join(rows[-1]))
+    text.append(f"image-rebuild move=1 presenter=0 from={made} scale=2")
+    return rows, "".join(x + "\n" for x in text)
 
 
 def counted(trace):
@@ -32,40 +42,77 @@ def counted(trace):
         return jp.cuts(trace)
 
 
-def test_one_rebuild_in_the_views_and_one_printed_passes():
-    assert jp.rebuilds(counted(views()), PRINTED).startswith("image rebuilds: 1 in the views, the renderer printed ['image-rebuild move=1 presenter=1 ")
+def test_the_move_before_the_first_view_passes_with_no_step_in_the_views():
+    rows, text = output()
+    assert jp.rebuilds(counted(rows), text).startswith(
+        "image rebuilds: 0 in the views, 0 printed by the renderer between the views, 1 onto the presenter; each of the 12 views")
 
 
-def test_a_second_generation_step_with_its_own_reset_is_refused():
-    bad = jp.extra_rebuild(views())
+def test_the_move_between_two_views_passes_with_its_one_step():
+    rows, text = output(move=5)         # the tree of 89110e961d: the move at the game's first own picture
+    assert counted(rows)["recreated"] == 1
+    assert jp.rebuilds(counted(rows), text).startswith("image rebuilds: 1 in the views, 1 printed by the renderer between the views, 1 onto")
+
+
+def test_a_generation_step_with_its_own_reset_and_no_line_is_refused():
+    rows, text = output()
+    bad = jp.extra_rebuild(rows)
     stats = counted(bad)            # the cut check alone accepts it: the fault of the review
-    assert stats["recreated"] == 2 and not stats["missed"] and not stats["false"]
-    with pytest.raises(ValueError, match="image rebuilds: 2 in the views, 1 printed"):
-        jp.rebuilds(stats, PRINTED)
-    assert [r[-1] for r in bad] != [r[-1] for r in views()] and bad[4] == views()[4]
+    assert stats["recreated"] == 1 and not stats["missed"] and not stats["false"]
+    with pytest.raises(ValueError, match="image rebuilds: 1 in the views, 0 printed by the renderer between the views"):
+        jp.rebuilds(stats, text)                # the count of the views against the lines
+    said = "".join("view " + " ".join(r) + "\n" for r in bad).join(["".join(x + "\n" for x in text.splitlines()[:2]), text.splitlines()[-1] + "\n"])
+    at = next(r[0] for r in bad if r[-1] == "4")
+    with pytest.raises(ValueError, match=f"view {at} stands on image set 4, the renderer's lines before it say 3"):
+        jp.rebuilds(stats, said)                # ... and the same step in the run's own text
+    assert [r[-1] for r in bad] != [r[-1] for r in rows] and bad[1] == rows[1]
 
 
-@pytest.mark.parametrize("printed, told", [("", "1 in the views, 0 printed"), (PRINTED + PRINTED, "1 in the views, 2 printed"),
-                                           (PRINTED.replace("presenter=1", "presenter=0"), "1 in the views, 0 printed")])
-def test_the_renderer_s_lines_must_say_the_same(printed, told):
+def test_a_line_between_two_views_that_no_view_follows_is_refused():
+    rows, _ = output()
+    _, text = output(extra=(7,))
+    kept = iter("view " + " ".join(r) for r in rows)
+    said = "".join((next(kept) if x.startswith("view ") else x) + "\n" for x in text.splitlines())
+    with pytest.raises(ValueError, match="view 7 stands on image set 3, the renderer's lines before it say 4"):
+        jp.rebuilds(counted(rows), said)
+
+
+def test_a_second_image_set_between_views_with_its_step_is_counted_and_refused_only_for_the_presenter():
+    rows, text = output(extra=(7,))     # the nearest case the rule accepts: line and step agree, one move onto the presenter
+    assert jp.rebuilds(counted(rows), text).startswith("image rebuilds: 1 in the views, 1 printed by the renderer between the views, 1 onto")
+    with pytest.raises(ValueError, match="1 in the views, 1 printed by the renderer between the views, 2 onto the presenter"):
+        jp.rebuilds(counted(rows), text.replace("move=0 presenter=0 from=3", "move=1 presenter=1 from=3"))
+
+
+@pytest.mark.parametrize("change, told", [
+    (lambda t: "".join(x + "\n" for x in t.splitlines() if x.startswith("view ")), "view 1 stands on image set 3, the renderer's lines before it say none"),
+    (lambda t: t.replace("image-rebuild ", "image-rebuilt "), "the renderer's lines before it say none"),
+    (lambda t: t + "image-rebuild move=1 presenter=1 from=4 scale=2\n", "2 onto the presenter"),
+    (lambda t: t.replace("presenter=1", "presenter=0"), "0 onto the presenter"),
+    (lambda t: t.replace("from=2 scale=2", "from=2 scale=2 more"), "cannot be read"),
+    (lambda t: t.replace("presenter=1 from=2", "presenter=2 from=2"), "cannot be read"),
+    (lambda t: t.replace("from=2", "from=3"), "after image set 1"),
+    (lambda t: t + "image-rebuild move=1 presenter=0 from=3 scale=2\n", "after image set 3"),
+    (lambda t: "", "no view in the run's output"),
+])
+def test_the_renderer_s_lines_must_say_the_same(change, told):
+    rows, text = output()
     with pytest.raises(ValueError, match=told):
-        jp.rebuilds(counted(views()), printed)
-
-
-def test_no_rebuild_at_all_is_refused():
-    with pytest.raises(ValueError, match="0 in the views, 1 printed"):
-        jp.rebuilds(counted(views(steps=())), PRINTED)
+        jp.rebuilds(counted(rows), change(text))
 
 
 # ---- the ordinary launcher (no J_REV): m7-reactive20afix1 review, finding 1 ----
 # The full `bash tools/pc/jitter_play.sh` built its tip without the renderer's line and jitter_play.py's window() skipped rebuilds().
 # Both halves are run here the way the full entry runs them: the launcher's own text from its first line (mode compile-only: the
 # full run's path up to the link, on any machine) over the real renderer and game sources, and window() without J_REV over the
-# lines the renderer really printed (MJS 261226-214427-884dde, `jitter_play.sh window` at 89110e961d, the "on" run).
+# lines the renderer really printed, placed where the program printed them. Two real runs: MJS 261227-202701-b62333
+# (`jitter_play.sh resume ... rest` at f7dbfdfd25, the "on" run: the move onto the presenter before the first view, all 961 views
+# on image set 3: its kept window.views) and MJS 261226-214427-884dde (`jitter_play.sh window` at 89110e961d, before the renderer
+# came with the first picture shown: the move at pass 213).
 ROOT = Path(__file__).resolve().parents[1]
 REAL = ["image-rebuild move=0 presenter=0 from=1 scale=2", "image-rebuild move=1 presenter=1 from=2 scale=2",
         "image-rebuild move=1 presenter=0 from=3 scale=2"]
-STEP = 213      # the pass whose view first showed the new image set in that run
+STEP = 213      # the pass whose view first showed the new image set in the run at 89110e961d
 TRACE = 'printf("image-rebuild move='
 GIT = """#!/bin/bash
 case "$1 $2" in
@@ -154,9 +201,11 @@ def test_the_launcher_refuses_a_tip_program_without_the_line(tmp_path):
     assert done.returncode == 1 and "the tip program: rebuild trace 0" in done.stderr
 
 
-def window_run(monkeypatch, tmp_path, printed, steps=(STEP,)):
-    """jitter_play.window() as the full run calls it (no J_REV), the game replaced by its output: one view a pass, the image set
-    remade at `steps`, and the lines `printed`."""
+def window_run(monkeypatch, tmp_path, printed=REAL, move=1, alone=()):
+    """jitter_play.window() as the full run calls it (no J_REV), the game replaced by its output in the program's order: the first
+    of `printed`, then one view a pass with the second line (the move onto the presenter) before the view of pass `move` (None:
+    no move), the other lines after the last view. The views stand on the image set the real lines give, and on one more from
+    each pass of `alone` on: a step with its own reset that no line tells of."""
     import steady_window_game as swg
     monkeypatch.delenv("J_REV", raising=False)
     monkeypatch.setenv("GAME_WORK", str(tmp_path))
@@ -165,18 +214,21 @@ def window_run(monkeypatch, tmp_path, printed, steps=(STEP,)):
     monkeypatch.setattr(jp.v, "window_sound", lambda a, b: "sound equal")
     monkeypatch.setattr(swg, "events", lambda: [])
     monkeypatch.setattr(swg, "faults_of", lambda states: [])
-    made, text = 2, []
+    made, text, seen = 2, list(printed[:1]), []
     for p in range(1, swg.END + 2):
-        made += p in steps
-        cut = "1" if p == 1 or p in steps else "0"
-        text.append(" ".join(["view", str(p), cut, cut, *VIEW, str(made)]))
-    views = "".join(line + "\n" for line in text)
+        if p == move:
+            text += printed[1:2]
+            made += 1
+        made += p in alone
+        cut = "1" if p == 1 or p in alone or p == move else "0"
+        seen.append(" ".join(["view", str(p), cut, cut, *VIEW, str(made)]))
+        text.append(seen[-1])
+    text += printed[2:] if move is not None else printed[1:]
 
     def game(work, name, args, plan):
         if name == "on":
-            Path(os.environ["J_TRACE"]).write_text(views)
-        return [], {}, "".join(f"P6 {p} 2\n" for p in range(1, swg.END + 2)) + "".join(x + "\n" for x in printed[:1]) + views + \
-            "".join(x + "\n" for x in printed[1:]), b""
+            Path(os.environ["J_TRACE"]).write_text("".join(x + "\n" for x in seen))
+        return [], {}, "".join(f"P6 {p} 2\n" for p in range(1, swg.END + 2)) + "".join(x + "\n" for x in text), b""
     monkeypatch.setattr(swg, "game", game)
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
@@ -184,22 +236,48 @@ def window_run(monkeypatch, tmp_path, printed, steps=(STEP,)):
     return stats, out.getvalue()
 
 
-def test_the_full_run_s_window_counts_the_rebuilds(monkeypatch, tmp_path):
-    stats, said = window_run(monkeypatch, tmp_path, REAL)
+PLANTED = ["planted: image rebuilds: {n} in the views, {b} printed by the renderer between the views, 1 onto the presenter",
+           "planted: image rebuilds: view 961 stands on image set 4, the renderer's lines before it say 3",
+           "planted: image rebuilds: view 1 stands on image set {first}, the renderer's lines before it say none",
+           "stands on image set 3, the renderer's lines before it say 4",
+           "planted: image rebuilds: {b} in the views, {b} printed by the renderer between the views, 2 onto the presenter",
+           "planted: image rebuilds: {b} in the views, {b} printed by the renderer between the views, 0 onto the presenter",
+           "planted: image rebuilds: a line of the renderer that cannot be read",
+           "planted: image rebuilds: the line 'image-rebuild move=1 presenter=0 from=5 scale=2' after image set 3",
+           "planted: 8 faults of the image rebuilds refused",
+           "planted: a new image set without its reset and a reset without one refused at 1 step(s)"]
+
+
+def test_the_full_run_s_window_holds_every_view_to_the_renderer_s_lines(monkeypatch, tmp_path):
+    stats, said = window_run(monkeypatch, tmp_path)         # the run at f7dbfdfd25
+    assert stats["recreated"] == 0
+    assert ("image rebuilds: 0 in the views, 0 printed by the renderer between the views, 1 onto the presenter; each of the 961 views on "
+            f"the image set of the line before it; the renderer printed {REAL}") in said
+    for line in PLANTED:
+        assert line.format(n=1, b=0, first=3) in said, line
+    assert said.count("planted: cut errors") == 4           # plant()'s two and the two at the step put into the views
+
+
+def test_the_full_run_s_window_follows_a_move_between_two_views(monkeypatch, tmp_path):
+    stats, said = window_run(monkeypatch, tmp_path, move=STEP)      # the run at 89110e961d
     assert stats["recreated"] == 1
-    assert "image rebuilds: 1 in the views, the renderer printed ['image-rebuild move=1 presenter=1 from=2 scale=2']" in said
-    assert "planted: image rebuilds: 2 in the views, 1 printed" in said and "planted: image rebuilds: 1 in the views, 0 printed" in said
+    assert "image rebuilds: 1 in the views, 1 printed by the renderer between the views, 1 onto the presenter; each of the 961 views" in said
+    for line in PLANTED:
+        assert line.format(n=2, b=1, first=2) in said, line
 
 
-@pytest.mark.parametrize("printed, steps, told", [
-    ([], (STEP,), "1 in the views, 0 printed by the renderer"),                 # the full run's tip before this fix: no line at all
-    (REAL + [REAL[1]], (STEP,), "1 in the views, 2 printed by the renderer"),   # the renderer made one more than the views show
-    (REAL, (STEP, 500), "2 in the views, 1 printed by the renderer"),           # the review's fault: a second step with its own reset
-    ([REAL[0], REAL[2]], (), "0 in the views, 0 printed by the renderer"),      # no window's picture at all
+@pytest.mark.parametrize("printed, move, alone, told", [
+    ([], 1, (), "view 1 stands on image set 3, the renderer's lines before it say none"),      # the full run's tip before m7-reactive20afix2: no line at all
+    (REAL + ["image-rebuild move=1 presenter=1 from=4 scale=2"], 1, (), "0 in the views, 0 printed by the renderer between the views, 2 onto the presenter"),
+    (REAL, 1, (500,), "view 500 stands on image set 4, the renderer's lines before it say 3"),  # the review's fault: a step with its own reset
+    (REAL, STEP, (500,), "view 500 stands on image set 4, the renderer's lines before it say 3"),
+    ([REAL[0]], None, (), "0 in the views, 0 printed by the renderer between the views, 0 onto the presenter"),     # no window's picture at all
+    ([REAL[0]], 1, (), "view 1 stands on image set 3, the renderer's lines before it say 2"),               # the move's line lost, the views moved
+    (REAL[:2] + ["image-rebuild move=1 presenter=0 from=4 scale=2"], 1, (), "after image set 2"),           # a line out of count
 ])
-def test_the_full_run_s_window_refuses_another_count(monkeypatch, tmp_path, printed, steps, told):
+def test_the_full_run_s_window_refuses_what_the_lines_do_not_tell(monkeypatch, tmp_path, printed, move, alone, told):
     with pytest.raises(ValueError, match=told):
-        window_run(monkeypatch, tmp_path, printed, steps)
+        window_run(monkeypatch, tmp_path, printed, move, alone)
 
 
 # ---- `resume` at the tree it is called from (m7-fsrjoin20a, OPEN A of m7-reactive20afix2) ----

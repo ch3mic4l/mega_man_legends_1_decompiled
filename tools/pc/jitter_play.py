@@ -69,14 +69,64 @@ def cuts(trace):
     return counts
 
 
+REBUILD = re.compile(r"image-rebuild move=([01]) presenter=([01]) from=(\d+) scale=(\d+)")
+
+
 def rebuilds(stats, text):
-    """The image sets made during the run, counted twice: the generation steps the views show (`recreated`) and the renderer's own
-    `image-rebuild` lines of a move onto the presenter. This schedule has one: the window's first picture. Without it any number of
-    steps passed, each with its own reset (m7-jitter20c review, finding 1)."""
-    printed = [s for s in text.splitlines() if s.startswith("image-rebuild ") and " presenter=1 " in s]
-    require(stats["recreated"] == len(printed) == 1,
-            f"image rebuilds: {stats['recreated']} in the views, {len(printed)} printed by the renderer onto the presenter, 1 expected")
-    return f"image rebuilds: {stats['recreated']} in the views, the renderer printed {printed}"
+    """The image sets made during the run, told twice: by the number each view carries (gpu_vk_generation at its pass) and by the
+    renderer's own `image-rebuild` lines, in the order the program printed both. Every view stands on the image set of the last
+    line before it (its `from` + 1), the lines count on one by one, the views step (`recreated`) as often as lines stand between
+    views, and this schedule has exactly one move onto the presenter: the window's first picture. Since the renderer comes to the
+    window's device with the first picture shown (9669b5cde9), that move is before the first view and the views step 0 times
+    (the card run MJS 261227-202701-b62333 at f7dbfdfd25); at 89110e961d it fell at pass 213 and they stepped once. Without the
+    lines any number of steps passed, each with its own reset (m7-jitter20c review, finding 1)."""
+    lines, onto, between, pending, last, seen = [], 0, 0, 0, None, 0
+    for s in text.splitlines():
+        if s.startswith("image-rebuild "):
+            m = REBUILD.fullmatch(s)
+            require(m, f"image rebuilds: a line of the renderer that cannot be read: {s!r}")
+            require(last is None or int(m[3]) == last + 1, f"image rebuilds: the line {s!r} after image set {last}")
+            last = int(m[3])
+            lines.append(s)
+            onto += m[2] == "1"
+            pending += seen > 0
+        elif s.startswith("view "):
+            made = s.split()[-1]
+            require(last is not None and made == str(last + 1),
+                    f"image rebuilds: {' '.join(s.split()[:2])} stands on image set {made}, the renderer's lines before it say "
+                    f"{'none' if last is None else last + 1}")
+            between += pending
+            pending = 0
+            seen += 1
+    require(seen > 0, "image rebuilds: no view in the run's output")
+    require(stats["recreated"] == between and onto == 1,
+            f"image rebuilds: {stats['recreated']} in the views, {between} printed by the renderer between the views, "
+            f"{onto} onto the presenter (1 expected)")
+    return (f"image rebuilds: {stats['recreated']} in the views, {between} printed by the renderer between the views, {onto} onto "
+            f"the presenter; each of the {seen} views on the image set of the line before it; the renderer printed {lines}")
+
+
+def plant_rebuilds(stats, trace, text):
+    """The planted faults of rebuilds(), each on the run's own output: the views' side, then the renderer's lines."""
+    reject(lambda: rebuilds(cuts(extra_rebuild(trace)), text), f"image rebuilds: {stats['recreated'] + 1} in the views, ")
+    out = text.splitlines(keepends=True)
+    at = [i for i, s in enumerate(out) if s.startswith("view ")]
+    shown = out[at[-1]].split()
+    stepped = out.copy()
+    stepped[at[-1]] = " ".join([*shown[:-1], str(int(shown[-1]) + 1)]) + "\n"
+    reject(lambda: rebuilds(stats, "".join(stepped)), f"view {shown[1]} stands on image set {int(shown[-1]) + 1}")
+    reject(lambda: rebuilds(stats, text.replace("image-rebuild ", "image-rebuilt ")), "the renderer's lines before it say none")
+    made = int(shown[-1])
+    middle = at[len(at) // 2]
+    more = out[:middle] + [f"image-rebuild move=1 presenter=0 from={made} scale=2\n"] + out[middle:]
+    reject(lambda: rebuilds(stats, "".join(more)), f"stands on image set {made}, the renderer's lines before it say {made + 1}")
+    final = max(int(REBUILD.fullmatch(s.rstrip("\n"))[3]) for s in out if s.startswith("image-rebuild "))
+    reject(lambda: rebuilds(stats, text + f"image-rebuild move=1 presenter=1 from={final + 1} scale=2\n"), "2 onto the presenter")
+    reject(lambda: rebuilds(stats, text.replace(" presenter=1 ", " presenter=0 ")), "0 onto the presenter")
+    reject(lambda: rebuilds(stats, text + "image-rebuild move=1 presenter=0 from=x scale=2\n"), "cannot be read")
+    reject(lambda: rebuilds(stats, text + f"image-rebuild move=1 presenter=0 from={final + 2} scale=2\n"), f"after image set {final}")
+    print("planted: 8 faults of the image rebuilds refused (a step in the views alone, a view on another set, no line, a line "
+          "between views, a second and no move onto the presenter, an unreadable line, a line out of count)")
 
 
 def extra_rebuild(trace):
@@ -556,23 +606,26 @@ def window():
                 print("focus and pause twins",dict(stats))
                 # in every mode: each tip build prints the renderer's lines (jitter_play.sh), the full run's too
                 print(rebuilds(stats,run[2]))
-                reject(lambda: rebuilds(cuts(extra_rebuild(trace)),run[2]),"image rebuilds: 2 in the views")
-                reject(lambda: rebuilds(stats,run[2].replace("image-rebuild ","image-rebuilt ")),"0 printed by the renderer")
-                print("planted: a second image rebuild in the views refused; no line of the renderer refused")
+                plant_rebuilds(stats,trace,run[2])
                 reject(lambda: persisted(saved_trace.replace("view 1 1 ","view 1 0 ",1)),"saved views differ")
                 plant(trace,run[2])
                 bad = [r.copy() for r in trace]
                 bad[-1][-1] = "0"
                 reject(lambda: cuts(bad),"invalid generation")
-                for i in range(1,len(trace)):
-                    if trace[i][-1]!=trace[i-1][-1]:
-                        bad = [r.copy() for r in trace]
-                        bad[i][1:3] = ["0","0"]
-                        reject(lambda: cuts(bad),"cut errors")
-                        bad = [r.copy() for r in trace]
-                        for r in bad[i:]:
-                            r[-1] = trace[i-1][-1]
-                        reject(lambda: cuts(bad),"cut errors")
+                # a new image set without its reset, and a reset without one: at each step of the views, or (a run whose views
+                # never step: the move onto the presenter is before the first) at a step put into them, which cuts() accepts
+                stepped = trace if stats["recreated"] else extra_rebuild(trace)
+                steps = [i for i in range(1,len(stepped)) if stepped[i][-1]!=stepped[i-1][-1]]
+                require(steps,"no image set step in the views to plant a missing reset at")
+                for i in steps:
+                    bad = [r.copy() for r in stepped]
+                    bad[i][1:3] = ["0","0"]
+                    reject(lambda: cuts(bad),"cut errors")
+                    bad = [r.copy() for r in stepped]
+                    for r in bad[i:]:
+                        r[-1] = stepped[i-1][-1]
+                    reject(lambda: cuts(bad),"cut errors")
+                print("planted: a new image set without its reset and a reset without one refused at",len(steps),"step(s)")
                 return stats
 
 
