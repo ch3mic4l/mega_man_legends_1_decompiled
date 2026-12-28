@@ -1351,7 +1351,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | win-ctors | m7-winctors20a r1: tools/pc/win/configure_win.py, src/pc/game/pc_main.c, docs/pc-windows.md | released |
 | card-test | m7-cardtest20a r1: tests/test_configure_win.py tools/pc/win/player20.ps1 docs/commands/release.md | released |
 | card-test | m7-cardtest20afix1 r1: tools/pc/win/player20.ps1 tests/test_start_nowrite_live.py docs/release-audit-2.0.md | released |
-| link-test | m7-linktest20a r1: tests/test_pc_flickcap.py | live |
+| link-test | m7-linktest20a r1: tests/test_pc_flickcap.py | released |
 
 ## Coordination point: `game_80037534.c`
 
