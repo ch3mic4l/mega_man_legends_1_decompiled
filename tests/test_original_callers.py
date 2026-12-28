@@ -66,6 +66,13 @@ PLAY_AND_RENDERER = {
     "tests/test_options_live.py": "a player's run and a developer's, each with its own default: the table's test (test_option_table.py) says which",
     "tests/test_option_table.py": "the table's own test",
     "tests/test_pc_flickcap.py": "names Fix flicker itself wherever a picture is compared",
+    # new with the option pair test (option-pairs, joined in m7-pairsjoin20a)
+    "tools/pc/optionpairs.py": "a player's start with the options of one row of the pair list: Fix flicker is an option of that list, named in its own rows "
+                               "and the player's default in the others; a row is compared with its own twin of the same program, never with an older picture",
+    "tools/pc/try_dist.py": "the packed program's trial: a player's start with Vulkan and the player's default; it reads the program's lines, no picture",
+    "tests/test_pc_try_dist.py": "the words of try_dist.py's command; it starts no game",
+    "tests/test_gpu_run.py": "the words of commands tools/pc/gpu_run.py judges (does this run need the card); it starts no game",
+    "tests/test_pc_dist.py": "the readme's text: a planted line with the old start switch, and the readme's example commands; it starts no game",
     "tests/test_original_callers.py": "this file"}
 
 

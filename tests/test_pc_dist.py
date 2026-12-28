@@ -714,16 +714,19 @@ def names_renderer(text):
     return "called High resolution" in flat and "Graphics page of the Options screen" in flat and "(graphics.renderer)" in flat
 
 
-def test_a_readme_without_the_renderer_is_refused():
-    """Planted: the feature list without the renderer's row, and the old start switch in its place."""
+def test_a_readme_without_the_renderer_is_refused(monkeypatch):
+    """Planted: the feature list without the renderer's row, and the old start switch in its place. The readme is written by readme_text, as
+    the packer and the archive's check write it (the template has more fields than this test knows since the packages of the merge round:
+    m7-pairsjoin20a); the rows are the ones version20.load hands it. With the real rows the same way names the renderer: the control."""
     version, rows = dist.version20.load()
     assert any(row.get("option") == "graphics.renderer" for row in rows)
     less = [row for row in rows if row.get("option") != "graphics.renderer"]
     switch = less + [{"text": "A new renderer, off unless you start the game with --play --renderer vulkan."}]
-    for planted in (less, switch):
-        features = dist.version20.feature_text(planted)
-        assert not names_renderer(dist.README.format(version=version, revision="abc", glibc="2.43", glibc_example="", features=features))
-        assert not names_renderer(dist.README_WINDOWS.format(version=version, revision="abc", features=features))
+    for planted, named in ((rows, True), (less, False), (switch, False)):
+        monkeypatch.setattr(dist.version20, "load", lambda *a, planted=planted: (version, planted))
+        for platform in ("linux", "windows"):
+            text = dist.readme_text(platform, version, "abc", "2.43")
+            assert dist.version20.feature_text(planted) in text and names_renderer(text) is named, (platform, len(planted))
 
 
 def test_readmes_say_what_the_build_is_and_holds():

@@ -248,7 +248,7 @@ options:
       a number of passes never stops there (frontend.c, `!f->o.automated`; pc_main.c sets it for --press-file and --frames), and every run of
       this test is one. The kind is the promise that is checked in these runs, not what a player sees
     same:
-      on: no run of the test leaves its window and none may stop, so on has to run as off, pictures too; the pause itself, with the focus
+      "on": no run of the test leaves its window and none may stop, so on has to run as off, pictures too; the pause itself, with the focus
         really lost, is run by tools/pc/focus_pause.py and tests/test_focus_live.py in their own window (docs/commands/pc.md), not here
   game.long_drops:
     kind: changes play
