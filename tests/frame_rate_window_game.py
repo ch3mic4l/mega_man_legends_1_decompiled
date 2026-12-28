@@ -340,6 +340,7 @@ def part_background(work):
             jobs[fsr, "30"] = start(pool, fsr, "30", 30, still)
             jobs[fsr, "60"] = start(pool, fsr, "60", 60, still)
             jobs[fsr, "switched"] = start(pool, fsr, "switched", 60, still, SWITCHED)
+        jobs["fsr1", "switched, the size late"] = start(pool, "fsr1", "switched, the size late", 60, [(30, *size[1:]), count], SWITCHED)
         jobs["fsr1", "30, text in the picture"] = start(pool, "fsr1", "30, text in the picture", 30, [(1, "whole", None), *still])
     with ThreadPoolExecutor(1) as alone:        # one window at a time: another one that opens on the same screen takes the focus
         for fsr in ("off", "fsr1"):
@@ -400,6 +401,13 @@ def part_background(work):
     faults += same_game(apart, whole)
     faults += fsr_worked(runs["off", "30"]["rows"], whole["rows"], "30")
     faults += fsr_worked(runs["off", "60"]["rows"], runs["fsr1", "60"]["rows"], "60")
+    # planted: the window has its size only some passes after the start
+    late = runs["fsr1", "switched, the size late"]
+    refused = same_pictures(runs["fsr1", "switched"], late)
+    print(f"background: planted fault, the window's size comes late: the first picture {late['rows'][0].window}, not {whole['rows'][0].window};", refused)
+    faults += late["bad"]
+    if not refused or late["rows"][0].window == whole["rows"][0].window:
+        faults.append("planted fault not found: a picture in a window of another size")
     # planted: 60 held to the run with the text apart, and the two references of the switched run exchanged
     wrong_text = frp.judge(apart["rows"], runs["fsr1", "60"]["rows"], "60 against the text apart")
     exchanged, _ = text_by_row(apart, whole, runs["fsr1", "switched"], SWITCHED)
@@ -569,6 +577,15 @@ def under_gdb():
                 window = next((w for n in range(1, 9) if (w := number(f"(long)((void *(*)(unsigned))SDL_GetWindowFromID)({n})"))), 0)
                 assert window, "no window"
                 assert number(f"((_Bool (*)(void *, int, int))SDL_SetWindowSize)((void *){window}, {how[0]}, {how[1]})") == 1
+                # on a real screen the window manager answers later: without the wait a picture may still go to the old size
+                for _ in range(50):
+                    number(f"((_Bool (*)(void *))SDL_SyncWindow)((void *){window})")
+                    number(f"((_Bool (*)(void *, int *, int *))SDL_GetWindowSize)((void *){window}, (int *){memory}, (int *){memory + 4})")
+                    size = bytes(gdb.selected_inferior().read_memory(memory, 8))
+                    size = [int.from_bytes(size[:4], "little"), int.from_bytes(size[4:], "little")]
+                    if size == list(how):
+                        break
+                assert size == list(how), f"the window is {size}, not {how}"
             elif kind == "focus":
                 push(number(f"(int)SDL_EVENT_WINDOW_FOCUS_{how.upper()}").to_bytes(4, "little"))
             elif kind == "playing":         # a run cut at a pass counts as automated, and no automated run pauses
