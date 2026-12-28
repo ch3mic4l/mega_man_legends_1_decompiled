@@ -286,7 +286,9 @@ def fsr_worked(plain, sharp, what):
 
 def text_by_row(whole, apart, run, switches):
     """(faults, pictures that tell): with FSR 1 each finished picture of a switched run is the 30 run's with the text enlarged apart while the
-    row is 30, and with the text in the picture (`whole`) while it is 60. `switches`: --frame-rate-at's words. Around a switch either will do."""
+    row is 30, and with the text in the picture (`whole`) while it is 60. `switches`: --frame-rate-at's words. Around a switch either will do: a switch to
+    60 at the top of a pass drops the text layer at once (gpu_vk_layers), and the picture still in the window then is that of two passes before."""
+    import frame_rate_play as frp
     plan = [(int(at), rate) for at, rate in (word.split(":") for word in switches[1::2])]
     of_pass, at_whole, at_apart = {}, {r.clock: r.window for r in whole["rows"]}, {r.clock: r.window for r in apart["rows"]}
     for r in whole["rows"]:
@@ -295,7 +297,9 @@ def text_by_row(whole, apart, run, switches):
     found, told, last = [], {"30": 0, "60": 0}, 0
     for r in run["rows"]:
         last = r.b if r.known else last
-        if r.kind == "blend" or r.clock not in at_whole or any(at - 1 <= last <= at + 4 for at, _ in plan):
+        if r.kind == "blend" or r.clock not in at_whole or any(at - (2 if to == "60" else 1) <= last <= at + 4 for at, to in plan):
+            continue
+        if r.kind == "full" and frp.past_the_end(whole["rows"], r):      # as frp.judge has it: the 30 run ended before it showed this pass
             continue
         rate = next((rate for at, rate in reversed(plan) if at <= last), "60")
         if r.kind == "full":
@@ -376,6 +380,23 @@ def part_background(work):
     print(f"background: planted faults, the other way of enlarging text: {len(wrong_text)} at 60; switched {rows}")
     if not wrong_text or not min(rows.values()):
         faults.append("planted fault not found: text enlarged the other way")
+    # planted: one wrong picture just outside of what text_by_row leaves out, before a switch to 60, after one, and at the end of the 30 run
+    run = runs["fsr1", "switched"]
+    clean = text_by_row(whole, apart, run, SWITCHED)[0]
+    shown = [r for r in run["rows"] if r.known and r.kind != "blend"]
+    near = {"three passes before 60": [r for r in shown if r.b == 880 - 3], "five passes after 60": [r for r in shown if r.b == 880 + 5],
+            "the last pass the 30 run shows": [r for r in shown if r.kind == "full" and not frp.past_the_end(whole["rows"], r)]}
+    for what, victims in near.items():
+        if not victims:
+            faults.append(f"planted fault not placed: {what}")
+            continue
+        victim = victims[-1]
+        kept, victim.window = victim.window, "0" * 40
+        refused = [line for line in text_by_row(whole, apart, run, SWITCHED)[0] if line not in clean]
+        victim.window = kept
+        print(f"background: planted fault, a wrong picture at {what}: {refused}")
+        if len(refused) != 1 or f"vblank {victim.clock}, pass {victim.b}," not in refused[0]:
+            faults.append(f"planted fault not found: {what}")
     # planted: FSR 1 left out of the pictures in between only
     sharp, plain = runs["fsr1", "60"]["rows"], runs["off", "60"]["rows"]
     kept = [r.window for r in sharp]
