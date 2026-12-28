@@ -6,7 +6,7 @@
 #include <string.h>
 
 #include "gpu_vk.h"
-#ifdef MML_FSR
+#ifdef MML_VK
 #include "gpu_vk_share.h"
 #endif
 
