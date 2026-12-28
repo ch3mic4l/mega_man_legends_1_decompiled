@@ -48,7 +48,7 @@ def test_a_run_on_another_device_is_refused(between, tmp_path, monkeypatch):
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
                                   "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside",
-                                  "stood-kind", "stood-jump", "stood-new", "stood-scale"])
+                                  "stood-kind", "stood-jump", "stood-new", "stood-scale", "own-way", "own-squash"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_between(between, case, scale, depth):
@@ -116,13 +116,16 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     ("half", STARTS, STARTS.replace("= t", "= t*0 + 1"), "!memcmp(result,"),
     ("start", STARTS, STARTS.replace("= t", "= t*0 + 0.5"), "!memcmp(result,"),
     ("end", STARTS, STARTS.replace("= t", "= t*0 + 0.5"), "!memcmp(result,"),
-    ("jump", "!continuous(q, part)", "(!continuous(q, part) && 0)", "!memcmp(result,"),
+    ("jump", "!continuous(q, part, &taken)", "(!continuous(q, part, &taken) && 0)", "!memcmp(result,"),
+    # the recorder of steps took any corner of the part for this one's place before: a standing door "moved" across its own width
+    ("stood-kind", "        was = m.from;", "", "fabs(own[i] - want)"),
+    ("own-squash", ".previous = pc_interp_key_previous(&part->key, NULL)};", ".previous = &p->rt};", "fabs(own[i] - want)"),
     ("stood-kind", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),
     ("stood-jump", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),
     ("stood-new", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_OBJECT_JUMP", "!memcmp(result,"),
     ("stood-scale", "part->scale != (now->camera.shift & 31u)", "0", "!memcmp(result,"),
-    ("root-limit", "fabs((double)root) >", "fabs((double)root) >=", "!memcmp(result,"),
-    ("offset-over", "fabs(step - root) >", "fabs(step - root) > 1 +", "!memcmp(result,"),
+    ("root-limit", "taken->root <=", "taken->root <", "!memcmp(result,"),
+    ("offset-over", "taken->offset <=", "taken->offset <= 1 +", "!memcmp(result,"),
     ("placed", "pass.camera_reset |= shot.reset;", "pass.camera_reset |= 0;", "!gpu_select_between_ready()"),
     ("extra", "list->number == display->prior_list + 1", "true", "!gpu_select_between_ready()"),
 ])

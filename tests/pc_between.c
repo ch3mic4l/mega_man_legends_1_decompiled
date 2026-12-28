@@ -24,6 +24,9 @@ signed char Game_stage[1], D_800C1B61[1], Effect_sprite_queue_count[4], Shadow_q
 static unsigned char player[2 * 0x5F4];
 static u32 quad[2][5], body[2][5];      /* body: a second face of the same object, 16 lines lower (fade) */
 static const char *scenario;
+static double own[4];       /* what the listener was told of the four corners' own movement */
+static void told_pass(PcInterpReason verdict, const PcInterpPass *pass) { (void)verdict, (void)pass; }
+static void told_point(unsigned index, const PcBetweenPoint *p) { assert(index < 4 && p->shown); own[index] = p->own; }
 #define CASE(s) (!strcmp(scenario, s))
 /* MML_VK_DEPTH=1: the same scenes with the depth picture. It may change no
  * colour, live or private, and no private draw may touch the live depth. */
@@ -42,7 +45,8 @@ static void build(unsigned bank) {
     }
     /* stood-*: the camera alone moves the picture by 32; the object's own way (jumped, unknown kind, new) is not to be used */
     if (!strncmp(scenario, "stood-", 6)) ctrl[5] = 32*bank;
-    if (CASE("stood-kind")) player[1] = 0x40;
+    if (CASE("stood-kind") || !strncmp(scenario, "own-", 4)) player[1] = 0x40;
+    if (CASE("own-squash")) left = 16;
     g_scratch[0] = bank;
     memcpy(g_scratch + 8, ctrl, 32);
     pc_hook_interp_camera();
@@ -62,6 +66,7 @@ static void build(unsigned bank) {
     int from = CASE("clipped") && !bank ? 2000 : left;
     ctrl[5] = from * deep;
     ctrl[7] = 256 * (deep - 1);
+    if (CASE("own-squash") && !bank) ctrl[0] = 2048;       /* half as wide: only its right corners move, by 4 */
     short root = bank && (CASE("jump") || CASE("stood-jump") || CASE("stood-scale")) ? 500 : left;
     short origin = left;
     if (bank && (CASE("root-limit") || CASE("root-over")))
@@ -1015,6 +1020,9 @@ int main(int argc, char **argv) {
         return 0;
     }
     assert(pc_between_enable((CASE("end") || CASE("batch") || CASE("env") || CASE("wrap") || CASE("wrap-random")) ? 1 : CASE("start") ? 0 : 0.5));
+    static const PcBetweenListener listen = {told_pass, told_point};
+    const bool told = CASE("stood-kind") || CASE("stood-jump") || !strncmp(scenario, "own-", 4);
+    if (told) pc_between_listen(&listen);
     if (CASE("wrap-random")) {
         assert(argc == 4);
         srand(atoi(argv[3]));
@@ -1048,6 +1056,11 @@ int main(int argc, char **argv) {
         pc_hook_key_frame(0);
     } else flip(pass);
     if (!CASE("empty")) draw(1);
+    for (unsigned i = 0; told && i < 4; ++i) {
+        double want = CASE("own-way") ? 32 : CASE("own-squash") && (i & 1) ? 4 : 0;
+        fprintf(stderr, "corner %u: own movement %g, wanted %g\n", i, own[i], want);
+        assert(fabs(own[i] - want) < 0.05);
+    }
     assert(vkback_picture_pixels(live, 0));
     assert(gpu_vk_read_depth(0, 0, 1024*scale, 512*scale, live_depth) == depth_on);
     if (CASE("loss")) {

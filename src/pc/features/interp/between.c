@@ -874,7 +874,34 @@ bool pc_between_replay(double t) {
     return true;
 }
 
-static void tell(const PcHistory *old, unsigned index, PcMotionClass why) {
+/* How many pixels a corner's own movement is, the camera's apart: from where it would have been in the pass before had its object
+ * stood still (`stand`) to where it was. A model's corner has no number of its own in its part, so the sample previous_part finds is
+ * any of the part's; where this one was comes from its place in the model and the part's transform of the pass before. */
+static double own_way(const PcHistory *now, const PcHistory *old, unsigned index, const PcSample *last) {
+    const Part *part = &building->parts[index];
+    const PcVertex *v = &now->sample[index].point;
+    PcInterpScreen was = {last->point.x, last->point.y, last->point.screen};
+
+    if (!fixed_quad(part->key.site)) {
+        const PcProjection *p = &now->matrix[v->number - 1], *lens = &old->matrix[last->point.number - 1];
+        PcInterpCamera before = old->camera, after = now->camera;
+        PcInterpVertex in = {.newest = {v->x, v->y, v->screen}, .keyed = true, .object = PC_INTERP_OK, .current = p->rt,
+                             .previous = pc_interp_key_previous(&part->key, NULL)};
+        before.h = lens->h;
+        after.h = p->h;
+        memcpy(before.offset, lens->offset, sizeof before.offset);
+        memcpy(after.offset, p->offset, sizeof after.offset);
+        memcpy(in.model, v->input, sizeof in.model);
+        memcpy(in.view, v->view, sizeof in.view);
+        PcInterpMotion m = pc_interp_resolve(&in, true, &before, &after, PC_INTERP_OK);
+        if (m.rule == PC_INTERP_NONE) return -1;
+        was = m.from;
+    }
+    const PcInterpScreen *from = &building->answers[index].motion.from;
+    return hypot(from->x - was.x, from->y - was.y);
+}
+
+static void tell(const PcHistory *now, const PcHistory *old, unsigned index, PcMotionClass why) {
     const Part *part = &building->parts[index];
     const PcInterpMotion *m = &building->answers[index].motion;
     const Part *q = part->key.object ? previous_part(part) : NULL;
@@ -883,7 +910,7 @@ static void tell(const PcHistory *old, unsigned index, PcMotionClass why) {
     PcBetweenPoint p = {.why = why, .shown = m->rule != PC_INTERP_NONE, .own = -1};
 
     p.moved = p.shown && m->from.screen != m->to.screen;
-    if (p.shown && last) p.own = hypot(m->from.x - last->point.x, m->from.y - last->point.y);
+    if (p.shown && last) p.own = own_way(now, old, index, last);
     if (model && q) {
         Taken taken;
         (void)continuous(q, part, &taken);
@@ -934,7 +961,7 @@ void pc_between_frame(PcInterpPass pass) {
             PcMotionClass why = resolve(now, old, i);
             building->answers[i].why = why;
             if (building->parts[i].key.object && (why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP)) stand(now, old, i);
-            if (listener) tell(old, i, why);
+            if (listener) tell(now, old, i, why);
         }
     if (building->eligible) {
         const PcHistory *const pass_of[2] = {old, now};
