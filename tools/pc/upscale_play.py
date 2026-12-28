@@ -264,7 +264,7 @@ def route_of(label, end=None):
     windows = v.windows_of(label, moments)
     presses = presses + [e for w in windows.values() for e in w["press"]]
     if label not in LAST:       # where the group's own moments are over, by a run that draws nothing
-        LAST[label] = sp.probe(v.A, PC / "generator", OUT, label, moments, presses, opts)[0]
+        LAST[label] = sp.probe(v.A, PC / "pc_game", OUT, label, moments, presses, opts)[0]
     last = max([LAST[label], *(w["last"] for w in windows.values())]) + 60
     weapons = None
     if v.GROUPS[label][3].get("weapons"):
