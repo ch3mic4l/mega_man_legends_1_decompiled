@@ -26,6 +26,8 @@
 #include <string.h>
 
 enum { WORDS = 128, COLUMNS = 32, LINES = 24, KEPT = 16 };
+typedef unsigned long long u64;
+typedef long long s64;
 typedef struct {
     u32 vblank, pass, w, h;
     s32 wanted;             /* the version in force, or -1 */
