@@ -1349,7 +1349,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | open-skip | m7-openskip20a r1: src/pc/features/skip/skip.c src/pc/features/skip/skip.h src/pc/features/skip/skip_scenes.c src/pc/features/options/option_table.c tools/pc/skip_compare.py tools/pc/skip_probe.c tools/pc/skip_prompt_shots.py tests/test_pc_skip.py tests/test_pc_skip_prompt.py docs/playing.md docs/pc-skip.md docs/design-2.0/cutscene-skip.md | released |
 | open-skip | m7-openskip20afix1 r1: tests/pc_options_live.c tests/test_options_live.py tests/test_title_mouse.py tools/pc/focus_pause.py tools/pc/crosshair_join.py config/pc_steady_situations.yaml docs/design-2.0/steady-models.md docs/design-2.0/options-menu.md docs/release-audit-2.0.md | released |
 | win-ctors | m7-winctors20a r1: tools/pc/win/configure_win.py, src/pc/game/pc_main.c, docs/pc-windows.md | released |
-| card-test | m7-cardtest20a r1: tests/test_configure_win.py tools/pc/win/player20.ps1 docs/commands/release.md | released |
+| card-test | m7-cardtest20a r1: tests/test_configure_win.py tools/pc/win/player20.ps1 docs/commands/release.md | live |
 
 ## Coordination point: `game_80037534.c`
 
