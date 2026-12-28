@@ -92,7 +92,6 @@ typedef struct {
 
 typedef struct {
     uint64_t passes, pairs, verdict[REASONS], areas;
-    uint64_t projected, drawn_corners;           /* of pairs: what was projected, and the corners that reached the GPU inside the picture */
     uint64_t moved, usable;                      /* corners that moved in the picture, and of them those with a place in the pass before */
     uint64_t reused;                             /* an owner's slot taken by another object between two passes */
 } Stage;
@@ -391,7 +390,6 @@ static void on_point(unsigned index, const PcBetweenPoint *p) {
     if (index >= PC_HISTORY_POINTS) return;
     g->point[index] = (Point){(float)p->own, p->shown, p->moved, p->unlimited};
     g->points = index + 1;
-    g->of[g->stage].projected++;
     if (p->first) on_kind(p);
 }
 
@@ -573,7 +571,6 @@ static void primitive(const u32 *words, u32 count_words) {
         if (own > most) most = own;
     }
     if (area) {
-        g->of[g->stage].drawn_corners += n;
         g->of[g->stage].moved += moved;
         g->of[g->stage].usable += usable;
     }
@@ -661,9 +658,9 @@ void pc_steps_close(void) {
     for (unsigned i = 0; i < STAGES; ++i) {
         const Stage *s = &g->of[i];
         if (!s->passes) continue;
-        fprintf(f, "stage %u passes=%llu pairs=%llu areas=%llx projected=%llu drawn=%llu moved=%llu usable=%llu reused=%llu cut", i,
-                (unsigned long long)s->passes, (unsigned long long)s->pairs, (unsigned long long)s->areas, (unsigned long long)s->projected,
-                (unsigned long long)s->drawn_corners, (unsigned long long)s->moved, (unsigned long long)s->usable, (unsigned long long)s->reused);
+        fprintf(f, "stage %u passes=%llu pairs=%llu areas=%llx moved=%llu usable=%llu reused=%llu cut", i,
+                (unsigned long long)s->passes, (unsigned long long)s->pairs, (unsigned long long)s->areas,
+                (unsigned long long)s->moved, (unsigned long long)s->usable, (unsigned long long)s->reused);
         for (unsigned k = 1; k < REASONS; ++k)
             if (s->verdict[k]) fprintf(f, " %s=%llu", pc_interp_reason((PcInterpReason)k), (unsigned long long)s->verdict[k]);
         fputc('\n', f);

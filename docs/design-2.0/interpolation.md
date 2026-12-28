@@ -299,48 +299,47 @@ Shell 05 has 1/1 (landing_shot.c Shl05_dispatch_and_register_shot, shadow),
 
 Measured from the running game, not from the source census above: `tools/pc/stage_steps.py play` replays the recorded routes with
 60 FPS on, and `pc_game --steps-log` looks every primitive the game draws up in the very answers the in-between picture is made from.
-No renderer and no card is needed; a run that draws the in-between pictures gives the same numbers. 58 routes at `e33e1af2c7`; every stage 0 to 30
-is reached. A stage is only as well covered as its routes: what they never meet (a foe that is not fought) is not in the table.
+No renderer and no card is needed; a run that draws the in-between pictures gives the same numbers. 58 routes, all figures
+measured at `e33e1af2c7`; every stage 0 to 30 is reached. A stage is only as well covered as its routes: what they never meet (a foe that is not fought) is not in the table.
 
 - **With a place before**: of all corners that moved in the picture, those whose place in the pass before is known, so that they move at 60.
 - **Blended**: passes that have an in-between picture at all. The rest are cuts, menus and loading, where there is nothing between.
-- **On the screen**: projected corners that are still there when the game's own culling is done. Stage 1 draws its title without projecting.
 - **Handlers**: different game handlers that stepped an object. **Slots reused**: another object in the same slot one pass later; the slot's
   generation keeps the two apart, so none of them is joined.
 
-| Stage | Passes | Blended | Moved corners | With a place before | On the screen | Handlers | Slots reused | What steps most (share of the stage's stepping picture) |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| 0 Opening ruin | 117588 | 37.4 % | 30915483 | 99.71 % | 57 % | 45 | 1808 | `Stg_init_or_step_object_f` 78 %, outside the drawers 21 % |
-| 1 Title | 200099 | 84.5 % | 7098338 | 98.74 % | 0 % | 3 | 0 | outside the drawers 89 %, `St01_dispatch_title_picture` 11 % |
-| 2 Opening flight | 8998 | 96.8 % | 2842866 | 99.69 % | 62 % | 13 | 114 | `Stg_glow_update` 52 %, `St02_step_sequence_actor_cd` 34 %, `Stg_animated_actor_frame_update` 8 % |
-| 3 Cardon Forest | 67293 | 94.9 % | 34431107 | 99.07 % | 68 % | 29 | 2091 | `Stg_near_actor_run` 34 %, outside the drawers 23 %, `Stg_dispatch_tile_cube_state` 13 % |
-| 4 Apple Market | 63138 | 86.0 % | 25617776 | 95.88 % | 54 % | 30 | 0 | `Stg_near_actor_run` 69 %, outside the drawers 16 %, `Stg_dispatch_tile_cube_state` 10 % |
-| 5 Downtown | 92884 | 92.8 % | 73864651 | 95.09 % | 55 % | 56 | 1712 | `St05_step_attack_actor_shadow` 29 %, `Stg_update_actor_and_companion` 18 %, `Stg_dispatch_track_actor_state` 15 % |
-| 6 City Hall | 98430 | 69.0 % | 61331940 | 94.62 % | 61 % | 58 | 405 | `St06_step_actor_with_variant_dispatch` 48 %, `St06_step_flyer_modes` 20 %, `St06_table_cue_actor_update` 11 % |
-| 7 Attract demo | 13135 | 90.6 % | 2276268 | 87.60 % | 64 % | 15 | 90 | `St07_dispatch_scheduled_actor_alt` 89 %, `St07_dispatch_scheduled_actor` 10 % |
-| 8 Uptown | 36465 | 62.2 % | 29949509 | 98.42 % | 60 % | 20 | 0 | `Stg_dispatch_track_actor_state` 37 %, `Stg_dispatch_subtype` 32 %, `Stg_dispatch_tile_cube_state` 15 % |
-| 9 Ruins | 7824 | 87.0 % | 5511174 | 98.11 % | 63 % | 15 | 100 | `Stg_run_state_clear_f35C` 41 %, `St09_obj_squash_run_E5CC` 34 %, `Stg_kind_actor_step` 13 % |
-| 10 Clozer Woods | 100235 | 93.5 % | 166564709 | 91.38 % | 55 % | 25 | 3387 | `St0a_woods_boss_obj_call` 90 % |
-| 11 Lake Jyun | 79181 | 98.0 % | 92490409 | 85.04 % | 60 % | 43 | 2903 | `Stg_variant_dispatch` 37 %, `St0b_dispatch_matrix_effect` 23 %, `St0b_step_multipart_clear_damage` 11 % |
-| 12 South Cardon | 47876 | 43.8 % | 21255182 | 99.10 % | 69 % | 17 | 42 | `Stg_dispatch_subtype` 53 %, `Stg_turning_actor_run` 21 %, `Stg_turn_z_variant_update` 18 % |
-| 13 Boat Shop | 73187 | 96.0 % | 23780856 | 97.64 % | 52 % | 18 | 0 | `Stg_slot_emitter_run_variant` 43 %, `Stg_variant_dispatch` 31 %, `Stg_near_actor_run` 12 % |
-| 14 Cardon Ruins | 63680 | 98.3 % | 49294771 | 98.06 % | 56 % | 28 | 199 | `Stg_obj_squash_run` 47 %, `Stg_dispatch_subtype` 12 %, `St0e_dispatch_spawned_child_actor_state` 12 % |
-| 15 City Hall | 549 | 78.5 % | 317089 | 98.08 % | 34 % | 4 | 0 | `Stg_near_actor_run` 100 % |
-| 16 Yass Plateau | 1985 | 93.6 % | 2807710 | 98.87 % | 68 % | 14 | 150 | `Stg_turning_actor_run` 92 %, outside the drawers 6 % |
-| 17 Clozer Woods | 1223 | 88.6 % | 2946350 | 99.85 % | 77 % | 10 | 0 | `Stg_turning_actor_run` 100 % |
-| 18 Main Gate | 7059 | 87.8 % | 9342465 | 99.16 % | 63 % | 8 | 0 | `St12_step_actor_model_matrix` 82 %, `Stg_walker_run` 16 % |
-| 19 Clozer Ruins | 60155 | 91.0 % | 36366388 | 91.27 % | 57 % | 35 | 1302 | `Stg_obj_squash_run` 41 %, `St13_dispatch_actor_chaser` 36 %, `Stg_dispatch_subtype_b` 10 % |
-| 20 Lake Ruins | 200851 | 98.3 % | 101653892 | 93.99 % | 66 % | 28 | 340 | `St14_dispatch_boss_combat` 42 %, `Stg_obj_squash_run` 28 %, `Stg_dispatch_subtype` 7 % |
-| 21 Epilogue | 5098 | 96.5 % | 727780 | 93.33 % | 44 % | 7 | 0 | `Stg_init_and_run_object_b` 82 %, `Stg_init_and_run_object` 10 %, `Stg_init_and_run_object_d` 6 % |
-| 22 Flutter's flight | 3349 | 91.2 % | 733303 | 99.73 % | 36 % | 9 | 131 | outside the drawers 46 %, `Stg_step_height_and_flight_phase` 36 %, `Stg_animated_actor_frame_update_a` 13 % |
-| 23 Air battle | 30087 | 98.1 % | 17323850 | 79.38 % | 49 % | 53 | 293 | `St17_group_12_dispatch_f03_variant` 45 %, `St17_effect_rows_run` 20 %, `St17_step_entry_actor` 9 % |
-| 24 Flutter's takeoff | 9117 | 93.4 % | 1405575 | 99.90 % | 56 % | 6 | 0 | `Stg_build_object_matrix` 99 % |
-| 25 Old City | 26161 | 90.9 % | 27897728 | 93.21 % | 54 % | 29 | 70 | `St19_step_actor_with_attachment_flash` 49 %, `St19_step_actor_with_eight_brightness_updates` 29 %, `Stg_actor_phase_update` 8 % |
-| 26 Main Gate | 89192 | 96.1 % | 65025230 | 87.80 % | 56 % | 59 | 4235 | `MainGate_step_kind_16_actor` 25 %, `St1a_dispatch_indexed_near_effect` 17 %, outside the drawers 10 % |
-| 27 Cardon Forest | 38349 | 73.5 % | 14205839 | 99.52 % | 57 % | 26 | 0 | `Stg_dispatch_subtype` 47 %, `St1b_step_scene_cue_actor` 20 %, outside the drawers 16 % |
-| 28 Museum | 2179 | 92.6 % | 176113 | 96.72 % | 58 % | 3 | 0 | `Stg_near_actor_run` 100 % |
-| 29 Sub-City | 90438 | 94.9 % | 113097771 | 91.30 % | 59 % | 26 | 1885 | `Stg_gunner_run` 37 %, `Stg_linked_part_run` 21 %, `Stg_actor_variant_run` 17 % |
-| 30 Ending | 14061 | 99.2 % | 1312465 | 79.49 % | 69 % | 15 | 0 | `St1e_dispatch_sprite_scroll` 97 % |
+| Stage | Passes | Blended | Moved corners | With a place before | Handlers | Slots reused | What steps most (share of the stage's stepping picture) |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 0 Opening ruin | 117588 | 37.4 % | 30915483 | 99.71 % | 45 | 1808 | `Stg_init_or_step_object_f` 78 %, outside the drawers 21 % |
+| 1 Title | 200099 | 84.5 % | 7098338 | 98.74 % | 3 | 0 | outside the drawers 89 %, `St01_dispatch_title_picture` 11 % |
+| 2 Opening flight | 8998 | 96.8 % | 2842866 | 99.69 % | 13 | 114 | `Stg_glow_update` 52 %, `St02_step_sequence_actor_cd` 34 %, `Stg_animated_actor_frame_update` 8 % |
+| 3 Cardon Forest | 67293 | 94.9 % | 34431107 | 99.07 % | 29 | 2091 | `Stg_near_actor_run` 34 %, outside the drawers 23 %, `Stg_dispatch_tile_cube_state` 13 % |
+| 4 Apple Market | 63138 | 86.0 % | 25617776 | 95.88 % | 30 | 0 | `Stg_near_actor_run` 69 %, outside the drawers 16 %, `Stg_dispatch_tile_cube_state` 10 % |
+| 5 Downtown | 92884 | 92.8 % | 73864651 | 95.09 % | 56 | 1712 | `St05_step_attack_actor_shadow` 29 %, `Stg_update_actor_and_companion` 18 %, `Stg_dispatch_track_actor_state` 15 % |
+| 6 City Hall | 98430 | 69.0 % | 61331940 | 94.62 % | 58 | 405 | `St06_step_actor_with_variant_dispatch` 48 %, `St06_step_flyer_modes` 20 %, `St06_table_cue_actor_update` 11 % |
+| 7 Attract demo | 13135 | 90.6 % | 2276268 | 87.60 % | 15 | 90 | `St07_dispatch_scheduled_actor_alt` 89 %, `St07_dispatch_scheduled_actor` 10 % |
+| 8 Uptown | 36465 | 62.2 % | 29949509 | 98.42 % | 20 | 0 | `Stg_dispatch_track_actor_state` 37 %, `Stg_dispatch_subtype` 32 %, `Stg_dispatch_tile_cube_state` 15 % |
+| 9 Ruins | 7824 | 87.0 % | 5511174 | 98.11 % | 15 | 100 | `Stg_run_state_clear_f35C` 41 %, `St09_obj_squash_run_E5CC` 34 %, `Stg_kind_actor_step` 13 % |
+| 10 Clozer Woods | 100235 | 93.5 % | 166564709 | 91.38 % | 25 | 3387 | `St0a_woods_boss_obj_call` 90 % |
+| 11 Lake Jyun | 79181 | 98.0 % | 92490409 | 85.04 % | 43 | 2903 | `Stg_variant_dispatch` 37 %, `St0b_dispatch_matrix_effect` 23 %, `St0b_step_multipart_clear_damage` 11 % |
+| 12 South Cardon | 47876 | 43.8 % | 21255182 | 99.10 % | 17 | 42 | `Stg_dispatch_subtype` 53 %, `Stg_turning_actor_run` 21 %, `Stg_turn_z_variant_update` 18 % |
+| 13 Boat Shop | 73187 | 96.0 % | 23780856 | 97.64 % | 18 | 0 | `Stg_slot_emitter_run_variant` 43 %, `Stg_variant_dispatch` 31 %, `Stg_near_actor_run` 12 % |
+| 14 Cardon Ruins | 63680 | 98.3 % | 49294771 | 98.06 % | 28 | 199 | `Stg_obj_squash_run` 47 %, `Stg_dispatch_subtype` 12 %, `St0e_dispatch_spawned_child_actor_state` 12 % |
+| 15 City Hall | 549 | 78.5 % | 317089 | 98.08 % | 4 | 0 | `Stg_near_actor_run` 100 % |
+| 16 Yass Plateau | 1985 | 93.6 % | 2807710 | 98.87 % | 14 | 150 | `Stg_turning_actor_run` 92 %, outside the drawers 6 % |
+| 17 Clozer Woods | 1223 | 88.6 % | 2946350 | 99.85 % | 10 | 0 | `Stg_turning_actor_run` 100 % |
+| 18 Main Gate | 7059 | 87.8 % | 9342465 | 99.16 % | 8 | 0 | `St12_step_actor_model_matrix` 82 %, `Stg_walker_run` 16 % |
+| 19 Clozer Ruins | 60155 | 91.0 % | 36366388 | 91.27 % | 35 | 1302 | `Stg_obj_squash_run` 41 %, `St13_dispatch_actor_chaser` 36 %, `Stg_dispatch_subtype_b` 10 % |
+| 20 Lake Ruins | 200851 | 98.3 % | 101653892 | 93.99 % | 28 | 340 | `St14_dispatch_boss_combat` 42 %, `Stg_obj_squash_run` 28 %, `Stg_dispatch_subtype` 7 % |
+| 21 Epilogue | 5098 | 96.5 % | 727780 | 93.33 % | 7 | 0 | `Stg_init_and_run_object_b` 82 %, `Stg_init_and_run_object` 10 %, `Stg_init_and_run_object_d` 6 % |
+| 22 Flutter's flight | 3349 | 91.2 % | 733303 | 99.73 % | 9 | 131 | outside the drawers 46 %, `Stg_step_height_and_flight_phase` 36 %, `Stg_animated_actor_frame_update_a` 13 % |
+| 23 Air battle | 30087 | 98.1 % | 17323850 | 79.38 % | 53 | 293 | `St17_group_12_dispatch_f03_variant` 45 %, `St17_effect_rows_run` 20 %, `St17_step_entry_actor` 9 % |
+| 24 Flutter's takeoff | 9117 | 93.4 % | 1405575 | 99.90 % | 6 | 0 | `Stg_build_object_matrix` 99 % |
+| 25 Old City | 26161 | 90.9 % | 27897728 | 93.21 % | 29 | 70 | `St19_step_actor_with_attachment_flash` 49 %, `St19_step_actor_with_eight_brightness_updates` 29 %, `Stg_actor_phase_update` 8 % |
+| 26 Main Gate | 89192 | 96.1 % | 65025230 | 87.80 % | 59 | 4235 | `MainGate_step_kind_16_actor` 25 %, `St1a_dispatch_indexed_near_effect` 17 %, outside the drawers 10 % |
+| 27 Cardon Forest | 38349 | 73.5 % | 14205839 | 99.52 % | 26 | 0 | `Stg_dispatch_subtype` 47 %, `St1b_step_scene_cue_actor` 20 %, outside the drawers 16 % |
+| 28 Museum | 2179 | 92.6 % | 176113 | 96.72 % | 3 | 0 | `Stg_near_actor_run` 100 % |
+| 29 Sub-City | 90438 | 94.9 % | 113097771 | 91.30 % | 26 | 1885 | `Stg_gunner_run` 37 %, `Stg_linked_part_run` 21 %, `Stg_actor_variant_run` 17 % |
+| 30 Ending | 14061 | 99.2 % | 1312465 | 79.49 % | 15 | 0 | `St1e_dispatch_sprite_scroll` 97 % |
 
 **Live handlers seen.**
 

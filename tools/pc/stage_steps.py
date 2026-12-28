@@ -8,11 +8,11 @@
         the Vulkan renderer, a card or a CPU driver); `answers` needs neither.
   stage_steps.py table DIR... [--objects N]
         adds the tables up: a line per stage, why whole passes were not blended, then what steps, by how much of the picture it
-        covers, what is never seen twice, and the steps of the kinds of model that have no limit yet.
+        covers, what is never seen twice, and the steps of the kinds of model that have no limit yet. Every DIR must hold a table.
   stage_steps.py same DIR DIR
         whether two runs of the same routes (answers and pictures) have the same numbers.
 
-Exit status: 0; 1 a route failed, a table is not whole or not of one revision, two runs differ; 2 usage or set-up.
+Exit status: 0; 1 a route failed, a DIR is missing, unreadable or without a table, a table is not whole or not of one revision, two runs differ; 2 usage or set-up.
 """
 import argparse
 import json
@@ -193,14 +193,26 @@ def play(a):
 
 
 def tables(folders):
-    out = {}
+    """The tables of all FOLDERS by route. Each folder must give at least one: a batch that never came is not a smaller sum."""
+    out, bad = {}, []
     for folder in folders:
-        for path in sorted(Path(folder).glob("*.json")):
-            doc = json.loads(path.read_text())
+        try:
+            paths = sorted(p for p in Path(folder).iterdir() if p.suffix == ".json")    # glob() is silent where iterdir() raises
+        except OSError as why:
+            bad.append(f"{folder}: {why.strerror}")
+            continue
+        if not paths:
+            bad.append(f"{folder}: no table there")
+        for path in paths:
+            try:
+                doc = json.loads(path.read_text())
+            except (OSError, ValueError) as why:
+                bad.append(f"{path}: {why}")
+                continue
             if out.setdefault(doc["entry"], doc) is not doc:
-                raise LogError(f"{doc['entry']} is there twice")
-    if not out:
-        raise LogError("no table there")
+                bad.append(f"{path}: {doc['entry']} is there twice")
+    if bad:
+        raise LogError("; ".join(bad))
     if len({doc["revision"] for doc in out.values()}) > 1:
         raise LogError("tables of different revisions: " + ", ".join(f"{doc['entry']} {doc['revision']}" for doc in out.values()))
     return out
@@ -212,11 +224,11 @@ def add_up(docs):
     for doc in docs.values():
         for number, s in doc["stages"].items():
             t = stages.setdefault(int(number), {"entries": 0, "areas": 0, "cut": Counter(), "results": Counter(), "alive": set(), **dict.fromkeys(
-                ("passes", "pairs", "projected", "drawn", "moved", "usable", "reused"), 0)})
+                ("passes", "pairs", "moved", "usable", "reused"), 0)})
             t["entries"] += 1
             t["areas"] |= s["areas"]
             t["cut"].update(s["cut"])
-            for k in ("passes", "pairs", "projected", "drawn", "moved", "usable", "reused"):
+            for k in ("passes", "pairs", "moved", "usable", "reused"):
                 t[k] += s[k]
         for h in doc["handlers"]:
             stages[h["stage"]]["alive"].add((h["id"], h["handler"]))
@@ -257,30 +269,30 @@ def table(a):
     stages, things, only_new = add_up(docs)
     print(f"{len(docs)} routes, revision {next(iter(docs.values()))['revision']}")
     print("".join(f"NOT OF A COMMIT: {d['entry']} ran with uncommitted {', '.join(d['dirty'])}\n" for d in docs.values() if d["dirty"]))
-    print("| Stage | Areas | Passes | Blended | Moved corners | With a place before | Projected, then drawn | Handlers alive | Slots reused | Steps (primitives) |")
-    print("|---:|---|---:|---:|---:|---:|---:|---:|---:|---|")
+    print("| Stage | Areas | Passes | Blended | Moved corners | With a place before | Handlers alive | Slots reused | Steps (primitives) |")
+    print("|---:|---|---:|---:|---:|---:|---:|---:|---|")
     for n in range(STAGES):
         s = stages.get(n)
         if not s:
-            print(f"| {n} | - | 0 | not covered | | | | | | |")
+            print(f"| {n} | - | 0 | not covered | | | | | |")
             continue
         areas = ", ".join(str(i) for i in range(64) if s["areas"] >> i & 1)
         steps = ", ".join(f"{r} {s['results'][r]}" for r in STEPS if s["results"][r]) or "none"
         share = f"{100 * s['usable'] / s['moved']:.2f} %" if s["moved"] else "none moved"
-        drawn = f"{100 * s['drawn'] / s['projected']:.1f} %" if s["projected"] else "-"
-        print(f"| {n} | {areas} | {s['passes']} | {100 * s['pairs'] / s['passes']:.1f} % | {s['moved']} | {share} | {drawn} | {len(s['alive'])} | {s['reused']} | {steps} |")
+        print(f"| {n} | {areas} | {s['passes']} | {100 * s['pairs'] / s['passes']:.1f} % | {s['moved']} | {share} | {len(s['alive'])} | {s['reused']} | {steps} |")
     print("\nnot covered:", ", ".join(str(n) for n in range(STAGES) if n not in stages) or "none")
     print("\n| Stage | Passes not blended (the whole picture steps) |\n|---:|---|")
     for n in sorted(stages):
         print(f"| {n} | {', '.join(f'{k} {v}' for k, v in stages[n]['cut'].most_common()) or 'none'} |")
-    print("\n| Stage | Object | Kind | Handler | Queued by | Why | Results | Passes | Picture a pass | Own step | Seen at |")
+    print("\n| Stage | Object | Kind | Handler | Queued by | Why | Results | Passes (at least) | Share of what steps | Own step | Seen at |")
     print("|---:|---|---|---|---|---|---|---:|---:|---:|---|")
     ranked = sorted(things.items(), key=lambda kv: -kv[1]["area"])
+    whole = sum(t["area"] for t in things.values())     # of all of them, shown or not
     for (stage, site, kind, handler, caller, why, command), t in ranked[:a.objects]:
-        passes = sum(t["passes"].values())
+        passes = sum(t["passes"].values())      # each route's longest result: two results may share passes or not, the log does not say
         own = f"{t['own']:.0f}" if t["own"] >= 0 else "?"
         print(f"| {stage} | {site} ({command}) | {kind} | {handler or '-'} | {caller or '-'} | {why} | {', '.join(f'{k} {v}' for k, v in t['results'].items())} | "
-              f"{passes} | {100 * t['area'] / passes / 76800:.1f} % | {own} | {t['entry']} {t['first']} |")
+              f"{passes} | {100 * t['area'] / whole:.1f} % | {own} | {t['entry']} {t['first']} |")
     print(f"\n{len(ranked)} things step, {min(len(ranked), a.objects)} shown")
     print("\n| Stage | Never seen in two passes | Kind | Handler | Queued by | Why | Primitives |\n|---:|---|---|---|---|---|---:|")
     for (stage, site, kind, handler, caller, why, command), n in sorted(only_new.items(), key=lambda kv: -kv[1]):
