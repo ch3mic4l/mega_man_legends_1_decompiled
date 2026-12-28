@@ -84,6 +84,8 @@ TABLE_USERS = {
     "tests/test_options_screen.py": "the Options screen's rows as text and what it writes back",
     # new with mml1-2.0 at db4f97009f (m7-padcross20afix2): tools/pc/velocity_play.py's group `window` starts steady_window_game.game(), and this test of it reads CONFIG
     "tests/test_velocity_play.py": "reads the scheme's line of CONFIG only; the run it stands for is steady_window_game's (above)",
+    # new with the join of start-messages (m7-inimsg20ajoin): its links to and from a 1.0 settings file hold CONFIG as the file's text
+    "tests/test_start_nowrite_live.py": "the text of the settings file a link points at; it reads what is said and which files change, no picture is compared",
     "tests/test_original_callers.py": "this file"}
 # who starts tests/steady_window_game.py's game(): by search (test_every_caller_has_its_row)
 WINDOW_RUNS = ["tests/steady_window_game.py", "tests/test_original_callers.py", "tests/test_velocity_play.py", "tools/pc/velocity_play.py"]
