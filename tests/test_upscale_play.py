@@ -184,3 +184,21 @@ def test_every_plan_ends_with_the_choice_it_is_held_against():
                 key, value = re.fullmatch(r"(size|graphics\.\w+)[:=](.+)", w).groups()
                 now[key] = value
         assert now == {"graphics.upscaler": "{v}", "graphics.upscaler_quality": "quality", "graphics.resolution": "2x", "size": "640x480"}, name
+
+
+def test_the_sheet_labels_every_picture_and_leaves_nothing_out():
+    assert all(len(rows) == 7 and all(int(r, 32) < 32 for r in rows) for rows in u.LETTERS.values())
+    seven = u.label("7", 640, zoom=1)[7:14, 10:16, 0] // 255
+    assert seven.tolist() == [[0, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 1, 0], [0, 0, 0, 1, 0, 0], [0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0]]
+    words = [f"{p} {f} {s}X  DRAWN 1280X960  SHOWN 1280X960".upper() for p in ("ruin", "town") for f in ("off", "fsr1", "fsr2.3", "fsr3.1") for s in (1, 2, 4)]
+    strips = [u.label(w, 1280) for w in words]
+    assert len({s.tobytes() for s in strips}) == len(words)
+    picture = np.full((96, 1280, 3), 7, np.uint8)
+    sheet = u.stitched([[(w, picture) for w in words[:3]], [(w, picture) for w in words[3:6]]])
+    assert sheet.shape == (2 * (96 + 35 + 6), 3 * 1286, 3) and (sheet[35:131, :1280] == 7).all() and (sheet[:35, 1286:2566] == strips[1]).all()
+    with pytest.raises(ValueError, match="does not fit"):
+        u.label(words[0], 300)
+    with pytest.raises(ValueError, match="no letters"):
+        u.label("ZOO", 640)
+    with pytest.raises(ValueError, match="not of one size"):
+        u.stitched([[("1", picture), ("2", picture[:50])]])

@@ -17,9 +17,9 @@ cp "$src/generator" build/pc/generator
 export JITTER_KITS="$src/kits"
 source tools/pc/jitter_sdk.sh
 make all -j4 >build/pc/all.log || { tail -40 build/pc/all.log; exit 1; }
-game=src/pc/game/pc_main.c
-sed -i '/pc_steady_models_pass(ev->pass/a\    { extern void capture_pass(u32); capture_pass(ev->pass); }' "$game"
-[[ $(grep -c 'capture_pass(ev->pass)' "$game") == 1 ]]
+game=src/pc/game/pc_main.c     # weak: `make pc-vk-game` links the game without the probe that has the function
+sed -i '/pc_steady_models_pass(ev->pass/a\    { extern void capture_pass(u32) __attribute__((weak)); if (capture_pass) capture_pass(ev->pass); }' "$game"
+[[ $(grep -c 'if (capture_pass) capture_pass(ev->pass)' "$game") == 1 ]]
 build() {
     make pc-vk-game PC_JOBS=4 >build/pc/"$1".log 2>&1 || { tail -50 build/pc/"$1".log; exit 1; }
     "$py" tools/pc/upscale_play.py --link "build/pc/$1"

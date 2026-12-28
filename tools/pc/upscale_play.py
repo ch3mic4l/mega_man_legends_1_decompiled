@@ -452,23 +452,53 @@ def text_only(off, on, keep):
     text([p for _, p in off.whole(a, b, mine)], [p for _, p in on.whole(a, b, mine)])
 
 
+# 5 x 7 letters for the sheet's labels, a row a number (no font file, no picture library needed)
+LETTERS = {"0": "EHJLPHE", "1": "4C4444E", "2": "EH1248V", "3": "V2421HE", "4": "26AIV22", "5": "VGU11HE", "6": "68GUHHE", "7": "V124888", "8": "EHHEHHE", "9": "EHHF12C",
+           ".": "00000CC", "A": "EHHVHHH", "D": "SIHHHIS", "F": "VGGUGGG", "H": "HHHVHHH", "I": "E44444E", "N": "HHPLJHH", "O": "EHHHHHE", "R": "UHHUKIH", "S": "FGGE11U",
+           "T": "V444444", "U": "HHHHHHE", "W": "HHHLLLA", "X": "HHA4AHH", " ": "0000000"}
+
+
+def label(words, width, zoom=3):
+    """A black strip of `width` with the words in white; a word that does not fit or a letter without a picture is an error, never left out."""
+    require(set(words) <= set(LETTERS), f"no letters for {sorted(set(words) - set(LETTERS))}")
+    bits = np.array([[int(row, 32) >> (4 - x) & 1 for c in words for row in [LETTERS[c][y]] for x in range(-1, 5)] for y in range(7)], np.uint8)
+    strip = np.zeros((7 * zoom + 14, width, 3), np.uint8)
+    big = bits.repeat(zoom, 0).repeat(zoom, 1)
+    require(big.shape[1] + 10 <= width, f"the label does not fit: {words}")
+    strip[7:7 + big.shape[0], 10:10 + big.shape[1]] = big[..., None] * 255
+    return strip
+
+
+def stitched(rows):
+    """One picture of rows of (words, picture), every picture under its words, 6 pixels between."""
+    cells = [[np.vstack((label(words, p.shape[1]), p)) for words, p in row] for row in rows]
+    require(len({c.shape for row in cells for c in row}) == 1 and len({len(row) for row in cells}) == 1, "the pictures of the sheet are not of one size")
+    return np.vstack([np.hstack([np.pad(c, ((0, 6), (0, 6), (0, 0)), constant_values=90) for c in row]) for row in cells])
+
+
 def part_sheet(_versions):
-    """The pictures for the user: one frame of the first ruin and one of the town, Off / FSR 1 / 2.3 / 3.1, 1x / 2x / 4x, in one window size."""
-    size = (1280, 960)
-    for place, label, at in (("ruin", "played", 2130), ("town", "scene", None)):
-        route, _, last = route_of(label)
+    """The pictures for the user: one frame of the first ruin and one of the town, Off / FSR 1 / 2.3 / 3.1, 1x / 2x / 4x, in one window
+    size, each under its name and both sizes, stitched to one picture."""
+    size, folder, rows = (1280, 960), Path(os.environ.get("GAME_WORK", OUT)) / "sheet", []
+    folder.mkdir(parents=True, exist_ok=True)
+    for place, group, at in (("ruin", "played", 2130), ("town", "scene", None)):
+        route, _, last = route_of(group)
         at = at or last
         route = (*route[:3], at + 30, route[4])
         for upscaler in ("off", "fsr1", "fsr2.3", "fsr3.1"):
+            rows.append([])
             for scale in (1, 2, 4):
                 one = Play("sheet", f"{place}-{upscaler}-{scale}", route, upscaler=upscaler, resolution=scale, keep=[(at, at)], size=size)
                 vblank, picture = one.whole(at, at)[-1]
                 ours = int(one.rows["serial"][one.rows["vblank"] == vblank][0])
                 require((ours != 0) == upscaler.startswith(("fsr2", "fsr3")), f"{one.name}: the picture {'did not come' if ours == 0 else 'came'} out of the library")
                 d = drawn("quality", scale) if ours else scale
-                path = OUT / "sheet" / f"{place}_{upscaler}_{scale}x_{320 * d}x{240 * d}_{size[0]}x{size[1]}.png"
+                path = folder / f"{place}_{upscaler}_{scale}x_{320 * d}x{240 * d}_{size[0]}x{size[1]}.png"
                 sp.write_png(path, picture.shape[1], picture.shape[0], picture.tobytes())
                 print(f"sheet   {path.name}: vblank {vblank}, pass {at}")
+                rows[-1].append((f"{place} {upscaler} {scale}X  DRAWN {320 * d}X{240 * d}  SHOWN {size[0]}X{size[1]}".upper(), picture))
+    whole = stitched(rows)
+    sp.write_png(folder / "sheet.png", whole.shape[1], whole.shape[0], whole.tobytes())
 
 
 def main():
