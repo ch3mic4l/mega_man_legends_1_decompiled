@@ -168,7 +168,7 @@ static void forget_corners(void) {
 }
 
 static void upscaler_changed(int before, int now) {
-    if (before != now) gpu_select_reset_history();
+    if (before != now) gpu_select_restart_lists();
 }
 
 void pc_steady_models_install(void) {

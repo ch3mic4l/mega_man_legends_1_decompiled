@@ -260,6 +260,24 @@ def test_random_orders_never_have_both_and_never_change_what_was_chosen(run):
     assert both_stored > 50
 
 
+def test_what_will_be_in_force_is_known_before_the_device_is_asked(run):
+    """In a window the device is asked with the first picture: until then the row reads Off, but the size to draw at is the version's."""
+    up, high = "graphics.upscaler", ("set", "graphics.renderer=high")
+    for n, version in ((2, "fsr2.3"), (3, "fsr3.1")):
+        ready = (*high, "set", f"{up}={version}", "await", 1, "start")
+        assert run(*ready, "awaited", "get", up)[0] == f"awaited {n}"
+        assert run(*ready, "get", up)[0].startswith(f"0/{n} ")                      # nothing is in force yet
+        assert run(*ready, "probe", -1, "awaited", "get", up)[1:] == ["awaited 0", f"{n}/{n} -"]      # the answer ends it, yes
+        assert run(*ready, "probe", n - 2, "awaited", "get", up)[1:] == ["awaited 0", f"0/{n} Not supported by this graphics card"]      # or no
+        # nobody waits: no kit, the original renderer, 60 FPS in force, no window
+        assert run(*high, "set", f"{up}={version}", "await", 0, "start", "awaited") == ["awaited 0"]
+        assert run("set", f"{up}={version}", "await", 1, "start", "awaited") == ["awaited 0"]
+        assert run(*ready, "set", "graphics.frame_rate=60", "awaited", "set", "graphics.frame_rate=30", "awaited") == ["awaited 0", f"awaited {n}"]
+        assert run(*high, "set", f"{up}={version}", "start", "awaited") == ["awaited 0"]
+    for version in ("off", "fsr1"):
+        assert run(*high, "set", f"{up}={version}", "await", 1, "start", "awaited") == ["awaited 0"]
+
+
 def test_a_version_that_stopped_is_greyed_until_it_is_tried_again(run):
     get = ("get", "graphics.upscaler")
     ready = ("set", "graphics.renderer=high", "set", "graphics.upscaler=fsr3.1", "probe", -1, "start")

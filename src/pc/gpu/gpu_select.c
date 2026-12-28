@@ -2373,8 +2373,12 @@ static void list_flip(u32 word) {
 }
 
 /* A new presentation cannot use the previous frame as its interpolation partner. */
-void gpu_select_reset_history(void) {
+void gpu_select_restart_lists(void) {
     if (s.fl_on && s.mode != GPU_SELECT_SOFT) list_begin();
+}
+
+void gpu_select_reset_history(void) {
+    gpu_select_restart_lists();
     if (forget_corners != NULL) forget_corners();
 }
 
@@ -2621,7 +2625,7 @@ int gpu_select_set_picture(u32 scale, u32 shrink, char *why, size_t why_size) {
     if (gpu_select_scale() != before || gpu_select_shrink() != before_shrink) gpu_select_reset_history();
     /* The same size with or without FSR's inputs: only the lists begin anew. The corners' records hold for the picture in hand,
      * which would else be drawn in whole pixels, one jump at every switch. */
-    else if (vkback_inputs_made() != inputs && s.fl_on) list_begin();
+    else if (vkback_inputs_made() != inputs) gpu_select_restart_lists();
     return 0;
 }
 

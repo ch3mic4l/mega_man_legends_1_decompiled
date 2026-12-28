@@ -71,6 +71,10 @@ int main(int argc, char **argv) {
                 const char *why = pc_option_upscaler_preview(renderer, strcmp(step, "preview60") == 0, v);
                 puts(why ? why : "-");
             }
+        } else if (strcmp(step, "await") == 0) { /* KIT: a window whose device is still to be asked */
+            pc_option_await_device(atoi(argv[++i]));
+        } else if (strcmp(step, "awaited") == 0) {
+            printf("awaited %d\n", pc_option_upscaler_awaited());
         } else if (strcmp(step, "probe") == 0) {
             struct VkDev dev = {atoi(argv[++i])};
             pc_option_probe(dev.fail == 2 ? NULL : &dev, answer);

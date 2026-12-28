@@ -70,12 +70,12 @@ def test_the_census_by_both_rules(tmp_path):
 
 
 def test_the_census_of_this_tree_is_the_counted_one():
-    """The numbers the report gives (26 programs, 17 test files), taken here from the lists written out below, not from the tool."""
+    """The numbers the report gives (27 programs, 17 test files), taken here from the lists written out below, not from the tool."""
     named, marked, missing = vc.census(ROOT)
     want = {"pc_flickcap.c", "pc_gpuselect.c", "pc_overlay.c", "pc_overlay_layers.c", "pc_overlay_window.c", "pc_timer_display.c",
             "pc_scaleplay.c", "pc_smoothedges.c", "pc_vkpresent.c", "vk_fake_loader.c", "vk_prim.c", "vk_scale.c", "vk_speed.c",
             "pc_backdrop.c", "pc_between.c", "pc_framelist.c", "pc_precise.c", "pc_renderall.c", "pc_steady.c", "vk_depth.c", "vk_velocity.c", "pc_motion.c",
-            "pc_gfx_rows.c", "pc_options_live.c", "vk_reactive.c", "vk_jitter.c"}
+            "pc_gfx_rows.c", "pc_options_live.c", "vk_reactive.c", "vk_jitter.c", "pc_upscale_play.c"}
     assert {Path(n).name for n in set(named) | set(marked)} == want
     assert not missing
     assert set(vc.test_files(ROOT)) == {"tests/test_pc_flickcap.py", "tests/test_pc_gpuselect.py", "tests/test_pc_overlay.py",

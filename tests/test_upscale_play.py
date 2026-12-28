@@ -124,8 +124,8 @@ def test_near_blank_and_stale():
 def test_what_stands_still_settles():
     off, on = records()
     assert u.still(off, on, 24) == (0, 0, 0)
-    off["grid"][100:160, :5, :6] = 50                       # a corner stands, the rest runs on: 4 x 5 parts have only standing ones around them
-    on["grid"][100:160, :5, :6] = 51
+    off["grid"][100:160, :6, :7] = 50                       # a corner stands, the rest runs on: 4 x 5 parts have only standing ones around them
+    on["grid"][100:160, :6, :7] = 51
     on["grid"][100:125, 0, 0] = np.arange(27, 52)[:, None]  # it may drift a little,
     on["grid"][105, 0, 0] = 0                               # and jump while it settles
     on["grid"][100:160, 4, 5] = np.arange(60)[:, None]      # and at the edge, beside what moves
@@ -140,6 +140,73 @@ def test_what_stands_still_settles():
     on["grid"][150, 0, 0] = 51
     on["serial"][130:134] = 0                               # shown as drawn on the way: what comes after settles anew, and too short to ask about
     assert u.still(off, on, 13) == (20 * 2, 20 * (29 + 25), 1)
+
+
+def test_a_cut_begins_a_stretch_anew_and_none_comes_into_a_standing_picture():
+    off, on = records()
+    off["grid"][100:180, :6, :7], on["grid"][100:180, :6, :7] = 50, 51
+    on["grid"][141, 0, 0] = 9                               # a jump right after a cut elsewhere in the picture
+    with pytest.raises(ValueError, match="moves by 42 after 24 of them, at vblank 142"):
+        u.still(off, on, 24)
+    on["reset"][[140, 141]] = 1                             # both vertical blanks of the picture say so
+    assert u.still(off, on, 24) == (40, 20 * (39 + 39), 0)
+    on["grid"][175, 0, 0] = 48                              # and after its own rounds it is asked again
+    with pytest.raises(ValueError, match="of vblanks 142 to 180 moves by 3 after 24 of them, at vblank 176"):
+        u.still(off, on, 24)
+    on["grid"][175, 0, 0] = 51
+    off["hash"][140:142] = off["hash"][139]                 # the same cut while nothing at all changed
+    with pytest.raises(ValueError, match="still: 1 cuts in a picture that stands, the first at vblank 141"):
+        u.still(off, on, 24)
+
+
+def typed_pictures():
+    """A world that stands but for one corner, and a letter of 20 x 10 original pixels every 5 pictures."""
+    rng = np.random.default_rng(2)
+    world = rng.integers(0, 120, (480, 640, 3), dtype=np.uint8)
+    out = []
+    for k in range(60):
+        p = world.copy()
+        p[:60, :60] = rng.integers(0, 256, (60, 60, 3), dtype=np.uint8)
+        for n in range(max(0, min(6, (k - 15) // 5 + 1))):
+            p[200:220, 100 + 50 * n:140 + 50 * n] = 176
+        out.append(p)
+    return out
+
+
+def test_letters_typed_over_a_world_that_stands():
+    pictures = typed_pictures()
+    assert u.typed(pictures, [np.clip(p.astype(np.int16) + 1, 0, 255).astype(np.uint8) for p in pictures]) == (6 * 20 * 40, 60, 1)
+    soft = [p.copy() for p in pictures]                      # the world may be another: nobody asks about it
+    for p in soft:
+        p[300:, :] //= 2
+    assert u.typed(pictures, soft)[2] == 0
+    late = [pictures[0], *pictures[:-1]]                     # a letter one picture late
+    with pytest.raises(ValueError, match="typed: letters of 800 pixels that come in picture 15 are off by up to"):
+        u.typed(pictures, late)
+    edge = [p.copy() for p in pictures]
+    edge[31][210, 251, 1] -= 2                               # one pixel of one letter, one picture, by 2
+    with pytest.raises(ValueError, match="come in picture 30 are off by up to 2"):
+        u.typed(pictures, edge)
+    with pytest.raises(ValueError, match="only 0 pixels of letters came"):
+        u.typed([pictures[0]] * 60, [pictures[0]] * 60)
+    with pytest.raises(ValueError, match="only 47 whole pictures"):
+        u.typed(pictures[:47], pictures[:47])
+    with pytest.raises(ValueError, match="no whole multiple"):
+        u.typed([p[:470] for p in pictures], [p[:470] for p in pictures])
+
+
+def test_every_group_is_asked_for_its_text_or_says_that_it_is_not():
+    assert set(u.TEXT_RULE) < set(u.v.GROUPS) and set(u.v.GROUPS) - set(u.TEXT_RULE) == {"death", "flight", "machine", "save", "screens"}
+    assert {g for g, rule in u.TEXT_RULE.items() if rule is u.typed} == {"scene"}
+
+
+def test_a_run_that_kept_no_pictures_has_none_and_a_lost_file_is_an_error(tmp_path):
+    run = object.__new__(u.Play)
+    run.kept, run.pictures, run.rows = False, tmp_path / "none", records()[0]
+    assert run.whole(1, 5) == []
+    run.kept = True
+    with pytest.raises(FileNotFoundError):
+        run.whole(1, 5)
 
 
 @pytest.mark.parametrize("w, h, scale, vblanks", [(640, 480, 2, 16), (960, 720, 2, 36), (1280, 960, 2, 64), (1280, 960, 3, 28), (1100, 480, 2, 16), (320, 240, 2, 16)])

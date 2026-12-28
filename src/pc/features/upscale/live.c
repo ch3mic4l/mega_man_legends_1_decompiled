@@ -21,13 +21,20 @@ static int version(void) {
     return value >= FIRST_TEMPORAL ? value - FIRST_TEMPORAL : -1;
 }
 
+/* In force, or as good as in force until the device has been asked. */
+static int drawn_for(void) {
+    return version() >= 0 || (gpu_select_mode() == GPU_SELECT_VULKAN && pc_option_upscaler_awaited() != 0);
+}
+
 int pc_upscale_scale(int scale) {
-    return version() < 0 ? scale : pc_option_drawn_scale(pc_option(PC_OPT_UPSCALER_QUALITY), scale);
+    if (!drawn_for()) return scale;
+    /* the row reads "native" until a version is in force */
+    return pc_option_drawn_scale(version() >= 0 ? pc_option(PC_OPT_UPSCALER_QUALITY) : pc_option_stored(PC_OPT_UPSCALER_QUALITY), scale);
 }
 
 int pc_upscale_edge(void) {
     static int was;
-    int on = version() >= 0, changed = on != was;
+    int on = drawn_for(), changed = on != was;
 
     was = on;
     if (changed) gpu_select_inputs(on);

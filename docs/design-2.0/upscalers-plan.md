@@ -283,6 +283,10 @@ card can do). A window that is being pulled keeps the old size until it has stoo
 | 6x (1920x1440) | 1920x1440 | 1280x960 | 1280x960 | 960x720 | 640x480 |
 | 8x (2560x1920) | 2560x1920 | 1920x1440 | 1600x1200 | 1280x960 | 960x720 |
 
+In a window the card is asked with the first game picture. Until then the scene is already drawn at the size of the version
+chosen, so nothing changes size when the answer comes; the answer and a switch between the versions keep the corners' places of
+the picture in hand. A new Resolution or Quality that changes the drawn size draws that one picture in whole pixels, as before.
+
 Twice the original is the least because the renderer has no depth picture of its own below it. `Display` counts as the
 multiple that fills the window.
 

@@ -148,6 +148,11 @@ int pc_option_value_shown(PcOptionId id, int value);
 typedef const char *(*PcUpscaleProbe)(struct VkDev *, UpscaleVersion, int, char *);
 void pc_option_probe(struct VkDev *dev, PcUpscaleProbe probe);
 void pc_option_before_device(int kit);
+/* In a window the device is asked with the first game picture. From this call to the next probe pc_option_upscaler_awaited says
+ * which of FSR 2.3 and 3.1 (the row's value, 2 or 3) will be in force if the device agrees, 0 for none: the renderer draws at its size
+ * from the start, and nothing jumps when the answer comes. `kit`: the build has them. */
+void pc_option_await_device(int kit);
+int pc_option_upscaler_awaited(void);
 /* `frame_rate`: the value of that row in the settings the launcher holds. */
 const char *pc_option_upscaler_preview(int renderer, int frame_rate, int value);
 /* FSR 2.3 or 3.1 (0 or 1) stopped while it ran: greyed until the next probe or -1, the stored value kept. */

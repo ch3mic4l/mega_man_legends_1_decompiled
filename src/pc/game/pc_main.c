@@ -503,6 +503,12 @@ static void start_options(const PcUserConfig *config, const char *config_path, c
     pc_renderer_opt_start(config_path);
     wait_for_picture = window;
     refresh_upscalers();
+    if (window) {
+        struct VkDev *device;
+        unsigned generation;
+
+        pc_option_await_device(vkback_upscaler(&device, &generation));
+    }
     pc_option_start();
     pc_render_scale_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {

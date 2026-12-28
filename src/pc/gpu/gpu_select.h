@@ -274,6 +274,9 @@ int gpu_select_between_step(u32 step);
 int gpu_select_between_room(void);
 /* Discard the previous presentation and notify the exact-corner recorder. */
 void gpu_select_reset_history(void);
+/* Only the kept lists begin anew. For a change that leaves the size of the drawing: the corners' records hold, and without them the
+ * picture in hand would be drawn in whole pixels, one small jump. */
+void gpu_select_restart_lists(void);
 typedef void (*GpuHistoryReset)(void);
 void gpu_select_on_history_reset(GpuHistoryReset forget);
 int gpu_select_framelist_on(void);

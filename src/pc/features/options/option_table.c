@@ -43,6 +43,7 @@ static const PcOptionValue resolutions[] = { /* a name's number is the scale (re
     {.name = "display", .text = "Display"}};
 static char versions[2][40] = {"FSR 2.3", "FSR 3.1"};
 static const char *refused[2] = {NOT_BUILT, NOT_BUILT};
+static int awaited;              /* the device is still to be asked (pc_option_await_device) */
 static const char *failed[2];   /* it ran and stopped (pc_option_upscaler_failed) */
 static const PcOptionValue upscalers[] = {
     {.name = "off", .text = "Off"},
@@ -207,6 +208,12 @@ static void tell_changes(void) {
     }
 }
 
+static const char *missing(const PcOptionNeed *need) {
+    return need->reason != NULL && pc_option(need->row) == rows[need->row].off ? need->reason : NULL;
+}
+
+static const char *own_reason(PcOptionId id, int value);
+
 static const char *picture_reason(void) {
     return PC_FSR_JOINED ? NULL : "Needs depth and motion data";
 }
@@ -226,7 +233,21 @@ const char *pc_option_upscaler_preview(int renderer, int frame_rate, int value) 
     return preview == NULL && frame_rate == 1 ? AT_30 : preview;
 }
 
+void pc_option_await_device(int kit) {
+    awaited = kit && PC_FSR_JOINED;
+}
+
+int pc_option_upscaler_awaited(void) {
+    int value;
+
+    ready();
+    value = pc_option_read(PC_OPT_UPSCALER, table.in_force[PC_OPT_UPSCALER]);
+    if (!awaited || value < 2 || pc_option_reason(PC_OPT_UPSCALER) != NULL || missing(&upscalers[value].needs) != NULL) return 0;
+    return table.in_force[PC_OPT_FRAME_RATE] == 1 && own_reason(PC_OPT_FRAME_RATE, 1) == NULL ? 0 : value;
+}
+
 void pc_option_probe(struct VkDev *dev, PcUpscaleProbe probe) {
+    awaited = 0;
     for (int i = 0; i < 2; i++) {
         char name[32] = "";
         /* Ask about the card even while the game's picture inputs are missing. */
@@ -250,9 +271,6 @@ static int has_value(const PcOptionRow *row, int value) {
     return row->kind != PC_OPTION_ACTION && value >= row->low && value <= row->high;
 }
 
-static const char *missing(const PcOptionNeed *need) {
-    return need->reason != NULL && pc_option(need->row) == rows[need->row].off ? need->reason : NULL;
-}
 
 const char *pc_option_page_name(PcOptionPage page) {
     static const char *const names[PC_OPTION_PAGE_COUNT] = {"Controls", "Graphics", "Game"};

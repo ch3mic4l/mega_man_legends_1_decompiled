@@ -14,10 +14,14 @@ draws at and in the same window. FSR is never held against its own words.
              by at most NEAR on average and by at most NEAR_PART in one part; it is not flat where the Off run's is not (blank); and where the
              Off run's picture is another than it was 1, 2 or 4 pictures ago, it lies nearer to the present one than to those (stale).
   still      where a part of the window and the parts around it stand still in the Off run for STILL vertical blanks or more (the whole
-             picture hardly ever does: somebody breathes), the library's settles: in the second half of such a stretch the part does not
-             move by more than STILL_PART from one picture to the next.
-  text       pixels that stand still in the Off run while the picture around them moves, have detail, and have only such pixels around them,
-             are the layer of text and gauges: in the library's pictures they are the Off run's, by at most TEXT of 255.
+             picture hardly ever does: somebody breathes), the library's settles: after ROUNDS rounds of the sample point the part does not
+             move by more than STILL_PART from one picture to the next. A cut begins a new history and so a new stretch; a cut while the
+             whole picture stands still in the Off run is refused.
+  text       pixels that stand still in the Off run while the picture around them moves, have detail, and have only such pixels next to
+             them, are the layer of text and gauges: in the library's pictures they are the Off run's, by at most TEXT of 255.
+  typed      where the world stands and nobody can tell it from the text: whole pixels of the original size that become bright in one step in
+             the Off run, after and before HELD pictures without a change, are letters being typed: they are the Off run's at once, by at
+             most TEXT. TEXT_RULE says which groups are asked which of the two; the others print that they were not asked.
   paused     a run that only loses the focus and gets it back shows, on every vertical blank of the game, the pictures of the run that kept it.
   changed    a run whose rows, window or focus changed on the way shows, from the first cut after the last change on, the pictures of the
              run that had the last choice from the start, to the last bit: nothing of the old choice, size or picture is left. This is also
@@ -49,6 +53,7 @@ RESOLUTION = {1: "original", 2: "2x", 3: "3x", 4: "4x"}
 WINDOW = {1: (640, 480), 2: (960, 720), 3: (1280, 960), 4: (1280, 960)}
 # The limits, set before the first run on a card.
 NEAR, NEAR_PART, MOVED, STILL, STILL_PART, TEXT, SETTLE = 3.0, 40, 4.0, 12, 2, 1, 14
+ROUNDS, RING, HELD, BRIGHT = 2, 2, 12, 140
 ROW = np.dtype([("vblank", "<u4"), ("made", "<u4"), ("w", "<u4"), ("h", "<u4"), ("wanted", "<i4"), ("serial", "<u4"), ("begun", "<u4"), ("reset", "<u4"),
                 ("hash", "<u8"), ("at", "<i8"), ("grid", "u1", (24, 32, 3))])
 FIRST_3D = (205, 220)       # passes of the group "played" in which the opening's first 3D picture comes up
@@ -125,18 +130,26 @@ def near(off, on, least=30):
 
 def cycle(rows, drawn_scale):
     """The vertical blanks of one round of the sample point: 8 x (shown width / drawn width)^2 pictures of two vertical blanks each
-    (docs/design-2.0/upscalers-plan.md, "Jitter"). A standing picture has all its samples after one round, not before."""
+    (docs/design-2.0/upscalers-plan.md, "Jitter"). A standing picture has all its samples after one round, not before; the library mixes
+    each new sample into its history, so the first round is still seen to move while the second is taken. Measured at 2x (MJS
+    261228-043509-a1b1a6, parts with RING standing parts around them): by up to 8 of 255 in the first 60 vertical blanks, 2 at most after them."""
     shown = min(int(rows["w"].max()), int(rows["h"].max()) * 4 // 3)
     return 2 * int(8 * max(1.0, shown / (320 * drawn_scale)) ** 2)
 
 
 def still(off, on, settle):
-    """(stretches of a part, their vertical blanks, the most one moved after its first `settle`). A stretch ends where the library's pictures do."""
+    """(stretches of a part, their vertical blanks, the most one moved after its first `settle`). A stretch ends where the library's pictures
+    do, and at a cut."""
     ours = on["serial"] != 0
+    cut = ours & (on["reset"] != 0)
+    cut[1:] &= on["serial"][1:] != on["serial"][:-1]           # the first vertical blank of the picture with the cut
+    needless = np.flatnonzero(cut[1:] & ours[:-1] & (off["hash"][1:] == off["hash"][:-1])) + 1
+    require(not len(needless), f"still: {len(needless)} cuts in a picture that stands, the first at vblank {on['vblank'][needless[0]] if len(needless) else 0}")
     same = np.zeros((len(off), 24, 32), bool)                   # [i]: the part and those around it are what they were at i - 1
-    parts = (off["grid"][1:] == off["grid"][:-1]).all(axis=3) & (ours[1:] & ours[:-1])[:, None, None]
-    near_by = np.pad(parts, ((0, 0), (1, 1), (1, 1)), constant_values=True)
-    same[1:] = np.all([near_by[:, 1 + dy:25 + dy, 1 + dx:33 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)], axis=0)
+    parts = (off["grid"][1:] == off["grid"][:-1]).all(axis=3) & (ours[1:] & ours[:-1] & ~cut[1:])[:, None, None]
+    near_by = np.pad(parts, ((0, 0), (RING, RING), (RING, RING)), constant_values=True)
+    around = range(2 * RING + 1)
+    same[1:] = np.all([near_by[:, dy:24 + dy, dx:32 + dx] for dy in around for dx in around], axis=0)
     step = np.zeros((len(on), 24, 32), np.int16)
     step[1:] = np.abs(np.diff(on["grid"].astype(np.int16), axis=0)).max(axis=3)
     found = vblanks = most = 0
@@ -191,6 +204,35 @@ def text(off, on, least=300):
     return int(layer.sum()), len(on), most
 
 
+def typed(off, on, least=300):
+    """(pixels of letters that were typed, pictures, the most one of them is off in the HELD pictures from its first on)."""
+    require(len(off) == len(on) >= 4 * HELD, f"typed: only {len(on)} whole pictures")
+    a, b = np.stack(off), np.stack(on)
+    n, h, w, _ = a.shape
+    r = h // 240
+    require(h == 240 * r and w == 320 * r, f"typed: a picture of {w}x{h} is no whole multiple of the original")
+    new = (a[1:] != a[:-1]).any(axis=3)                         # [k]: picture k + 1 is another there
+    pixels = most = 0
+    for k in range(HELD, n - HELD):
+        now = a[k]
+        cells = now.reshape(240, r, 320, r, 3)
+        whole = (cells == cells[:, :1, :, :1]).all(axis=(1, 3, 4)).repeat(r, 0).repeat(r, 1)
+        mine = new[k - 1] & ~new[k - HELD:k - 1].any(axis=0) & ~new[k:k + HELD - 1].any(axis=0) & whole & (now.min(axis=2) >= BRIGHT)
+        if not mine.any():
+            continue
+        pixels += int(mine.sum())
+        d = int(np.abs(a[k:k + HELD][:, mine].astype(np.int16) - b[k:k + HELD][:, mine]).max())
+        most = max(most, d)
+        require(d <= TEXT, f"typed: letters of {int(mine.sum())} pixels that come in picture {k} are off by up to {d}")
+    require(pixels >= least, f"typed: only {pixels} pixels of letters came")
+    return pixels, n, most
+
+
+# How a group is asked for its text: `text` in a turn of the camera, `typed` where letters come over a world that stands. In the other groups
+# the camera cannot turn at their end (a scene, a screen, the game over) and nothing is typed there.
+TEXT_RULE = {**{g: text for g in ("played", "played2", "special", "weapons", "boss", "mines", "shop")}, "scene": typed}
+
+
 def paired_same(ref, run):
     """How many pictures of a run that only waited are the other run's: all."""
     require(np.array_equal(ref["vblank"], run["vblank"]), "paused: other vertical blanks have a picture")
@@ -223,6 +265,7 @@ class Play:
         folder.mkdir(parents=True, exist_ok=True)
         self.cycle = None if upscaler in ("off", "fsr1") else (quality, resolution)
         self.name, self.resolution, self.off = f"{label} {name}", resolution, upscaler == "off"
+        self.kept = bool(keep)
         self.log, self.pictures = folder / "pictures.log", folder / "pictures.rgb"
         for old in (self.log, self.pictures):
             old.unlink(missing_ok=True)
@@ -253,6 +296,8 @@ class Play:
     def whole(self, first, last, library=None):
         """[(vblank, picture)] of the kept passes; `library`: the vblanks wanted."""
         out = []
+        if not self.kept:       # nothing was asked to be kept, so there is no file; one that was asked for and is missing is an error
+            return out
         with self.pictures.open("rb") as f:
             for r in self.rows[(self.rows["made"] >= first) & (self.rows["made"] <= last) & (self.rows["at"] >= 0)]:
                 if library is not None and int(r["vblank"]) not in library:
@@ -263,7 +308,7 @@ class Play:
 
 
 def settling(on):
-    return cycle(on.rows, drawn(*on.cycle))
+    return ROUNDS * cycle(on.rows, drawn(*on.cycle))
 
 
 def twin(off, on):
@@ -284,7 +329,7 @@ def pixels_of(off, on, i):
     return f", {len(y)} pixels, by up to {int(d.max())}, in x {x.min()}-{x.max()} y {y.min()}-{y.max()}, the first {[(int(p), int(q), a[q, p].tolist(), b[q, p].tolist()) for p, q in list(zip(x, y))[:4]]}"
 
 
-def judge(off, on, keep=(), least=30):
+def judge(off, on, keep=(), least=30, rule=text):
     """Every rule that needs only the Off run. Each is asked, whatever the others said."""
     paired(off.rows, on.rows)
     twin(off, on)
@@ -306,9 +351,9 @@ def judge(off, on, keep=(), least=30):
     print(f"play    {on.name}: {len(on.rows)} pictures; " + "; ".join(said))
     for a, b in keep:
         mine = {int(x) for x in on.rows["vblank"][(on.rows["made"] >= a) & (on.rows["made"] <= b) & (on.rows["serial"] != 0)]}
-        got = ask(lambda a=a, b=b, mine=mine: text([p for _, p in off.whole(a, b, mine)], [p for _, p in on.whole(a, b, mine)]), lambda r: "")
+        got = ask(lambda a=a, b=b, mine=mine: rule([p for _, p in off.whole(a, b, mine)], [p for _, p in on.whole(a, b, mine)]), lambda r: "")
         if got:
-            print(f"text    {on.name}: passes {a} to {b}: {got[0]} pixels of the text layer in {got[1]} pictures, off by {got[2]} at most")
+            print(f"{rule.__name__:<7} {on.name}: passes {a} to {b}: {got[0]} pixels of the text layer in {got[1]} pictures, off by {got[2]} at most")
     require(not wrong, " | ".join(wrong))
     return stands
 
@@ -351,7 +396,10 @@ def situations(label, on, windows, last):
 def part_group(label, versions, resolution=2, quality="quality", size=(640, 480)):
     route, windows, last = route_of(label)
     more = v.GROUPS[label][3].get("args", ())
-    keep = [(last + 5, last + 40)]
+    rule = TEXT_RULE.get(label)
+    keep = [] if rule is None else [(last - 60, last + 40)] if rule is typed else [(last + 5, last + 40)]
+    if rule is None:
+        print(f"text    {label}: not asked here (TEXT_RULE)")
     look = [FIRST_3D, *keep] if label == "played" else keep
     off = Play(label, f"off-{resolution}", route, upscaler="off", resolution=drawn(quality, resolution), keep=look, size=size, more=more)
     got = {}
@@ -361,7 +409,7 @@ def part_group(label, versions, resolution=2, quality="quality", size=(640, 480)
         if on is None:
             continue
         situations(label, on, windows, last)
-        guard(on.name, lambda on=on: judge(off, on, keep))
+        guard(on.name, lambda on=on: judge(off, on, keep, rule=rule))
         got[ver] = on
     if len(got) == 2:
         a, b = got.values()
@@ -400,16 +448,21 @@ def planted(off, on, last):
     flat = off.rows.copy()
     flat["grid"][moving:moving + 40] = flat["grid"][moving]
     shaking = on.rows.copy()
+    shaking["reset"][moving:moving + 41] = 0
     shaking["serial"][moving:moving + 40] = np.arange(1, 41)
     shaking["grid"][moving:moving + 40:2] = 9
     reject(lambda: still(flat, shaking, 20), "still: the part 0,0 of vblanks")
+    second = next(int(i) for i in ours if i > 40 and off.rows["hash"][i] == off.rows["hash"][i - 1] and on.rows["serial"][i - 1] != 0)
+    needless = on.rows.copy()
+    needless["serial"][second], needless["reset"][second] = needless["serial"][-1] + 1, 1
+    reject(lambda: still(off.rows, needless, 20), "still: 1 cuts in a picture that stands")
     a, b = last + 5, last + 40
     mine = {int(x) for x in on.rows["vblank"][(on.rows["made"] >= a) & (on.rows["made"] <= b) & (on.rows["serial"] != 0)]}
     whole = [p for _, p in off.whole(a, b, mine)]
     reject(lambda: text(whole, [np.roll(p, 1, axis=1) for p in whole]), "pixels of the layer are off in picture 0")
     reject(lambda: text([whole[0]] * 20, [whole[0]] * 20), "of the picture moves")
-    print("planted: 9 faults of the records refused (a plain picture, a blank one, an old one, a brighter one, none out of the library, a missing vblank, "
-          "a standing picture that shakes, text moved by a pixel, nothing moving)")
+    print("planted: 10 faults of the records refused (a plain picture, a blank one, an old one, a brighter one, none out of the library, a missing vblank, "
+          "a standing picture that shakes, a cut in one, text moved by a pixel, nothing moving)")
 
 
 CHANGES = {
