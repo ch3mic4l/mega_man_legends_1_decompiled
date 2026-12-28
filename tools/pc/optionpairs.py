@@ -59,6 +59,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import wave
 
@@ -778,6 +779,7 @@ class Runner:
         self.pool = ThreadPoolExecutor(jobs)
         self.runs = {}
         self.group = {}
+        self.began, self.ended, self.count = time.monotonic(), 0, threading.Lock()      # for the line of each finished route
         for name, r in routes.items():
             self.group[name] = self.group[r["after"]] if r.get("after") else name
 
@@ -811,9 +813,12 @@ class Runner:
         out = {}
         for name in [n for n in self.routes if self.group[n] == first and (not less or n == first)]:
             out[name] = self.route_run(row, name, folder, settings, data, less)
-            print(f"optionpairs: ran {name}{' again' if again else ''}{f' without {less}' if less else ''} | {show(row)} | {out[name].get('seconds', 0):.0f} s | "
-                  + ("; ".join(out[name]["found"]) or "nothing found in the run itself")
-                  + (f"; in force only after the first pass: {', '.join(out[name]['late'])}" if out[name].get("late") else "") + "\n", end="", flush=True)    # a job that is stopped still says how far it came
+            with self.count:
+                self.ended += 1
+                so_far = f"route {self.ended} to end, {len(self.runs)} homes started, {time.monotonic() - self.began:.0f} s since the runs began"
+                print(f"optionpairs: ran {name}{' again' if again else ''}{f' without {less}' if less else ''} | {show(row)} | {out[name].get('seconds', 0):.0f} s | "
+                      + ("; ".join(out[name]["found"]) or "nothing found in the run itself")
+                      + (f"; in force only after the first pass: {', '.join(out[name]['late'])}" if out[name].get("late") else "") + f" | {so_far}\n", end="", flush=True)    # a job that is stopped still says how far it came, and how fast
             if out[name]["found"] and any(r.get("after") == name for r in self.routes.values()):
                 for later in [n for n in self.routes if self.group[n] == first and n not in out]:
                     out[later] = {"found": [f"GAP: not run, {name} before it failed"], "passes": None}

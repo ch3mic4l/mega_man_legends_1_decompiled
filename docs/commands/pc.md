@@ -89,7 +89,7 @@ The set is covered when the rows judged in all the jobs are the rows of `--list`
 **With the sanitizer** (`SAN=1`) add `--runs-only`: each row is run once over the routes and compared with nothing (a sanitizer looks for memory errors, not for pairs;
 refused without `SAN=1`). One build serves many rows, so a job for each route is a waste. Measured: a row of several options over the 9 routes of 2026-12-23 takes 27 to 60 minutes on 4 CPUs
 (longest with FSR 1), `-c 4 -m 12G -t 150m`; put 3 to 5 rows of one option into one job (`-c 8 -m 20G -t 2h`). A route that goes on from another one's save needs
-that one in the same job (`--routes save load`). A line `ran ROUTE | ROW | N s | ...` is printed as each route ends, so a job that was stopped still says how far it came.
+that one in the same job (`--routes save load`). A line `ran ROUTE | ROW | N s | ... | route K to end, H homes started, T s since the runs began` is printed as each route ends, so a job that was stopped still says how far it came and how fast (K routes in T seconds; a home is one run of the game's folder with the routes that follow each other in it), and a route that hangs shows as lines that stop (m7-pairsjoin20a: twelve rows were cut off with nothing to size the next try by).
 
 **A new option's entry.** Once its row in `option_table.c` is built, the first test of `tests/test_optionpairs.py` fails in the merge check, and
 `make pc-options-test` stops at its first step, before it builds anything (`optionpairs.py --rules`, exit 2), both with the line
