@@ -395,8 +395,10 @@ static void on_point(unsigned index, const PcBetweenPoint *p) {
     if (p->first) on_kind(p);
 }
 
+/* The life gauge and other screen pieces keep packets of their own outside the pass's bank: behind the last mark of the one bank and
+ * before the first of the other. Both answers carry the same name, or such a piece is a new one in every pass. */
 static const Note *writer(const u8 *tag) {
-    static const Note nobody = {.kind = 0xFF, .why = PC_ELEMENT_REASONS};
+    static const Note nobody = {.why = PC_ELEMENT_REASONS};
     const Built *b = g->walk;
     const Mark *best = NULL;
 
