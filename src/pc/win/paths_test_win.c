@@ -462,6 +462,7 @@ int main(void) {
     }
     {
         /* m7-testbuild20afix1: the first copy of the 1.0 settings never replaces a 2.0 file made between the look and the move */
+        /* m7-inimsg20ajoin: the source is a settings file (a file without one setting is not copied: m7-inimsg20a) */
         char dir[PATH_MAX], source[PATH_MAX], dest[PATH_MAX], pattern[PATH_MAX];
         WIN32_FIND_DATAA found;
         HANDLE h;
@@ -471,16 +472,16 @@ int main(void) {
         snprintf(dest, sizeof(dest), "%s/config-2.0.ini", dir);
         snprintf(pattern, sizeof(pattern), "%s/config*", dir);
         CHECK(mkdir(dir, 0700) == 0);
-        f = fopen(source, "wb"); CHECK(f != NULL); if (f) { fputs("volume=60\n", f); fclose(f); }
-        race_rival = "volume=33\n";
+        f = fopen(source, "wb"); CHECK(f != NULL); if (f) { fputs("[audio]\nvolume=60\n", f); fclose(f); }
+        race_rival = "[audio]\nvolume=33\n";
         CHECK(pc_settings_import(source, dest, err, sizeof(err)) == 0);
         CHECK(race_calls == 1);
-        CHECK(file_is(dest, "volume=33\n") && file_is(source, "volume=60\n"));
+        CHECK(file_is(dest, "[audio]\nvolume=33\n") && file_is(source, "[audio]\nvolume=60\n"));
         CHECK(unlink(dest) == 0);
         race_rival = NULL;
         CHECK(pc_settings_import(source, dest, err, sizeof(err)) == 1);
         CHECK(race_calls == 2);
-        CHECK(file_is(dest, "volume=60\n") && file_is(source, "volume=60\n"));
+        CHECK(file_is(dest, "[audio]\nvolume=60\n") && file_is(source, "[audio]\nvolume=60\n"));
         h = FindFirstFileA(pattern, &found);
         if (h != INVALID_HANDLE_VALUE) { do files++; while (FindNextFileA(h, &found)); FindClose(h); }
         CHECK(files == 2); /* no temporary file is left */
