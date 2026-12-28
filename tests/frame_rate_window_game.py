@@ -6,7 +6,9 @@ another size, presses F11 (full screen on and off), takes and gives the focus an
 
   window   the way into the first ruin and a walk (a press script), then two sizes, full screen on and off, START (the pause) with a change of
            size in it, the focus lost and back. Every picture at 60 is held to three runs at 30, one in each size from the start.
-  skip     START in the opening scene and OK held: "Skip cutscene" runs it fast, with Fast loading on. 60 against 30, every picture.
+  skip     START in the scene after the first ruin's boss (stage 00, scene 03) and OK held: "Skip cutscene" runs it fast; then the load
+           of the next area, with Fast loading on, and the scene there. 60 against 30, every picture. The recorded way there needs the slow loads,
+           so the player's row is set just before START and holds from the next load on. (Not the opening: there START is the game's own way out, with no prompt and no fast run.)
            The prompt comes, and its ring fills while OK is held, by the time and not by the pass: a finished pass at 60 has the prompt of its
            own vertical blank, one before 30 shows that pass. A run at 30 whose START and OK come one pass later has just that prompt over
            that pass; it is asked only about the passes from START to the last of the hold.
@@ -45,13 +47,14 @@ CHANGES = [(780, "size", SIZES[1]), (840, "size", SIZES[0]), (880, "key", ("F11"
            (942, "key", ("F11", 0)), (980, "focus", "lost"), (1010, "focus", "gained"), (1090, "size", SIZES[1]), (1150, "size", SIZES[0]),
            (1220, "size", SIZES[1])]
 PAUSE, RESUME = 1050, 1120
-# OK is held for 180 vertical blanks before the skip begins; the opening then runs fast for about 2900 passes (config/pc_steady_situations.yaml, opening-skip)
-SKIP_START, SKIP_OK, SKIP_FAST, SKIP_END = 640, 660, 660 + 90, 3900
+# the boss falls at pass 13773 and its scene runs: START, then OK held for 180 vertical blanks before the skip begins. The scene ends at pass
+# 14752, the next area's begins at about 14827 (config/pc_play_kattelox.press; passes with the slow load)
+SKIP_START, SKIP_OK, SKIP_FAST, SKIP_END = 13800, 13815, 13815 + 90, 15100
 
 
-def way(last):
-    """The recorded way from the title into the first ruin, up to pass `last`."""
-    return [line for line in Path("config/pc_play_area2.press").read_text().splitlines() if line.startswith("pass:") and int(line[5:].split()[0]) < last]
+def way(last, route="config/pc_play_area2.press"):
+    """The recorded way from the title into the first ruin (or another recorded way), up to pass `last`."""
+    return [line for line in Path(route).read_text().splitlines() if line.startswith("pass:") and int(line[5:].split()[0]) < last]
 
 
 def walk():
@@ -149,14 +152,14 @@ def part_window(work):
 
 def part_skip(work):
     import frame_rate_play as frp
-    keys = lambda late: [*way(SKIP_START - 20), f"pass:{SKIP_START + late} START,6", *(f"pass:{at} UP,25" for at in range(SKIP_END - 200, SKIP_END - 30, 30))]     # noqa: E731
-    presses = keys(0)
-    held = lambda late: [(2, "focus", "gained"), (SKIP_OK + late, "key", ("Space", 1)), (SKIP_OK + 110, "key", ("Space", 0))]     # noqa: E731
-    plan = held(0)
-    options = ["--option", "controls.scheme=2.0", "--option", "game.skip_cutscenes=on", "--option", "game.fast_loading=on"]
-    low, high = (game(work, f"{rate} skip", rate, presses, plan, SKIP_END, options) for rate in (30, 60))
-    seen = game(work, "30 skip, loading shown", 30, presses, plan, SKIP_END, options, {frp.SHOW_LOADING: "1"})
-    later = game(work, "30 skip, a pass later", 30, keys(1), held(1), SKIP_END, options)
+    keys = lambda late: [*way(SKIP_START - 20, "config/pc_play_kattelox.press"), f"pass:{SKIP_START + late} START,6"]     # noqa: E731
+    held = lambda late: [(2, "focus", "gained"), (SKIP_START - 10, "option", ("PC_OPT_FAST_LOADING", 1)), (SKIP_OK + late, "key", ("Z", 1)), (SKIP_OK + 110, "key", ("Z", 0))]     # noqa: E731
+    # controls 1.0: the way was recorded with them
+    options = ["--option", "controls.scheme=1.0", "--option", "game.skip_cutscenes=on", "--option", "game.fast_loading=off"]
+    with ThreadPoolExecutor(4) as pool:
+        jobs = [pool.submit(game, work, name, rate, keys(late), held(late), SKIP_END, options, more) for name, rate, late, more in (
+            ("30 skip", 30, 0, None), ("60 skip", 60, 0, None), ("30 skip, loading shown", 30, 0, {frp.SHOW_LOADING: "1"}), ("30 skip, a pass later", 30, 1, None))]
+    low, high, seen, later = (job.result() for job in jobs)
     ring = [r for r in later["rows"] if r.known and SKIP_START - 1 <= r.b <= SKIP_FAST]
     faults = same_game(low, high) + same_game(low, seen) + later["bad"]
     dark = frp.dark_run(low["rows"])
@@ -167,7 +170,7 @@ def part_skip(work):
     print(f"skip: planted fault, the later run left out: {len(planted)} wrong, the first {planted[:1]}")
     if not planted:
         faults.append("planted fault not found: the ring of another vertical blank passed")
-    victim = next(r for r in high["rows"] if r.clock >= dark[0] + 2000)
+    victim = next(r for r in high["rows"] if r.clock >= sum(dark) // 2)
     kept, victim.window = victim.window, next(r.window for r in low["rows"] if r.b == SKIP_OK + 20)
     planted = frp.judge(low["rows"], high["rows"], "planted", loading=seen["rows"], early=ring, dark=dark)
     victim.window = kept
@@ -179,11 +182,13 @@ def part_skip(work):
     for run in (low, high):
         lines = [line for line in run["text"].splitlines() if "pc_game: skip: stage" in line]
         print(f"skip: {run['name']}: {lines}, {run['nothing']} vblanks without a picture (fast loading), {len(run['rows'])} pictures")
-        if len(lines) != 1 or not run["nothing"]:
+        if len(lines) != 1 or "stage 00 scene 03 run fast:" not in lines[0] or not run["nothing"]:
             faults.append(f"{run['name']}: no scene was skipped or no loading was fast")
     print(f"skip: {len(wrong)} wrong pictures")
-    if sum(r.kind == "blend" for r in high["rows"]) < 100:
-        faults.append("60 skip: hardly a picture in between")
+    before, after = (sum(r.kind == "blend" and side(r.clock) for r in high["rows"]) for side in (lambda at: at < dark[0], lambda at: at > dark[1]))
+    print(f"skip: pictures in between before the fast run {before}, after it {after}")
+    if min(before, after) < 100:
+        faults.append(f"60 skip: hardly a picture in between: {before} before the fast run, {after} after it")
     return faults
 
 
@@ -546,6 +551,8 @@ def under_gdb():
             elif kind in ("away", "forget"):
                 assert keys_read is None and waiting is None, "the pause before is not over"
                 keys_read, left, one, away_at, forget = gdb.Breakpoint("pc_video_pump"), how, None, at, kind == "forget"
+            elif kind == "option":          # as the player's choice on the page: it waits for the row's own moment
+                assert number(f"(int)pc_option_set({how[0]}, {how[1]})") == 0, how
             elif kind == "count":
                 seen["count"] = [number(f"'between.c'::{name}") for name in ("completed", "moved_corners")]
             elif kind == "answer":
