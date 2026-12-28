@@ -12,7 +12,7 @@
  *     oldversion    after the first one, every context is opened for the first one's version
  *     stale         from pass 200 on every fourth picture is not made, and the presenter is told it was
  * PLAY_LOG: one record for every picture the window showed (struct Row). PLAY_KEEP `A-B,C-D`: passes whose pictures go to PLAY_PICTURES whole
- * (the record says where). Printed: `play: ...` lines for what the plan did, `upscale-run` for every call of the library. */
+ * (the record says where). Printed, where the trace of the passes goes (stderr would cut its lines in two): `play: ...` lines for what the plan did, `upscale-run` for every call of the library. */
 #include "../features/options/option_table.h"
 #include "../features/upscale/picture.h"
 #include "../gpu/vk/present.h"
@@ -123,7 +123,7 @@ static void play_word(const char *word) {
         play_stop("no word", word);
     }
     SDL_free(windows);
-    fprintf(stderr, "play: pass=%u %s\n", pass_now, word);
+    printf("play: pass=%u %s\n", pass_now, word);
 }
 
 void __real_pc_frame_rate_plan(unsigned pass);
@@ -161,7 +161,7 @@ const char *__wrap_upscale_open(struct VkDev *dev, UpscaleVersion version, Upsca
         first_version = version;
     }
     why = __real_upscale_open(dev, strcmp(play_fault, "oldversion") == 0 ? first_version : version, strcmp(play_fault, "oldsize") == 0 ? first : size);
-    fprintf(stderr, "upscale-open pass=%u version=%d drawn=%ux%u output=%ux%u: %s\n", pass_now, (int)version, size.width, size.height, size.output_width,
+    printf("upscale-open pass=%u version=%d drawn=%ux%u output=%ux%u: %s\n", pass_now, (int)version, size.width, size.height, size.output_width,
             size.output_height, why == NULL ? "yes" : why);
     return why;
 }
@@ -177,7 +177,7 @@ const char *__wrap_upscale_run(const UpscaleFrame *frame) {
     if (strcmp(play_fault, "keep") == 0 && calls != 0) f.reset = 0;
     calls++;
     if (strcmp(play_fault, "stale") != 0 || pass_now < 200 || calls % 4 != 0) why = __real_upscale_run(&f);
-    fprintf(stderr, "upscale-run pass=%u reset=%d jitter=%.4f,%.4f ms=%.3f h=%.0f%s%s\n", pass_now, frame->reset, (double)frame->jitter_x, (double)frame->jitter_y,
+    printf("upscale-run pass=%u reset=%d jitter=%.4f,%.4f ms=%.3f h=%.0f%s%s\n", pass_now, frame->reset, (double)frame->jitter_x, (double)frame->jitter_y,
             (double)frame->milliseconds, (double)frame->projection_h, why == NULL ? "" : " failed: ", why == NULL ? "" : why);
     return why;
 }
@@ -187,7 +187,7 @@ int __wrap_pc_video_wait_focus(PcVideo *v, char *err, size_t size);
 int __wrap_pc_video_wait_focus(PcVideo *v, char *err, size_t size) {
     int waits = pc_video_background(v), r = __real_pc_video_wait_focus(v, err, size);
 
-    if (waits) fprintf(stderr, "play: pass=%u the focus was gone and is back\n", pass_now);
+    if (waits) printf("play: pass=%u the focus was gone and is back\n", pass_now);
     return r;
 }
 

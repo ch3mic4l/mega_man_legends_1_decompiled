@@ -870,6 +870,9 @@ static void live_failed(VkPresent *p, const char *why) {
     pc_upscale_fail(why);
 }
 
+static int make_shader(VkPresent *p, const uint32_t *code, size_t bytes, VkShaderModule *out);
+static int make_pipeline(VkPresent *p, VkShaderModule fs, VkRenderPass pass, Blend blend, VkPipeline *out);
+
 /* The context and the output for this version and size; NULL when they stand. */
 static const char *live_ready(VkPresent *p, const PcUpscalePicture *picture) {
     Live *l = &p->live;

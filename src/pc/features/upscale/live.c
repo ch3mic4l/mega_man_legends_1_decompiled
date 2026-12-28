@@ -7,6 +7,7 @@
 #include "../../gpu/gpu_select.h"
 #ifdef MML_VK
 #include "game_view.h"
+#include "../../gte/gte_state.h"
 #include "../../runtime/clock.h"
 #endif
 
@@ -100,7 +101,7 @@ void pc_upscale_pass(unsigned vblanks) {
 
         if (upscale_begin(&sequence, &view, &p.frame) >= 0) {
             p.version = which;
-            p.generation = gpu_vk_generation();
+            p.generation = vkback_generation();
             /* the time since the picture before, as the console's clock has it: a pause is no long picture */
             p.frame.milliseconds = (float)(passed < 1 ? 1 : passed > 6 ? 6 : passed) * (1000.0f / 59.94f);
             p.frame.projection_h = (float)(pc_gte_cfc2(GTE_H) & 0xFFFFu);
@@ -109,10 +110,10 @@ void pc_upscale_pass(unsigned vblanks) {
     }
     /* A picture that is not going through FSR is shown as drawn, so it must not be drawn shifted. */
     if (p.version < 0 || !pc_upscale_through()) {
-        (void)gpu_vk_jitter(0, 0);
+        vkback_unshifted();
         p.frame.jitter_x = p.frame.jitter_y = 0;
     }
-    pc_upscale_begun(page, &p, gpu_vk_page_clears(page));
+    pc_upscale_begun(page, &p, vkback_page_clears(page));
 }
 #else
 void pc_upscale_pass(unsigned vblanks) {

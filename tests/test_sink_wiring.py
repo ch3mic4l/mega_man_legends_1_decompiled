@@ -194,6 +194,9 @@ SITES = {
     ("src/pc/features/renderer_opt.c", "vkback_built"): (3, STATE),
     ("src/pc/features/renderer_opt.c", "vkback_device"): (1, STATE),
     ("src/pc/features/steady_models.c", "vkback_exact_counts"): (1, STATE),      # three counters of the back end: no pixel
+    ("src/pc/features/upscale/live.c", "vkback_generation"): (1, STATE),      # counts and the shift of FSR 2.3 and 3.1: no pixel
+    ("src/pc/features/upscale/live.c", "vkback_unshifted"): (1, STATE),
+    ("src/pc/features/upscale/live.c", "vkback_page_clears"): (1, STATE),
     ("src/pc/game/frontend.c", "gpu_soft_display"): (2, STATE),
     ("src/pc/game/frontend.c", "gpu_select_set_unseen"): (1, HIDES),
     ("src/pc/game/pc_main.c", "vkback_upscaler"): (2, STATE),  # build support and current device, no pixels
@@ -234,7 +237,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 52
+    assert sum(len(v) for v in found.values()) == 55
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL, HIDES), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -246,7 +249,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     rows, _ = table.split("\n\nThe four classes:", 1)
     assert rows.splitlines() == [f"| `{rel}` | `{name}` | {count} | {kind} |"
                                  for (rel, name), (count, kind) in SITES.items()]
-    assert len(SITES) == 32 and "32 rows, 52 calls" in plan
+    assert len(SITES) == 35 and "35 rows, 55 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):

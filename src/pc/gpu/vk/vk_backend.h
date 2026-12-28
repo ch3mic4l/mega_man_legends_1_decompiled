@@ -94,5 +94,8 @@ u32 vkback_scale(void);
 u32 vkback_shrink(void);
 void vkback_inputs(int on);         /* gpu_vk_inputs */
 int vkback_inputs_made(void);
+u32 vkback_generation(void);         /* gpu_vk_generation */
+u32 vkback_page_clears(int page);    /* gpu_vk_page_clears */
+void vkback_unshifted(void);         /* the picture drawn next is not shifted (gpu_vk_jitter 0, 0) */
 
 #endif /* PC_GPU_VK_BACKEND_H */
