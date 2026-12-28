@@ -1362,7 +1362,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | pbp-input | m7-pbp20afix4 r1: docs/claims.md (own row), tests/test_original_callers.py; local test: lane tip (orchestrator) | released |
 | open-skip | m7-openskip20a r1: src/pc/features/skip/skip.c src/pc/features/skip/skip.h src/pc/features/skip/skip_scenes.c src/pc/features/options/option_table.c tools/pc/skip_compare.py tools/pc/skip_probe.c tools/pc/skip_prompt_shots.py tests/test_pc_skip.py tests/test_pc_skip_prompt.py docs/playing.md docs/pc-skip.md docs/design-2.0/cutscene-skip.md | released |
 | open-skip | m7-openskip20afix1 r1: tests/pc_options_live.c tests/test_options_live.py tests/test_title_mouse.py tools/pc/focus_pause.py tools/pc/crosshair_join.py config/pc_steady_situations.yaml docs/design-2.0/steady-models.md docs/design-2.0/options-menu.md docs/release-audit-2.0.md | released |
-| fsr-join | m7-fsrjoin20afix1 r1: the jitter unit test draws on a graphics card (review of m7-fsrjoin20a r1, P2): `docs/claims.md` (own row), `tools/pc/jitter_unit.sh`, `tests/vk_jitter.c`, `docs/commands/pc.md`, `docs/design-2.0/upscalers-plan.md`; local test: lane tip (orchestrator) | live |
+| fsr-join | m7-fsrjoin20afix1 r1: the jitter unit test draws on a graphics card (review of m7-fsrjoin20a r1, P2): `docs/claims.md` (own row), `tools/pc/jitter_unit.sh`, `tests/vk_jitter.c`, `docs/commands/pc.md`, `docs/design-2.0/upscalers-plan.md`; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
