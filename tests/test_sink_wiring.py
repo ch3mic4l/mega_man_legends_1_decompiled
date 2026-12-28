@@ -411,12 +411,13 @@ def test_the_reader_finds_the_functions_a_second_rule_finds():
     in-between pictures (gpu_select_between_ahead, _walk, _room and _step, m7-pace60x20a), plus `gpu_select_between_sprites`, m7-backdrop20a,
     and four of the picture's edge (draw_beside, gpu_select_exact_corners, gpu_select_between_fill and _split, m7-pace60x20afix1),
     gpu_select_draw_motion and gpu_select_answer_lists of the velocity picture, m7-motionvec20a,
-    116 total). A function the two do not agree on, in
+    gpu_select_answer_lists_off, gpu_select_inputs and gpu_select_inputs_made of FSR 2.3 and 3.1 while playing, m7-fsrlive20a,
+    119 total). A function the two do not agree on, in
     either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 116
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 119
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():

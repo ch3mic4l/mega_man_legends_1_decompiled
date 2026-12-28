@@ -163,7 +163,7 @@ def test_a_player_never_meets_the_renderers_rows_in_a_program_built_without_it(p
     """`norenderer`: the Renderer row's check says "Not included in this build" for every value, as renderer_opt.c does without Vulkan."""
     def page(*steps):
         want = [key for key in KEYS[2] if key not in (HIDDEN + NO_RENDERER if "norenderer" in steps else HIDDEN)]
-        seen = [s[1] for s in states(run(programs, "player", *steps, "r2", "r2", *["down"] * 20))[1:]]
+        seen = [s[1] for s in states(run(programs, "player", *steps, "r2", "r2", *["down"] * 2 * len(KEYS[2])))[1:]]
         texts = {t for n in range(len(want)) for t in
                  (i.split(" ", 6)[6] for i in of(run(programs, "player", *steps, "r2", "r2", *["down"] * n, "draw"), "item"))}
         return want, seen[:len(want)], seen[len(want):2 * len(want)], texts

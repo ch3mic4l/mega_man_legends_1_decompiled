@@ -1,0 +1,507 @@
+#!/usr/bin/env python3
+"""FSR 2.3 and 3.1 while the game is played, on the card (docs/design-2.0/upscalers-plan.md, "Live"; m7-fsrlive20a). Run by
+tools/pc/upscale_play.sh inside a disposable --gpu job; every run of the game is judged by tools/pc/gpu_run.py too.
+
+    upscale_play.py --link OUT                      the built game linked once more with tests/pc_upscale_play.c
+    upscale_play.py [--versions 23 31] PART ...     the parts below, one after the other
+
+THE MEASURE is another program state than the one judged: the same input played with the Upscaler row Off, at the resolution the version
+draws at and in the same window. FSR is never held against its own words.
+  twin       RAM of every pass, the RAM hash chain and the sound of a run with a version equal the Off run's. No exception.
+  plain      a picture that did not come out of the library is the Off run's of that vertical blank, to the last bit. One exception, counted:
+             the picture drawn (shifted by less than a drawn pixel) just before the library's pictures end; it must lie as near as `near` asks.
+  near       a picture out of the library lies by the Off run's of that vertical blank: the mean colour of 32 x 24 parts of the window differs
+             by at most NEAR on average and by at most NEAR_PART in one part; it is not flat where the Off run's is not (blank); and where the
+             Off run's picture is another than it was 1, 2 or 4 pictures ago, it lies nearer to the present one than to those (stale).
+  still      while the Off run shows one and the same picture for STILL vertical blanks or more, the library's settles: in the second half of
+             such a stretch no part moves by more than STILL_PART from one picture to the next.
+  text       pixels that stand still in the Off run while the picture around them moves, have detail, and have only such pixels around them,
+             are the layer of text and gauges: in the library's pictures they are the Off run's, by at most TEXT of 255.
+  changed    a run whose rows, window or focus changed on the way shows, from the first cut after the last change on, the pictures of the
+             run that had the last choice from the start, to the last bit: nothing of the old choice, size or picture is left. This is also
+             the proof for a cut: what stood before it was another picture in the two runs.
+A part that finds too few pictures to ask about FAILS. Every rule has a planted fault: in the program (PLAY_FAULT, a second program whose text
+is shifted) or in the record; the reason it must be refused with is written beside it.
+
+Parts: `scales` (the way from power-on into the first ruin, Resolution 1x to 4x), `changes` (rows, window, focus, failures, random plans),
+`faults`, the names of GROUPS of tools/pc/velocity_play.py (its situations), `sheet` (the pictures for the user: GAME PICTURES, they stay in
+the job's private folder). Last line `upscale-play: PASS|FAIL ...`; exit status 0, 1 a check failed, 2 set-up."""
+import argparse
+import os
+import random
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+
+import velocity_play as v
+from velocity_play import game_run, reject, require, sp
+
+PC = v.PC
+PROGRAM, SHIFTED, OUT = PC / "play_game", PC / "play_shifted", PC / "play"
+WRAPS = [*v.WRAPS, "pc_frame_rate_plan", "pc_upscale_begun", "upscale_open", "upscale_run", "pc_video_wait_focus", "pc_frame_rate_shown"]
+VERSIONS = {"23": "fsr2.3", "31": "fsr3.1"}
+TENTHS = {"native": 10, "quality": 15, "balanced": 17, "performance": 20, "ultra": 30}
+RESOLUTION = {1: "original", 2: "2x", 3: "3x", 4: "4x"}
+WINDOW = {1: (640, 480), 2: (960, 720), 3: (1280, 960), 4: (1280, 960)}
+# The limits, set before the first run on a card.
+NEAR, NEAR_PART, MOVED, STILL, STILL_PART, TEXT, SETTLE = 3.0, 40, 4.0, 24, 2, 1, 14
+ROW = np.dtype([("vblank", "<u4"), ("made", "<u4"), ("w", "<u4"), ("h", "<u4"), ("wanted", "<i4"), ("serial", "<u4"), ("begun", "<u4"), ("reset", "<u4"),
+                ("hash", "<u8"), ("at", "<i8"), ("grid", "u1", (24, 32, 3))])
+STOPPED = re.compile(r"^pc_game: FSR (2\.3|3\.1) stopped: (.+); the picture goes on without it$", re.M)
+FAILURES, LAST = [], {}
+
+
+def drawn(quality, scale):
+    """The drawn scale by the table of docs/design-2.0/upscalers-plan.md, worked out here a second time."""
+    return max(2, -(-scale * 10 // TENTHS[quality]))
+
+
+def mean(a, b):
+    return np.abs(a.astype(np.int16) - b).mean(axis=(1, 2, 3))
+
+
+# ---- the rules, on two records of the same vertical blanks: `off` and `on`
+
+def paired(off, on):
+    require(len(off) and len(on), "no pictures")
+    require(np.array_equal(off["vblank"], on["vblank"]), "other vertical blanks have a picture")
+    require(np.all(np.diff(off["vblank"].astype(np.int64)) > 0), "the pictures are out of order")
+    require(np.array_equal(off["w"], on["w"]) and np.array_equal(off["h"], on["h"]), "the windows are not of one size")
+    require(not off["serial"].any(), "the Off run has a picture out of the library")
+
+
+def plain(off, on):
+    """(pictures shown as drawn, those of them that were the last one drawn shifted)."""
+    mine = on["serial"] == 0
+    wrong = np.flatnonzero(mine & (off["hash"] != on["hash"]))
+    last = 0
+    for i in wrong:
+        # the same picture may stay for some vertical blanks: go back to what stood before it
+        k = i
+        while k > 0 and on["serial"][k] == 0 and on["hash"][k] == on["hash"][i]:
+            k -= 1
+        near = float(mean(off["grid"][i:i + 1], on["grid"][i:i + 1])[0])
+        require(on["serial"][k] != 0 and near <= NEAR, f"plain: the picture of vblank {on['vblank'][i]} (pass {on['made'][i]}) is not the Off run's (off by {near:.2f})")
+        last += on["serial"][k] != 0
+    return int(mine.sum()), last
+
+
+def near(off, on, least=30):
+    """(library pictures, mean and worst distance, how many were asked whether they are stale)."""
+    ours = np.flatnonzero(on["serial"] != 0)
+    require(len(ours) >= least, f"near: only {len(ours)} pictures out of the library")
+    far = mean(off["grid"], on["grid"])
+    part = np.abs(off["grid"].astype(np.int16) - on["grid"]).mean(axis=3).max(axis=(1, 2))
+    spread = [g.reshape(len(g), -1, 3).std(axis=1).max(axis=1) for g in (off["grid"], on["grid"])]
+    fresh = np.concatenate([[True], off["hash"][1:] != off["hash"][:-1]])
+    first = np.maximum.accumulate(np.where(fresh, np.arange(len(off)), 0))      # where the picture of this vblank came first
+    order = np.flatnonzero(fresh)
+    place = np.searchsorted(order, first)
+    asked = 0
+    for i in ours:
+        where = f"at vblank {on['vblank'][i]} (pass {on['made'][i]})"
+        require(not (spread[0][i] >= 3 and spread[1][i] < 1), f"blank {where}")
+        for back in (1, 2, 4):
+            if place[i] < back:
+                continue
+            old = off["grid"][order[place[i] - back]]
+            if np.abs(off["grid"][i].astype(np.int16) - old).mean() < MOVED:
+                continue
+            asked += 1
+            was = float(np.abs(on["grid"][i].astype(np.int16) - old).mean())
+            require(far[i] < was, f"stale {where}: {far[i]:.2f} from its own picture, {was:.2f} from the one {back} before")
+        require(far[i] <= NEAR and part[i] <= NEAR_PART, f"near: {where} {far[i]:.2f} off on average, {part[i]:.0f} in one part")
+    require(asked >= least, f"near: only {asked} pictures with something moving")
+    return len(ours), float(far[ours].mean()), float(far[ours].max()), float(part[ours].max()), asked
+
+
+def still(off, on):
+    """(stretches, their vertical blanks, the most a part moved in the second halves)."""
+    edges = [0, *(np.flatnonzero(off["hash"][1:] != off["hash"][:-1]) + 1), len(off)]
+    found = vblanks = 0
+    most = 0
+    for a, b in zip(edges, edges[1:]):
+        if b - a < STILL or not np.all(on["serial"][a:b] != 0) or len(np.unique(on["serial"][a:b])) < STILL // 3:
+            continue
+        g = on["grid"][(a + b) // 2:b].astype(np.int16)
+        moved = int(np.abs(np.diff(g, axis=0)).max())
+        require(moved <= STILL_PART, f"still: the picture of vblanks {off['vblank'][a]} to {off['vblank'][b - 1]} moves by {moved} after {(b - a) // 2} of them")
+        found, vblanks, most = found + 1, vblanks + b - a, max(most, moved)
+    return found, vblanks, most
+
+
+def grown(mask, by):
+    out = mask.copy()
+    for _ in range(by):
+        out[1:] |= mask[:-1]
+        out[:-1] |= mask[1:]
+        out[:, 1:] |= mask[:, :-1]
+        out[:, :-1] |= mask[:, 1:]
+        mask = out.copy()
+    return out
+
+
+def text(off, on, least=300):
+    """(pixels of the layer, pictures, the most one of them is off): `off` and `on` are lists of whole pictures, those of `on` out of the library."""
+    require(len(off) == len(on) >= 12, f"text: only {len(on)} whole pictures")
+    stack = np.stack(off).astype(np.int16)
+    moving = (np.abs(stack - stack[0]).max(axis=(0, 3)) > 0)
+    require(moving.mean() >= 0.3, f"text: only {moving.mean():.0%} of the picture moves")
+    one = stack[0].max(axis=2)
+    detail = np.zeros_like(moving)
+    detail[2:-2, 2:-2] = np.max([np.abs(one[2:-2, 2:-2] - one[2 + dy:one.shape[0] - 2 + dy, 2 + dx:one.shape[1] - 2 + dx]) for dy in (-2, 0, 2) for dx in (-2, 0, 2)], axis=0) >= 24
+    layer = ~grown(moving, 3) & detail
+    require(int(layer.sum()) >= least, f"text: only {int(layer.sum())} pixels of the text layer")
+    most = 0
+    for k, (a, b) in enumerate(zip(off, on)):
+        d = np.abs(a.astype(np.int16) - b).max(axis=2)[layer]
+        most = max(most, int(d.max()))
+        require(d.max() <= TEXT, f"text: {int((d > TEXT).sum())} of {int(layer.sum())} pixels of the layer are off in picture {k}, by up to {int(d.max())}")
+    return int(layer.sum()), len(on), most
+
+
+def changed(ref, run, last):
+    """The first cut after pass `last` + SETTLE, and how many pictures from there on are the other run's to the last bit."""
+    cuts = np.flatnonzero((run["reset"] != 0) & (run["serial"] != 0) & (run["begun"] >= last + SETTLE) & (ref["reset"] != 0) & (ref["begun"] == run["begun"]))
+    require(len(cuts), f"changed: no cut after pass {last + SETTLE}")
+    a = cuts[0]
+    ours = int((run["serial"][a:] != 0).sum())
+    require(ours >= 100, f"changed: only {ours} pictures out of the library after the cut")
+    wrong = np.flatnonzero(ref["hash"][a:] != run["hash"][a:]) + a
+    require(not len(wrong), f"changed: {len(wrong)} of {len(ref) - a} pictures from the cut of pass {run['begun'][a]} on are not the other run's, "
+                            f"the first at vblank {run['vblank'][wrong[0]] if len(wrong) else 0}")
+    return int(run["begun"][a]), len(ref) - a, ours
+
+
+# ---- the runs
+
+class Play:
+    """One run of the game in a window, with its record."""
+
+    def __init__(self, label, name, route, *, upscaler, resolution, quality="quality", plan=(), keep=(), fault="", program=PROGRAM, size=(640, 480), more=()):
+        moments, presses, opts, end, weapons = route
+        folder = OUT / label / name
+        folder.mkdir(parents=True, exist_ok=True)
+        self.name, self.resolution, self.off = f"{label} {name}", resolution, upscaler == "off"
+        self.log, self.pictures = folder / "pictures.log", folder / "pictures.rgb"
+        for old in (self.log, self.pictures):
+            old.unlink(missing_ok=True)
+        plan = [(1, f"size:{size[0]}x{size[1]}"), *plan]
+        env = {"PLAY_PLAN": " ".join(f"{p} {w}" for p, w in sorted(plan, key=lambda x: x[0])), "PLAY_LOG": str(self.log), "PLAY_PICTURES": str(self.pictures),
+               "PLAY_KEEP": ",".join(f"{a}-{b}" for a, b in keep), "PLAY_FAULT": fault, "P6_WEAPONS": weapons or ""}
+        for key, value in env.items():
+            os.environ.pop(key, None)
+            if value:
+                os.environ[key] = value
+        options = {"renderer": "high", "resolution": RESOLUTION[resolution], "upscaler": upscaler, "steady_models": "on", "smooth_edges": "off", "frame_rate": "30"}
+        if upscaler.startswith("fsr") and upscaler != "fsr1":
+            options["upscaler_quality"] = quality
+        args = [x for k, value in options.items() for x in ("--option", f"graphics.{k}={value}")]
+        run = self.run = sp.Run(v.A, program, OUT, label, name, [*args, *more], moments, presses, opts, end, window=True)
+        print(run.line(), flush=True)
+        self.stops = STOPPED.findall(run.text)
+        require(run.ok, f"{self.name}: the run did not end at its frame bound: {run.msg}: {run.text[-900:]}")
+        require("Vulkan stopped" not in run.text and "cannot start" not in run.text, f"{self.name}: not on the Vulkan renderer")
+        data = self.log.read_bytes()
+        require(len(data) and len(data) % ROW.itemsize == 0, f"{self.name}: the record is not whole")
+        self.rows = np.frombuffer(data, ROW)
+        self.done = re.findall(r"^play: pass=\d+ (.+)$", run.text, re.M)
+        require([w for w in self.done if not w.startswith("the focus")] == env["PLAY_PLAN"].split()[1::2], f"{self.name}: the plan was not done: {self.done}")
+        require(sum(w.startswith("the focus") for w in self.done) == self.done.count("focus"), f"{self.name}: the focus was not gone and back: {self.done}")
+
+    def whole(self, first, last, library=None):
+        """[(vblank, picture)] of the kept passes; `library`: the vblanks wanted."""
+        out = []
+        with self.pictures.open("rb") as f:
+            for r in self.rows[(self.rows["made"] >= first) & (self.rows["made"] <= last) & (self.rows["at"] >= 0)]:
+                if library is not None and int(r["vblank"]) not in library:
+                    continue
+                f.seek(int(r["at"]))
+                out.append((int(r["vblank"]), np.frombuffer(f.read(int(r["w"]) * int(r["h"]) * 3), np.uint8).reshape(int(r["h"]), int(r["w"]), 3)))
+        return out
+
+
+def twin(off, on):
+    errors, lines = sp.judge_definition(off.run, on.run)
+    print(*lines, sep="\n")
+    require(not errors, errors)
+
+
+def judge(off, on, keep=(), least=30, quiet=False):
+    """Every rule that needs only the Off run."""
+    paired(off.rows, on.rows)
+    twin(off, on)
+    require(not on.stops, f"{on.name}: the library stopped: {on.stops}")
+    shown, last = plain(off.rows, on.rows)
+    ours, far, worst, part, asked = near(off.rows, on.rows, least)
+    stands = still(off.rows, on.rows)
+    print(f"play    {on.name}: {len(on.rows)} pictures, {ours} out of the library with {int(((on.rows['reset'] != 0) & (on.rows['serial'] != 0)).sum())} on a cut; "
+          f"{shown} shown as drawn, equal to Off's but {last} (the last one drawn shifted); off by {far:.2f} on average, {worst:.2f} at most, {part:.0f} in one part; "
+          f"{asked} questions for an old picture; {stands[0]} standing stretches ({stands[1]} vblanks, moved by {stands[2]} at most)")
+    for a, b in keep:
+        mine = {int(x) for x in on.rows["vblank"][(on.rows["made"] >= a) & (on.rows["made"] <= b) & (on.rows["serial"] != 0)]}
+        got = text([p for _, p in off.whole(a, b, mine)], [p for _, p in on.whole(a, b, mine)])
+        print(f"text    {on.name}: passes {a} to {b}: {got[0]} pixels of the text layer in {got[1]} pictures, off by {got[2]} at most")
+    return stands
+
+
+def guard(what, action):
+    try:
+        return action()
+    except (ValueError, AssertionError) as error:
+        FAILURES.append(f"{what}: {error}")
+        print(f"FAIL    {what}: {error}", flush=True)
+        return None
+
+
+# ---- the parts
+
+def route_of(label, end=None):
+    """(moments, presses, card options, last pass, weapon plan) and the situations of a group of velocity_play.py."""
+    moments, presses, opts = v.setup(label, PC / "generator")
+    windows = v.windows_of(label, moments)
+    presses = presses + [e for w in windows.values() for e in w["press"]]
+    if label not in LAST:       # where the group's own moments are over, by a run that draws nothing
+        LAST[label] = sp.probe(v.A, PC / "generator", OUT, label, moments, presses, opts)[0]
+    last = max([LAST[label], *(w["last"] for w in windows.values())]) + 60
+    weapons = None
+    if v.GROUPS[label][3].get("weapons"):
+        weapons, pressed, at = v.weapon_plan(sorted(v.HANDLERS))
+        presses, last = presses + pressed, v.W_START + len(at) * v.W_STRETCH
+        windows = {f"weapon-{slot}": {"first": p + v.W_CHANGE + 80, "last": p + v.W_STRETCH - 1} for slot, p in at.items()}
+    # the camera's turn (R1), then a seeded walk
+    presses = presses + [{"spec": f"pass:{last + 1}", "button": "R1", "hold": 42}] + sp.random_presses(random.Random(421), last + 44, 100)
+    return (moments, presses, opts, end or last + 150, weapons), windows, last
+
+
+def situations(label, on, windows, last):
+    for name, w in {**windows, "turn-and-random": {"first": last, "last": last + 144}}.items():
+        r = on.rows[(on.rows["made"] >= w["first"]) & (on.rows["made"] <= w["last"])]
+        print(f"situation {label}/{name} {on.name}: {len(r)} pictures, {np.mean(r['serial'] != 0) if len(r) else 0:.0%} out of the library")
+
+
+def part_group(label, versions, resolution=2, quality="quality", size=(640, 480)):
+    route, windows, last = route_of(label)
+    more = v.GROUPS[label][3].get("args", ())
+    keep = [(last + 5, last + 40)]
+    off = Play(label, f"off-{resolution}", route, upscaler="off", resolution=drawn(quality, resolution), keep=keep, size=size, more=more)
+    got = {}
+    for ver in versions:
+        on = guard(f"{label} {ver}", lambda ver=ver: Play(label, f"{ver}-{resolution}", route, upscaler=VERSIONS[ver], resolution=resolution, quality=quality, keep=keep,
+                                                          size=size, more=more))
+        if on is None:
+            continue
+        situations(label, on, windows, last)
+        guard(on.name, lambda on=on: judge(off, on, keep))
+        got[ver] = on
+    if len(got) == 2:
+        a, b = got.values()
+        guard(f"{label}: two versions", lambda: require(((a.rows["serial"] != 0) & (a.rows["hash"] != b.rows["hash"])).sum() > 100, "2.3 and 3.1 show the same pictures"))
+    return off, got, route, last
+
+
+def part_scales(versions):
+    stands = 0
+    for scale in (1, 2, 3, 4):
+        off, got, route, last = part_group("played", versions, scale, size=WINDOW[scale])
+        for on in got.values():
+            stands += still(off.rows, on.rows)[0]
+        if scale == 2 and got:
+            planted(off, next(iter(got.values())), last)
+    guard("still", lambda: require(stands > 0, "no standing picture in any run: the rule `still` was asked nothing"))
+
+
+def planted(off, on, last):
+    """The rules on spoiled records of a real run: each must refuse with its own reason."""
+    def spoil(field, at, value):
+        rows = on.rows.copy()
+        rows[field][at] = value
+        return rows
+    ours = np.flatnonzero(on.rows["serial"] != 0)
+    drawn_ = np.flatnonzero(on.rows["serial"] == 0)
+    gone = np.abs(off.rows["grid"].astype(np.int16) - np.roll(off.rows["grid"], 8, axis=0)).mean(axis=(1, 2, 3))
+    moving = next(int(i) for i in ours[ours > 40] if gone[i] > 2 * MOVED)
+    middle = next(int(i) for i in drawn_[1:] if on.rows["serial"][i - 1] == 0 and on.rows["hash"][i] == on.rows["hash"][i - 1])
+    reject(lambda: plain(off.rows, spoil("hash", middle, 1)), "plain: the picture of vblank")
+    reject(lambda: near(off.rows, spoil("grid", moving, 90)), "blank at vblank")
+    reject(lambda: near(off.rows, spoil("grid", moving, off.rows["grid"][moving - 8])), "stale at vblank")
+    reject(lambda: near(off.rows, spoil("grid", moving, np.clip(off.rows["grid"][moving].astype(np.int16) + 5, 0, 255).astype(np.uint8))), "near: at vblank")
+    reject(lambda: near(off.rows, spoil("serial", ours, 0)), "near: only 0 pictures")
+    reject(lambda: paired(off.rows, on.rows[1:]), "other vertical blanks")
+    flat = off.rows.copy()
+    flat["hash"][moving:moving + 40] = 5
+    shaking = on.rows.copy()
+    shaking["serial"][moving:moving + 40] = np.arange(1, 41)
+    shaking["grid"][moving:moving + 40:2] = 9
+    reject(lambda: still(flat, shaking), "still: the picture of vblanks")
+    a, b = last + 5, last + 40
+    mine = {int(x) for x in on.rows["vblank"][(on.rows["made"] >= a) & (on.rows["made"] <= b) & (on.rows["serial"] != 0)]}
+    whole = [p for _, p in off.whole(a, b, mine)]
+    reject(lambda: text(whole, [np.roll(p, 1, axis=1) for p in whole]), "pixels of the layer are off in picture 0")
+    reject(lambda: text([whole[0]] * 20, [whole[0]] * 20), "of the picture moves")
+    print("planted: 9 faults of the records refused (a plain picture, a blank one, an old one, a brighter one, none out of the library, a missing vblank, "
+          "a standing picture that shakes, text moved by a pixel, nothing moving)")
+
+
+CHANGES = {
+    # what the run begins with, then (pass, word); all end as `final` of part_changes: 2x, quality, 640x480
+    "from-off": ({"upscaler": "off"}, [(1500, "graphics.upscaler={v}")]),
+    "from-fsr1": ({"upscaler": "fsr1"}, [(1500, "graphics.upscaler={v}")]),
+    "from-the-other": ({"upscaler": "{o}"}, [(1501, "graphics.upscaler={v}")]),
+    "there-and-back": ({"upscaler": "{v}"}, [(1480, "graphics.upscaler={o}"), (1481, "graphics.upscaler={v}"), (1500, "graphics.upscaler=off"), (1501, "graphics.upscaler={v}"),
+                                              (1520, "graphics.upscaler=fsr1"), (1523, "graphics.upscaler={v}")]),
+    "quality": ({"upscaler": "{v}", "quality": "ultra"}, [(1480, "graphics.upscaler_quality=native"), (1500, "graphics.upscaler_quality=performance"), (1510, "graphics.upscaler_quality=quality")]),
+    "resolution": ({"upscaler": "{v}", "resolution": 4}, [(1480, "graphics.resolution=3x"), (1500, "graphics.resolution=original"), (1510, "graphics.resolution=2x")]),
+    "window": ({"upscaler": "{v}"}, [(1450, "size:900x500"), (1452, "size:1000x700"), (1470, "size:320x240"), (1500, "size:640x480")]),
+    "focus": ({"upscaler": "{v}"}, [(1470, "focus"), (1510, "focus")]),
+}
+
+
+def random_plan(rng, version, other):
+    values = {"graphics.upscaler": ["off", "fsr1", version, other], "graphics.upscaler_quality": list(TENTHS), "graphics.resolution": list(RESOLUTION.values()),
+              "size": ["640x480", "800x600", "500x700", "1100x480"]}
+    passes = sorted(rng.choices(range(1300, 1560), k=14))
+    words = []
+    for p in passes:
+        key = rng.choice([*values, "focus"])
+        words.append((p, "focus") if key == "focus" else (p, f"size:{rng.choice(values[key])}") if key == "size" else (p, f"{key}={rng.choice(values[key])}"))
+    # a quality can be chosen only with a version on: it comes after the version; last the choice of the run it is held against
+    return words + [(1570, f"graphics.upscaler={version}"), (1571, "graphics.upscaler_quality=quality"), (1572, "graphics.resolution=2x"), (1573, "size:640x480")]
+
+
+def part_changes(versions, randoms=2, seed=20):
+    route, windows, last = route_of("played")
+    off = Play("changes", "off", route, upscaler="off", resolution=2)
+    for ver in versions:
+        name, other = VERSIONS[ver], VERSIONS["31" if ver == "23" else "23"]
+        ref = Play("changes", f"{ver}-ref", route, upscaler=name, resolution=2)
+        guard(ref.name, lambda ref=ref: judge(off, ref))
+        plans = {k: (dict(s), [(p, w.format(v=name, o=other)) for p, w in words]) for k, (s, words) in CHANGES.items()}
+        for n in range(randoms):
+            plans[f"random-{seed}-{n}"] = ({"upscaler": random.Random(n).choice(["off", name])}, random_plan(random.Random(f"{seed}-{ver}-{n}"), name, other))
+        for case, (start, words) in plans.items():
+            def one(case=case, start=start, words=words):
+                begin = start["upscaler"].format(v=name, o=other)
+                run = Play("changes", f"{ver}-{case}", route, upscaler=begin, resolution=start.get("resolution", 2), quality=start.get("quality", "quality"), plan=words)
+                print(f"plan    {run.name}: begins with {start}; " + "; ".join(f"{p} {w}" for p, w in words))
+                twin(off, run)
+                require(not run.stops, f"the library stopped: {run.stops}")
+                at, pictures, ours = changed(ref.rows, run.rows, words[-1][0])
+                print(f"changed {run.name}: from the cut of pass {at} on {pictures} pictures ({ours} out of the library) equal to the run that had it from the start")
+                if case == "from-off":
+                    bad = run.rows.copy()
+                    bad["hash"][-1] ^= 1
+                    reject(lambda: changed(ref.rows, bad, words[-1][0]), "changed: 1 of")
+                    back = Play("changes", f"{ver}-and-off", route, upscaler=name, resolution=2, plan=[(1500, "graphics.upscaler=off")])
+                    twin(off, back)
+                    after = back.rows["made"] >= 1500 + SETTLE
+                    wrong = int((off.rows["hash"][after] != back.rows["hash"][after]).sum())
+                    require(after.sum() > 500 and not wrong, f"{wrong} of {after.sum()} pictures after the change to Off are not the Off run's")
+                    print(f"off     {back.name}: {after.sum()} pictures from {SETTLE} passes after the change on equal to the Off run's")
+            guard(f"changes {ver} {case}", one)
+        for what, reason in (("open", "a test asked for this failure"), ("run", "a test asked for this failure"), ("submit", "")):
+            def failing(what=what, reason=reason):
+                plan = [(1500, f"fail:{what}"), (1500, "graphics.upscaler_quality=native"), (1501, "graphics.upscaler_quality=quality")] if what == "open" else [(1500, f"fail:{what}")]
+                run = Play("changes", f"{ver}-fail-{what}", route, upscaler=name, resolution=2, plan=plan + [(1700, "graphics.resolution=3x"), (1702, "graphics.resolution=2x")])
+                twin(off, run)
+                require(len(run.stops) == 1 and reason in run.stops[0][1], f"the log says {run.stops}, not one line with {reason!r}")
+                gone = (run.rows["made"] >= 1500 + SETTLE) & (run.rows["made"] < 1700)
+                require(gone.sum() > 200 and not run.rows["serial"][gone].any(), "the library went on after its failure")
+                wrong = int((off.rows["hash"][gone] != run.rows["hash"][gone]).sum())
+                require(not wrong, f"{wrong} of {gone.sum()} pictures after the failure are not the Off run's")
+                at, pictures, _ = changed(ref.rows, run.rows, 1702)
+                print(f"failure {run.name}: {run.stops}; {gone.sum()} pictures without it equal to the Off run's; after another choice {pictures} from pass {at} on equal to the run without a failure")
+            guard(f"changes {ver} fail:{what}", failing)
+
+
+def part_faults(versions):
+    """Each fault is in the program; the judge must refuse the run with the reason beside it."""
+    route, _, last = route_of("played")
+    keep = [(last + 5, last + 40)]
+    name, other = VERSIONS[versions[0]], VERSIONS["31" if versions[0] == "23" else "23"]
+    off = Play("faults", "off", route, upscaler="off", resolution=2, keep=keep)
+
+    def pair(fault, begin, words):
+        ref = Play("faults", f"{fault}-ref", route, upscaler=name, resolution=2, fault="" if fault == "oldversion" else fault)
+        run = Play("faults", f"{fault}-run", route, upscaler=begin, resolution=2, plan=words, fault=fault)
+        require(not run.stops, f"the library stopped: {run.stops}")
+        changed(ref.rows, run.rows, words[-1][0])
+
+    guard("fault keep", lambda: reject(lambda: pair("keep", "off", [(1500, f"graphics.upscaler={name}")]), "changed: "))
+    guard("fault oldversion", lambda: reject(lambda: pair("oldversion", other, [(1500, f"graphics.upscaler={name}")]), "changed: "))
+    guard("fault stale", lambda: reject(lambda: judge(off, Play("faults", "stale", route, upscaler=name, resolution=2, fault="stale")), "stale at vblank"))
+    guard("fault shifted text", lambda: reject(lambda: text_only(off, Play("faults", "shifted", route, upscaler=name, resolution=2, keep=keep, program=SHIFTED), keep), "pixels of the layer are off"))
+
+    def oldsize():
+        run = Play("faults", "oldsize", route, upscaler=name, resolution=2, plan=[(1500, "size:900x700")], fault="oldsize")
+        same = Play("faults", "oldsize-off", route, upscaler="off", resolution=2, plan=[(1500, "size:900x700")])
+        judge(same, run)
+    try:
+        oldsize()
+    except ValueError as error:
+        print("planted: a context of the old size refused:", str(error)[:300])
+    else:
+        FAILURES.append("fault oldsize: accepted")
+
+
+def text_only(off, on, keep):
+    a, b = keep[0]
+    mine = {int(x) for x in on.rows["vblank"][(on.rows["made"] >= a) & (on.rows["made"] <= b) & (on.rows["serial"] != 0)]}
+    text([p for _, p in off.whole(a, b, mine)], [p for _, p in on.whole(a, b, mine)])
+
+
+def part_sheet(_versions):
+    """The pictures for the user: one frame of the first ruin and one of the town, Off / FSR 1 / 2.3 / 3.1, 1x / 2x / 4x, in one window size."""
+    size = (1280, 960)
+    for place, label, at in (("ruin", "played", 2130), ("town", "scene", None)):
+        route, _, last = route_of(label)
+        at = at or last
+        route = (*route[:3], at + 30, route[4])
+        for upscaler in ("off", "fsr1", "fsr2.3", "fsr3.1"):
+            for scale in (1, 2, 4):
+                one = Play("sheet", f"{place}-{upscaler}-{scale}", route, upscaler=upscaler, resolution=scale, keep=[(at, at)], size=size)
+                vblank, picture = one.whole(at, at)[-1]
+                ours = int(one.rows["serial"][one.rows["vblank"] == vblank][0])
+                require((ours != 0) == upscaler.startswith(("fsr2", "fsr3")), f"{one.name}: the picture {'did not come' if ours == 0 else 'came'} out of the library")
+                d = drawn("quality", scale) if ours else scale
+                path = OUT / "sheet" / f"{place}_{upscaler}_{scale}x_{320 * d}x{240 * d}_{size[0]}x{size[1]}.png"
+                sp.write_png(path, picture.shape[1], picture.shape[0], picture.tobytes())
+                print(f"sheet   {path.name}: vblank {vblank}, pass {at}")
+
+
+def main():
+    if sys.argv[1:2] == ["--link"]:
+        from test_pc_overlay import build_game
+        folder = PC / "play-link"
+        folder.mkdir(exist_ok=True)
+        source = "".join(Path("tests", f).read_text() + "\n" for f in ("velocity_weapons_probe.c", "pc_upscale_play.c"))
+        Path(sys.argv[2]).write_bytes(build_game(folder, source, WRAPS).read_bytes())
+        Path(sys.argv[2]).chmod(0o755)
+        print("upscale-play: linked", sys.argv[2])
+        return 0
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("parts", nargs="+", choices=["scales", "changes", "faults", "sheet", *v.GROUPS])
+    ap.add_argument("--versions", nargs="+", default=list(VERSIONS), choices=list(VERSIONS))
+    ap.add_argument("--random", type=int, default=2)
+    ap.add_argument("--seed", type=int, default=20)
+    a = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    with __import__("jitter_play").prepared_only():
+        for part in a.parts:
+            own = {"scales": lambda: part_scales(a.versions), "changes": lambda: part_changes(a.versions, a.random, a.seed), "faults": lambda: part_faults(a.versions),
+                   "sheet": lambda: part_sheet(a.versions)}
+            guard(part, own.get(part, lambda part=part: part_group(part, a.versions)))
+    for f in FAILURES:
+        print("FAIL   ", f)
+    print(f"upscale-play: {'FAIL' if FAILURES else 'PASS'} {' '.join(a.parts)}: {len(FAILURES)} problems")
+    return 1 if FAILURES else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (game_run.SetupError, OSError) as e:
+        print(f"upscale-play: error: {e}", file=sys.stderr)
+        sys.exit(2)
