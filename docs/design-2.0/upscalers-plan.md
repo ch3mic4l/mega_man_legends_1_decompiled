@@ -182,6 +182,8 @@ greyed with its reason, never hidden. The reasons, each decided once at start an
 | "Not in this build" | the game was built without the kit (the library is opt-in, as `MML_VK` is) |
 | "Not supported by this graphics card" | a probe: `ffxQueryDescGetVersions` lists the version **and** a small context of that version (64x64 to 128x128) is created and destroyed without error on the game's device. This catches a missing image format or compute support without our own list of requirements going stale |
 | "Needs depth and motion data" | P4 or P6 is switched off (a debug state; never in a release) |
+| "Works at 30 FPS" | Frame rate is 60 ("Live" below) |
+| "Stopped on this graphics card" | it failed while playing; another Resolution, Quality or window size tries again |
 
 The versions' names come from the kit's own list at run time (the names it returns start with `3.1.` and `2.3.`), so
 the menu shows what was really built. The option's text names the technique and its version only.
@@ -229,7 +231,7 @@ Each needs P4 and P6 unless it says otherwise. Order as listed.
 | U2-2 (**built**) | The upscaler module: context per version and size, the dispatch, depth mapping (`SZ` to 0..1) and the camera numbers from the GTE's `H` | `src/pc/features/upscale/` (new), `src/pc/gpu/vk/` hook | a unit test dispatches on synthetic images through our `VkDev` on the CPU driver |
 | U2-3 (**done**, "U2-3. Display colours" below) | Colour: the non-linear flags tried against the linear path on the test's frames with a gamma-encoded picture; the better one kept | `fsrtest.cpp`, the module | a table of both scores in this note |
 | U2-4 | Jitter in the push constants (3D primitives only) and the phase counter; reset on cuts (camera jump, scene change, movie, menu) | `src/pc/gpu/vk/gpu_vk.c`, `shaders/prim.*`, the module | a captured stage frame sequence upscaled without smear across a cut (home job: game graphics) |
-| U2-5 (**done**, options) | The launcher previews build and renderer support. The game probes both kit versions on the rendering device after the first game picture in a window, or at startup without a window. | `src/pc/features/options/option_table.c`, `options-menu.md` | Both versions stay greyed even on a capable card or CPU driver until the picture path is joined (`PC_FSR_JOINED` stays 0). Quality choices are defined and hidden until then. Off and FSR 1 remain available. |
+| U2-5 (**done**, options) | The launcher previews build and renderer support. The game probes both kit versions on the rendering device after the first game picture in a window, or at startup without a window. | `src/pc/features/options/option_table.c`, `options-menu.md` | Joined to the picture in `m7-fsrlive20a` (`PC_FSR_JOINED` is 1): both versions and Quality can be chosen ("Live" below). |
 | U2-6 (**built**, "The mask" below) | Both masks from semi-transparent primitives, primitives without an R2 record and changed colour | `src/pc/gpu/vk/reactive.*`, `shaders/reactive.*`, the module | ghosting of a semi-transparent effect measured with and without the mask |
 | U2-7 | The 2D layer after the upscaler at output size (text and HUD pixel-sharp, GPU-Q2) | presenter | a text box over an upscaled stage picture, sharp |
 | U2-8 | The run on real cards (this note's command, then the game) on Linux and Windows; the 16-bit variants only if the times ask for them (a DXC build step) | - | times per frame at 2x for both versions on the user's card |
@@ -248,6 +250,51 @@ Each needs P4 and P6 unless it says otherwise. Order as listed.
   is never reached on a discrete GPU is read from the code, not yet seen on one.
 - **Scores on game pictures.** The synthetic scene is ray-cast (a checkered floor, a striped wall, a sphere); it
   proves the inputs' conventions, not how the game's flat-shaded, low-resolution-texture pictures gain. U2-4 measures that.
+
+## Live
+
+`m7-fsrlive20a`: the player chooses FSR 2.3 or 3.1 in Options, "Upscaler", and sees it at once, at 30 FPS. Code:
+`src/pc/features/upscale/live.c` (the game's side), `picture.c` (what the two sides tell each other), `live_picture` in
+`src/pc/gpu/vk/present.c` (the window's side), `shaders/compose.frag`.
+
+**One picture.** At the top of a pass the game's side takes a picture's number, shift, reset, time and lens and gives it to the
+display page the pass draws on. The renderer makes depth, motion data, masks and the text layer by itself while a version is
+chosen; no developer switch is needed. A pass later the page is shown: the presenter finds the picture by the page's count of
+clears, sends the world through the library once, and puts the text layer over the output at the window's size. The second
+vertical blank of the same picture takes the output again and only the text anew.
+
+**When a picture is shown as drawn.** A movie, a loading screen, a flat screen, a page that was not cleared or was drawn on after it was shown, a picture of another
+image set, size or version, and everything after a failure. It is then the very picture Off gives. The next ones are drawn
+without a shift, and the first one through the library starts a new history. Only the one picture that was already drawn when
+this begins can carry its shift (less than one drawn pixel).
+
+**A new history** starts with the first picture, on every cut of "U2-4" and on every gap in the pictures' numbers.
+
+**The sizes.** The scene is drawn at `max(2, ceil(Resolution / ratio))` times 320x240 and comes out at the size of the picture
+in the window (from the drawn size up to 8 times it, never above the card's largest image, so no pair asks for more than the
+card can do). A window that is being pulled keeps the old size until it has stood still for 10 pictures. Drawn sizes:
+
+| Resolution | Native (1) | Quality (1.5) | Balanced (1.7) | Performance (2) | Ultra performance (3) |
+|---|---|---|---|---|---|
+| Original (320x240) | 640x480 | 640x480 | 640x480 | 640x480 | 640x480 |
+| 2x (640x480) | 640x480 | 640x480 | 640x480 | 640x480 | 640x480 |
+| 3x (960x720) | 960x720 | 640x480 | 640x480 | 640x480 | 640x480 |
+| 4x (1280x960) | 1280x960 | 960x720 | 960x720 | 640x480 | 640x480 |
+| 6x (1920x1440) | 1920x1440 | 1280x960 | 1280x960 | 960x720 | 640x480 |
+| 8x (2560x1920) | 2560x1920 | 1920x1440 | 1600x1200 | 1280x960 | 960x720 |
+
+Twice the original is the least because the renderer has no depth picture of its own below it. `Display` counts as the
+multiple that fills the window.
+
+**60 FPS.** Versions 2.3 and 3.1 and the frame rate 60 shut each other out, each greyed with its reason; no setting is changed
+behind the player's back. FSR 1 works with both. A config file that holds both keeps both; the frame rate stands and the
+upscaler is Off until one is changed.
+
+**A failure** (the context, a dispatch, memory) closes the library, says one line in the log (`pc_game: FSR 3.1 stopped: ...; the
+picture goes on without it`) and the game goes on with the drawn picture. Another Resolution, Quality or window size tries again.
+
+**The proof** is `tools/pc/upscale_play.sh` (`docs/commands/pc.md`): the running game on a card against the same input with the
+upscaler Off. Not measured here: the time a picture takes (U2-8).
 
 ## U2-3. Display colours
 
@@ -321,7 +368,7 @@ or for a texture that runs, and there it leaves the old picture standing (a ghos
 size of the drawn picture, tell it where: `reactive` (how little the old colour counts) and `transparency` (how little it
 is locked). `src/pc/gpu/vk/reactive.h` holds the definition, `reactive.c` and `shaders/reactive.frag` make it.
 Developer switch `MML_VK_REACTIVE=1`, which needs `MML_VK_VELOCITY=1`; without it there is no image, no pipeline and no draw.
-Nobody calls it in the game yet: the option is U2-5's and `PC_FSR_JOINED` stays 0.
+Since `m7-fsrlive20a` the game makes it for every picture that goes through FSR 2.3 or 3.1, without the switch ("Live" below).
 
 **What it knows of a pixel.**
 
@@ -597,7 +644,8 @@ In the game the two do not meet yet. With the motion data on
 (MML_VK_VELOCITY=1) pc_main.c asks pc_between_answers at its start, and
 "Frame rate" 60 then cannot start: between.c's start() returns false while
 the answers are held, and the game goes on at 30 (tests/pc_between.c, case
-motion-first). PC_FSR_JOINED stays 0. The join that draws the upscaler's
+motion-first). With the player's option the two rows shut each other
+out instead ("Live" below). The join that draws the upscaler's
 output has to lift that refusal and then give each picture in between an input
 of its own; that is not built here.
 
