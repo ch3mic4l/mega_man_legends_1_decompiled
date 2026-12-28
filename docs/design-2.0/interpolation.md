@@ -1323,7 +1323,7 @@ written`).
 | `cityhall` | `card-cityhall-unforged-heal` | N11's repaired places of stage 6 (ends at its save: at least 53600) |
 | `woods` | `card-forest-entrance-unforged` | N11's of stage 0a, the boss of the Cardon woods (ends at its save: at least 50600) |
 | `cardon` | `card-cardon-chapter4` | N11's of stages 0c and 0e (ends at its save: at least 51400) |
-| `lake` | `card-lake-chained-chapter7` | N11's of stages 0b and 14 |
+| `lake` | `card-lake-chained-chapter7` | N11's of stages 0b and 14 (ends at its save: at least 133900) |
 | `airship` | `card-lake-earned-mb-city-gauge` | N11's of stage 17 (ends at its save: at least 43400) |
 | `uptown` | `card-lake-earned-mb-uptown-win` | N11's of stage 19 (ends at its save: at least 31900) |
 | `street` | `card-lake-earned-mb-street2` | N11's of stage 1d (ends at its save: at least 27600) |

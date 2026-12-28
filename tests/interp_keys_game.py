@@ -46,7 +46,7 @@ SCENES = {
     "cityhall": ("card-cityhall-unforged-heal", "City Hall's plaza after the attack (stage 6): the flyers, the smoke", 53600),
     "woods": ("card-forest-entrance-unforged", "the boss of the Cardon woods (stage 0a), then the way to the forest", 50600),
     "cardon": ("card-cardon-chapter4", "the Cardon forest and its sub-gate (stages 0c and 0e)", 51400),
-    "lake": ("card-lake-chained-chapter7", "Lake Jyun, its sub-gate and what follows (stages 0b, 0d and 14)"),
+    "lake": ("card-lake-chained-chapter7", "Lake Jyun, its sub-gate and what follows (stages 0b, 0d and 14)", 133900),
     # These play the long earned chain first (about half an hour), so each is a job of its own or shares one with one other.
     "airship": ("card-lake-earned-mb-city-gauge", "the fight in the air (stage 17)", 43400),
     "uptown": ("card-lake-earned-mb-uptown-win", "the fight in the city's old town (stage 19)", 31900),
