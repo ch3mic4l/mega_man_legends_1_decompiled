@@ -7,8 +7,8 @@ the links, where every name, byte, inode and time of change under the made-up ho
 tests/pc_options_live.c is the player (tests/test_options_live.py); the launcher is build/pc/pc_launcher_demo --player, which makes the
 calls pc_main.c makes. Needs `make pc` and the disc."""
 import re
-import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -148,9 +148,9 @@ def test_the_game_starts_and_keeps_every_file(tmp_path, name):
 def test_an_output_that_is_a_settings_file_is_still_refused(name, which):
     """The nearest conflicts that must stay refused: another output of the run named as the 2.0 or the 1.0 settings file, also when the
     two are one file. (An output lies under the program's folder, so the made-up home does too.)"""
-    home = BUILD / "start-nowrite-home"
-    shutil.rmtree(home, ignore_errors=True)
-    try:
+    # --audio-wav accepts outputs only under build/, so pytest's tmp_path would test the wrong refusal.
+    with tempfile.TemporaryDirectory(dir=BUILD, prefix="start-nowrite-") as directory:
+        home = Path(directory)
         text = f"[game]\ndisc={DISC}\n"
         if name == "plain files":
             (folder(home) / "config-2.0.ini").write_text(text)
@@ -166,5 +166,3 @@ def test_an_output_that_is_a_settings_file_is_still_refused(name, which):
         else:       # a link's own name may be refused as a link before the comparison: refused either way, by the output's own check
             assert "pc_game: setup error: --audio-wav: " in p.stderr, p.stderr[-600:]
         assert settings_tree(home) == before
-    finally:
-        shutil.rmtree(home, ignore_errors=True)
