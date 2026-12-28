@@ -1,0 +1,186 @@
+"""The judge of tools/pc/upscale_play.py on made-up records (no card, no game): every rule accepts what it should and refuses the nearest thing
+it should not, with its own reason."""
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+
+import upscale_play as u  # noqa: E402
+
+
+def records(n=200, start=60):
+    """A picture every two vertical blanks that runs across the window; out of the library from `start` on, a little off."""
+    off = np.zeros(n, u.ROW)
+    off["vblank"], off["made"], off["w"], off["h"], off["at"] = np.arange(1, n + 1), np.arange(n) // 2 + 1, 640, 480, -1
+    x = np.arange(32)[None, None, :, None]
+    phase = (np.arange(n) // 2)[:, None, None, None]
+    off["grid"] = ((x * 8 + phase * 12) % 256).astype(np.uint8)
+    off["hash"] = 1000 + np.arange(n) // 2
+    on = off.copy()
+    off["wanted"], on["wanted"] = -1, 1
+    ours = np.arange(n) >= start
+    on["serial"][ours], on["begun"][ours] = on["made"][ours], on["made"][ours]
+    on["grid"][ours] = np.clip(on["grid"][ours].astype(np.int16) + 1, 0, 255)
+    on["hash"][ours] += 5000
+    on["reset"][[start, start + 1, 100, 101]] = 1
+    return off, on
+
+
+def test_the_record_is_the_programs():
+    source = (ROOT / "tests/pc_upscale_play.c").read_text()
+    assert u.ROW.itemsize == 48 + 24 * 32 * 3 and "sizeof(Row) == 48 + LINES * COLUMNS * 3" in source
+    fields = re.search(r"typedef struct \{\n(.*?)\} Row;", source, re.S)[1]
+    names = [n for line in re.findall(r"^    (?:u32|s32|u64|s64|u8) ([^;]+);", fields, re.M) for n in re.findall(r"[a-z_]+", line)]
+    assert names == ["vblank", "pass", "w", "h", "wanted", "serial", "made_in", "reset", "hash", "at", "grid"] and len(names) == len(u.ROW.names)
+
+
+def test_the_drawn_scale_is_the_plans_table_and_the_games():
+    text = (ROOT / "docs/design-2.0/upscalers-plan.md").read_text()
+    rows = re.findall(r"^\| (Original|\dx) \(\d+x\d+\) \| (.+) \|$", text, re.M)
+    assert [r[0] for r in rows] == ["Original", "2x", "3x", "4x", "6x", "8x"]
+    for name, cells in rows:
+        scale = 1 if name == "Original" else int(name[0])
+        assert [c.strip() for c in cells.split("|")] == [f"{320 * u.drawn(q, scale)}x{240 * u.drawn(q, scale)}" for q in u.TENTHS]
+
+
+def test_a_good_record_passes_every_rule():
+    off, on = records()
+    u.paired(off, on)
+    assert u.plain(off, on) == (60, 0)
+    ours, far, worst, part, asked = u.near(off, on)
+    assert ours == 140 and far <= worst <= 1 and part <= 1 and asked > 100
+
+
+@pytest.mark.parametrize("what,reason", [("missing", "other vertical blanks"), ("window", "windows are not of one size"), ("order", "out of order"), ("off", "out of the library"),
+                                         ("empty", "no pictures")])
+def test_records_that_do_not_belong_together(what, reason):
+    off, on = records()
+    if what == "missing":
+        on = on[:-1]
+    elif what == "window":
+        on["w"][5] = 800
+    elif what == "order":
+        off["vblank"][5] = on["vblank"][5] = 1
+    elif what == "off":
+        off["serial"][5] = 1
+    else:
+        off, on = off[:0], on[:0]
+    with pytest.raises(ValueError, match=reason):
+        u.paired(off, on)
+
+
+def test_a_picture_shown_as_drawn_is_offs_to_the_last_bit():
+    off, on = records()
+    on["hash"][30] ^= 1
+    with pytest.raises(ValueError, match="plain: the picture of vblank 31"):
+        u.plain(off, on)
+    # the one exception: the last picture drawn shifted, right after the library's
+    off, on = records()
+    on["serial"][120:140], on["reset"][120:140] = 0, 0
+    on["hash"][120:122], on["hash"][122:140] = 77, off["hash"][122:140]
+    on["grid"][120:140] = off["grid"][120:140]
+    assert u.plain(off, on) == (80, 2)
+    on["hash"][122:124] = 78      # but not two of them
+    with pytest.raises(ValueError, match="plain: the picture of vblank 123"):
+        u.plain(off, on)
+    on["hash"][122:124] = off["hash"][122:124]
+    on["grid"][120:122] = 0       # and not another picture altogether
+    with pytest.raises(ValueError, match="plain: the picture of vblank 121"):
+        u.plain(off, on)
+
+
+def test_near_blank_and_stale():
+    off, on = records()
+    on["grid"][150] = 90
+    with pytest.raises(ValueError, match="blank at vblank 151"):
+        u.near(off, on)
+    off, on = records()
+    on["grid"][150] = off["grid"][148]
+    with pytest.raises(ValueError, match="stale at vblank 151"):
+        u.near(off, on)
+    off, on = records()
+    on["grid"][150] = np.clip(off["grid"][150].astype(np.int16) + 5, 0, 255)
+    with pytest.raises(ValueError, match="near: at vblank 151"):
+        u.near(off, on)
+    off, on = records()
+    on["grid"][150, 3, 3] = np.where(off["grid"][150, 3, 3] > 128, 0, 255)
+    with pytest.raises(ValueError, match="in one part"):
+        u.near(off, on)
+    off, on = records()
+    on["serial"][:] = 0
+    with pytest.raises(ValueError, match="only 0 pictures out of the library"):
+        u.near(off, on)
+    off, on = records()             # nothing moves: nobody can say whether a picture is old
+    off["grid"], on["grid"] = off["grid"][0], off["grid"][0]
+    with pytest.raises(ValueError, match="only 0 pictures with something moving"):
+        u.near(off, on)
+
+
+def test_a_standing_picture_settles():
+    off, on = records()
+    assert u.still(off, on) == (0, 0, 0)
+    off["hash"][100:160] = 1
+    on["grid"][100:160] = off["grid"][100]
+    on["grid"][100:120, 0, 0] = np.arange(20)[:, None]      # it may move while it settles
+    assert u.still(off, on) == (1, 60, 0)
+    on["grid"][150, 0, 0] = 9
+    with pytest.raises(ValueError, match="still: the picture of vblanks 101 to 160 moves by"):
+        u.still(off, on)
+
+
+def test_the_text_layer():
+    rng = np.random.default_rng(1)
+    pictures = [rng.integers(0, 256, (120, 160, 3), dtype=np.uint8) for _ in range(14)]
+    layer = rng.integers(0, 2, (40, 60, 1), dtype=np.uint8) * 200
+    for p in pictures:
+        p[20:60, 20:80] = layer
+    pixels, count, most = u.text(pictures, [np.clip(p.astype(np.int16) + 1, 0, 255).astype(np.uint8) for p in pictures])
+    assert pixels > 1000 and count == 14 and most == 1
+    with pytest.raises(ValueError, match="pixels of the layer are off in picture 0"):
+        u.text(pictures, [np.roll(p, 1, axis=1) for p in pictures])
+    with pytest.raises(ValueError, match="only 11 whole pictures"):
+        u.text(pictures[:11], pictures[:11])
+    with pytest.raises(ValueError, match="only 0% of the picture moves"):
+        u.text([pictures[0]] * 14, [pictures[0]] * 14)
+    blank = [p.copy() for p in pictures]
+    for p in blank:
+        p[20:60, 20:80] = 7                                  # stands still but is no text
+    with pytest.raises(ValueError, match="only 0 pixels of the text layer"):
+        u.text(blank, blank)
+
+
+def test_after_a_change_nothing_of_the_old_is_left():
+    _, ref = records(600)
+    ref["reset"][[300, 301, 400, 401]] = 1
+    run = ref.copy()
+    run["hash"][:300] ^= 1
+    assert u.changed(ref, run, 100) == (151, 300, 300)
+    run["hash"][599] ^= 1
+    with pytest.raises(ValueError, match="changed: 1 of 300 pictures"):
+        u.changed(ref, run, 100)
+    with pytest.raises(ValueError, match="no cut after pass"):
+        u.changed(ref, run, 290)
+    run["serial"][320:] = 0
+    with pytest.raises(ValueError, match="only 20 pictures out of the library"):
+        u.changed(ref, run, 100)
+
+
+def test_every_plan_ends_with_the_choice_it_is_held_against():
+    import random
+    for seed in range(50):
+        words = u.random_plan(random.Random(seed), "fsr3.1", "fsr2.3")
+        assert [w for _, w in words[-4:]] == ["graphics.upscaler=fsr3.1", "graphics.upscaler_quality=quality", "graphics.resolution=2x", "size:640x480"]
+        assert [p for p, _ in words] == sorted(p for p, _ in words)
+    for name, (start, words) in u.CHANGES.items():
+        now = {"graphics.upscaler": start["upscaler"], "graphics.upscaler_quality": start.get("quality", "quality"), "graphics.resolution": u.RESOLUTION[start.get("resolution", 2)],
+               "size": "640x480"}
+        for _, w in words:
+            if w != "focus":
+                key, value = re.fullmatch(r"(size|graphics\.\w+)[:=](.+)", w).groups()
+                now[key] = value
+        assert now == {"graphics.upscaler": "{v}", "graphics.upscaler_quality": "quality", "graphics.resolution": "2x", "size": "640x480"}, name
