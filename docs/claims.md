@@ -1323,6 +1323,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | disc-message | m7-discmsg20a r1: src/pc/cd/cd_image.c, src/pc/cd/cd_image.h, src/pc/cd/cd_exe.c, src/pc/cdtest/cdtest.c, src/pc/game/pc_main.c, src/pc/game/user_config.c, src/pc/launcher/launcher.cpp, tests/test_pc_user.py, src/pc/launcher/demo.cpp, config/pc_version.yaml, tests/test_version20.py, docs/playing.md | released |
 | flaky-timing | m7-flaky20a r1: tests/test_flowreport.py, tests/test_orch_mergetests.py | released |
 | ini-errno | m7-inierr20a r1: m7-inierr20a r1: `docs/claims.md` (own row), `src/pc/game/user_config.c` (the reason of a missing settings file), `src/pc/launcher/launcher.cpp` (test hook), `src/pc/launcher/demo.cpp`, `tools/pc/configure_pc.py` (pc_launcher_demo), `tools/pc/win/configure_win.py` (pc_winpathstest), `src/pc/win/paths_test_win.c`, `tests/test_pc_user.py`, `docs/pc-windows.md` | released |
+| option-pairs | m7-pairsjoin20a r1: m7-pairsjoin20a r1: `docs/claims.md` (own row), the merge of pbp-input at f8d9e9da82 (conflicts: `src/pc/game/pc_main.c`, `tests/test_version20.py`, and any other file both sides changed), `tools/pc/optionpairs.py`, `tools/pc/optionpairs_observer.c`, `src/pc/features/options/option_checks.yaml`, `config/pc_options_routes.yaml`, `tests/optionpairs_rows.py`, `tests/test_optionpairs.py`, `tests/data/optionpairs_mutant.c`, `docs/commands/pc.md`, `docs/pc-port.md` | live |
 
 ## Coordination point: `game_80037534.c`
 
