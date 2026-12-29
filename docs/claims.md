@@ -1367,7 +1367,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | card-test | m7-cardtest20a r1: tests/test_configure_win.py tools/pc/win/player20.ps1 docs/commands/release.md | released |
 | card-test | m7-cardtest20afix1 r1: tools/pc/win/player20.ps1 tests/test_start_nowrite_live.py docs/release-audit-2.0.md | released |
 | link-test | m7-linktest20a r1: tests/test_pc_flickcap.py | released |
-| card-units | m7-cardunits20a r1: tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh tools/pc/vk_depth.sh tools/pc/vk_velocity.sh tests/vk_reactive.c tests/vk_depth.c tests/vk_velocity.c tools/pc/reactive_upscale.cpp tools/pc/fsr_link_test.cpp tools/pc/fsr_faults.h `Makefile` docs/commands/pc.md tests/test_card_units.py tools/pc/win/package20.py tests/test_package20.py tools/pc/win/newstart20.py tools/pc/win/package20.ps1 tests/test_newstart20.py | LIVE (m7-cardunits20a r1; local test: lane tip (orchestrator)) |
+| card-units | m7-cardunits20a r1: tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh tools/pc/vk_depth.sh tools/pc/vk_velocity.sh tests/vk_reactive.c tests/vk_depth.c tests/vk_velocity.c tools/pc/reactive_upscale.cpp tools/pc/fsr_link_test.cpp tools/pc/fsr_faults.h `Makefile` docs/commands/pc.md tests/test_card_units.py tools/pc/win/package20.py tests/test_package20.py tools/pc/win/newstart20.py tools/pc/win/package20.ps1 tests/test_newstart20.py | released |
 
 ## Coordination point: `game_80037534.c`
 
