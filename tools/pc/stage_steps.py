@@ -484,7 +484,6 @@ def play(a):
             return ["--between-capture", ",".join(f"{x}:{y}" for x, y in ranges[e["id"]]), str(work / f"{e['id']}.capture")]
         return ["--steps-log", str(work / f"{e['id']}.steps"), *(["--steps-parts", str(work / f"{e['id']}.parts")] if a.parts else [])]
 
-    rc.command = lambda e, args, work, cards, **kw: [*command(e, args, work, cards, **kw), *extra, *wanted(e, work)]
     names, bad, taken = Names(a.program), [], set()
 
     def take(e, work):
@@ -519,8 +518,13 @@ def play(a):
             take(e, work)
         return result
 
-    rc.run_one, made = run_and_take, []
-    status = rc.run_local(doc, a, made, given)
+    made = []
+    rc.command = lambda e, args, work, cards, **kw: [*command(e, args, work, cards, **kw), *extra, *wanted(e, work)]
+    rc.run_one = run_and_take
+    try:
+        status = rc.run_local(doc, a, made, given)
+    finally:        # whoever uses the release check next in this process gets its own again
+        rc.command, rc.run_one = command, run_one
     for e in doc["milestones"]:
         if e["id"] not in taken:
             take(e, made[0])

@@ -378,6 +378,31 @@ def test_play_asks_for_60_and_the_table_and_writes_one_file_each(monkeypatch, tm
 
 
 @pytest.mark.parametrize("cut", [False, True])
+def test_play_gives_the_release_check_its_own_functions_back(monkeypatch, tmp_path, cut):
+    """They stayed replaced: the next test in the same process that asked for a route's command got this tool's. CUT: the run is stopped."""
+    import release_check
+    own, during = (release_check.command, release_check.run_one), []
+
+    def run_local(doc, a, made, given):
+        during.append((release_check.command, release_check.run_one))
+        if cut:
+            raise KeyboardInterrupt
+        made.append(tmp_path)
+        return 0
+
+    monkeypatch.setattr(release_check, "run_local", run_local)
+    monkeypatch.setattr(ss, "Names", lambda program: None)
+    argv = ["play", "--out", str(tmp_path / "out"), "--entries", "area2-barrier"]
+    if cut:
+        with pytest.raises(KeyboardInterrupt):
+            ss.main(argv)
+    else:
+        assert ss.main(argv) == 1       # no table was written
+    assert len(during) == 1 and during[0][0] is not own[0] and during[0][1] is not own[1]
+    assert release_check.command is own[0] and release_check.run_one is own[1]
+
+
+@pytest.mark.parametrize("cut", [False, True])
 def test_a_route_starts_from_a_given_card_and_its_table_is_there_when_it_ends(monkeypatch, tmp_path, capsys, cut):
     """The release check's own runner; only the program's run (run_one) stands in. CUT: the run is stopped in the second route."""
     import release_check
