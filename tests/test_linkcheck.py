@@ -30,7 +30,7 @@ def _git(repo: Path, *args: str) -> str:
 
 def _init_repo(tmp_path: Path, files: dict[str, str | bytes]) -> Path:
     repo = tmp_path / "repo"
-    repo.mkdir()
+    repo.mkdir(parents=True)
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "test@example.com")
     _git(repo, "config", "user.name", "Test")
@@ -253,6 +253,11 @@ def test_fail_closed_bad_inputs_and_unreadable_files(tmp_path):
         finally:
             os.chmod(repo / "a.md", stat.S_IRUSR | stat.S_IWUSR)
 
+    # --file / --exclude empty or escaping repo root -> fail closed
+    assert _run_cli("--root", str(repo), "--file", "").returncode == 2
+    assert _run_cli("--root", str(repo), "--file", "../outside.md").returncode == 2
+    assert _run_cli("--root", str(repo), "--exclude", "../outside.md").returncode == 2
+
     # Repo with 0 tracked .md files -> fail closed
     no_md = _init_repo(tmp_path / "nomd", {"code.c": "int x;\n"})
     assert _run_cli("--root", str(no_md)).returncode == 2
@@ -285,6 +290,17 @@ def test_git_child_nonzero_exit_fails_closed(tmp_path, monkeypatch, failing_cmd)
 
 
 # --- Contract matrix (e) & (f): Foreign syntax & input states ----------------------------------------------
+
+def test_foreign_syntax_accepted_revisions(tmp_path):
+    repo = _init_repo(tmp_path, {"a.md": "# A\n"})
+    sha1 = _git(repo, "rev-parse", "HEAD")
+    (repo / "a.md").write_text("# A2\n", encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "second")
+    branch = _git(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    for rev in (sha1, branch, "HEAD", "HEAD~1"):
+        res = _run_cli(rev, "--root", str(repo))
+        assert res.returncode == 0, f"{rev}: {res.stdout}{res.stderr}"
+
 
 @pytest.mark.parametrize("bad_rev", [
     "",
