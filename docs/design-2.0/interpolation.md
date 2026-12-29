@@ -1317,7 +1317,8 @@ takes its newest pose, and goes the object's own way with it.
 **The limits** (m7-limits60x20a; before it, six times the kind's root p95 and
 a part limit set by hand, on 26 kinds of the opening). They are made by
 `stage_steps.py choose` from the records of every part of every model in every
-pass (`play --parts`) of the 58 routes that together reach all 31 stages:
+pass (`play --parts`) of the 58 routes that together reach all 31 stages
+(five folders of 11, 11, 12, 12 and 12 routes; a folder that is empty or cut off is refused):
 
 1. A step GOES ON when it is one of three or more in a row, at most three
    passes apart, each within half of the larger one of the step before it. That is

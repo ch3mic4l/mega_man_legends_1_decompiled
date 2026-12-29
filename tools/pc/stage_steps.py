@@ -9,19 +9,24 @@
         model moved in every pass (pc_game --steps-parts). --cards DIR: exactly the routes named; a route that starts from another one's
         card takes DIR/THAT.mcd, a card an earlier run of that route left, so routes can run side by side. A table is written when its
         route ends: a run that is cut off keeps what it has. --capture FILE: the moments of `limit_pictures.py events`: their pictures at 2x,
-        each with the one half way to it, as DIR/ID.capture (the original pace, --between-draw).
-  stage_steps.py table DIR... [--objects N]
+        each with the one half way to it, as DIR/ID.capture (the original pace, --between-draw). DIR/play.batch: the routes asked for, which of
+        them are done, and whether the run came to its end.
+  stage_steps.py table DIR... [--objects N] [--routes ID...]
         adds the tables up: a line per stage, why whole passes were not blended, then what steps, by how much of the picture it
-        covers, what is never seen twice, and the steps of the kinds of model that have no limit yet. Every DIR must hold a table.
-  stage_steps.py same DIR DIR
+        covers, what is never seen twice, and the steps of the kinds of model that have no limit yet.
+  stage_steps.py same DIR DIR [--routes ID...]
         whether two runs of the same routes (answers and pictures) have the same numbers.
-  stage_steps.py choose DIR... [--table FILE] [--json FILE] [--jobs N]
+  stage_steps.py choose DIR... [--table FILE] [--json FILE] [--jobs N] [--routes ID...]
         from the records `play --parts` kept: for each kind of model the largest movement that goes on, the smallest jump above it, the jumps
         that lie inside the movement, and the rows of the table in between.c with what they refuse. A kind that jumps by less than it moves
         gets a limit from rest besides and is named. --table src/pc/features/interp/between.c: that file's table must be these rows; every row that differs is
         named, with the smallest recorded jump a too wide limit lets in.
 
-Exit status: 0; 1 a route failed, a DIR is missing, unreadable or without a table, a table is not whole or not of one revision, two runs differ; 2 usage or set-up.
+EVERY DIR is looked at on its own first (`table`, `same`, `choose`): one that is missing, cannot be read, holds nothing, or whose play.batch says that
+the run stopped or a route failed is named, and nothing is printed or written but that. --routes ID...: the routes all DIRs together must hold (`same`:
+each of the two), no more and no fewer. Only with it a DIR without a play.batch counts, and the finished routes of a run that was cut off.
+
+Exit status: 0; 1 a route failed, a DIR is refused (above), a table is not whole or not of one revision, two runs differ; 2 usage or set-up.
 """
 import argparse
 import json
@@ -30,6 +35,9 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import zipfile
+import zlib
 from bisect import bisect_right
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -160,6 +168,72 @@ def named(doc, names):
             "rows": list(rows.values()), "kinds": doc["kinds"], "handlers": handlers}
 
 
+# what `play` leaves beside its tables: {"routes": {ID: null not played yet, "done", or why it failed}, "ended": null while it runs, then its exit status}
+BATCH = "play.batch"
+CARD_SIZE = 131072
+
+
+def write_batch(out, routes, ended=None):
+    new = out / (BATCH + ".new")
+    new.write_text(json.dumps({"routes": routes, "ended": ended}, indent=0) + "\n")
+    new.replace(out / BATCH)
+
+
+def batch(folder, suffix, named_routes):
+    """({route: its file}, a line about them) of one folder that `play` filled, or LogError. NAMED_ROUTES: the caller compares the routes with
+    a list of its own, so a folder without one, or one of a run that was cut off, gives what is finished in it."""
+    try:
+        paths = {p.stem: p for p in sorted(Path(folder).iterdir()) if p.suffix == suffix}       # glob() is silent where iterdir() raises
+        listed = (Path(folder) / BATCH).exists()
+    except OSError as why:
+        raise LogError(f"{folder}: {why.strerror}") from None
+    if not paths:
+        raise LogError(f"{folder}: no {'table' if suffix == '.json' else 'record of play --parts'} there")
+    if not listed:
+        if not named_routes:
+            raise LogError(f"{folder}: no {BATCH} there, so nobody knows which routes it should hold: name those of all folders with --routes")
+        return paths, f"{folder}: {len(paths)} routes, no {BATCH}: {' '.join(paths)}"
+    try:
+        doc = json.loads((Path(folder) / BATCH).read_text())
+        routes, ended = doc["routes"], doc["ended"]
+        if not routes or not all(x is None or isinstance(x, str) for x in routes.values()) or ended is not None and type(ended) is not int:
+            raise ValueError("not what play writes")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as why:
+        raise LogError(f"{folder}/{BATCH}: {why!r}") from None
+    done = [r for r, x in routes.items() if x == "done"]
+    left = "; ".join(f"{r}: {x or 'not finished'}" for r, x in routes.items() if x != "done")
+    if wrong := sorted(paths.keys() - routes.keys()):
+        raise LogError(f"{folder}: {', '.join(wrong)} there, not on the list in {BATCH}")
+    if wrong := [r for r in done if r not in paths]:
+        raise LogError(f"{folder}: no {suffix} file of {', '.join(wrong)}, done by {BATCH}")
+    if (left or ended != 0) and not named_routes:
+        raise LogError(f"{folder}: the run {'stopped before its end' if ended is None else f'ended with {ended}'}, {len(done)} of {len(routes)} routes done; {left}")
+    if not done:
+        raise LogError(f"{folder}: none of its {len(routes)} routes is done; {left}")
+    return {r: paths[r] for r in done}, f"{folder}: {len(done)} of {len(routes)} routes: {' '.join(sorted(done))}" + (f" (left out: {left})" if left else "")
+
+
+def batches(folders, suffix, named_routes=None):
+    """({route: its file} of all FOLDERS, {folder: its routes}, a line about each). Each is looked at on its own: one that never came is not a
+    smaller sum. All that are wrong are named."""
+    out, held, lines, bad = {}, {}, [], []
+    for folder in folders:
+        try:
+            paths, line = batch(folder, suffix, named_routes)
+        except LogError as why:
+            bad.append(str(why))
+            continue
+        bad += [f"{path}: {route} is there twice, first as {out[route]}" for route, path in paths.items() if route in out]
+        out.update(paths)
+        held[str(folder)] = sorted(paths)
+        lines.append(line)
+    if named_routes and not bad:
+        bad += [f"no folder holds {r}" for r in sorted(set(named_routes) - out.keys())] + [f"{out[r]}: not one of --routes" for r in sorted(out.keys() - set(named_routes))]
+    if bad:
+        raise LogError("; ".join(bad))
+    return out, held, lines
+
+
 # steps.h, PcStepsPart
 PART = [("pass", "<u4"), ("generation", "<u4"), ("handler", "<u4"), ("part", "<u4"), ("stage", "u1"), ("area", "u1"), ("verdict", "u1"), ("group", "u1"),
         ("kind", "u1"), ("site", "u1"), ("zero", "u1", 2), ("root", "<i4", 3), ("offset", "<f4", 3), ("reach", "<f4"), ("turn", "<f4"), ("box", "<i2", 4)]
@@ -175,6 +249,8 @@ def read_parts(path):
     rows = np.frombuffer(data, PART, offset=8)
     if rows[-1]["pass"] != 0xFFFFFFFF or rows[-1]["handler"] != len(rows) - 1:
         raise LogError(f"{Path(path).name}: the records have no end, or not all of them came")
+    if len(rows) == 1:
+        raise LogError(f"{Path(path).name}: no part of any model in it")
     return rows[:-1]
 
 
@@ -220,10 +296,23 @@ def runs(v, key, at, noise):
     return size, go, alone, led
 
 
+def kept_parts(path):
+    """The records `play --parts` kept of one route, or LogError."""
+    import numpy as np
+    try:
+        with np.load(path) as kept:
+            r = kept["parts"]
+    except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile, zlib.error) as why:
+        raise LogError(f"{path}: {why}") from None
+    if r.dtype != np.dtype(PART) or not len(r):
+        raise LogError(f"{path}: " + ("no part of any model in it" if r.dtype == np.dtype(PART) else "not the records of play --parts"))
+    return r
+
+
 def route_steps(path):
     """One route's parts, in order: kind, pass, blended, and for each measure what `runs` says."""
     import numpy as np
-    r = np.load(path)["parts"]
+    r = kept_parts(path)
     r = r[np.lexsort((r["pass"], r["part"], r["generation"]))]
     key = r["generation"].astype(np.uint64) << np.uint64(32) | r["part"]
     at = r["pass"].astype(np.int64)
@@ -367,7 +456,7 @@ def choose_limits(measured):
 
 def game_table(text):
     """The table of limits in between.c: {kind: [root, offset, turn]} and, where there is one, the limit from rest."""
-    body = text.split("static const unsigned limits[][5] = {", 1)[1].split("};", 1)[0]
+    body = text.partition("static const unsigned limits[][5] = {")[2].split("};", 1)[0]
     found = re.findall(r"\{(0x[0-9a-f]{4}|0),(\d+),(\d+),(\d+)(?:,(\d+))?\}", body)
     rows = {int(k, 0): [int(x) for x in row if x] for k, *row in found}
     if not rows or not len(rows) == len(found) == body.count("{"):
@@ -396,9 +485,9 @@ def judge_table(mine, rows, kinds):
 
 def choose(a):
     from concurrent.futures import ProcessPoolExecutor
-    paths = sorted(p for folder in a.folders for p in Path(folder).iterdir() if p.suffix == ".npz")
-    if not paths or len({p.stem for p in paths}) != len(paths):
-        raise LogError("no measured route there" if not paths else "a route is there twice")
+    found, held, lines = batches(a.folders, ".npz", a.routes)
+    paths = [found[route] for route in sorted(found)]
+    mine = game_table(a.table.read_text()) if a.table else None
     with ProcessPoolExecutor(a.jobs) as pool:
         rows, kinds = choose_limits(dict(pool.map(route_measured, paths, timeout=ROUTE_LIMIT_TIME)))
         under = lambda: dict(pool.map(route_refused, [(p, rows) for p in paths], timeout=ROUTE_LIMIT_TIME))
@@ -410,7 +499,7 @@ def choose(a):
             refused = under()
     name = lambda k: f"{k >> 8:02x}/{k & 255:02x}"
     at = lambda x: f"{x[0]:.4g} {x[2]}:{x[1]}" if x else "none"
-    print(f"{len(paths)} routes, {len(kinds)} kinds, {len(rows)} with a row")
+    print(f"{len(paths)} routes, {len(kinds)} kinds, {len(rows)} with a row", *lines, sep="\n")
     print("| Kind | Stages | Parts | Limits root, part, turn, from rest | Largest that goes on | Smallest jump above | Accepted alone, root | Refused | Models with one part refused |")
     print("|---|---|---:|---|---|---|---:|---:|---:|")
     for k in sorted(kinds, key=lambda k: -kinds[k]["parts"]):
@@ -425,10 +514,10 @@ def choose(a):
     print("\n" + "\n".join(f"        {{0x{k:04x},{','.join(map(str, rows[k]))}}}," for k in sorted(rows)))
     if a.json:
         key = lambda d: {f"{k:04x}": v for k, v in d.items()}
-        a.json.write_text(json.dumps({"rows": key(rows), "kinds": key({k: {**t, "stages": sorted(t["stages"])} for k, t in kinds.items()}),
+        a.json.write_text(json.dumps({"folders": held, "rows": key(rows), "kinds": key({k: {**t, "stages": sorted(t["stages"])} for k, t in kinds.items()}),
                                       "inside": key(inside), "refused": {route: key(x) for route, x in refused.items()}}) + "\n")
     if a.table:
-        wrong = judge_table(game_table(a.table.read_text()), rows, kinds)
+        wrong = judge_table(mine, rows, kinds)
         print("\n" + "\n".join(f"stage-steps: FAIL {a.table.name}: {w}" for w in wrong) if wrong else f"\n{a.table.name}: its {len(rows)} rows are these")
         return 1 if wrong else 0
     return 0
@@ -460,9 +549,9 @@ def play(a):
             raise ValueError(f"no route of that name: {', '.join(sorted(want - known))}")
         doc["milestones"] = [e for e in doc["milestones"] if e["id"] in want]
         given = {s: a.cards.resolve() / f"{s}.mcd" for s in (e.get("start", "new_game") for e in doc["milestones"]) if s != "new_game" and s not in want}
-        gone = sorted(s for s, path in given.items() if not path.is_file())
+        gone = sorted(s for s, path in given.items() if not path.is_file() or path.stat().st_size != CARD_SIZE)
         if gone:
-            raise ValueError(f"no card of {', '.join(gone)} in {a.cards}")
+            raise ValueError(f"no card of {', '.join(gone)} in {a.cards}, or not a whole one ({CARD_SIZE} bytes)")
     else:
         doc["milestones"] = closure(doc["milestones"], a.entries or COVER)
     a.program = a.program.absolute()
@@ -485,14 +574,21 @@ def play(a):
         return ["--steps-log", str(work / f"{e['id']}.steps"), *(["--steps-parts", str(work / f"{e['id']}.parts")] if a.parts else [])]
 
     names, bad, taken = Names(a.program), [], set()
+    routes, lock = dict.fromkeys(e["id"] for e in doc["milestones"]), threading.Lock()
+    write_batch(out, routes)
 
-    def take(e, work):
-        """The table of E's finished route, checked and kept in OUT."""
+    def ended(e, how):
+        with lock:      # routes run side by side
+            routes[e["id"]] = how
+            write_batch(out, routes)
+
+    def take(e, work, failed=None):
+        """The table of E's finished route, checked and kept in OUT. FAILED: why the route does not count all the same."""
         taken.add(e["id"])
         try:
             if ranges:
                 shutil.move(work / f"{e['id']}.capture", out / f"{e['id']}.capture")
-                return
+                return ended(e, failed or "done")
             got = named(read((work / f"{e['id']}.steps").read_text()), names)
             if got["mode"] != a.mode:
                 raise LogError(f"played as {got['mode']}, not {a.mode}")
@@ -503,10 +599,11 @@ def play(a):
                 raw.unlink()        # some hundred megabytes
         except (OSError, LogError) as why:
             bad.append(f"{e['id']}: {why}")
-            return
+            return ended(e, failed or str(why))
         (out / f"{e['id']}.json").write_text(json.dumps({"entry": e["id"], "revision": rc.revision(), "dirty": rc.dirty(), **got}, indent=0) + "\n")
+        ended(e, failed or "done")
 
-    run_one = rc.run_one
+    run_one, details = rc.run_one, {}
 
     def run_and_take(e, args, work, cards, guard):
         result = run_one(e, args, work, cards, guard)
@@ -516,6 +613,8 @@ def play(a):
             result = {**result, "pass": False, "detail": off}
         if result["pass"]:
             take(e, work)
+        else:
+            details[e["id"]] = result["detail"]
         return result
 
     made = []
@@ -527,37 +626,31 @@ def play(a):
         rc.command, rc.run_one = command, run_one
     for e in doc["milestones"]:
         if e["id"] not in taken:
-            take(e, made[0])
+            take(e, made[0], f"failed: {details.get(e['id'], 'the release check')}" if status else None)
     for line in bad:
         print("stage-steps: FAIL", line)
     print(f"stage-steps: {len(doc['milestones']) - len(bad)} of {len(doc['milestones'])} tables, mode {a.mode}")
-    return 1 if status or bad else 0
+    status = 1 if status or bad else 0
+    write_batch(out, routes, status)
+    return status
 
 
-def tables(folders):
-    """The tables of all FOLDERS by route. Each folder must give at least one: a batch that never came is not a smaller sum."""
+def tables(folders, routes=None):
+    """The tables of all FOLDERS by route, and a line about each folder."""
     out, bad = {}, []
-    for folder in folders:
+    paths, _, lines = batches(folders, ".json", routes)
+    for route, path in paths.items():
         try:
-            paths = sorted(p for p in Path(folder).iterdir() if p.suffix == ".json")    # glob() is silent where iterdir() raises
-        except OSError as why:
-            bad.append(f"{folder}: {why.strerror}")
-            continue
-        if not paths:
-            bad.append(f"{folder}: no table there")
-        for path in paths:
-            try:
-                doc = json.loads(path.read_text())
-            except (OSError, ValueError) as why:
-                bad.append(f"{path}: {why}")
-                continue
-            if out.setdefault(doc["entry"], doc) is not doc:
-                bad.append(f"{path}: {doc['entry']} is there twice")
+            out[route] = json.loads(path.read_text())
+            if out[route]["entry"] != route:
+                raise ValueError(f"the table of {out[route]['entry']}")
+        except (OSError, ValueError, KeyError, TypeError) as why:
+            bad.append(f"{path}: {why}")
     if bad:
         raise LogError("; ".join(bad))
     if len({doc["revision"] for doc in out.values()}) > 1:
         raise LogError("tables of different revisions: " + ", ".join(f"{doc['entry']} {doc['revision']}" for doc in out.values()))
-    return out
+    return out, lines
 
 
 def add_up(docs):
@@ -607,9 +700,9 @@ def limits(docs):
 
 
 def table(a):
-    docs = tables(a.folders)
+    docs, lines = tables(a.folders, a.routes)
     stages, things, only_new = add_up(docs)
-    print(f"{len(docs)} routes, revision {next(iter(docs.values()))['revision']}")
+    print(f"{len(docs)} routes, revision {next(iter(docs.values()))['revision']}", *lines, sep="\n")
     print("".join(f"NOT OF A COMMIT: {d['entry']} ran with uncommitted {', '.join(d['dirty'])}\n" for d in docs.values() if d["dirty"]))
     print("| Stage | Areas | Passes | Blended | Moved corners | With a place before | Handlers alive | Slots reused | Steps (primitives) |")
     print("|---:|---|---:|---:|---:|---:|---:|---:|---|")
@@ -647,7 +740,8 @@ def table(a):
 
 
 def same(a):
-    left, right = (tables([f]) for f in a.folders)
+    (left, one_line), (right, other) = (tables([f], a.routes) for f in a.folders)
+    print(*one_line, *other, sep="\n")
     bad = [f"only one side has {n}" for n in sorted(set(left) ^ set(right))]
     for name in sorted(set(left) & set(right)):
         one, two = left[name], right[name]
@@ -691,6 +785,8 @@ def main(argv=None):
     p = sub.add_parser("same")
     p.add_argument("folders", nargs=2, type=Path)
     p.set_defaults(run=same)
+    for name in ("table", "choose", "same"):
+        sub.choices[name].add_argument("--routes", nargs="+")
     a = ap.parse_args(argv)
     try:
         return a.run(a)

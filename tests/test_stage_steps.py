@@ -34,6 +34,13 @@ def write(folder, name, text):
     folder.mkdir(exist_ok=True)
     doc = {"entry": name, "revision": "r", "dirty": [], **ss.named(ss.read(text), ss.Names())}
     (folder / f"{name}.json").write_text(json.dumps(doc))
+    listed(folder)
+
+
+def listed(folder, ended=0, **others):
+    """The list `play` leaves: every route with a file there is done, but for OTHERS."""
+    routes = {p.stem: "done" for p in sorted(folder.iterdir()) if p.suffix in (".json", ".npz")}
+    ss.write_batch(folder, {**routes, **others}, ended)
 
 
 @pytest.mark.parametrize("text, why", [
@@ -233,6 +240,7 @@ def test_two_runs_with_other_numbers_differ(tmp_path, capsys):
         write(tmp_path / "b", "one", text)
         assert ss.main(["same", str(tmp_path / "a"), str(tmp_path / "b")]) == 1
     (tmp_path / "b/one.json").unlink()
+    listed(tmp_path / "b")
     write(tmp_path / "b", "two", log(row()))
     assert ss.main(["same", str(tmp_path / "a"), str(tmp_path / "b")]) == 1
     assert "only one side has one" in capsys.readouterr().out
@@ -292,7 +300,7 @@ def records(rows, count=None, end=True):
     return b"MMLPART3" + out.tobytes()
 
 
-@pytest.mark.parametrize("data", [b"", b"MMLPART3", records([{"pass": 7}], end=False), records([{"pass": 7}], count=2), records([{"pass": 7}])[:-3],
+@pytest.mark.parametrize("data", [b"", b"MMLPART3", records([{"pass": 7}], end=False), records([{"pass": 7}], count=2), records([{"pass": 7}])[:-3], records([]),
                                   b"MMLPART9" + records([{"pass": 7}])[8:]])
 def test_records_that_are_not_whole_are_refused(tmp_path, data):
     (tmp_path / "one.parts").write_bytes(data)
@@ -357,7 +365,7 @@ def test_play_with_moments_asks_for_their_pictures_and_keeps_them(monkeypatch, t
     cards = tmp_path / "cards"
     cards.mkdir()
     for e in release_check.load(charged=True)[0]["milestones"]:
-        (cards / f"{e.get('start', 'new_game')}.mcd").write_bytes(b"card")
+        (cards / f"{e.get('start', 'new_game')}.mcd").write_bytes(bytes(131072))
     monkeypatch.setattr(release_check, "run_local", run_local)
     monkeypatch.setattr(release_check, "command", lambda e, a, work, cards, **_: ["pc_game", e["id"]])
     monkeypatch.setattr(ss, "Names", lambda program: None)
@@ -374,7 +382,7 @@ def test_play_asks_for_60_and_the_table_and_writes_one_file_each(monkeypatch, tm
     for command in seen:
         assert command[2:6] == ["--option", "graphics.frame_rate=60", "--option", "graphics.renderer=original"]
         assert command[6:] == ["--steps-log", str(tmp_path / f"{command[1]}.steps")]
-    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["area2-barrier.json", "boss-kattelox.json"]
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["area2-barrier.json", "boss-kattelox.json", "play.batch"]
 
 
 @pytest.mark.parametrize("cut", [False, True])
@@ -408,7 +416,7 @@ def test_a_route_starts_from_a_given_card_and_its_table_is_there_when_it_ends(mo
     import release_check
     cards, out, seen = tmp_path / "cards", tmp_path / "out", {}
     cards.mkdir()
-    (cards / "stage00-live-card.mcd").write_bytes(b"card")
+    (cards / "stage00-live-card.mcd").write_bytes(bytes(131072))
 
     def run_one(e, a, work, given, guard):
         if e["id"] == "area2-barrier" and cut:
@@ -437,8 +445,17 @@ def test_a_route_starts_from_a_given_card_and_its_table_is_there_when_it_ends(mo
     if cut:
         with pytest.raises(KeyboardInterrupt):
             ss.main(argv)
+        capsys.readouterr()
+        assert ss.main(["table", str(out)]) == 1        # what is left says so itself
+        said = capsys.readouterr().out
+        assert "the run stopped before its end, 1 of 2 routes done; area2-barrier: not finished" in said and "| Stage |" not in said
+        assert ss.main(["table", str(out), "--routes", "death-continue-title"]) == 0
+        assert "1 of 2 routes: death-continue-title (left out: area2-barrier: not finished)" in capsys.readouterr().out
         return
     assert ss.main(argv) == 0 and seen == {"death-continue-title": cards / "stage00-live-card.mcd", "area2-barrier": None}
+    assert ss.main(["table", str(out)]) == 0 and f"{out}: 2 of 2 routes: area2-barrier death-continue-title" in capsys.readouterr().out
+    (cards / "stage00-live-card.mcd").write_bytes(bytes(131071))        # a copy that was cut off
+    assert ss.main(argv) == 2 and "no card of stage00-live-card" in capsys.readouterr().err
     (cards / "stage00-live-card.mcd").unlink()
     assert ss.main(argv) == 2 and "no card of stage00-live-card" in capsys.readouterr().err
     assert ss.main([*argv, "no-such-route"]) == 2
@@ -498,6 +515,9 @@ def test_a_route_that_did_not_come_to_its_end_fails_the_run(monkeypatch, tmp_pat
     out = capsys.readouterr().out
     assert got == 1
     assert (tmp_path / "out/area2-barrier.json").is_file()
+    assert ss.main(["table", str(tmp_path / "out")]) == 1       # the folder is not taken for a whole batch later
+    later = capsys.readouterr().out
+    assert "the run ended with 1, " in later and ("1 of 2 routes done; boss-kattelox: " if why else "0 of 2 routes done") in later
     if why:
         assert "stage-steps: FAIL boss-kattelox: " in out and why in out and "1 of 2 tables" in out
         assert not (tmp_path / "out/boss-kattelox.json").exists()
@@ -534,6 +554,7 @@ def chosen(tmp_path, *rows):
     folder = tmp_path / "steps"
     folder.mkdir(exist_ok=True)
     np.savez(folder / "one.npz", parts=np.frombuffer(records(sum(rows, []))[8:], ss.PART)[:-1])
+    listed(folder)
     out = tmp_path / "out.json"
     assert ss.main(["choose", str(folder), "--jobs", "1", "--json", str(out)]) == 0
     return json.loads(out.read_text())
@@ -682,6 +703,7 @@ def test_the_moments_kept_lie_apart_and_are_three_at_most():
     ("{0,5,1,2}, {0x2005,10,1,2}, {0x2006,1,1,2}", "20/06: no route has this kind"),
     ("{0,5,1,2}, {0x2005,10,1,2}, {0x2005,10,1,2}", "in it twice"),
     ("{0,5,1,2}, {0x2005,10,1}", "is not read"),
+    ("};", "is not read"),
     ("{0,5,1,2}, {0x2005,10,1,2,9}", "20/05: limit from rest [9], by the rule none"),
 ])
 def test_the_table_in_the_game_must_be_the_rule_s(tmp_path, capsys, table, why):
@@ -696,9 +718,174 @@ def test_the_table_in_the_game_must_be_the_rule_s(tmp_path, capsys, table, why):
     assert why in out if why else "its 2 rows are these" in out
 
 
+def measured(folder, *routes):
+    """A folder as `play --parts` leaves it when it came to its end."""
+    import numpy as np
+    folder.mkdir()
+    for i, route in enumerate(routes):
+        np.savez_compressed(folder / f"{route}.npz", parts=np.frombuffer(records(walk([10 + i] * 4))[8:], ss.PART)[:-1])
+    listed(folder)
+    return folder
+
+
+def no_records(folder):
+    measured(folder, "two")
+    (folder / "two.npz").rename(folder / "two.json")        # played without --parts
+
+
+def lost(folder):
+    measured(folder, "two", "three")
+    (folder / "three.npz").unlink()
+
+
+def stopped(folder):
+    measured(folder, "two")
+    listed(folder, None, three=None)
+
+
+def failed(folder):
+    measured(folder, "two", "three")
+    listed(folder, 1, three="failed: a check")
+
+
+def no_list(folder):
+    measured(folder, "two")
+    (folder / "play.batch").unlink()
+
+
+def bad_list(folder):
+    measured(folder, "two")
+    (folder / "play.batch").write_text('{"routes": {"two": "do')
+
+
+def odd_list(folder):
+    measured(folder, "two")
+    (folder / "play.batch").write_text('{"routes": ["two"], "ended": 0}')
+
+
+def stranger(folder):
+    measured(folder, "two", "three")
+    ss.write_batch(folder, {"two": "done"}, 0)
+
+
+def cut_record(folder):
+    measured(folder, "two")
+    path = folder / "two.npz"
+    path.write_bytes(path.read_bytes()[:-40])
+
+
+def spoilt_record(folder):
+    measured(folder, "two")
+    path = folder / "two.npz"
+    data = bytearray(path.read_bytes())
+    data[len(data) // 2] ^= 0xFF
+    path.write_bytes(data)
+
+
+def void_record(folder):
+    measured(folder, "two")
+    (folder / "two.npz").write_bytes(b"")
+
+
+def other_record(folder):
+    import numpy as np
+    measured(folder, "two")
+    np.savez(folder / "two.npz", parts=np.zeros(3))
+
+
+def no_parts(folder):
+    import numpy as np
+    measured(folder, "two")
+    np.savez(folder / "two.npz", parts=np.zeros(0, ss.PART))
+
+
+@pytest.mark.parametrize("spoil,why", [
+    (missing, "No such file or directory"), (empty, "no record of play --parts there"), (a_file, "Not a directory"), (no_records, "no record of play --parts there"),
+    (lost, "no .npz file of three, done by play.batch"), (stopped, "the run stopped before its end, 1 of 2 routes done; three: not finished"),
+    (failed, "the run ended with 1, 1 of 2 routes done; three: failed: a check"), (no_list, "no play.batch there"), (bad_list, "/play.batch: "),
+    (odd_list, "/play.batch: "), (stranger, "three there, not on the list in play.batch"), (cut_record, "/two.npz: "), (spoilt_record, "/two.npz: "),
+    (void_record, "/two.npz: "), (other_record, "/two.npz: not the records of play --parts"), (no_parts, "/two.npz: no part of any model in it"),
+])
+@pytest.mark.parametrize("place", [0, 1])
+@pytest.mark.parametrize("to_json", [False, True])
+def test_a_bad_batch_beside_a_good_one_is_named_and_nothing_comes_out(tmp_path, spoil, why, place, to_json):
+    """Through the command line, as the jobs call it. The empty one passed without a word: the limits were those of the other folders."""
+    folders, out = [measured(tmp_path / "good", "one")], tmp_path / "out.json"
+    more = ["--jobs", "1", *(["--json", out] if to_json else [])]
+    status, said = cli("choose", *folders, *more)
+    assert status == 0 and f"{folders[0]}: 1 of 1 routes: one\n" in said and out.exists() == to_json
+    if to_json:
+        assert json.loads(out.read_text())["folders"] == {str(folders[0]): ["one"]}
+        out.unlink()
+    spoil(tmp_path / "bad")
+    folders.insert(place, tmp_path / "bad")
+    status, said = cli("choose", *folders, *more)
+    assert status == 1 and not out.exists()
+    line, = said.splitlines()       # and no other: no result, no traceback
+    assert line.startswith(f"stage-steps: FAIL {tmp_path / 'bad'}") and why in line
+
+
+def test_the_caller_s_own_list_of_routes(tmp_path):
+    """The kept folders behind the game's rows are older than play.batch; and a run that was cut off is finished by a second one."""
+    old, cut, rest = (measured(tmp_path / n, *r) for n, r in (("old", ["one"]), ("cut", ["two"]), ("rest", ["three"])))
+    (old / "play.batch").unlink()
+    listed(cut, None, three=None)
+    call = ["choose", old, cut, rest, "--jobs", "1", "--routes"]
+    status, said = cli(*call, "one", "two", "three")
+    assert status == 0 and "3 routes, " in said and f"{old}: 1 routes, no play.batch: one" in said and "two (left out: three: not finished)" in said
+    status, said = cli(*call, "one", "two", "three", "four")
+    assert status == 1 and said == "stage-steps: FAIL no folder holds four\n"
+    status, said = cli(*call, "one", "two")
+    assert status == 1 and said == f"stage-steps: FAIL {rest / 'three.npz'}: not one of --routes\n"
+    empty(tmp_path / "empty")
+    status, said = cli(*call[:2], tmp_path / "empty", "--routes", "one")
+    assert status == 1 and said == f"stage-steps: FAIL {tmp_path / 'empty'}: no record of play --parts there\n"
+    listed(cut, None, two=None)
+    status, said = cli("choose", cut, "--routes", "two")
+    assert status == 1 and "none of its 1 routes is done" in said
+
+
+@pytest.mark.parametrize("what", ["table", "same"])
+def test_the_tables_of_a_cut_off_run_are_refused_too(tmp_path, what):
+    for name in ("a", "b"):
+        write(tmp_path / name, "one" if what == "same" else name, log(row()))
+    folders = [tmp_path / "a", tmp_path / "b"]
+    assert cli(what, *folders)[0] == 0
+    listed(folders[1], None, two=None)
+    status, said = cli(what, *folders)
+    assert status == 1 and said == f"stage-steps: FAIL {folders[1]}: the run stopped before its end, 1 of 2 routes done; two: not finished\n"
+    if what == "same":      # each of the two is held against --routes, not their sum
+        write(folders[0], "two", log(row()))
+        status, said = cli(what, *folders, "--routes", "one", "two")
+        assert status == 1 and said == "stage-steps: FAIL no folder holds two\n"
+    write(folders[1], "x", log(row()))
+    (folders[1] / "x.json").rename(folders[1] / "y.json")
+    (folders[1] / "x.json").unlink(missing_ok=True)
+    listed(folders[1])
+    status, said = cli(what, *folders)
+    assert status == 1 and "y.json: the table of x" in said
+
+
+def test_a_later_run_into_the_same_folder_does_not_borrow_from_the_first(monkeypatch, tmp_path, capsys):
+    """The files of the first run lie there; the second is stopped at once, or fails: they are not its own."""
+    import release_check
+    logs = {"area2-barrier": log(row()), "boss-kattelox": log(row())}
+    assert play(monkeypatch, tmp_path, logs)[0] == 0 and ss.main(["table", str(tmp_path / "out")]) == 0
+
+    def cut(*a):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(release_check, "run_local", cut)
+    with pytest.raises(KeyboardInterrupt):
+        ss.main(["play", "--out", str(tmp_path / "out"), "--entries", "area2-barrier", "boss-kattelox"])
+    capsys.readouterr()
+    assert ss.main(["table", str(tmp_path / "out")]) == 1
+    assert "stopped before its end, 0 of 2 routes done" in capsys.readouterr().out
+
+
 def test_no_routes_and_one_route_twice_are_refused(tmp_path, capsys):
     (tmp_path / "empty").mkdir()
     assert ss.main(["choose", str(tmp_path / "empty")]) == 1
     chosen(tmp_path, walk([1]))
     assert ss.main(["choose", str(tmp_path / "steps"), str(tmp_path / "steps")]) == 1
-    assert "a route is there twice" in capsys.readouterr().out
+    assert "one is there twice" in capsys.readouterr().out
