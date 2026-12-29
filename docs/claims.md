@@ -1368,6 +1368,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | card-test | m7-cardtest20afix1 r1: tools/pc/win/player20.ps1 tests/test_start_nowrite_live.py docs/release-audit-2.0.md | released |
 | link-test | m7-linktest20a r1: tests/test_pc_flickcap.py | released |
 | known-rows | m7-knownrows20a r1: tests/test_mergetests_base.py | released |
+| guard-pass | m7-guardpass20a r1: tools/pc/compare_guard.py tools/pc/cd_check.py tools/pc/gtelib_check.py tools/orch/mkbrief.py tests/test_compare_guard.py tests/test_mkbrief.py tests/test_cd_check.py tests/test_gtelib_check.py tests/fixtures/mkbrief/ docs/claims.md (own row), local test: lane tip (orchestrator); docs/commands/orch.md (mkbrief) | released |
 
 ## Coordination point: `game_80037534.c`
 
