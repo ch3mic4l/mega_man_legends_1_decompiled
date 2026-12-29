@@ -289,10 +289,10 @@ def records(rows, count=None, end=True):
             out[i][k] = v
     if end:
         out[-1]["pass"], out[-1]["handler"] = 0xFFFFFFFF, len(rows) if count is None else count
-    return b"MMLPART2" + out.tobytes()
+    return b"MMLPART3" + out.tobytes()
 
 
-@pytest.mark.parametrize("data", [b"", b"MMLPART2", records([{"pass": 7}], end=False), records([{"pass": 7}], count=2), records([{"pass": 7}])[:-3],
+@pytest.mark.parametrize("data", [b"", b"MMLPART3", records([{"pass": 7}], end=False), records([{"pass": 7}], count=2), records([{"pass": 7}])[:-3],
                                   b"MMLPART9" + records([{"pass": 7}])[8:]])
 def test_records_that_are_not_whole_are_refused(tmp_path, data):
     (tmp_path / "one.parts").write_bytes(data)
@@ -303,11 +303,12 @@ def test_records_that_are_not_whole_are_refused(tmp_path, data):
 def test_the_record_has_the_layout_of_the_header(tmp_path):
     """The C struct written by hand, field by field (steps.h, PcStepsPart), not through the reader's own table."""
     import struct
-    one = struct.pack("<4I8B3i5f", 9, 8, 0x8010E418, 7, 5, 2, 0, 0x40, 1, 3, 0, 0, -1, 2, -3, 0.5, 1.5, 2.5, 4.0, 0.25)
-    (tmp_path / "one.parts").write_bytes(b"MMLPART2" + one + struct.pack("<4I40x", 0xFFFFFFFF, 0, 1, 0))
+    one = struct.pack("<4I8B3i5f4h", 9, 8, 0x8010E418, 7, 5, 2, 0, 0x40, 1, 3, 0, 0, -1, 2, -3, 0.5, 1.5, 2.5, 4.0, 0.25, -5, 6, 700, 8)
+    (tmp_path / "one.parts").write_bytes(b"MMLPART3" + one + struct.pack("<4I48x", 0xFFFFFFFF, 0, 1, 0))
     got, = ss.read_parts(tmp_path / "one.parts")
     assert [got[k] for k in ("pass", "generation", "handler", "part", "stage", "area", "verdict", "group", "kind", "site")] == [9, 8, 0x8010E418, 7, 5, 2, 0, 0x40, 1, 3]
     assert list(got["root"]) == [-1, 2, -3] and list(got["offset"]) == [0.5, 1.5, 2.5] and got["reach"] == 4 and got["turn"] == 0.25
+    assert list(got["box"]) == [-5, 6, 700, 8]
 
 
 def play(monkeypatch, tmp_path, logs, status=0, mode="answers", nm=0, parts=None):
@@ -338,6 +339,33 @@ def play(monkeypatch, tmp_path, logs, status=0, mode="answers", nm=0, parts=None
     monkeypatch.setattr(ss.subprocess, "run", run)
     got = ss.main(["play", "--out", str(tmp_path / "out"), "--entries", "area2-barrier", "boss-kattelox", "--mode", mode, *([] if parts is None else ["--parts"])])
     return got, seen
+
+
+def test_play_with_moments_asks_for_their_pictures_and_keeps_them(monkeypatch, tmp_path):
+    moments = tmp_path / "events.json"
+    moments.write_text(json.dumps([{"route": "area2-barrier", "pass": 9}]))
+    (tmp_path / "area2-barrier.capture").write_bytes(b"pictures")
+    seen = []
+
+    def run_local(doc, a, made, given):
+        import release_check
+        made.append(tmp_path)
+        seen.extend(release_check.command(e, a, tmp_path, {}) for e in doc["milestones"])
+        return 0
+
+    import release_check
+    cards = tmp_path / "cards"
+    cards.mkdir()
+    for e in release_check.load(charged=True)[0]["milestones"]:
+        (cards / f"{e.get('start', 'new_game')}.mcd").write_bytes(b"card")
+    monkeypatch.setattr(release_check, "run_local", run_local)
+    monkeypatch.setattr(release_check, "command", lambda e, a, work, cards, **_: ["pc_game", e["id"]])
+    monkeypatch.setattr(ss, "Names", lambda program: None)
+    args = ["play", "--out", str(tmp_path / "out"), "--cards", str(cards), "--capture", str(moments), "--entries"]
+    assert ss.main([*args, "area2-barrier", "--mode", "pictures"]) == 0
+    assert seen[0][-4:] == ["--between-draw", "--between-capture", "10:11", str(tmp_path / "area2-barrier.capture")] and "graphics.frame_rate=30" in seen[0]
+    assert (tmp_path / "out/area2-barrier.capture").read_bytes() == b"pictures"
+    assert ss.main([*args, "area2-barrier", "--mode", "answers"]) == 2 and ss.main([*args, "boss-kattelox", "--mode", "pictures"]) == 2
 
 
 def test_play_asks_for_60_and_the_table_and_writes_one_file_each(monkeypatch, tmp_path):
@@ -511,14 +539,15 @@ JUMP = [0, 0, 0, 21, 0, 0, 0]
 @pytest.mark.parametrize("extra,rows,inside", [
     ([], [24, 1, 2], None),
     ([JUMP], None, (21, 1)),                                        # 24 is faster, one of 205 moving models: the two overlap, no row
-    ([JUMP, [1, 2, 3, 2] * 300], [20, 1, 2], (21, 1)),       # one of 1405: hardly anything is lost under the jump
+    ([JUMP, [1, 2, 3, 2] * 300], None, (21, 1)),                    # however rarely the kind goes that fast
     ([[0, 0, 0, 4, 0, 0, 0]], [24, 1, 2], None),                    # too small to tell
     ([[0, 0, 0, 12, 0, 0, 0]], [24, 1, 2], None),                   # one pace at a speed of its own
     ([[0, 21, 0, 0, 0, 21, 0, 0, 0, 21, 0]], [24, 1, 2], None),     # its gait: the same life takes the same step again and again
     ([[0, 21, 0, 0, 0, 21, 0]], None, (21, 1)),                     # twice is none
     ([[21, 0, 0, 0]], [24, 1, 2], None),                            # as the model appears: there is no pass before it
 ])
-def test_a_jump_inside_the_movement(tmp_path, capsys, extra, rows, inside):
+def test_a_jump_inside_the_movement(tmp_path, capsys, monkeypatch, extra, rows, inside):
+    monkeypatch.setattr(ss, "HAD", frozenset())
     got = chosen(tmp_path, *lives(RUN, *extra))
     assert got["rows"] == ({"2005": rows} if rows else {})
     if inside is None:
@@ -530,8 +559,21 @@ def test_a_jump_inside_the_movement(tmp_path, capsys, extra, rows, inside):
     assert "20/05: a jump inside the movement" in out and ("| NO ROW |" in out) == (rows is None)
 
 
-def test_a_jump_that_another_limit_refuses_is_not_inside(tmp_path):
+def test_a_kind_that_had_a_row_keeps_one_under_its_smallest_jump(tmp_path, monkeypatch):
+    """Under the lower limit the quarter that nobody looks at is smaller too: the jump of 7 counts only then."""
+    run = [0, *(1 + i % 12 for i in range(200)), 14, 17, 20, 25, 30, 36, 30, 0, 0, 0]
+    steps = lives(run, JUMP, [0, 0, 0, 7.0, 0, 0, 0], [1, 1, 1] * 300)
+    monkeypatch.setattr(ss, "OFTEN", 0.2)       # 7 is then no speed of its own
+    assert 0x2005 in ss.HAD and chosen(tmp_path, *steps)["rows"] == {"2005": [6, 1, 2]}
+    got = chosen(tmp_path, *steps)["inside"]["2005"]
+    assert [x[0] for x in got[0]] == [7, 21]
+    monkeypatch.setattr(ss, "HAD", frozenset())
+    assert chosen(tmp_path, *steps)["rows"] == {}
+
+
+def test_a_jump_that_another_limit_refuses_is_not_inside(tmp_path, monkeypatch):
     """The part turns half round in the same pass; and a pass that is not blended shows no jump."""
+    monkeypatch.setattr(ss, "HAD", frozenset())
     jump = walk(JUMP, generation=9, first=5000)
     jump[3]["turn"] = 1.9
     assert chosen(tmp_path, walk(RUN), jump)["rows"] == {"2005": [24, 1, 2]}
@@ -552,6 +594,28 @@ def test_what_the_limits_refuse(tmp_path):
     one = got["refused"]["one"]["2005"]
     assert (one["parts"], one["refused"], one["split"]) == (8, 1, 1) and one["seen"]["turn"] == [[0, 100], [2, 102]]
     assert one["moved"] == {"10": 4}
+
+
+@pytest.mark.parametrize("table,why", [
+    ("{0,5,1,2}, {0x2005,10,1,2}", None),
+    ("{0,5,1,2}, {0x2005,50,1,2}", "20/05: root limit 50, by the rule 10: lets in a jump of 50 at one:104"),
+    ("{0,5,1,2}, {0x2005,9,1,2}", "20/05: root limit 9, by the rule 10"),
+    ("{0,5,1,2}, {0x2005,10,1,200}", "20/05: turn limit 200, by the rule 2: lets in a jump of 1.9 at one:104"),
+    ("{0x2005,10,1,2}", "00/00: its row [5, 1, 2] is missing"),
+    ("{0,5,1,2}, {0x2005,10,1,2}, {0x2006,1,1,2}", "20/06: no route has this kind"),
+    ("{0,5,1,2}, {0x2005,10,1,2}, {0x2005,10,1,2}", "in it twice"),
+    ("{0,5,1,2}, {0x2005,10,1}", "is not read"),
+])
+def test_the_table_in_the_game_must_be_the_rule_s(tmp_path, capsys, table, why):
+    source = tmp_path / "between.c"
+    source.write_text("    static const unsigned limits[][4] = {\n        " + table + "\n    };\n")
+    jump = walk([10, 10, 10, 0, 50, 0])
+    jump[4]["turn"] = 1.9
+    chosen(tmp_path, jump, walk([5, 5, 5], kind=0, group=0, generation=2))
+    capsys.readouterr()
+    assert ss.main(["choose", str(tmp_path / "steps"), "--jobs", "1", "--table", str(source)]) == (1 if why else 0)
+    out = capsys.readouterr().out
+    assert why in out if why else "its 2 rows are these" in out
 
 
 def test_no_routes_and_one_route_twice_are_refused(tmp_path, capsys):

@@ -47,6 +47,7 @@ typedef struct {
     double offset[3];       /* the part's step against its object */
     double turn;            /* how far the part turned or changed its size, 0 to 2: `turned` in between.c; below 0: not known */
     double reach;           /* the farthest one corner of the part moved, its turning included; below 0: not known */
+    int box[4];             /* its corners on the screen now: left, top, right, bottom, before the drawing offset */
 } PcBetweenStep;
 typedef struct {
     void (*pass)(PcInterpReason verdict, const PcInterpPass *pass);

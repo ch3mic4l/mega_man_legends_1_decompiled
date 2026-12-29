@@ -1019,6 +1019,14 @@ static void tell_steps(const PcHistory *now, const PcHistory *old, bool blended)
         memcpy(s.root, taken.root_way, sizeof s.root);
         memcpy(s.offset, taken.offset_way, sizeof s.offset);
         for (unsigned k = first; blended && k < i; ++k) s.reach = fmax(s.reach, reach_of(now, old, k, q));
+        for (unsigned k = first; k < i; ++k) {
+            const u32 at = now->sample[k].point.screen;
+            const int xy[2] = {(s16)at, (s16)(at >> 16)};
+            for (unsigned j = 0; j < 2; ++j) {
+                s.box[j] = k == first || xy[j] < s.box[j] ? xy[j] : s.box[j];
+                s.box[j + 2] = k == first || xy[j] > s.box[j + 2] ? xy[j] : s.box[j + 2];
+            }
+        }
         listener->step(&s);
     }
 }

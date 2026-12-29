@@ -34,13 +34,14 @@ bool pc_steps_begin(FILE *out);
  * after the other, also across a cut: how far it moved, from which `stage_steps.py limits` makes the table of limits in between.c. */
 void pc_steps_parts(FILE *out);
 /* The file is PC_STEPS_PARTS_MAGIC, the records, and one last record whose `pass` is 0xFFFFFFFF and whose `handler` is their number. */
-#define PC_STEPS_PARTS_MAGIC "MMLPART2"
+#define PC_STEPS_PARTS_MAGIC "MMLPART3"
 typedef struct {
     uint32_t pass, generation, handler, part;       /* part: a number for the part, its picture and its mesh */
     uint8_t stage, area, verdict, group;            /* verdict: PcInterpReason, 0 where the pair is blended */
     uint8_t kind, site, zero[2];
     int32_t root[3];
     float offset[3], reach, turn;
+    int16_t box[4];     /* on the screen: left, top, right, bottom */
 } PcStepsPart;
 /* Top of each pass, before pc_frame_rate_pass. */
 void pc_steps_pass(unsigned pass, unsigned vblanks);

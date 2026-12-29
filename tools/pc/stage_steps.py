@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
 """Which things still move at 30 while the game shows 60 pictures a second, stage by stage (docs/design-2.0/interpolation.md, "N11").
 
-  stage_steps.py play --out DIR [--entries ID...] [--mode answers|pictures] [--parts] [--cards DIR] [--jobs N]
+  stage_steps.py play --out DIR [--entries ID...] [--mode answers|pictures] [--parts] [--cards DIR] [--capture FILE] [--jobs N]
         plays recorded routes of config/release_milestones.yaml (and the cards they start from) with 60 FPS on and pc_game --steps-log. Each
         replay is judged by the release check's own rules. DIR/ID.json is one route's table with its names; no --entries: COVER, the
         smallest set of routes that reaches every stage a route reaches. `pictures` draws the in-between pictures too (a build with
         the Vulkan renderer, a card or a CPU driver); `answers` needs neither. --parts: also DIR/ID.npz, how far every part of every
         model moved in every pass (pc_game --steps-parts). --cards DIR: exactly the routes named; a route that starts from another one's
         card takes DIR/THAT.mcd, a card an earlier run of that route left, so routes can run side by side. A table is written when its
-        route ends: a run that is cut off keeps what it has.
+        route ends: a run that is cut off keeps what it has. --capture FILE: the moments of `limit_pictures.py events`: their pictures at 2x,
+        each with the one half way to it, as DIR/ID.capture (the original pace, --between-draw).
   stage_steps.py table DIR... [--objects N]
         adds the tables up: a line per stage, why whole passes were not blended, then what steps, by how much of the picture it
         covers, what is never seen twice, and the steps of the kinds of model that have no limit yet. Every DIR must hold a table.
   stage_steps.py same DIR DIR
         whether two runs of the same routes (answers and pictures) have the same numbers.
-  stage_steps.py choose DIR... [--json FILE] [--jobs N]
+  stage_steps.py choose DIR... [--table FILE] [--json FILE] [--jobs N]
         from the records `play --parts` kept: for each kind of model the largest movement that goes on, the smallest jump above it, the jumps
         that lie inside the movement, and the rows of the table in between.c with what they refuse. A kind whose movement and jumps overlap
-        gets no row and is named.
+        gets no row and is named. --table src/pc/features/interp/between.c: that file's table must be these rows; every row that differs is
+        named, with the smallest recorded jump a too wide limit lets in.
 
 Exit status: 0; 1 a route failed, a DIR is missing, unreadable or without a table, a table is not whole or not of one revision, two runs differ; 2 usage or set-up.
 """
@@ -25,6 +27,7 @@ import argparse
 import json
 import math
 import re
+import shutil
 import subprocess
 import sys
 from bisect import bisect_right
@@ -159,7 +162,7 @@ def named(doc, names):
 
 # steps.h, PcStepsPart
 PART = [("pass", "<u4"), ("generation", "<u4"), ("handler", "<u4"), ("part", "<u4"), ("stage", "u1"), ("area", "u1"), ("verdict", "u1"), ("group", "u1"),
-        ("kind", "u1"), ("site", "u1"), ("zero", "u1", 2), ("root", "<i4", 3), ("offset", "<f4", 3), ("reach", "<f4"), ("turn", "<f4")]
+        ("kind", "u1"), ("site", "u1"), ("zero", "u1", 2), ("root", "<i4", 3), ("offset", "<f4", 3), ("reach", "<f4"), ("turn", "<f4"), ("box", "<i2", 4)]
 
 
 def read_parts(path):
@@ -167,7 +170,7 @@ def read_parts(path):
     import numpy as np
     data = Path(path).read_bytes()
     size = np.dtype(PART).itemsize
-    if data[:8] != b"MMLPART2" or (len(data) - 8) % size or len(data) < 8 + size:
+    if data[:8] != b"MMLPART3" or (len(data) - 8) % size or len(data) < 8 + size:
         raise LogError(f"{Path(path).name}: not a whole --steps-parts file")
     rows = np.frombuffer(data, PART, offset=8)
     if rows[-1]["pass"] != 0xFFFFFFFF or rows[-1]["handler"] != len(rows) - 1:
@@ -179,9 +182,12 @@ def read_parts(path):
 # the one before (CADENCE: the game moves some models only every second or third pass; LIKE: the two differ by at most half of the larger one).
 # The limit is the largest step that goes on. Everything larger came alone: a jump, refused. FLOOR: the smallest step there is (the turn: rounding).
 # REST: alone from standing to standing. Such a step of the object itself can be a jump SMALLER than the movement (jumps_inside); one of up to
-# SMALL units, or a quarter of the limit, is told apart by nobody. OFTEN: that part of the steps that go on makes a speed the kind's own. Then the
-# limit goes just under the jump if no more than FEW of the moving models are faster; else the two overlap and the kind gets no row.
-SMALL, OFTEN, FEW = 4, 0.01, 0.001
+# SMALL units, or a quarter of the limit, is told apart by nobody. OFTEN: that part of the steps that go on makes a speed the kind's own. Then movement
+# and jump overlap and the kind gets no row. Only a kind the player already saw at 60 (HAD: the table before m7-limits60x20a) keeps one, with the
+# limit just under its smallest jump: what goes faster is shown at 30, and no jump is let in.
+SMALL, OFTEN = 4, 0.01
+HAD = frozenset((0x0000, 0x2000, 0x2003, 0x2005, 0x200a, 0x2011, 0x201d, 0x201f, 0x2025, 0x2027, 0x2035, 0x4002, 0x4004, 0x4005, 0x4006, 0x4007,
+                 0x4008, 0x600a, 0x8080, 0xe001, 0xe002, 0xe003, 0xe005, 0xe007, 0xe008, 0xe00d))
 CADENCE, IN_A_ROW, LIKE, REST = 3, 3, 0.5, 8
 FLOOR = (1, 1, 2)
 MEASURES = {"root": 1.0, "offset": 1.0, "turn": 0.02}        # and the difference that is rounding
@@ -297,7 +303,7 @@ def jumps_inside(routes):
 
 def settle_limits(rows, routes):
     """Rows for which a jump lies inside the movement: {kind: (jumps, moving models, how many of them go faster than the smallest jump)}. ROWS
-    is changed: the root limit just under the jump if hardly anything goes faster (FEW), else no row at all."""
+    is changed: no row, or for a kind of HAD the root limit just under the jump."""
     out = {}
     for k in list(rows):
         mine = {route: one[k] for route, one in routes.items() if k in one}
@@ -308,9 +314,8 @@ def settle_limits(rows, routes):
         for one in mine.values():
             moved.update(one["moved"])
         under = jumps[0][0] - 1
-        faster = sum(c for s, c in moved.items() if under < s <= rows[k][0]) - len(jumps)
-        out[k] = (jumps, sum(moved.values()), faster)
-        if faster <= sum(moved.values()) * FEW:
+        out[k] = (jumps, sum(moved.values()), sum(c for s, c in moved.items() if s > under) - len(jumps))
+        if k in HAD:
             rows[k][0] = under
         else:
             del rows[k]
@@ -339,6 +344,33 @@ def choose_limits(measured):
     return rows, kinds
 
 
+def game_table(text):
+    """The table of limits in between.c: {kind: [root, offset, turn]}."""
+    body = text.split("static const unsigned limits[][4] = {", 1)[1].split("};", 1)[0]
+    found = re.findall(r"\{(0x[0-9a-f]{4}|0),(\d+),(\d+),(\d+)\}", body)
+    rows = {int(k, 0): list(map(int, row)) for k, *row in found}
+    if not rows or not len(rows) == len(found) == body.count("{"):
+        raise LogError("the table of limits is not read, or a kind is in it twice")
+    return rows
+
+
+def judge_table(mine, rows, kinds):
+    """What is wrong with the table MINE, by ROWS and the lone steps in KINDS."""
+    wrong = []
+    for k in sorted(mine.keys() | rows.keys()):
+        name = f"{k >> 8:02x}/{k & 255:02x}"
+        if k not in rows or k not in mine:
+            wrong.append(f"{name}: " + ("no row by the rule" if k in kinds else "no route has this kind") if k not in rows else f"{name}: its row {rows[k]} is missing")
+            continue
+        for i, n in enumerate(MEASURES):
+            if mine[k][i] == rows[k][i]:
+                continue
+            high = mine[k][i] / (100 if n == "turn" else 1)
+            jump = min((x for x in kinds[k][n]["lone"] if x[0] * (100 if n == "turn" else 1) > rows[k][i] and x[0] <= high), default=None)
+            wrong.append(f"{name}: {n} limit {mine[k][i]}, by the rule {rows[k][i]}" + (f": lets in a jump of {jump[0]:.4g} at {jump[2]}:{jump[1]}" if jump else ""))
+    return wrong
+
+
 def choose(a):
     from concurrent.futures import ProcessPoolExecutor
     paths = sorted(p for folder in a.folders for p in Path(folder).iterdir() if p.suffix == ".npz")
@@ -348,11 +380,11 @@ def choose(a):
         rows, kinds = choose_limits(dict(pool.map(route_measured, paths, timeout=ROUTE_LIMIT_TIME)))
         under = lambda: dict(pool.map(route_refused, [(p, rows) for p in paths], timeout=ROUTE_LIMIT_TIME))
         refused = under()
-        inside = settle_limits(rows, refused)
-        if inside:
+        inside = {}
+        while found := settle_limits(rows, refused):    # under a lower limit smaller jumps are looked at: until none is let in
+            for k, (jumps, moving, faster) in found.items():
+                inside[k] = (sorted(jumps + inside[k][0]) if k in inside else jumps, moving, faster - (len(inside[k][0]) if k in inside else 0))
             refused = under()
-            if left := settle_limits(dict(rows), refused):
-                raise ValueError(f"a jump is still accepted: {left}")
     name = lambda k: f"{k >> 8:02x}/{k & 255:02x}"
     at = lambda x: f"{x[0]:.4g} {x[2]}:{x[1]}" if x else "none"
     print(f"{len(paths)} routes, {len(kinds)} kinds, {len(rows)} with a row")
@@ -372,6 +404,10 @@ def choose(a):
         key = lambda d: {f"{k:04x}": v for k, v in d.items()}
         a.json.write_text(json.dumps({"rows": key(rows), "kinds": key({k: {**t, "stages": sorted(t["stages"])} for k, t in kinds.items()}),
                                       "inside": key(inside), "refused": {route: key(x) for route, x in refused.items()}}) + "\n")
+    if a.table:
+        wrong = judge_table(game_table(a.table.read_text()), rows, kinds)
+        print("\n" + "\n".join(f"stage-steps: FAIL {a.table.name}: {w}" for w in wrong) if wrong else f"\n{a.table.name}: its {len(rows)} rows are these")
+        return 1 if wrong else 0
     return 0
 
 
@@ -407,16 +443,33 @@ def play(a):
         doc["milestones"] = closure(doc["milestones"], a.entries or COVER)
     a.program = a.program.absolute()
     a.cd_timing, a.stage_setup_charge, a.exe = "cpu", True, rc.story_card.MAIN_EXE
-    extra = ["--option", "graphics.frame_rate=60", "--option", "graphics.renderer=" + ("high" if a.mode == "pictures" else "original")]
+    extra = ["--option", f"graphics.frame_rate={30 if a.capture else 60}", "--option", "graphics.renderer=" + ("high" if a.mode == "pictures" else "original")]
+    ranges = {}
+    if a.capture:
+        import limit_pictures
+        if a.mode != "pictures" or a.parts:
+            raise ValueError("--capture needs --mode pictures, and takes no records: --parts is a run of its own")
+        ranges = limit_pictures.ranges(json.loads(a.capture.read_text()))
+        if ranges.keys() != {e["id"] for e in doc["milestones"]}:
+            raise ValueError("--capture: the routes with moments are not the routes to play")
+        extra += ["--option", "graphics.resolution=2x", "--between-draw"]
     command = rc.command
-    parts = lambda e, work: ["--steps-parts", str(work / f"{e['id']}.parts")] if a.parts else []
-    rc.command = lambda e, args, work, cards, **kw: [*command(e, args, work, cards, **kw), *extra, "--steps-log", str(work / f"{e['id']}.steps"), *parts(e, work)]
+
+    def wanted(e, work):
+        if ranges:
+            return ["--between-capture", ",".join(f"{x}:{y}" for x, y in ranges[e["id"]]), str(work / f"{e['id']}.capture")]
+        return ["--steps-log", str(work / f"{e['id']}.steps"), *(["--steps-parts", str(work / f"{e['id']}.parts")] if a.parts else [])]
+
+    rc.command = lambda e, args, work, cards, **kw: [*command(e, args, work, cards, **kw), *extra, *wanted(e, work)]
     names, bad, taken = Names(a.program), [], set()
 
     def take(e, work):
         """The table of E's finished route, checked and kept in OUT."""
         taken.add(e["id"])
         try:
+            if ranges:
+                shutil.move(work / f"{e['id']}.capture", out / f"{e['id']}.capture")
+                return
             got = named(read((work / f"{e['id']}.steps").read_text()), names)
             if got["mode"] != a.mode:
                 raise LogError(f"played as {got['mode']}, not {a.mode}")
@@ -586,6 +639,7 @@ def main(argv=None):
     p.add_argument("--mode", choices=("answers", "pictures"), default="answers")
     p.add_argument("--parts", action="store_true")
     p.add_argument("--cards", type=Path)
+    p.add_argument("--capture", type=Path)
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--timeout", type=float, default=7200)
     p.add_argument("--program", type=Path, default=ROOT / "build/pc/pc_game")
@@ -598,6 +652,7 @@ def main(argv=None):
     p.set_defaults(run=table)
     p = sub.add_parser("choose")
     p.add_argument("folders", nargs="+", type=Path)
+    p.add_argument("--table", type=Path)
     p.add_argument("--json", type=Path)
     p.add_argument("--jobs", type=int, default=4)
     p.set_defaults(run=choose)

@@ -397,7 +397,7 @@ static void on_point(unsigned index, const PcBetweenPoint *p) {
     if (p->first) on_kind(p);
 }
 
-_Static_assert(sizeof(PcStepsPart) == 56, "tools/pc/stage_steps.py reads the records by this size");
+_Static_assert(sizeof(PcStepsPart) == 64, "tools/pc/stage_steps.py reads the records by this size");
 
 static void on_part(const PcBetweenStep *p) {
     const PcInterpKey *k = p->key;
@@ -407,7 +407,8 @@ static void on_part(const PcBetweenStep *p) {
                      .part = (uint32_t)(part ^ part >> 32), .stage = (uint8_t)g->stage, .area = (uint8_t)g->area, .verdict = (uint8_t)g->verdict,
                      .group = (uint8_t)p->group, .kind = (uint8_t)k->kind, .site = (uint8_t)k->site,
                      .root = {p->root[0], p->root[1], p->root[2]},
-                     .offset = {(float)p->offset[0], (float)p->offset[1], (float)p->offset[2]}, .reach = (float)p->reach, .turn = (float)p->turn};
+                     .offset = {(float)p->offset[0], (float)p->offset[1], (float)p->offset[2]}, .reach = (float)p->reach, .turn = (float)p->turn,
+                     .box = {(int16_t)p->box[0], (int16_t)p->box[1], (int16_t)p->box[2], (int16_t)p->box[3]}};
 
     (void)fwrite(&r, sizeof(r), 1, g->parts);       /* a failed write is found at the close */
     g->part_records++;
