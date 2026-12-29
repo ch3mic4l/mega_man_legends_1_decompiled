@@ -47,6 +47,7 @@ stays one line. The groups: [Build, check and setup](commands/build.md), [PC bui
 | `make win-check` | `make win`'s steps (`tools/pc/win/win_check.sh`), then checks that every program of `build/win/build.ninja`'s `all` target is a PE x86-64 image … | [release](commands/release.md#windows) |
 | `make win-run` | Builds for `WIN_DIR` and runs `run_remote.py --no-build --tests --game` through native Windows MJS. | [release](commands/release.md#windows) |
 | `make release-check [RELEASE_ARGS='OPTIONS']` | Runs where it is started | [release](commands/release.md#release-check) |
+| `.venv/bin/python tools/linkcheck.py [REV] [--root DIR] [--file PATH]... [--exclude PATH]...` | Check relative links and GitHub heading anchors in tracked `.md` files (by hand and before a release; joins no gate or hygiene run). | [release](commands/release.md#release-check) |
 | `make pc-game` | [Player startup](playing.md): `build/pc/pc_game` with no arguments, or `--play` with options, loads `$XDG_CONFIG_HOME/mml-pc/config.ini` (fallback … | [pc](commands/pc.md#the-pc-game) |
 | `.venv/bin/python tools/pc/soak.py --disc PATH --out build/pc/soak/NAME [--seconds 1800] [--mode route\|menu\|both] [--cycles 2] [--card SEED.mcd] [--host-load]` | State-aware bounded player soak (m7-soak3) | [pc](commands/pc.md#the-pc-game) |
 | `make pc-game` (window, audio) | `--window` (opt-in, by hand: the SDL3 window with the display area of the software GPU, paced to 60 vblanks a second, keyboard/gamepad into port 1 … | [pc](commands/pc.md#the-pc-game) |
