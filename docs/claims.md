@@ -1368,7 +1368,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | card-test | m7-cardtest20afix1 r1: tools/pc/win/player20.ps1 tests/test_start_nowrite_live.py docs/release-audit-2.0.md | released |
 | link-test | m7-linktest20a r1: tests/test_pc_flickcap.py | released |
 | flow-small | m7-flowsmall20a r1: tools/flowreport.py tests/test_flowreport.py config/flowreport.yaml tools/orch/README.md docs/commands/orch.md | released |
-| flow-small | m7-flowsmall20afix1 r1: tools/flowreport.py tests/test_flowreport.py tools/orch/README.md docs/commands/orch.md config/flowreport.yaml | released |
+| flow-small | m7-flowsmall20afix1 r1: tools/flowreport.py tests/test_flowreport.py tools/orch/README.md docs/commands/orch.md config/flowreport.yaml | live |
 
 ## Coordination point: `game_80037534.c`
 
