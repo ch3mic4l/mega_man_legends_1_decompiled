@@ -144,22 +144,43 @@ def test_staged_naming_file_oversized_refused(tmp_path):
     assert res.returncode == 1 and "too large" in res.stderr, res.stderr
 
 
-# docs/pc-port.md has 1 MiB while the 2.0 lanes add to it; the allowance is for its exact path and for size only.
-@pytest.mark.parametrize("path,data,problem", [
-    ("docs/pc-port.md", b"| row |\n" * (1024 * 1024 // 8), None),
-    ("docs/pc-port.md", b"| row |\n" * (1024 * 1024 // 8) + b"|", "too large"),
-    ("docs/pc-port-2.md", b"| row |\n" * (512 * 1024 // 8) + b"|", "too large"),
-    ("docs/pc-port.md", b"PS-X EXE" + b"\0" * 8, "PS-X EXE"),
-], ids=["at-1MiB", "over-1MiB", "other-path", "game-data"])  # the bytes as an ID pass the kernel's limit for one argument
-def test_pc_port_size_allowance(tmp_path, path, data, problem):
+# docs/pc-port.md's 1 MiB exception ended when m7-pcportdo20a split it into docs/pc-port/: historical blobs stay pushable
+# up to 1 MiB, while the tip and staged tree enforce the standard 512 KiB limit (and game-data checks still apply).
+@pytest.mark.parametrize("size,refused", [
+    (600 * 1024, False),
+    (1024 * 1024, False),
+    (1024 * 1024 + 1, True),
+])
+def test_pre_push_historical_pc_port_allowance(tmp_path, size, refused):
+    r = Repo(tmp_path)
+    r.write("docs/pc-port.md", b"| row |\n" * (size // 8) + b"|" * (size % 8))
+    r.commit("old single pc-port file")
+    r.write("docs/pc-port.md", b"# split index\n")
+    r.commit("split")
+    res = r.pre_push()
+    assert res.returncode == int(refused), res.stderr
+    if refused:
+        assert "too large" in res.stderr
+
+
+@pytest.mark.parametrize("path,data,staged_problem,push_problem", [
+    ("docs/pc-port.md", b"| row |\n" * (512 * 1024 // 8), None, None),
+    ("docs/pc-port.md", b"| row |\n" * (512 * 1024 // 8) + b"|", "too large", "exception ended with the pc-port split"),
+    ("docs/pc-port-2.md", b"| row |\n" * (512 * 1024 // 8) + b"|", "too large", "too large"),
+    ("docs/pc-port.md", b"PS-X EXE" + b"\0" * 8, "PS-X EXE", "PS-X EXE"),
+], ids=["at-512KiB", "over-512KiB", "other-path", "game-data"])
+def test_pc_port_size_limit_after_split(tmp_path, path, data, staged_problem, push_problem):
     r = Repo(tmp_path)
     r.write(path, data)
     staged = subprocess.run([sys.executable, str(TOOL), "--staged"], cwd=tmp_path, capture_output=True, text=True)
     r.commit("the document")
-    for res in (staged, r.pre_push()):
-        assert res.returncode == int(problem is not None), res.stderr
-        if problem:
-            assert problem in res.stderr
+    push = r.pre_push()
+    assert staged.returncode == int(staged_problem is not None), staged.stderr
+    if staged_problem:
+        assert staged_problem in staged.stderr
+    assert push.returncode == int(push_problem is not None), push.stderr
+    if push_problem:
+        assert push_problem in push.stderr
 
 
 # The README banner (user 2026-11-28): binary content is allowed for that exact path only, never by extension.
