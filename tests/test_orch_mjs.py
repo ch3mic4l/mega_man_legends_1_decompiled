@@ -43,6 +43,7 @@ def receipt_runner(tmp_path, monkeypatch):
 
     monkeypatch.setattr(module, 'call', call)
     monkeypatch.setattr(module, 'probe', lambda: 0)
+    monkeypatch.setattr(module.time, 'sleep', lambda _s: None)
     # Submission now uses the shared timeout helper instead of module.call.
     # Keep these receipt controls entirely inside the synthetic scheduler.
     monkeypatch.setattr(module, 'submit',
@@ -740,15 +741,17 @@ def test_collection_budget(parts_repo, stage, fails):
     site = tmp / "site-sleep"
     site.mkdir(exist_ok=True)
     (site / "sitecustomize.py").write_text(
-        f"import time\n"
-        f"def _fake_sleep(s):\n"
-        f"    with open({str(sleeps)!r}, 'a') as f:\n"
-        f"        f.write(f'{{s}}\\n')\n"
-        f"time.sleep = _fake_sleep\n"
+        f"import os, sys, time\n"
+        f"if os.path.basename(sys.argv[0]) == 'mjs_job.py':\n"
+        f"    def _fake_sleep(s):\n"
+        f"        with open({str(sleeps)!r}, 'a') as f:\n"
+        f"            f.write(f'{{s}}\\n')\n"
+        f"    time.sleep = _fake_sleep\n"
     )
+    pypath = os.pathsep.join(x for x in (str(site), os.environ.get("PYTHONPATH")) if x)
     for poll, expected in enumerate([0] if fails < 3 else [4, 4, 4, 1], 1):
         result = mergetip(root, fake, tmp, tip, FLAKY_READ=stage, FAIL_READS=str(fails),
-                          PYTHONPATH=str(site), **REAL_PYTEST)
+                          PYTHONPATH=pypath, **REAL_PYTEST)
         print(stage, fails, poll, result.returncode, result.stdout)
         assert result.returncode == expected, result
         assert int(reads.read_text()) == min(3 * poll, fails + 1)
