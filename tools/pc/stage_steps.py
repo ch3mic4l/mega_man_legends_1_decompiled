@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Which things still move at 30 while the game shows 60 pictures a second, stage by stage (docs/design-2.0/interpolation.md, "N11").
 
-  stage_steps.py play --out DIR [--entries ID...] [--mode answers|pictures] [--jobs N]
+  stage_steps.py play --out DIR [--entries ID...] [--mode answers|pictures] [--parts] [--cards DIR] [--jobs N]
         plays recorded routes of config/release_milestones.yaml (and the cards they start from) with 60 FPS on and pc_game --steps-log. Each
         replay is judged by the release check's own rules. DIR/ID.json is one route's table with its names; no --entries: COVER, the
         smallest set of routes that reaches every stage a route reaches. `pictures` draws the in-between pictures too (a build with
         the Vulkan renderer, a card or a CPU driver); `answers` needs neither. --parts: also DIR/ID.npz, how far every part of every
-        model moved in every pass (pc_game --steps-parts).
+        model moved in every pass (pc_game --steps-parts). --cards DIR: exactly the routes named; a route that starts from another one's
+        card takes DIR/THAT.mcd, a card an earlier run of that route left, so routes can run side by side. A table is written when its
+        route ends: a run that is cut off keeps what it has.
   stage_steps.py table DIR... [--objects N]
         adds the tables up: a line per stage, why whole passes were not blended, then what steps, by how much of the picture it
         covers, what is never seen twice, and the steps of the kinds of model that have no limit yet. Every DIR must hold a table.
@@ -186,31 +188,56 @@ def play(a):
     out = a.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     doc, _ = rc.load(charged=True)
-    doc["milestones"] = closure(doc["milestones"], a.entries or COVER)
+    given = {}
+    if a.cards:
+        known, want = {e["id"] for e in doc["milestones"]}, set(a.entries or [e["id"] for e in closure(doc["milestones"], COVER)])
+        if want - known:
+            raise ValueError(f"no route of that name: {', '.join(sorted(want - known))}")
+        doc["milestones"] = [e for e in doc["milestones"] if e["id"] in want]
+        given = {s: a.cards.resolve() / f"{s}.mcd" for s in (e.get("start", "new_game") for e in doc["milestones"]) if s != "new_game" and s not in want}
+        gone = sorted(s for s, path in given.items() if not path.is_file())
+        if gone:
+            raise ValueError(f"no card of {', '.join(gone)} in {a.cards}")
+    else:
+        doc["milestones"] = closure(doc["milestones"], a.entries or COVER)
     a.program = a.program.absolute()
     a.cd_timing, a.stage_setup_charge, a.exe = "cpu", True, rc.story_card.MAIN_EXE
     extra = ["--option", "graphics.frame_rate=60", "--option", "graphics.renderer=" + ("high" if a.mode == "pictures" else "original")]
     command = rc.command
     parts = lambda e, work: ["--steps-parts", str(work / f"{e['id']}.parts")] if a.parts else []
     rc.command = lambda e, args, work, cards, **kw: [*command(e, args, work, cards, **kw), *extra, "--steps-log", str(work / f"{e['id']}.steps"), *parts(e, work)]
-    made = []
-    status = rc.run_local(doc, a, made)
-    names, bad = Names(a.program), []
-    for e in doc["milestones"]:
-        log = made[0] / f"{e['id']}.steps"
+    names, bad, taken = Names(a.program), [], set()
+
+    def take(e, work):
+        """The table of E's finished route, checked and kept in OUT."""
+        taken.add(e["id"])
         try:
-            got = named(read(log.read_text()), names)
+            got = named(read((work / f"{e['id']}.steps").read_text()), names)
             if got["mode"] != a.mode:
                 raise LogError(f"played as {got['mode']}, not {a.mode}")
             if a.parts:
                 import numpy as np
-                raw = made[0] / f"{e['id']}.parts"
+                raw = work / f"{e['id']}.parts"
                 np.savez_compressed(out / f"{e['id']}.npz", parts=read_parts(raw))
                 raw.unlink()        # some hundred megabytes
         except (OSError, LogError) as why:
             bad.append(f"{e['id']}: {why}")
-            continue
+            return
         (out / f"{e['id']}.json").write_text(json.dumps({"entry": e["id"], "revision": rc.revision(), "dirty": rc.dirty(), **got}, indent=0) + "\n")
+
+    run_one = rc.run_one
+
+    def run_and_take(e, args, work, cards, guard):
+        result = run_one(e, args, work, cards, guard)
+        if result["pass"]:
+            take(e, work)
+        return result
+
+    rc.run_one, made = run_and_take, []
+    status = rc.run_local(doc, a, made, given)
+    for e in doc["milestones"]:
+        if e["id"] not in taken:
+            take(e, made[0])
     for line in bad:
         print("stage-steps: FAIL", line)
     print(f"stage-steps: {len(doc['milestones']) - len(bad)} of {len(doc['milestones'])} tables, mode {a.mode}")
@@ -353,6 +380,7 @@ def main(argv=None):
     p.add_argument("--entries", nargs="+")
     p.add_argument("--mode", choices=("answers", "pictures"), default="answers")
     p.add_argument("--parts", action="store_true")
+    p.add_argument("--cards", type=Path)
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--timeout", type=float, default=7200)
     p.add_argument("--program", type=Path, default=ROOT / "build/pc/pc_game")

@@ -315,7 +315,7 @@ def play(monkeypatch, tmp_path, logs, status=0, mode="answers", nm=0, parts=None
     import release_check
     seen = []
 
-    def run_local(doc, a, made):
+    def run_local(doc, a, made, given):
         made.append(tmp_path)
         for e in doc["milestones"]:
             seen.append(release_check.command(e, a, tmp_path, {}))
@@ -347,6 +347,48 @@ def test_play_asks_for_60_and_the_table_and_writes_one_file_each(monkeypatch, tm
         assert command[2:6] == ["--option", "graphics.frame_rate=60", "--option", "graphics.renderer=original"]
         assert command[6:] == ["--steps-log", str(tmp_path / f"{command[1]}.steps")]
     assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["area2-barrier.json", "boss-kattelox.json"]
+
+
+@pytest.mark.parametrize("cut", [False, True])
+def test_a_route_starts_from_a_given_card_and_its_table_is_there_when_it_ends(monkeypatch, tmp_path, capsys, cut):
+    """The release check's own runner; only the program's run (run_one) stands in. CUT: the run is stopped in the second route."""
+    import release_check
+    cards, out, seen = tmp_path / "cards", tmp_path / "out", {}
+    cards.mkdir()
+    (cards / "stage00-live-card.mcd").write_bytes(b"card")
+
+    def run_one(e, a, work, given, guard):
+        if e["id"] == "area2-barrier" and cut:
+            assert (out / "death-continue-title.json").is_file()        # kept before the other one ended
+            raise KeyboardInterrupt
+        seen[e["id"]] = given.get(e.get("start"))
+        (work / f"{e['id']}.steps").write_text(log(row()))
+        return {"id": e["id"], "pass": True, "detail": "", "seconds": 0, "log": ""}
+
+    monkeypatch.setattr(release_check, "run_one", run_one)
+    monkeypatch.setattr(release_check, "revision", lambda: "r")
+    monkeypatch.setattr(release_check, "dirty", lambda: [])
+    monkeypatch.setattr(release_check, "data_root", lambda program: tmp_path)
+    monkeypatch.setattr(release_check, "keep_in_mjs", lambda results: None)
+    monkeypatch.setattr(ss, "Names", lambda program: ss_names)
+    ss_names = type("N", (), {"handler": lambda *a: "", "caller": lambda *a: ""})()
+    real = release_check.load
+
+    def load(**kw):         # the route with a card first, one at a time
+        doc, other = real(**kw)
+        doc["milestones"].sort(key=lambda e: e["id"] != "death-continue-title")
+        return doc, other
+
+    monkeypatch.setattr(release_check, "load", load)
+    argv = ["play", "--out", str(out), "--cards", str(cards), "--jobs", "1", "--entries", "death-continue-title", "area2-barrier"]
+    if cut:
+        with pytest.raises(KeyboardInterrupt):
+            ss.main(argv)
+        return
+    assert ss.main(argv) == 0 and seen == {"death-continue-title": cards / "stage00-live-card.mcd", "area2-barrier": None}
+    (cards / "stage00-live-card.mcd").unlink()
+    assert ss.main(argv) == 2 and "no card of stage00-live-card" in capsys.readouterr().err
+    assert ss.main([*argv, "no-such-route"]) == 2
 
 
 def test_play_keeps_the_parts_when_asked_and_fails_without_them(monkeypatch, tmp_path, capsys):
