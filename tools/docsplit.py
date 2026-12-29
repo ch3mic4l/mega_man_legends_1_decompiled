@@ -132,6 +132,7 @@ class Chapter:
     start_line: int
     end_line: int
     summary: str
+    trailing_sep: str = ""
 
     @property
     def byte_size(self) -> int:
@@ -629,7 +630,11 @@ def parse_document(doc_bytes: bytes, doc_rel: str) -> tuple[str, list[Chapter], 
     chapters: list[Chapter] = []
     for ch_i, (start_idx, h_text) in enumerate(chapter_starts):
         end_idx = chapter_starts[ch_i + 1][0] if ch_i + 1 < len(chapter_starts) else len(lines)
-        raw = "".join(lines[start_idx:end_idx])
+        body_end = end_idx
+        while body_end > start_idx + 1 and lines[body_end - 1] in ("\n", "\r\n"):
+            body_end -= 1
+        raw = "".join(lines[start_idx:body_end])
+        trailing_sep = "".join(lines[body_end:end_idx])
         slug = make_slug(h_text, used_slugs)
         summary = _extract_summary(raw, h_text)
         chapters.append(
@@ -642,6 +647,7 @@ def parse_document(doc_bytes: bytes, doc_rel: str) -> tuple[str, list[Chapter], 
                 start_line=start_idx + 1,
                 end_line=end_idx,
                 summary=summary,
+                trailing_sep=trailing_sep,
             )
         )
 
@@ -834,6 +840,7 @@ def verify_roundtrip(
     preamble_out: str,
     chapters_out: list[str] | tuple[str, ...],
     rewrites: list[RewriteSpan] | tuple[RewriteSpan, ...],
+    trailing_seps: list[str] | tuple[str, ...] | None = None,
 ) -> None:
     """Independent round-trip verifier: invert ONLY recorded link rewrites and compare byte-for-byte against ORIGINAL_BYTES.
 
@@ -870,7 +877,21 @@ def verify_roundtrip(
         raise DocSplitVerifyError(f"round-trip failed: rewrite spans for unknown owners {sorted(extra_owners)}")
 
     restored_preamble = restore(-1, preamble_out)
-    restored_chapters = [restore(i, txt) for i, txt in enumerate(chapters_out)]
+    if trailing_seps is not None:
+        if len(trailing_seps) != len(chapters_out):
+            raise DocSplitVerifyError(
+                f"round-trip failed: trailing_seps count {len(trailing_seps)} != chapters {len(chapters_out)}"
+            )
+        for idx, sep in enumerate(trailing_seps):
+            if sep.replace("\r\n", "").replace("\n", "") != "":
+                raise DocSplitVerifyError(
+                    f"round-trip failed: non-blank trailing_sep {sep!r} for chapter {idx}"
+                )
+        restored_chapters = [
+            restore(i, txt) + sep for i, (txt, sep) in enumerate(zip(chapters_out, trailing_seps))
+        ]
+    else:
+        restored_chapters = [restore(i, txt) for i, txt in enumerate(chapters_out)]
     reconstructed = (restored_preamble + "".join(restored_chapters)).encode("utf-8")
 
     if reconstructed != original_bytes:
@@ -1198,7 +1219,13 @@ def build_plan(
     )
 
     # Independent byte-for-byte round-trip check before anything is accepted.
-    verify_roundtrip(doc_bytes, preamble_out, chapters_out, internal_rewrites)
+    verify_roundtrip(
+        doc_bytes,
+        preamble_out,
+        chapters_out,
+        internal_rewrites,
+        trailing_seps=[ch.trailing_sep for ch in chapters],
+    )
 
     index_text = build_index(preamble_out, chapters, doc_rel, out_dir_rel)
     oversized = tuple(ch for ch in chapters if len(chapters_out[ch.index].encode("utf-8")) > max_chapter_bytes)
@@ -1250,7 +1277,13 @@ def write_plan(plan: SplitPlan) -> None:
     original_bytes = doc_path.read_bytes()
     if hashlib.sha256(original_bytes).hexdigest() != plan.doc_sha256:
         raise DocSplitError(f"{plan.doc}: file changed on disk during split")
-    verify_roundtrip(original_bytes, plan.preamble_out, plan.chapters_out, plan.internal_rewrites)
+    verify_roundtrip(
+        original_bytes,
+        plan.preamble_out,
+        plan.chapters_out,
+        plan.internal_rewrites,
+        trailing_seps=[ch.trailing_sep for ch in plan.chapters],
+    )
 
     # Fail closed on non-empty or invalid out_dir state.
     if out_dir.is_symlink():

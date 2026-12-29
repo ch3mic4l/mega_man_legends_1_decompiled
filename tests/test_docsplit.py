@@ -118,18 +118,19 @@ def test_planted_fault_roundtrip_detects_single_byte_corruption(tmp_path):
     orig_bytes = (repo / "docs/guide.md").read_bytes()
 
     # Clean plan passes round-trip verifier.
-    docsplit.verify_roundtrip(orig_bytes, plan.preamble_out, plan.chapters_out, plan.internal_rewrites)
+    seps = [ch.trailing_sep for ch in plan.chapters]
+    docsplit.verify_roundtrip(orig_bytes, plan.preamble_out, plan.chapters_out, plan.internal_rewrites, trailing_seps=seps)
 
     # Planted fault 1: drop one line/character in chapter 1.
     bad_chapters = list(plan.chapters_out)
     bad_chapters[1] = bad_chapters[1].replace("Beta body text here.", "Beta body text her.")
     with pytest.raises(docsplit.DocSplitVerifyError, match="byte mismatch"):
-        docsplit.verify_roundtrip(orig_bytes, plan.preamble_out, bad_chapters, plan.internal_rewrites)
+        docsplit.verify_roundtrip(orig_bytes, plan.preamble_out, bad_chapters, plan.internal_rewrites, trailing_seps=seps)
 
     # Planted fault 2: tamper with a rewrite span's old_text to a non-link string.
     bad_span = docsplit.RewriteSpan(owner=0, start=0, end=5, old_text="## Al", new_text="## Al")
     with pytest.raises(docsplit.DocSplitVerifyError, match="non-link rewrite"):
-        docsplit.verify_roundtrip(orig_bytes, plan.preamble_out, plan.chapters_out, [bad_span])
+        docsplit.verify_roundtrip(orig_bytes, plan.preamble_out, plan.chapters_out, [bad_span], trailing_seps=seps)
 
 
 def test_relative_links_inside_chapters_rebased_and_roundtripped(tmp_path):
@@ -376,9 +377,10 @@ def test_contract_d_oracle(tmp_path):
     plan = docsplit.build_plan(repo, "docs/d.md", "docs/d")
 
     # Corrupt chapter output: even though it is valid Markdown, it disagrees with original_bytes oracle.
+    seps = [ch.trailing_sep for ch in plan.chapters]
     corrupted = (plan.chapters_out[0].replace("Line 2.\n", ""),)
     with pytest.raises(docsplit.DocSplitVerifyError):
-        docsplit.verify_roundtrip(orig, plan.preamble_out, corrupted, plan.internal_rewrites)
+        docsplit.verify_roundtrip(orig, plan.preamble_out, corrupted, plan.internal_rewrites, trailing_seps=seps)
 
 
 def test_contract_e_foreign_syntax(tmp_path):
@@ -792,3 +794,34 @@ def test_refuse_unmatched_inline_link_labels_and_count_mismatch(tmp_path, case_n
     monkeypatch.setattr(docsplit, "scan_link_forms", fake_scan)
     findings_cnt = docsplit.check_links(repo4, "docs/guide.md", "docs/guide")
     assert any("LINK_COUNT_MISMATCH:" in f for f in findings_cnt)
+
+
+def test_chapter_eof_has_no_trailing_blank_line_and_roundtrip_verifies_sep(tmp_path):
+    """Written chapters end with a single newline (clean for git diff --check) while round-trip preserves separators."""
+    doc = "# Top\n\n## One\n\nBody one.\n\n## Two\n\nBody two.\n\n\n## Three\n\nBody three.\n"
+    repo = _init_repo(tmp_path, {"docs/guide.md": doc})
+    plan = docsplit.build_plan(repo, "docs/guide.md", "docs/guide")
+    assert [ch.trailing_sep for ch in plan.chapters] == ["\n", "\n\n", ""]
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo)]) == 0
+    for ch in plan.chapters:
+        txt = (repo / "docs/guide" / ch.filename).read_text(encoding="utf-8")
+        assert txt.endswith("\n") and not txt.endswith("\n\n")
+    # Planted fault: non-blank trailing_sep is refused by verify_roundtrip.
+    orig_bytes = doc.encode("utf-8")
+    with pytest.raises(docsplit.DocSplitVerifyError, match="non-blank trailing_sep"):
+        docsplit.verify_roundtrip(
+            orig_bytes,
+            plan.preamble_out,
+            plan.chapters_out,
+            plan.internal_rewrites,
+            trailing_seps=["\nx", "\n\n", ""],
+        )
+    # Planted fault: missing trailing_sep causes byte mismatch.
+    with pytest.raises(docsplit.DocSplitVerifyError, match="byte mismatch"):
+        docsplit.verify_roundtrip(
+            orig_bytes,
+            plan.preamble_out,
+            plan.chapters_out,
+            plan.internal_rewrites,
+            trailing_seps=["", "\n\n", ""],
+        )
