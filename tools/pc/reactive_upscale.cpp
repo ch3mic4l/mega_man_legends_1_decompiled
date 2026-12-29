@@ -259,9 +259,29 @@ struct Ground {     // one device for the renderer and the upscaler, as in the g
     Ground(uint32_t w, uint32_t h, uint32_t W, uint32_t H) : w(w), h(h), W(W), H(H) {
         char error[512]{};
         REQUIRE(!setenv("MML_VK_DEPTH", "1", 1) && !setenv("MML_VK_VELOCITY", "1", 1) && !setenv("MML_VK_REACTIVE", "1", 1));
-        REQUIRE(!vkdev_open(&dev, VK_FORMAT_R8G8B8A8_UNORM, nullptr, error, sizeof error));
-        REQUIRE(!gpu_vk_init(LOW, nullptr, error, sizeof error));
+        /* Exit 2: no graphics card, so nothing was tested. A failed check is exit 1. */
+        if (vkdev_open(&dev, VK_FORMAT_R8G8B8A8_UNORM, nullptr, error, sizeof error)) {
+            std::fprintf(stderr, "pc_reactive_upscale: NO CARD: Vulkan does not start here: %s\n", error);
+            std::exit(2);
+        }
+        if (dev.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU) {
+            std::fprintf(stderr, "pc_reactive_upscale: NO CARD: the Vulkan device here is a software driver, %s\n", dev.props.deviceName);
+            vkdev_close(&dev);
+            std::exit(2);
+        }
+        if (gpu_vk_init(LOW, nullptr, error, sizeof error)) {
+            std::fprintf(stderr, "pc_reactive_upscale: NO CARD: Vulkan renderer does not start here: %s\n", error);
+            vkdev_close(&dev);
+            std::exit(2);
+        }
+        if (gpu_vk_device_is_cpu()) {
+            std::fprintf(stderr, "pc_reactive_upscale: NO CARD: the Vulkan device here is a software driver, %s\n", gpu_vk_device_name());
+            gpu_vk_shutdown();
+            vkdev_close(&dev);
+            std::exit(2);
+        }
         REQUIRE(!gpu_vk_move(&dev, error, sizeof error));
+        std::fprintf(stderr, "pc_reactive_upscale: device %s\n", dev.props.deviceName); /* read by reactive_unit.sh */
         g.dev = dev.device;
         g.mem = dev.memory;
         g.queue = dev.queue;

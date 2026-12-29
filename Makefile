@@ -464,7 +464,7 @@ pc-fsr-link-test:
 	    -D'__declspec(x)=' -Wno-literal-suffix -Iinclude -Isrc/pc/gpu/vk -I"$$vk/include" -I"$$kit/api/include" \
 	    -I"$$kit/upscalers/include" -O2 -Isrc/pc/features/upscale -Wl,--wrap=ffxQuery,--wrap=ffxCreateContext,--wrap=ffxDestroyContext,--wrap=ffxDispatch,--wrap=mml_ffx_vkGetDeviceProcAddr -no-pie tools/pc/fsr_link_test.cpp -Wl,--start-group build/pc/libpcrt.a \
 	    build/pc/fsr/libmml_ffx_fsr_vk.a -Wl,--end-group -ldl -pthread -T src/pc/runtime/arena.ld -o build/pc/pc_fsr_link_test
-	$(PC_FSR_ENV) LP_NUM_THREADS=1 build/pc/pc_fsr_link_test $(FSR_LINK_ARGS)
+	build/pc/pc_fsr_link_test $(FSR_LINK_ARGS)
 
 # The mask for what has no motion data in front of both upscaler versions (after the build lines of pc-fsr-link-test): vk_compile takes the line too.
 .PHONY: pc-fsr-reactive
