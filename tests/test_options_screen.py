@@ -741,6 +741,50 @@ def test_a_trace_that_is_missing_cut_short_or_of_another_length_is_refused(contr
         same_on_every_pass("untraced", spoiled(shut, None, None), free)
 
 
+@REFUSED_TWINS
+def test_a_close_whose_pass_left_no_sum_after_the_handlers_is_refused(control_twins, tmp_path):
+    """The save is tried in the handler that closes the screen, so the row after each close must hold a sum made after the handlers. The
+    refused twin's real trace with that one sum taken out (in either twin), a twin with no close at all, and the nearest case of the one
+    exception (a close in the last pass has no next row; the end of the run, compared as before, is its sum): all refused but the exception."""
+    _, _, _, free, shut = control_twins
+    words = "no sum of the memory after the handlers of a pass in which the screen closed"
+    lines = shut.trace.read_text().splitlines(keepends=True)
+    n = len(lines)
+
+    def without_the_sum(after):          # the row of the top after pass `after`: no run of the handlers, no sum
+        row = lines[after].split()
+        assert row[0] == str(after + 1) and row[3] != "0" and row[2] != "0" * 16, row
+        row[2:4] = "0" * 16, "0"
+        return "".join(lines[:after] + [" ".join(row) + "\n"] + lines[after + 1:])
+
+    def refused(name, run, other):
+        with pytest.raises(AssertionError) as found:
+            same_on_every_pass("spoiled", run, other)
+        said = str(found.value).splitlines()[0]
+        assert words in said, (name, said)
+        print(f"REFUSED {name}: {said[:150]}")
+
+    assert len(shut.kept_at) == 2 and all(at < n for at in shut.kept_at)
+    for which, at in enumerate(shut.kept_at):
+        for side in ("refused", "open"):
+            broken = spoiled(shut if side == "refused" else free, tmp_path / f"close-{which}-{side}", without_the_sum(at))
+            refused(f"the sum after the handlers of the close in pass {at} taken out of the {side} twin's trace", *((broken, free) if side == "refused" else (shut, broken)))
+    # the same done to a row that follows no close: found as a difference of that pass, not let through
+    at = shut.kept_at[0] + 7
+    assert at not in shut.kept_at and at < n
+    with pytest.raises(AssertionError, match=rf"first on pass {at + 1}: \['pads', 'calls'\]"):
+        same_on_every_pass("spoiled", spoiled(shut, tmp_path / "no-close", without_the_sum(at)), free)
+    # a twin that never closed the screen tried no save
+    never = copy.copy(shut)
+    never.kept_at = []
+    refused("a twin without a close", never, free)
+    # the exception and its nearest case: a close in the last pass is taken (no row follows it), one in the pass before needs the last row's sum
+    last, before = copy.copy(shut), spoiled(shut, tmp_path / "before-last", without_the_sum(n - 1))
+    last.kept_at, before.kept_at = [n], [n - 1]
+    assert same_on_every_pass("a close in the last pass", last, free)[0] == n
+    refused(f"a close in pass {n - 1}, the last row without its sum", before, spoiled(free, tmp_path / "before-last-open", without_the_sum(n - 1)))
+
+
 def test_a_control_asked_for_without_a_trace_or_of_an_unknown_kind_stops_the_program(game, tmp_path):
     for name, more in (("no-trace", {"OPTIONS_POKE": "ram:5"}), ("unknown", {"OPTIONS_POKE": "vram:5", "OPTIONS_TRACE": str(tmp_path / "t")}),
                        ("pass-0", {"OPTIONS_POKE": "ram:0", "OPTIONS_TRACE": str(tmp_path / "t0")})):

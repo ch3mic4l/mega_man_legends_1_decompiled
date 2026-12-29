@@ -59,7 +59,7 @@ and sums of `Game_work` and of the player's work. `same_on_every_pass` takes the
 missing, cut, of another length than the run's `--frames`, or with a pass lost or twice is refused, and the first pass that differs is named
 with its sums. The sequence tests of a refused save and the START menu's use it too. Its control is `OPTIONS_POKE=KIND:PASS`: `held` changes
 a byte of the game's memory for one whole pass and puts it back, so the end of the run shows nothing
-(`test_a_difference_in_one_pass_that_is_put_back_is_found_and_its_pass_named`,
+(`test_a_difference_in_one_pass_that_is_put_back_is_found_and_its_pass_named`, `test_a_close_whose_pass_left_no_sum_after_the_handlers_is_refused`,
 `test_the_twins_are_red_by_the_comparison_pass_by_pass_and_green_without_it`,
 `test_a_trace_that_is_missing_cut_short_or_of_another_length_is_refused`).
 
