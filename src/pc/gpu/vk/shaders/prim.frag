@@ -108,35 +108,35 @@ ivec3 blend(ivec3 b, ivec3 f, uint abr) {
     return min(b + (f >> 2), ivec3(31));
 }
 
-/* How near to a rounding edge the integers decide, in texels or 8-bit colour steps. It must be more than a card's
- * interpolation error and has no upper limit but the 32 bits below (renderer-plan.md, "Ties"). */
-const float NEAR = 1.0 / 64.0;
-
 int cross2(ivec2 a, ivec2 b) {
     return a.x * b.y - a.y * b.x;
 }
 
-/* floor(v + half / 2) of a value v that is linear over the triangle and a, b, c at its corners, at the scaled pixel p.
- * The card's v is a hair off, to either side: that decides nothing except where the sum is a whole number, or nearly. There the sign of
- * the exact difference decides, so a tie goes up on every card, whichever way the value runs, as in gpu_soft.c's R9.
- * The products may wrap: their sum is right modulo 2^32, and the difference itself is below 2^31. */
+/* floor(v + half / 2) of a value v that is linear over the triangle and a, b, c at its corners, at the scaled pixel p, exactly: a tie
+ * goes up on every card, whichever way the value runs, as in gpu_soft.c's R9. The card's v, a hair off to either side, only says which
+ * whole number to measure from; the distance from it is taken in integers. That distance times twice the area is below 2^31 for any
+ * triangle, however thin (renderer-plan.md, "Ties"), so the products may wrap: their sum is right modulo 2^32. */
 ivec3 round_at(vec3 v, int half_, ivec3 a, ivec3 b, ivec3 c, ivec2 p) {
-    vec3 sum = v + 0.5 * float(half_);
-    vec3 edge = floor(sum + 0.5);
-    bvec3 close = lessThan(abs(sum - edge), vec3(NEAR));
-    ivec3 whole = ivec3(floor(sum));
+    ivec3 e = ivec3(floor(v + 0.5 * float(half_)));
 
-    if (any(close) && (v_flags & 8u) == 0u && (v_mode & MODE_OFF_GRID) == 0u) {
-        int n = int(pc.scale);
-        ivec2 pa = v_tri01.xy * n - p, pb = v_tri01.zw * n - p, pc_ = v_tri2 * n - p;
-        int wa = cross2(pb, pc_), wb = cross2(pc_, pa), wc = cross2(pa, pb), area = wa + wb + wc;
-        ivec3 e = ivec3(edge);
-        ivec3 over = 2 * (wa * a + wb * b + wc * c) - (2 * e - half_) * area;
-
-        if (area < 0) over = -over;
-        whole = ivec3(mix(vec3(whole), vec3(e - ivec3(lessThan(over, ivec3(0)))), close));
+    if ((v_flags & 8u) != 0u || (v_mode & MODE_OFF_GRID) != 0u) {
+        return e;
     }
-    return whole;
+    if (a == b && b == c) {
+        return a;
+    }
+    int n = int(pc.scale);
+    ivec2 pa = v_tri01.xy * n - p, pb = v_tri01.zw * n - p, pc_ = v_tri2 * n - p;
+    int wa = cross2(pb, pc_), wb = cross2(pc_, pa), wc = cross2(pa, pb), area = wa + wb + wc;
+    ivec3 over = 2 * (wa * a + wb * b + wc * c) - (2 * e - half_) * area;
+
+    if (area < 0) {
+        over = -over;
+        area = -area;
+    }
+    /* floor(over / (2 area)): divide only what is not negative, then restore the sign */
+    ivec3 q = max(over, -1 - over) / (2 * max(area, 1));
+    return e + ivec3(mix(q, -1 - q, lessThan(over, ivec3(0))));
 }
 
 uint lookup(ivec2 uv) {

@@ -150,11 +150,11 @@ shader_fault() {
 }
 shader_fault lone 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' 'image[i] == native[k]'
 # Ties: without the integers, with a tie sent down, and with the integers used where the corners drawn are others.
-shader_fault ties 's/if (any(close) \&\&/if (false \&\&/' 'got == want && "a tie goes up"' 1
-shader_fault tie-down 's/lessThan(over, ivec3(0))/lessThanEqual(over, ivec3(0))/' 'got == want && "a tie goes up"' 1
+shader_fault ties 's/if ((v_flags & 8u) != 0u || /if (true || /' 'got == want && "a tie goes up"' 1
+shader_fault tie-down 's/^    ivec3 over = \(.*\);$/    ivec3 over = \1 - (area < 0 ? -1 : 1);/' 'got == want && "a tie goes up"' 1
 shader_fault tie-left 's/at\.x--;//' 'got == want && "a tie goes up"' 1
-shader_fault tie-grid 's/ \&\& (v_mode \& MODE_OFF_GRID) == 0u//' 'got == want && "off the grid"'
-# The size of the card's own error, which the shader's NEAR stands on.
+shader_fault tie-grid 's/ || (v_mode \& MODE_OFF_GRID) != 0u//' 'got == want && "off the grid"'
+# The size of the card's own error, which round_at stands on.
 apply_sed probe 's|^    if (pc.ink == 0) {|    uint part = v_tex.z >> 4, all32 = floatBitsToUint(part < 2u ? v_uv.x : v_col.r), w = all32 >> (16u * (part \& 1u));\n    if (pc.ink == 0) { o_color = vec4(vec3(uvec3(w, w >> 5, w >> 10) \& 31u) / 31.0, float((w >> 15) \& 1u)); return; }\n&|' \
     src/pc/gpu/vk/shaders/prim.frag build/probe.frag
 "$sdk/bin/glslang" -V --quiet --vn prim_frag_spv -o build/prim_frag.spv.h build/probe.frag
