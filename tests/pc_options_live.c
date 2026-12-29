@@ -979,13 +979,14 @@ static bool live_wait(SDL_Event *event, Sint32 ms) {
 bool __wrap_SDL_WaitEventTimeout(SDL_Event *event, Sint32 ms) {
 #endif
     static u32 pass = UINT32_MAX;
-    static Uint64 since;
+    static Uint64 since, before; /* before: how long it had stood still when the guard looked last */
     static int sent;
     SDL_Window **windows = SDL_GetWindows(NULL);
 
     if (pass != pc_hooks_frames_completed()) {
         pass = pc_hooks_frames_completed();
         since = SDL_GetTicks();
+        before = 0;
         sent = 0;
     }
     if (away.waits++ == 0) {
@@ -1001,12 +1002,15 @@ bool __wrap_SDL_WaitEventTimeout(SDL_Event *event, Sint32 ms) {
         if (!SDL_PushEvent(&e)) exit(9);
         sent = 1;
     }
-    if (SDL_GetTicks() - since > STILL_MS) {
+    Uint64 still = SDL_GetTicks() - since;
+    if (still > STILL_MS) {
         fprintf(stderr, "live: the game waits for the window's focus (Pause in background is on) and no pass comes, so no word of the script is read: "
                 "stopped before `%s`. Say *away:MS, or give the run --option game.pause_background=off\n", at < count ? words[at] : "the end");
+        fprintf(stderr, "live: stood still %llu ms, %llu ms at the look before, the guard is %d ms\n", (unsigned long long)still, (unsigned long long)before, STILL_MS);
         say("stuck", "focus");
         exit(7);
     }
+    before = still;
     return __real_SDL_WaitEventTimeout(event, ms);
 }
 

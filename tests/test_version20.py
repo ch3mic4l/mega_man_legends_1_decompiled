@@ -123,6 +123,8 @@ def test_the_program_says_what_it_is(program, tmp_path):
     assert not list(tmp_path.iterdir())
     missing = run("--play", "--headless", "--chd", "missing.chd")
     assert missing.returncode != 0 and missing.stdout.splitlines()[:1] == [p.stdout.strip()]
+    extra = ", vulkan" if b"no usable Vulkan device (%u found" in program.read_bytes() else ""
+    assert missing.stdout.splitlines()[1:2] == [f"renderers: original{extra}"]
     options = run("--list-options")
     assert options.returncode == 0 and "game.fast_loading" in options.stdout and "Mega Man Legends" not in options.stdout
 

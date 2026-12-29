@@ -194,7 +194,7 @@ SITES = {
     ("src/pc/features/interp/steps.c", "gpu_soft_stats"): (2, STATE),
     ("src/pc/features/key_names.c", "gpu_select_write_rect"): (1, THROUGH),
     ("src/pc/features/precise/lookup.c", "gpu_soft_set_observer"): (1, STATE),
-    ("src/pc/features/renderer_opt.c", "vkback_built"): (3, STATE),
+    ("src/pc/features/renderer_opt.c", "vkback_built"): (4, STATE),      # the fourth: the build query of the version banner
     ("src/pc/features/renderer_opt.c", "vkback_device"): (1, STATE),
     ("src/pc/features/steady_models.c", "vkback_exact_counts"): (1, STATE),      # three counters of the back end: no pixel
     ("src/pc/features/upscale/live.c", "vkback_generation"): (1, STATE),      # counts and the shift of FSR 2.3 and 3.1: no pixel
@@ -241,7 +241,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 62
+    assert sum(len(v) for v in found.values()) == 63
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL, HIDES), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -253,7 +253,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     rows, _ = table.split("\n\nThe four classes:", 1)
     assert rows.splitlines() == [f"| `{rel}` | `{name}` | {count} | {kind} |"
                                  for (rel, name), (count, kind) in SITES.items()]
-    assert len(SITES) == 39 and "39 rows, 62 calls" in plan
+    assert len(SITES) == 39 and "39 rows, 63 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
