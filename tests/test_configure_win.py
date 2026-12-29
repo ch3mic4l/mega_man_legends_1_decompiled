@@ -22,9 +22,14 @@ def test_the_windows_build_is_standalone():
     assert "build/pc" not in text      # nothing of the Linux PC build
     tc = "bin/mingw-w64/usr/bin/x86_64-w64-mingw32-"
     assert f"tools/pc/gen_syms.py --elf build/us/main.elf --aliases config/link_aliases.us.txt --nm {tc}nm" in text
+    closure = text.split("rule closure\n", 1)[1].splitlines()[0]
     assert (f"tools/pc/closure.py --build-dir build/win --elf build/us/main.elf --ovl-elf-dir build/us/ovl --out build/win/closure "
             f"--binutils {tc} --libc mingw --rename EnterCriticalSection=PsyQ_EnterCriticalSection "
-            f"--rename ExitCriticalSection=PsyQ_ExitCriticalSection") in text
+            f"--rename ExitCriticalSection=PsyQ_ExitCriticalSection --rename __main=PsyQ_main") in closure
+    # The game calls __main and closure supplies its stub. Both must leave MinGW's dispatcher alone.
+    for source in ("src/main/game.c", "build/win/closure/stubs.c"):
+        flags = text.split(f": cc {source}\n  cflags = ", 1)[1].splitlines()[0]
+        assert "-D__main=PsyQ_main" in flags.split(), source
     assert "build build/win/syms.ld: gensyms " in text
     assert "build build/win/closure/stubs.c build/win/closure/r4_main.c build/win/closure/r4_ovl.c build/win/closure/closure.json: closure" in text
     assert "build build/win/closure/r4_main.o: cc build/win/closure/r4_main.c" in text
