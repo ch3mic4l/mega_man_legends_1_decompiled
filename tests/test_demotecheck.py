@@ -317,6 +317,12 @@ def test_fixture_bad_revision_is_exit_2(repo, capsys):
 # --- the mergetip.sh step (a fake tools/demotecheck.py: the shell wiring only) -------------------------------------------------------
 
 FAKE_DC = """import json, os, sys
+if os.environ.get("DC_TIMEOUT") and "--find-tip" in sys.argv:
+    print("demotecheck: ERROR servbot tip ls --all timed out after 60 seconds")
+    sys.exit(2)
+if "--find-tip" in sys.argv:
+    print("st05:func_80112346")
+    sys.exit(0)
 open(os.environ["DC_ARGV"], "w").write(json.dumps(sys.argv[1:]))
 rc = int(os.environ.get("DC_RC", "0"))
 if rc == 1:
@@ -464,3 +470,53 @@ def test_fixture_config_without_effective_cpp_change_reads_nothing(repo, capsys,
     cfg["units"]["main"]["files"] = {"src/main/a.c": override}
     rc, out = run_main(repo, commit_flags(repo, cfg), capsys=capsys)
     assert rc == 0 and "0 demotion(s)" in out and "0 unit file(s) read" in out
+
+
+@pytest.mark.parametrize("rc", [0, 1])
+def test_lookup_timeout_defers_before_submission_then_checks_parent(mt_repo, rc):
+    r, fake, _, argv = mt_repo
+    head = sh(r, "git", "rev-parse", "HEAD")
+    sh(r, "git", "checkout", "-q", "lane")
+    (r / "src").mkdir()
+    (r / "src/test.c").touch()
+    sh(r, "git", "add", ".")
+    sh(r, "git", "commit", "-qm", "exercise lookup")
+    tip = sh(r, "git", "rev-parse", "HEAD")
+    sh(r, "git", "checkout", "-q", "master")
+    res = mergetip(r, fake, tip, argv, rc, DC_TIMEOUT="1")
+    assert "timed out after 60 seconds" in (r / ".team/orch/mergetip.log").read_text()
+    assert res.returncode == 4 and "brief lookup unavailable" in res.stdout
+    assert not argv.exists() and sh(r, "git", "rev-parse", "HEAD") == head
+    assert not list((r / ".team/orch/mjs-inputs").glob("*.json"))
+    res = mergetip(r, fake, tip, argv, rc)
+    assert json.loads(argv.read_text()) == [tip, "--against", head, "--allow", "st05:func_80112346"]
+    assert res.returncode == rc, res
+    print("lookup timeout", rc, res.stdout.strip())
+
+
+@pytest.mark.parametrize("answer,code", [("missing", 2), ("other", 2), ("missing", 1)])
+@pytest.mark.parametrize("keep", [0, 1])
+def test_unknown_task_lookup(repo, tmp_path, monkeypatch, answer, code, keep):
+    tip = commit(repo, f"#define KEEP_C {keep}\n/* changed */\n", path="include/keep_inner.h")
+    client = tmp_path / "servbot"
+    client.write_text(f"""#!{sys.executable}
+import sys, json
+if sys.argv[1:] == ["tip", "ls", "--all", "--queue", "mml", "--json"]:
+    print(json.dumps([dict(id="t1", rev="{tip}", tasks=["missing"])]))
+else:
+    assert sys.argv[1:] == ["show", "missing", "--json"]
+    print("servbot: no such task: {answer}", file=sys.stderr)
+    sys.exit({code})
+""")
+    client.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
+    cmd = [sys.executable, str(ROOT / "tools/demotecheck.py"), tip, "--repo", str(repo)]
+    lookup = subprocess.run([*cmd, "--find-tip", "--list-named"], text=True, capture_output=True)
+    if answer != "missing" or code != 2:
+        assert lookup.returncode == 2 and "ERROR" in lookup.stdout
+        return
+    assert lookup.returncode == 0 and not lookup.stdout and "no such task: missing" in lookup.stderr, lookup
+    worker = subprocess.run([*cmd, "--against", "master"], text=True, capture_output=True)
+    print("unknown task, no allowances", worker.returncode, worker.stdout)
+    assert worker.returncode == 1 - keep
+    assert ("DEMOTED main:func_80020000 MATCHING -> ASM" in worker.stdout) == (not keep)

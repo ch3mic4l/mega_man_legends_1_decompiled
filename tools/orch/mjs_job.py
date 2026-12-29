@@ -12,7 +12,7 @@ import tempfile
 # The controller imports the submit helper from the integration checkout. Keep it clean.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'mjs'))
-from submit import PRIORITY, submit
+from submit import PRIORITY, SubmitTimeout, submit
 
 JOB = r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}'
 WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
@@ -27,6 +27,70 @@ def call(argv, **kwargs):
     return subprocess.run(argv, stdin=subprocess.DEVNULL, text=True, errors='replace', **kwargs)
 
 
+def bounded(argv, timeout, output=subprocess.DEVNULL):
+    # subprocess.run waits for SIGKILL on timeout, which can hang forever on
+    # a dead mount. Inherit neither service locks nor the caller's pipes.
+    child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL)
+    try:
+        return child.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        raise
+
+
+def probe(timeout=5, *, preflight=False):
+    """Bound scheduler and disc probes independently, before creating a worktree."""
+    try:
+        with tempfile.TemporaryFile(mode='w+') as output:
+            rc = bounded(['mjs', 'hosts'], timeout, output)
+            if rc:
+                raise ValueError(f'mjs hosts non-zero exit {rc}')
+            output.seek(0)
+            hosts = output.read()
+        lines = hosts.splitlines()
+        if not lines or lines[0].split() != 'HOST STATE RUNTIME SLOTS MEM LOAD NOTE'.split():
+            raise ValueError('missing MJS host table')
+        online = False
+        for line in lines[1:]:
+            if not line.strip():  # the optional cache listing follows a blank line
+                break
+            fields = line.split()
+            if len(fields) < 6 or fields[1] not in ('online', 'offline', 'unknown', 'disabled'):
+                raise ValueError('invalid MJS host row')
+            runtime = fields[2]
+            if runtime not in ('docker', 'podman', 'farm', 'native') and not re.fullmatch(r'wsl:[^:]+:podman', runtime):
+                raise ValueError('unknown MJS runtime')
+            # Merge and part requests both take 8 CPUs and 16 GiB. Compare
+            # limits, not free resources: a busy machine can queue our job.
+            slots = re.fullmatch(r'\d+/(\d+)', fields[3])
+            memory = re.fullmatch(r'(?:0|\d+[MG])/(\d+)([MG])', fields[4])
+            if not slots or not memory:
+                raise ValueError('invalid MJS host capacity')
+            mib = int(memory[1]) * (1024 if memory[2] == 'G' else 1)
+            online |= (fields[1] == 'online' and runtime != 'native'
+                       and int(slots[1]) >= 8 and mib >= 16384)
+        if not online:
+            raise ValueError('no enabled online build host')
+        disc = '/mjs/data/mml/disks/us/MEGAMAN_LEGENDS.chd'
+        if 'MML_ORCH_MJS_RUN' in os.environ and 'FAKE_ORCH_MJS' in os.environ:
+            disc = str(Path(os.environ['FAKE_ORCH_MJS']) / 'disc')
+        try:
+            if bounded([sys.executable, '-c', 'import sys; sys.exit(not open(sys.argv[1], "rb").read(1))', disc], timeout):
+                raise ValueError('disc unreadable or empty')
+        except subprocess.TimeoutExpired:
+            raise ValueError('disc read timed out') from None
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        print(f'mergetip.sh: MJS NOT NOW: {error}')
+        return 4
+    # Signal recovery before Git can refuse a merge or a long worker starts.
+    orch = Path('.team/orch')
+    paused = orch / 'mjs-paused'
+    if preflight and paused.exists() and not paused.read_text():
+        paused.unlink()
+        (orch / 'am-mjs.log').write_text('AUTOMERGE resumed: MJS available\n')
+    return 0
+
+
 def submission_inputs(root, key, mode, worker_args, publisher=None):
     # Both controllers hold their locks here. MJS compares the full environment and command on
     # a keyed submit, even when it is only reattaching to a job whose waiter was interrupted.
@@ -38,6 +102,7 @@ def submission_inputs(root, key, mode, worker_args, publisher=None):
     else:
         times = root / '.team/orch/pytest-times.tsv'
         data = {'times': base64.b64encode(times.read_bytes()).decode('ascii') if times.is_file() else '',
+                'merge_args': worker_args if mode == 'merge' else None,
                 'forced_gate': mode == 'gate' and worker_args == ['1'],
                 'vk_kit': vk_kit(Path(publisher)) if mode == 'merge' and publisher else '',
                 'fsr_kit': fsr_kit(Path(publisher)) if mode == 'merge' and publisher else ''}
@@ -46,7 +111,126 @@ def submission_inputs(root, key, mode, worker_args, publisher=None):
         temp.replace(snapshot)
     # A successful forced gate updates splat-inputs.sha. Repeating that gate still asks for
     # its original (stronger) check. A newly required force stays in the submitted command.
+    if mode == 'merge':
+        # Older snapshots have no arguments. A mismatch then fails closed at MJS.
+        saved = data.get('merge_args', worker_args)
+        if not isinstance(saved, list) or not all(isinstance(arg, str) for arg in saved):
+            raise ValueError('invalid merge argument snapshot')
+        if saved[:4] != worker_args[:4]:
+            raise ValueError('merge inputs changed under the same key')
+        worker_args = saved
     return data['times'], ['1'] if data['forced_gate'] else worker_args, data.get('vk_kit') or '', data.get('fsr_kit') or ''
+
+
+class AdmissionUnavailable(ValueError):
+    """No usable submission answer. Reattach under the same key."""
+
+
+def unavailable(reason, key, *, pending=False):
+    """An explicit refusal on a healthy service is final. An unanswered
+    keyed request or a confirmed live job must still be reattached."""
+    if probe() or pending:
+        raise AdmissionUnavailable(f'{reason}; retain key {key}')
+    raise ValueError(str(reason))
+
+
+def submission_id(reply, key):
+    ids = re.findall('^(' + JOB + ')$', reply.stdout, re.M)
+    if reply.returncode:
+        # A candidate publisher may still carry the older run.py.
+        if reply.returncode == 2 and {'mjs-submit: unanswered',
+                                     'MJS GAP: submit timed out before MJS returned a job id'}.intersection(reply.stdout.splitlines()):
+            unavailable(reply.stdout.strip(), key, pending=True)
+        reason = 'submission refused: ' + (reply.stdout.strip() or f'submit exit {reply.returncode}')
+        if reply.returncode == 3:
+            raise ValueError(reason)
+        unavailable(reason, key)
+    if len(ids) != 1:
+        unavailable('no unique job ID', key, pending=True)
+    return ids[0]
+
+
+def accepted(send, cmd, key, cwd):
+    try:
+        reply = send(cmd, key, cwd=cwd)
+    except (SubmitTimeout, OSError, subprocess.SubprocessError) as error:
+        unavailable(error, key, pending=isinstance(error, (SubmitTimeout, subprocess.TimeoutExpired)))
+    return submission_id(reply, key)
+
+
+def poll_file(key):
+    folder = Path('.team/orch/mjs-inputs')
+    return folder / (hashlib.sha256(key.encode()).hexdigest() + '.polls')
+
+
+def collect(key, read):
+    """Retry transport failures only. A worker verdict is never retryable."""
+    for attempt in range(3):
+        try:
+            return read()
+        except (OSError, subprocess.SubprocessError) as error:
+            reason = str(error)
+            if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+                reason += ': ' + str(error.stderr).strip()
+            if probe():
+                raise AdmissionUnavailable(f'{reason}; retain key {key}') from error
+            if attempt == 2:
+                path = poll_file(key)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                count = path.read_text() if path.exists() else '0'
+                if count not in ('0', '1', '2'):
+                    raise ValueError(f'collection held after {count} deferred polls: {reason}') from error
+                temp = path.with_suffix('.pending')
+                temp.write_text(str(int(count) + 1))
+                temp.replace(path)
+                raise AdmissionUnavailable(f'{reason}; retain key {key}') from error
+
+
+def reject_red(error, failure):
+    text = getattr(error, 'stdout', '') or ''
+    if isinstance(text, bytes):
+        text = text.decode(errors='replace')
+    red = re.search(failure, text, re.M)
+    if red:
+        raise ValueError(red[0]) from error
+
+
+def status(read, job, key, *, receipt=False, failure=None):
+    def fetch():
+        try:
+            return json.loads(read('mjs', 'status', job, '--json'))
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            # A log alone cannot prove success, but can already prove failure.
+            if failure:
+                try:
+                    text = read('mjs', 'logs', job)
+                except (OSError, subprocess.SubprocessError) as logs:
+                    reject_red(logs, failure)
+                    raise
+                red = re.search(failure, text, re.M)
+                if red:
+                    raise ValueError(f'{job} {red[0]} (status unavailable: {error})') from error
+            if isinstance(error, ValueError):
+                raise OSError(str(error)) from error
+            raise
+
+    record = collect(key, fetch)
+    if record is None and receipt:
+        return None
+    if not isinstance(record, dict) or record.get('id') != job or record.get('key') != key:
+        raise ValueError('scheduler record does not match the submission')
+    state = record.get('state')
+    if state in ('queued', 'starting', 'running') and record.get('active') is True:
+        unavailable(f'{job} still active; reattach using the same key', key, pending=True)
+    if state not in ('done', 'failed', 'cancelled', 'lost') or record.get('active') is not False:
+        raise ValueError('invalid scheduler state')
+    if state == 'done' and (type(record.get('exit')) is not int or record['exit'] != 0):
+        raise ValueError('nonzero or missing job exit')
+    return record
+
+
+def read_status(*args):
+    return call(list(args), capture_output=True, check=True, timeout=60).stdout
 
 
 def vk_kit(root):
@@ -99,8 +283,8 @@ def run(mode, name, rev, publisher, result, log, worker_args):
         if receipt.exists():
             saved = json.loads(receipt.read_text())
             job = saved['job']
-            record = json.loads(call(['mjs', 'status', job, '--json'], capture_output=True,
-                                     check=True, timeout=60).stdout)
+            record = status(read_status, job, saved['key'], receipt=True)
+            poll_file(saved['key']).unlink(missing_ok=True)
             if record is None:
                 # MJS prunes old jobs. Their receipts no longer prove a reusable PASS.
                 receipt.unlink()
@@ -130,27 +314,45 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             # The merge publisher is a fresh temporary worktree on each attempt.
             # Keep the submit cwd stable for MJS's keyed comparison. The absolute
             # runner path still selects the candidate checkout for publication.
-            reply = submit(cmd, key, cwd=root)
-            print(reply.stdout, file=log, flush=True)
-            ids = re.findall('^(' + JOB + ')$', reply.stdout, re.M)
-            if reply.returncode or len(ids) != 1:
-                raise ValueError('submission refused or no unique job ID')
-            job, = ids
+            job = ''
+            job = accepted(submit, cmd, key, root)
             print(f'orch-mjs: {key} job {job}', file=log, flush=True)
-            call([sys.executable, wake, job], stdout=log, stderr=subprocess.STDOUT)
-            # A waiter can time out or die. Only the scheduler can confirm the keyed job ended.
-            record = json.loads(call(['mjs', 'status', job, '--json'], capture_output=True,
-                                     check=True, timeout=60).stdout)
-            if record.get('id') != job or record.get('key') != key:
-                raise ValueError('scheduler record does not match the submission')
-            state = record.get('state')
+            # The waiter is a notification only. Inspect the keyed state even if it died.
+            try:
+                waiter = call([sys.executable, wake, job], stdout=log, stderr=subprocess.STDOUT)
+                if waiter.returncode:
+                    print(f'orch-mjs: waiter exit {waiter.returncode}', file=log)
+            except OSError as error:
+                print(f'orch-mjs: waiter unavailable: {error}', file=log)
+            record = status(read_status, job, key, failure=rf'^orch-mjs {rev} (?:FAILED|ERROR|CONFLICT)\b.*')
+            state = record['state']
             markers = []
             patch_failed = False
             # The test files the worker selected and how many it says it runs (0: it said there is none), before any test's own output.
             chosen, announced = [], None
             verdict_line = re.compile(r'orch-mjs ' + rev + r' (PASS|FAILED|ERROR|CONFLICT|PARTS)(?: (.*))?')
             with tempfile.TemporaryFile(mode='w+', encoding='utf-8', errors='replace') as output:
-                logs = call(['mjs', 'logs', job], stdout=output, stderr=subprocess.STDOUT, timeout=120)
+                def fetch_logs():
+                    output.seek(0)
+                    output.truncate()
+                    try:
+                        logs = call(['mjs', 'logs', job], stdout=output, stderr=subprocess.STDOUT, timeout=120)
+                        if logs.returncode:
+                            raise OSError(f'could not read worker logs (exit {logs.returncode})')
+                    except (OSError, subprocess.SubprocessError) as error:
+                        output.seek(0)
+                        last = ''
+                        for line in output:
+                            log.write(line)
+                            last = line.strip() or last
+                            if (re.match(rf'orch-mjs {rev} (FAILED|CONFLICT|ERROR)\b', line)
+                                    or re.match(r'maspsx-patch:.*(neither applies| failed)', line)):
+                                raise ValueError(line.strip()) from error
+                        reason = f'{error}: {last}' if last else str(error)
+                        if state == 'failed':
+                            raise ValueError(reason) from error
+                        raise OSError(reason) from error
+                collect(key, fetch_logs)
                 output.seek(0)
                 for line in output:
                     log.write(line)
@@ -166,11 +368,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     if line.startswith('maspsx-patch:') and ('neither applies' in line or ' failed' in line):
                         patch_failed = True
                 log.flush()
-            if logs.returncode:
-                raise ValueError('could not read worker logs')
-            if record.get('active') or state in ('queued', 'starting', 'running'):
-                raise ValueError('wait ended while job was active; reattach using the same key')
-            if state == 'done' and record.get('exit') == 0:
+            if state == 'done':
                 work = Path('/mjs/jobs') / job / 'work'
                 if 'MML_ORCH_MJS_RUN' in os.environ and 'FAKE_ORCH_MJS' in os.environ:
                     work = Path(os.environ['FAKE_ORCH_MJS']) / job
@@ -186,11 +384,15 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                         products, plan = markers[0][1].split(' ', 1)
                         if not re.fullmatch('[0-9a-f]{64}', products):
                             raise ValueError('invalid merge build products')
-                        paths = checkpoint(work / 'merge-products.json', products)
+                        paths = collect(key, lambda: checkpoint(work / 'merge-products.json', products))
+                        poll_file(key).unlink(missing_ok=True)
                         try:
                             jobs = dispatch(json.loads(plan), (rev, worker_args[1], rev, name, rerun),
                                             runner, log, load_times(tsv) or {}, products=paths, force=worker_args[0])
                         except PartFailure as error:
+                            if error.deferred:
+                                result.write_text(f'unassigned\nMJS: {error}\n')
+                                return 4
                             job = error.job
                             raise
                     result.write_text('\n'.join([job, *jobs]) + '\n')
@@ -205,7 +407,8 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     with tempfile.TemporaryDirectory() as folder:
                         tsv = Path(folder) / 'times'
                         tsv.write_bytes(base64.b64decode(times, validate=True))
-                        confirm_inline(chosen, work / 'merge.jsonl', log, load_times(tsv) or {})
+                        collect(key, lambda: confirm_inline(chosen, work / 'merge.jsonl', log, load_times(tsv) or {}))
+                poll_file(key).unlink(missing_ok=True)
                 receipt.parent.mkdir(parents=True, exist_ok=True)
                 temp = receipt.with_suffix('.tmp')
                 temp.write_text(json.dumps({'job': job, 'key': key, 'rev': rev,
@@ -231,8 +434,13 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                 result.write_text(job + '\nsubmodule update: cannot apply maspsx patches\n')
                 terminal = True
                 return 1
-            # A confirmed infrastructure failure gets one new key. A waiter timeout, refusal,
-            # normal command failure or cancellation never launches another copy.
+            if markers or patch_failed:
+                raise ValueError(f'{state} with conflicting worker verdict: {markers}')
+            if state == 'cancelled':
+                if suffix:
+                    raise ValueError('cancelled again after one retry; holding merge')
+                print(f'orch-mjs: {job} cancelled without verdict; one retry', file=log, flush=True)
+                continue
             reason = record.get('reason') or state
             infrastructure = state == 'lost' or (state == 'failed' and re.search(
                 r'out of memory|node (?:lost|unreachable)|infrastructure|failed to start container',
@@ -241,6 +449,9 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                 print(f'orch-mjs: infrastructure failure in {job}: {reason}; one retry', file=log, flush=True)
                 continue
             raise ValueError(f'{reason}; no worker verdict')
+    except AdmissionUnavailable as error:
+        result.write_text(f'unassigned\nMJS: {error}\n')
+        return 4 if mode == 'merge' else 1
     except (OSError, ValueError, KeyError, TypeError, IndexError, subprocess.SubprocessError) as error:
         reason = " ".join(str(error).splitlines())
         result.write_text(f'{job or "unassigned"}\nMJS: {reason}\n')
@@ -253,6 +464,8 @@ def run(mode, name, rev, publisher, result, log, worker_args):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--probe']:
+        sys.exit(probe(preflight=True))
     mode, name, rev, publisher, result, log, *rest = sys.argv[1:]
     with open(log, 'a') as stream:
         sys.exit(run(mode, name, rev, publisher, Path(result), stream, rest))

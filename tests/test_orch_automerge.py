@@ -1016,3 +1016,54 @@ def test_shell_tip_fails_closed(monkeypatch, outcome):
         return subprocess.CompletedProcess(a[0], 0, "[]", "")
     monkeypatch.setattr(am.subprocess, "run", fake_run)
     assert am.Shell().tip("t1308") is None
+
+
+@pytest.mark.parametrize("count", [1, 2])
+def test_no_admission_no_hold_or_batch_fallback(count):
+    tips = [dict(id=f"t{i}", lane=f"lane{i}", rev=str(i)*40, title="ready", created=i) for i in range(count)]
+    shell = Fake(tips, rc=4, output="mergetip.sh: MJS NOT NOW: submission refused")
+    shell.batch_cfg = (True, 4)
+    assert am.step(shell, "mml", "merge") is None
+    assert len(shell.ran) == 1 and len(shell.ran[0]) == 1 + count * 3
+    assert not shell.held and not shell.batch_failed and not shell.marked
+    print("refused", count, "tips; one attempt, no hold or batch failure")
+
+
+def test_outage_survives_restart_and_wakes_once_per_edge(tmp_path):
+    import os
+    orch = tmp_path / ".team/orch"
+    orch.mkdir(parents=True)
+    wake, pause = orch / "am-mjs.log", orch / "mjs-paused"
+    refuse = ["bash", "-c", "echo refused; exit 4"]
+    ok = ["bash", "-c", "echo merged"]
+    assert am.Shell(tmp_path).merge(refuse)[0] == 4
+    assert "AUTOMERGE paused" in wake.read_text()
+    os.utime(wake, (1, 1))
+    assert am.Shell(tmp_path).merge(ok)[0] == 4
+    os.utime(pause, (1, 1))
+    assert am.Shell(tmp_path).merge(refuse)[0] == 4 and wake.stat().st_mtime == 1
+    os.utime(pause, (1, 1))
+    assert am.Shell(tmp_path).merge(ok)[0] == 0 and not pause.exists()
+    assert "AUTOMERGE resumed" in wake.read_text()
+    os.utime(wake, (1, 1))
+    assert am.Shell(tmp_path).merge(ok)[0] == 0 and wake.stat().st_mtime == 1
+    print("AUTOMERGE paused once; early retry suppressed; AUTOMERGE resumed once")
+
+
+def test_healthy_wait_wakes_once(tmp_path, monkeypatch):
+    import os
+    orch = tmp_path / ".team/orch"
+    orch.mkdir(parents=True)
+    wake, pause = orch / "am-mjs.log", orch / "mjs-paused"
+    wait = ["bash", "-c", "echo 'mergetip.sh: preflight passed'; echo 'missing answer'; exit 4"]
+    for elapsed in (0, 7200, 7201, 15000):
+        monkeypatch.setattr(am.time, "time", lambda: 10000 + elapsed)
+        if elapsed:
+            os.utime(pause, (1, 1))
+            os.utime(wake, (1, 1))
+        assert am.Shell(tmp_path).merge(wait)[0] == 4
+        print(elapsed, wake.read_text())
+        assert (wake.stat().st_mtime != 1) == (elapsed in (0, 7201))
+        assert ("waiting over 2h" in wake.read_text()) == (elapsed > 7200)
+    os.utime(pause, (1, 1))
+    assert am.Shell(tmp_path).merge(["true"])[0] == 0 and not pause.exists()

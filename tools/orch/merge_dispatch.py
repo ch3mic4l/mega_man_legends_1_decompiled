@@ -12,7 +12,7 @@ import time
 import tempfile
 
 import merge_parts as parts
-from mjs_job import JOB, PRIORITY, WAKE, call, submit
+from mjs_job import AdmissionUnavailable, PRIORITY, WAKE, accepted, call, collect, poll_file, reject_red, status, submit
 
 
 def checked(*args):
@@ -72,8 +72,9 @@ def part_key(identity, index, payload, retry, replay):
 
 
 class PartFailure(ValueError):
-    def __init__(self, job, message, jobs=()):
+    def __init__(self, job, message, jobs=(), *, deferred=False):
         super().__init__(message)
+        self.deferred = deferred
         self.job = job
         self.jobs = tuple(jobs) if jobs else ((job,) if job else ())
 
@@ -125,21 +126,40 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
                *inputs, *([] if replay else ["--priority", PRIORITY]), "-n", f"mml-{task}-part{index}",
                "--key", key, "--", "bash", "-ec", script, "mergetests", target, force, base,
                json.dumps(files), digest]
-        reply = submit(cmd, key, cwd=Path.cwd())
-        ids = re.findall("^(" + JOB + ")$", reply.stdout, re.M)
-        if reply.returncode or len(ids) != 1:
-            raise ValueError("part submission: " + reply.stdout[-500:])
-        job, = ids
+        job = accepted(submit, cmd, key, Path.cwd())
         if submitted is not None:
             submitted.append(job)
         print(f"orch-mjs: {key} job {job}", file=log)
         print(f"mergetests: part {index} MJS {job} files={len(files)} retry={retry}", file=log, flush=True)
         if replay and "--submit" in sys.argv:
             return job
-        wait = call([sys.executable, os.environ.get("MML_ORCH_MJS_WAKE", str(WAKE)), job], stdout=log, stderr=subprocess.STDOUT)
-        record = json.loads(checked("mjs", "status", job, "--json"))
-        text = checked("mjs", "logs", job)
+        try:
+            wait = call([sys.executable, os.environ.get("MML_ORCH_MJS_WAKE", str(WAKE)), job],
+                        stdout=log, stderr=subprocess.STDOUT)
+            if wait.returncode:
+                print(f"mergetests: {job} waiter exit {wait.returncode}", file=log)
+        except OSError as error:
+            print(f"mergetests: {job} waiter unavailable: {error}", file=log)
+        failure = r"^mergetests: (?:FAILED|SETUP FAILED|NO VERDICT)\b.*"
+        record = status(checked, job, key, failure=failure)
+        def fetch_logs():
+            try:
+                return checked("mjs", "logs", job)
+            except (OSError, subprocess.SubprocessError) as error:
+                reject_red(error, failure)
+                if record["state"] == "failed":
+                    raise ValueError(str(error)) from error
+                raise
+
+        text = collect(key, fetch_logs)
         print("\n".join(line for line in text.splitlines() if not line.startswith("mt-row ")), file=log, flush=True)
+        if record["state"] == "cancelled":
+            if re.search(failure + r"|^mt-complete ", text, re.M):
+                raise ValueError(f"{job} cancelled with worker verdict")
+            if retry:
+                raise ValueError(f"{job} cancelled again after one retry; holding merge")
+            print(f"mergetests: {job} cancelled without verdict; one retry", file=log, flush=True)
+            continue
         try:
             if record.get("state") == "failed" and "mt-interrupted pytest" in text.splitlines():
                 record = dict(record, reason="killed pytest")
@@ -148,15 +168,21 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
             why = [line for line in text.splitlines() if "running:" in line or "not run=" in line
                    or line.startswith(("mergetests: FAILED", "mergetests: NO VERDICT"))]
             raise ValueError(f"{error}: " + (" ".join(why[-4:]) or " ".join(files))) from error
-        if ok and wait.returncode:
-            raise ValueError("waiter failed " + job)
         # The copy-back file has no log line limit. On a lost node only
         # the streamed prefix may have made it back to the scheduler.
         journal = Path("/mjs/jobs") / job / "work/merge.jsonl"
-        if journal.is_file():
+        def journal_rows():
+            try:
+                return journal.read_text()
+            except FileNotFoundError:
+                return None  # streamed rows below must independently reconcile
+
+        rows = collect(key, journal_rows) if ok else journal_rows()
+        if rows is not None:
             text = "\n".join(line for line in text.splitlines() if not line.startswith("mt-row "))
-            text += "".join("\nmt-row " + line for line in journal.read_text().splitlines())
+            text += "".join("\nmt-row " + line for line in rows.splitlines())
         prior, missing = reconcile(files, prior, text, ok)
+        poll_file(key).unlink(missing_ok=True)
         if ok:
             return job, prior, text
         print(f"mergetests: {job} interrupted, missing " + " ".join(missing), file=log, flush=True)
@@ -180,9 +206,13 @@ def dispatch(files, identity, runner, log, times, replay=False, products="", for
     all_done = {}
     jobs = []
     errors = []
+    pending = []
     failed_jobs = []
     for i, (group, future, ids) in enumerate(zip(groups, futures, submitted)):
         if future.exception():
+            if isinstance(future.exception(), AdmissionUnavailable):
+                pending.append(f"part {i}: {future.exception()}")
+                continue
             jid = ids[-1] if ids else ""
             if jid:
                 failed_jobs.append(jid)
@@ -200,8 +230,10 @@ def dispatch(files, identity, runner, log, times, replay=False, products="", for
             continue
         all_done.update(done)
         jobs.append(job)
-    if errors:
-        msg = " | ".join(errors)
+    if errors or pending:
+        msg = " | ".join(errors + pending)
+        if not errors:
+            raise PartFailure("", msg, deferred=True)
         print("mergetests: FAILED " + msg, file=log, flush=True)
         raise PartFailure(failed_jobs[0] if failed_jobs else "", msg, failed_jobs)
     with redirect_stdout(log):
@@ -221,7 +253,13 @@ def save_times(times):
 
 def confirm_inline(files, journal, log, times):
     """The host's own look at a PASS whose tests ran in the build job: each selected file collected, each collected test finished."""
-    selected, done = parts.read_rows([json.loads(line) for line in journal.read_text().splitlines()])
+    try:
+        rows = journal.read_text()
+    except FileNotFoundError as error:
+        # An inline PASS requires its journal. Missing proof invalidates
+        # that verdict even when the scheduler is answering normally.
+        raise ValueError(f"missing inline results: {error}") from error
+    selected, done = parts.read_rows([json.loads(line) for line in rows.splitlines()])
     absent = sorted(set(files) - {n.split("::")[0] for n in selected})
     if absent:
         raise ValueError("not run: " + " ".join(absent))

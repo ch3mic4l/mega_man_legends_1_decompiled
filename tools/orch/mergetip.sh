@@ -7,6 +7,7 @@
 # tip the stack already holds is `BATCH contained LANE SHA in REV`. Green: integration fast-forwards to the stack and each tip
 # gets `BATCH merged LANE SHA as MERGE` (and its merge.log line). Any other failure exits 1 with nothing merged and no scratch
 # merge kept, so orch_automerge.py falls back to one tip at a time (whose own failures keep today's handling). Exit 3 as below.
+# Exit 4: Brief lookup, MJS preflight, submission or collection unavailable. Leave the entire batch ready.
 # Exit 0: merged (merge.log names the MJS job), or already contained without checks. Exit 2: usage.
 # Exit 3: gate/mergetip busy or a live or retained scratch merge is open. Exit 1: MERGE CONFLICT (scratch
 # index retained), MERGE REFUSED (Git diagnostic), CHECK FAILED (step and MJS ID) or demotecheck tool error.
@@ -58,6 +59,8 @@ if [[ -e $conflict ]]; then
   echo "mergetip.sh: a merge is open in $conflict; finish it and remove the scratch worktree first; not merging $LANE $SHA"
   exit 3
 fi
+# Exit 4 is a temporary admission failure, including for batches.
+python3 "$root/tools/orch/mjs_job.py" --probe || exit 4
 [[ ! -L $conflict ]] || unlink "$conflict"
 if (( batch )); then
   echo "=== $(date '+%F %T') batch of ${#SHAS[@]}: $(for i in "${!SHAS[@]}"; do printf '%s %s; ' "${LANES[i]}" "${SHAS[i]}"; done)" >> "$L"
@@ -301,7 +304,10 @@ while :; do
       if .venv/bin/python tools/demotecheck.py "$t" --find-tip --list-named > "$S/names" 2>> "$L"; then
         while IFS= read -r n; do allow+=(--tip-allow "$k:$n"); done < "$S/names"
       else
-        cat "$S/names" >> "$L"; lookups[k]=unavailable
+        cat "$S/names" >> "$L"
+        echo "mergetip.sh: preflight passed"
+        echo "mergetip.sh: MJS NOT NOW: brief lookup unavailable for $t" | tee -a "$L"
+        exit 4
       fi
     fi
   done
@@ -313,6 +319,11 @@ while :; do
   python3 "$root/tools/orch/mjs_job.py" merge "$LANE" "$rev" "$work" "$S/result" "$L" \
     "$force" "$base" "$TIPS" "$(cat "$S/release")" "$lookup" "${allow[@]}" || rc=$?
   mapfile -t result < "$S/result" || check_failed 'MJS: no verdict'
+  if [[ $rc == 4 && ${result[0]} == unassigned ]]; then
+    echo "mergetip.sh: preflight passed"
+    echo "mergetip.sh: MJS NOT NOW: ${result[*]:1}" | tee -a "$L"
+    exit 4
+  fi
   job=${result[0]:-unassigned}
   if [[ -e $(git rev-parse --git-path MERGE_HEAD) ]]; then
     echo "mergetip.sh: a merge is open; not merging $LANE $SHA"; exit 3
