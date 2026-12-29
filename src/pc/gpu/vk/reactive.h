@@ -21,6 +21,10 @@
  *            vector differs by 6 or more, and for min(cover * gain, 1), with r the range of its values in both nines, the
  *            difference of the two sums less 5 r, at least 0 and at most r. An edge that moved by one pixel differs by 3 of 9
  *            (a corner by 5), by two pixels 6.
+ *            But 0, whatever the above says, at an edge against nothing: where all eighteen pixels of the two nines have a vector
+ *            or nothing drawn in them (REACTIVE_NONE), both kinds are there, and no veil. The upscaler has depth and motion for
+ *            both sides of such an edge and needs no mark; the moving sample point makes a wall seen edge-on, a pixel wide or
+ *            less, come and go there while nothing moves, and a mark each time takes its past away: it flickers.
  *   value    for each picture and each class a pair (still, moved): still + (moved - still) * changed. The class is the
  *            velocity picture's; REACTIVE_SEMI's pair is mixed in by cover * gain (at most 1).
  *   narrow   1: `reactive` takes, in place of "changed", the least "changed" of the pixel and its eight neighbours (those

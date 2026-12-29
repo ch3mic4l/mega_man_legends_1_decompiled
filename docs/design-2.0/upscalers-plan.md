@@ -387,6 +387,11 @@ Since `m7-fsrlive20a` the game makes it for every picture that goes through FSR 
   The nine places allow for the moving sample point and hide the first pixel past an edge that moved. So the nine pixels around this one
   are held against them as a whole too: 1 where six or more of the nine changed between having a vector and having none, and the same
   for the cover's sum (the exact rule is in `reactive.h`). An edge that moves by one pixel does not count, one that moves by two does.
+  **An edge against nothing never counts** (`m7-fsrlive20a`): where the eighteen pixels of the two nines hold only a vector or nothing
+  drawn, both of them, and no veil. The upscaler has depth and motion for both sides. In the first ruin a wall seen edge-on, about a
+  pixel wide at the drawn size, came and went with the sample point, was marked each time and lost its past: it swung by up to 173 of
+  255 (2.3) and 120 (3.1) in a picture that stood still, by 63 and 39 without a mask (MJS 261228-205539-dd9838). The price: a surface that changes its colour
+  is not marked in the one pixel next to such an edge.
 
 A texture animation leaves no mark in the drawing commands that is not also left by an ordinary change of texture page, so it is
 **not told by itself**: it is seen through "changed", and one that changes less than 0.1 between two pictures is not seen.

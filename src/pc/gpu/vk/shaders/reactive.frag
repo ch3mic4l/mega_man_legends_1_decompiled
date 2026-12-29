@@ -29,6 +29,7 @@ float changed_at(ivec2 p) {
         int with = 0;       /* how many of the nine had a vector */
         float more = 0.0;   /* the cover of the nine around p less that of the nine of the last picture */
         int with_now = 0;
+        int empty = 0, solid = 0;   /* of both nines: nothing drawn, a vector */
         for (int y = -1; y <= 1; y++) {
             for (int x = -1; x <= 1; x++) {
                 ivec2 at = clamp(q + ivec2(x, y), ivec2(0), pc.size - 1);
@@ -42,6 +43,8 @@ float changed_at(ivec2 p) {
                 least_veil = min(least_veil, min(is, was));
                 most_veil = max(most_veil, max(is, was));
                 with += int(past.a + 0.5) == 1 ? 1 : 0;
+                empty += (int(here.a + 0.5) == 0 ? 1 : 0) + (int(past.a + 0.5) == 0 ? 1 : 0);
+                solid += (int(here.a + 0.5) == 1 ? 1 : 0) + (int(past.a + 0.5) == 1 ? 1 : 0);
                 least = min(least, c);
                 most = max(most, c);
                 thin = min(thin, was);
@@ -54,6 +57,8 @@ float changed_at(ivec2 p) {
         if (with == (int(v.a + 0.5) == 1 ? 0 : 9)) changed = 1.0;
         changed = max(changed, clamp(abs(more) - 5.0 * (most_veil - least_veil), 0.0, most_veil - least_veil));
         if (abs(with_now - with) >= 6) changed = 1.0;
+        /* an edge between what has a vector and nothing drawn, and nothing else near */
+        if (empty > 0 && solid > 0 && empty + solid == 18 && most_veil == 0.0) changed = 0.0;
     }
     return changed;
 }

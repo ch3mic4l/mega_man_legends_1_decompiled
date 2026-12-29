@@ -24,6 +24,7 @@ static Picture now;
 static unsigned char before[H*MOST][W*MOST][3];
 static double veil[H*MOST][W*MOST];     /* the last picture's cover */
 static char vector[H*MOST][W*MOST];     /* and whether it had a vector */
+static char bare[H*MOST][W*MOST];       /* and whether nothing was drawn there */
 static double haze[H*MOST][W*MOST];     /* and how far its cover may be off (haze_of) */
 static int kept;
 static double unsure;   /* the largest part of a cover's haze in the values moved_at gave since it was last set to 0 */
@@ -115,7 +116,7 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
         if (!same) moved = 1;
         /* the nine around the pixel now against the nine then; past the picture's edge the edge's own pixel counts again */
         double sum = 0, loose = 0, most_loose = 0, least = 1, most = 0;
-        int with = 0;
+        int with = 0, sides[3] = {0};       /* sides: a vector, nothing drawn, anything else */
         for (int j = -1; j <= 1; ++j) {
             for (int i = -1; i <= 1; ++i) {
                 int ax = x+i < 0 ? 0 : x+i >= W*n ? W*n-1 : x+i, ay = y+j < 0 ? 0 : y+j >= H*n ? H*n-1 : y+j;
@@ -128,11 +129,14 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
                 least = fmin(least, fmin(is, was));
                 most = fmax(most, fmax(is, was));
                 with += (a->cls == GPU_VK_MOTION_KNOWN) - vector[by][bx];
+                ++sides[a->cls == GPU_VK_MOTION_KNOWN ? 0 : a->cls == GPU_VK_MOTION_NONE ? 1 : 2];
+                ++sides[vector[by][bx] ? 0 : bare[by][bx] ? 1 : 2];
             }
         }
         moved = fmax(moved, fmin(fmax(fabs(sum) - 5*(most - least) + side*(loose + 10*most_loose), 0), most - least));
         unsure = fmax(unsure, fmax(most_loose, haze_of(d) * t->gain));
         if (abs(with) >= 6) moved = 1;
+        if (sides[0] && sides[1] && !sides[2] && most == 0) moved = 0;      /* an edge against nothing */
     }
     return moved;
 }
@@ -222,7 +226,7 @@ static void judge(const char *what, int top, const VkReactiveTable *t, int fresh
     }
     for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) for (int k = 0; k < 3; ++k) before[y][x][k] = (unsigned char)stored(now.at[y/n][x/n].c[k]);
     for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) veil[y][x] = now.at[y/n][x/n].cover, vector[y][x] = now.at[y/n][x/n].cls == GPU_VK_MOTION_KNOWN,
-        haze[y][x] = haze_of(&now.at[y/n][x/n]);
+        bare[y][x] = now.at[y/n][x/n].cls == GPU_VK_MOTION_NONE, haze[y][x] = haze_of(&now.at[y/n][x/n]);
     kept = 1;
 }
 
@@ -337,6 +341,47 @@ static void thin_kept(void) {
     }
 }
 
+/* A strip over nothing that comes up four pixels further on, as a wall seen edge-on does under a moving sample point. With a
+ * vector, no mark where it was and where it is. A mark as ever where the strip has no vector (kind 1), a veil lies on it (2) or
+ * something without a vector stands beside it (3), and in the middle of a block that changes colour, but not at its rim. */
+static void against_nothing(void) {
+    static const int grey[3] = {10, 10, 10}, red[3] = {20, 0, 0}, white[3] = {31, 31, 31};
+    static const VkReactiveTable t = {{{0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}}, .05f, .15f, 8};
+    for (int kind = 0; kind < 4; ++kind) {
+        for (int turn = 0; turn < 2; ++turn) {
+            int x = 20 + 4*turn;
+            clear(0);
+            quad(0, x, 10, x + 2, 30, grey, -1, kind == 1 ? GPU_VK_MOTION_OBJECT_JUMP : GPU_VK_MOTION_KNOWN, 0, 0);
+            if (kind == 2) quad(0, x, 10, x + 2, 30, red, 1, 0, 0, 0);
+            if (kind == 3) quad(0, 19, 10, 20, 30, grey, -1, 0, 0, 0), quad(0, 23, 10, 24, 30, grey, -1, 0, 0, 0);
+            quad(0, 34, 10, 44, 30, turn ? white : grey, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+            judge("against nothing", 0, &t, turn == 0);
+        }
+        for (int m = 0; m < 2; ++m) {
+            byte("against nothing", m, 20, 20, kind >= 2);      /* kind 1: neither has a vector, and black lay in the nine before */
+            byte("against nothing", m, 24, 20, kind >= 1);
+            byte("against nothing", m, 39, 20, 1);
+            byte("against nothing", m, 34, 20, 0);
+        }
+    }
+}
+
+/* few things over nothing, most of them solid and with a vector: what random_pictures hardly ever has */
+static void random_edges(unsigned seed) {
+    srand(1000 + seed);
+    for (int turn = 0; turn < 8; ++turn) {
+        VkReactiveTable t = vk_reactive_tables[rand() % 2];
+        clear(0);
+        for (int i = 0; i < 7; ++i) {
+            int x0 = rand() % (W-1), y0 = rand() % (H-1), c[3] = {rand() % 32, rand() % 32, rand() % 32};
+            int x1 = x0 + 1 + rand() % 6, y1 = y0 + 1 + rand() % (H-y0);
+            if (x1 > W) x1 = W;
+            quad(0, x0, y0, x1, y1, c, rand() % 8 ? -1 : rand() % 4, rand() % 6 ? GPU_VK_MOTION_KNOWN : rand() % GPU_VK_MOTION_CLASSES, rand() % 5 - 2, rand() % 5 - 2);
+        }
+        judge("random edges", 0, &t, turn == 0);
+    }
+}
+
 static void random_pictures(unsigned seed) {
     srand(seed);
     for (int turn = 0; turn < 8; ++turn) {
@@ -424,7 +469,8 @@ int main(void) {
         steps();
         narrowed();
         thin_kept();
-        for (unsigned seed = 1; seed <= 12; ++seed) random_pictures(seed);
+        against_nothing();
+        for (unsigned seed = 1; seed <= 12; ++seed) random_pictures(seed), random_edges(seed);
         /* refused: no size, outside, no table; the last masks stay */
         CHECK(!gpu_vk_reactive(0, 0, 0, H, &vk_reactive_tables[0], 0, image));
         CHECK(!gpu_vk_reactive(1024*n - 1, 0, 2, 2, &vk_reactive_tables[0], 0, image));
