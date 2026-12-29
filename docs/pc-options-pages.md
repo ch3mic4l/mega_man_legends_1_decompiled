@@ -48,6 +48,9 @@ picture on show must be the same with the pages and with `--no-options-pages`. `
 Its tests of a settings file that cannot be written shut the file's folder (mode 0555), open it at the line of stderr that names a
 refused save, and read from the probe's `kept` lines what the file held in the pass of each close of the screen; the repair taken out
 again in a copy of `options_screen.c` (`FAULTS`) must fail each of them. `tests/test_bindings_page.py` does the same for a key.
+One of them changes the row in the START menu of a played game. Their twin test (eight fixed seeds of random presses on the Game page,
+once with the folder shut and once with it open) asks for the same screens and memory in both runs and, at the end, the file the open
+run wrote; what is expected comes from the open run's writes alone.
 
 `tests/test_options_live.py` is a player at the keyboard, the mouse and a gamepad of the running program (`tests/pc_options_live.c` has the script's
 words): it switches the options in these pages from the title and from START, reads the settings file, starts again, and checks that each
