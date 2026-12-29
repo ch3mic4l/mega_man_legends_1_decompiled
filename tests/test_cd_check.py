@@ -91,7 +91,7 @@ def test_missing_inputs_are_exit_2_with_one_line(tmp_path, capsys, monkeypatch):
 
 # ---- the CLI end to end on a scratch tree, the program and ninja mocked ----
 
-SHA_LINE = "pc-cdcheck: PASS (synthetic)"
+SHA_LINE = "pc-cdcheck: PASS (13 checks; ROCK_NEO.EXE at LBA 172, 2176 bytes, SHA-1 matches; text segment 128 bytes loaded at ps1ram+0x10000; 2 symbols read through syms.ld)"
 
 
 class FakeTree:
@@ -128,7 +128,7 @@ class FakeTree:
     def passing_program(self, argv):
         """The real run passes; a wrong LBA or a wrong SHA-1 (the two negative runs) fails, as the real program does."""
         if argv[argv.index("--lba") + 1] != "172" or argv[argv.index("--sha1") + 1] != self.sha1:
-            return 1, "pc-cdcheck: FAIL (negative)"
+            return 1, "pc-cdcheck: FAIL (1 of 8 checks failed)"
         return 0, SHA_LINE
 
     def run(self, cmd, **kw):
@@ -156,6 +156,7 @@ def test_first_run_without_pc_outputs_builds_them_and_passes(tmp_path, monkeypat
     out = capsys.readouterr().out
     assert rc == 0, out
     assert out.splitlines()[-1].startswith("pc-cd: PASS (1 image(s)")
+    assert "build/us/MML.cue not built, not checked" in out.splitlines()[-1]
     assert any("ninja" in c for c in tree.calls)       # the build ran before anything needed its outputs
     assert (tree.root / "build/pc/cd/cdcheck.log").is_file()
 
@@ -301,3 +302,51 @@ def test_the_build_step_uses_the_programs_own_ninja_file(tmp_path, monkeypatch, 
     ninja = [c for c in tree.calls if "ninja" in c][0]
     assert ninja[ninja.index("-f") + 1] == "build/pc-san/build.ninja"
     capsys.readouterr()
+
+
+@pytest.mark.parametrize("fault", ["short", "double", "truncated", "exit", "lba", "hash", "cue", "nm", "ninja"])
+def test_guard_rejects_bad_run(tmp_path, monkeypatch, capsys, fault):
+    tree = make_tree(tmp_path, monkeypatch)
+
+    def program(argv):
+        code, line = tree.passing_program(argv)
+        if code == 0:
+            line = {"short": line.replace("13 checks", "12 checks"), "double": line + "\n" + line,
+                    "truncated": line[:-1]}.get(fault, line)
+            if fault == "exit":
+                code = 1
+        elif fault == ("lba" if argv[argv.index("--lba") + 1] != "172" else "hash"):
+            code = 0
+        return code, line
+
+    def run(cmd, **kwargs):
+        if (fault == "nm" and cmd[0] == cd_check.NM) or (fault == "ninja" and "ninja" in cmd):
+            return subprocess.CompletedProcess(cmd, 1, "", "failed")
+        return tree.run(cmd, **kwargs)
+
+    tree.program_script = program
+    monkeypatch.setattr(cd_check.subprocess, "run", run)
+    args = ["--cue", "disks/us/MML.cue"] * 2 if fault == "cue" else []
+    assert cd_check.main(args) == (2 if fault in ("nm", "ninja") else 1)
+    out = capsys.readouterr().out
+    assert "PASS" not in out
+    print(fault, out.splitlines()[-1])
+
+
+def test_pass_line_names_missing_rebuilt_image_only_when_skipped(tmp_path, monkeypatch, capsys):
+    tree = make_tree(tmp_path, monkeypatch, with_pc_outputs=True)
+    assert cd_check.main(["--no-build"]) == 0
+    missing_line = capsys.readouterr().out.splitlines()[-1]
+    assert missing_line.startswith("pc-cd: PASS (1 image(s),")
+    assert "build/us/MML.cue not built, not checked" in missing_line
+
+    assert cd_check.main(["--no-build", "--cue", "disks/us/MML.cue"]) == 0
+    explicit_line = capsys.readouterr().out.splitlines()[-1]
+    assert explicit_line.startswith("pc-cd: PASS (1 image(s),")
+    assert "not built, not checked" not in explicit_line
+
+    (tree.root / "build/us/MML.cue").write_text("FILE \"MML.bin\" BINARY\n")
+    assert cd_check.main(["--no-build"]) == 0
+    both_line = capsys.readouterr().out.splitlines()[-1]
+    assert both_line.startswith("pc-cd: PASS (2 image(s),")
+    assert "not built, not checked" not in both_line

@@ -219,6 +219,7 @@
 #include "../features/precise/lookup.h"
 #include "../features/interp/between.h"
 #include "../features/interp/frame_rate.h"
+#include "../features/interp/steps.h"
 #include "../features/interp/backdrop.h"
 #include "../features/steady_models.h"
 #include "../features/options/option_table.h"
@@ -402,11 +403,12 @@ static int usage(const char *why) {
 static PcUserConfig *kept_config;
 static const char *kept_config_path;
 
-/* the options pages closed: the rows changed there go into the file, those --option set for this run do not */
-static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
+/* the options pages closed: the rows changed there go into the file, those --option set for this run do not. 0: they are in the file, or
+ * this run keeps none; -1: the file could not be written, and the pages hand the same rows over again later (options_screen.h) */
+static int save_options(const unsigned char changed[PC_OPT_COUNT]) {
     char err[512];
 
-    if (kept_config == NULL) return;
+    if (kept_config == NULL) return 0;
     if (changed[PC_OPT_RENDERER]) pc_renderer_opt_chosen();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         if (changed[i]) kept_config->options[i] = pc_option_stored((PcOptionId)i);
@@ -416,7 +418,9 @@ static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
     if (changed[PC_OPT_FILTER]) kept_config->filter = (PcUserFilter)pc_option_stored(PC_OPT_FILTER);
     if (pc_user_config_save(kept_config_path, kept_config, err, sizeof(err)) != 0) {
         fprintf(stderr, "pc_game: the settings could not be saved: %s\n", err);
+        return -1;
     }
+    return 0;
 }
 
 static int trace_state;                  /* --trace-state */
@@ -521,6 +525,30 @@ static int have_support_at, support_at_done;
 /* the frame bound is met: say so and end the program; exit 1 when a requested dump or the --support-at request was never reached (a recipe whose poke never ran must not look successful) */
 static FILE *between_file;
 static u32 between_first, between_last;
+static u32 between_ranges[128][2];      /* --between-capture FIRST:LAST[,FIRST:LAST...]: growing, apart; the one being written is in the two above */
+static unsigned between_range, between_range_count;
+
+static int between_parse(const char *text) {
+    while (between_range_count < 128) {
+        u32 *range = between_ranges[between_range_count];
+        const char *end = strchr(text, ',');
+        char one[40];
+        size_t size = end ? (size_t)(end - text) : strlen(text);
+
+        if (size >= sizeof(one)) return -1;
+        memcpy(one, text, size);
+        one[size] = '\0';
+        if (pc_flickcap_parse_passes(one, &range[0], &range[1]) || (between_range_count && range[0] <= range[-1] + 1)) return -1;
+        between_range_count++;
+        if (!end) {
+            between_first = between_ranges[0][0];
+            between_last = between_ranges[0][1];
+            return 0;
+        }
+        text = end + 1;
+    }
+    return -1;
+}
 
 static void on_frames_reached(void) {
     int failed = pc_frontend_missed_dumps(frontend) != 0;
@@ -841,16 +869,23 @@ static void on_feature_pass(const PcPassEvent *ev) {
     }
     if (between_file && ev->pass >= between_first) {
         if (ev->pass != between_first || !pc_between_capture(between_file, ev->pass) ||
-            (ev->pass == between_last && fclose(between_file))) {
+            (ev->pass == between_last && between_range + 1 == between_range_count && fclose(between_file))) {
             fprintf(stderr, "pc_game: --between-capture failed at pass %u\n", between_first);
             exit(1);
         }
-        if (ev->pass == between_last) between_file = NULL;
-        else between_first++;
+        if (ev->pass < between_last) {
+            between_first++;
+        } else if (++between_range < between_range_count) {
+            between_first = between_ranges[between_range][0];
+            between_last = between_ranges[between_range][1];
+        } else {
+            between_file = NULL;
+        }
     }
     /* A capture is held against the window's pictures (tools/pc/frame_rate_play.py), which judge the time at the walk. */
     if (between_draw || pc_motion_on()) pc_between_pass(pc_clock_vblanks(), between_last != 0);
     pc_motion_pass(Game_stage);         /* 2.0, developers (MML_VK_VELOCITY=1): the stage the velocity picture's counts go to */
+    pc_steps_pass(ev->pass, pc_clock_vblanks());         /* developers (--steps-log): off, nothing */
     pc_frame_rate_pass(ev->pass, pc_clock_vblanks());    /* 2.0 "Frame rate"; off: nothing */
     pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
@@ -1215,6 +1250,8 @@ int main(int argc, char **argv) {
     }
     if (!silent) printf("%s %s\n", PC_APP_PREFIX, pc_version());
     if (version_only) return 0;
+    /* the first line is the version alone (tools/pc/beside10.py matches the whole of it); what was built in follows on a line of its own */
+    if (!silent) printf("renderers: original%s\n", pc_renderer_vulkan_built() ? ", vulkan" : "");
 #ifdef _WIN32
     /* Resolve before defaults or any output option is processed. Explicit --data-root overrides
      * the portable layout (the directory containing this executable); cwd is irrelevant. */
@@ -1256,6 +1293,8 @@ int main(int argc, char **argv) {
     int between_name = -1;
     const char *pace_log = NULL;
     int pace_name = -1;
+    const char *steps_log = NULL, *steps_parts = NULL;
+    int steps_name = -1;
     int drop_name = -1;
     u32 flicker_first = 1, flicker_last = 0;
     int flicker_name = -1;          /* the flicker log's place in out_name */
@@ -1296,6 +1335,12 @@ int main(int argc, char **argv) {
             between_draw = 1;
         } else if (strcmp(argv[i], "--pace-log") == 0 && i + 1 < argc) {
             pace_log = argv[++i];
+        } else if (strcmp(argv[i], "--steps-log") == 0 && i + 1 < argc) {
+            if (steps_log != NULL) return usage("--steps-log given twice");
+            steps_log = argv[++i];
+        } else if (strcmp(argv[i], "--steps-parts") == 0 && i + 1 < argc) {
+            if (steps_parts != NULL) return usage("--steps-parts given twice");
+            steps_parts = argv[++i];
         } else if (strcmp(argv[i], "--frame-rate-at") == 0 && i + 1 < argc) {
             if (!pc_frame_rate_add_change(argv[++i])) return usage("--frame-rate-at takes PASS:30 or PASS:60, passes growing, at most 64");
         } else if (strcmp(argv[i], "--between-at") == 0 && i + 1 < argc) {
@@ -1309,8 +1354,8 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--between-trace") == 0) {
             between_trace = 1;
         } else if (strcmp(argv[i], "--between-capture") == 0 && i + 2 < argc) {
-            if (between_path || pc_flickcap_parse_passes(argv[i+1], &between_first, &between_last))
-                return usage("give --between-capture FIRST:LAST FILE once");
+            if (between_path || between_parse(argv[i+1]))
+                return usage("give --between-capture FIRST:LAST[,FIRST:LAST...] FILE once, at most 128 ranges, growing and with a pass between them");
             between_path = argv[i+2];
             i += 2;
         } else if (strcmp(argv[i], "--play") == 0) {
@@ -2087,6 +2132,12 @@ int main(int argc, char **argv) {
         pace_name = nouts;
         if (add_output("--pace-log", pace_log, NULL) != 0) return 2;
     }
+    if (steps_parts != NULL && steps_log == NULL) return usage("--steps-parts needs --steps-log");
+    if (steps_log != NULL) {
+        steps_name = nouts;
+        if (add_output("--steps-log", steps_log, NULL) != 0) return 2;
+        if (steps_parts != NULL && add_output("--steps-parts", steps_parts, NULL) != 0) return 2;     /* the entry behind it */
+    }
     flicker_name = nouts + (audio_wav != NULL);
     if ((audio_wav != NULL && add_output("--audio-wav", audio_wav, NULL) != 0) ||
         (flicker_log != NULL && add_output("--flicker-log", flicker_log, NULL) != 0) ||
@@ -2218,7 +2269,7 @@ int main(int argc, char **argv) {
         int pictures = pace_log != NULL || pc_frame_rate_60() || pc_frame_rate_changes();      /* 60 FPS without a window: tests */
 
         if (frontend == NULL && (fbcensus_active() || flicker_log != NULL || between_draw || between_trace || pictures ||
-                                 pc_motion_wanted())) {
+                                 steps_log != NULL || pc_motion_wanted())) {
             gpu_select_reset();
             gpu_select_install();
         }
@@ -2248,6 +2299,23 @@ int main(int argc, char **argv) {
         setvbuf(f, NULL, _IOFBF, 65536);
         pc_frame_rate_log(f);
         atexit(pc_frame_rate_close);
+    }
+    if (steps_log != NULL) {
+        if (between_draw || pc_motion_wanted() || getenv("PC_CLASSCENSUS_DIR") != NULL) {
+            return setup_error("--steps-log", "not together with --between-draw, MML_VK_VELOCITY or PC_CLASSCENSUS_DIR");
+        }
+        FILE *f = pc_out_open(out_name[steps_name].path, err, sizeof(err));
+
+        if (f == NULL) return setup_error("--steps-log", err);
+        if (!pc_steps_begin(f)) return setup_error("--steps-log", "no memory for the table");
+        if (steps_parts != NULL) {
+            FILE *parts = pc_out_open(out_name[steps_name + 1].path, err, sizeof(err));
+
+            if (parts == NULL) return setup_error("--steps-parts", err);
+            setvbuf(parts, NULL, _IOFBF, 1 << 20);
+            pc_steps_parts(parts);
+        }
+        atexit(pc_steps_close);
     }
     if (between_draw && !pc_between_enable(between_at)) {
         return setup_error("--between-draw", "cannot allocate the interpolation history");
@@ -2286,7 +2354,7 @@ int main(int argc, char **argv) {
     if (options_pages) {
         pc_options_screen_install(save_options); /* after the pad phase's handler, which it calls first */
         pc_options_screen_ok(options_ok);
-        atexit(pc_options_screen_close);
+        atexit(pc_options_screen_end);
     }
     if (fe_opts.window) pc_frontend_menu_install();
     skip_window = fe_opts.window;

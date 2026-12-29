@@ -42,9 +42,11 @@ class Started:
         self.began = {}
         for path in map(Path, outputs):
             old, late = _written(path), time.monotonic() + 2
-            began = 0                                   # no folder: the run makes it, and nothing old can lie there
-            while path.parent.is_dir():                 # file times go in steps: wait until one written now is newer than the old one
-                with tempfile.NamedTemporaryFile(dir=path.parent) as mark:
+            folder = path.parent
+            while not folder.is_dir():
+                folder = folder.parent
+            while True:
+                with tempfile.NamedTemporaryFile(dir=folder) as mark:
                     began = os.stat(mark.name).st_mtime_ns
                 if old is None or began > old:
                     break
@@ -57,6 +59,8 @@ class Started:
         if path not in self.began:
             raise Refused(f'the {name} side: nobody looked at {path.name} before the run')
         written = _written(path)
+        if written is not None and (not path.is_file() or not path.stat().st_size):
+            raise Refused(f"{path.name} is not a nonempty file")
         if written is None:
             raise Refused(f'the {name} side: {path.name} is missing')
         if written < self.began[path]:
@@ -133,6 +137,10 @@ class Guard:
                                                      and self.count[label] > 0)]
         if nothing or not labels:
             raise Refused(f'{self.tool}: nothing was compared: ' + (', '.join(nothing) or 'no pair was asked for'))
+        if len(set(labels)) != len(labels):
+            raise Refused("duplicate pair requested")
+        if set(self.count) != set(labels):
+            raise Refused("unrequested pair")
         return f'{self.tool}: compared {sum(self.count[label] for label in labels)} {self.unit} in {len(labels)} pairs'
 
     def whole(self, s, blank=''):
@@ -172,3 +180,46 @@ class Guard:
 def _digest(side):
     with open(side.program, 'rb') as f:
         return hashlib.file_digest(f, 'sha256').digest()
+
+
+def _exact(kind, requested, observed):
+    """Ordered pairs keep duplicates visible. A negative control may expect a nonzero exit."""
+    want, got = list(requested), list(observed)
+    for rows in (want, got):
+        seen = set()
+        for name, value in rows:
+            if not isinstance(name, str) or not name.strip():
+                raise Refused(f"missing {kind} name")
+            if name in seen:
+                raise Refused(f"duplicate {kind} {name}")
+            seen.add(name)
+            if type(value) is not int or value < (1 if kind == "row" else 0):
+                raise Refused(f"{kind} {name}: invalid value {value!r}")
+    expected = dict(want)
+    for name, value in got:
+        if name not in expected:
+            raise Refused(f"unrequested {kind} {name}")
+        if value != expected[name]:
+            raise Refused(f"{kind} {name}: got {value}, expected {expected[name]}")
+    for name in expected:
+        if name not in seen:
+            raise Refused(f"missing {kind} {name}")
+    if list(expected) != list(dict(got)):
+        raise Refused("children out of order" if kind == "child" else "rows out of order")
+    return len(want)
+
+
+def verdict(tool, requested, observed, *, children, exits, summary, began):
+    """Call after semantic checks. Supply ordered (name, whole count) and (child, exit)
+    pairs from the plan and the run separately. Pass Started(*paths) from before launch
+    for file outputs, or began=None explicitly when there are no output files.
+    """
+    _exact("child", children, exits)
+    if not _exact("row", requested, observed):
+        raise Refused("no rows requested")
+    if began is not None:
+        if not began.began:
+            raise Refused("no outputs named")
+        for path in began.began:
+            began.fresh(tool, path)
+    print(f"{tool}: PASS {summary}")

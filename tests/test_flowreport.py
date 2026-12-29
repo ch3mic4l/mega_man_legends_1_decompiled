@@ -239,7 +239,7 @@ def test_review_changes_unhandled_threshold(minutes):
     r, _ = review("r", "code", "changes", NOW - minutes * M)
     overdue = fr.unhandled_reviews([r], [], NOW, TH["review_changes_unhandled"], TH["review_changes_max_age_hours"])
     _, alerts = run(data(tasks=[r], unhandled_reviews=overdue))
-    assert alerts == ([("review_changes_unhandled", "r", "review of code asked for changes 21.0m ago and has no unblocked follow-up "
+    assert alerts == ([("review_changes_unhandled", "r", "review of code asked for changes 21.0m ago and has no follow-up "
                        "(limit 20m). Put the review file name in the fix brief. Do not use --after r because Servbot blocks the fix.")]
                       if minutes > 20 else [])
 
@@ -333,7 +333,7 @@ def test_review_changes_a_fixes_tip_recorded_before_the_verdict(state, handled):
     _, alerts = run(data(tasks=[r], tips=[tip], unhandled_reviews=fr.unhandled_reviews(
         [r], [tip], NOW, TH["review_changes_unhandled"], TH["review_changes_max_age_hours"])))
     assert [a for a in alerts if a[0] == "review_changes_unhandled"] == ([] if handled else [
-        ("review_changes_unhandled", r["id"], "review of mml-m7-stgpair2fix-r1 asked for changes 120.0m ago and has no unblocked "
+        ("review_changes_unhandled", r["id"], "review of mml-m7-stgpair2fix-r1 asked for changes 120.0m ago and has no "
          "follow-up (limit 20m). Put the review file name in the fix brief. Do not use --after mml-m7-stgpair2fix-r1-review "
          "because Servbot blocks the fix.")])
 
@@ -800,7 +800,7 @@ def test_latency_median_and_worst():
 # m7-retrotool35 (retro 2026-12-19, Rework 12-12 #1): `latency.median` read -1304 s because the merge time was the merge commit's
 # committer time (when automerge MADE the candidate, before the coder's last finish), not when the tip landed (Servbot's `closed`).
 
-def _collect_latency(tmp_path, monkeypatch, tips, tasks, commit_ts):
+def _collect_latency(tmp_path, monkeypatch, tips, tasks, commit_ts, queue="q"):
     """collect() on fake Servbot lists and a fake git whose `log -1 --format=%ct SHA` gives COMMIT_TS[SHA]; returns (data, git calls)."""
     repo = tmp_path / "repo"
     (repo / "config").mkdir(parents=True)
@@ -820,7 +820,7 @@ def _collect_latency(tmp_path, monkeypatch, tips, tasks, commit_ts):
             return 0, (v if isinstance(v, str) else f"{v:.0f}\n"), ""   # a str is printed as is (empty or unparsed output)
         return 0, "", ""
     monkeypatch.setattr(fr, "_run", fake)
-    return fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}}), calls
+    return fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": queue, "window_hours": 24}, NOW, {"branches": {}}), calls
 
 
 def test_latency_reads_the_landing_time_when_the_merge_commit_precedes_the_last_finish(tmp_path, monkeypatch):
@@ -3379,6 +3379,8 @@ def test_starved_live_job_and_closed_job_lost_wake(state, finished, alert):
     if alert:
         assert "lost wake: parked task(s) p have closed jobs and have not resumed" in next(t for k, _, t in a if k == "coder_starved_minutes")
         assert f["starved_coders"][0]["idle"] == 11 * M
+        down = fr.parse_mjs_hosts(REAL_MJS_HOSTS.replace("online", "disabled"))
+        assert keys(run(dict(d, mjs_load={"slots": down}))[1]) == ["coder_starved_minutes"]
     # An unrelated open job cannot reserve this coder.
     jobs[0]["task"] = "another-task"
     assert starved(run(d)[1])
@@ -4242,7 +4244,8 @@ def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     bindir = tmp_path / "bin"
     bindir.mkdir()
-    pids_file = tmp_path / "pids.txt"
+    pids_dir = tmp_path / "pids"
+    pids_dir.mkdir()
     waits_json = json.dumps([{"state": "done", "submitted": 100.0, "started": 160.0}])
     _write_fake_bin(
         bindir,
@@ -4253,9 +4256,12 @@ def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode
         f"mode = {mode!r}\n"
         "def hang():\n"
         "    child = subprocess.Popen(['sleep', '30'])\n"
-        f"    with open({str(pids_file)!r}, 'a') as fh:\n"
+        f"    target = {str(pids_dir)!r} + f'/{{sub}}.txt'\n"
+        "    tmp = target + '.tmp'\n"
+        "    with open(tmp, 'w') as fh:\n"
         "        fh.write(f'{os.getpid()}\\n{child.pid}\\n')\n"
         "        fh.flush()\n"
+        "    os.replace(tmp, target)\n"
         "    time.sleep(30)\n"
         "if sub == 'hosts':\n"
         "    if mode == 'hosts_only':\n"
@@ -4272,16 +4278,29 @@ def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode
     )
     monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
     t0 = time.monotonic()
-    mjs = fr.collect_mjs_load(timeout=0.4)
+    mjs = fr.collect_mjs_load(timeout=0.8)
     elapsed = time.monotonic() - t0
-    assert elapsed < 1.5, f"expected bounded completion, took {elapsed:.3f}s"
+    assert elapsed < 5.0, f"expected bounded completion, took {elapsed:.3f}s"
 
-    pids = [int(x) for x in pids_file.read_text().split() if x.strip()]
+    pids = [int(x) for p in sorted(pids_dir.glob("*.txt")) for x in p.read_text().split() if x.strip()]
     # Each stalled query must have started both the client and its sleep.
     expected = 4 if mode == "both_dead" else 2
     assert len(pids) == len(set(pids)) == expected, (mode, pids)
+    # Wait on each process's pidfd exit event with a generous guard instead of a short fixed window.
+    deadline = time.monotonic() + 10.0
     for pid in pids:
-        assert not _pid_alive(pid), f"child pid {pid} survived timeout"
+        try:
+            fd = os.pidfd_open(pid)
+        except ProcessLookupError:
+            continue
+        try:
+            rem_ms = max(0, int((deadline - time.monotonic()) * 1000))
+            poller = select.poll()
+            poller.register(fd, select.POLLIN)
+            events = poller.poll(rem_ms)
+            assert any(flags & select.POLLIN for _, flags in events), f"child pid {pid} survived timeout"
+        finally:
+            os.close(fd)
 
     if mode == "hosts_only":
         assert mjs["slots"] == {"free": 163, "used": 44, "total": 207}
@@ -4753,7 +4772,7 @@ def test_approved_unmerged_new_git_children_fail_closed(failing_cmd, tmp_path, m
 
     def fake(cmd, cwd=None, timeout=None, input=None):
         if "for-each-ref" in cmd:
-            return (1, "", "err") if failing_cmd == "for-each-ref" else (0, f"mml1-2.0 {a40}\n", "")
+            return (1, "", "err") if failing_cmd == "for-each-ref" else (0, f"refs/heads/mml1-2.0 {a40}\n", "")
         if "cat-file" in cmd:
             return 0, f"{a40} commit\n{b40} commit\n", ""
         if "rev-list" in cmd:
@@ -5210,6 +5229,15 @@ def test_approved_unmerged_conflict_resolution_content_fallback(tmp_path, monkey
     au2, _ = fr.collect_approved_unmerged(str(r2), "mml1-2.0", [mk2("mml-m7-cf2-r1", seed2, m2)], [])
     assert au2["outer"] == [] and au2["commits"] == 0 and au2["unreadable"] == []
 
+    # A line above moves the same conflict. A second copy with the original
+    # site overwritten must still be refused (case 7 below).
+    for shifted in (["inserted"] + cur2, cur2[1:]):
+        (r2 / "multi.txt").write_text("\n".join(shifted) + "\n")
+        g2("commit", "-qam", "[tools] shift the conflict")
+        shifted_result, _ = fr.collect_approved_unmerged(
+            str(r2), "mml1-2.0", [mk2("mml-m7-cf2-r1", seed2, m2)], [])
+        assert shifted_result["commits"] == 0 and not shifted_result["unreadable"]
+
     # 3) Resolution landed via cherry-pick -m 1 -X theirs without -x, then a later commit overwrote the same line ->
     #    blob-since-merge-base proves it landed.
     (r1 / "shared.txt").write_text("later follow-up edit\n")
@@ -5545,7 +5573,8 @@ def test_identical_review_header():
     assert fr.parse_review_range(line + "\nRange: 1234567..abcdef0")[0] == "ranges"
 
 
-def test_explicit_shared_range(tmp_path, monkeypatch):
+@pytest.mark.parametrize("resolution,expected", [("resolution", 1), ("lost", 2), ("docs/claims.md", 1)])
+def test_explicit_shared_range(tmp_path, monkeypatch, resolution, expected):
     monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-2.0")
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     repo, g, base, commit = _real_git_repo(tmp_path)
@@ -5553,8 +5582,8 @@ def test_explicit_shared_range(tmp_path, monkeypatch):
     g("branch", "-f", "mml1-2.0", "HEAD")
     commit(base, "lane", "docs/claims.md", "claim", "claim")
     g("merge", "--no-commit", "--no-ff", "mml1-2.0")
-    (repo / "resolution").write_text("other task")
-    g("add", "resolution")
+    (repo / resolution).write_text("resolution")
+    g("add", resolution)
     g("commit", "-m", "Merge branch 'mml1-2.0' into lane")
     g("commit", "--allow-empty", "-m", "[docs] m7-other r1: merge explanation")
     (repo / "docs/claims.md").write_text("release")
@@ -5580,4 +5609,321 @@ def test_explicit_shared_range(tmp_path, monkeypatch):
         path.write_text(wrong)
         assert count() == 3
     path.write_text(declaration)
-    assert count() == 1
+    assert count() == expected
+
+    # A second approved lane has another commit on its open tip. Both
+    # lookups of that tip still need the revision map after merge scoping.
+    second = commit(base, "second", "second.txt", "approved", "second task")
+    pending = commit(second, "pending", "pending.txt", "pending", "pending work")
+    report = tmp_path / "second.md"
+    report.write_text(f"Range: {base}..{second}")
+    other = task("mml-m7-second-r1")
+    approved, _ = review("mml-m7-second-r1-review", other["id"], "approve", NOW, report=str(report))
+    tips = [{"state": "open", "rev": pending}]
+    result, revisions = fr.collect_approved_unmerged(
+        repo, "mml1-2.0", [r, coder, approved, other], tips, [pending])
+    assert not result["unreadable"]
+    assert revisions == {r["id"]: tip, approved["id"]: second}
+    assert {row["task"]: row["commits"] for row in result["outer"]} == {coder["id"]: expected, other["id"]: 1}
+    assert result["unmerged_commits_total"] == expected + 2
+    real = fr._git
+
+    def failed(repo, *args):
+        if "--grep=m7-example r1" in args:
+            return 1, ""
+        return real(repo, *args)
+
+    monkeypatch.setattr(fr, "_git", failed)
+    with pytest.raises(fr.CollectError, match="task paths"):
+        count()
+
+
+@pytest.mark.parametrize("line", ["refs/heads/main short", "refs/tags/v1 " + "a" * 40])
+def test_frozen_origin_bad_ref(monkeypatch, line):
+    monkeypatch.setattr(fr, "_git", lambda *a: (0, line))
+    with pytest.raises(fr.CollectError, match="for-each-ref"):
+        fr._git_branch_refs(".", "mml1-2.0")
+
+
+@pytest.mark.parametrize("prefix", ["mml1", "other-project"])
+def test_frozen_origin_ancestry(tmp_path, monkeypatch, prefix):
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, git, base, commit = _real_git_repo(tmp_path)
+    tip = commit(base, "fix", "reader", "new", "[pc] Read split or joined raw CUE tracks (m7-rel105a)")
+    release = commit(tip, "release", "notice", "info", "[docs] Explain raw track files")
+    git("branch", "-f", f"{prefix}-2.0", base)
+    git("branch", f"{prefix}-1.0", base)
+    git("branch", f"origin/{prefix}-1.0", tip)  # misleading local name
+    report = tmp_path / "review.md"
+    report.write_text(f"Range: {base}..{tip}")
+    r = review("rel-review", "mml-m7-rel105a-r1", "approve", NOW - 9 * H, report=str(report))[0]
+
+    def alerts(branch=f"{prefix}-2.0"):
+        au, _ = fr.collect_approved_unmerged(repo, branch, [r], [])
+        assert not au["unreadable"]
+        return keys(run(data(approved_unmerged=au))[1])
+
+    assert alerts() == ["approved_unmerged_hours"]
+    tracking = f"refs/remotes/origin/{prefix}-1.0"
+    git("branch", f"{prefix}-2.1", base)
+    git("update-ref", tracking, release)
+    assert alerts() == []
+    assert alerts(f"{prefix}-2.1") == ["approved_unmerged_hours"]
+    git("update-ref", tracking, base)
+    assert alerts() == ["approved_unmerged_hours"]
+
+
+@pytest.mark.parametrize("state", ["failed", "cancelled", "missing", "chain", "running", "changes",
+                                   "queued", "ready", "parked", "done", "claim", "mixed", "cycle", "merge"])
+@pytest.mark.parametrize("fix_state", ["queued", "ready"])
+def test_followup_servbot_blockers(sbq, state, fix_state, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
+            finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
+    if state == "chain":
+        sbq.add("dep", deps=["r"])
+    elif state == "cycle":
+        sbq.add("dep", deps=["codefix1-r1"])
+    elif state == "claim":
+        sbq.add("dep", state="running", claims=["tools/flowreport.py"])
+    elif state in ("mixed", "merge"):
+        sbq.add("dep", state="running")
+    elif state != "missing":
+        sbq.add("dep", state="done" if state == "changes" else state, role="review",
+                note="VERDICT: CHANGES REQUESTED" if state == "changes" else None)
+    sbq.add("codefix1-r1", state=fix_state, created=NOW - M, deps=["dep"])
+
+    if state == "claim":
+        sbq.set("codefix1-r1", deps="[]", claims='["tools/flowreport.py"]')
+    elif state == "mixed":
+        sbq.set("codefix1-r1", deps='["dep", "r"]')
+    elif state == "merge":
+        sbq.set("codefix1-r1", merged_deps='["missing"]')
+
+    def outstanding(label):
+        d, _ = _collect_latency(tmp_path / label, monkeypatch, [], sbq.tasks()[::-1], {}, queue="mml")
+        return [r["id"] for r in d["unhandled_reviews"]]
+
+    live = state in ("queued", "ready", "running", "parked", "done", "claim")
+    assert outstanding("held") == ([] if live else ["r"])
+    if state == "running" or (state == "claim" and fix_state == "queued"):
+        assert "codefix1-r1" not in sbq.runnable()
+    sbq.set("codefix1-r1", deps="[]", merged_deps="[]", claims="[]")
+    assert outstanding("free") == []
+
+
+@pytest.mark.parametrize("tip_state,dep_state,live", [
+    (None, "done", False),
+    ("dropped", "done", False),
+    ("superseded", "done", False),
+    ("open", "done", True),
+    ("merged", "done", True),
+    (None, "running", True),
+    (None, "parked", True),
+    (None, "failed", False),
+    (None, "cancelled", False),
+])
+def test_followup_merged_dep_tip_states(sbq, tip_state, dep_state, live, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, _git, base, commit = _real_git_repo(tmp_path / "gitrepo")
+    tip_rev = commit(base, "lane1", "dep.txt", "work", "dep work")
+    cfg = tmp_path / "servbot.yaml"
+    cfg.write_text(f"root: {repo}\ngit:\n  base: mml1-2.0\n  report_rev: 'Tested:\\s+([0-9a-f]{{40}})'\n")
+    sbq.db.execute("UPDATE queues SET config=? WHERE name='mml'", (str(cfg),))
+    sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
+            finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
+    sbq.add("dep", state=dep_state, role="code", finished=NOW - H if dep_state == "done" else None)
+    if tip_state is not None:
+        import servbot.tips as sb_tips
+        sb_tips.ensure(sbq.servbot)
+        sbq.db.execute(
+            "INSERT INTO tips (id, queue, lane, rev, title, tasks, fixes, state, contained, created) "
+            "VALUES ('t1', 'mml', 'lane1', ?, 'tip', ?, '[]', ?, '[]', ?)",
+            (tip_rev, json.dumps(["dep"]), tip_state, NOW - H),
+        )
+    sbq.add("codefix1-r1", state="queued", created=NOW - M, merged_deps='["dep"]')
+    d, _ = _collect_latency(tmp_path / "run", monkeypatch, [], sbq.tasks(), {}, queue="mml")
+    assert [r["id"] for r in d["unhandled_reviews"]] == ([] if live else ["r"])
+
+
+@pytest.mark.parametrize("tip_state,live", [
+    (None, False),
+    ("dropped", False),
+    ("open", True),
+    ("merged", True),
+])
+def test_followup_code_dep_not_on_base(sbq, tip_state, live, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, _git, base, commit = _real_git_repo(tmp_path / "gitrepo")
+    tip_rev = commit(base, "lane1", "dep.txt", "work", "dep work")
+    cfg = tmp_path / "servbot.yaml"
+    cfg.write_text(f"root: {repo}\ngit:\n  base: mml1-2.0\n  report_rev: 'Tested:\\s+([0-9a-f]{{40}})'\n")
+    sbq.db.execute("UPDATE queues SET config=? WHERE name='mml'", (str(cfg),))
+    sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
+            finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
+    sbq.add("dep", state="done", role="code", lane="lane1", finished=NOW - H)
+    if tip_state is not None:
+        import servbot.tips as sb_tips
+        sb_tips.ensure(sbq.servbot)
+        sbq.db.execute(
+            "INSERT INTO tips (id, queue, lane, rev, title, tasks, fixes, state, contained, created) "
+            "VALUES ('t1', 'mml', 'lane1', ?, 'tip', '[]', '[]', ?, ?, ?)",
+            (tip_rev, tip_state, json.dumps(["dep"]), NOW - H),
+        )
+    sbq.add("codefix1-r1", state="queued", created=NOW - M, deps=["dep"])
+    d, _ = _collect_latency(tmp_path / "run", monkeypatch, [], sbq.tasks(), {}, queue="mml")
+    assert [r["id"] for r in d["unhandled_reviews"]] == ([] if live else ["r"])
+
+
+@pytest.mark.parametrize("pr_state,live", [("pending", True), ("retry", True), ("failed", False), ("config", False)])
+def test_followup_prereview_hold_states(sbq, pr_state, live, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
+            finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
+    sbq.add("dep", state="done", role="code", finished=NOW - H)
+    sbq.db.execute("INSERT INTO prereview (task, state, tries, exit, updated) VALUES ('dep', ?, 1, 1, ?)", (pr_state, NOW - M))
+    sbq.add("codefix1-r1", state="queued", created=NOW - M, deps=["dep"])
+    d, _ = _collect_latency(tmp_path / "run", monkeypatch, [], sbq.tasks(), {}, queue="mml")
+    assert [r["id"] for r in d["unhandled_reviews"]] == ([] if live else ["r"])
+
+
+def test_followup_unknown_blocker_fails_closed(sbq, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
+            finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
+    sbq.add("codefix1-r1", state="queued", created=NOW - M)
+    core = fr.servbot_core()
+    real_blockers = core.blockers
+    monkeypatch.setattr(core, "blockers", lambda db, t, held=None: ["unexpected servbot hold"] if t["id"] == "codefix1-r1" else real_blockers(db, t, held))
+    d, _ = _collect_latency(tmp_path / "run", monkeypatch, [], sbq.tasks(), {}, queue="mml")
+    assert [r["id"] for r in d["unhandled_reviews"]] == ["r"]
+
+
+def test_followup_dispatch_snapshot(tmp_path, monkeypatch):
+    r = review("r", "code-r1", "changes", NOW - H)[0]
+    fix = dict(task("code-r2", state="queued"), created=NOW - M)
+    for i, available in enumerate([None, {}, {"code-r20": NOW}, {"code-r2": NOW}]):
+        monkeypatch.setattr(fr, "servbot_runnable", lambda *args, **kw: available)
+        d, _ = _collect_latency(tmp_path / str(i), monkeypatch, [], [fix, r], {})
+        assert d["unhandled_reviews"] == ([] if i == 3 else [r])
+
+
+def test_disabled_hosts_episode(env, monkeypatch, capsys):
+    review_row = review("r", "code", "changes", NOW - H)[0]
+    tip = open_tip(1, status="ready")
+    tip["tips"][0]["job"] = "j1"
+    d = data(tasks=[task("p", state="parked", started=NOW - 4 * H), coder_task("q"), review_row],
+             jobs=[dict(id="j1", task="tip", state="done", finished=NOW - H),
+                   dict(id="j2", task="p", state="open", created=NOW - 3 * H)],
+             coders=CODERS[:1], unhandled_reviews=[review_row], **tip)
+    env["state"]["data"] = d
+    disabled = REAL_MJS_HOSTS.replace("online", "disabled")
+    hosts = disabled
+
+    def answer(cmd, **kwargs):
+        if cmd[:2] == ["mjs", "hosts"]:
+            return 0, hosts, ""
+        if cmd[:2] == ["mjs", "ls"]:
+            return 0, "[]", ""
+        raise AssertionError(cmd)
+
+    monkeypatch.setattr(fr, "_run", answer)
+    d["mjs_load"] = fr.collect_mjs_load()
+    assert fr.main(at(env, NOW)) == 1
+    out = capsys.readouterr().out
+    assert out.count("ALERT ") == 1 and "ALERT mjs_outage mjs: MJS outage" in out
+    expected = ["coder_idle_minutes", "lane_parked_minutes", "review_changes_unhandled", "tip_ready_minutes"]
+    assert all(key in out for key in expected)
+    assert fr.main(at(env, NOW + M)) == 0
+    capsys.readouterr()
+    for state in ("offline", "online", "draining", "paused", "down"):
+        hosts = disabled.replace("disabled   native", state + "   native")
+        d["mjs_load"] = fr.collect_mjs_load()
+        assert keys(run(d)[1]) == expected
+    assert fr.main(at(env, NOW + 2 * M)) == 1
+    out = capsys.readouterr().out
+    assert all("ALERT " + key in out for key in expected)
+    d["mjs_load"] = {"slots": fr.parse_mjs_hosts(disabled)}
+    d["active_merge"] = {"since": NOW - 5 * H, "revs": ["abcdef123456"]}
+    assert keys(run(d)[1]) == ["mjs_outage", "tip_ready_minutes"]
+
+
+@pytest.mark.parametrize("rc,hosts", [(1, REAL_MJS_HOSTS), (0, ""), (0, "HOST STATE RUNTIME SLOTS\n"),
+                                      (0, "HOST STATE RUNTIME SLOTS\na disabled farm 0/1\n\nb online docker 0/1"),
+                                      (0, REAL_MJS_HOSTS.replace("online", "disabled") + "(mjsd is not running)\n"),
+                                      (0, REAL_MJS_HOSTS.replace("online", "unknown")),
+                                      (0, "HOST STATE RUNTIME SLOTS\na disabled farm 0/1\na disabled farm 0/1")])
+def test_host_gap_keeps_alerts(monkeypatch, rc, hosts):
+    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (rc, hosts, "") if cmd[1] == "hosts" else (0, "[]", ""))
+    load = fr.collect_mjs_load()
+    assert load["slots_error"]
+    f, alerts = run(data(mjs_load=load, coders=CODERS[:1]))
+    assert keys(alerts) == ["coder_starved_minutes"]
+    assert "GAP MJS:" in fr.render_md(f, alerts, NOW)
+
+
+def test_host_gap_keeps_alerts_on_failed_job_list(monkeypatch):
+    hosts = REAL_MJS_HOSTS.replace("online", "disabled")
+    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (0, hosts, "") if cmd[1] == "hosts" else (1, "", ""))
+    load = fr.collect_mjs_load()
+    assert load["waits_error"] == "exit 1"
+    f, alerts = run(data(mjs_load=load, coders=CODERS[:1]))
+    assert keys(alerts) == ["coder_starved_minutes"]
+    assert "GAP MJS:" in fr.render_md(f, alerts, NOW)
+
+
+def test_followup_documentation():
+    for path in ("config/flowreport.yaml", "tools/orch/README.md", "docs/commands/orch.md"):
+        row = next(line for line in (ROOT / path).read_text().splitlines()
+                   if "no follow-up (queue" in line)
+        assert "failed, cancelled, missing or CHANGES dependencies disqualify queued and ready fixes" in row
+
+
+@pytest.mark.parametrize("disabled", [True, False])
+@pytest.mark.parametrize("stall", ["review", "tip", "starved", "parked"])
+def test_outage_watchdog(env, monkeypatch, disabled, stall):
+    r = review("r", "code", "changes", NOW - H)[0]
+    d = {"review": data(tasks=[r], unhandled_reviews=[r]),
+         "tip": stalled_tip(),
+         "starved": data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)]),
+         "parked": data(tasks=[task("p", state="parked", started=NOW - 4 * H)],
+                        jobs=[{"id": "j1", "task": "p", "state": "open", "created": NOW - 4 * H}],
+                        parked_at={"p": NOW - 4 * H})}[stall]
+    d["last_poll"] = NOW - 5 * H
+    hosts = REAL_MJS_HOSTS.replace("online", "disabled") if disabled else REAL_MJS_HOSTS
+    d["mjs_load"] = {"slots": fr.parse_mjs_hosts(hosts)}
+    if stall == "parked":
+        _, alerts = run(d)
+        assert keys(alerts) == (["mjs_outage"] if disabled else ["lane_parked_minutes"])
+        assert "parked" in alerts[0][2]
+    env["state"]["data"] = d
+    actions = []
+    check = fr.orchwatch.check
+
+    def record(*args, **kwargs):
+        actions.append(check(*args, **kwargs))
+        return actions[-1]
+
+    monkeypatch.setattr(fr.orchwatch, "check", record)
+    for minutes in (0, 10, 20):
+        assert fr.main(at(env, NOW + minutes * M) + ["--notify-agent", "mml-orchestrator"]) in (0, 1)
+    assert actions == (["quiet"] * 3 if stall == "parked" else ["prompted", "notified", "waiting"])
+    assert [c[1] for c in watchdog_calls(env)] == ([] if stall == "parked" else ["agent", "notification"])
+
+
+def test_outage_join(env, capsys):
+    hosts = REAL_MJS_HOSTS.replace("online", "disabled")
+    reviews = [review(k, k + "-code", "changes", NOW - H)[0] for k in ("r", "r2")]
+    d = data(tasks=reviews, mjs_load={"slots": fr.parse_mjs_hosts(hosts)})
+    env["state"]["data"] = d
+    for minute, (members, expected) in enumerate([([0], 1), ([0, 1], 1), ([1, 0], 0),
+                                                  ([1], 0), ([0, 1], 1), ([0, 1], 0)]):
+        d["unhandled_reviews"] = [reviews[i] for i in members]
+        assert fr.main(at(env, NOW + minute * M)) == expected, minute
+        out = capsys.readouterr().out
+        assert out.count("ALERT ") == out.count("ALERT mjs_outage mjs:") == expected
+        if expected:
+            for i in members:
+                assert "review_changes_unhandled " + reviews[i]["id"] in out

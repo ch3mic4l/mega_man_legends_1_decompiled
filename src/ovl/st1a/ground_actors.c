@@ -3343,6 +3343,7 @@ void MainGate_step_scripted_text_actor(ObjHdr *h) {
         } else if (text->draw_mode == 2) {
             draw_pos = ((StgMove *)obj)->pos;
             draw_pos.z -= 0x70;
+            PC_HOOK(key_part, 0);
             Shadow_queue_at_ground(&draw_pos, 0x24, 0x200, 0);
         }
     }

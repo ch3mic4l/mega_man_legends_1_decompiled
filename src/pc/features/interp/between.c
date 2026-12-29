@@ -17,6 +17,7 @@
 typedef struct {
     PcInterpKey key;
     int16_t root[3];
+    int root_step[3];           /* the object's own step into the pass this was drawn in (note_steps); 0 too when it is not known */
     unsigned group, shift, corner;
     unsigned scale;             /* the draw scale its corners were projected with */
     PcInterpPoint origin;
@@ -81,6 +82,9 @@ static struct {
     unsigned flats, next_flat;
     GpuBetweenPolygon out[EDGES + 4 + FLATS];
 } filling;
+
+static const PcBetweenListener *listener;
+void pc_between_listen(const PcBetweenListener *l) { listener = l; }
 
 void pc_between_report(void) {
     fprintf(stderr, "between: completed=%llu moved-corners=%llu\n", completed, moved_corners);
@@ -148,6 +152,7 @@ static void observe(size_t index) {
     Part *part = &building->parts[index];
     part->key.object = NULL;
     part->drawn = 0;
+    memset(part->root_step, 0, sizeof part->root_step);
     if (!key || !key->object || key->site == PC_KEY_UNFLAGGED) return;
     const u8 *owner = key->object;
     unsigned id = key->site < PC_KEY_BILLBOARD ? owner[1] : 0; /* PS1-layout */
@@ -188,27 +193,135 @@ static const Part *previous_part(const Part *p) {
     return NULL;
 }
 
-/* N8 measured kinds. Both bounds are inclusive, in world units. */
-static bool continuous(const Part *a, const Part *b) {
-    static const unsigned limits[][3] = {
-        {0,216,192}, {0x2000,30,32}, {0x2003,256,160}, {0x2005,24,32}, {0x200a,256,32},
-        {0x2011,0,16}, {0x201d,186,96}, {0x201f,0,8}, {0x2025,18,32}, {0x2027,0,0},
-        {0x2035,0,0}, {0x4002,96,128}, {0x4004,42,160}, {0x4005,192,160}, {0x4006,0,128},
-        {0x4007,0,8}, {0x4008,6,144}, {0x600a,240,0}, {0x8080,0,0}, {0xe001,0,0},
-        {0xe002,0,0}, {0xe003,0,0}, {0xe005,0,0}, {0xe007,0,0}, {0xe008,0,0}, {0xe00d,256,0}
+/* What `continuous` measured of a pair: for the recorder of steps (steps.c). */
+typedef struct {
+    bool limited;           /* the kind has a row */
+    bool carried;           /* and the object's own step is within it */
+    double root, offset;    /* the largest component of the object's own step, and of the part's step against its object */
+    double turn;            /* how far the part turned or changed its size (turned) */
+    int root_way[3];
+    double offset_way[3];   /* the same with their directions */
+} Taken;
+
+/* The three axes of a model in the world, from its matrix as a camera saw it. */
+static bool axes(const PcInterpTransform *model, const PcInterpTransform *view, double out[3][3]) {
+    const int16_t (*v)[3] = view->r;
+    double cof[3][3], det = 0;
+    for (int i = 0; i < 3; ++i) {
+        int u = (i+1)%3, w = (i+2)%3;
+        for (int j = 0; j < 3; ++j) {
+            int k = (j+1)%3, l = (j+2)%3;
+            cof[i][j] = (double)v[u][k]*v[w][l] - (double)v[u][l]*v[w][k];
+        }
+        det += v[i][0] * cof[i][0];
+    }
+    if (det == 0) return false;
+    for (int axis = 0; axis < 3; ++axis)
+        for (int j = 0; j < 3; ++j) {
+            out[axis][j] = 0;
+            for (int i = 0; i < 3; ++i) out[axis][j] += cof[i][j] * model->r[i][axis] / det;
+        }
+    return true;
+}
+
+/* How far a part turned or changed its size in the pass, whatever the camera did: the way the end of one of its axes went, against
+ * the length of its longest axis. 0.52 is a turn by 30 degrees, 1.41 by 90, 2 half round; 0.5 is also half its size gone. The corners
+ * go straight from place to place, so a part half round falls together in the picture between. */
+static double turned(const PcInterpTransform *from, const PcInterpTransform *to, const PcInterpCamera *old, const PcInterpCamera *now) {
+    double was[3][3], is[3][3], longest = 0, way = 0;
+    if (!from || !axes(from, &old->view, was) || !axes(to, &now->view, is)) return INFINITY;
+    for (int axis = 0; axis < 3; ++axis) {
+        double step[3];
+        for (int j = 0; j < 3; ++j) step[j] = is[axis][j] - was[axis][j];
+        way = fmax(way, sqrt(step[0]*step[0] + step[1]*step[1] + step[2]*step[2]));
+        longest = fmax(longest, sqrt(was[axis][0]*was[axis][0] + was[axis][1]*was[axis][1] + was[axis][2]*was[axis][2]));
+        longest = fmax(longest, sqrt(is[axis][0]*is[axis][0] + is[axis][1]*is[axis][1] + is[axis][2]*is[axis][2]));
+    }
+    return longest > 0 ? way / longest : 0;
+}
+
+/* Is the object's step B like the step A it made in the pass before: do they differ by at most half of the larger one? */
+static bool goes_on(const int a[3], const int b[3]) {
+    int most = 0, apart = 0;
+    for (int j = 0; j < 3; ++j) {
+        if (abs(a[j]) > most) most = abs(a[j]);
+        if (abs(b[j]) > most) most = abs(b[j]);
+        if (abs(b[j] - a[j]) > apart) apart = abs(b[j] - a[j]);
+    }
+    return 2*apart <= most;
+}
+
+/* N8 measured kinds. All bounds are inclusive: the object's step and the part's in world units, the part's turn in hundredths. A fifth
+ * figure is for a kind that also jumps by less than it moves: an object's step beyond it must go on from the one before. */
+static bool continuous(const Part *a, const Part *b, const PcInterpTransform *from, const PcInterpTransform *to,
+                       const PcInterpCamera *old, const PcInterpCamera *now, Taken *taken) {
+    static const unsigned limits[][5] = {
+        {0,180,89,141,54}, {0x1088,101,1,2}, {0x108b,44,1,2}, {0x2000,72,32,141}, {0x2002,32,68,106}, {0x2003,72,45,141,9},
+        {0x2005,28,10,81}, {0x2006,24,17,117}, {0x2007,18,1,18}, {0x2009,50,5,48}, {0x200a,160,5,6}, {0x200b,198,1,2},
+        {0x200c,12,8,81}, {0x200d,24,19,77}, {0x200e,30,1,11}, {0x200f,20,18,59}, {0x2010,16,2,96}, {0x2011,1,4,91},
+        {0x2013,60,20,62}, {0x2014,1,2,26}, {0x2015,3,5,22}, {0x2016,24,16,96}, {0x2017,1,1,8}, {0x2019,55,30,141},
+        {0x201a,38,79,81}, {0x201c,38,83,60,13}, {0x201d,33,12,71}, {0x201f,4,1,7}, {0x2020,64,98,96,22}, {0x2022,4,12,26},
+        {0x2023,39,126,72}, {0x2024,5,6,29}, {0x2025,4,8,35}, {0x2026,4,8,29}, {0x2027,1,1,44}, {0x2028,32,16,80},
+        {0x202a,32,10,116}, {0x202b,7,3,26}, {0x202c,46,11,44}, {0x202d,5,8,27}, {0x202f,340,3,8}, {0x2030,4,9,66},
+        {0x2031,2,1,2}, {0x2032,336,8,32}, {0x2033,10,24,8}, {0x2034,1,7,15}, {0x2035,51,1,54}, {0x2037,46,79,141},
+        {0x2038,4,3,11}, {0x2039,1,1,2}, {0x203a,4,5,25}, {0x203b,1,10,33}, {0x203d,40,49,105}, {0x203e,88,26,141},
+        {0x203f,1,1,2}, {0x2040,56,33,11}, {0x2041,8,96,13}, {0x2042,3,13,53}, {0x2043,56,62,101,20}, {0x2044,1,4,22},
+        {0x2045,1,2,28}, {0x2046,1,8,43}, {0x2047,1,2,54}, {0x2048,24,20,56}, {0x2049,3,5,28}, {0x204a,50,16,81},
+        {0x204b,60,56,141}, {0x204c,1,4,22}, {0x204e,8,1,35,7}, {0x204f,1,1,4}, {0x2050,1,1,2}, {0x2053,1,6,59},
+        {0x2057,20,45,73}, {0x2058,1,1,7}, {0x2059,24,11,2}, {0x205a,1,1,2}, {0x205b,2,1,2}, {0x205c,1,1,6},
+        {0x205d,16,16,54}, {0x205f,1,1,5}, {0x2060,1,1,2}, {0x2062,8,6,119}, {0x2063,30,23,110}, {0x2064,3,4,18},
+        {0x2066,20,1,2}, {0x2067,108,104,141}, {0x4000,400,189,97,267}, {0x4001,31,263,141}, {0x4002,32,66,79},
+        {0x4004,96,70,141}, {0x4005,147,49,128}, {0x4006,44,62,107}, {0x4007,1,8,15}, {0x4008,2,10,24}, {0x4009,51,64,141},
+        {0x400a,1,1,10}, {0x400b,10,33,115}, {0x400c,48,123,141}, {0x400d,63,182,78}, {0x400e,3,5,18}, {0x400f,96,127,19},
+        {0x4011,112,134,141}, {0x4012,110,6,2}, {0x4013,99,62,78}, {0x4014,24,98,74}, {0x4015,16,86,128},
+        {0x4016,133,298,141}, {0x4017,120,244,102}, {0x6000,61,1,81}, {0x6003,50,1,2}, {0x6004,56,1,9}, {0x600a,110,1,88},
+        {0x600c,96,1,9}, {0x600d,60,1,2}, {0x600e,52,1,10}, {0x600f,12,1,2}, {0x6010,336,1,2}, {0x6011,49,1,4},
+        {0x6012,60,1,7}, {0x6013,36,3,77}, {0x6014,5,1,3}, {0x6015,1,1,2}, {0x601a,20,1,10}, {0x601b,1,1,5},
+        {0x601c,1,1,11}, {0x601e,1,1,2}, {0x6023,1,1,2}, {0x6029,80,1,20}, {0x602c,1,1,2}, {0x602d,1,1,2}, {0x602e,100,1,2},
+        {0x602f,1,1,2}, {0x6030,96,1,43}, {0x6032,100,1,100}, {0x6033,56,1,100}, {0x6034,128,1,141,37}, {0x6035,1,1,2},
+        {0x8010,1,1,100}, {0x8016,7,1,100}, {0x8017,1,1,48}, {0x801b,1,1,2}, {0x801d,40,1,100}, {0x8080,1,1,100},
+        {0xa010,1,1,100}, {0xa01d,40,1,100}, {0xa080,1,1,100}, {0xe001,1,1,7}, {0xe002,1,1,2}, {0xe003,73,1,58,18},
+        {0xe005,1,1,2}, {0xe007,1,1,2}, {0xe008,1,1,12}, {0xe00a,1,1,2}, {0xe00b,1,1,2}, {0xe00d,52,1,12}, {0xe00e,1,1,2},
+        {0xe00f,1,1,20}, {0xe012,8,1,2}, {0xe014,5,1,11}, {0xe015,2,1,3}, {0xe016,1,1,6}, {0xe017,8,1,13}, {0xe018,1,1,2},
+        {0xe019,1,1,2}, {0xe01b,1,1,17}, {0xe01c,1,1,2}, {0xe020,2,1,2}, {0xe021,1,1,7}, {0xe026,4,1,4}, {0xe027,12,1,2},
+        {0xe029,5,1,2}, {0xe02a,1,1,2}, {0xe02d,8,1,2}, {0xe02f,1,1,7}, {0xe031,32,1,2}, {0xe034,1,1,2}, {0xe035,1,1,7},
+        {0xe036,1,1,4}, {0xe037,1,1,4}, {0xe038,1,1,2}, {0xe03a,1,1,2}, {0xe03b,4,1,2}
     };
+    int x[] = {a->origin.x, a->origin.y, a->origin.z};
+    int y[] = {b->origin.x, b->origin.y, b->origin.z};
+    *taken = (Taken){0};
+    for (int j = 0; j < 3; ++j) {
+        int root = b->root[j] - a->root[j];
+        double step = ldexp(y[j], -(int)b->shift) - ldexp(x[j], -(int)a->shift);
+        taken->root = fmax(taken->root, fabs((double)root));
+        taken->offset = fmax(taken->offset, fabs(step - root));
+        taken->root_way[j] = root;
+        taken->offset_way[j] = step - root;
+    }
+    taken->turn = turned(from, to, old, now);
     for (unsigned i = 0; i < sizeof limits / sizeof *limits; ++i) {
         if (limits[i][0] != a->group * 256 + a->key.kind) continue;
-        int x[] = {a->origin.x, a->origin.y, a->origin.z};
-        int y[] = {b->origin.x, b->origin.y, b->origin.z};
-        for (int j = 0; j < 3; ++j) {
-            int root = b->root[j] - a->root[j];
-            double step = ldexp(y[j], -(int)b->shift) - ldexp(x[j], -(int)a->shift);
-            if (fabs((double)root) > limits[i][1] || fabs(step - root) > limits[i][2]) return false;
-        }
-        return true;
+        taken->limited = true;
+        taken->carried = taken->root <= limits[i][1] && (!limits[i][4] || taken->root <= limits[i][4] || goes_on(a->root_step, taken->root_way));
+        return taken->carried && taken->offset <= limits[i][2] && taken->turn * 100 <= limits[i][3];
     }
     return false;
+}
+
+/* Before the answers: how far each model of this pass went, for the pass after it. */
+static void note_steps(const PcHistory *now) {
+    for (unsigned i = 0; i < now->count; ++i) {
+        Part *part = &building->parts[i];
+        const Part *q = part->key.object && part->key.site < PC_KEY_BILLBOARD ? previous_part(part) : NULL;
+        for (int j = 0; q && j < 3; ++j) part->root_step[j] = part->root[j] - q->root[j];
+    }
+}
+
+/* The same for the recorder of steps, also where the pair is not blended. */
+static void measure(const PcHistory *now, const PcHistory *old, unsigned index, const Part *q, Taken *taken) {
+    const Part *part = &building->parts[index];
+    const PcProjection *p = &now->matrix[now->sample[index].point.number - 1];
+    (void)continuous(q, part, pc_interp_key_previous(&part->key, NULL), &p->rt, &old->camera, &now->camera, taken);
 }
 
 /* The exact place at `from` is not held to the GTE's -1024..1023: it is no word of a packet, and a corner that stayed where it is
@@ -221,12 +334,14 @@ static void settle(Answer *a, const PcVertex *v, unsigned h) {
 }
 
 /* AN OBJECT WITHOUT A SURE PLACE IN THE PASS BEFORE (new, jumped, or of a kind nobody measured) is shown in its newest pose where it
- * stands in the world: only the camera moves. Left where it is in the picture, a door tore off its wall when the camera turned. */
-static void stand(const PcHistory *now, const PcHistory *old, unsigned index) {
+ * stands in the world: only the camera moves. Left where it is in the picture, a door tore off its wall when the camera turned.
+ * A PART that changed its pose too far on an object that did not jump (CARRIED: the object's own step) takes its newest pose along with
+ * the object: standing where it will be, an arm hung beside the body of whoever ran. */
+static void stand(const PcHistory *now, const PcHistory *old, unsigned index, const int *carried) {
     const Part *part = &building->parts[index];
     Answer *a = &building->answers[index];
     if ((part->key.site >= PC_KEY_BILLBOARD && part->key.site != PC_KEY_STAGE) || part->scale != (now->camera.shift & 31u)) return;
-    a->motion = pc_history_resolve(index, SIZE_MAX, PC_SCALED_WORLD).motion;
+    a->motion = (carried ? pc_history_carried(index, carried) : pc_history_resolve(index, SIZE_MAX, PC_SCALED_WORLD)).motion;
     if (a->motion.rule == PC_INTERP_NONE) return;
     a->motion.rule = PC_INTERP_KEY;     /* no part of the ground: fill() sorts by that */
     settle(a, &now->sample[index].point, old->matrix[0].h);
@@ -255,12 +370,18 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
         if (!q) return PC_MOTION_NEW_OBJECT;
         a->clear = q->drawn == 1;
         if (!pc_interp_key_kept(&part->key)) {
-            stand(now, old, index);
+            stand(now, old, index, NULL);
             return PC_MOTION_UNRESOLVED;
         }
         if (part->key.site >= PC_KEY_BILLBOARD) {
             if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return PC_MOTION_OBJECT_JUMP;
-        } else if (!continuous(q, part)) return PC_MOTION_OBJECT_JUMP;
+        } else {
+            Taken taken;
+            if (!continuous(q, part, prior, &p->rt, &old->camera, &now->camera, &taken)) {
+                if (taken.carried) stand(now, old, index, taken.root_way);
+                return PC_MOTION_OBJECT_JUMP;
+            }
+        }
         const PcSample *last = &old->sample[q - display->parts];
         const PcProjection *lens = &old->matrix[last->point.number - 1];
         if (!lens->normal || last->wrapped) return PC_MOTION_UNRESOLVED;
@@ -861,6 +982,110 @@ bool pc_between_replay(double t) {
     return true;
 }
 
+/* How many pixels a corner's own movement is, the camera's apart: from where it would have been in the pass before had its object
+ * stood still (`stand`) to where it was. A model's corner has no number of its own in its part, so the sample previous_part finds is
+ * any of the part's; where this one was comes from its place in the model and the part's transform of the pass before. */
+static double own_way(const PcHistory *now, const PcHistory *old, unsigned index, const PcSample *last) {
+    const Part *part = &building->parts[index];
+    const PcVertex *v = &now->sample[index].point;
+    PcInterpScreen was = {last->point.x, last->point.y, last->point.screen};
+
+    if (!fixed_quad(part->key.site)) {
+        const PcProjection *p = &now->matrix[v->number - 1], *lens = &old->matrix[last->point.number - 1];
+        PcInterpCamera before = old->camera, after = now->camera;
+        PcInterpVertex in = {.newest = {v->x, v->y, v->screen}, .keyed = true, .object = PC_INTERP_OK, .current = p->rt,
+                             .previous = pc_interp_key_previous(&part->key, NULL)};
+        before.h = lens->h;
+        after.h = p->h;
+        memcpy(before.offset, lens->offset, sizeof before.offset);
+        memcpy(after.offset, p->offset, sizeof after.offset);
+        memcpy(in.model, v->input, sizeof in.model);
+        memcpy(in.view, v->view, sizeof in.view);
+        PcInterpMotion m = pc_interp_resolve(&in, true, &before, &after, PC_INTERP_OK);
+        if (m.rule == PC_INTERP_NONE) return -1;
+        was = m.from;
+    }
+    const PcInterpScreen *from = &building->answers[index].motion.from;
+    return hypot(from->x - was.x, from->y - was.y);
+}
+
+static void tell(const PcHistory *now, const PcHistory *old, unsigned index, PcMotionClass why) {
+    const Part *part = &building->parts[index];
+    const PcInterpMotion *m = &building->answers[index].motion;
+    const Part *q = part->key.object ? previous_part(part) : NULL;
+    const PcSample *last = q ? &old->sample[q - display->parts] : NULL;
+    bool model = part->key.object && part->key.site < PC_KEY_BILLBOARD;
+    PcBetweenPoint p = {.why = why, .shown = m->rule != PC_INTERP_NONE, .own = -1};
+
+    p.moved = p.shown && m->from.screen != m->to.screen;
+    if (p.shown && last) p.own = own_way(now, old, index, last);
+    if (model && q) {
+        Taken taken;
+        measure(now, old, index, q, &taken);
+        p.unlimited = !taken.limited;
+        p.first = !index || memcmp(&part->key, &building->parts[index - 1].key, sizeof part->key) != 0;
+        p.group = part->group;
+        p.kind = part->key.kind;
+        p.root = taken.root;
+        p.offset = taken.offset;
+    }
+    listener->point(index, &p);
+}
+
+/* How far a corner went in the pass by its model's own movement: its place in the pass before, seen as the camera saw it then, against
+ * the place it has now, seen by the same camera (`stand`). Below 0: not known. */
+static double reach_of(const PcHistory *now, const PcHistory *old, unsigned index, const Part *q) {
+    const Part *part = &building->parts[index];
+    const PcVertex *v = &now->sample[index].point;
+    const PcSample *last = &old->sample[q - display->parts];
+    const PcProjection *p = &now->matrix[v->number - 1], *lens = &old->matrix[last->point.number - 1];
+    PcInterpVertex in = {.newest = {v->x, v->y, v->screen}, .keyed = true, .object = PC_INTERP_OK, .current = p->rt};
+    PcInterpCamera before = old->camera, after = now->camera;
+
+    in.previous = pc_interp_key_previous(&part->key, NULL);
+    if (!in.previous || !p->normal || !lens->normal || (now->camera.shift & 31u) != part->scale || now->sample[index].wrapped || last->wrapped) return -1;
+    before.h = lens->h;
+    after.h = p->h;
+    memcpy(before.offset, lens->offset, sizeof before.offset);
+    memcpy(after.offset, p->offset, sizeof after.offset);
+    memcpy(in.model, v->input, sizeof in.model);
+    memcpy(in.view, v->view, sizeof in.view);
+    PcInterpMotion moved = pc_interp_resolve(&in, true, &before, &after, PC_INTERP_OK);
+    PcInterpMotion stood = pc_history_resolve(index, SIZE_MAX, PC_SCALED_WORLD).motion;
+    if (moved.rule == PC_INTERP_NONE || stood.rule == PC_INTERP_NONE) return -1;
+    double sum = 0;
+    for (int i = 0; i < 3; ++i) sum += (moved.previous[i] - stood.previous[i]) * (moved.previous[i] - stood.previous[i]);
+    return ldexp(sqrt(sum), -(int)(old->camera.shift & 31));
+}
+
+/* The steps of the models' parts, each once: its corners stand one behind the other. */
+static void tell_steps(const PcHistory *now, const PcHistory *old, bool blended) {
+    for (unsigned i = 0; i < now->count; ) {
+        const Part *part = &building->parts[i], *q = NULL;
+        unsigned first = i;
+
+        while (i < now->count && !memcmp(&building->parts[i].key, &part->key, sizeof part->key)) i++;
+        if (part->key.object && part->key.site < PC_KEY_BILLBOARD) q = previous_part(part);
+        if (!q) continue;
+        PcBetweenStep s = {.key = &part->key, .group = part->group, .blended = blended, .reach = -1};
+        Taken taken;
+        measure(now, old, first, q, &taken);
+        s.turn = isfinite(taken.turn) ? taken.turn : -1;
+        memcpy(s.root, taken.root_way, sizeof s.root);
+        memcpy(s.offset, taken.offset_way, sizeof s.offset);
+        for (unsigned k = first; blended && k < i; ++k) s.reach = fmax(s.reach, reach_of(now, old, k, q));
+        for (unsigned k = first; k < i; ++k) {
+            const u32 at = now->sample[k].point.screen;
+            const int xy[2] = {(s16)at, (s16)(at >> 16)};
+            for (unsigned j = 0; j < 2; ++j) {
+                s.box[j] = k == first || xy[j] < s.box[j] ? xy[j] : s.box[j];
+                s.box[j + 2] = k == first || xy[j] > s.box[j + 2] ? xy[j] : s.box[j + 2];
+            }
+        }
+        listener->step(&s);
+    }
+}
+
 void pc_between_frame(PcInterpPass pass) {
     if (!frames) return;
     if (gpu_select_between_ready()) {
@@ -884,18 +1109,23 @@ void pc_between_frame(PcInterpPass pass) {
     memset(&shot, 0, sizeof shot);
     const FrameListInfo *list = framelist_info(0);
     building->prior_list = list->number;
-    bool lists = list->state == FRAMELIST_WHOLE && list->replayable &&
-                 list->number == display->prior_list + 1 && now && !now->lost;
+    bool listless = listener && gpu_select_mode() == GPU_SELECT_SOFT;
+    bool lists = (listless || (list->state == FRAMELIST_WHOLE && list->replayable &&
+                 list->number == display->prior_list + 1)) && now && !now->lost;
     verdict = now ? pc_interp_eligible(old ? &old->pass : NULL, &pass) : PC_INTERP_FIRST;
     if (verdict == PC_INTERP_OK && (!lists || old->lost)) verdict = PC_INTERP_RESET;
     building->eligible = verdict == PC_INTERP_OK;
     building->count = now ? now->count : 0;
+    if (listener) listener->pass(verdict, &pass);
+    if (now && old && display->count == old->count) note_steps(now);
     if (building->eligible) clear_parts(old, list);
     if (building->eligible)
         for (unsigned i = 0; i < now->count; ++i) {
             PcMotionClass why = resolve(now, old, i);
             building->answers[i].why = why;
-            if (building->parts[i].key.object && (why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP)) stand(now, old, i);
+            if (building->parts[i].key.object && (why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP) &&
+                building->answers[i].motion.rule == PC_INTERP_NONE) stand(now, old, i, NULL);
+            if (listener) tell(now, old, i, why);
         }
     if (building->eligible) {
         const PcHistory *const pass_of[2] = {old, now};
@@ -905,6 +1135,7 @@ void pc_between_frame(PcInterpPass pass) {
             building->veil_depth[i] = pass_of[i]->veil_depth ? ldexp(pass_of[i]->veil_depth, shift) : ldexp(now->veil_depth, -(int)(now->camera.shift & 31));
         }
     }
+    if (listener && listener->step && now && old && display->count == old->count) tell_steps(now, old, building->eligible);
     building->flats = 0;
     if (building->eligible) flat_faces(now, old);
     building->edges = 0;

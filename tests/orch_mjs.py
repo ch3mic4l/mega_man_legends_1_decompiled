@@ -9,15 +9,21 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+NO_HOST = "mjs: no enabled host can ever run this job (check cpus, memory, image, --os)"
+
+
+# mergetip.log 12-28 17:08, 17:13 and 17:17, run.py exit 2.
+OUTAGE = "mjs-submit: [Errno 19] No such device: '/mjs/data/mml/disks/us/MEGAMAN_LEGENDS.chd'"
 
 
 def install(repo):
     for name in ("mjs_job.py", "mjs_checks.sh", "merge_build.sh", "merge_candidate.sh", "merge_parts.py", "merge_dispatch.py"):
         shutil.copyfile(ROOT / "tools/orch" / name, repo / "tools/orch" / name)
     (repo / "tools/mjs").mkdir(exist_ok=True)
-    (repo / "tools/pc").mkdir(exist_ok=True)       # m7-gatevk20a: mjs_job.py reads the kept kit's name, mjs_checks.sh asks --needed
+    (repo / "tools/pc/win").mkdir(parents=True, exist_ok=True)
     for name in ("vk_compile.py", "vk_sdk.py", "vk_inputs.py", "fsr_kept.py", "fsr_sdk.py", "jobs.py"):
         shutil.copyfile(ROOT / "tools/pc" / name, repo / "tools/pc" / name)
+    shutil.copyfile(ROOT / "tools/pc/win/win_compile.py", repo / "tools/pc/win/win_compile.py")
     if not (repo / "Makefile").exists():           # --needed reads the census of a revision from tests/, tools/pc and the Makefile
         (repo / "Makefile").write_text("# a fixture's Makefile: no program of a Vulkan test is named here\n")
     if not (repo / "tests").exists():              # it refuses a revision without tests/; a changed config/symbols.* makes it read one
@@ -45,6 +51,7 @@ def conflict(repo):
 
 def setup(directory, monkeypatch):
     directory.mkdir()
+    (directory / "disc").write_bytes(b"x")
     for cmd in ("run.py", "mjswake.py", "mjs"):
         shim = directory / cmd
         shim.write_text(f"#!{sys.executable}\nimport runpy\nrunpy.run_path({str(Path(__file__).resolve())!r}, run_name='__main__')\n")
@@ -96,9 +103,29 @@ def worker(job, directory):
 
 def main(argv):
     directory = Path(os.environ["FAKE_ORCH_MJS"])
+    if argv == ["hosts"]:
+        import time
+        if os.getenv("FAKE_HOSTS") == "hang":
+            time.sleep(60)
+        if not os.getenv("FAKE_NO_HEADER"):
+            print("HOST             STATE    RUNTIME                    SLOTS           MEM        LOAD  NOTE")
+        print(os.getenv("FAKE_HOSTS", "chris-ubuntu     online   docker                     12/16       16G/48G     12.9/32  gpu on; wired"))
+        return int(os.getenv("FAKE_HOST_RC", "0"))
     if argv[0] in ("logs", "status"):
         cmd, job_id = argv[:2]
         path = directory / (job_id + ".json")
+        job = json.loads(path.read_text())
+        stage = "part" if job["key"].startswith("mml-mergetests-") else "build"
+        if os.getenv("FLAKY_READ") == stage + "-" + cmd:
+            counter = directory / "reads"
+            n = int(counter.read_text()) + 1 if counter.exists() else 1
+            counter.write_text(str(n))
+            if n <= int(os.environ["FAIL_READS"]):
+                print(f"collection error number {n}", file=sys.stderr)
+                return 2
+        if os.getenv("FAKE_COLLECT") == stage + "-" + cmd:
+            (directory / "disc").unlink(missing_ok=True)
+            return 2
         if cmd == "logs":
             log = directory / job_id / "log"
             print(log.read_text() if log.exists() else "")
@@ -108,11 +135,26 @@ def main(argv):
     if len(argv) == 1:
         path = directory / (argv[0] + ".json")
         job = json.loads(path.read_text())
+        part = job["key"].startswith("mml-mergetests-")
+        retry = job["key"].endswith("-1" if part else "-retry1")
+        cancel = os.getenv("FAKE_CANCEL") == ("part" if part else "build")
+        if job["state"] == "queued" and cancel and (not retry or os.getenv("FAKE_TWICE")):
+            if os.getenv("FAKE_RED"):
+                assert worker(job, directory) != 0
+            path.write_text(json.dumps(dict(job, active=False, state="cancelled", exit=None, reason="cancelled")))
+            return 1
+        if job["state"] == "queued" and (part and os.getenv("FAKE_ACTIVE_PART") or
+                                         retry and os.getenv("FAKE_ACTIVE_RETRY")):
+            path.write_text(json.dumps(dict(job, active=True)))
+            return 1
         if job["state"] == "queued" and not os.environ.get("FAKE_WAIT_TIMEOUT"):
             if os.environ.get("FAKE_LOST") and not (job["key"].endswith("-retry1") and os.environ["FAKE_LOST"] == "once"):
-                job.update(state="lost", reason="synthetic host loss", exit=None)
+                job.update(state="lost", active=False, reason="synthetic host loss", exit=None)
             else:
                 rc = worker(job, directory)
+                if os.getenv("FAKE_COLLECT") == "products" and not part:
+                    (directory / "disc").unlink()
+                    (directory / job["id"] / "merge-products.json").rename(directory / "saved-products")
                 moved = directory / "hand-merge"
                 move_part = os.environ.get("FAKE_MOVE_DURING_PART") and job["key"].startswith("mml-mergetests-")
                 if (os.environ.get("FAKE_MOVE_MASTER_ONCE") or move_part) and not moved.exists():
@@ -122,12 +164,23 @@ def main(argv):
             path.write_text(json.dumps(job))
         return int(job["state"] != "done")
     if os.environ.get("FAKE_REFUSE"):
-        print("synthetic refusal")
-        return 2
+        if os.getenv("FAKE_DOWN"):
+            (directory / "disc").unlink(missing_ok=True)
+        print(os.environ["FAKE_REFUSE"])
+        return int(os.getenv("FAKE_EXIT", "2"))
     rev = argv[0]
     split = argv.index("--")
     opts = argv[1:split]
     key = opts[opts.index("--key") + 1]
+    fault = ""
+    if key.startswith("mml-mergetests-"):
+        index = opts[opts.index("-n") + 1].split("-part")[-1]
+        fault = os.getenv("FAKE_PART_" + index)
+        if fault in ("refuse", "healthy", "conflict"):
+            if fault != "healthy":
+                (directory / "disc").unlink(missing_ok=True)
+            print(OUTAGE)
+            return 3 if fault == "conflict" else 2
     job_id = "261202-000000-" + hashlib.sha256(key.encode()).hexdigest()[:6]
     path = directory / (job_id + ".json")
     cwd = opts[opts.index("-C") + 1] if "-C" in opts else os.getcwd()
@@ -141,8 +194,20 @@ def main(argv):
         common = subprocess.check_output(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], text=True)
         repo = str(Path(common.strip()).parent)
         env = dict(opts[i + 1].split("=", 1) for i, opt in enumerate(opts) if opt == "-e")
-        path.write_text(json.dumps(dict(id=job_id, key=key, state="queued", repo=repo, cwd=cwd, rev=rev, options=opts,
+        path.write_text(json.dumps(dict(id=job_id, key=key, state="queued", active=True, repo=repo, cwd=cwd, rev=rev, options=opts,
                                         cpus=opts[opts.index("-c") + 1], env=env, command=command)))
+    if fault == "hang" or (os.getenv("BUILD_HANG") and not key.startswith("mml-mergetests-")):
+        # The scheduler has persisted the key, but its client never prints an ID.
+        import runpy
+        sys.path.insert(0, str(ROOT / "tools/mjs"))
+        timed_submit = runpy.run_path(str(ROOT / "tools/mjs/run.py"))["timed_submit"]
+        run = subprocess.run
+        subprocess.run = lambda *a, **kw: run(*a, **dict(kw, timeout=1))
+        return timed_submit([sys.executable, "-c", "import time; time.sleep(60)"], True)[0]
+    if os.getenv("FAKE_REPLY") == "empty" or fault == "empty":
+        return 0
+    if os.getenv("FAKE_REPLY") == "duplicate":
+        print(job_id)
     print(job_id)
     return 0
 

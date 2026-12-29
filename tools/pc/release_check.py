@@ -488,9 +488,10 @@ def keep_in_mjs(results):
     return dest / 'results.json'
 
 
-def run_local(doc, a, made=None):
+def run_local(doc, a, made=None, given=None):
     """Replay the entries of DOC; 0 if all pass. The run's own folder is appended to the list MADE: other runs may share this tree, so a
-    caller never looks for it by listing run-*."""
+    caller never looks for it by listing run-*. GIVEN: cards (entry id: path) of an earlier run, for the entries DOC starts from but does
+    not hold."""
     base = data_root(a.program)
     workbase = base / 'build/pc/release-check'
     workbase.mkdir(parents=True, exist_ok=True)
@@ -501,6 +502,7 @@ def run_local(doc, a, made=None):
     carddir = base / 'build/pc/cards'
     carddir.mkdir(parents=True, exist_ok=True)
     cards = {e['id']: carddir / f'release-{token}-{e["id"]}.mcd' for e in doc['milestones'] if e.get('card')}
+    cards = {**(given or {}), **cards}
     results, pending = {}, list(doc['milestones'])
     started = time.monotonic()
     # A completed producer unlocks its consumers immediately, including while long-play runs.
@@ -511,7 +513,7 @@ def run_local(doc, a, made=None):
                 for f in active:
                     f.result()  # each worker stops and reaps its own process group
                 guard.check()
-            ready = [e for e in pending if e.get('start', 'new_game') == 'new_game' or e['start'] in results]
+            ready = [e for e in pending if e.get('start', 'new_game') == 'new_game' or e['start'] in results or e['start'] in (given or {})]
             ready.sort(key=lambda e: e['id'] != 'long-play')
             for e in ready[:max(0, a.jobs - len(active))]:
                 pending.remove(e)

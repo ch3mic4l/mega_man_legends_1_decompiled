@@ -1326,6 +1326,7 @@ void St02_step_tumbling_arc_fx(ObjHdr *fx) {
     ((St02TumbleFx *)fx)->pos.z = ((St02TumbleFx *)fx)->pos.z - 0x34;
     ((St02TumbleFx *)fx)->yaw = ((St02TumbleFx *)fx)->yaw + 0x40;
     ((St02TumbleFx *)fx)->roll = ((St02TumbleFx *)fx)->roll - 0x28;
+    PC_HOOK(key_part, 0);
     Shadow_queue_at_ground(&((St02TumbleFx *)fx)->pos, 0x1F4, 0x200, 0);
 }
 

@@ -24,7 +24,20 @@ signed char Game_stage[1], D_800C1B61[1], Effect_sprite_queue_count[4], Shadow_q
 static unsigned char player[2 * 0x5F4];
 static u32 quad[2][5], body[2][5];      /* body: a second face of the same object, 16 lines lower (fade) */
 static const char *scenario;
+static double own[4];       /* what the listener was told of the four corners' own movement */
+static void told_pass(PcInterpReason verdict, const PcInterpPass *pass) { (void)verdict, (void)pass; }
+static void told_point(unsigned index, const PcBetweenPoint *p) { assert(index < 4); own[index] = p->shown ? p->own : -1; }
+static PcBetweenStep step;  /* ... and of its one part, for --steps-parts */
+static unsigned steps;
+static void told_step(const PcBetweenStep *p) { step = *p; steps++; }
 #define CASE(s) (!strcmp(scenario, s))
+/* The player goes 16 in the world, and its part takes a pose at its limit or one beyond: refused, it goes the 16 with the player. */
+#define POSED (CASE("offset-limit") || CASE("offset-over") || CASE("turn-limit") || CASE("turn-over") || CASE("stood-carried"))
+/* The player's row has a limit from rest: a longer step must be like the one of the pass before. That step and this one: */
+static const struct { const char *name; int before, step; } led[] = {
+    {"steady-limit", 180, 180}, {"steady-over", 181, 181}, {"steady-like", 85, 170}, {"steady-unlike", 84, 170}, {"steady-back", -100, 100}
+};
+static int led_before, led_step;
 /* MML_VK_DEPTH=1: the same scenes with the depth picture. It may change no
  * colour, live or private, and no private draw may touch the live depth. */
 static int depth_on;
@@ -42,7 +55,14 @@ static void build(unsigned bank) {
     }
     /* stood-*: the camera alone moves the picture by 32; the object's own way (jumped, unknown kind, new) is not to be used */
     if (!strncmp(scenario, "stood-", 6)) ctrl[5] = 32*bank;
-    if (CASE("stood-kind")) player[1] = 0x40;
+    /* 80/00: no model of the game has it, so it has no limits, and is shown where it stands now */
+    if (CASE("stood-kind") || !strncmp(scenario, "own-", 4)) player[1] = 0x80;
+    if (CASE("own-squash")) left = 16;
+    if (CASE("own-camera") && bank) {       /* the camera a quarter round, the object stands */
+        ctrl[0] = ctrl[4] = 0;
+        ctrl[1] = ctrl[2] = 4096;
+        ctrl[3] = 0xf000;
+    }
     g_scratch[0] = bank;
     memcpy(g_scratch + 8, ctrl, 32);
     pc_hook_interp_camera();
@@ -62,12 +82,22 @@ static void build(unsigned bank) {
     int from = CASE("clipped") && !bank ? 2000 : left;
     ctrl[5] = from * deep;
     ctrl[7] = 256 * (deep - 1);
+    if (CASE("own-squash") && !bank) ctrl[0] = 2048;       /* half as wide: only its right corners move, by 4 */
     short root = bank && (CASE("jump") || CASE("stood-jump") || CASE("stood-scale")) ? 500 : left;
     short origin = left;
     if (bank && (CASE("root-limit") || CASE("root-over")))
-        root = origin = 16 + 216 + CASE("root-over");
-    if (bank && (CASE("offset-limit") || CASE("offset-over")))
-        origin = root + 192 + CASE("offset-over");
+        root = origin = 16 + 54 + CASE("root-over");
+    if (bank && led_step) root = origin = 16 + led_step;
+    if (bank && POSED) root = origin = 32;
+    if (bank && (CASE("offset-limit") || CASE("offset-over") || CASE("stood-carried")))
+        origin = root + 89 + !CASE("offset-limit");
+    if (bank && (CASE("turn-limit") || CASE("turn-over"))) {    /* round the line of sight, by 89.5 degrees and by 90 */
+        int c = CASE("turn-limit") ? 36 : 0;
+        ctrl[0] = (u32)c | 0xf000u << 16;
+        ctrl[1] = 4096u << 16;
+        ctrl[2] = (u32)c;
+    }
+    if (led_before) root = origin = 16 - led_before;
     memcpy(player + 20, &root, 2);
     memcpy(player + 936, &origin, 2);
     if (CASE("stood-scale")) g_scratch[0x74] = 1;      /* drawn at another scale than the camera's: its place in the world is not known */
@@ -1025,6 +1055,9 @@ int main(int argc, char **argv) {
         return 0;
     }
     assert(pc_between_enable((CASE("end") || CASE("batch") || CASE("env") || CASE("wrap") || CASE("wrap-random")) ? 1 : CASE("start") ? 0 : 0.5));
+    static const PcBetweenListener listen = {told_pass, told_point, told_step};
+    const bool told = CASE("stood-kind") || CASE("stood-jump") || !strncmp(scenario, "own-", 4);
+    if (told) pc_between_listen(&listen);
     if (CASE("wrap-random")) {
         assert(argc == 4);
         srand(atoi(argv[3]));
@@ -1039,6 +1072,15 @@ int main(int argc, char **argv) {
         random_run(atoi(argv[3]), scale, result, bytes, prior_depth, live_depth);
         return 0;
     }
+    for (unsigned i = 0; i < sizeof led / sizeof *led; ++i)
+        if (CASE(led[i].name)) {
+            led_before = led[i].before;
+            build(0);
+            led_before = 0;
+            led_step = led[i].step;
+            flip(pass);
+            draw(0);
+        }
     build(0);
     flip(pass);
     draw(0);
@@ -1057,7 +1099,24 @@ int main(int argc, char **argv) {
         pc_between_frame(pass);
         pc_hook_key_frame(0);
     } else flip(pass);
+    if (CASE("own-way") || CASE("own-squash")) {
+        /* world units: the whole object went 32 to the side; or it stood, and its right corners went 4 */
+        int root = CASE("own-way") ? 32 : 0;
+        double reach = CASE("own-way") ? 32 : 4;
+        fprintf(stderr, "part: %u steps, root %d, reach %g\n", steps, step.root[0], step.reach);
+        assert(steps == 1 && step.blended && step.group == 0x80);
+        assert(step.root[0] == root && !step.root[1] && !step.root[2] && !step.offset[0] && !step.offset[1] && !step.offset[2]);
+        assert(fabs(step.reach - reach) < 0.05);
+        assert(fabs(step.turn - (CASE("own-way") ? 0 : 0.5)) < 1e-6);
+    }
+    if (CASE("own-camera")) {
+        fprintf(stderr, "part: %u steps, turn %g\n", steps, step.turn);
+        assert(steps == 1 && step.blended && fabs(step.turn) < 1e-6);
+        return 0;
+    }
     if (!CASE("empty")) draw(1);
+    double way[4];      /* of this pass; judged after the picture, so a fault of the picture is named as one */
+    memcpy(way, own, sizeof way);
     assert(vkback_picture_pixels(live, 0));
     assert(gpu_vk_read_depth(0, 0, 1024*scale, 512*scale, live_depth) == depth_on);
     if (CASE("loss")) {
@@ -1116,17 +1175,22 @@ int main(int argc, char **argv) {
         assert(!result[(size_t)12*scale*1024*scale + 52*scale]);
         return 0;
     }
-    if (CASE("half") || CASE("track") || CASE("reverse") || CASE("root-limit") || CASE("offset-limit") ||
+    if (CASE("half") || CASE("track") || CASE("reverse") || CASE("root-limit") || CASE("steady-limit") || CASE("steady-like") || POSED ||
         CASE("stood-kind") || CASE("stood-jump") || CASE("stood-new")) {
-        unsigned x = CASE("reverse") ? 16 : 48;
+        unsigned x = CASE("reverse") ? 16 : 48, to = CASE("offset-over") || CASE("turn-over") ? 40 : CASE("stood-carried") ? 24 : 32;
         for (unsigned y = 8*scale; y < 16*scale; ++y) {
             u32 *row = live + y*1024*scale;
-            assert(row[x*scale] && !row[32*scale]);
-            memcpy(row+32*scale, row+x*scale, 8*scale*sizeof(u32));
+            assert(row[x*scale] && !row[to*scale]);
+            memcpy(row+to*scale, row+x*scale, 8*scale*sizeof(u32));
             memset(row+x*scale, 0, 8*scale*sizeof(u32));
         }
     }
     assert(!memcmp(result, CASE("start") ? prior : live, bytes));
+    for (unsigned i = 0; told && i < 4; ++i) {
+        double want = CASE("own-way") ? 32 : CASE("own-squash") && (i & 1) ? 4 : 0;
+        fprintf(stderr, "corner %u: own movement %g, wanted %g\n", i, way[i], want);
+        assert(fabs(way[i] - want) < 0.05);
+    }
     if (CASE("wrap-random")) {
         size_t lit = 0;
         for (size_t y = 0; y < 240*(size_t)scale; ++y)

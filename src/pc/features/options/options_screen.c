@@ -35,7 +35,7 @@ enum { CODE_CURSOR = 0x60, CODE_CIRCLE = 0x54, CODE_TRIANGLE, CODE_CROSS, CODE_S
 
 static struct {
     PcHookFn next;
-    void (*save)(const unsigned char changed[PC_OPT_COUNT]);
+    int (*save)(const unsigned char changed[PC_OPT_COUNT]);
     unsigned char changed[PC_OPT_COUNT];
     int dirty, open;
     int left_page;      /* closed from a new page: the game's page stays out of the picture until its windows are gone */
@@ -80,15 +80,33 @@ void pc_options_screen_ok(int (*held)(void)) {
     s.ok_held = 0;
 }
 
+/* The changed rows go to `save`. One that says it failed leaves them waiting: the next close of the screen and the program's end give
+ * them to it again, with what was changed since. */
+static void keep_changes(void) {
+    if (s.dirty && s.save != NULL && s.save(s.changed) != 0) return;
+    memset(s.changed, 0, sizeof(s.changed));
+    s.dirty = 0;
+}
+
 void pc_options_screen_close(void) {
     if (!s.open) return;
     s.open = 0;
     pc_option_moment(PC_OPTION_ON_CLOSE);
-    if (s.dirty && s.save != NULL) s.save(s.changed);
-    memset(s.changed, 0, sizeof(s.changed));
-    s.dirty = 0;
+    /* key bindings whose own save failed are tried again at the same moments as the rows; a bindings page still up saves at its close below */
+    if (!pc_options_menu_sub()) pc_bindings_page_keep();
+    keep_changes();
     s.left_page = pc_options_menu_page() != 0;
     pc_options_menu_open();
+}
+
+void pc_options_screen_end(void) {
+    int open = s.open;
+
+    pc_options_screen_close();
+    if (!open) { /* what could not be saved at an earlier close: this is the last moment for it */
+        pc_bindings_page_keep();
+        keep_changes();
+    }
 }
 
 static void on_pads_update(void) {
@@ -254,7 +272,7 @@ const PcOverlay *pc_options_screen_overlay(void) {
     return s.list[s.shown].count != 0 ? &s.list[s.shown] : NULL;
 }
 
-void pc_options_screen_install(void (*save)(const unsigned char changed[PC_OPT_COUNT])) {
+void pc_options_screen_install(int (*save)(const unsigned char changed[PC_OPT_COUNT])) {
     static const GpuWalkFilter filter = {on_walk, keep_packet};
 
     s.save = save;

@@ -123,6 +123,8 @@ def test_the_program_says_what_it_is(program, tmp_path):
     assert not list(tmp_path.iterdir())
     missing = run("--play", "--headless", "--chd", "missing.chd")
     assert missing.returncode != 0 and missing.stdout.splitlines()[:1] == [p.stdout.strip()]
+    extra = ", vulkan" if b"no usable Vulkan device (%u found" in program.read_bytes() else ""
+    assert missing.stdout.splitlines()[1:2] == [f"renderers: original{extra}"]
     options = run("--list-options")
     assert options.returncode == 0 and "game.fast_loading" in options.stdout and "Mega Man Legends" not in options.stdout
 
@@ -228,3 +230,10 @@ def test_configured_title_objects(tmp_path, platform):
             assert "-DPC_CONFIGURED_TITLE" in flags, row["output"]
             assert f"-I{build}/gen" in flags, row["output"]
             print(row["output"], "configured title")
+    if platform == "pc":
+        demo = f"{build}/pc_launcher_demo"
+        inputs = set(subprocess.run(["ninja", "-f", str(graph), "-t", "inputs", demo], cwd=tmp_path,
+                                    check=True, capture_output=True, text=True).stdout.splitlines())
+        assert f"{build}/obj/src/pc/game/user_config_test.o" in inputs
+        assert f"{build}/obj/src/pc/game/user_paths.o" in inputs
+        assert not any(p.endswith(("/user_config.o", "/version.o")) for p in inputs)

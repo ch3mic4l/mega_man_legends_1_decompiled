@@ -6,9 +6,13 @@
 #define PC_WIN_POSIX_COMPAT_H
 
 #ifdef _WIN32
+/* MinGW's <io.h> (also included by <fcntl.h>) declares deprecated MSVC `long tell(int)` in the global namespace,
+ * colliding with static `tell(...)` helpers in POSIX/Linux sources (e.g. src/pc/features/interp/between.c). */
+#define tell pc_win_mingw_deprecated_tell
 #include <fcntl.h>
 #include <direct.h>
 #include <io.h>
+#undef tell
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>

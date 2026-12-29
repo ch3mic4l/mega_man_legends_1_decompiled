@@ -151,10 +151,10 @@ def test_tip_gate_checks_in_order_quick_first():
     files = ["tools/x.py", "tests/test_x.py", "docs/a.md"]
     tips = [("mml1-1.0", "1" * 40), ("lane3", "3" * 40)]
     got = names(gate.steps("tip", "mml-m7-x-r1", B, R, files, tips, ["tools/routelint.py"]))
-    # `vk compile` (m7-gatevk20a): B and R are no revisions of this repository, so the census of tests/ cannot be read for
-    # tests/test_x.py and the step runs (tests/test_vk_compile.py has the cases with revisions that can be read)
+    # `vk compile` (m7-gatevk20a) and `windows build` (m7-wingate20a): B and R are no revisions of this repository, so the
+    # census cannot be read for tests/test_x.py / tools/x.py and both steps fail closed and run.
     assert got == ["make check", "make pc-check", "make hygiene", "git diff --check", "claimslint", "branchclash", "pytest",
-                   "vk compile", "make mergetests-range", "tools/routelint.py"]
+                   "vk compile", "windows build", "make mergetests-range", "tools/routelint.py"]
 
 
 def test_mergeloss_reads_the_range_and_a_merge_commit(monkeypatch):
@@ -340,6 +340,7 @@ def lane(tmp_path, monkeypatch):
         git("commit", "-q", "-m", "tip")
         monkeypatch.setattr(gate, "ROOT", root)
         monkeypatch.setattr(gate, "vk_needed", lambda *_a: False)
+        monkeypatch.setattr(gate, "win_needed", lambda *_a: False)
         monkeypatch.setattr(gate, "publish_tips", lambda tips: tips)
         monkeypatch.setattr(gate, "other_tips", lambda _current: [])
         mjs, plans = rf.gate_host(tmp_path, monkeypatch)
@@ -1061,5 +1062,64 @@ def test_vk_compile_omitted_on_old_makefile_and_kept_when_present_or_unreadable(
     monkeypatch.setattr(gate, "git", lambda *a, **k: None if a[:1] == ("show",) and a[1].endswith(":Makefile") else orig_git(*a, **k))
     notes = []
     names = [n for n, _c in gate.steps("final", "mml-m7-x-r1", base, rev_old, ["Makefile"], [], [], notes=notes)]
-    assert "vk compile" in names and notes == []
+    assert "vk compile" in names and "windows build" in names and notes == []
     assert "cannot read" in capsys.readouterr().err
+
+
+def test_windows_build_step_selection_notes_and_kit(tmp_path, monkeypatch, capsys):
+    """m7-wingate20a: windows build runs in tip/final when a Windows input changes, stages --vk-kit when present,
+    is left out with a note for docs-only ranges or old Makefiles lacking pc-win-compile, and never runs in commit gates."""
+    def git(cwd, *args):
+        return subprocess.run(["git", "-C", str(cwd), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+    git(tmp_path, "init", "-q", "-b", "mml1-2.0")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "src/pc").mkdir(parents=True)
+    (tmp_path / "Makefile").write_text("all:\n\ttrue\npc-win-compile:\n\ttrue\n")
+    (tmp_path / "docs/a.md").write_text("v1\n")
+    (tmp_path / "src/pc/a.c").write_text("int a = 1;\n")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-q", "-m", "base")
+    base = git(tmp_path, "rev-parse", "HEAD")
+
+    # Docs-only commit: windows build left out with a note
+    (tmp_path / "docs/a.md").write_text("v2\n")
+    git(tmp_path, "add", "docs/a.md")
+    git(tmp_path, "commit", "-q", "-m", "docs")
+    rev_docs = git(tmp_path, "rev-parse", "HEAD")
+
+    # PC code commit: windows build included with kept VK kit
+    (tmp_path / "src/pc/a.c").write_text("int a = 2;\n")
+    git(tmp_path, "add", "src/pc/a.c")
+    git(tmp_path, "commit", "-q", "-m", "pc")
+    rev_pc = git(tmp_path, "rev-parse", "HEAD")
+
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    monkeypatch.setattr(gate, "vk_needed", lambda *_a: False)
+    monkeypatch.setattr(gate, "vk_kit", lambda _r: "tools-vkkit-0123456789abcdef")
+    monkeypatch.setattr(gate, "other_tips", lambda _cur: [])
+
+    # 1) Docs-only: omitted with note
+    notes = []
+    st_docs = gate.steps("tip", "mml-m7-x-r1", base, rev_docs, ["docs/a.md"], [], [], notes=notes)
+    assert "windows build" not in [n for n, _c in st_docs]
+    assert gate.win_not_needed_note() in notes
+
+    # 2) PC code: included in tip and final, with MML_VK_KIT_NAME and --vk-kit in run_argv; absent in commit
+    notes2 = []
+    st_pc = gate.steps("tip", "mml-m7-x-r1", base, rev_pc, ["src/pc/a.c"], [], [], notes=notes2)
+    assert "windows build" in [n for n, _c in st_pc]
+    assert "MML_VK_KIT_NAME=tools-vkkit-0123456789abcdef make pc-win-compile" in dict(st_pc)["windows build"]
+    assert "windows build" in [n for n, _c in gate.steps("final", "mml-m7-x-r1", base, rev_pc, ["src/pc/a.c"], [], [])]
+    assert "windows build" not in [n for n, _c in gate.steps("commit", "mml-m7-x-r1", None, rev_pc, ["src/pc/a.c"], [], [])]
+    body = gate.script(st_pc)
+    argv = gate.run_argv("tip", "mml-m7-x-r1", rev_pc, body)
+    assert "--vk-kit" in argv and argv[argv.index("--vk-kit") + 1] == "tools-vkkit-0123456789abcdef"
+
+    # 3) Old Makefile without pc-win-compile: omitted with note
+    monkeypatch.setattr(gate, "has_win_target", lambda _r: False)
+    notes3 = []
+    st_old = gate.steps("tip", "mml-m7-x-r1", base, rev_pc, ["src/pc/a.c"], [], [], notes=notes3)
+    assert "windows build" not in [n for n, _c in st_old]
+    assert gate.win_omitted_note(rev_pc) in notes3
+    capsys.readouterr()

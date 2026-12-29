@@ -7,8 +7,8 @@ import random
 from pathlib import Path
 import re
 import subprocess
+import threading
 import sys
-import time
 
 import pytest
 
@@ -34,8 +34,9 @@ class Live:
         self.marks = {m[1]: dict(re.findall(r"(\w+)=(\[.*?\]|\S+)", m[2])) for m in re.finditer(r"^mark (\S+) (.*)$", text, re.M)}
 
 
-def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900, new=False, more=None):
-    """The player's program in a home folder of its own, which the next run may take over. Its settings start as 1.0's; `new`: there are none."""
+def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900, new=False, more=None, heard=None):
+    """The player's program in a home folder of its own, which the next run may take over. Its settings start as 1.0's; `new`: there are none.
+    heard(line): called with each line of stderr at the moment the program writes it, the program still running."""
     home.mkdir(parents=True, exist_ok=True)
     settings = home / "config/mml-pc/config-2.0.ini"
     if not new and not settings.exists():
@@ -46,10 +47,24 @@ def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900, ne
         shots.mkdir(parents=True, exist_ok=True)
         env["LIVE_SHOTS"] = str(shots)
     mode = [] if "--window" in options else ["--play"]
-    p = subprocess.run([str(game), *mode, "--no-launcher", "--chd", str(DISC), *([] if new or "--card1" in options else ["--no-card1"]), "--no-audio",
-                        "--trace-state", *options], cwd=ROOT,
-                       env=env, capture_output=True, text=True, timeout=timeout)
-    return Live(p.stdout, p.stderr, p.returncode)
+    words = [str(game), *mode, "--no-launcher", "--chd", str(DISC), *([] if new or "--card1" in options else ["--no-card1"]), "--no-audio",
+             "--trace-state", *options]
+    if heard is None:
+        p = subprocess.run(words, cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout)
+        return Live(p.stdout, p.stderr, p.returncode)
+    with open(home / "stdout", "w+") as kept, subprocess.Popen(words, cwd=ROOT, env=env, stdout=kept, stderr=subprocess.PIPE, text=True) as p:
+        late = threading.Timer(timeout, p.kill)     # a run that hangs ends as a failed one
+        late.start()
+        try:
+            lines = []
+            for line in p.stderr:
+                lines.append(line)
+                heard(line)
+            code = p.wait()
+        finally:
+            late.cancel()
+        kept.seek(0)
+        return Live(kept.read(), "".join(lines), code)
 
 
 def away(run):
@@ -318,14 +333,13 @@ def test_a_quit_question_is_answered_only_when_the_script_says_so(game, tmp_path
 
 
 def test_a_script_that_waits_for_the_focus_for_ever_ends_and_says_why(game, tmp_path):
-    """A player's start pauses without the focus, so a script that counts passes there would never give it back: it ends within a minute with the
-    reason. With the option off the same script goes on, and *away comes back by itself. A word *away cannot mean is refused."""
+    """A player's start pauses without the focus, so a script that counts passes there would never give it back: it ends by its own
+    guard with the reason (how long that takes in all is the machine's: the way to `before` is most of it, and no limit is set here). With the option off the same script goes on, and *away comes back by itself. A word *away cannot mean is refused."""
     script = "?start .20 =before *blur .5 =blur *focus .5 =focus"
-    began = time.monotonic()
-    run = play(game, tmp_path / "stuck", script, new=True, timeout=300)
-    took = time.monotonic() - began
-    print("stuck after", round(took), "s:", run.errors.strip().splitlines()[-1])
-    assert took < 60, took
+    run = play(game, tmp_path / "stuck", script, new=True)      # a script that never ends: TimeoutExpired, the limit every script here has
+    stood = [tuple(map(int, m)) for m in re.findall(r"^live: stood still (\d+) ms, (\d+) ms at the look before, the guard is (\d+) ms$", run.errors, re.M)]
+    print("stuck:", stood)
+    assert len(stood) == 1 and stood[0][1] <= stood[0][2] < stood[0][0] and stood[0][2] == 15000, stood        # at its first look past its time
     assert run.code == 7 and "stuck focus " in run.text and set(run.marks) == {"before"}, (run.code, run.marks.keys())
     assert "live: the game waits for the window's focus (Pause in background is on)" in run.errors and "stopped before `.5`" in run.errors, run.errors[-600:]
     on = ok(play(game, tmp_path / "off", script, "--option", "game.pause_background=off", new=True))

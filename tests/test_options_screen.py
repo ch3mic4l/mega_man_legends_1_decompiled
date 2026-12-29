@@ -2,12 +2,15 @@
 pages and with --no-options-pages must leave the game in the same state. Needs `make pc` and the disc. OPTIONS_SHOTS=DIR keeps pictures of the
 pages, and of the game's own one, as the window shows them (game pictures: never commit them)."""
 from concurrent.futures import ThreadPoolExecutor
+import copy
 import os
 from pathlib import Path
+import random
 import re
 import shlex
 import subprocess
 import sys
+import threading
 
 import pytest
 
@@ -37,7 +40,22 @@ def game(tmp_path_factory):
     return once(tmp_path_factory, "options-screen", build_probe) / "game"
 
 
-def build_probe(out):
+# The repair of m7-optsave20a taken out again, one part at a time (PLANTED): a copy of options_screen.c with the line changed is linked in place
+# of the real one, and the test of that part must fail by its own check.
+SCREEN = "src/pc/features/options/options_screen.c"
+FAULTS = {      # name: (the line as it is, the line with the fault)
+    # the program before the repair: the rows are forgotten whatever the save said
+    "a failed save forgets the rows": ("    if (s.dirty && s.save != NULL && s.save(s.changed) != 0) return;\n",
+                                       "    if (s.dirty && s.save != NULL) (void)s.save(s.changed);\n"),
+    # the rows wait, but nobody asks for them when the program ends with the screen shut
+    "the program's end saves nothing": ("        keep_changes();\n    }\n}\n", "    }\n}\n"),
+}
+
+
+def build_probe(out, fault=None):
+    """The game with the probe linked in. `fault`: a name of FAULTS; the changed copy of options_screen.c is an object of the link's own, named
+    before the archives, so the archive's copy is never taken."""
+    out.mkdir(parents=True, exist_ok=True)
     p = subprocess.run(["ninja", "-f", "build/pc/build.ninja", "-t", "commands", "build/pc/pc_game"], cwd=ROOT, capture_output=True,
                        text=True, timeout=60)
     assert p.returncode == 0, p.stderr
@@ -52,7 +70,18 @@ def build_probe(out):
     link = shlex.split(lines[-1].replace(pkg, sdl_libs()))
     link[link.index("-o") + 1] = str(out / "game")
     link.insert(link.index(front), str(out / "probe.o"))
-    build([*link, "-Wl,--wrap=pc_hook_pads_update"])
+    if fault is not None:
+        old, new = FAULTS[fault]
+        text = (ROOT / SCREEN).read_text()
+        assert text.count(old) == 1, f"{SCREEN} has the line {old!r} {text.count(old)} times: the fault cannot be planted"
+        (out / "options_screen.c").write_text(text.replace(old, new))
+        cc = shlex.split(next(line for line in lines if SCREEN in shlex.split(line)))
+        cc[cc.index(SCREEN)] = str(out / "options_screen.c")
+        cc[cc.index("-o") + 1] = str(out / "fault.o")
+        cc[cc.index("-MF") + 1] = str(out / "fault.d")
+        build([*cc, f"-I{Path(SCREEN).parent}"])
+        link.insert(link.index(front), str(out / "fault.o"))
+    build([*link, "-Wl,--wrap=pc_hook_pads_update", "-Wl,--wrap=pc_hook_frame"])
 
 
 class Run:
@@ -61,6 +90,12 @@ class Run:
         self.screens, self.pictures, self.under, self.styles = ([dict(part.split("=") for part in line.split()[1:]) for line in text.splitlines()
                                         if line.startswith(kind)] for kind in ("screen ", "picture ", "under ", "style "))
         self.end = {line.split()[0]: line.split()[1] for line in text.splitlines() if line.split(" ")[0] in ("game", "player", "ram")}
+        # the settings file in the pass of each close of the screen: (when it was last written, its changed [options] lines)
+        said = [line for line in text.splitlines() if line.startswith("kept ")]
+        closes = [re.fullmatch(r"kept pass=\d+ written=(\d+) file=(.*)", line) for line in said]
+        assert all(closes), f"a close at which the settings file could not be read: {[line[:80] for line, m in zip(said, closes) if not m]}"
+        self.kept = [(int(m[1]), changed_options(m[2].replace("|", "\n"))) for m in closes]
+        self.kept_at = [int(line.split()[1].split("=")[1]) for line in said]     # the pass of each close
 
 
 def moment(press):
@@ -68,15 +103,29 @@ def moment(press):
     return kind, [int(n) for n in at.split("+")]
 
 
-def play(game, home, presses, *options, frames=4800, card="--no-card1", more={}, player=True):
+def changed_options(text):
+    """The [options] lines of a settings file's text that are not those every run starts with."""
+    assert "[options]" in text, f"a settings file without [options]: {text[:200]!r}"
+    return [line for line in text.split("[options]")[1].splitlines() if line and not line.startswith("#") and line not in original.CONFIG.splitlines()]
+
+
+def play(game, home, presses, *options, frames=4800, card="--no-card1", more={}, player=True, ready=None, heard=None, trace=False):
     """One headless player run with a home folder of its own, whose settings are 1.0's, and `more` in its environment; returns what the probe printed.
-    player=False: the same run without --play (a developer's start: every row of the table is on its page)."""
+    player=False: the same run without --play (a developer's start: every row of the table is on its page).
+    ready(settings): called when the settings file is there, before the program starts. The run's `err` is what the program wrote to stderr.
+    heard(line, settings): called with each line of stderr at the moment the program writes it, the program still running.
+    trace=True: the probe writes the game's memory on every pass to a file of this run's own (the run's `trace`; its `passes` is `frames`)."""
     settings = home / "config/mml-pc/config-2.0.ini"
     settings.parent.mkdir(parents=True)
+    if trace:
+        more = {**more, "OPTIONS_TRACE": str(home / "trace")}    # the home folder is new (mkdir above), so no trace of another run lies there
     settings.write_text(original.CONFIG)
     script = home / "presses"
     script.write_text("\n".join(sorted(presses, key=moment)) + "\n")
-    env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), **more}
+    if ready is not None:
+        ready(settings)
+    env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "OPTIONS_SETTINGS": str(settings),
+           **more}
     if "--no-options-pages" in options:
         env["OPTIONS_REFERENCE"] = "1"
     else:
@@ -84,16 +133,35 @@ def play(game, home, presses, *options, frames=4800, card="--no-card1", more={},
     if "OPTIONS_SHOTS" in env:
         env["OPTIONS_SHOTS"] = str(Path(env["OPTIONS_SHOTS"]) / f"{home.parent.name}-{home.name}")
         os.makedirs(env["OPTIONS_SHOTS"], exist_ok=True)
-    p = subprocess.run([str(game), *(["--play", "--headless", "--no-launcher"] if player else []), "--chd", str(DISC), *card.split(), "--no-audio", "--press-file",
-                        str(script), "--frames", str(frames), *options], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
-    assert p.returncode == 0, (p.returncode, p.stdout[-1500:], p.stderr[-1500:])
-    return Run(p.stdout)
+    words = [str(game), *(["--play", "--headless", "--no-launcher"] if player else []), "--chd", str(DISC), *card.split(), "--no-audio", "--press-file",
+             str(script), "--frames", str(frames), *options]
+    if heard is None:
+        p = subprocess.run(words, cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+        code, out, err = p.returncode, p.stdout, p.stderr
+    else:
+        with open(home / "stdout", "w+") as kept, subprocess.Popen(words, cwd=ROOT, env=env, stdout=kept, stderr=subprocess.PIPE, text=True) as p:
+            late = threading.Timer(600, p.kill)     # a run that hangs ends as a failed one
+            late.start()
+            try:
+                lines = []
+                for line in p.stderr:
+                    lines.append(line)
+                    heard(line, settings)
+                code, err = p.wait(), "".join(lines)
+            finally:
+                late.cancel()
+            kept.seek(0)
+            out = kept.read()
+    assert code == 0, (code, out[-1500:], err[-1500:])
+    run = Run(out)
+    run.err = err
+    run.trace, run.passes = (home / "trace" if trace else None), frames
+    return run
 
 
 def options(home):
     """The [options] lines in the config file of a run's home that are not those it started with."""
-    path = home / "config/mml-pc/config-2.0.ini"
-    return [line for line in path.read_text().split("[options]")[1].splitlines() if line and not line.startswith("#") and line not in original.CONFIG.splitlines()]
+    return changed_options((home / "config/mml-pc/config-2.0.ini").read_text())
 
 
 @pytest.fixture(scope="module")
@@ -195,6 +263,583 @@ def test_a_changed_row_is_kept_in_the_config(title):
     assert options(base / "fast") == options(base / "quit") == ["game.fast_loading=on"]
     assert runs["quit"].screens[-1]["page"] == "3"
     assert runs["fast"].screens[-1]["shown"] == "0" and runs["fast"].screens[-1]["page"] == "0"
+
+
+# --- a settings file that cannot be written (m7-optsave20a) ---
+# The file is replaced by a new one of its folder, so a folder that takes no new file (mode 0555) refuses every save, and one that is
+# given its mode back takes the next. The program says each refused save on stderr at once; the folder is opened at the line a test names.
+
+REFUSED = "pc_game: the settings could not be saved: cannot save config "
+FAST, ANYWHERE = "game.fast_loading=on", "game.save_anywhere=on"
+ONCE = [*TITLE, *GAME_PAGE, *TO_FAST_LOADING, *LEAVE]                   # Fast loading on, the screen left
+AGAIN = [*ONCE, "cd:9+1160 CROSS", "cd:9+1500 START"]                   # then opened and left again with nothing changed
+# then opened again, Save anywhere (the Game page's third row) on, and left
+TWO_ROWS = [*ONCE, "cd:9+1160 CROSS", "cd:9+1200 L2,4", "cd:9+1220 DOWN,4", "cd:9+1240 DOWN,4", "cd:9+1260 RIGHT,4", "cd:9+1500 START"]
+# The title's file is read near pass 3417 when nothing skips the opening movie, so the second START (cd:9+1500) comes near pass 4917: play()'s
+# 4800 passes would end the run with the screen still open, and the "second close" would be the program's end.
+AGAIN_FRAMES = 5300
+
+
+# The game's memory on EVERY pass of a twin (m7-optsave20afix1): the probe's OPTIONS_TRACE file, one line a pass, written at the top of the
+# pass whatever the screen shows (tests/pc_options_screen.c). ram: the whole arena and the scratchpad at the top; pads: the same memory just
+# after each run of the pads_update handlers of the pass before (the Options screen closes and saves in one of them), `calls` of them; game,
+# player: Game_work and the player's work at the top. Every sum has its full width, so a line cut anywhere is not a line.
+TRACE = ("ram", "pads", "calls", "game", "player")
+TRACE_LINE = re.compile(r"(\d+) ([0-9a-f]{16}) ([0-9a-f]{16}) (\d+) ([0-9a-f]{8}) ([0-9a-f]{8})")
+
+
+def trace_rows(path, passes):
+    """The rows of one twin's trace: one for each of its `passes` passes, in order, none left out, cut or added. `passes` is the number the
+    run was started with (--frames), never one read from the trace."""
+    assert path.is_file(), f"{path}: the run left no trace of its passes"
+    text = path.read_text()
+    assert text.endswith("\n") or not text, f"{path}: the trace is cut in its last line: {text[-60:]!r}"
+    rows = []
+    for line in text.splitlines():
+        m = TRACE_LINE.fullmatch(line)
+        assert m, f"{path}: line {len(rows) + 1} is not a row of the trace: {line[:100]!r}"
+        assert int(m[1]) == len(rows) + 1, f"{path}: pass {m[1]} in line {len(rows) + 1}"
+        rows.append(dict(zip(TRACE, m.groups()[1:], strict=True)))
+    assert len(rows) == passes, f"{path}: a trace of {len(rows)} passes, the run had {passes}"
+    return rows
+
+
+def differing_passes(a, b):
+    """Every pass on which two traces differ, with the sums that do. Traces of two lengths are not compared at all."""
+    assert len(a) == len(b), f"traces of two lengths: {len(a)} / {len(b)} passes"
+    found = [(n, [k for k in TRACE if x[k] != y[k]]) for n, (x, y) in enumerate(zip(a, b, strict=True), 1)]
+    return [(n, what) for n, what in found if what]
+
+
+def same_on_every_pass(name, run, free):
+    """The comparison of two twins' memory pass by pass (`free`: the twin whose folder takes the file): fails with the first pass that
+    differs and its sums. Returns (passes compared, passes with a sum after the pads_update handlers)."""
+    assert run.trace is not None and free.trace is not None, f"{name}: a twin was played without its trace"
+    assert run.passes == free.passes, f"{name}: twins of two lengths: {run.passes} / {free.passes} passes"
+    rows, free_rows = trace_rows(run.trace, run.passes), trace_rows(free.trace, free.passes)
+    for side in (rows, free_rows):
+        memories = len({row["ram"] for row in side})
+        assert memories > len(side) // 2, f"{name}: the trace is not of a running game: {memories} memories in {len(side)} passes"
+    for twin, its_rows in ((run, rows), (free, free_rows)):
+        # the handler that closes the screen (and saves) runs in pass P; the sum after it is in the row of the next top
+        assert twin.kept_at and all(at == twin.passes or its_rows[at]["calls"] != "0" for at in twin.kept_at), (
+            f"{name}: no sum of the memory after the handlers of a pass in which the screen closed: {twin.kept_at}")
+    found = differing_passes(rows, free_rows)
+    assert not found, (f"{name}: the game's memory differs, first on pass {found[0][0]}: {found[0][1]} ({len(found)} of {run.passes} passes differ: "
+                       f"{found[:6]}); refused {rows[found[0][0] - 1]} / open {free_rows[found[0][0] - 1]}")
+    return len(free_rows), sum(row["calls"] != "0" for row in free_rows)
+
+
+def openings(run):
+    """How often the Options screen came up in a run."""
+    shown = [s["shown"] != "0" for s in run.screens]
+    return sum(1 for before, now in zip([False, *shown], shown) if now and not before)
+
+
+def shut(settings):
+    settings.parent.chmod(0o555)
+
+
+def unwritable(game, home, presses, opens_at, frames=4800, more={}, trace=True):
+    """A run whose settings folder takes no new file until the program has said `opens_at` refused saves (0: never). Returns the run and the
+    number of refusals it said; the folder has its mode back afterwards, whatever happened. `more`: as play's."""
+    said = []
+
+    def heard(line, settings):
+        if line.startswith(REFUSED):
+            said.append(line)
+            if len(said) == opens_at:
+                settings.parent.chmod(0o755)
+    try:
+        run = play(game, home, presses, ready=shut, heard=heard, frames=frames, more=more, trace=trace)
+    finally:
+        if (home / "config/mml-pc").is_dir():
+            (home / "config/mml-pc").chmod(0o755)
+    assert run.err.count(REFUSED) == len(said)
+    return run, len(said)
+
+
+def check_saved_at_the_next_close(game, folder):
+    """Fast loading is switched on and the screen left: the save is refused, and the folder opened at that line. The screen is opened and
+    left again with nothing changed on it: the row is in the file in the pass of that second close, and nobody is asked again."""
+    run, refused = unwritable(game, folder / "opened", AGAIN, 1, AGAIN_FRAMES)
+    assert openings(run) == 2 and len(run.kept) == 2 and run.screens[-1]["shown"] == "0", ([s["shown"] for s in run.screens], run.kept)
+    assert run.kept[0][1] == [], f"the first save was not refused: {run.kept[0]}"
+    assert run.kept[1][1] == [FAST], f"the row of the failed save is not in the file after the next close of the screen: {run.kept[1][1]}"
+    assert refused == 1 and options(folder / "opened") == [FAST], (refused, options(folder / "opened"))
+    return run
+
+
+def check_asked_at_every_close_and_at_the_end(game, folder):
+    """The folder stays shut: the save is tried at the first close, at the second and at the program's end, and the file stays as it was."""
+    run, refused = unwritable(game, folder / "shut", AGAIN, 0, AGAIN_FRAMES)
+    assert openings(run) == 2 and [k[1] for k in run.kept] == [[], []] and run.screens[-1]["shown"] == "0", run.kept
+    assert refused == 3, f"a row whose save failed was handed over {refused} times, not at both closes and at the end:\n{run.err[-600:]}"
+    assert options(folder / "shut") == []
+    return run
+
+
+def check_saved_at_the_end(game, folder):
+    """The screen is left once and never opened again; the save of that close is refused, and the folder opened at that line. Nothing else is
+    pressed: the program's end is the only save left, and it puts the row in the file."""
+    run, refused = unwritable(game, folder / "freed", ONCE, 1)
+    assert openings(run) == 1 and len(run.kept) == 1 and run.kept[0][1] == [], run.kept
+    assert options(folder / "freed") == [FAST], f"the row of the failed save is not in the file after the program's end: {options(folder / 'freed')}"
+    assert refused == 1
+    return run
+
+
+def check_two_rows(game, folder):
+    """Fast loading on, the screen left: refused. Save anywhere on, the screen left: refused, and the folder opened at that second line. The
+    program's end saves both rows."""
+    run, refused = unwritable(game, folder / "two", TWO_ROWS, 2, AGAIN_FRAMES)
+    assert openings(run) == 2 and [k[1] for k in run.kept] == [[], []] and run.screens[-1]["shown"] == "0", run.kept
+    assert any(s["page"] == "3" and s["row"] == "22" for s in run.screens), "the second visit did not reach Save anywhere"
+    assert refused == 2, f"{refused} refused saves, not one at each close:\n{run.err[-600:]}"
+    assert options(folder / "two") == [FAST, ANYWHERE], f"the rows of two failed saves are not both in the file: {options(folder / 'two')}"
+    return run
+
+
+def check_from_the_start_menu(game, folder):
+    """In play: START, Options, the Game page, Fast loading on, Triangle back to the menu and START back to play. The save of that close is
+    refused, and the folder opened at that line: the program's end, in play, puts the row in the file. With the folder shut to the end the
+    save is tried at the close and at the end, and the file stays as it was."""
+    first = play(game, folder / "first", TO_START, frames=14000)
+    opened = next(int(s["pass"]) for s in first.screens if s["game"] == "4" and s["shown"] == "1")
+    presses = [*TO_START, *[f"pass:{opened + at} {b},4" for at, b in [(40, "L2"), (60, "DOWN"), (80, "RIGHT"), *CLOSE]]]
+    run, refused = unwritable(game, folder / "start", presses, 1, opened + 900)
+    assert any(s["game"] == "4" and s["page"] == "3" and s["row"] == "21" for s in run.screens), "the START menu's Game page did not reach Fast loading"
+    assert openings(run) == 1 and run.screens[-1]["shown"] == "0" and len(run.kept) == 1 and run.kept[0][1] == [], (openings(run), run.kept)
+    assert options(folder / "start") == [FAST], (f"the row of the failed save in the START menu is not in the file after the program's end: "
+                                                 f"{options(folder / 'start')}")
+    assert refused == 1
+    shut_run, refused = unwritable(game, folder / "start-shut", presses, 0, opened + 900)
+    assert refused == 2, f"a row whose save failed in the START menu was handed over {refused} times, not at the close and at the end"
+    assert options(folder / "start-shut") == [] and shut_run.kept[0][1] == []
+    free = play(game, folder / "start-free", presses, frames=opened + 900, trace=True)
+    assert REFUSED not in free.err and [k[1] for k in free.kept] == [[FAST]] and options(folder / "start-free") == [FAST], free.kept
+    assert run.end == shut_run.end == free.end and run.screens == shut_run.screens == free.screens
+    for name, twin in (("the START menu, the folder opened at the refusal", run), ("the START menu, the folder shut", shut_run)):
+        compared, with_pads = same_on_every_pass(name, twin, free)
+        print(f"PASSES {name}: memory equal on each of {compared} passes ({with_pads} with a sum after the pads_update handlers)")
+    return run
+
+
+def test_a_row_whose_save_failed_in_the_start_menu_is_saved_when_the_program_ends(game, tmp_path):
+    check_from_the_start_menu(game, tmp_path)
+
+
+def test_a_row_whose_save_failed_is_saved_at_the_next_close(game, tmp_path):
+    run = check_saved_at_the_next_close(game, tmp_path)
+    shut_run = check_asked_at_every_close_and_at_the_end(game, tmp_path)
+    free = play(game, tmp_path / "free", AGAIN, frames=AGAIN_FRAMES, trace=True)
+    # the same presses, the same game: a save that failed changes nothing the game sees, on any pass
+    assert run.end == shut_run.end == free.end and run.screens == shut_run.screens == free.screens
+    for name, twin in (("the folder opened at the refusal", run), ("the folder shut", shut_run)):
+        print(f"PASSES {name}: memory equal on each of {same_on_every_pass(name, twin, free)[0]} passes")
+
+
+def test_a_row_whose_save_failed_at_the_close_is_saved_when_the_program_ends(game, tmp_path):
+    run = check_saved_at_the_end(game, tmp_path)
+    # with the folder shut to the end the same run tries twice, at the close and at its end, and the file stays as it was
+    shut_run, refused = unwritable(game, tmp_path / "shut", ONCE, 0)
+    assert refused == 2 and options(tmp_path / "shut") == [] and shut_run.kept[0][1] == [], shut_run.err[-600:]
+    assert run.end == shut_run.end and run.screens == shut_run.screens
+    free = play(game, tmp_path / "free", ONCE, trace=True)
+    assert REFUSED not in free.err and options(tmp_path / "free") == [FAST]
+    for name, twin in (("saved at the end", run), ("the folder shut", shut_run)):
+        print(f"PASSES {name}: memory equal on each of {same_on_every_pass(name, twin, free)[0]} passes")
+
+
+def test_two_rows_changed_over_two_failed_closes_are_both_saved(game, tmp_path):
+    run = check_two_rows(game, tmp_path)
+    free = play(game, tmp_path / "free", TWO_ROWS, frames=AGAIN_FRAMES, trace=True)
+    assert REFUSED not in free.err and options(tmp_path / "free") == [FAST, ANYWHERE] and [k[1] for k in free.kept] == [[FAST], [FAST, ANYWHERE]]
+    assert run.end == free.end and run.screens == free.screens
+    print(f"PASSES two rows: memory equal on each of {same_on_every_pass('two rows', run, free)[0]} passes")
+
+
+def test_a_save_that_works_is_made_once_at_the_close(game, tmp_path):
+    """As before the repair: the row is in the file in the pass of the close, and the file is not written again, neither at a second close
+    with nothing changed nor at the program's end."""
+    home = tmp_path / "free"
+    run = play(game, home, AGAIN, frames=AGAIN_FRAMES)
+    assert openings(run) == 2 and REFUSED not in run.err and [k[1] for k in run.kept] == [[FAST], [FAST]], (run.kept, run.err[-300:])
+    written = (home / "config/mml-pc/config-2.0.ini").stat().st_mtime_ns
+    assert run.kept[0][0] == run.kept[1][0] == written, f"the settings file was written again after the save of the first close: {run.kept} {written}"
+    once = play(game, tmp_path / "once", ONCE)
+    assert [k[1] for k in once.kept] == [[FAST]] and once.kept[0][0] == (tmp_path / "once/config/mml-pc/config-2.0.ini").stat().st_mtime_ns
+
+
+# PLANTED: (the fault, the check that must fail, the words it fails with)
+PLANTED = [("a failed save forgets the rows", check_saved_at_the_next_close, "is not in the file after the next close of the screen"),
+           ("a failed save forgets the rows", check_asked_at_every_close_and_at_the_end, "was handed over 1 times"),
+           ("a failed save forgets the rows", check_saved_at_the_end, "is not in the file after the program's end"),
+           ("a failed save forgets the rows", check_two_rows, "are not both in the file"),
+           ("the program's end saves nothing", check_saved_at_the_end, "is not in the file after the program's end"),
+           ("the program's end saves nothing", check_asked_at_every_close_and_at_the_end, "was handed over 2 times"),
+           ("the program's end saves nothing", check_two_rows, "are not both in the file"),
+           ("a failed save forgets the rows", check_from_the_start_menu, "in the START menu is not in the file after the program's end"),
+           ("the program's end saves nothing", check_from_the_start_menu, "in the START menu is not in the file after the program's end")]
+
+
+@pytest.fixture(scope="module")
+def faulty(tmp_path_factory):
+    return {fault: once(tmp_path_factory, f"options-screen-fault{n}", lambda out, fault=fault: build_probe(out, fault)) / "game"
+            for n, fault in enumerate(FAULTS)}
+
+
+@pytest.mark.parametrize("fault,check,words", PLANTED, ids=[f"{fault} / {check.__name__}" for fault, check, _ in PLANTED])
+def test_the_repair_taken_out_is_found(faulty, tmp_path, fault, check, words):
+    with pytest.raises(AssertionError) as found:
+        check(faulty[fault], tmp_path)
+    said = str(found.value).splitlines()[0]
+    print(f"PLANTED {fault} / {check.__name__}: {said[:300]}")
+    assert words in said, said
+
+
+def test_every_part_of_the_repair_has_a_fault_and_every_fault_a_check():
+    assert {fault for fault, _, _ in PLANTED} == set(FAULTS)
+    assert {check for _, check, _ in PLANTED} == {check_saved_at_the_next_close, check_asked_at_every_close_and_at_the_end, check_saved_at_the_end, check_two_rows,
+                                               check_from_the_start_menu}
+
+
+def test_a_folder_that_takes_the_file_is_not_taken_for_a_shut_one(game, tmp_path):
+    """The helper's own fault: the folder is never shut, so nothing is refused, and each check of a failed save must say so."""
+    def never(settings):
+        pass
+    global shut
+    real, shut = shut, never
+    try:
+        for check in (check_saved_at_the_next_close, check_asked_at_every_close_and_at_the_end, check_saved_at_the_end, check_two_rows,
+                      check_from_the_start_menu):
+            with pytest.raises(AssertionError):
+                check(game, tmp_path / check.__name__)
+    finally:
+        shut = real
+
+
+# --- the twin of a refused save, with random presses (m7-optsave20a) ---
+# ONE definition: the same presses with a settings folder that refuses the save give the same screens and the same game memory as with one
+# that takes it, and the same settings file at the end if a save was still to come when the folder opened; else the file the run began with.
+# The presses: Fast loading on, then directions drawn from a seed on the Game page (other rows moved to, switched, switched back), the screen
+# left, opened again, the Game page again, more drawn directions, and the screen left again or (the shorter runs) the program ending on it.
+# What is expected comes from the twin with the open folder alone: a "moment" is a close of the screen or the program's end, and the open
+# twin's file after each moment is what the shut twin would write there. The shut twin must be refused at every moment at which that is not
+# what its own file holds, until the line of the refusal that opens the folder; from the next such moment on its file is the open twin's.
+# A twin whose presses leave every row as it was, or as its file has it (changed back), is refused nothing there and keeps its file.
+TWIN_SEEDS = range(8)       # seed: the folder opens at refusal seed % 4 (0: never); seeds 4 to 7 end on the open screen
+DRAWN = ["DOWN", "UP", "LEFT", "RIGHT"]
+
+
+def drawn_presses(seed):
+    rng = random.Random(seed)
+    first = [f"cd:9+{at} {rng.choice(DRAWN)},4" for at in range(700, 1100, 20) if rng.random() < 0.5]
+    second = [f"cd:9+{at} {rng.choice(DRAWN)},4" for at in range(1220, 1480, 20) if rng.random() < 0.5]
+    return [*TITLE, *GAME_PAGE, *TO_FAST_LOADING, *first, *LEAVE, "cd:9+1160 CROSS", "cd:9+1200 L2,4", *second, "cd:9+1500 START"]
+
+
+def expected_of_the_open_twin(held, opens_at):
+    """(refusals, [what the shut twin's file holds after each moment]) the shut twin must show. `held`: the changed [options] lines of the
+    open twin's file after each moment (the closes, then the program's end). A save writes all that is changed, so the shut twin, with the
+    same rows, would write what the open twin's file holds at that moment: nothing to do when its own file holds just that (a row changed
+    back; the program then does not touch the folder), a refusal while the folder is shut, the open twin's file once it is open."""
+    file, refusals, opened, files = [], 0, False, []
+    for now in held:
+        if now != file:
+            if opened:
+                file = now
+            else:
+                refusals += 1
+                opened = refusals == opens_at
+        files.append(file)
+    return refusals, files
+
+
+def first_difference(a, b):
+    return next((f"entry {n}: {x} / {y}" for n, (x, y) in enumerate(zip(a, b)) if x != y), f"{len(a)} / {len(b)} entries")
+
+
+def check_twin(game, folder, seed, presses=None, opens_at=None, frames=None, poke=None):
+    """Plays the two twins of a seed (or of the presses given); returns (refusals, saved, closes, ends on the open screen, passes compared,
+    passes with a run of the pads_update handlers), as expected and found. `poke`: OPTIONS_POKE for the shut twin (the comparison's control)."""
+    if presses is None:
+        presses, opens_at, frames = drawn_presses(seed), seed % 4, 4800 if seed >= 4 else AGAIN_FRAMES
+    free = play(game, folder / "free", presses, frames=frames, trace=True)
+    file = folder / "free/config/mml-pc/config-2.0.ini"
+    assert REFUSED not in free.err and openings(free) == 2, (seed, openings(free), free.err[-300:])
+    refusals, files = expected_of_the_open_twin([*[held for _, held in free.kept], options(folder / "free")], opens_at)
+    run, refused = unwritable(game, folder / "shut", presses, opens_at, frames, {"OPTIONS_POKE": poke} if poke else {})
+    assert run.screens == free.screens, f"seed {seed}: the screens differ, first at {first_difference(run.screens, free.screens)}"
+    compared, with_pads = same_on_every_pass(f"seed {seed}", run, free)
+    assert run.end == free.end, f"seed {seed}: the game's memory differs at the end: {[k for k in free.end if run.end.get(k) != free.end[k]]}"
+    assert len(run.kept) == len(free.kept)
+    assert refused == refusals, f"seed {seed}: {refused} refused saves, the open twin's moments give {refusals}:\n{run.err[-600:]}"
+    text = (folder / "shut/config/mml-pc/config-2.0.ini").read_text()
+    found = [*[held for _, held in run.kept], changed_options(text)]
+    saved = files[-1] != []
+    assert found == files, (f"seed {seed}: the settings file is not the open twin's after a save that was refused {refused} times "
+                            f"(after each close and at the end): {found} / {files}")
+    if files[-1] == options(folder / "free"):
+        assert text == file.read_text(), f"seed {seed}: the settings file has the open twin's rows and is not its file"
+    if not saved:
+        assert text == original.CONFIG, f"seed {seed}: a folder shut to the last save has a new settings file: {changed_options(text)}"
+    return refusals, saved, len(free.kept), free.screens[-1]["shown"] != "0", compared, with_pads
+
+
+@pytest.fixture(scope="module")
+def twins_of_a_refused_save(game, tmp_path_factory):
+    base = tmp_path_factory.mktemp("refused-twins")
+    with ThreadPoolExecutor(WORKERS) as pool:
+        runs = {seed: pool.submit(check_twin, game, base / f"seed{seed}", seed) for seed in TWIN_SEEDS}
+        return {seed: run.result() for seed, run in runs.items()}
+
+
+FILE_IS = {True: "saved, the file is the open twin's", False: "the file as the run began"}
+REFUSED_TWINS = pytest.mark.xdist_group("options_screen_refused_twins")
+
+
+@REFUSED_TWINS
+def test_a_refused_save_changes_nothing_the_game_sees_and_loses_nothing_with_random_presses(twins_of_a_refused_save):
+    got = twins_of_a_refused_save
+    for seed, (refusals, saved, closes, ends_open, compared, with_pads) in got.items():
+        print(f"TWIN seed {seed}: opens at refusal {seed % 4}, {closes} closes, ends on the {'open' if ends_open else 'shut'} screen: "
+              f"{refusals} refused, {FILE_IS[saved]}; screens equal, memory equal on each of {compared} passes ({with_pads} with a sum after the "
+              f"pads_update handlers)")
+        assert compared == (4800 if seed >= 4 else AGAIN_FRAMES)
+    # each kind of outcome is among the seeds, or the test has not looked at it
+    assert [s for s, g in got.items() if g[1] and g[2] == 2 and g[0] == 1], "no seed whose refused rows were saved at a later close"
+    assert [s for s, g in got.items() if g[1] and g[2] == 2 and g[0] == 2], "no seed whose refused rows were saved only at the program's end"
+    assert [s for s, g in got.items() if g[1] and g[3]], "no seed whose refused rows were saved by a program ending on the open screen"
+    assert [s for s, g in got.items() if not g[1] and g[0] and s % 4 == 0], "no seed with the folder shut to the end and a save refused"
+    assert [s for s, g in got.items() if not g[1] and g[0] and s % 4 != 0], "no seed whose folder opened at the last moment's refusal"
+    # a seed whose presses leave every row as it was (seed 0: Fast loading on and off again) has nothing to save: no refusal, the file as it began
+    assert sum(1 for g in got.values() if g[0]) >= 6, f"fewer than 6 of the {len(got)} seeds had a save to refuse: {got}"
+
+
+# --- the comparison pass by pass: its controls (m7-optsave20afix1) ---
+# The twins of seed 1 once more, played by the same helpers the tests above use; every control starts from these two real runs.
+CONTROL_SEED = 1
+# OPTIONS_POKE kind: the passes that must differ and their sums, the poke in pass `at`. `held` is a byte really changed in the game's memory
+# for the whole pass and put back at the next top: the top's sum of that pass, and the sum after the handlers of that pass, which is in the
+# next row if the handlers ran at all (`ran`: the open twin's count of them in that row, not a sum). The others change a byte only while
+# one sum is made; the handlers' sum of pass at - 1 is in the row of pass at.
+POKES = {"held": lambda at, ran: [(at, ["ram"]), *([(at + 1, ["pads"])] if ran else [])], "ram": lambda at, ran: [(at, ["ram"])],
+         "pads": lambda at, ran: [(at, ["pads"])], "game": lambda at, ran: [(at, ["game"])], "player": lambda at, ran: [(at, ["player"])]}
+
+
+@pytest.fixture(scope="module")
+def control_twins(game, tmp_path_factory):
+    base = tmp_path_factory.mktemp("refused-controls")
+    presses = drawn_presses(CONTROL_SEED)
+    with ThreadPoolExecutor(2) as pool:
+        free = pool.submit(play, game, base / "free", presses, frames=AGAIN_FRAMES, trace=True)
+        shut = pool.submit(unwritable, game, base / "shut", presses, CONTROL_SEED % 4, AGAIN_FRAMES)
+        free, (shut, refused) = free.result(), shut.result()
+    assert refused == 1 and len(free.kept_at) == 2 and free.kept_at == shut.kept_at, (refused, free.kept_at, shut.kept_at)
+    return game, base, presses, free, shut
+
+
+def poked_twin(control_twins, name, kind, at):
+    game, base, presses, free, _ = control_twins
+    return unwritable(game, base / name, presses, CONTROL_SEED % 4, AGAIN_FRAMES, {"OPTIONS_POKE": f"{kind}:{at}"})[0]
+
+
+@REFUSED_TWINS
+@pytest.mark.parametrize("kind", list(POKES))
+@pytest.mark.parametrize("where", ["the pass of the refused save", "the first pass", "the last pass"])
+def test_a_difference_in_one_pass_that_is_put_back_is_found_and_its_pass_named(control_twins, kind, where):
+    """The control: the refused twin again, one byte another one for one pass (or one sum) and put back. The end of the run and its screens
+    are the open twin's, so the comparison the twins had before sees nothing; the comparison pass by pass names the pass and the sum."""
+    _, _, _, free, shut = control_twins
+    at = {"the pass of the refused save": free.kept_at[0], "the first pass": 1, "the last pass": AGAIN_FRAMES}[where]
+    calls = [row["calls"] != "0" for row in trace_rows(free.trace, AGAIN_FRAMES)]
+    if kind == "pads":      # a sum after the handlers is only in the rows of passes whose handlers ran: the nearest such row
+        at = max(n for n in range(1, at + 1) if calls[n - 1]) if where == "the last pass" else min(n for n in range(at, AGAIN_FRAMES + 1) if calls[n - 1])
+    poked = poked_twin(control_twins, f"{kind}-{at}", kind, at)
+    assert same_on_every_pass("unpoked", shut, free) == (AGAIN_FRAMES, sum(row["calls"] != "0" for row in trace_rows(free.trace, AGAIN_FRAMES)))
+    assert poked.end == free.end and poked.screens == free.screens, "the difference was not put back: the control shows nothing about a pass"
+    want = POKES[kind](at, at < AGAIN_FRAMES and calls[at])
+    assert differing_passes(trace_rows(poked.trace, AGAIN_FRAMES), trace_rows(free.trace, AGAIN_FRAMES)) == want
+    with pytest.raises(AssertionError) as found:
+        same_on_every_pass("control", poked, free)
+    said = str(found.value).splitlines()[0]
+    print(f"CONTROL {kind} in pass {at} ({where}): end and screens equal; {said[:200]}")
+    assert len(want) == 2 or kind != "held" or where != "the pass of the refused save", "the handlers of the pass of the refused save left no sum"
+    assert said.startswith(f"control: the game's memory differs, first on pass {at}: {want[0][1]} ({len(want)} of {AGAIN_FRAMES} passes differ"), said
+
+
+@REFUSED_TWINS
+def test_the_twins_are_red_by_the_comparison_pass_by_pass_and_green_without_it(control_twins, tmp_path, monkeypatch):
+    """check_twin itself, as the twin tests call it, with a byte of the refused twin's memory another one during the pass of the refused save:
+    red, with the pass. The same call with the comparison taken out goes through: nothing else in check_twin sees that pass."""
+    game, _, _, free, _ = control_twins
+    at = free.kept_at[0]
+    with pytest.raises(AssertionError) as found:
+        check_twin(game, tmp_path / "with", CONTROL_SEED, poke=f"held:{at}")
+    said = str(found.value).splitlines()[0]
+    assert said.startswith(f"seed {CONTROL_SEED}: the game's memory differs, first on pass {at}: ['ram'] (2 of {AGAIN_FRAMES} passes differ"), said
+    monkeypatch.setattr(sys.modules[__name__], "same_on_every_pass", lambda name, run, free: (0, 0))
+    assert check_twin(game, tmp_path / "without", CONTROL_SEED, poke=f"held:{at}")[:4] == (1, True, 2, False)
+    print(f"CONTROL check_twin, held in pass {at}: red with the comparison ({said[:120]}); green without it")
+
+
+def spoiled(run, path, text):
+    """`run` with another trace: `text` (None: no file at all)."""
+    other = copy.copy(run)
+    other.trace = path
+    if text is not None:
+        path.write_text(text)
+    return other
+
+
+@REFUSED_TWINS
+def test_a_trace_that_is_missing_cut_short_or_of_another_length_is_refused(control_twins, tmp_path):
+    """Each spoiled trace is the refused twin's real one with one thing done to it, handed to the twins' own comparison; the whole one passes."""
+    game, base, presses, free, shut = control_twins
+    text = shut.trace.read_text()
+    lines = text.splitlines(keepends=True)
+    n = len(lines)
+    assert n == AGAIN_FRAMES and same_on_every_pass("whole", spoiled(shut, tmp_path / "whole", text), free)[0] == n
+    cases = {
+        "missing": (None, "the run left no trace of its passes"),
+        "empty": ("", f"a trace of 0 passes, the run had {n}"),
+        "cut in the last line": (text[:-5], "the trace is cut in its last line"),
+        "cut in the last line, at a sum's end": (text[:-10], "the trace is cut in its last line"),
+        "the last pass lost": ("".join(lines[:-1]), f"a trace of {n - 1} passes, the run had {n}"),
+        "cut short by half": ("".join(lines[:n // 2]), f"a trace of {n // 2} passes, the run had {n}"),
+        "the first pass lost": ("".join(lines[1:]), "pass 2 in line 1"),
+        "a pass lost in the middle": ("".join(lines[:999] + lines[1000:]), "pass 1001 in line 1000"),
+        "a pass twice": ("".join(lines[:1000] + lines[999:]), "pass 1000 in line 1001"),
+        "a pass too many": (text + lines[-1].replace(f"{n} ", f"{n + 1} ", 1), f"a trace of {n + 1} passes, the run had {n}"),
+        "a sum cut inside a line": ("".join(lines[:499] + [lines[499][:30] + "\n"] + lines[500:]), "line 500 is not a row of the trace"),
+        "a sum left out of a line": ("".join(lines[:499] + [" ".join(lines[499].split()[:-1]) + "\n"] + lines[500:]), "line 500 is not a row of the trace"),
+        "a line of something else": ("".join(lines[:499] + ["screen pass=500\n"] + lines[500:]), "line 500 is not a row of the trace"),
+        "the same memory on every pass": ("".join(f"{i} " + lines[0].split(" ", 1)[1] for i in range(1, n + 1)), "the trace is not of a running game"),
+    }
+    for name, (spoil, words) in cases.items():
+        for side in ("refused", "open"):
+            broken = spoiled(shut if side == "refused" else free, tmp_path / f"{name}-{side}".replace(" ", "-").replace(",", "").replace("'", ""), spoil)
+            with pytest.raises(AssertionError) as found:
+                same_on_every_pass("spoiled", *((broken, free) if side == "refused" else (shut, broken)))
+            said = str(found.value).splitlines()[0]
+            assert words in said, (name, side, said)
+        print(f"REFUSED {name} (either twin's): {said[-110:]}")
+    # both twins cut at the same pass: equal rows, and still not the run's passes
+    half = "".join(lines[:n // 2])
+    with pytest.raises(AssertionError, match=f"a trace of {n // 2} passes, the run had {n}"):
+        same_on_every_pass("both cut", spoiled(shut, tmp_path / "both-a", half), spoiled(free, tmp_path / "both-b", "".join(free.trace.read_text().splitlines(keepends=True)[:n // 2])))
+    # a twin really played for fewer passes: its own trace is whole, and it is no twin of the other
+    short = play(game, base / "short", presses, frames=AGAIN_FRAMES - 1, trace=True)
+    assert len(trace_rows(short.trace, AGAIN_FRAMES - 1)) == AGAIN_FRAMES - 1
+    with pytest.raises(AssertionError, match=f"twins of two lengths: {AGAIN_FRAMES - 1} / {AGAIN_FRAMES} passes"):
+        same_on_every_pass("short", short, free)
+    with pytest.raises(AssertionError, match="traces of two lengths"):
+        differing_passes(trace_rows(short.trace, AGAIN_FRAMES - 1), trace_rows(free.trace, AGAIN_FRAMES))
+    # a twin played without its trace
+    with pytest.raises(AssertionError, match="a twin was played without its trace"):
+        same_on_every_pass("untraced", spoiled(shut, None, None), free)
+
+
+@REFUSED_TWINS
+def test_a_close_whose_pass_left_no_sum_after_the_handlers_is_refused(control_twins, tmp_path):
+    """The save is tried in the handler that closes the screen, so the row after each close must hold a sum made after the handlers. The
+    refused twin's real trace with that one sum taken out (in either twin), a twin with no close at all, and the nearest case of the one
+    exception (a close in the last pass has no next row; the end of the run, compared as before, is its sum): all refused but the exception."""
+    _, _, _, free, shut = control_twins
+    words = "no sum of the memory after the handlers of a pass in which the screen closed"
+    lines = shut.trace.read_text().splitlines(keepends=True)
+    n = len(lines)
+
+    def without_the_sum(after):          # the row of the top after pass `after`: no run of the handlers, no sum
+        row = lines[after].split()
+        assert row[0] == str(after + 1) and row[3] != "0" and row[2] != "0" * 16, row
+        row[2:4] = "0" * 16, "0"
+        return "".join(lines[:after] + [" ".join(row) + "\n"] + lines[after + 1:])
+
+    def refused(name, run, other):
+        with pytest.raises(AssertionError) as found:
+            same_on_every_pass("spoiled", run, other)
+        said = str(found.value).splitlines()[0]
+        assert words in said, (name, said)
+        print(f"REFUSED {name}: {said[:150]}")
+
+    assert len(shut.kept_at) == 2 and all(at < n for at in shut.kept_at)
+    for which, at in enumerate(shut.kept_at):
+        for side in ("refused", "open"):
+            broken = spoiled(shut if side == "refused" else free, tmp_path / f"close-{which}-{side}", without_the_sum(at))
+            refused(f"the sum after the handlers of the close in pass {at} taken out of the {side} twin's trace", *((broken, free) if side == "refused" else (shut, broken)))
+    # the same done to a row that follows no close: found as a difference of that pass, not let through
+    at = shut.kept_at[0] + 7
+    assert at not in shut.kept_at and at < n
+    with pytest.raises(AssertionError, match=rf"first on pass {at + 1}: \['pads', 'calls'\]"):
+        same_on_every_pass("spoiled", spoiled(shut, tmp_path / "no-close", without_the_sum(at)), free)
+    # a twin that never closed the screen tried no save
+    never = copy.copy(shut)
+    never.kept_at = []
+    refused("a twin without a close", never, free)
+    # the exception and its nearest case: a close in the last pass is taken (no row follows it), one in the pass before needs the last row's sum
+    last, before = copy.copy(shut), spoiled(shut, tmp_path / "before-last", without_the_sum(n - 1))
+    last.kept_at, before.kept_at = [n], [n - 1]
+    assert same_on_every_pass("a close in the last pass", last, free)[0] == n
+    refused(f"a close in pass {n - 1}, the last row without its sum", before, spoiled(free, tmp_path / "before-last-open", without_the_sum(n - 1)))
+
+
+def test_a_control_asked_for_without_a_trace_or_of_an_unknown_kind_stops_the_program(game, tmp_path):
+    for name, more in (("no-trace", {"OPTIONS_POKE": "ram:5"}), ("unknown", {"OPTIONS_POKE": "vram:5", "OPTIONS_TRACE": str(tmp_path / "t")}),
+                       ("pass-0", {"OPTIONS_POKE": "ram:0", "OPTIONS_TRACE": str(tmp_path / "t0")})):
+        with pytest.raises(AssertionError):
+            play(game, tmp_path / name, [], frames=20, more=more)
+
+
+def test_the_twins_expectation_is_not_made_from_the_shut_run():
+    """The model alone, on files written by hand: (the open twin's file after each close and after the end, opens_at) -> what the shut twin shows."""
+    a, b, none = [FAST], [FAST, ANYWHERE], []
+    for held, opens_at, want in [
+            ([a, a, a], 1, (1, [none, a, a])),          # saved at the first close; shut: refused there, taken at the second
+            ([a, a, a], 2, (2, [none, none, a])),       # taken at the end
+            ([a, a, a], 3, (3, [none, none, none])),    # the third refusal is the end's: too late
+            ([a, a, a], 0, (3, [none, none, none])),
+            ([a, b], 1, (1, [none, b])),                # ends on the open screen with more changed: taken at the end
+            ([a, a], 2, (2, [none, none])),
+            ([a, b, b], 1, (1, [none, b, b])),          # more changed on the second visit: both rows at its close
+            ([a, b, b], 2, (2, [none, none, b])),
+            ([none, a, a], 1, (1, [none, none, a])),    # nothing changed at the first close: the first refusal is the second close's
+            ([none, a, a], 2, (2, [none, none, none])),
+            ([none, none, none], 1, (0, [none, none, none])),   # nothing changed at all
+            ([a, none, none], 0, (1, [none, none, none])),      # changed back on the second visit: the file holds that already, nothing is asked
+            ([a, none, none], 1, (1, [none, none, none])),
+            ([a, none], 0, (1, [none, none])),
+            ([a, b, b], 0, (3, [none, none, none]))]:
+        assert expected_of_the_open_twin(held, opens_at) == want, (held, opens_at)
+
+
+# then opened again and Fast loading switched off again: the file holds that already
+CHANGED_BACK = [*ONCE, "cd:9+1160 CROSS", "cd:9+1200 L2,4", "cd:9+1220 DOWN,4", "cd:9+1240 LEFT,4", "cd:9+1500 START"]
+
+
+@pytest.mark.parametrize("opens_at", [0, 1], ids=["the folder shut to the end", "the folder opened at the refusal"])
+def test_a_row_changed_back_after_a_failed_save_has_nothing_left_to_save(game, tmp_path, opens_at):
+    """Fast loading on, the screen left: refused. Opened again, Fast loading off, left: the row is as the file has it, so nothing is asked
+    for, at that close or at the program's end, and the file stays the one the run began with (the open twin writes it twice)."""
+    free = play(game, tmp_path / "first", CHANGED_BACK, frames=AGAIN_FRAMES)       # check_twin plays its own two in free/ and shut/
+    assert [held for _, held in free.kept] == [[FAST], []] and free.kept[0][0] != free.kept[1][0], f"the presses do not switch Fast loading on and off: {free.kept}"
+    refusals, saved, closes, ends_open, compared, _ = check_twin(game, tmp_path, "changed back", CHANGED_BACK, opens_at, AGAIN_FRAMES)
+    assert (refusals, saved, closes, ends_open, compared) == (1, False, 2, False, AGAIN_FRAMES)
+
+
+@pytest.mark.parametrize("fault", list(FAULTS))
+def test_the_repair_taken_out_is_found_by_the_twins(faulty, tmp_path, fault):
+    """Seeds 1, 2 and 5 are those whose rows are saved after a refusal (at the next close, at the end, by the end on the open screen)."""
+    found = {}
+    for seed in (1, 2, 5):
+        try:
+            check_twin(faulty[fault], tmp_path / f"seed{seed}", seed)
+        except AssertionError as e:
+            found[seed] = str(e).splitlines()[0]
+    print(f"PLANTED {fault} / twins: {found}")
+    assert found and all("the settings file is not the open twin's" in said or "refused saves, the open twin's moments give" in said
+                         for said in found.values()), found
 
 
 def test_fast_loading_set_on_the_title_works_from_the_next_load(game, tmp_path):

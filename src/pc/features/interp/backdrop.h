@@ -27,6 +27,8 @@ void pc_backdrop_frame(int shown);
 /* The window's pictures at 60 FPS: the pass just walked, drawn again right behind its walk at time `t`, as often as there are pictures in
  * between. */
 void pc_backdrop_replay(double t);
+/* The layer that holds the sprite read from `source` in the pass being walked: its state, or -1 for none. */
+int pc_backdrop_holds(const u32 *source);
 void pc_backdrop_report(void);
 void pc_backdrop_log(int on);       /* --between-backdrop: a line per layer and in-between picture */
 

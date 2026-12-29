@@ -4,6 +4,7 @@ With the same input every Jev state line must match the hook-free control, with 
 The observer build is separate from the three timing builds.
 """
 from pathlib import Path
+import math
 import os
 import random
 import re
@@ -41,6 +42,18 @@ SCENES = {
     # third item is the least number of passes its trace must hold.
     "shop": ("card-road-stage10", "the Junk Shop (two parts bought), the START screen (both equipped), the road", 30300),
     "save": ("support-save2", "the SUPPORT screen and the game's own save to file 2"),
+    # The four that hold N11's repaired places (docs/design-2.0/interpolation.md, "What was repaired"); st05's is in
+    # "landing", st10's and st11's in "shop".
+    "cityhall": ("card-cityhall-unforged-heal", "City Hall's plaza after the attack (stage 6): the flyers, the smoke", 53600),
+    "woods": ("card-forest-entrance-unforged", "the boss of the Cardon woods (stage 0a), then the way to the forest", 50600),
+    "cardon": ("card-cardon-chapter4", "the Cardon forest and its sub-gate (stages 0c and 0e)", 51400),
+    "lake": ("card-lake-chained-chapter7", "Lake Jyun, its sub-gate and what follows (stages 0b, 0d and 14)", 133900),
+    # These play the long earned chain first (about half an hour), so each is a job of its own or shares one with one other.
+    "airship": ("card-lake-earned-mb-city-gauge", "the fight in the air (stage 17)", 43400),
+    "uptown": ("card-lake-earned-mb-uptown-win", "the fight in the city's old town (stage 19)", 31900),
+    "street": ("card-lake-earned-mb-street2", "the ruined streets (stage 1d)", 27600),
+    "omega": ("card-lake-earned-mb-maingate-door-omega", "the Main Gate to the last door (stage 1a)", 29800),
+    "ending": ("seg_lake_earned_mb_maingate_omega_through", "the last boss and the ending (stages 1a and 1e)"),
 }
 
 # Frozen Kattelox root p95 and allowed change of part offset, in world
@@ -52,6 +65,15 @@ SCENES = {
 SCENE_PLANTS = {
     "start": (2, "gmode=3, expected 4"),
     "save": (8, "card entries ['BASLUS-00603-DASH00'], expected ['BASLUS-00603-DASH00', 'BASLUS-00603-DASH01']"),
+}
+
+# The ten kinds of model that covered most of what still moved at 30 before they had a limit (docs/design-2.0/interpolation.md, Test 6), and
+# the scene each is in: there the observer must see it joined to itself in every pass, moving, and most of it within its row of the table in
+# src/pc/features/interp/between.c. A kind that never left its place in the recorded routes has the smallest row there is, 1 and 1 (e0/2f, 80/10:
+# they turn, or the camera moves past them): it must be seen joined and never beyond that row.
+SCENE_MODELS = {
+    "woods": ("40/01",), "lake": ("60/12", "e0/2f", "40/0b", "80/10", "40/17"), "airship": ("40/12",), "street": ("20/57",),
+    "cityhall": ("20/23",), "ending": ("40/16",),
 }
 
 LIMITS = {
@@ -193,7 +215,7 @@ def build(name):
 
 def control(source):
     lines = source.splitlines(True)
-    hooks = [line for line in lines if b"PC_HOOK(key_" in line]
+    hooks = [line for line in lines if re.search(rb"PC_HOOK\(key_(?!name\b)", line)]
     if not hooks or any(not re.fullmatch(rb"\s*PC_HOOK\(key_\w+[^;]*\);(?: /\* PS1-layout \*/)?\s*", line)
                         for line in hooks):
         raise ValueError("missing or non-standalone key hook")
@@ -208,10 +230,13 @@ def binaries(scene=None):
         raise RuntimeError("requires assertions and fresh MJS build")
     # Other tasks can land above N8 while its gate runs. Keep their changes
     # identical in both twins and remove only the N8 game hooks for the control.
-    paths = [Path(p) for p in subprocess.check_output(
-        ["git", "grep", "-l", "-F", "PC_HOOK(key_", "--", "src/main", "src/ovl"],
-        text=True).splitlines()]
-    assert len(paths) == 13
+    # (git's own -P is not there in every build of git, so the pattern is Python's.)
+    paths = [p for p in map(Path, subprocess.check_output(
+        ["git", "grep", "-l", "-F", "PC_HOOK(key_", "--", "src/main", "src/ovl"], text=True).splitlines())
+        if re.search(rb"PC_HOOK\(key_(?!name\b)", p.read_bytes())]
+    # key_name is another feature's hook (the name of a keyboard key, collide_moji_hud.c), no part of the store's.
+    # The files that place elements (elements.PARTS) are among these; the others hold the store's other hooks.
+    assert {Path(p) for p in elements.PARTS} <= set(paths) and len(paths) - len(elements.PARTS) == 11, paths
     saved = {p: p.read_bytes() for p in {*paths, KEYS, *NOTES, *map(Path, elements.PARTS), Path(elements.DROP_FILE)}}
     try:
         build("off")
@@ -411,6 +436,11 @@ def scene_run(name):
     cards = {e["id"]: carddir / f"scene-{name}-{e['id']}.mcd" for e in chain if e.get("card")}
     args = SimpleNamespace(program=Path("build/base").absolute(), cue=None, chd="disks/us/MEGAMAN_LEGENDS.chd",
                            cd_timing="cpu", stage_setup_charge=True, timeout=3000)
+    # N9_CARDS=DIR: the last leg starts from DIR/ID.mcd, the card an earlier run of the leg before it left (stage_steps.py play --cards)
+    if os.environ.get("N9_CARDS") and len(chain) > 1:
+        shutil.copy2(Path(os.environ["N9_CARDS"]) / f"{chain[-2]['id']}.mcd", cards[chain[-2]["id"]])
+        print("scene-card", name, chain[-2]["id"], "of an earlier run", flush=True)
+        chain = chain[-1:]
     with rc.gr.smoke.terminate_guard() as guard:
         for e in chain[:-1]:
             result = rc.run_one(e, args, work, cards, guard)
@@ -502,6 +532,7 @@ def scene_run(name):
         dropped = attempt("N9 " + name + " " + device,
                           lambda: elements.require_green(device, run.returncode, run.stdout, name))
     attempt("N9 " + name, lambda: elements.require_scenes(name, elements.require(output, name, measure=measuring)[0], dropped))
+    attempt("models " + name, lambda: require_models(name, output, game_limits()))
     for plant in (p for p, (where, _) in elements.PLANT_SCENES.items() if where == name):
         _, planted = leg(plant, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         attempt("plant " + plant, lambda: elements.require_plant(plant, planted.returncode, planted.stdout, planted.stderr))
@@ -646,6 +677,47 @@ def root_guard():
                              f"changed == {int(changed)}) return 1;")
         lines.append(f"        return distance <= {root_limit(speed)};")
     return "\n".join(lines + ["    default: return 0;", "    }", "}", ""])
+
+
+def game_limits(source=None):
+    """The table of limits the game is built with: kind -> (root, part, turn in hundredths); a limit from rest is left out."""
+    source = source or Path("src/pc/features/interp/between.c").read_text()
+    table = source.split("static const unsigned limits[][5] = {")[1].split("};")[0]
+    rows = re.findall(r"\{(0x[0-9a-f]+|0),(\d+),(\d+),(\d+)(?:,\d+)?\}", table)
+    if len(rows) != table.count("{"):
+        raise ValueError("a row of the table of limits is not read")
+    return {f"{int(k, 0) >> 8:02x}/{int(k, 0) & 255:02x}": tuple(map(int, row)) for k, *row in rows}
+
+
+def require_models(scene, output, limits):
+    """The pair lines of a scene's observer (tests/interp_keys.c: places read from the game's records, identities from its allocations)."""
+    from collections import Counter
+    seen = {kind: Counter() for kind in SCENE_MODELS.get(scene, ())}
+    for line in output.decode(errors="replace").splitlines():
+        if not line.startswith("pair "):
+            continue
+        _, kind, _, tick, slot, part, draw, previous, current, *values = line.split()
+        if previous != current:
+            raise ValueError(("a model joined to another model", scene, line))
+        if kind not in seen:
+            continue
+        _, root, _, relative = movement(list(map(int, values)))
+        c = seen[kind]
+        c["pairs"] += 1
+        c["root"], c["part"] = max(c["root"], root), max(c["part"], math.ceil(relative))
+        if root or relative:
+            within = kind in limits and root <= limits[kind][0] and relative <= limits[kind][1]
+            c["within" if within else "beyond"] += 1
+    wrong = []
+    for kind, c in seen.items():
+        print("models8", scene, kind, "pairs", c["pairs"], "moved within its row", c["within"], "beyond", c["beyond"],
+              "largest root", c["root"], "part", c["part"], "row", limits.get(kind))
+        if kind not in limits:
+            wrong.append(("a kind of the scene has no row in the table of limits", scene, kind))
+        elif not c["pairs"] or c["beyond"] >= max(c["within"], 1) or not c["within"] and limits[kind][:2] != (1, 1):
+            wrong.append(("a kind of the scene is not there, or does not move within its row", scene, kind, dict(c)))
+    if wrong:       # every kind has its line above, whichever is wrong
+        raise ValueError(wrong)
 
 
 def require_audit(output):

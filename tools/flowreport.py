@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
@@ -53,6 +54,7 @@ class AlertKey(Enum):
     LANE_CHANGES_IN_A_ROW = "lane_changes_in_a_row"
     LANE_PARKED_MINUTES = "lane_parked_minutes"
     LANE_UNMERGED_HOURS = "lane_unmerged_hours"
+    MJS_OUTAGE = "mjs_outage"
     ORCH_CONTEXT_TOKENS = "orch_context_tokens"
     ORIGIN_BEHIND_HOURS = "origin_behind_hours"
     PROGRESS_DONE_DROP = "progress_done_drop"
@@ -804,7 +806,72 @@ def requeued_at(t, events, now):
     return max(back) if back else now
 
 
-def servbot_runnable(db_path, queue, events_path=None, core=None, now=None, roles=("code",)):
+def _open_tip_tasks(db, queue):
+    """Task IDs covered by an open tip in `queue` (tasks, fixes, contained). Empty when the tips table does not exist."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tips'").fetchone():
+        return set()
+    cols = {r["name"] for r in db.execute("PRAGMA table_info(tips)")}
+    has_contained = "contained" in cols
+    out = set()
+    for tip in db.execute("SELECT * FROM tips WHERE queue=? AND state='open'", (queue,)):
+        for col in ("tasks", "fixes", *(["contained"] if has_contained else [])):
+            out.update(json.loads(tip[col] or "[]"))
+    return out
+
+
+_BLOCKER_DEP_RE = re.compile(r"^dependency (\S+) is (queued|ready|running|parked)$")
+_BLOCKER_MERGE_RE = re.compile(r"^merge dependency (\S+) is (queued|ready|running|parked|done); ")
+_BLOCKER_CODE_RE = re.compile(r"^code dependency (\S+) is done but its commits ")
+_BLOCKER_CLAIM_RE = re.compile(r"^claim .+ overlaps .+ held by (\S+)$")
+_BLOCKER_PREREVIEW_PENDING_RE = re.compile(r"^the pre-review check of (\S+) has not run yet$")
+_BLOCKER_PREREVIEW_RETRY_RE = re.compile(r"^(\S+) is back with its lane for its pre-review check's findings ")
+
+
+def _live_followup(task, by_id, core, db, held, open_tip_tasks, visiting, why=None):
+    """A queue or claim wait is benign unless a dependency chain has stopped. Uses Servbot's `core.blockers()` directly so
+    follow-ups waiting on a done task whose tip was dropped or never landed do not count as alive."""
+    if task is None or task["id"] in visiting:
+        return False
+    if task["state"] in ("running", "parked"):
+        return True
+    if task["state"] not in ("queued", "ready"):
+        return False
+    why = core.blockers(db, task, held) if why is None else why
+    if not why:
+        return True
+    seen = visiting | {task["id"]}
+    for reason in why:
+        m = _BLOCKER_DEP_RE.match(reason)
+        if m:
+            if not _live_followup(by_id.get(m.group(1)), by_id, core, db, held, open_tip_tasks, seen):
+                return False
+            continue
+        m = _BLOCKER_MERGE_RE.match(reason)
+        if m:
+            dep_id, state = m.group(1), m.group(2)
+            if state == "done":
+                if dep_id not in open_tip_tasks:
+                    return False
+            elif not _live_followup(by_id.get(dep_id), by_id, core, db, held, open_tip_tasks, seen):
+                return False
+            continue
+        m = _BLOCKER_CODE_RE.match(reason)
+        if m:
+            if m.group(1) not in open_tip_tasks:
+                return False
+            continue
+        m = _BLOCKER_CLAIM_RE.match(reason)
+        if m:
+            if not _live_followup(by_id.get(m.group(1)), by_id, core, db, held, open_tip_tasks, seen):
+                return False
+            continue
+        if _BLOCKER_PREREVIEW_PENDING_RE.match(reason) or _BLOCKER_PREREVIEW_RETRY_RE.match(reason):
+            continue
+        return False
+    return True
+
+
+def servbot_runnable(db_path, queue, events_path=None, core=None, now=None, roles=("code",), waiting=None):
     """{task id: runnable since} for the queued and ready tasks of `roles` in `queue` that Servbot would dispatch now: `core.blockers()` (Servbot's own
     rule, so the two cannot drift: dependencies done, no dependency review that asked for changes, no pre-review hold, no claim overlapping a
     running, parked or ready task's) finds nothing. The database is opened read-only. `since` is the latest real transition out of a blocking
@@ -827,10 +894,16 @@ def servbot_runnable(db_path, queue, events_path=None, core=None, now=None, role
         rows = db.execute("SELECT * FROM tasks WHERE queue=?", (queue,)).fetchall()
         passed = {r["task"]: r["updated"] for r in db.execute("SELECT task, updated FROM prereview WHERE state='passed'")}
         held = core.holders(db, queue)
+        open_tip_tasks = _open_tip_tasks(db, queue) if waiting is not None else set()
         by_id = {r["id"]: r for r in rows}
         out = {}
         for t in rows:
-            if t["role"] not in roles or t["state"] not in ("queued", "ready") or core.blockers(db, t, held):
+            if t["role"] not in roles or t["state"] not in ("queued", "ready"):
+                continue
+            why = core.blockers(db, t, held)
+            if why:
+                if waiting is not None and t["role"] == "code" and _live_followup(t, by_id, core, db, held, open_tip_tasks, set(), why=why):
+                    waiting.add(t["id"])
                 continue
             own = events.get(t["id"], ())
             marks = [t["ready_at"] or t["created"], max((ts for ts, ev in own if ev == "task-after"), default=0), requeued_at(t, own, now)]
@@ -1249,8 +1322,8 @@ def _is_fix_id(candidate_id, target_id):
     return bool(re.fullmatch(re.escape(target_stem) + r"fix[1-9][0-9]*", cand_stem))
 
 
-def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset()):
-    """Recent latest verdicts per target, minus explicitly linked follow-ups and carried reviews (CARRIED, m7-harden3)."""
+def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(), *, runnable=None):
+    """Recent latest verdicts per target, minus unblocked linked follow-ups and carried reviews (CARRIED, m7-harden3)."""
     latest = {}
     for t in tasks:
         if t.get("role") != "review" or t.get("state") != "done" or not t.get("of") or not _finite(t.get("finished")):
@@ -1278,12 +1351,14 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     if not overdue:
         return []
 
-    # Servbot blockers() holds queued/ready work on any CHANGES dependency.
-    # Filter before even a later attempt, fix name or brief can answer the review.
+    # collect includes live queue waits for this check only, empty on read failure.
+    # Direct callers without a database can still reject direct CHANGES links.
     changes = {t["id"] for t in tasks if t.get("role") == "review" and t.get("state") == "done"
                and re.search(r"^VERDICT: CHANGES REQUESTED$", t.get("note") or "", re.M)}
     candidates = [t for t in tasks if t.get("role") == "code"
-                  and not (t.get("state") in ("queued", "ready") and changes.intersection(t.get("deps") or []))]
+                  and (t.get("state") not in ("queued", "ready") or
+                       (t["id"] in runnable if runnable is not None else
+                        not changes.intersection(t.get("deps") or [])))]
     attempts = {}
     for t in candidates:
         if isinstance(t.get("id"), str) and (match := re.fullmatch(r"(.+)-r([0-9]+)", t["id"])):
@@ -1732,17 +1807,32 @@ def _live_task_branches(tasks, lanes, wt_branches, exclude_branches):
     return out
 
 
-def _git_local_branches(repo):
-    """Return `{branch_name: full_40_sha}` from `git for-each-ref refs/heads/`."""
-    rc, out = _git(repo, "for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads/")
+def _git_branch_refs(repo, branch):
+    """Read local heads and the frozen release tracking ref without fetching."""
+    version = VERSIONED_BRANCH_RE.fullmatch(branch)
+    patterns = ["refs/heads/"]
+    frozen = None
+    if version and version.groups()[1:] == ("2", "0"):
+        frozen = f"refs/remotes/origin/{version[1]}-1.0"
+        patterns.append(frozen)
+    rc, out = _git(repo, "for-each-ref", "--format=%(refname) %(objectname)",
+                   *patterns)
     if rc != 0:
         raise CollectError(f"git for-each-ref refs/heads/ failed (exit {rc})")
     refs = {}
+    release = None
     for line in out.splitlines():
         parts = line.split()
-        if len(parts) == 2 and len(parts[1]) == 40:
-            refs[parts[0]] = parts[1].lower()
-    return refs
+        if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{40}", parts[1]):
+            raise CollectError("malformed git for-each-ref record")
+        name, sha = parts
+        if name.startswith("refs/heads/"):
+            refs[name.removeprefix("refs/heads/")] = sha
+        elif name == frozen:
+            release = sha
+        else:
+            raise CollectError("unexpected git for-each-ref namespace")
+    return refs, release
 
 
 def _commit_subjects_and_files(repo, shas):
@@ -1827,7 +1917,7 @@ def _inspect_merge_commits(repo, merge_shas, parents):
     Returns `{sha: (status, detail)}` where `status` is one of:
     - `"plain"`: 2-parent merge whose `git show --remerge-diff` is empty (clean auto-merge);
     - `"changes"`: 2-parent merge whose `git show --remerge-diff` is non-empty (conflict resolution,
-      extra edits, or a file in neither parent);
+      extra edits, or a file in neither parent). Detail is the changed path set or None if unknown;
     - `"gap"`: octopus merge (>2 parents), git refused `--remerge-diff` (non-zero exit or stderr warning),
       or unreadable merge; never treated as merged.
     Each unique commit SHA is inspected at most once per call."""
@@ -1850,7 +1940,8 @@ def _inspect_merge_commits(repo, merge_shas, parents):
             out[sha] = ("gap", f"merge {sha[:9]}: git show --remerge-diff warned: {err_line}")
             continue
         if diff_out.strip():
-            out[sha] = ("changes", "")
+            files = _parse_remerge_diff_files(diff_out)
+            out[sha] = ("changes", {f["path"] for f in files} if files else None)
         else:
             out[sha] = ("plain", "")
     return out
@@ -2217,9 +2308,25 @@ def _file_resolution_in_base_ref(repo, merge_sha, base_ref, fentry):
         h_end = h_start + len(resolved_lines)
         if h_start < 0 or h_end > len(merge_lines) or merge_lines[h_start:h_end] != resolved_lines:
             return False
-        # A relocated copy cannot establish what happened at the conflict site.
+        # A shift must preserve the surrounding site. Require a unique
+        # hunk and check the relative order of surrounding lines.
         if base_lines[h_start:h_end] != resolved_lines:
-            return False
+            if (_count_subseq(merge_lines, resolved_lines) != 1
+                    or _count_subseq(base_lines, resolved_lines) != 1):
+                return False
+            pos = next(i for i, line in enumerate(base_lines)
+                       if line == resolved_lines[0] and base_lines[i:i + len(resolved_lines)] == resolved_lines)
+            # Unique unchanged lines outside the hunk must stay on their
+            # original side. A second copy at EOF is not a resolution.
+            old_counts, new_counts = Counter(merge_lines), Counter(base_lines)
+            if any(old_counts[line] == 1 and new_counts[line] > 1 for line in resolved_lines):
+                return False
+            before = set(base_lines[:pos])
+            for i, line in enumerate(merge_lines):
+                if h_start <= i < h_end or old_counts[line] != 1 or new_counts[line] != 1:
+                    continue
+                if (i < h_start) != (line in before):
+                    return False
         need = _count_subseq(merge_lines, resolved_lines)
         if need < 1 or _count_subseq(base_lines, resolved_lines) < need:
             return False
@@ -2250,6 +2357,15 @@ def _merge_resolution_in_base(repo, merge_sha, base_refs):
         if all(_file_resolution_in_base_ref(repo, merge_sha, ref, fe) for fe in files):
             return True
     return False
+
+
+def _shared_task_paths(repo, base, tip, tag):
+    """Include already landed work in the declared range, even a rename's old path."""
+    rc, paths = _git(repo, "log", "--diff-merges=first-parent", "--fixed-strings", "--grep=" + tag,
+                     "--format=", "--name-only", "--no-renames", "-z", f"{base}..{tip}")
+    if rc or (paths and not paths.endswith("\0")) or "\ufffd" in paths:
+        raise CollectError(f"git log task paths failed for {tag} (exit {rc})")
+    return set(paths.split("\0")) - {"", "docs/claims.md"}
 
 
 def _shared_review_scope(task, base, tip):
@@ -2363,9 +2479,11 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         return {"outer": [], "via": [], "acknowledged": [], "unreadable": unreadable,
                 "commits": 0, "unmerged_commits_total": 0}, {}
 
-    local_refs = _git_local_branches(repo)
-    base_refs = [branch]
-    base_refs.extend(_legacy_integration_branches(branch, local_refs))
+    local_refs, release = _git_branch_refs(repo, branch)
+    # The release ref is proof of ancestry only. Its patch IDs and
+    # resolution blobs are not evidence of a landing on the current line.
+    base_refs = [branch, *_legacy_integration_branches(branch, local_refs)]
+    ancestry = base_refs + ([release] if release else [])
     exclude_branches = set(base_refs)
     live_branch_tasks = _live_task_branches(tasks, lanes, wt_branches, exclude_branches)
     live_branch_heads = {br: local_refs[br] for br in live_branch_tasks if br in local_refs}
@@ -2384,7 +2502,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
     all_resolved = sorted({sha for sha in resolved.values() if sha and sha not in branch_merges_full})
     parents = {}
     if all_resolved:
-        rev_input = "".join(f"^{ref}\n" for ref in base_refs) + "\n".join(all_resolved) + "\n"
+        rev_input = "".join(f"^{ref}\n" for ref in ancestry) + "\n".join(all_resolved) + "\n"
         rc, out = _git_stdin(repo, rev_input, "rev-list", "--parents", "--stdin")
         if rc != 0:
             raise CollectError(f"git rev-list --parents ^{branch} failed (exit {rc})")
@@ -2588,6 +2706,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         if missing:
             tag = _shared_review_scope(coders.get(r.get("of")), r["review_base"], r["full_rev"])
             if tag:
+                owned = _shared_task_paths(repo, r["review_base"], r["full_rev"], tag)
                 # Scope is per review, never a global proof of landing. Keep every
                 # file-bearing ordinary commit, unknown merge and the reviewed tip.
                 for c in missing.copy() - gap_merges - {r["full_rev"]}:
@@ -2599,7 +2718,10 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
                     ps = parents[c]
                     if len(ps) == 2 and ps[1] not in parents and re.fullmatch(
                             rf"Merge branch '{re.escape(integration_branch())}' into [\w./-]+", subject):
-                        missing.remove(c)
+                        merge_paths = merge_status[c][1]
+                        if merge_paths and (merge_paths == {"docs/claims.md"} or
+                                            (owned and owned.isdisjoint(merge_paths - {"docs/claims.md"}))):
+                            missing.remove(c)
                     elif len(ps) == 1 and re.match(r"\[docs\] m7-[\w-]+ r[0-9]+:", subject):
                         missing.remove(c)
         if not missing:
@@ -2785,6 +2907,10 @@ def parse_mjs_hosts(text):
     if not isinstance(text, str) or not text.strip():
         return None
     lines = text.splitlines()
+    # mjs prints this after the optional cache listing even when every
+    # configured host is disabled and the table itself looks complete.
+    if "(mjsd is not running)" in lines:
+        return None
     start = None
     for i, line in enumerate(lines):
         cols = line.split()
@@ -2793,15 +2919,20 @@ def parse_mjs_hosts(text):
             break
     if start is None:
         return None
-    rows, used_sum, total_sum = 0, 0, 0
-    for line in lines[start:]:
+    seen = set()
+    all_disabled = True
+    used_sum = total_sum = 0
+    for index, line in enumerate(lines[start:], start):
         if not line.strip():
+            tail = [row for row in lines[index + 1:] if row.strip()]
+            if tail and not tail[0].startswith("kept in the cache of "):
+                return None
             break
         cols = line.split()
         if len(cols) < 4:
             return None
         _host, state, runtime, slots = cols[0], cols[1].lower(), cols[2].lower(), cols[3]
-        if state not in MJS_HOST_STATES:
+        if _host in seen or state not in MJS_HOST_STATES:
             return None
         sm = SLOTS_RE.fullmatch(slots)
         if not sm:
@@ -2809,12 +2940,15 @@ def parse_mjs_hosts(text):
         used, total = int(sm.group(1)), int(sm.group(2))
         if used > total:
             return None
-        rows += 1
+        seen.add(_host)
+        all_disabled &= state == "disabled"
         if state == "online" and runtime != "native":
             used_sum += used
             total_sum += total
-    if rows == 0:
+    if not seen:
         return None
+    if all_disabled:
+        return {"free": 0, "used": 0, "total": 0, "all_disabled": True}
     return {"free": total_sum - used_sum, "used": used_sum, "total": total_sum}
 
 
@@ -2960,7 +3094,8 @@ def collect(a, now, th_cfg):
     lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, wt_branches)
     coders = _servbot_coders(repo)
     reviewers = _servbot_coders(repo, role="review")
-    runnable = servbot_runnable(db_path, a["queue"], now=now, roles=("code", "review"))
+    waiting = set()
+    runnable = servbot_runnable(db_path, a["queue"], now=now, roles=("code", "review"), waiting=waiting)
 
     branch = integration_branch()                     # config/branches.yaml (m7-cutprep1: no literal master)
     merges = []
@@ -3038,7 +3173,8 @@ def collect(a, now, th_cfg):
     carried = read_carried(orch, tasks)
     changes = unhandled_reviews(tasks, tips, now,
                                 th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]),
-                                th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried)
+                                th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried,
+                                runnable=set(runnable) | waiting if runnable is not None else set())
     open_tip_revs = [t["rev"] for t in tips if t.get("state") == "open" and t.get("rev")]
     approved_unmerged, review_tips_by_id = collect_approved_unmerged(
         repo, branch, tasks, tips, open_tip_revs, branch_merges=branch_merges,
@@ -3113,10 +3249,20 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     unread = d.get("unread", {})
     alerts = [("servbot_unread", name, why) for name, why in unread.items()]
 
-    def alert(key: AlertKey, subject, text):
+    load = d.get("mjs_load") or {}
+    outage = (not load.get("slots_error") and not load.get("waits_error")
+              and (load.get("slots") or {}).get("all_disabled"))
+    grouped = []
+
+    def alert(key: AlertKey, subject, text, *, group=True):
         if "tips" in unread and key in (AlertKey.APPROVED_UNMERGED_HOURS, AlertKey.REVIEW_CHANGES_UNHANDLED):
             return
         if "jobs" in unread and key == AlertKey.TASK_PANE_IDLE_MINUTES:
+            return
+        if outage and group and key in (AlertKey.LANE_PARKED_MINUTES, AlertKey.CODER_IDLE_MINUTES,
+                                        AlertKey.CODER_STARVED_MINUTES, AlertKey.TIP_READY_MINUTES,
+                                        AlertKey.REVIEW_CHANGES_UNHANDLED):
+            grouped.append((key.value, subject, text))
             return
         alerts.append((key.value, subject, text))
 
@@ -3311,7 +3457,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     for r in d.get("unhandled_reviews", []):
         filename = Path(r["report"]).name if r.get("report") else "the review file name"
         alert(AlertKey.REVIEW_CHANGES_UNHANDLED, r["id"], f"review of {r['of']} asked for changes {(now - r['finished']) / 60:.1f}m ago "
-              f"and has no unblocked follow-up (limit {th['review_changes_unhandled']}m). "
+              f"and has no follow-up (limit {th['review_changes_unhandled']}m). "
               f"Put {filename} in the fix brief. Do not use --after {r['id']} because Servbot blocks the fix.")
     parked_at = d.get("parked_at", {})
     for lane in d["lanes"]:
@@ -3382,7 +3528,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                                                   th.get("starved_disposition_hours", DEFAULTS["starved_disposition_hours"]))
             alert(AlertKey.CODER_STARVED_MINUTES, c["pane"], f"{c['model']} coder free {how} and no ready {c['model']} task is queued for it "
                   f"(limit {th['coder_starved_minutes']}m): queue from .team/orch/backlog.md"
-                  f"{c.get('reason', '')}; {mjs_text}; {disposition}")
+                  f"{c.get('reason', '')}; {mjs_text}; {disposition}", group=not c.get("reason"))
     # ---- 4d. early warning (m7-flowalert1): every enabled coder of a model on a task, too little queued behind them -----------------
     last_tasks = None if "tasks" in unread or d.get("coders") is None or blockers_unread else type_last_tasks(d["coders"], tasks, by_id, d.get("runnable"))
     for model, x in (last_tasks or {}).items():
@@ -3440,10 +3586,14 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             if is_merging:
                 if (now - merging_since) / 60 > TIP_MERGING_MINUTES:
                     alert(AlertKey.TIP_READY_MINUTES, t["id"], f"tip {t['id']} ({t.get('lane')}) has been merging for "
-                          f"{fmt_age(now - merging_since)} (limit {TIP_MERGING_MINUTES}m)")
+                          f"{fmt_age(now - merging_since)} (limit {TIP_MERGING_MINUTES}m)", group=False)
             elif since is not None and (now - since) / 60 > th["tip_ready_minutes"]:
                 alert(AlertKey.TIP_READY_MINUTES, t["id"], f"tip {t['id']} ({t.get('lane')}) has been ready and unmerged for "
                       f"{fmt_age(now - since)} (limit {th['tip_ready_minutes']}m)")
+
+    if grouped:
+        alert(AlertKey.MJS_OUTAGE, "mjs", "MJS outage, all hosts disabled. Affected alerts: " + ", ".join(
+            f"{key} {subject}" for key, subject, _ in grouped))
 
     # ---- held tips (m7-demtrip1): orch_automerge.py holds a CHECK FAILED tip at its revision (the demotion tripwire's list in `why`) ------
     open_revs = {t["id"]: t.get("rev") for t in d["tips"] if t.get("state") == "open"}
@@ -3501,6 +3651,8 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                "type_last_tasks": last_tasks, "orch_context": ctx, "held_tips": held, "progress": prog}
     if unread:
         figures["unread"] = unread
+    if grouped:
+        figures["outage_alerts"] = grouped
     return figures, alerts
 
 
@@ -3700,6 +3852,8 @@ def render_md(f, alerts, now, trend=None, held=None):
         L[-1] += " (coder_starved_minutes skipped: Herdr unavailable)"
     L.append("")
     unread = f.get("unread", {})
+    if f.get("free_coders_unread"):
+        L.append("- GAP Servbot blockers unread. Queued and ready fixes cannot clear reviews.")
 
     def gap(section, *inputs):
         missing = [f"{k} unread ({unread[k]})" for k in inputs if k in unread]
@@ -3799,7 +3953,9 @@ def render_md(f, alerts, now, trend=None, held=None):
         L.append(f"- starved coder {c['pane']} ({c['model']}): no ready task of its model, free "
                  + ("(no Servbot task on record)" if c["idle"] is None else f"for {fmt_age(c['idle'])}"))
     if f.get("starved_coders") or f.get("mjs_load") is not None:
-        L.append(f"- {fmt_mjs_load(f.get('mjs_load'))}")
+        load = f.get("mjs_load") or {}
+        prefix = "GAP " if load.get("slots_error") or load.get("waits_error") else ""
+        L.append(f"- {prefix}{fmt_mjs_load(f.get('mjs_load'))}")
     for model, x in (f.get("type_last_tasks") or {}).items():
         L.append(f"- {model}: every enabled coder on a task, {x['queued']} queued behind them")
     ctx = f.get("orch_context")
@@ -4056,7 +4212,8 @@ def accepted_alerts(store, alerts, figures, now, hours):
     return result
 
 
-def new_alerts(alerts, in_force, now, realert_hours, per_key=None, accepted=None, accepted_hours=DEFAULT_ACCEPTED_REALERT_HOURS):
+def new_alerts(alerts, in_force, now, realert_hours, per_key=None, accepted=None,
+               accepted_hours=DEFAULT_ACCEPTED_REALERT_HOURS, *, refresh=()):
     """(new alerts, {(key, subject): 'new' | 'repeat' | 'hold'}). `in_force` = {(key, subject): last reported epoch}. New = not in force at
     the last run ('new'), or last reported more than realert_hours ago (per-key intervals take precedence and allow clock slack
     when longer than REALERT_SLACK), or at a time after `now` ('repeat'); the rest 'hold'."""
@@ -4071,7 +4228,7 @@ def new_alerts(alerts, in_force, now, realert_hours, per_key=None, accepted=None
             repeat_seconds -= REALERT_SLACK
         acceptance = (accepted or {}).get((k, s))
         hours = accepted_hours if acceptance is None or len(acceptance) < 3 or acceptance[2] is None else acceptance[2]
-        if last is not None and acceptance is not None and not acceptance[1]:
+        if last is not None and ((k, s) in refresh or (acceptance is not None and not acceptance[1])):
             kinds[(k, s)] = "repeat"
         elif last is not None and acceptance is not None and 0 <= now - max(last, acceptance[0]) < hours * 3600:
             kinds[(k, s)] = "hold"
@@ -4333,7 +4490,7 @@ def _main(argv):
         data["dispositions"] = recent_dispositions(db_path, now, th["starved_disposition_hours"])
         figures, alerts = compute(data, now, th, args.window_hours, previous_panes)
         rc = write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days, per_key)
-        run_watchdog(args, orch, cfg, data, alerts, now)
+        run_watchdog(args, orch, cfg, data, alerts + figures.get("outage_alerts", []), now)
         return rc
     except Exception as e:
         if sending:
@@ -4374,7 +4531,17 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
         accepted_hours = per_key.get("accepted_realert_hours", DEFAULT_ACCEPTED_REALERT_HOURS)
         def plan(in_force):
             accepted = accepted_alerts(store, alerts, figures, now, accepted_hours)
-            return new_alerts(alerts, in_force, now, realert, per_key, accepted, accepted_hours)
+            # The group has one episode. Announce additions immediately, ignoring
+            # reordering, departures and changes in the rendered age of a stall.
+            outage = (AlertKey.MJS_OUTAGE.value, "mjs")
+            joined = False
+            if figures.get("outage_alerts") and outage in in_force:
+                last = store.latest_run() if store else None
+                previous = json.loads(last[2]).get("outage_alerts", []) if last else []
+                before = {(k, s) for k, s, _ in previous}
+                joined = any((k, s) not in before for k, s, _ in figures["outage_alerts"])
+            return new_alerts(alerts, in_force, now, realert, per_key, accepted, accepted_hours,
+                              refresh={outage} if joined else ())
 
         def write_md():
             try:

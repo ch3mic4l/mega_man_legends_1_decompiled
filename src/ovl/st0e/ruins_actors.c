@@ -3382,6 +3382,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     RotMatrix((SVECTOR *)&((StgMove *)rec)->rot, (MATRIX *)rmtx);
     MulMatrix(mtx, (MATRIX *)rmtx);
     if (*(u8 *)rec & 2) {
+        PC_HOOK(key_part, 0);
         Shadow_queue_at_ground((u8 *)rec + 0xAC, 0x30, 0x200, rec->f56); /* PS1-layout: the address of fAC passed to Shadow_queue_at_ground as a byte pointer */
     }
 }

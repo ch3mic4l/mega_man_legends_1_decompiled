@@ -283,7 +283,7 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of `gpu_select_on_mode` or the listener calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-32 rows, 52 calls. A call the list does not have fails the test, and so does any listed call of a function that
+35 rows, 58 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -304,9 +304,12 @@ that draws.)
 | `src/pc/features/glyphs.c` | `gpu_select_watch` | 1 | through the switch |
 | `src/pc/features/glyphs.c` | `gpu_select_read_rect` | 3 | through the switch |
 | `src/pc/features/glyphs.c` | `gpu_select_write_rect` | 1 | through the switch |
+| `src/pc/features/interp/steps.c` | `gpu_soft_env` | 1 | state the software GPU keeps in every mode |
+| `src/pc/features/interp/steps.c` | `gpu_soft_set_tap` | 2 | state the software GPU keeps in every mode |
+| `src/pc/features/interp/steps.c` | `gpu_soft_stats` | 2 | state the software GPU keeps in every mode |
 | `src/pc/features/key_names.c` | `gpu_select_write_rect` | 1 | through the switch |
 | `src/pc/features/precise/lookup.c` | `gpu_soft_set_observer` | 1 | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c` | `vkback_built` | 3 | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c` | `vkback_built` | 4 | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c` | `vkback_device` | 1 | state the software GPU keeps in every mode |
 | `src/pc/features/steady_models.c` | `vkback_exact_counts` | 1 | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c` | `gpu_soft_display` | 2 | state the software GPU keeps in every mode |
@@ -330,7 +333,8 @@ The four classes:
   this system has a device.
 - **state the software GPU keeps in every mode**: the framebuffer census (`PC_FBCENSUS_DIR`: the observer, the environment
   and the display state; no pixel), `--precise-trace` (the observer: the input words; no pixel), `--dump-gpu-at` (the tap, the
-  environment, the display state; its starting VRAM comes from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
+  environment, the display state; its starting VRAM comes from `gpu_select_vram`), the picture's display rectangle, the flicker recorder's tap, environment and counters,
+  and those of `--steps-log` (what still moves at 30 with 60 FPS on; no pixel).
 - **leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all**: Skip cutscene's flag
   (`gpu_select_set_unseen`; `docs/pc-skip.md`, "What is not drawn"). The rule is one function, `gpu_soft_unseen_at`, asked by
   the software GPU for each polygon, line and rectangle and by the Vulkan GPU where it would put one into its vertex buffer.

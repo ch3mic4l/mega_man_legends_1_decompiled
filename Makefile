@@ -347,9 +347,14 @@ pc:
 # pc-vk-compile (m7-gatevk20a; the gate's step `vk compile`): everything only the Vulkan build compiles, nothing run: the kit (as it is, a
 # kept one, or downloaded and built), MML_VK=1 pc_game, pc_gpuvkcmp and the shaders, and every C program of the Vulkan tests with its
 # test's own build function; then build/pc is the ordinary build again (tools/pc/vk_compile.py; VK_COMPILE_ARGS: --keep, --list).
-.PHONY: pc-vk-compile
+.PHONY: pc-vk-compile pc-win-compile
 pc-vk-compile:
 	$(PYTHON) tools/pc/vk_compile.py -j$(PC_JOBS) $(VK_COMPILE_ARGS)
+# pc-win-compile (m7-wingate20a; the gate's step `windows build` and the merge check): cross-compiles and links the Windows PC
+# port with MML_VK=1 (release pc_game.exe among the programs), verifies PE x86-64 format, system-only DLL imports and whole
+# images, checks that every read input is in the step's trigger list, and removes build/win afterwards (WIN_COMPILE_ARGS: --keep, --release-only).
+pc-win-compile:
+	$(PYTHON) tools/pc/win/win_compile.py -j$(PC_JOBS) $(WIN_COMPILE_ARGS)
 # pc-vk-gfxrows-test (m7-gfxrows20a): the rows Renderer and Resolution in the running game (tests/test_gfx_rows_live.py; needs the disc; card as
 # above; GFXROWS_ARGS: more arguments for pytest).
 .PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
@@ -550,11 +555,16 @@ pc-launcher-test: pc-launcher-demo
 # holding the checkout's root or the builder's home directory; m7-relpath1), THIRD_PARTY_NOTICES.txt (tools/pc/notices.py, from the link map), LICENSE and README-FIRST.txt, nothing else;
 # DIST_VERSION: the version of config/pc_version.yaml (default: the v*-linux tag on HEAD, else that version with -<sha>). Needs `make tools` (the pinned licence texts).
 .PHONY: dist-linux
-dist-linux: pc
+# Keep the switch through configure, Ninja and the map relink. A separate make
+# also works when a plain pc or win has already run in this invocation.
+dist-linux dist-windows: override export MML_VK = 1
+dist-linux:
+	$(MAKE) pc MML_VK=1
 	$(PYTHON) tools/pc/dist.py $(if $(DIST_VERSION),--version $(DIST_VERSION))
 
 .PHONY: dist-windows
-dist-windows: win
+dist-windows:
+	$(MAKE) win MML_VK=1
 	$(PYTHON) tools/pc/dist.py --platform windows $(if $(DIST_VERSION),--version $(DIST_VERSION))
 
 # The launcher tests and packaged notice gate the release milestone replay.
@@ -650,6 +660,17 @@ pc-san-test: pc-san
 # pc-san-test with pc_functest's functions on the compute farm (the rest, the negative controls and the disc checks included, runs here)
 pc-san-test-farm: pc-san
 	$(PYTHON) tools/pc/san_test.py --functest-farm --functest-local-in-window
+
+# the 2.0 options together (docs/pc-port.md, "Options together"): each alone, then every pair of their values, over scripted routes of the real game;
+# needs the disc image; QUICK=1: each alone only; SAN=1: the sanitized program; VK=1: the program with the Vulkan renderer, as the packages have it
+# (needs make pc-vk-sdk; VK_SWDRIVER=1: on the pinned CPU driver), so that the rows of Renderer, Resolution, Smooth edges and Steady models run; OPTIONS_ARGS: more arguments; PLANTED=1: in place of the rows, the
+# wrong options and entries that the test has to find in the real game (tests/test_optionpairs.py). First step: the rules of the entries, before the build. Never part of make check or pc-test
+.PHONY: pc-options-test
+pc-options-test:
+	$(PYTHON) tools/pc/optionpairs.py --rules
+	$(if $(VK),MML_VK=1) $(PYTHON) tools/pc/configure_pc.py $(if $(SAN),--sanitize)
+	nice -n 19 ninja -f build/pc$(if $(SAN),-san)/build.ninja -j$(PC_JOBS) build/pc$(if $(SAN),-san)/pc_game
+	$(if $(VK),$(PC_VK_ENV)) $(if $(PLANTED),OPTIONPAIRS_REAL=1 $(PYTHON) -m pytest -q -p no:cacheprovider tests/test_optionpairs.py -k test_wrong_options_are_found,$(PYTHON) tools/pc/optionpairs.py $(if $(QUICK),--quick) $(if $(SAN),--sanitize) $(OPTIONS_ARGS))
 
 # the software GPU's VRAM against PCSX-Redux's, scene by scene (docs/pc-redux.md, "Comparing with PCSX-Redux"): needs make redux;
 # builds only the scene exporter (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh

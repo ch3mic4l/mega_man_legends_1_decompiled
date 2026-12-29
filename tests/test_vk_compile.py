@@ -1296,7 +1296,7 @@ def test_needed_answers_with_three_exit_statuses():
 
 def test_the_merge_check_runs_the_step_only_on_yes_and_fails_on_anything_else():
     text = (ROOT / "tools/orch/mjs_checks.sh").read_text()
-    block = text[text.index("vk=0"):text.index("# BASE compare")]
+    block = text[text.index("vk=0"):text.index("esac", text.index("vk=0")) + len("esac")]
     assert '.venv/bin/python tools/pc/vk_compile.py --needed "$base" "${tips[@]}" || vk=$?' in block
     assert re.search(r"0\) step 'make pc-vk-compile' make pc-vk-compile ;;\n\s+10\) ;;\n\s+\*\) fail ", block)
     assert "step 'make pc' make pc\n" in (ROOT / "tools/orch/merge_build.sh").read_text()
@@ -1397,7 +1397,11 @@ def test_the_merge_job_names_the_kit_once_per_key(kit, tmp_path, monkeypatch):
     assert mjs_job.submission_inputs(root, "key-gate", "gate", ["0"], publisher) == ("", ["0"], "", "")         # the full gate has no such step
     (publisher / "tools/tools.lock").write_text("{")
     assert mjs_job.submission_inputs(root, "key-broken", "merge", ["a"], publisher) == ("", ["a"], "", "")
-    assert json.loads(next((root / ".team/orch/mjs-inputs").glob("*.json")).read_text()).keys() == {"times", "forced_gate", "vk_kit", "fsr_kit"}
+    for key in ("key-before", "key-after", "key-gate", "key-broken"):
+        snapshot = root / ".team/orch/mjs-inputs" / (hashlib.sha256(key.encode()).hexdigest() + ".json")
+        data = json.loads(snapshot.read_text())
+        assert data.keys() == {"times", "merge_args", "forced_gate", "vk_kit", "fsr_kit"}
+        assert data["merge_args"] == (None if key == "key-gate" else ["a"])
     old = root / ".team/orch/mjs-inputs" / (hashlib.sha256(b"key-old").hexdigest() + ".json")
     old.write_text(json.dumps({"times": "", "forced_gate": False}))                                        # a snapshot written before this field
     assert mjs_job.submission_inputs(root, "key-old", "merge", ["a"], publisher) == ("", ["a"], "", "")

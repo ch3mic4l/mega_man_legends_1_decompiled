@@ -35,7 +35,11 @@ gives N+1. Exit 2 when TIP is not held after a CHECK FAILED. Never a second copy
 job and key its CHECK FAILED line names (`MJS ID key KEY`), and `--rerun` raises N only when `mjs status ID --json` confirms that job
 ended (done, failed, cancelled or lost, not active); a queued or running job, or one MJS cannot confirm (no job in the line, no
 answer, a pruned job, another key), keeps N: the hold is still dropped, and the next poll's merge reattaches to that job under its key
-(a waiter timeout ends in such a hold). Run `--rerun` again once it ended for a fresh key.
+(an active job now defers automatically). Run `--rerun` again once it ended for a fresh key.
+
+An unavailable brief, scheduler or disc, an active job or no unique submission reply (mergetip exit 4), pauses attempts for at least
+60 seconds. The pause survives restarts. A healthy preflight followed by two hours of deferrals also wakes once via am-mjs.log.
+Neither the held list nor the failed-batch list changes on a deferral.
 
 The line goes to stdout and, with the merge command's last lines, to `.team/orch/am-MMDD-HHMM.log`. It does nothing while
 `.git/MERGE_HEAD` exists (a merge is open) or while a gate runs (`tools/orch/gate.sh` holds `.team/orch/gate.lock`; m7-gatelock1,
@@ -95,6 +99,7 @@ import gitrec
 from orch_gatelock import gate_running
 
 ROOT = Path(__file__).resolve().parents[1]
+MJS_DEFERRED = 4
 GATE_REFUSED = 3                                            # mergetip.sh's exit when a gate holds .team/orch/gate.lock (nothing touched)
 RETESTS = 3                                                 # NO VERDICT tip tests launched again per tip before the orchestrator is woken
 RETESTS_FILE = ".team/orch/retests.json"                    # {tip id: {"jobs": [attached retests' job ids], "said": bool,
@@ -381,7 +386,31 @@ class Shell:
         return r.returncode == 0, (r.stderr or r.stdout).strip()
 
     def merge(self, argv):
+        # The service can restart after any event. Keep the pause and the
+        # wake edge across polls under automerge.lock, independent of tip IDs.
+        orch = self.root / ".team/orch"
+        paused = orch / "mjs-paused"
+        if paused.exists() and time.time() - paused.stat().st_mtime < 60:
+            return MJS_DEFERRED, "MJS retry paused"
         r = subprocess.run(argv, cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        wake = orch / "am-mjs.log"
+        if r.returncode == MJS_DEFERRED:
+            reason = (r.stdout.strip().splitlines()[-1:] or ["submission unavailable"])[0]
+            if not paused.exists():
+                wake.write_text("AUTOMERGE paused: " + reason + "\n")
+            # Empty is a probe outage (also the previous file format). A
+            # passing preflight must not clear an ongoing post-probe wait.
+            if "mergetip.sh: preflight passed" in r.stdout.splitlines():
+                start = paused.read_text() if paused.exists() else ""
+                if not start:
+                    paused.write_text(str(time.time()))
+                elif start != "warned" and time.time() - float(start) > 7200:
+                    wake.write_text("AUTOMERGE waiting over 2h: " + reason + "\n")
+                    paused.write_text("warned")
+            paused.touch()
+        elif paused.exists() and r.returncode != GATE_REFUSED:
+            paused.unlink()
+            wake.write_text("AUTOMERGE resumed: MJS available\n")
         return r.returncode, r.stdout
 
     def head(self):
@@ -531,6 +560,8 @@ def batch_step(sh, batch, contained, merge_cmd, dry_run=False, say=None, busy=No
         extra = "".join(f"; tip {t['id']} ({t['lane']} {t['rev'][:9]}) is held by tip {h['id']}: closed with it" for t, h in contained)
         return "merged", f"AUTOMERGE dry run: would batch-merge {len(batch)} tips, oldest first: {names}{extra}; with: {shlex.join(argv)[:600]}", []
     rc, output = sh.merge(argv)
+    if rc == MJS_DEFERRED:
+        return "notnow", None, []
     if rc == GATE_REFUSED:
         m = re.search(r"mergetip\.sh: gate (\S+) is running", output)
         b = BUSY_RE.search(output)
@@ -887,6 +918,8 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
         if dry_run:
             return f"AUTOMERGE dry run: would merge {lane} {rev} (tip {t['id']}) with: {shlex.join(argv)[:300]}", []
         rc, output = sh.merge(argv)
+        if rc == MJS_DEFERRED:
+            return None
         if rc == GATE_REFUSED:                               # a gate won the race after the probe: not now; the next poll retries the tip
             m = re.search(r"mergetip\.sh: gate (\S+) is running", output)
             b = BUSY_RE.search(output)

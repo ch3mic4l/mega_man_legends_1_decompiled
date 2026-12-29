@@ -49,6 +49,10 @@ static void open_page(void) {
     pc_bindings_cancel();
 }
 
+void pc_bindings_page_keep(void) {
+    save();
+}
+
 static void close_page(void) {
     pc_bindings_cancel();
     save();
