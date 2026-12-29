@@ -274,7 +274,7 @@ def check(args):
         print(f"pc-cd: FAIL ({'; '.join(failures)}; log {label_of(log_path)})")
         return 1
     try:
-        guard.verdict("pc-cd", requested, observed, children=children, exits=exits,
+        guard.verdict("pc-cd", requested, observed, children=children, exits=exits, began=None,
                       summary=f"({len(cues)} image(s), {EXE_NAME} at LBA {lba}, SHA-1 per {CONFIG}, {len(syms)} symbols, "
                               "wrong LBA and wrong SHA-1 fail)")
     except guard.Refused as e:
