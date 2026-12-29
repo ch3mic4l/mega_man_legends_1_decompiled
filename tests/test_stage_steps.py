@@ -502,7 +502,7 @@ def test_a_lone_step_no_larger_than_the_movement_is_told(tmp_path):
 
 
 def test_turns_are_in_hundredths_and_end_at_a_quarter_round(tmp_path):
-    got = chosen(tmp_path, walk([0.2, 0.21, 0.2, 0, 0, 0, 1.9], what="turn"), walk([1.9, 1.9, 1.9], what="turn", kind=6))
+    got = chosen(tmp_path, walk([0.2, 0.21, 0.2, 0, 0, 0, 1.9], what="turn"), walk([1.9, 1.9, 1.9], what="turn", kind=6, generation=2))
     assert got["rows"] == {"2005": [0, 0, 21], "2006": [0, 0, 141]}
 
 
