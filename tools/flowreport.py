@@ -1285,8 +1285,7 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     changes = {t["id"] for t in tasks if t.get("role") == "review" and t.get("state") == "done"
                and re.search(r"^VERDICT: CHANGES REQUESTED$", t.get("note") or "", re.M)}
     candidates = [t for t in tasks if t.get("role") == "code"
-                  and t.get("state") in FOLLOWUP_STATES
-                  and (t["state"] not in ("queued", "ready") or
+                  and (t.get("state") not in ("queued", "ready") or
                        (t["id"] in runnable if runnable is not None else
                         not changes.intersection(t.get("deps") or [])))]
     attempts = {}
@@ -1306,6 +1305,8 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     known_starts = [s for s in review_starts.values() if s is not None]
     oldest_start = min(known_starts) if known_starts else None
     for t in candidates:
+        if t.get("state") not in FOLLOWUP_STATES:
+            continue
         deps = set(t.get("deps") or [])
         raw_created = t.get("created")
         created = raw_created if _finite(raw_created) else None
@@ -1752,6 +1753,8 @@ def _git_branch_refs(repo):
             refs[name.removeprefix("refs/heads/")] = sha
         elif name == "refs/remotes/origin/mml1-1.0":
             release = sha
+        else:
+            raise CollectError("unexpected git for-each-ref namespace")
     return refs, release
 
 
@@ -1837,7 +1840,7 @@ def _inspect_merge_commits(repo, merge_shas, parents):
     Returns `{sha: (status, detail)}` where `status` is one of:
     - `"plain"`: 2-parent merge whose `git show --remerge-diff` is empty (clean auto-merge);
     - `"changes"`: 2-parent merge whose `git show --remerge-diff` is non-empty (conflict resolution,
-      extra edits, or a file in neither parent);
+      extra edits, or a file in neither parent). Detail is the changed path set or None if unknown;
     - `"gap"`: octopus merge (>2 parents), git refused `--remerge-diff` (non-zero exit or stderr warning),
       or unreadable merge; never treated as merged.
     Each unique commit SHA is inspected at most once per call."""
@@ -2229,7 +2232,7 @@ def _file_resolution_in_base_ref(repo, merge_sha, base_ref, fentry):
         if h_start < 0 or h_end > len(merge_lines) or merge_lines[h_start:h_end] != resolved_lines:
             return False
         # A shift must preserve the surrounding site. Require a unique
-        # match extending beyond the patch so a pasted hunk cannot pass.
+        # hunk and check the relative order of surrounding lines.
         if base_lines[h_start:h_end] != resolved_lines:
             if (_count_subseq(merge_lines, resolved_lines) != 1
                     or _count_subseq(base_lines, resolved_lines) != 1):
@@ -2239,6 +2242,8 @@ def _file_resolution_in_base_ref(repo, merge_sha, base_ref, fentry):
             # Unique unchanged lines outside the hunk must stay on their
             # original side. A second copy at EOF is not a resolution.
             old_counts, new_counts = Counter(merge_lines), Counter(base_lines)
+            if any(old_counts[line] == 1 and new_counts[line] > 1 for line in resolved_lines):
+                return False
             before = set(base_lines[:pos])
             for i, line in enumerate(merge_lines):
                 if h_start <= i < h_end or old_counts[line] != 1 or new_counts[line] != 1:
@@ -2279,7 +2284,7 @@ def _merge_resolution_in_base(repo, merge_sha, base_refs):
 
 def _shared_task_paths(repo, base, tip, tag):
     """Include already landed work in the declared range, even a rename's old path."""
-    rc, paths = _git(repo, "log", "--no-merges", "--fixed-strings", "--grep=" + tag,
+    rc, paths = _git(repo, "log", "--diff-merges=first-parent", "--fixed-strings", "--grep=" + tag,
                      "--format=", "--name-only", "--no-renames", "-z", f"{base}..{tip}")
     if rc or (paths and not paths.endswith("\0")) or "\ufffd" in paths:
         raise CollectError(f"git log task paths failed for {tag} (exit {rc})")

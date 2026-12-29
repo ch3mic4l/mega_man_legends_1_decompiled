@@ -800,7 +800,7 @@ def test_latency_median_and_worst():
 # m7-retrotool35 (retro 2026-12-19, Rework 12-12 #1): `latency.median` read -1304 s because the merge time was the merge commit's
 # committer time (when automerge MADE the candidate, before the coder's last finish), not when the tip landed (Servbot's `closed`).
 
-def _collect_latency(tmp_path, monkeypatch, tips, tasks, commit_ts):
+def _collect_latency(tmp_path, monkeypatch, tips, tasks, commit_ts, queue="q"):
     """collect() on fake Servbot lists and a fake git whose `log -1 --format=%ct SHA` gives COMMIT_TS[SHA]; returns (data, git calls)."""
     repo = tmp_path / "repo"
     (repo / "config").mkdir(parents=True)
@@ -820,7 +820,7 @@ def _collect_latency(tmp_path, monkeypatch, tips, tasks, commit_ts):
             return 0, (v if isinstance(v, str) else f"{v:.0f}\n"), ""   # a str is printed as is (empty or unparsed output)
         return 0, "", ""
     monkeypatch.setattr(fr, "_run", fake)
-    return fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}}), calls
+    return fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": queue, "window_hours": 24}, NOW, {"branches": {}}), calls
 
 
 def test_latency_reads_the_landing_time_when_the_merge_commit_precedes_the_last_finish(tmp_path, monkeypatch):
@@ -4753,7 +4753,7 @@ def test_approved_unmerged_new_git_children_fail_closed(failing_cmd, tmp_path, m
 
     def fake(cmd, cwd=None, timeout=None, input=None):
         if "for-each-ref" in cmd:
-            return (1, "", "err") if failing_cmd == "for-each-ref" else (0, f"mml1-2.0 {a40}\n", "")
+            return (1, "", "err") if failing_cmd == "for-each-ref" else (0, f"refs/heads/mml1-2.0 {a40}\n", "")
         if "cat-file" in cmd:
             return 0, f"{a40} commit\n{b40} commit\n", ""
         if "rev-list" in cmd:
@@ -5603,6 +5603,13 @@ def test_explicit_shared_range(tmp_path, monkeypatch, resolution, expected):
         count()
 
 
+@pytest.mark.parametrize("line", ["refs/heads/main short", "refs/tags/v1 " + "a" * 40])
+def test_frozen_origin_bad_ref(monkeypatch, line):
+    monkeypatch.setattr(fr, "_git", lambda *a: (0, line))
+    with pytest.raises(fr.CollectError, match="for-each-ref"):
+        fr._git_branch_refs(".")
+
+
 def test_frozen_origin_ancestry(tmp_path, monkeypatch):
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     repo, git, base, commit = _real_git_repo(tmp_path)
@@ -5628,7 +5635,8 @@ def test_frozen_origin_ancestry(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("state", ["failed", "cancelled", "missing", "chain", "running", "changes"])
 @pytest.mark.parametrize("fix_state", ["queued", "ready"])
-def test_followup_servbot_blockers(sbq, state, fix_state):
+def test_followup_servbot_blockers(sbq, state, fix_state, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
     sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
             finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
     if state == "chain":
@@ -5638,19 +5646,22 @@ def test_followup_servbot_blockers(sbq, state, fix_state):
                 note="VERDICT: CHANGES REQUESTED" if state == "changes" else None)
     sbq.add("codefix1-r1", state=fix_state, created=NOW - M, deps=["dep"])
 
-    def outstanding():
-        return [r["id"] for r in fr.unhandled_reviews(sbq.tasks()[::-1], [], NOW, 20, 24, runnable=sbq.runnable())]
+    def outstanding(label):
+        d, _ = _collect_latency(tmp_path / label, monkeypatch, [], sbq.tasks()[::-1], {}, queue="mml")
+        return [r["id"] for r in d["unhandled_reviews"]]
 
-    assert outstanding() == ["r"]
+    assert outstanding("held") == ["r"]
     sbq.set("codefix1-r1", deps="[]")
-    assert outstanding() == []
+    assert outstanding("free") == []
 
 
-def test_followup_dispatch_snapshot():
+def test_followup_dispatch_snapshot(tmp_path, monkeypatch):
     r = review("r", "code-r1", "changes", NOW - H)[0]
     fix = dict(task("code-r2", state="queued"), created=NOW - M)
-    for available, expected in [({}, [r]), ({"code-r20": NOW}, [r]), ({"code-r2": NOW}, [])]:
-        assert fr.unhandled_reviews([fix, r], [], NOW, 20, 24, runnable=available) == expected
+    for i, available in enumerate([None, {}, {"code-r20": NOW}, {"code-r2": NOW}]):
+        monkeypatch.setattr(fr, "servbot_runnable", lambda *args, **kw: available)
+        d, _ = _collect_latency(tmp_path / str(i), monkeypatch, [], [fix, r], {})
+        assert d["unhandled_reviews"] == ([] if i == 3 else [r])
 
 
 def test_disabled_hosts_episode(env, monkeypatch, capsys):
@@ -5694,6 +5705,7 @@ def test_disabled_hosts_episode(env, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("rc,hosts", [(1, REAL_MJS_HOSTS), (0, ""), (0, "HOST STATE RUNTIME SLOTS\n"),
+                                      (0, "HOST STATE RUNTIME SLOTS\na disabled farm 0/1\n\nb online docker 0/1"),
                                       (0, REAL_MJS_HOSTS.replace("online", "unknown")),
                                       (0, "HOST STATE RUNTIME SLOTS\na disabled farm 0/1\na disabled farm 0/1")])
 def test_host_gap_keeps_alerts(monkeypatch, rc, hosts):
