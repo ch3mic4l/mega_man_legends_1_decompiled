@@ -464,7 +464,7 @@ def test_manifest_transport_and_key(tmp_path, monkeypatch):
         return subprocess.CompletedProcess(cmd, 1, "")
     monkeypatch.setattr(host, "submit", refuse)
     for path, force in [(str(cue), "0"), (str(cue), "1"), ("build/other", "0")]:
-        with pytest.raises(ValueError, match="part submission"):
+        with pytest.raises(ValueError, match="^submission refused: submit exit 1$"):
             host.run_part(0, [FILE], ("a"*40, "b"*40, "a"*40, "task", 1),
                           "runner", io.StringIO(), False, products=[path], force=force)
     assert len(set(keys)) == 3
