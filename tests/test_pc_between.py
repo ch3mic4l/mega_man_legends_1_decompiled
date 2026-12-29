@@ -155,7 +155,7 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     ("steady-unlike", "2*apart <= most", "2*apart <= most + 2", "!memcmp(result,"),
     ("steady-like", "2*apart <= most", "2*apart < most", "!memcmp(result,"),
     ("steady-back", "abs(b[j] - a[j]) > apart) apart = abs(b[j] - a[j])", "abs(abs(b[j]) - abs(a[j])) > apart) apart = abs(abs(b[j]) - abs(a[j]))", "!memcmp(result,"),
-    ("steady-limit", "note_steps(now);", ";", "!memcmp(result,"),
+    ("steady-limit", "note_steps(now);", "(void)note_steps;", "!memcmp(result,"),
     ("offset-over", "taken->offset <=", "taken->offset <= 1 +", "!memcmp(result,"),
     ("turn-limit", "taken->turn * 100 <=", "taken->turn * 101 <=", "!memcmp(result,"),
     ("turn-over", "taken->turn * 100 <=", "taken->turn * 99 <=", "!memcmp(result,"),
