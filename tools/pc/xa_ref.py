@@ -10,7 +10,7 @@ Sources: psx-spx, "CDROM XA Subheader, File, Channel, Interleave" (the subheader
 CDROM format page. No other implementation was read; the C decoder (src/pc/cd/xa.c) is a second reading of the same text and
 is not ported from this file. Where psx-spx is silent the choice is marked [A] here and in the doc.
 
-The decoder works on the raw 2352-byte sectors the CD layer reads. Selecting a stream follows the drive's filter (docs/pc-port.md
+The decoder works on the raw 2352-byte sectors the CD layer reads. Selecting a stream follows the drive's filter (docs/pc-port/cd-layer.md
 "CD layer": an audio+real-time sector is a Mode 2 sector whose submode has bits 2 and 6; Setfilter's file and channel must match).
 
 Output of `decode`: raw S16LE samples in the decoder's native layout (mono: one sample per frame; stereo: left, right), the

@@ -3,7 +3,7 @@
 
 #include "cd_iso.h"
 
-/* Loading a PS-X EXE from the disc into ps1ram, the way the PS1's boot does it before the game's own code runs (docs/pc-port.md,
+/* Loading a PS-X EXE from the disc into ps1ram, the way the PS1's boot does it before the game's own code runs (docs/pc-port/pc-game-start-up.md,
  * "pc_game start-up"; `make pc-cd`'s program and `pc_game` share it). The format is psx-spx's, "PSX EXE Files": the 0x800-byte
  * header (magic "PS-X EXE" at 0, initial PC at +0x10, initial GP at +0x14, text address at +0x18, text size at +0x1C, bss address at
  * +0x28, bss size at +0x2C, initial SP at +0x30) and the text segment at +0x800. */

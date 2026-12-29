@@ -1,5 +1,5 @@
 -- redux/ramhash_probe.lua
--- Passive RAM-hash probe inside PCSX-Redux for the boot-rung comparison with the PC build (docs/pc-port.md, "Boot-rung RAM
+-- Passive RAM-hash probe inside PCSX-Redux for the boot-rung comparison with the PC build (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM
 -- comparison"; tools/pc/redux_ramhash.py runs it). It does not drive the game: redux/boot_smoke.lua does (title -> New Game menu ->
 -- first stage -> N live frames) and loads this file at its end when MML_SMOKE_PROBE names it. It writes nothing to RAM.
 --

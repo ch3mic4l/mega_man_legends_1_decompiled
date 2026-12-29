@@ -1,4 +1,4 @@
-"""cc1 identity of the portable forms (docs/PLAN.md section 2.7, conventions C1 and C6; docs/pc-port.md, "Matching
+"""cc1 identity of the portable forms (docs/PLAN.md section 2.7, conventions C1 and C6; docs/pc-port/matching-safety.md, "Matching
 safety"): on the PS1 build, `PS1_P`/`PS1_A` and the libgpu link macros must compile, through the project's real PS1
 pipeline (`configure.cc_stages`: cpp, cc1, maspsx, as), to the same `.text` and relocations as the forms m2c writes
 (a pointer-typed field, a plain cast, `& 0xFFFFFF` / `& 0xFF000000` link math). A later edit of include/ps1ptr.h,

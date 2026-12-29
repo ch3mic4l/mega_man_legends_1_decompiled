@@ -8,7 +8,7 @@
 The program is given the disc: `--cue FILE` or `--chd FILE` (default `disks/us/MML.cue`, else `disks/us/MEGAMAN_LEGENDS.chd`)
 and `--exe-sha1` from `config/disc.us.yaml` (ROCK_NEO.EXE), unless ARG ... already has `--cue` or `--chd` (then that one is used,
 with the SHA-1 still passed) or no
-image exists: that is a skipped run, `pc-game: skipped: ...`, exit 2. The program loads ROCK_NEO.EXE from it (docs/pc-port.md,
+image exists: that is a skipped run, `pc-game: skipped: ...`, exit 2. The program loads ROCK_NEO.EXE from it (docs/pc-port/pc-game-start-up.md,
 "pc_game start-up"). Its own exit status 2 (`pc_game: setup error: ...` on stderr: another EXE than the SHA-1, a malformed EXE, an
 unusable `--ramhash` path) is this script's exit 2 too: the run did not happen.
 

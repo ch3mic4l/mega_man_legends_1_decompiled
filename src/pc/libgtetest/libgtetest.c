@@ -1,4 +1,4 @@
-/* Test of the libgte set-up calls, the libsys no-ops and the sine/cosine lookups (`make pc-test`; docs/pc-port.md, "libgte set-up and
+/* Test of the libgte set-up calls, the libsys no-ops and the sine/cosine lookups (`make pc-test`; docs/pc-port/libgte-set-up-and-libsys.md, "libgte set-up and
  * libsys"). No game data: the sine table is built here and written to ps1ram through the library's own data symbol, which the PC
  * link places at the PS1 offset (syms.ld). Prints one summary line; exit 0 if every check passed, 1 otherwise.
  *

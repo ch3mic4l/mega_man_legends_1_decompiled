@@ -1,5 +1,5 @@
 -- redux/frame_probe.lua
--- Passive display-area probe inside PCSX-Redux for the same-moment frame comparison with the PC build (docs/pc-port.md, "Same-moment
+-- Passive display-area probe inside PCSX-Redux for the same-moment frame comparison with the PC build (docs/pc-port/same-moment-frames.md, "Same-moment
 -- frames"; tools/pc/redux_frame.py runs it). It does not drive the game: redux/boot_smoke.lua runs the boot with MML_SMOKE_NO_INPUT=1 (no
 -- pad taps at all) and loads this file at its end when MML_SMOKE_PROBE names it. It writes nothing to RAM or VRAM.
 --

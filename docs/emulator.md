@@ -1017,7 +1017,7 @@ changes nothing more on this run. The replay against a Redux log of passes 4400-
 ReadS and finish all fall in Redux's pass 4549 (status 0x20 at once), where the PC's first ReadS response carries the Seek bit and the finish comes a pass later:
 the kept psx-spx deviation of `docs/pc-port/same-moment-frames.md`, "Same-moment frames". Finishes 16-20: the m7-cdlag2 paragraph below. **What the fix needs:** the CPU time of the game code itself, which no `src/pc/` code sees: the byte loop is plain C with no
 library call in or after it before the ring flag is read again. So the charge needs a `PC_HOOK` in `Cd_state_read_chunks`'s PC body (FUNCTIONAL, so PS1 codegen is untouched),
-which this task's brief (`src/pc/` only) did not allow, and a per-routine CPU cost is a new timing-model choice (the user's: `docs/pc-port.md`, "Boot-rung RAM
+which this task's brief (`src/pc/` only) did not allow, and a per-routine CPU cost is a new timing-model choice (the user's: `docs/pc-port/boot-rung-ram-comparison.md`, "Boot-rung RAM
 comparison", Timing).
 
 **Why finishes 15-20 are late, and what a timing model needs (m7-cdlag2 r1, 2026-11-11; measured, nothing changed).** Same script and method as

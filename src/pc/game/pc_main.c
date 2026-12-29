@@ -30,11 +30,11 @@
  * loaded into ps1ram at the header's address and the bss range cleared, and the loaded image is checked against the file. Then the R4
  * table, the kernel HLE's block and the clock are set up and the game's `main`, the function behind the marker symbol `main_TEXT_START`
  * (`Game_run_frame_loop`), is called. The closure's stubs stop the run at the first game function that is still asm or the first Psy-Q library
- * call that has no HLE: `pc_missing_func: <name> ...` / `pc_missing_lib: <name> ...` on stderr, then abort (docs/pc-port.md, "How to
+ * call that has no HLE: `pc_missing_func: <name> ...` / `pc_missing_lib: <name> ...` on stderr, then abort (docs/pc-port/closure.md, "How to
  * read a stop line"; `make pc-game` runs this and prints that line).
  *
  * --frames N (N >= 1) ends the run, exit 0 and the line `pc_game: frames N reached` on stdout, when N passes of the game's frame loop have
- * completed (PC_HOOK(frame) at the top of the loop of `main`: the call that starts pass N, so the N passes ran whole; docs/pc-port.md,
+ * completed (PC_HOOK(frame) at the top of the loop of `main`: the call that starts pass N, so the N passes ran whole; docs/pc-port/pc-game-start-up.md,
  * "Idle hook"). The wait at the top of every pass spends one vertical blank of model time per spin (PC_HOOK(idle)), so the clock, the
  * VSyncCallback function and the CD events run. Without --frames the loop is unbounded (the --timeout of the runner is the only end).
  *

@@ -7,7 +7,7 @@
 
 #include <stddef.h>
 
-/* The kernel HLE's state that the tests and the future entry point see (src/pc/psyq/libkernel.c; docs/pc-port.md, "Kernel and
+/* The kernel HLE's state that the tests and the future entry point see (src/pc/psyq/libkernel.c; docs/pc-port/kernel-and-events.md, "Kernel and
  * events"). Game code goes through include/psyq/libapi.h only. */
 
 /* handles (psx-spx): a thread is TH_HANDLE(its TCB index) (include/psyq/libapi.h; the main thread is index 0), an event EVENT_BASE +

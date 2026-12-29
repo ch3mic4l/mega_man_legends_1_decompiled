@@ -7,7 +7,7 @@
                                              [--program build/pc/pc_game] [--current]
 
 Boots the disc in PCSX-Redux (redux/boot_smoke.lua with MML_SMOKE_NO_INPUT=1: headless, `-interpreter -softgpu`, no pad input of the
-smoke's own; the optional `press:` list of the moments file is the only input, pressed by the probe at game events: docs/pc-port.md,
+smoke's own; the optional `press:` list of the moments file is the only input, pressed by the probe at game events: docs/pc-port/clock-and-pad.md,
 "Scripted input") with redux/frame_probe.lua loaded through MML_SMOKE_PROBE. The probe stops the game at each moment of the list and
 reads the display area as Redux's software GPU shows it (PCSX.GPU.takeScreenShot()). A moment is named by game events both sides see,
 never by a vblank number: `pass:P` is the P-th arrival at the top of the game's frame loop (counted from 1 since the first entry of
