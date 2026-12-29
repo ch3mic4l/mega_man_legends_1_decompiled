@@ -261,8 +261,17 @@ def test_random_faults_are_never_counted(make):
 def finish(**changes):
     from tools.pc.compare_guard import verdict
     options = dict(requested=[("a", 2), ("b", 1)], observed=[("a", 2), ("b", 1)],
-                   children=[("run", 0), ("control", 1)], exits=[("run", 0), ("control", 1)], summary="complete")
+                   children=[("run", 0), ("control", 1)], exits=[("run", 0), ("control", 1)], summary="complete", began=None)
     verdict("tool", **{**options, **changes})
+
+
+def test_verdict_requires_began_keyword(capsys):
+    from tools.pc.compare_guard import verdict
+    with pytest.raises(TypeError, match="began"):
+        verdict("tool", [("a", 1)], [("a", 1)], children=[("run", 0)], exits=[("run", 0)], summary="stale")
+    assert not capsys.readouterr().out
+    verdict("tool", [("a", 1)], [("a", 1)], children=[("run", 0)], exits=[("run", 0)], summary="in-memory", began=None)
+    assert capsys.readouterr().out == "tool: PASS in-memory\n"
 
 
 @pytest.mark.parametrize("change,why", [

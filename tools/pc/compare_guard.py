@@ -209,10 +209,10 @@ def _exact(kind, requested, observed):
     return len(want)
 
 
-def verdict(tool, requested, observed, *, children, exits, summary, began=None):
+def verdict(tool, requested, observed, *, children, exits, summary, began):
     """Call after semantic checks. Supply ordered (name, whole count) and (child, exit)
-    pairs from the plan and the run separately. For file outputs pass Started(*paths)
-    from before launch. In-memory results need no timestamp.
+    pairs from the plan and the run separately. Pass Started(*paths) from before launch
+    for file outputs, or began=None explicitly when there are no output files.
     """
     _exact("child", children, exits)
     if not _exact("row", requested, observed):

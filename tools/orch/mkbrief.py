@@ -108,7 +108,7 @@ WHAT_COUNTS = (
 )
 # m7-brieftext20a (retro 2026-12-23 #2, text only): the coder brief's one line on proofs that must be run.
 MUST_RUN = (
-    "MUST RUN: Run required situations, faults and random twins unless the report cites an orchestrator waiver.\n"
+    "MUST RUN: Run required situations, faults and random twins; reading the code does not count without a waiver.\n"
 )
 # Apply even to a checking task described without a tools/ path.
 COMPARES = "Checking tools use `tools/pc/compare_guard.py` for PASS or explain why in one report line.\n"
