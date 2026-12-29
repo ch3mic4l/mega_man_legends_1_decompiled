@@ -1269,6 +1269,9 @@ exit 2
     assert ("graphics.renderer=high" in said.out) == (not why), said
     code, said = op.main(args), capsys.readouterr()
     assert code == 0 and ("not covered: graphics.renderer=high: there is no Vulkan" in said.out) == (GREY in says), said
+    # the answers the plain run kept are not taken for the one that asked for High resolution
+    code, said = op.main([*args, "--high"]), capsys.readouterr()
+    assert code == (2 if why else 0) and (why or "") in said.err, said
 
 
 LOAD_ROUTES = op.load_routes        # the tool's own, kept here: a test may call `command` twice, and the second call must not wrap the first one's stand-in
