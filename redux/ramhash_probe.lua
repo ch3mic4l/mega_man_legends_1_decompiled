@@ -1,5 +1,5 @@
 -- redux/ramhash_probe.lua
--- Passive RAM-hash probe inside PCSX-Redux for the boot-rung comparison with the PC build (docs/pc-port.md, "Boot-rung RAM
+-- Passive RAM-hash probe inside PCSX-Redux for the boot-rung comparison with the PC build (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM
 -- comparison"; tools/pc/redux_ramhash.py runs it). It does not drive the game: redux/boot_smoke.lua does (title -> New Game menu ->
 -- first stage -> N live frames) and loads this file at its end when MML_SMOKE_PROBE names it. It writes nothing to RAM.
 --
@@ -29,7 +29,7 @@
 -- without a file) and `masked=<words> viol=<guard violations>` on every cp line: for a guarded run (loader-leftover) a masked bit must
 -- still be what it was at checkpoint 0 (the unmasked copy kept from there); a violation is the comparer's difference.
 --
--- Ownership of the guarded words (loader-leftover; docs/pc-port.md, "Word masks"): a guarded word is masked only while it still holds
+-- Ownership of the guarded words (loader-leftover; docs/pc-port/word-masks.md, "Word masks"): a guarded word is masked only while it still holds
 -- what was there at checkpoint 0. From checkpoint 0 on the probe watches the guarded ranges with Write breakpoints (CPU stores and DMA both
 -- reach them: boot_smoke runs Redux with the debugger on, which routes DMA writes through the breakpoint check), merged into as few ranges
 -- as the mask's guarded runs allow, and marks every word written (the access's own address and width, normalised to RAM) in a bitmap. At

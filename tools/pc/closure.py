@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The closure of the PC game binary: which symbols `build/pc/libgame.a` needs that no C object defines, a stub for each, and
-the R4 table (docs/pc-port.md, "Closure" and "R4 table"; M7 study task 8, `.team/m7-design-r1-report.md` D.4, E, G.1).
+the R4 table (docs/pc-port/closure.md, "Closure" and "R4 table"; M7 study task 8, `.team/m7-design-r1-report.md` D.4, E, G.1).
 
     .venv/bin/python tools/pc/closure.py [--build-dir build/pc] [--elf build/us/main.elf] [--ovl-elf-dir build/us/ovl]
                                          [--out build/pc/closure] [--entry main_TEXT_START] [--root NAME ...]
@@ -29,7 +29,7 @@ is classified:
   toolchain  a sanitizer/compiler runtime symbol (`__asan_*`, `__ubsan_*`, ...)
   lib-nohle  a Psy-Q library function of main with no HLE: a stub that always aborts (`pc_missing_lib`); this REPLACES the study's
              "error" rule, because the R4 table makes every game function reachable and a hard error would hold the link until
-             the whole game's library calls have an HLE (docs/pc-port.md, "Closure"). It is listed apart. A library function whose
+             the whole game's library calls have an HLE (docs/pc-port/closure.md, "Closure"). It is listed apart. A library function whose
              name the host libc/libm exports (`ccos`, `catan`, `rand`, `open`, `read`, `write`, `close`) is called by a native name (`psyq_ccos`, `psyq_catan`, `psyq_rand`, `psyq_open`, ..., NATIVE_ALIASES): the
              stub carries that name and the function's address; a reference to the original name is an error.
 Anything else is an error, listed, exit 1 and nothing written: a data symbol that is not main's, an overlay symbol (an address in an
@@ -37,7 +37,7 @@ overlay window, or a prefixed name `<id>__NAME` that an overlay defines: main re
 an unknown name, a symbol both libgame and libpcrt define, a function whose source tier says C and which `libgame.a` does not
 define (or the reverse).
 
-The overlays (docs/pc-port.md, "Overlays"): `libgame.a` holds main only. Each overlay is its own object `<build>/ovl/<id>.o`
+The overlays (docs/pc-port/closure.md, "Overlays"): `libgame.a` holds main only. Each overlay is its own object `<build>/ovl/<id>.o`
 (tools/pc/ovl_link.py: `ld -r` of its sources, every symbol it defines and every reference to a function of its own ELF prefixed `<id>__`).
 The walk covers them like main: the C functions of an overlay (tiers from the overlay's C units, `redux_fncov.source_tiers(<id>)`) are roots,
 a function of the overlay's ELF that is still asm gets a stub named by its prefixed symbol, and every function of every overlay is in the

@@ -1,4 +1,4 @@
-/* Keyboard and gamepad input for the pad core (pad_sdl.h; docs/pc-port.md, "Clock and pad"). */
+/* Keyboard and gamepad input for the pad core (pad_sdl.h; docs/pc-port/clock-and-pad.md, "Clock and pad"). */
 #include "pad_sdl.h"
 #include "../features/input/input_sdl.h"
 

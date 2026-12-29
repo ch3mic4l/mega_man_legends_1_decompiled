@@ -1,4 +1,4 @@
-"""The 2.0 overlay layer (src/pc/features/overlay/, src/pc/sdl/overlay_sdl.c; docs/pc-port.md, "Overlay layer").
+"""The 2.0 overlay layer (src/pc/features/overlay/, src/pc/sdl/overlay_sdl.c; docs/pc-port/video.md, "Overlay layer").
 
 The picture test draws the developer test card with the real presenter on SDL's dummy driver, at two window sizes in each fit mode, and
 checks the window's pixels against positions worked out here. The window tests check a message window's inside: the game's operation over

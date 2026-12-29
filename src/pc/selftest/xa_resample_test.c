@@ -1,4 +1,4 @@
-/* XA into the sound clock (src/pc/cd/xa.h, "XA into the sound clock"; docs/pc-port.md, "Sound clock (D9 S6)"): psx-spx's
+/* XA into the sound clock (src/pc/cd/xa.h, "XA into the sound clock"; docs/pc-port/clock-and-pad.md, "Sound clock (D9 S6)"): psx-spx's
  * 25-point zigzag conversion of 37,800 / 18,900 Hz to 44,100 Hz. Impulse responses worked by hand from psx-spx's table
  * (CDROM format chapter, "25-point Zigzag Interpolation", Table1..Table7 by Index; cross-checked by the separate reading
  * tools/pc/xa_zigzag_ref.py impulse), a saturation, the counts, burst invariance, the [A] state carry, and the path into

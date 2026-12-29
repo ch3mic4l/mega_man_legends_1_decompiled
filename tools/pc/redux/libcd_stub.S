@@ -1,4 +1,4 @@
-# Call stub for the libcd measurement (docs/pc-port.md, "CD layer", "Measured record"; tools/pc/redux_libcd.py). Our own code: no SDK,
+# Call stub for the libcd measurement (docs/pc-port/cd-layer.md, "CD layer", "Measured record"; tools/pc/redux_libcd.py). Our own code: no SDK,
 # no game code. Redux loads a game EXE (-exe) with the disc image in its drive (-iso); redux/libcd_probe.lua puts this image at
 # STUB_BASE once the EXE's crt0 has set gp and sp and reached the EXE's main, and points pc at _start. The stub calls one function of
 # the EXE's own library per step, with the arguments the Lua side left in the mailbox, and gives the Lua side a breakpoint before the

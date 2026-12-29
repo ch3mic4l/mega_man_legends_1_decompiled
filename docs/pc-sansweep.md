@@ -223,7 +223,7 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
     HLE does not reproduce (not proven). On Redux the parser therefore meets byte 0x84 at once and takes another path. The PC's
     path to `Moji_draw_89_color` cannot happen on the PS1 with this card.
   - **The 8 MB mirror (applied, m7-gpures2).** Independently of the card, `ps1_to_host` now maps the RAM mirrors through the first
-    8 MB (`docs/pc-port.md`, "Address translation"). The R14 read is `PS1_P(u8, slot->draw)[1]`, a host pointer stepped past
+    8 MB (`docs/pc-port/address-translation.md`, "Address translation"). The R14 read is `PS1_P(u8, slot->draw)[1]`, a host pointer stepped past
     the image, not an address translated at 0x80200000, so the mirror alone does not change R14 (by reading the code; the run was not repeated). Changing
     that game C to translate `slot->draw + 1` is left out: it is a MATCHING function, and the state cannot happen on the PS1 (above).
 - **K1, K2.** As in the first sweep. This build reports K1 as `ps1_to_host: address 0x87654321` and K2 as `pc_ps1_fn: R4`.

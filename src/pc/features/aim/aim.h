@@ -3,7 +3,7 @@
 
 #include "common.h"
 
-/* 2.0 mouse and right-stick aim (docs/design-2.0/controls.md, option B, hooks 1 to 3; docs/pc-port.md, "2.0 aim"). Off by default; while
+/* 2.0 mouse and right-stick aim (docs/design-2.0/controls.md, option B, hooks 1 to 3; docs/pc-port/clock-and-pad.md, "2.0 aim"). Off by default; while
  * it is off every hook returns at once and the game runs as it always did.
  *
  * The look of a pass (src/pc/features/input/) turns Mega Man and moves the 2.0 aim pitch, a value this file keeps: the game's own pitch

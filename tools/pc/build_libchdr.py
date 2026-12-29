@@ -22,7 +22,7 @@ def main():
     if not (source / "CMakeLists.txt").is_file():
         parser.error("missing tools/libchdr: git submodule update --init tools/libchdr")
     # the sanitizer tree: no recover (a UBSan report stops the program, as for our own code: configure_pc.SAN_LINK_FLAGS), and
-    # SAN_EXEMPT's one per-file exemption (docs/pc-port.md, "Sanitizers": a known upstream finding, exempted, not patched)
+    # SAN_EXEMPT's one per-file exemption (docs/pc-port/sanitizers.md, "Sanitizers": a known upstream finding, exempted, not patched)
     flags = "-fPIC" + (" -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer" if args.sanitize else "")
     extra = [f"-DCMAKE_PROJECT_chdr_INCLUDE={ROOT / SAN_EXEMPT}"] if args.sanitize else []
     commands = [

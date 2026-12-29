@@ -3,7 +3,7 @@
 
 #include "common.h"
 
-/* What the sound-library stubs keep and the tests and the contract check see (src/pc/psyq/libsnd.c, libspu.c; docs/pc-port.md,
+/* What the sound-library stubs keep and the tests and the contract check see (src/pc/psyq/libsnd.c, libspu.c; docs/pc-port/libsnd-libspu-stubs.md,
  * "libsnd/libspu stubs"). Game code goes through include/psyq/libsnd.h and libspu.h only. */
 
 /* the library calls the stubs answer: the 24 of the first task in the order of the study's list (.team/m7-design-r1-report.md C.4 and the

@@ -1,4 +1,4 @@
-/* The software GPU (docs/pc-port.md, "Software GPU"). Written from psx-spx only: the GPU pages (rendering attributes,
+/* The software GPU (docs/pc-port/software-gpu.md, "Software GPU"). Written from psx-spx only: the GPU pages (rendering attributes,
  * polygon/line/rectangle commands, memory transfer commands, other commands, display control, status register,
  * versions, miscellaneous). psx-spx does not give the rasterizer's arithmetic; those choices are marked CHOICE below
  * and listed in the docs. The GPU modelled is the late retail one (a "v2": GP1(10h) index 7 reads 2) with the 1 MB

@@ -1,5 +1,5 @@
 -- redux/libgpu_probe.lua
--- Active probe of the original libgpu inside PCSX-Redux (docs/pc-port.md, "libgpu HLE"; tools/pc/redux_libgpu.py runs it).
+-- Active probe of the original libgpu inside PCSX-Redux (docs/pc-port/libgpu-hle.md, "libgpu HLE"; tools/pc/redux_libgpu.py runs it).
 -- Redux boots a game EXE with -exe (LOGO.EXE or ROCK_NEO.EXE: its own crt0 runs, so gp, sp and the BSS are the game's).
 -- At the EXE's `main` (an Exec breakpoint) this script copies the stub tools/pc/redux/libgpu_stub.S into RAM and points pc at it;
 -- from then on the stub calls one library function per step with the arguments this script puts in its mailbox, and this script

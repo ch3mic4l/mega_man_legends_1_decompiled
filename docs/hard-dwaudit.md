@@ -108,7 +108,7 @@ Lane column: the files a running lane's worktree changes against its merge base 
 - **P2 2** (tablecheck base d84f2928 against head, 18 units): no finding of the base is new except one left on
   purpose: st11 `func_80100578` returns `s32` through the void-typed `D_80109944` (a `void` return drops its
   `return 0` and changes 2 lines; the PS1 bytes pin the `s32` return). Resolved in the re-review (addendum 2): the PC
-  build calls a `void (StgRec *)` typed twin that calls it and drops the result (`docs/pc-port.md`, "Typed twins"),
+  build calls a `void (StgRec *)` typed twin that calls it and drops the result (`docs/pc-port/closure.md`, "Typed twins"),
   st11 is back to the base's 12 tablecheck findings. st1a `func_801058F8` was made
   `void` (`MATCH`, the tail call is the same code), so it is not a residual.
 - **P2 3**: `func_801019EC` (st12), `func_80126328` and `func_801263A8` (st1a) were compare chains with a dead last

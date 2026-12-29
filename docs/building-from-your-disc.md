@@ -163,7 +163,7 @@ A release tag must pass all of the following at that exact revision:
   newly added route. Keep the documented picture, listening and desktop acceptance checks.
   The [P3 stage census](pc-playthrough.md#p3-play-coverage-by-stage) records live input in all 24
   gameplay stages on unmodified routes, including the museum branch, and covers seven scripted scenes.
-- For 1.0 audio sign-off, the user runs the [S23 listening check](pc-port.md#listening-list-d9-s23) at the
+- For 1.0 audio sign-off, the user runs the [S23 listening check](pc-port/libsnd-libspu-stubs.md#listening-list-d9-s23) at the
   release revision. R-Q6 (user, 2026-11-29) closes S20 as an acknowledged deviation against the Redux emulator.
   The archived comparison reached 151/166 RMS channel-windows within ±1 dB and 21/21 bands per channel. The
   opening KON gap differs by 12 samples (0.27 ms). The fresh capture reached 149/166 with two further left-channel
@@ -220,7 +220,7 @@ run on a copy of the card): exit 0, the card byte-equal to the plain run's; one 
 (`libchdr_bitstream.c:55`, a left shift in the pinned third-party decoder), none in our code. The final-tip
 result is separate: `make pc-san-test-farm` at `f2dd971a4` (after the change) PASS (23 programs, disc checks ran).
 That libchdr report is now exempted in that one file and every other UBSan report there stops the run (m7-chdsan1;
-[pc-port.md](pc-port.md), "Sanitizers"); `make pc-san-test` runs the sanitized game on the CHD too.
+[pc-port.md](pc-port/sanitizers.md), "Sanitizers"); `make pc-san-test` runs the sanitized game on the CHD too.
 
 No `.tmp` file is left; the empty `card1.mcd.lock` stays by design ([pc-card.md](pc-card.md)). A run with
 no arguments opens the launcher; the headless rows use `--play --headless` (no launcher, no window) with the

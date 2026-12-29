@@ -1,4 +1,4 @@
-/* The PS-X EXE loader shared by `pc_game` and `pc_cdcheck` (docs/pc-port.md, "pc_game start-up"). */
+/* The PS-X EXE loader shared by `pc_game` and `pc_cdcheck` (docs/pc-port/pc-game-start-up.md, "pc_game start-up"). */
 #include "cd_exe.h"
 #include "../game/user_config.h"
 

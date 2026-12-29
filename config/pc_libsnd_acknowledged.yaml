@@ -1,5 +1,5 @@
 # Differences between the libsnd/libspu stubs (src/pc/psyq/libsnd.c, libspu.c) and the original library as PCSX-Redux ran it, kept on
-# purpose (tools/pc/libsnd_check.py, `make pc-libsnd`; docs/pc-port.md, "libsnd/libspu stubs"). A function listed here is compared as
+# purpose (tools/pc/libsnd_check.py, `make pc-libsnd`; docs/pc-port/libsnd-libspu-stubs.md, "libsnd/libspu stubs"). A function listed here is compared as
 # usual; a call that differs must be one of the listed count, return exactly `ours` and differ from a listed `redux` value, else the check fails.
 #
 # The counts are those of the two recordings together (build/pc/libsnd/libsnd.json: the plain boot smoke; libsnd-sep.json: the scripted

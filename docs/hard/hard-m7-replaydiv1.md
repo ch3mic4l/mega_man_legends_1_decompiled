@@ -91,7 +91,7 @@ top to `Pads_update` (the vblank wait plus about 7 kcycles of libraries). "Threa
 | Main Gate Through 16253 | 2 / 1 | 4 / 272 | 1,287 / 756 | 7 / 11 | 1,298 / 1,045 | 68, 632, 1,197 / 253, 817 |
 | Main Gate Through 16254 (split) | 3 / 1 | 4 / 356 | 1,110 / 667 | 7 / – | 1,121 / – | 463, 1,027 / 337, 901; mask on Redux at 322 |
 
-On the PC, the mask set at the loop top is handed over at the next vblank (`docs/pc-port.md`, "Clock and pad"). At City Hall 8110
+On the PC, the mask set at the loop top is handed over at the next vblank (`docs/pc-port/clock-and-pad.md`, "Clock and pad"). At City Hall 8110
 and Main Gate Entry 5742, that vblank comes inside the PC's wait (26 and 188), so `Pads_update` (30, 192) reads the edge. Redux
 does not wait, `Pads_update` runs at 7, and Redux applies the mask at 515 and 205, after the read. At Main Gate Through 16254,
 Redux waits, applies the mask at 322, and reads at 356. The PC does not wait and reads at 4, before its next vblank (463).

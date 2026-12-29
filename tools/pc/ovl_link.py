@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One overlay's PC objects as a single relocatable object with every symbol of the overlay prefixed (docs/pc-port.md, "Overlays"; D-M7 item
+"""One overlay's PC objects as a single relocatable object with every symbol of the overlay prefixed (docs/pc-port/closure.md, "Overlays"; D-M7 item
 2, docs/PLAN.md section 2.7 item 6).
 
     .venv/bin/python tools/pc/ovl_link.py --id st01 --elf build/us/ovl/st01.elf --out build/pc/ovl/st01.o OBJECT.o [OBJECT.o ...]

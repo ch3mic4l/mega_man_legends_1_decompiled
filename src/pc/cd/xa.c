@@ -1,4 +1,4 @@
-/* The XA-ADPCM decoder (docs/pc-port.md, "CD layer", "XA"), from psx-spx alone: "CDROM XA Subheader, File, Channel, Interleave"
+/* The XA-ADPCM decoder (docs/pc-port/cd-layer.md, "CD layer", "XA"), from psx-spx alone: "CDROM XA Subheader, File, Channel, Interleave"
  * (the coding-info byte), "CDROM XA Audio ADPCM Compression" (the sound groups, the header bytes, the data words,
  * decode_sector / decode_28_nibbles, the filter tables, "Old/Older Values") and "CDROM Controller" (the CD volume registers
  * ATV0..ATV3). No other implementation was read. Where psx-spx is silent the choice is marked [A] and listed in the doc. */

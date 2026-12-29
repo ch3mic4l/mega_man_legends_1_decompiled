@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The contract check of the libgte matrix and light HLEs against the original library (docs/pc-port.md, "libgte set-up and libsys";
+"""The contract check of the libgte matrix and light HLEs against the original library (docs/pc-port/libgte-set-up-and-libsys.md, "libgte set-up and libsys";
 `make pc-gtemat`; needs `make`, `make extract` and `make redux`).
 
     .venv/bin/python tools/pc/gtemat_check.py [--only NAME ...] [--count N] [--seed N] [--out build/pc/gtemat] [--timeout S]

@@ -1,4 +1,4 @@
-/* The GTE: register file, register-access quirks and every command psx-spx documents (docs/pc-port.md, "GTE").
+/* The GTE: register file, register-access quirks and every command psx-spx documents (docs/pc-port/gte.md, "GTE").
  *
  * Source: psx-spx only, the chapters "Geometry Transformation Engine (GTE)": GTE Overview (command encoding), GTE
  * Registers, GTE Saturation (FLAG), GTE Opcode Summary, GTE Coordinate Calculation Commands (RTPS, RTPT, NCLIP, AVSZ3,
@@ -7,7 +7,7 @@
  * from its vectors only) or [A] (an assumption the vectors confirmed); both are listed in docs/pc-port.md. No other
  * implementation's source was read.
  *
- * Arithmetic rules (the [M] items were measured against PCSX-Redux by tools/pc/redux_gte.py, docs/pc-port.md "GTE", "Measured
+ * Arithmetic rules (the [M] items were measured against PCSX-Redux by tools/pc/redux_gte.py, docs/pc-port/gte.md "GTE", "Measured
  * against PCSX-Redux"):
  *  - MAC0..MAC3 are signed 32-bit registers (psx-spx, "GTE Registers": "1,31,0"; "the 32bit MACn values divided by
  *    16"). IRn and the colour FIFO are taken from that signed 32-bit value.

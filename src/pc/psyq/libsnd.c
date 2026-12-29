@@ -1,4 +1,4 @@
-/* Psy-Q LIBSND at the API boundary, no audio (docs/pc-port.md, "libsnd/libspu stubs"; M7 task m7-sound; the user's Decision 3, option
+/* Psy-Q LIBSND at the API boundary, no audio (docs/pc-port/libsnd-libspu-stubs.md, "libsnd/libspu stubs"; M7 task m7-sound; the user's Decision 3, option
  * (a): the study .team/m7-design-r1-report.md C.4/C.5). S10 sequences live in libsnd_seq.c;
  * S9 lays out VAB samples in software SPU RAM. Other game-visible state is: the return values it keeps,
  * the staging copy it makes between the calls of a bank transfer (so

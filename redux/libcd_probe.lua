@@ -1,5 +1,5 @@
 -- redux/libcd_probe.lua
--- Active probe of the original libcd inside PCSX-Redux (docs/pc-port.md, "CD layer", "Measured record"; tools/pc/redux_libcd.py
+-- Active probe of the original libcd inside PCSX-Redux (docs/pc-port/cd-layer.md, "CD layer", "Measured record"; tools/pc/redux_libcd.py
 -- runs it). Redux boots a game EXE with -exe and the disc image in the drive with -iso (LOGO.EXE or ROCK_NEO.EXE: its own crt0
 -- runs, so gp, sp and the BSS are the game's). At the EXE's `main` (an Exec breakpoint) this script copies the stub
 -- tools/pc/redux/libcd_stub.S into RAM and points pc at it; from then on the stub calls one library function per step with the

@@ -1,4 +1,4 @@
-# Pages of the 2 MiB of RAM that the boot-rung comparison does not compare (docs/pc-port.md, "Boot-rung RAM comparison";
+# Pages of the 2 MiB of RAM that the boot-rung comparison does not compare (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison";
 # tools/pc/ramhash_compare.py reads this file; M7 study H.2, D-M7 in docs/PLAN.md).
 #
 # The comparison is exact: the PC's RAM image at each checkpoint (the first entry of `main`, then every entry of Cd_request_finish up
@@ -17,7 +17,7 @@
 #             sound-staging   SPU/VAB staging pages the PC's sound stubs do not fill (no page entry; the words: below)
 #             host-value      a page where the game stores a host-specific value
 #           The `words:` section (below) uses the same classes plus these, defined in tools/pc/ramhash_mask.py's CLASSES and
-#           docs/pc-port.md, "Word masks":
+#           docs/pc-port/word-masks.md, "Word masks":
 #             loader-leftover      LOGO.EXE's residue in Redux's RAM (its CD sector buffer, its STR buffers) that the PC never had; guarded by
 #                                  ownership: a word a load has written since checkpoint 0 (Redux's Write breakpoints) is compared, not masked
 #             hle-state            the Psy-Q library's own variables, which the PC never writes (no library code runs) or the HLE keeps differently;
@@ -28,7 +28,7 @@
 #   reason  one line: what the range is and the evidence for excluding it
 # Ranges may not overlap. Ranges are page-granular; finer exclusions are the `words:` section.
 #
-# `words:` (optional; format and rules in tools/pc/ramhash_mask.py's docstring, docs/pc-port.md "Word masks"): word-granular masks applied
+# `words:` (optional; format and rules in tools/pc/ramhash_mask.py's docstring, docs/pc-port/word-masks.md "Word masks"): word-granular masks applied
 # when hashing, on both sides, from this one list. An entry has `class` and `reason` and one of `lo`/`hi` (word-aligned), `symbol` (+ `words`)
 # or `generate: psyq-only`; optionally `stride`/`offsets`, `keep` (bits kept), `when_window` (only while the stage window word is this
 # loaded chunk id). Addresses are symbols where a symbol exists (resolved from build/us/main.elf when the list is used): no game bytes.
@@ -60,7 +60,7 @@ ranges:
     class: stack
     reason: "the stack region below the top of RAM (the initial sp is 0x801FFFxx): the PS1 stack and the PC's native coroutine stacks differ by construction; 0x801F8000, 0x801FE000-0x801FFFFF change between checkpoints"
 
-# Word masks (ramexcl r1; the user's decisions of 2026-10-05, evidence in docs/pc-port.md "Word masks" and the ramdiff r1 measurement: every
+# Word masks (ramexcl r1; the user's decisions of 2026-10-05, evidence in docs/pc-port/word-masks.md "Word masks" and the ramdiff r1 measurement: every
 # differing word of the six boot checkpoints is in exactly one entry below).
 words:
   # --- kernel
@@ -150,7 +150,7 @@ words:
     words: 1
     class: host-value
     reason: "VSync(1)'s second stored value (the same store site)"
-  # --- documented-deviation (docs/pc-port.md, "libgpu HLE": ClearOTag(R) links the last entry to the table end, the original to the library terminator at D_800977D4)
+  # --- documented-deviation (docs/pc-port/libgpu-hle.md, "libgpu HLE": ClearOTag(R) links the last entry to the table end, the original to the library terminator at D_800977D4)
   - symbol: Player1_ordering_tables
     words: 1
     class: documented-deviation

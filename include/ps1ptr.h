@@ -13,7 +13,7 @@
  * PS1 (the build `make check` proves): exactly the casts the code has today, so a macro costs no byte.
  * VERSION_PC: through ps1_to_host / ps1_from_host, declared here and defined by the PC runtime
  * (src/pc/runtime/ps1ram.c): they map a PS1 RAM or scratchpad address into the host-side image and back, and abort
- * with a message on any other value (docs/pc-port.md, "Address translation"). */
+ * with a message on any other value (docs/pc-port/address-translation.md, "Address translation"). */
 
 /* C3: the layout contract of a struct that overlays PS1 data (a disc record, an object in ps1ram): its size, checked
  * where the type is declared, on both platforms (STATIC_ASSERT is the array-typedef trick, valid for cc1 2.7.2 too:
@@ -72,10 +72,10 @@ u32 ps1_from_host_low(const void *p);
 #define PS1_A_LOW(p) ps1_from_host_low((const void *)(p))
 
 /* A PS1 function address read from data, to be called as T, a typedef of a function type: `PS1_FN(ObjCall, e)(obj)`.
- * pc_ps1_fn is the one place the native function table goes (risk R4; src/pc/runtime/r4.c, docs/pc-port.md, "R4 table"): a
+ * pc_ps1_fn is the one place the native function table goes (risk R4; src/pc/runtime/r4.c, docs/pc-port/closure.md, "R4 table"): a
  * binary search of the table the entry program installed, an abort with the address (and the nearest names) for a miss, and the
  * same abort in a program without a table. An address in an overlay window (0x800D8800 up) is looked up in the table of the overlay
- * whose id is the word at the window's first address (docs/pc-port.md, "Overlays"). pc_ps1_fn_addr is the way back, for the places that
+ * whose id is the word at the window's first address (docs/pc-port/closure.md, "Overlays"). pc_ps1_fn_addr is the way back, for the places that
  * store a code address into PS1 data: the PS1 address of a native function in the table, an overlay's included (an abort for a function
  * that is not in it). */
 void (*pc_ps1_fn(u32 addr))(void);
@@ -85,7 +85,7 @@ u32 pc_ps1_fn_addr(void (*fn)(void));
  * void(StgRec *), void(TitleCtl *) and void(s32 *)) has one native definition per type, a *twin*: the call type picks it. The kind of a
  * call type is PS1_FN_KIND(T): 1 for void(StgRec *), 2 for void(s32 *), 0 for every other type, which takes the table's function as it is.
  * pc_ps1_fn_as(addr, kind) is pc_ps1_fn, then the twin of that function for the kind, if the entry program installed one
- * (pc_r4_install_twins; src/pc/runtime/fntwins.c, docs/pc-port.md, "Typed twins"). A twin's own kind is PS1_FN_KIND_OF(&twin): its type. */
+ * (pc_r4_install_twins; src/pc/runtime/fntwins.c, docs/pc-port/closure.md, "Typed twins"). A twin's own kind is PS1_FN_KIND_OF(&twin): its type. */
 struct StgRec;
 /* The supported call types, X(kind, parameter type) per type of a function returning void: the one list that PS1_FN_KIND_OF, the twin
  * registrations (PS1_FN_TWIN, a compile error for an unsupported type) and tools/tablecheck.py (which reads it by preprocessing) share. */

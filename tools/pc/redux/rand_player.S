@@ -1,4 +1,4 @@
-# BIOS random-generator player (docs/pc-port.md, "BIOS random generator"; tools/pc/redux_rand.py). Our own code: no SDK, no game code.
+# BIOS random-generator player (docs/pc-port/bios-random-generator.md, "BIOS random generator"; tools/pc/redux_rand.py). Our own code: no SDK, no game code.
 #
 # Loaded at 0x80010000 as a PS-X EXE (the runner wraps the flat image). The first 0x40 bytes are the mailbox, then the code. The Lua side
 # (redux/rand_probe.lua) writes the plan at the first sync_point and reads the results at finished_spin:

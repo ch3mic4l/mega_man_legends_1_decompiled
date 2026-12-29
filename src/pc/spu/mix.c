@@ -1,4 +1,4 @@
-/* The SPU mixer (docs/pc-port.md, "Software SPU (D9)", step S5), from psx-spx alone: "SPU Volume and ADSR Generator" (the
+/* The SPU mixer (docs/pc-port/software-spu-d9.md, "Software SPU (D9)", step S5), from psx-spx alone: "SPU Volume and ADSR Generator" (the
  * VOLL/VOLR and MVOLL/MVOLR registers, "Sweep Volume Mode", "Envelope Operation depending on Shift/Step/Mode/Direction",
  * VOLXL/VOLXR and MVOLXL/MVOLXR), "SPU Control and Status Register" (AVOLL/AVOLR, the CD volume) and "SPU Internal State
  * Machine from SPU RAM Timing" (the voice order). No other implementation was read. Where psx-spx is silent the choice is

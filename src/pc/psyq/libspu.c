@@ -1,4 +1,4 @@
-/* Psy-Q LIBSPU at the API boundary (docs/pc-port.md, "libsnd/libspu stubs"; D9 S8): the four calls the game makes straight to the
+/* Psy-Q LIBSPU at the API boundary (docs/pc-port/libsnd-libspu-stubs.md, "libsnd/libspu stubs"; D9 S8): the four calls the game makes straight to the
  * SPU library, driving the software SPU through src/pc/spu/spu.h only. Sources as in libsnd.c: [M] what the original returned or
  * wrote in PCSX-Redux (tools/pc/redux_libsnd.py, docs/sound-d9-study.md), [R] the game's own code at the call site, [A] an
  * assumption (each names the S2 fixture that settles it, docs/sound-d9-plan.md). Every call is still recorded (src/pc/runtime/snd.h).

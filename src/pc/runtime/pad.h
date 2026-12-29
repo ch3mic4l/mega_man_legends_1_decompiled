@@ -3,7 +3,7 @@
 
 #include "common.h"
 
-/* The controller ports (docs/pc-port.md, "Clock and pad"): port 1 is a digital pad, port 2 has none. SDL-free: the host side
+/* The controller ports (docs/pc-port/clock-and-pad.md, "Clock and pad"): port 1 is a digital pad, port 2 has none. SDL-free: the host side
  * (src/pc/sdl/pad_sdl.c, a test) hands it a button mask, and at every vertical blank (clock.c) the buffers InitPAD recorded get the
  * bytes the game reads.
  *

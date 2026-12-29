@@ -4,7 +4,7 @@
 #include "common.h"
 #include "psyq/libgte.h"
 
-/* What a shot can meet besides the map (docs/pc-port.md, "2.0 aim"). The game keeps it in two lists that live for one pass: the solid
+/* What a shot can meet besides the map (docs/pc-port/clock-and-pad.md, "2.0 aim"). The game keeps it in two lists that live for one pass: the solid
  * objects' queue of Contact_run_queue and the hit spheres of Nearobj_collide_pairs. Both are empty again at the top of the next pass,
  * where the crosshair is traced, so two hooks of Game_step_frame copy them right before they are used. */
 void pc_targets_keep_solids(void);

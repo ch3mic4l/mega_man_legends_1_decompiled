@@ -8,7 +8,7 @@
 
 #include <stddef.h>
 
-/* The game program's picture and frame dumps (docs/pc-port.md, "Video"): what `pc_game --window` and `--dump-frame` do, installed as the
+/* The game program's picture and frame dumps (docs/pc-port/video.md, "Video"): what `pc_game --window` and `--dump-frame` do, installed as the
  * virtual clock's vblank observer (src/pc/runtime/clock.h), so the game's own code has no part in it.
  *
  *     --window [--scale N]            opens an SDL3 window (src/pc/sdl/video.c, 60 presents a second) showing the display area of the
@@ -20,10 +20,10 @@
  *     --dump-at MOMENT FILE           (repeatable, shares the 64 dumps with --dump-frame) the same picture at a game moment instead of a vblank:
  *                                     MOMENT is `pass:P` (the P-th arrival at the top of the game's frame loop) or `cd:N+K` (the K-th top
  *                                     after the N-th entry of Cd_request_finish); the picture is the display area as it is at that top,
- *                                     before the pass's own wait (docs/pc-port.md, "Same-moment frames"). The dump line carries the
+ *                                     before the pass's own wait (docs/pc-port/same-moment-frames.md, "Same-moment frames"). The dump line carries the
  *                                     game's state words at the moment, for the comparison with Redux.
  *     --dump-gpu-at MOMENT FILE       (once; shares the 64 dumps' destination rules) the GPU input of the frames up to a game moment
- *                                     (src/pc/gpu/gpucap.h, docs/pc-port.md, "GPU input capture"): the VRAM and the GPU state `--gpu-lead`
+ *                                     (src/pc/gpu/gpucap.h, docs/pc-port/gpu-input-capture.md, "GPU input capture"): the VRAM and the GPU state `--gpu-lead`
  *                                     passes (default 3) before MOMENT and every GP0/GP1 word after, as a one-scene `GPUSCN02` file (the
  *                                     scene format of tools/pc/redux_vram.py) at FILE under build/: game data, never committed. The line
  *                                     it prints carries the hash of the VRAM at the moment, which `pc_gpusoft --play-scenes`
@@ -73,7 +73,7 @@ int pc_frontend_add_gpu_moment(PcFrontendOptions *o, const char *moment, const c
 int pc_frontend_set_gpu_lead(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
 /* "--scale N", 1..8 */
 int pc_frontend_set_scale(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
-/* "--test-late FIRST:COUNT:US" (D9 S17, docs/pc-port.md "Output timing (D9 S17)"): the window's pacing makes each of the vblanks FIRST to
+/* "--test-late FIRST:COUNT:US" (D9 S17, docs/pc-port/clock-and-pad.md "Output timing (D9 S17)"): the window's pacing makes each of the vblanks FIRST to
  * FIRST + COUNT - 1 US microseconds late (pc_video_set_late; overlapping entries add up); FIRST and COUNT counts of at least 1, US
  * 1..10,000,000; at most PC_FRONTEND_MAX_LATE. 0, or -1 with a message. Needs --window (pc_game checks). */
 int pc_frontend_add_late(PcFrontendOptions *o, const char *text, char *err, size_t err_size);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reads traces of `pc_game --drop-trace FILE` (docs/pc-port.md, "Drops last longer") and prints each drop's life.
+"""Reads traces of `pc_game --drop-trace FILE` (docs/pc-port/extern-object-bounds-and-decl-vs-decl-alias-hazards-m7-pcbounds1-r1-m7-pcbounds1fix-r1.md, "Drops last longer") and prints each drop's life.
 
 A drop is a kind 0x87 record of the 64-record effect pool. Its states (the record's byte +8): 0 start, 1 move, 2 wait (lying),
 3 blink, 4 free, 5 to 7 taken by the player. The trace samples game memory at the top of each pass. A pass in which the record

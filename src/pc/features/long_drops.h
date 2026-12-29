@@ -1,7 +1,7 @@
 #ifndef PC_LONG_DROPS_H
 #define PC_LONG_DROPS_H
 
-/* 2.0 "Drops last longer" (the option row game.long_drops; docs/pc-port.md, "Drops last longer"): a drop that has come to rest lies
+/* 2.0 "Drops last longer" (the option row game.long_drops; docs/pc-port/extern-object-bounds-and-decl-vs-decl-alias-hazards-m7-pcbounds1-r1-m7-pcbounds1fix-r1.md, "Drops last longer"): a drop that has come to rest lies
  * 300 passes and blinks twice its 30 to 37, not 150 and once. The hooks are in include/pc_hooks.h. */
 
 #include <stdio.h>

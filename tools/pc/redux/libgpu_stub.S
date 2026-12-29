@@ -1,4 +1,4 @@
-# Call stub for the libgpu measurement (docs/pc-port.md, "libgpu HLE"; tools/pc/redux_libgpu.py). Our own code: no SDK, no
+# Call stub for the libgpu measurement (docs/pc-port/libgpu-hle.md, "libgpu HLE"; tools/pc/redux_libgpu.py). Our own code: no SDK, no
 # game code. Redux loads a game EXE (-exe) and redux/libgpu_probe.lua puts this image at STUB_BASE once the EXE's crt0 has
 # set gp and sp and reached the EXE's main; the Lua side then points pc at _start. The stub calls one function of the EXE's
 # own library per step, with the arguments the Lua side left in the mailbox, and gives the Lua side a breakpoint before

@@ -3,7 +3,7 @@
 
 #include "common.h"
 
-/* The stubs of the closure (tools/pc/closure.py, docs/pc-port.md, "Closure"). Every game function of main that is still asm, and every
+/* The stubs of the closure (tools/pc/closure.py, docs/pc-port/closure.md, "Closure"). Every game function of main that is still asm, and every
  * Psy-Q library call the C makes without an HLE, has a generated stub `NAME` whose body is `return pc_missing_func(INDEX)` /
  * `return pc_missing_lib(INDEX)`: the program links and runs until the first one is entered.
  *

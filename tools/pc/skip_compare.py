@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Skip cutscene against watching (docs/pc-port.md, "Skip cutscene"): each scene is reached by the release check's own replay, then watched by a
+"""Skip cutscene against watching (docs/pc-port/video.md, "Skip cutscene"): each scene is reached by the release check's own replay, then watched by a
 scripted reader and, in a second run, skipped after the prompt's hold. Both must end with the same stage, position, money, items, flags, save and
 music; counters, random numbers and play time may differ (the user's SKIP-Q1b). Each scene is made a first viewing unless --seen. Needs the disc and builds pc_game.
 For 00/01 compare one Start press with the option off and on, from New Game.

@@ -1,7 +1,7 @@
 #ifndef PC_RUNTIME_SOUND_CLOCK_H
 #define PC_RUNTIME_SOUND_CLOCK_H
 
-/* The sound side of the virtual clock (D9 S6; docs/pc-port.md, "Sound clock (D9 S6)").
+/* The sound side of the virtual clock (D9 S6; docs/pc-port/clock-and-pad.md, "Sound clock (D9 S6)").
  *
  * One timeline: the clock's 9,000 ticks/s (pc_cd_now()). Output runs at 44,100 frames/s, 49/10 frames per tick, kept
  * exactly: the frames due at tick t since the anchor are floor(t * 49 / 10) (u64, no float), each render gets the

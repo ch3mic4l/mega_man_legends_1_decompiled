@@ -6,7 +6,7 @@
 
 #include <stdint.h>
 
-/* The CD drive model (docs/pc-port.md, "CD layer"): one drive, no threads, no wall-clock. Its time moves only
+/* The CD drive model (docs/pc-port/cd-layer.md, "CD layer"): one drive, no threads, no wall-clock. Its time moves only
  * inside pc_cd_advance(); the numbers are in cd_model.h. src/pc/psyq/libcd.c is the Psy-Q API over it. */
 
 /* Command codes (psx-spx, "CDROM Controller Command Summary"), the ones the model knows. */

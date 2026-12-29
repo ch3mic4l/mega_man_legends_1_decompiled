@@ -1,5 +1,5 @@
 -- redux/libcard_probe.lua
--- Active probe of the original memory-card library (libcard, the BIOS card and file calls) inside PCSX-Redux (docs/pc-port.md,
+-- Active probe of the original memory-card library (libcard, the BIOS card and file calls) inside PCSX-Redux (docs/pc-port/memory-card.md,
 -- "Memory card", "Measured record"; tools/pc/redux_libcard.py runs it). Redux boots ROCK_NEO.EXE with -exe (its own crt0 runs, so gp,
 -- sp and the BSS are the game's) and fresh memory-card files of the run's own (-memcard1/-memcard2, under build/). At the EXE's `main`
 -- (an Exec breakpoint) this script copies the stub tools/pc/redux/libcard_stub.S into RAM and points pc at it; from then on the stub

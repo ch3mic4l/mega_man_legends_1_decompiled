@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the PC GTE with PCSX-Redux's, vector by vector (docs/pc-port.md, "GTE", "Measured against PCSX-Redux"; M6 exit test 2).
+"""Compare the PC GTE with PCSX-Redux's, vector by vector (docs/pc-port/gte.md, "GTE", "Measured against PCSX-Redux"; M6 exit test 2).
 
     .venv/bin/python tools/pc/redux_gte.py [--out build/pc/gte] [--seed 1] [--count 60000] [--only SUBSTR ...] [--timeout 900]
                                            [--replay build/pc/pc_gtetest] [--redux PATH] [--reuse-redux] [--explain SUBSTR [-n 3]]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The PC sanitizer run: every test and check program of the ASan+UBSan tree (`make pc-san-test`; docs/pc-port.md, "Sanitizers").
+"""The PC sanitizer run: every test and check program of the ASan+UBSan tree (`make pc-san-test`; docs/pc-port/sanitizers.md, "Sanitizers").
 
     .venv/bin/python tools/pc/san_test.py [--build-dir build/pc-san] [--gte-count N] [--no-disc] [--timeout S]
 
@@ -74,7 +74,7 @@ FUNCTEST_CHILD_FACTOR = 2   # one sanitized function's own timeout, in per-progr
 FUNCTEST_FARM_HEADROOM = 1800  # seconds beyond functest_farm's own --deadline (the whole 32x) for its setup (--list, upload) and cleanup (review r1 of m7-fttimeout4)
 FUNCTEST_FALLBACK_FACTOR = 16  # legacy protocol cap only: 0.9 x this x timeout (12960 s); no automatic local fallback in the MJS CLI
 FUNCTEST_FARM_CHILD_FACTOR = 4  # the same on the farm: 3600 s at the default (m7-fttimeout4, user 2026-11-19: a loaded newfarm node ran Camera_scene_step over 3600 s)
-FUNCTEST_JOBS = JOBS_MAX   # sanitized pc_functest children at once: the PC_JOBS cap (16); a child peaks at 40-65 MB RSS (docs/pc-port.md, "Sanitizers"), so memory does not limit it, the CPU does (children run at nice 19)
+FUNCTEST_JOBS = JOBS_MAX   # sanitized pc_functest children at once: the PC_JOBS cap (16); a child peaks at 40-65 MB RSS (docs/pc-port/sanitizers.md, "Sanitizers"), so memory does not limit it, the CPU does (children run at nice 19)
 CUE = "disks/us/MML.cue"
 CHD = "disks/us/MEGAMAN_LEGENDS.chd"   # step 5's second run: the same path read from the CHD (libchdr's decoder under the sanitizers)
 DISC_XML = "extract/us/disc.xml"
@@ -493,7 +493,7 @@ GAME_FRAMES = "9000"
 
 
 def run_game(rep, build, env, timeout, chd=None):
-    """The sanitized `pc_game` on the scripted path (docs/pc-port.md, "Sanitizers"): `game_run.py` runs it on the disc image with a scratch
+    """The sanitized `pc_game` on the scripted path (docs/pc-port/sanitizers.md, "Sanitizers"): `game_run.py` runs it on the disc image with a scratch
     card; a stop at a `pc_missing_*` stub or a return with the frame bound is a pass (exit 0), a sanitizer report in the program's output
     or its log is not (a UBSan report stops the program, so it is also a nonzero exit; an ASan leak report at exit is only text).
     Three groups nest here (this script, `game_run.py`, the game in a session of its own): a signal to this script reaches `game_run.py`

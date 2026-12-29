@@ -1,4 +1,4 @@
-# Call stub for the libgte matrix and light measurement (docs/pc-port.md, "libgte set-up and libsys"; tools/pc/redux_gtemat.py).
+# Call stub for the libgte matrix and light measurement (docs/pc-port/libgte-set-up-and-libsys.md, "libgte set-up and libsys"; tools/pc/redux_gtemat.py).
 # Our own code: no SDK, no game code. Redux loads a game EXE (-exe) and redux/gtemat_probe.lua puts this image at STUB_BASE once
 # the EXE's crt0 has set gp and sp and reached the EXE's main; the Lua side then points pc at _start. The stub calls one function
 # of the EXE's own library per step, with the arguments and the GTE register values the Lua side left in the mailbox:

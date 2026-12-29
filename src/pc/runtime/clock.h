@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-/* The virtual clock (docs/pc-port.md, "Clock and pad"): the one model time of the PC runtime. There is no interrupt system, no
+/* The virtual clock (docs/pc-port/clock-and-pad.md, "Clock and pad"): the one model time of the PC runtime. There is no interrupt system, no
  * thread and no wall clock; time moves only inside pc_clock_advance(), and everything that happens "at a time" (a CD response, a
  * sector, a vertical blank) happens inside it, in time order, at a safe point.
  *

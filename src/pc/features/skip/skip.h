@@ -4,7 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* 2.0's Skip cutscene (docs/pc-port.md, "Skip cutscene"; docs/design-2.0/cutscene-skip.md, option C). Start skips the opening directly. In other cutscenes it shows the prompt,
+/* 2.0's Skip cutscene (docs/pc-port/video.md, "Skip cutscene"; docs/design-2.0/cutscene-skip.md, option C). Start skips the opening directly. In other cutscenes it shows the prompt,
  * holding OK for three seconds skips the scene: by the game's own skip where that is allowed, else by running the scene fast, unseen and
  * muted. Until the option is first turned on nothing is installed; turned off again, the handler only calls the one it stands in front of. */
 

@@ -1,4 +1,4 @@
-/* The sound output's sink (src/pc/sdl/audio.c, pc_audio_install; docs/pc-port.md, "Sound output (D9 S7)", the S5 adapter): the
+/* The sound output's sink (src/pc/sdl/audio.c, pc_audio_install; docs/pc-port/clock-and-pad.md, "Sound output (D9 S7)", the S5 adapter): the
  * frames the S6 clock asks for are mixed by the software SPU, CD input reaches the SPU's CD FIFO at the sink's CD volume, and the
  * sequencer ticks once per vblank after the render of that vblank's interval. Synthetic: one hand-made ADPCM block, constant CD
  * frames and a public-format SEQ of volume controls; no device (the test ring, drained by the test). */
@@ -552,7 +552,7 @@ static void test_xa(void) {
     CHECK(fn == NULL);
 }
 
-/* D9 S17, the device side's rate control (docs/pc-port.md, "Output timing (D9 S17)"), through pc_audio_test_pull: no device, no
+/* D9 S17, the device side's rate control (docs/pc-port/clock-and-pad.md, "Output timing (D9 S17)"), through pc_audio_test_pull: no device, no
  * clock. One timeline in device frames: the game puts a vblank of 735 frames every `period` device frames (735 at full speed,
  * 918.75 when every vblank is 25 % late), the device pulls 1,024 at a time, the puts that are due before each pull first. The
  * game's frames are one constant stereo value, which the resampler gives back exactly at any ratio: every device frame of a

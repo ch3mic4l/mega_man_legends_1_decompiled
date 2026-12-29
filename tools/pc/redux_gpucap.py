@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The GPU input of one game moment, played through gpu_soft and through PCSX-Redux's GPU (docs/pc-port.md, "GPU input capture").
+"""The GPU input of one game moment, played through gpu_soft and through PCSX-Redux's GPU (docs/pc-port/gpu-input-capture.md, "GPU input capture").
 
     .venv/bin/python tools/pc/redux_gpucap.py [--moment cd:12+1100] [--lead 3] [--out build/pc/gpucap] [--name NAME]
                                               [--redux-picture PNG] [--reuse] [--timeout 900] [--keep-redux-vram]
