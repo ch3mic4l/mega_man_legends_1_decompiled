@@ -125,11 +125,13 @@ def test_posix_compat_hides_mingw_deprecated_tell(tmp_path):
     probe.write_text("static void tell(int a, int b) { (void)a; (void)b; }\nvoid use_tell(void) { tell(1, 2); }\n")
     compat = str(ROOT / "src/pc/win/posix_compat.h")
 
-    # Always-run synthetic check with host gcc + stub <io.h> declaring `long tell(int);`
+    # Always-run synthetic check with host gcc + stub Windows headers declaring `long tell(int);` in <io.h>
     inc = tmp_path / "inc"
-    inc.mkdir()
+    (inc / "sys").mkdir(parents=True)
     (inc / "io.h").write_text("long tell(int _FileHandle);\n")
+    (inc / "fcntl.h").write_text("#include <io.h>\n#define _O_BINARY 0\n")
     (inc / "direct.h").write_text("int _mkdir(const char *);\n")
+    (inc / "sys/stat.h").write_text("struct stat { int st_mode; };\n")
     r_ok = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-D_WIN32",
                            "-I", str(inc), "-include", compat, "-c", str(probe), "-o", str(tmp_path / "ok.o")],
                           capture_output=True, text=True)
