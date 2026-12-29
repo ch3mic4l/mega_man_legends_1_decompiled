@@ -1377,6 +1377,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-small | m7-flowsmall20a r1: tools/flowreport.py tests/test_flowreport.py config/flowreport.yaml tools/orch/README.md docs/commands/orch.md | released |
 | flow-small | m7-flowsmall20afix1 r1: tools/flowreport.py tests/test_flowreport.py tools/orch/README.md docs/commands/orch.md config/flowreport.yaml | released |
 | flow-crash | m7-flowcrash20a r1: tools/flowreport.py tests/test_flowreport.py | released |
+| neon-small-j | m7-neonsmall20j r1: tools/pc/compare_guard.py, tools/pc/cd_check.py, tools/orch/mkbrief.py, tools/pc/win/run_remote.py, docs/commands/orch.md, docs/commands/release.md, tests/test_compare_guard.py, tests/test_cd_check.py, tests/test_mkbrief.py, tests/test_run_remote.py, tests/test_flowreport.py | released |
 
 ## Coordination point: `game_80037534.c`
 

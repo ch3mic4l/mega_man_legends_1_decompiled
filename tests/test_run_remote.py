@@ -370,6 +370,36 @@ def test_app_verdict():
         assert rr.app_verdict(0, swap(good, f'app-exit {i} {code}', f'app-exit {i} ')) == 1
 
 
+def test_app_verdict_refuses_duplicate_and_out_of_order_steps(capsys):
+    good = app_log()
+    s1 = good.index('app-step 1 ')
+    s2 = good.index('app-step 2 ')
+    s3 = good.index('app-step 3 ')
+
+    # Step 1 appears twice (a failed first attempt overwritten by a passing retry, or an exact repeat).
+    retry = good[:s1] + ['app-step 1 ', 'app-start: write: FAIL', 'app-exit 1 1'] + good[s1:]
+    assert rr.app_verdict(0, retry) == 1
+    out = capsys.readouterr().out
+    assert 'duplicate step(s) 1' in out and 'FAIL' in out and 'PASS' not in out
+
+    repeated = good[:s2] + good[s1:s2] + good[s2:]
+    assert rr.app_verdict(0, repeated) == 1
+    out = capsys.readouterr().out
+    assert 'duplicate step(s) 1' in out and 'FAIL' in out and 'PASS' not in out
+
+    # Steps 1 and 2 swapped (every step present once and passing, but out of order).
+    swapped = good[:s1] + good[s2:s3] + good[s1:s2] + good[s3:]
+    assert rr.app_verdict(0, swapped) == 1
+    out = capsys.readouterr().out
+    assert 'step order' in out and 'FAIL' in out and 'PASS' not in out
+
+    # Extra unrequested step number.
+    extra = good[:-1] + ['app-step 99 ', 'app-exit 99 0', good[-1]]
+    assert rr.app_verdict(0, extra) == 1
+    out = capsys.readouterr().out
+    assert 'step order' in out and 'FAIL' in out and 'PASS' not in out
+
+
 def test_app_verdict_wants_the_held_cards_end():
     good = app_log()
     for bad in ('app-exit hold 23', 'app-exit hold 124', 'app-exit hold missing', 'app-exit hold '):  # failed after the lock was seen; no end
