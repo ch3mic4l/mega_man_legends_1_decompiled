@@ -167,6 +167,7 @@ void St06_step_timed_motion_actor(ObjHdr *h) {
     if ((grp->f04 & 8) != 0) {
         St06_actor_append_near_object_a((StgRec *)h);
     }
+    PC_HOOK(key_part, 0);
     Shadow_queue_at_ground(&((StgRec *)h)->f180[0], 0xC0, 0x200, 0);
 }
 

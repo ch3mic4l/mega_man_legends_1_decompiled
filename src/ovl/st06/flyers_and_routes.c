@@ -164,6 +164,7 @@ void Stg_update_flyer(u8 *record) {
     actor->vel_y = ((u16)((StgMove *)actor)->pos.y - (u16)((StgMove *)actor)->pos2.y) * 0x10;
     actor->vel_z = ((u16)((StgMove *)actor)->pos.z - (u16)((StgMove *)actor)->pos2.z) * 0x10;
     if (actor->f00 & 2) {
+        PC_HOOK(key_part, 0);
         Shadow_queue_at_ground(&actor->pos, 0x80, 0x200, actor->f56);
     }
     if (actor->f00 & 1) {

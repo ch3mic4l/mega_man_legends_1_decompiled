@@ -1193,6 +1193,7 @@ void St17_draw_interpolated_sparks(ObjHdr *header) {
             coordinates[3] = (u32)(key->dep0 + key->depd * actor->f28) >> 4;
             fade = (u32)(key->fade0 + key->faded * actor->f28) >> 4;
             if (fade < 0x80) {
+                PC_HOOK(key_part, index);
                 packet = Effect_take_sprite_primitive();
                 /* PS1-layout: prim is the GPU packet returned by Effect_take_sprite_primitive; the stores below write its words at
                    +0x04, +0x08, +0x0C, +0x10, +0x14, +0x18, +0x1C, +0x20 and +0x24 */

@@ -105,7 +105,7 @@ FAULTS = [
     ("a cut is not seen", BETWEEN, "if (!display->eligible) return PC_MOTION_CUT;", "", "cut", False, "FAIL cut "),
     ("a new object gets its present place as the earlier one", BETWEEN, "if (!q) return PC_MOTION_NEW_OBJECT;", "if (!q) return PC_MOTION_KNOWN;",
      "appear", False, "FAIL appear object"),
-    ("an object that jumped is followed", BETWEEN, "} else if (!continuous(q, part)) return PC_MOTION_OBJECT_JUMP;", "} else (void)continuous(q, part);",
+    ("an object that jumped is followed", BETWEEN, "            if (!continuous(q, part, &taken)) return PC_MOTION_OBJECT_JUMP;", "            (void)continuous(q, part, &taken);",
      "jump", False, "FAIL jump object"),
     ("one known corner makes the polygon known", MOTION, "if (cls == PC_MOTION_KNOWN) cls = one;", "if (i == 0) cls = one;",
      "mixed", False, "FAIL mixed wall"),

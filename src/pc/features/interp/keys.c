@@ -28,6 +28,9 @@ typedef struct {
     unsigned count;
 } Pass;
 
+static const PcInterpKeyListener *listener;
+void pc_interp_key_listen(const PcInterpKeyListener *l) { listener = l; }
+
 static Slot slots[256];
 static uint64_t serial;
 static unsigned area;
@@ -177,6 +180,10 @@ void pc_keys_reset(int players, const void *player) {
     if (players) pc_keys_slot(player, 0, 1);
 }
 
+static void say(unsigned site, unsigned index, const Slot *slot, unsigned why, const void *rec) {
+    if (listener) listener->draw(site, index, slot ? slot->owner : NULL, slot ? slot->generation : 0, why, rec);
+}
+
 static bool same_part(const PcInterpKey *a, const PcInterpKey *b) {
     return a->object == b->object && a->generation == b->generation &&
            a->site == b->site && a->kind == b->kind && a->part == b->part &&
@@ -250,6 +257,7 @@ void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mes
     if (site == PC_KEY_UNFLAGGED) {
         /* The uncalled 0x560 sweep has no identified allocator. */
         counts.unsupported++;
+        say(site, 0, NULL, PC_ELEMENT_REASONS, record);
         return;
     }
     const Slot *slot = NULL;
@@ -260,6 +268,7 @@ void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mes
         }
     if (!slot) {
         counts.unknown_owner++;
+        say(site, 0, NULL, PC_ELEMENT_UNKNOWN_OWNER, record);
         return;
     }
     const unsigned char *p = record;
@@ -277,24 +286,39 @@ void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mes
     }
     if (!insert(&key, origin, NULL)) {
         counts.full++;
+        say(site, 0, slot, PC_ELEMENT_FULL, record);
         return;
     }
     memcpy(current->transform.r, matrix, sizeof current->transform.r);
     memcpy(current->transform.tr, (const unsigned char *)matrix + 20, sizeof current->transform.tr);
     counts.keyed++;
+    say(site, 0, slot, PC_ELEMENT_KEYED, record);
     if (!pc_interp_key_previous(&key, NULL)) counts.no_previous++;
 }
 
-void pc_keys_end(void) { current = NULL; }
+void pc_keys_end(void) {
+    current = NULL;
+    if (listener) listener->end();
+}
 const PcInterpKey *pc_interp_key_current(void) { return current ? &current->key : NULL; }
 const PcInterpPoint *pc_interp_key_origin(void) { return current ? &current->origin : NULL; }
 PcInterpKeyCounts pc_interp_key_counts(void) { return counts; }
 
 /* N9: effects, squares, lines, shadows and the pool drawers' models. */
 
+static Slot *owned(const unsigned char *owner) {
+    for (unsigned i = 0; i < 256; ++i)
+        if (slots[i].owner == owner) return &slots[i];
+    return NULL;
+}
+
 void pc_keys_step(const void *actor) {
     stepping = actor;
     declared_place = 0;
+    if (listener) {
+        const Slot *slot = actor ? owned(actor) : NULL;
+        listener->step(actor, slot ? slot->generation : 0);
+    }
 }
 
 static void declare_part(const char *file, unsigned line, int part) {
@@ -331,12 +355,6 @@ const char *pc_interp_element_place(unsigned where, unsigned *line) {
 
 unsigned pc_interp_element_many(void) { return many_count; }
 
-static Slot *owned(const unsigned char *owner) {
-    for (unsigned i = 0; i < 256; ++i)
-        if (slots[i].owner == owner) return &slots[i];
-    return NULL;
-}
-
 /* Record queue entry `index` for `owner`. The identity is owner, generation,
  * place and part: it holds no count and no queue place. The place is where
  * the game's code declared the part, or 0 for the shadow of a record,
@@ -353,6 +371,7 @@ static Pending *pend(Pending *list, unsigned limit, unsigned index, const unsign
     Pending *p = &list[index];
     *p = (Pending){.epoch = epoch};
     Slot *slot = owner ? owned(owner) : NULL;
+    if (listener) listener->queued(list == shadows, index, owner, slot ? slot->generation : 0);
     if (!slot) {
         p->why = owner ? PC_ELEMENT_UNKNOWN_OWNER : PC_ELEMENT_NO_STEP_OWNER;
         return p;
@@ -431,8 +450,10 @@ void pc_keys_element(unsigned site, unsigned index, const void *rec) {
         why = q->why;
     if (!why && (q->where ? many[q->where] : q->twice)) why = PC_ELEMENT_AMBIGUOUS;
     if (!why && !kinds[site].keys) why = PC_ELEMENT_KIND_WITHHELD;
+    const Slot from = q ? (Slot){.owner = q->owner, .generation = q->generation} : (Slot){0};
     if (why) {
         c->without[why]++;
+        say(site, index, &from, why, rec);
         return;
     }
     PcInterpKey key = {q->owner, q->generation, site, q->kind, q->part, 0, 0, 0, q->where};
@@ -440,8 +461,10 @@ void pc_keys_element(unsigned site, unsigned index, const void *rec) {
     bool twice;
     if (!insert(&key, origin, &twice)) {
         c->without[twice ? PC_ELEMENT_AMBIGUOUS : PC_ELEMENT_FULL]++;
+        say(site, index, &from, twice ? PC_ELEMENT_AMBIGUOUS : PC_ELEMENT_FULL, rec);
         return;
     }
+    say(site, index, &from, PC_ELEMENT_KEYED, rec);
     int32_t *tr = current->transform.tr;
     if (shadow) {
         tr[0] = (uint16_t)half(p, 8);
@@ -473,18 +496,22 @@ void pc_keys_model(unsigned site, const void *rec, unsigned part, unsigned mesh,
         }
     if (!slot) {
         c->without[PC_ELEMENT_UNKNOWN_OWNER]++;
+        say(site, 0, NULL, PC_ELEMENT_UNKNOWN_OWNER, rec);
         return;
     }
     if (!kinds[site].keys) {
         c->without[PC_ELEMENT_KIND_WITHHELD]++;
+        say(site, 0, slot, PC_ELEMENT_KIND_WITHHELD, rec);
         return;
     }
     PcInterpKey key = {slot->owner, slot->generation, site, slot->owner[2], part, model, mesh, 0, 0};
     bool twice;
     if (!insert(&key, origin, &twice)) {
         c->without[twice ? PC_ELEMENT_AMBIGUOUS : PC_ELEMENT_FULL]++;
+        say(site, 0, slot, twice ? PC_ELEMENT_AMBIGUOUS : PC_ELEMENT_FULL, rec);
         return;
     }
+    say(site, 0, slot, PC_ELEMENT_KEYED, rec);
     if (site == PC_KEY_BILLBOARD) {
         memcpy(current->transform.tr, data, sizeof current->transform.tr);
     } else {
