@@ -1397,7 +1397,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-k | m7-neonsmall20k r1: tools/orch/mjs_job.py, tools/orch_automerge.py, tools/flowreport.py, tests/test_orch_mjs.py, tests/test_orch_automerge.py, tests/test_flowreport.py, docs/release-audit-2.0.md | released |
 | rel20-dry | m7-rel20dry r1: m7-rel20dry r1: docs/claims.md (own row), src/pc/win/posix_compat.h, tests/test_configure_win.py, tests/test_version20.py, tools/pc/version20.py, tools/pc/dist.py; local test: lane tip (orchestrator) | released |
 | win-gate | m7-wingate20a r1: tools/pc/win/win_compile.py `Makefile` tools/mjs/gate.py tools/orch/mjs_checks.sh tools/orch/mjs_job.py tests/orch_mjs.py tests/test_win_compile.py tests/test_mjs_gate.py tests/test_orch_mjs.py tests/test_orch_gate_rev.py tests/test_orch_mergetests.py tests/test_vk_compile.py docs/commands.md docs/commands/pc.md docs/mjs.md | released |
-| win-gate | m7-wingatejoin20a r1: tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_flowreport.py tests/orch_mjs.py tools/orch/mjs_job.py tools/orch/mjs_checks.sh tools/orch_automerge.py tools/flowreport.py docs/release-audit-2.0.md docs/claims.md | live |
+| win-gate | m7-wingatejoin20a r1: tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_flowreport.py tests/orch_mjs.py tools/orch/mjs_job.py tools/orch/mjs_checks.sh tools/orch_automerge.py tools/flowreport.py docs/release-audit-2.0.md docs/claims.md | released |
 
 ## Coordination point: `game_80037534.c`
 
