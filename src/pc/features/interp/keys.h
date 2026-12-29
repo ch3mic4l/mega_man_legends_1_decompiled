@@ -79,6 +79,9 @@ const char *pc_interp_element_place(unsigned where, unsigned *line);
 /* Enable before boot. Late installation deliberately misses unknown owners
  * until their next allocation. Call cut for a discontinuity detected by N1. */
 void pc_interp_keys_enable(bool enable);
+/* Call before boot: from here on the owners of the records are followed also while the keys are
+ * off, and pc_interp_keys_enable at any later pass knows them all. */
+void pc_interp_owners_keep(void);
 void pc_keys_cut(void);
 PcInterpKeyCounts pc_interp_key_counts(void);
 /* Copy the key at transform load. NULL outside the mesh or on a miss.

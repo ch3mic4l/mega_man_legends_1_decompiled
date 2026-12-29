@@ -27,7 +27,9 @@ int vkback_upscaler(struct VkDev **device, unsigned *generation) {
 void vkback_layers(int enabled) { gpu_vk_layers(enabled); }
 void vkback_projected(int any) { gpu_vk_projected(any); }
 void vkback_between_discard(void) { gpu_vk_between_discard(); }
-int vkback_between_seed(void) { return !injected && gpu_vk_between_seed(); }
+int vkback_between_seeds(u32 count) { return !injected && gpu_vk_between_seeds(count); }
+int vkback_between_ready(u32 step) { return !injected && gpu_vk_between_ready(step); }
+int vkback_between_room(void) { return gpu_vk_between_room(); }
 int vkback_between_begin(void) { return !injected && gpu_vk_between_begin(); }
 void vkback_between_extra(int on) { gpu_vk_between_extra(on); }
 int vkback_between_end(void) { return !injected && gpu_vk_between_end(); }
@@ -37,7 +39,9 @@ int vkback_depth_aside(int on) { return !injected && gpu_vk_depth_aside(on); }
 void vkback_layers(int enabled) { (void)enabled; }
 void vkback_projected(int any) { (void)any; }
 void vkback_between_discard(void) {}
-int vkback_between_seed(void) { return 0; }
+int vkback_between_seeds(u32 count) { (void)count; return 0; }
+int vkback_between_ready(u32 step) { (void)step; return 0; }
+int vkback_between_room(void) { return 1; }
 int vkback_between_begin(void) { return 0; }
 void vkback_between_extra(int on) { (void)on; }
 int vkback_between_end(void) { return 0; }

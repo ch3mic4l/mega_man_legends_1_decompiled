@@ -68,6 +68,10 @@ int pc_loading_start(const u8 *file, size_t size) {
     return 0;
 }
 
+int pc_loading_showing(void) {
+    return text.showing;
+}
+
 int pc_loading_draw(u8 *rgb, u32 *w, u32 *h, u32 vblank) {
     size_t n, bytes = (size_t)*w * *h * 3;
     u32 i, x, y, left, width = 0, dots = vblank / DOT_VBLANKS % DOTS + 1;

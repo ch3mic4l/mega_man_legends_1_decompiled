@@ -59,6 +59,7 @@ typedef struct {
 static Layer bank[2][PC_BACKDROP_LAYERS];
 static unsigned pass = 3;           /* the pass being built; a zeroed layer belongs to none */
 static double fraction = 1;
+static unsigned back = 2;           /* the list drawn again is that of `pass` - back: 2 at the flip, 1 right behind the walk */
 static int logging;
 static unsigned long long shown_total[PC_BACKDROP_STATES], filled_total;
 static struct {
@@ -139,7 +140,7 @@ void pc_backdrop_chain(unsigned n, const void *record, const void *chain, const 
 
 /* The switch's call for each rectangle it draws again: moves a layer's sprite in `words`. Behind the layer's last one it returns
  * the tiles to add. `pass` has just begun and the list is the one of the pass before the last: its bank is not written again before
- * this pass's backdrop. */
+ * this pass's backdrop. Right behind its walk the list is the one of the pass before. */
 static u32 between_sprite(const u32 *source, u32 *words, const u32 (**extra)[4]) {
     static u32 added[(SCREEN_W / TILE + 1) * (SCREEN_H / TILE + 2)][4];
     const u8 *at = (const u8 *)source - sizeof(u32);        /* the packet's tag */
@@ -149,8 +150,8 @@ static u32 between_sprite(const u32 *source, u32 *words, const u32 (**extra)[4])
 
     if (!source) return 0;
     for (n = 0; n < PC_BACKDROP_LAYERS; ++n) {
-        l = &bank[pass & 1][n];
-        if (l->pass == pass - 2 && at > l->chain && at < l->end) break;
+        l = &bank[(pass - back) & 1][n];
+        if (l->pass == pass - back && at > l->chain && at < l->end) break;
     }
     if (n == PC_BACKDROP_LAYERS) return 0;
     int shift[2] = {0, 0}, first[2], cells[2], index[2];
@@ -209,6 +210,8 @@ static void forget_drawn(void) {
 
 void pc_backdrop_enable(double t) {
     fraction = t;
+    back = 2;
+    pass += 2;          /* what a bank still holds from before was not drawn in the pass before */
     forget_drawn();
     gpu_select_between_sprites(between_sprite);
 }
@@ -228,6 +231,12 @@ void pc_backdrop_frame(int shown) {
     }
     forget_drawn();
     pass++;
+}
+
+void pc_backdrop_replay(double t) {
+    fraction = t;
+    back = 1;
+    forget_drawn();
 }
 
 void pc_backdrop_report(void) {

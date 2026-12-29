@@ -186,6 +186,10 @@ public:
             steps = {Target::Start, Target::Cards, Target::Card1, Target::Start};
         else if (std::strcmp(mode, "start") == 0)
             steps = {Target::Start};
+        else if (std::strcmp(mode, "start-twice") == 0)
+            steps = {Target::Start, Target::Start};
+        else if (std::strcmp(mode, "browse-start-twice") == 0)
+            steps = {Target::Browse, Target::DiscFile, Target::Start, Target::Start};
         else if (std::strcmp(mode, "pending-dialog") == 0)
             steps = {Target::Browse, Target::Quit, Target::Escape, Target::Close, Target::ReleaseDialog, Target::Quit};
         else if (std::strcmp(mode, "pending-dialog-quit") == 0)
@@ -298,9 +302,15 @@ public:
                         return false;
                 }
             } else if (phase == 0 && point.valid) {
+                // A line of text that comes or goes moves the buttons: the click waits until its target was in one place for two frames.
+                const bool settled = seen && point.position.x == click.x && point.position.y == click.y;
+                seen = true;
                 click = point.position;
                 io.AddMousePosEvent(click.x, click.y);
-                ++phase;
+                if (settled) {
+                    seen = false;
+                    ++phase;
+                }
             } else if (phase == 1) {
                 io.AddMousePosEvent(click.x, click.y);
                 io.AddMouseButtonEvent(0, true);
@@ -368,6 +378,7 @@ private:
     int phase = 0;
     int frames = 0;
     ImVec2 click{};
+    bool seen = false;      // click holds the target's place of the frame before
     ImGuiKey navigation = ImGuiKey_None, held = ImGuiKey_None;
     bool activating = false;
     SDL_JoystickID joystick_id = 0;
@@ -383,7 +394,8 @@ void text_wrapped(const char *text)
 
 class Shell {
 public:
-    Shell(PcUserConfig &config, const char *config_path, unsigned cards) : config(config), config_path(config_path), cards(cards)
+    Shell(PcUserConfig &config, const char *config_path, unsigned cards, const std::string &notice)
+        : config(config), config_path(config_path), cards(cards), notice(notice)
     {
         check_disc();
         pc_bindings_open(&config);
@@ -463,8 +475,17 @@ public:
         ImGui::Spacing();
 
         const float unit = ImGui::GetFontSize();
-        const auto footer = ImGui::GetFrameHeightWithSpacing() +
-                            (save_error.empty() ? 2 : 5) * ImGui::GetStyle().ItemSpacing.y;
+        // The line above Start may wrap (a settings notice names a path): the pages give way to all of it, so Start stays in view.
+        // What the start had to say about the settings stays above Start; a refusal of this window comes under it.
+        // While the built-in file list is open it has the room: under two or three lines of text it would have no row left to click.
+        float said_height = 0;
+        const bool say = !browser.shown;
+        const std::string *const start_lines[] = {&notice, &save_error};
+        for (const std::string *line : start_lines)
+            if (say && !line->empty())
+                said_height += ImGui::CalcTextSize(line->c_str(), nullptr, false, ImGui::GetContentRegionAvail().x).y +
+                               ImGui::GetStyle().ItemSpacing.y;
+        const auto footer = ImGui::GetFrameHeightWithSpacing() + 2 * ImGui::GetStyle().ItemSpacing.y + said_height;
         const float height = std::max(unit, ImGui::GetContentRegionAvail().y - footer);
         ImGui::BeginChild("Pages", ImVec2(unit * 10, height), ImGuiChildFlags_NavFlattened);
         for (size_t i = 0; i < std::size(pages); ++i) {
@@ -494,8 +515,18 @@ public:
         ImGui::EndChild();
 
         ImGui::Separator();
-        if (!save_error.empty())
+        if (say && !notice.empty()) {
+            text_wrapped(notice.c_str());
+#ifdef PC_LAUNCHER_TEST
+            SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_NOTICE", notice.c_str(), true);
+#endif
+        }
+        if (say && !save_error.empty())
             text_wrapped(save_error.c_str());
+#ifdef PC_LAUNCHER_TEST
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_DISC_STATUS",
+                                   (std::string(page == Page::Disc ? "disc page: " : "another page: ") + disc_status).c_str(), true);
+#endif
         // A long refusal can leave too little space to reach Browse in the settings pane.
         if (long_refusal)
             ImGui::EndChild();
@@ -514,6 +545,12 @@ public:
                              (uses_card(0) && no_folder(config.card1)) || (uses_card(1) && no_folder(config.card2_path)));
         const bool start = ImGui::Button("Start", ImVec2(button_width, 0));
         script.track(Target::Start);
+#ifdef PC_LAUNCHER_TEST
+        // whether a player can press Start, and the line under the notice: for a script that did not get its answer
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_START",
+                                   !ImGui::IsItemVisible() ? "out of view" : disc_valid ? "in view" : "in view, off", true);
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAID", say ? save_error.c_str() : "", true);
+#endif
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(dialog != nullptr);
@@ -544,12 +581,15 @@ public:
                     page = Page::Cards;
                     return running;
                 }
-                if (!config_path || pc_user_config_save(config_path, &saved, error, sizeof(error)) == 0) {
+                // Settings that cannot be saved are said once; the second Start plays with them as they are.
+                if (!config_path || unsaved_said || pc_user_config_save(config_path, &saved, error, sizeof(error)) == 0) {
                     config = saved;
                     return PC_LAUNCHER_START;
                 }
-                save_error = error;
+                unsaved_said = true;
+                save_error = std::string("These settings could not be saved (") + error + "). Press Start again to play without saving them.";
 #ifdef PC_LAUNCHER_TEST
+                SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_UNSAVED", save_error.c_str(), true);
                 SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_SAVE_ERROR", error, true);
 #endif
             } else {
@@ -955,6 +995,8 @@ private:
     Page page = Page::Disc;
     Browser browser;
     std::string message, disc_status, save_error;
+    const std::string notice;    // the start's line about the settings (pc_launcher_notice)
+    bool unsaved_said = false;
     bool disc_valid = false, capture_pad = false;
     int capture = -1;
     std::string said;     // what the last change on the Controls page has to tell
@@ -1129,6 +1171,10 @@ int pc_launcher_shift_held(void)
     return held;
 }
 
+static std::string start_notice;
+
+void pc_launcher_notice(const char *text) { start_notice = text ? text : ""; }
+
 int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned cards, char *err, size_t size)
 {
     auto fail = [err, size](const char *what, const char *detail) {
@@ -1196,7 +1242,8 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
     if (!session.graphics)
         return fail("Initialize ImGui SDL renderer backend", nullptr);
 
-    Shell shell(*config, config_path, cards);
+    Shell shell(*config, config_path, cards, start_notice);
+    start_notice.clear();
     shell.set_banner(session.banner, banner_width, banner_height);
     float scale = 0;
 #ifdef PC_LAUNCHER_TEST

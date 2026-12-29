@@ -45,7 +45,13 @@ void edges(void) {
     v.previous = &id;
     v.current.tr[0] = 1;
     v.model[2] = 100;
-    still(&v, pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK), PC_NEAR, PC_INTERP_OK);
+    /* At and before H/2 the division stops at 131071/65536: the corner stands as if at depth 100. */
+    v.model[0] = 40;
+    m = pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK);
+    assert(m.rule == PC_INTERP_KEY && m.previous[2] == 100 && m.from.x == 40*131071/65536.0 && m.depth_from == 100 && m.depth_to == 101);
+    v.model[2] = -7;
+    m = pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK);
+    assert(m.rule == PC_INTERP_KEY && m.previous[2] == -7 && m.from.x == 40*131071/65536.0 && m.depth_from == 100);
     v.model[2] = 201;
     v.model[0] = 13;
     m = pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK);
@@ -53,10 +59,12 @@ void edges(void) {
     v.keyed = false;
     a.view.tr[2] = 200;
     v.view[2] = -1;
-    still(&v, pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK), PC_NEAR, PC_INTERP_OK);
+    m = pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK);
+    assert(m.rule == PC_INTERP_WORLD && m.previous[2] == 199 && m.depth_from == 199 && m.depth_to == 100);
     v.view[2] = 101;
     a.view.tr[2] = -102;
-    still(&v, pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK), PC_NEAR, PC_INTERP_OK);
+    m = pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK);
+    assert(m.rule == PC_INTERP_WORLD && m.previous[2] == -1 && m.depth_from == 100 && m.depth_to == 101);
     a.view.tr[2] = 0;
     a.shift = 1;
     m = pc_interp_resolve(&v, true, &a, &b, PC_INTERP_OK);

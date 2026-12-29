@@ -53,22 +53,29 @@ MUTANTS = {
     "the range of a word around its record is one pixel too wide below": (
         STEADY, "#define WORD_BELOW 1.0", "#define WORD_BELOW 2.0", ("corner",), False),
     "a saturated corner is given a place": (
-        STEADY, "        return PC_STEADY_SATURATED;\n    }\n    if (v->h != 0", "    }\n    if (v->h != 0", ("corner",), False),
+        STEADY, "        return PC_STEADY_SATURATED;\n    }\n    return pc_steady_place", "    }\n    return pc_steady_place", ("corner",), False),
     "the range of a word around its record is one pixel too wide": (
         STEADY, "#define WORD_ABOVE 2.0", "#define WORD_ABOVE 3.0", ("corner",), False),
     "H is not put into the record": (
         RECORD, "    v->h = (uint16_t)ctrl[26];", "    v->h = 0;", ("draw", "on"), True),
     "the y of the exact place is the whole pixel's": (
-        STEADY, "    out->y = (float)(y - HALF_PIXEL);", "    out->y = (float)sy;", ("draw", "on"), True),
+        STEADY, "    out->y = (float)(y - HALF_PIXEL);", "    out->y = (float)floor(y);", ("draw", "on"), True),
     "the option on with the original renderer switches the lookup on": (
         STEADY, "    int can = gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() * gpu_select_shrink() > 1;", "    int can = 1;", ("off",), False),
     "at scale 1 the lookup runs": (
         STEADY, "    int can = gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() * gpu_select_shrink() > 1;",
         "    int can = gpu_select_mode() == GPU_SELECT_VULKAN;", ("off",), True),
     "switched off, the lookup this feature switched on stays on": (
-        STEADY, "        if (g.mine) {\n            (void)pc_precise_lookup_enable(0);\n        }", "", ("off",), True),
+        STEADY, "        (void)pc_precise_lookup_use(PC_PRECISE_STEADY, 0);", "", ("off",), True),
     "switched off, a lookup somebody else switched on goes off": (
-        STEADY, "        g.mine = !pc_precise_lookup_on();", "        g.mine = 1;", ("off",), True),
+        STEADY, "        (void)pc_precise_lookup_use(PC_PRECISE_STEADY, 0);", "        (void)pc_precise_lookup_enable(0);", ("off",), True),
+    "the text layers' end takes the lookup from the pictures in between": (
+        STEADY, "    if (!layers) (void)pc_precise_lookup_use(PC_PRECISE_LAYERS, 0);", "    if (!layers && !g.active) (void)pc_precise_lookup_enable(0);",
+        ("owners", "3"), True),
+    "the text layers never give the lookup back": (
+        STEADY, "    if (!layers) (void)pc_precise_lookup_use(PC_PRECISE_LAYERS, 0);", "", ("owners", "3"), True),
+    "the text layers ask for no lookup": (
+        STEADY, "    if (layers) (void)pc_precise_lookup_use(PC_PRECISE_LAYERS, 1);", "", ("owners", "3"), True),
     "the row is not greyed with the original renderer": (
         TABLE, "        TOGGLE, .needs = NEEDS_RENDERER, .built = 1},\n    [PC_OPT_SCALING]", "        TOGGLE, .built = 1},\n    [PC_OPT_SCALING]", ("option",), False),
     "the row is not greyed at scale 1": (
@@ -99,7 +106,10 @@ DIES = {"the division is used beyond the 16 bits of a depth"}
 
 # A mutant whose FAIL line is named: without it any failure of the run would pass for the mutant's (the blended strip's check
 # was once never reached, and this mutant "failed" at a count).
-SAYS = {"the box of the pixels a polygon may touch is the whole-pixel corners'": "steady: FAIL: the blended strip at scale"}
+SAYS = {"the box of the pixels a polygon may touch is the whole-pixel corners'": "steady: FAIL: the blended strip at scale",
+        "the text layers' end takes the lookup from the pictures in between": "steady: FAIL: pass ",
+        "the text layers never give the lookup back": "steady: FAIL: pass ",
+        "the text layers ask for no lookup": "steady: FAIL: pass "}
 
 
 def sdk_include():
@@ -215,6 +225,12 @@ def test_off_and_where_it_does_nothing_no_lookup_no_record_no_count(program):
 
 
 @vulkan
+@pytest.mark.parametrize("seed", [3, 58, 4711])
+def test_the_lookup_stays_with_every_user_that_wants_it(program, seed):
+    print(run(program, "owners", seed).stdout)
+
+
+@vulkan
 @pytest.mark.parametrize("seed", [771, 9193])
 def test_kept_ring(program, seed):
     p = run(program, "ring", seed)
@@ -234,7 +250,7 @@ def test_kept_picture(program, mode, scale, shrink):
 
 @vulkan
 @pytest.mark.parametrize("fault,old,new,says", [
-    ("frozen", "            between_fn(copy, e->record, e->exact ? at : NULL);", "", "after[20 * scale]"),
+    ("frozen", "            blend(copy, e->record, e->exact ? at : NULL);", "", "after[20 * scale]"),
     ("missed transfer", "    replay_writes();\n    if (between.next", "    between.next = between.count;\n    if (between.next", "!after[0]"),
     ("private pixels", "int ok_read = gpu_vk_picture_pixels(out, 0);",
      "int ok_read = gpu_vk_picture_pixels(out, 0); out[0] ^= 1;", "!after[0]"),
@@ -391,9 +407,9 @@ def test_the_mutations_are_places_of_the_sources():
 
 def test_every_case_of_the_program_is_run_here():
     """A case added to tests/pc_steady.c and not run by this file would be a check nobody makes."""
-    usage = re.search(r'usage: pc_steady ([^\\]+?)   \(draw', (ROOT / "tests/pc_steady.c").read_text()).group(1)
+    usage = re.search(r'usage: pc_steady ([^\\]+?)   \(owners, draw', (ROOT / "tests/pc_steady.c").read_text()).group(1)
     cases = {part.split()[0] for part in usage.split(" | ")}
     here = Path(__file__).read_text()
-    assert cases == {"corner", "off", "option", "draw", "ring", "trace"}
+    assert cases == {"corner", "off", "option", "owners", "draw", "ring", "trace"}
     for case in cases:
         assert f'"{case}"' in here, case

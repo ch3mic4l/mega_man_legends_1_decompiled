@@ -21,6 +21,7 @@ typedef struct {
 
 static struct {
     int on;
+    u32 users;              /* who asked for it: a bit each (PcPreciseUser) */
     u32 stage;              /* the index the counts go to: 0..PC_PRECISE_STAGES */
     /* the side table: a ring of `capacity` records; the record of id i is table[i & (capacity - 1)] */
     Kept *table;
@@ -227,7 +228,7 @@ static void on_polygon(void *user, const u32 *source, const u32 *words, u32 coun
     memcpy(record, prim.id, sizeof(prim.id));
 }
 
-int pc_precise_lookup_enable(int on) {
+static int switch_lookup(int on) {
     int result = 0;
 
     if (g.on) {
@@ -257,6 +258,16 @@ int pc_precise_lookup_enable(int on) {
     g.on = 1;
     gpu_select_watch_polygons(on_polygon, NULL);
     return result;
+}
+
+int pc_precise_lookup_enable(int on) {
+    g.users = on ? 1u << PC_PRECISE_DEVELOPER : 0u;
+    return switch_lookup(on);
+}
+
+int pc_precise_lookup_use(PcPreciseUser user, int on) {
+    g.users = on ? g.users | 1u << user : g.users & ~(1u << user);
+    return (g.users != 0) == (g.on != 0) ? 0 : switch_lookup(g.users != 0);
 }
 
 int pc_precise_lookup_on(void) {

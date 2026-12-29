@@ -44,6 +44,7 @@ void Memory_copy_blocks32(void *s, void *d, int n) { memcpy(d, s, 32*n); }
 int psyq_rand(void) { return 77; }
 u32 pc_rand_state(void) { return 0; }
 void Sce_flag_clear(u32 n) { assert(0); } /* only pc_save_rescue, only on Continue */
+void Sce_flag_set(u32 n) { assert(0); } /* the same */
 int Sce_flag_test(u32 n) { return Sce_flag[n/8] & (1 << (n%8)); }
 
 static void synthetic_menu(void) {

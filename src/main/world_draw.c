@@ -1268,6 +1268,7 @@ u32 Tile_split_quad(void) {
     vectors[8] = right_x;
     vectors[9] = right_y;
     vectors[10] = right_z;
+    PC_HOOK(interp_split);
     gte_lwc2(0, vectors, 0);
     gte_lwc2(1, vectors, 4);
     gte_lwc2(2, vectors, 8);
@@ -2157,6 +2158,7 @@ u32 Model_split_quad(void) {
     vectors[8] = right_x;
     vectors[9] = right_y;
     vectors[10] = right_z;
+    PC_HOOK(interp_split);
     gte_lwc2(0, vectors, 0);
     gte_lwc2(1, vectors, 4);
     gte_lwc2(2, vectors, 8);
@@ -2549,6 +2551,7 @@ void Model_draw_entry_mode1(u32 *pair) {
         }
         z2 = col[0];
         z3 = col[1];
+        PC_HOOK(interp_veil, fl > 0 && !(FL_BIT(fl, 29) && FL_BIT(fl, 24)), FL_BIT(fl, 29));
         if (FL_BIT(fl, 29) && (near >= 0x181 || FL_BIT(fl, 24))) {
             goto draw;
         }
@@ -2906,6 +2909,7 @@ void Model_draw_entry_mode2(u8 *pair) {
                 goto draw;
             }
         }
+        PC_HOOK(interp_veil, fl > 0, FL_BIT(fl, 29));
         if (FL_BIT(fl, 29) && near >= 0x181) {
             goto draw;
         }
@@ -3075,6 +3079,7 @@ u32 Model_split_quad_copy(void) {
     vectors[8] = right_x;
     vectors[9] = right_y;
     vectors[10] = right_z;
+    PC_HOOK(interp_split);
     gte_lwc2(0, vectors, 0);
     gte_lwc2(1, vectors, 4);
     gte_lwc2(2, vectors, 8);

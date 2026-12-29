@@ -27,7 +27,6 @@ static struct {
     int depth_only;
     int measure;            /* --steady-measure */
     int active;             /* the work is on */
-    int mine;               /* this file switched the lookup on (it switches off only what it switched on) */
     int stage;
     u32 pass;
     FILE *trace;
@@ -46,12 +45,18 @@ static const char *const result_names[PC_STEADY_RESULTS] = {"exact", "no record"
 PcSteadyHow pc_steady_corner(const PcVertex *v, u32 word, GpuVkCorner *out) {
     double sx = (double)(s16)(word & 0xFFFFu), sy = (double)(s16)(word >> 16);
     double x = v->x, y = v->y;
-    double depth = v->view[2];
-    PcSteadyHow how = PC_STEADY_GTE;
 
     if (!(x - sx >= -WORD_BELOW && x - sx <= WORD_ABOVE && y - sy >= -WORD_BELOW && y - sy <= WORD_ABOVE)) {
         return PC_STEADY_SATURATED;
     }
+    return pc_steady_place(v, out);
+}
+
+PcSteadyHow pc_steady_place(const PcVertex *v, GpuVkCorner *out) {
+    double x = v->x, y = v->y;
+    double depth = v->view[2];
+    PcSteadyHow how = PC_STEADY_GTE;
+
     if (v->h != 0 && depth >= 1.0 && depth < 65536.0) {
         double ir1 = floor(v->view[0]), ir2 = floor(v->view[1]), sz = floor(depth);
         int overflow = 0;
@@ -188,17 +193,11 @@ static void switch_work(int on) {
     g.active = on;
     g.st.switched++;
     if (on) {
-        g.mine = !pc_precise_lookup_on();
-        if (g.mine) {
-            (void)pc_precise_lookup_enable(1);      /* no memory for its table: every polygon then reads "no record" */
-        }
+        (void)pc_precise_lookup_use(PC_PRECISE_STEADY, 1);      /* no memory for its table: every polygon then reads "no record" */
         gpu_select_draw_exact(on_exact, NULL);
     } else {
         gpu_select_draw_exact(NULL, NULL);
-        if (g.mine) {
-            (void)pc_precise_lookup_enable(0);
-        }
-        g.mine = 0;
+        (void)pc_precise_lookup_use(PC_PRECISE_STEADY, 0);
     }
 }
 
@@ -241,17 +240,13 @@ void pc_steady_models_pass(u32 pass, int stage) {
     int steady = can && pc_steady_models_option() != 0;
     g.depth_only = gpu_select_mode() == GPU_SELECT_VULKAN && vk_depth_requested() && (!steady || g.measure);
     /* U2-7 needs the record even at 1x, without asking for subpixel drawing. */
-    static int own_lookup;
-    int layers = gpu_select_mode() == GPU_SELECT_VULKAN && pc_option(PC_OPT_UPSCALER);
+    /* Not at 60 FPS: the pictures in between have no layers, and text enlarged in two ways by turns would flicker. */
+    int layers = gpu_select_mode() == GPU_SELECT_VULKAN && pc_option(PC_OPT_UPSCALER) && pc_option(PC_OPT_FRAME_RATE) != 1;
     int recorded = pc_precise_lookup_on();
+    /* Taken before Steady models may give its part back and given back after it took one: the table is not made twice in a pass. */
+    if (layers) (void)pc_precise_lookup_use(PC_PRECISE_LAYERS, 1);
     switch_work(g.depth_only || steady || (can && g.measure));
-    if (layers && !pc_precise_lookup_on()) {
-        (void)pc_precise_lookup_enable(1);
-        own_lookup = 1;
-    } else if (own_lookup && !layers && !g.active) {
-        (void)pc_precise_lookup_enable(0);
-        own_lookup = 0;
-    }
+    if (!layers) (void)pc_precise_lookup_use(PC_PRECISE_LAYERS, 0);
     /* The incoming OT was built on the preceding pass. */
     gpu_select_layers(layers && recorded && pc_precise_lookup_stats()->capacity != 0);
     g.st.passes_on += g.active != 0;

@@ -130,7 +130,7 @@ GPUVK_DIR = "src/pc/gpuvk/"
 GPUVK_NAME = "pc_gpuvkcmp"
 VK_ENV = "MML_VK"
 VK_SHADERS = ("prim.vert", "prim.frag", "present.vert", "present.frag", "present_vram.frag", "shrink.frag", "overlay.frag", "easu.frag",
-              "rcas.frag")
+              "rcas.frag", "reactive.vert", "reactive.frag")
 GTETEST_NAME = "pc_gtetest"
 LIBGTETEST_NAME = "pc_libgtetest"
 SNDTEST_NAME = "pc_sndtest"
@@ -951,7 +951,7 @@ def vk_build(root, env=None):
 
 
 def shader_headers(n, edge, b, vk):
-    """Generate the same Vulkan headers, with the depth and velocity variants, for both platforms."""
+    """Generate the same Vulkan headers, with the depth, velocity and reactive variants, for both platforms."""
     headers = []
     n.rule("glsl", command=f"{vk['glslang']} -V --quiet $defines --vn $vn -o $out $in", description="GLSL $in")
     for shader in VK_SHADERS:
@@ -963,6 +963,9 @@ def shader_headers(n, edge, b, vk):
                                 variables={"vn": f"depth_{stem}_spv", "defines": "-DDEPTH_PICTURE"}))
             headers.append(edge(f"{b}/vk/velocity_{stem}.spv.h", "glsl", source,
                                 variables={"vn": f"velocity_{stem}_spv", "defines": "-DVELOCITY_PICTURE"}))
+        if shader == "prim.frag":
+            headers.append(edge(f"{b}/vk/reactive_{stem}.spv.h", "glsl", source,
+                                variables={"vn": f"reactive_{stem}_spv", "defines": "-DREACTIVE_PICTURE"}))
     return headers
 
 
@@ -1281,7 +1284,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         # the demo's settings code takes Windows' path calls from demo.cpp (PC_OLD_PATH_TEST), which can leave any errno behind them
         config_test = edge(f"{b}/obj/src/pc/game/user_config_test.o", "cc", "src/pc/game/user_config.c",
                            variables={"cflags": " ".join(unique(rt_flags + ["-DPC_OLD_PATH_TEST"]))})
-        config_objects = [config_test, f"{b}/obj/src/pc/game/user_paths.o"]
+        config_objects = ([config_test, f"{b}/obj/src/pc/game/user_paths.o"] +
+                          [f"{b}/obj/src/pc/features/settings/{name}.o" for name in ("settings_import", "settings_open")])
         progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, desktop_object, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))

@@ -332,6 +332,17 @@ Evidence tags: **[M]** measured on the PC build, **[M-static]** read from the ma
 
 **The value 2, a way that note missed (m7-saverescue20a, 2026-12-26).** A message script can store any byte in the request byte: command 0xAC (`Moji_cmd_AC_var_set`) writes through `Moji_variable_addresses`, and entry 0x23 of that table is `Game_work`+0x81. Whether a script of the game does so with 2 is not settled for the whole disc. It is for Downtown's area 1: the byte sequence (0xAC, 0x23, 2) is nowhere in `ST05.BIN`, `ST05_01.BIN`, `ST05_01C.BIN` or the stage's overlay. The support car (class 0x60, selector 0x11), the writer of 1, is in the spawn list of area 0 only (`St05_entry_spawn_lists`), so the original has no save point in area 1.
 
+**The whole disc (m7-saverescue20b, 2026-12-26).** The bytes (0xAC, 0x23, 2) are in no message file (`.MSG`) of the disc: every place in the archives
+is in a sound bank (`.vab`), where they are samples. The one message file that writes the request byte with 1 is `ST03_06.MSG`. The entry lists of stage 6
+area 2 (City Hall raid), stage 10 area 0 (Woods) and stage 25 area 0 (Uptown) have no support car either; stage 6 area 0 and stage 25 area 3 have one.
+So the original has no save point in those three fights.
+
+**The Woods, saved again elsewhere (m7-saverescue20bfix1, 2026-12-27).** `Stg_step_woods_boss_exit_cue` is the only code that sets flags 0x26 and 0x10, and
+nothing clears either. On the visit that starts the fight, `St0a_step_woods_entry_flags` locks door slot 1 (flag 0x7E1), the way to stage 17, from 0x26 on until
+0x10. A visit that begins with 0x26 set (an unrepaired Continue) skips that step, so there the way is open and the player can carry the save out. So a player's save
+with 0x26 and without 0x10, in any place, comes from the first builds with Save anywhere, and `src/pc/features/save_rescue.c` looks at these two flags only.
+(The developer's `--save-at` writes the state of any pass and can hold the state between the two flags too.)
+
 **The `game_run.py` recipe: not scriptable with presses alone in the time box; options, recommendation, no pick.** `game_run.py`'s presses are `pass:P` or `cd:N+K` moments: they cannot wait for a game state, so a walk from New Game to an interactable needs the positions found by trial. **[M]** A New Game run is in the first corridor at about frame 30,000 (`build/pc/t9p/f30000.png`, a picture only); every probe is about two minutes and the walk to the first interactable was not found in the 1.5 h.
 
 | option | what it is | cost / risk |

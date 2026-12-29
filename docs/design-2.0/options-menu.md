@@ -352,7 +352,7 @@ The game's own layout, pitch swap and lock-on settings stay on the `General` pag
 | `Smooth edges` | `Off` / `On` | `Off` | `graphics.smooth_edges` | now | renderer is Original: `Needs the High resolution renderer`; above 4 times: `Only up to 4 times the original resolution`. Its help, where nothing comes of it: `Not enough graphics memory for this at the present resolution.`; `This window can only show the original size.` |
 | `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `Off` | `graphics.upscaler` | now | FSR 1 can report `Not supported by this graphics device`. For 2.3 and 3.1 the second line gives the reason once when shared. Possible reasons are `Not included in this build` (also without Vulkan), `Needs the High resolution renderer`, `Not supported by this graphics card` and `Needs depth and motion data`. The first line keeps the selected value's help. |
 | `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | Off gives `Needs an upscaler` and FSR 1 gives `Needs FSR 2.3 or 3.1` |
-| `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `Smoother motion at 60. The game keeps its speed. Works at once.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
+| `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `Smoother motion at 60. Game logic stays at 30. Works at once.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
 | `Fix flicker` | `Off` / `On` | **`On`** with both renderers until set (the user, 2026-12-25); a developer run's follows the renderer until set: Original `Off`, High resolution `On` (GPU-Q3) | `graphics.fix_flicker` | now | |
 | `Steady models` | `Off` / `On`; help line: `Less wobble at 2x or higher or with Smooth edges. Works at once.` | `Off` | `graphics.steady_models` | now | renderer is Original: `Needs the High resolution renderer`; the value On, while the scene is drawn at the original size (Resolution is Original and Smooth edges is off): `Needs a resolution above the original` (m7-steady20a; `steady-models.md`). Its help in a window without the larger picture: `This window can only show the original size.` |
 | `Scaling` | `4:3` / `Whole multiples` / `Stretch` | `4:3` (1.0's) | `[display] fit` (existing) | now | |
@@ -372,7 +372,7 @@ window dimensions change only the scale that `Display` selects (`pc_render_scale
 | `Fast loading` | `Off` / `On` | **`On`** | `game.fast_loading` | next load | |
 | `Save anywhere` | `Off` / `On` | **`On`** | `game.save_anywhere` | on close | |
 | `Play timer` | `Off` / `On` | **`On`** | `game.play_timer` | now | |
-| `Skip cutscenes` | `Off` / `On`; help line: `In a cutscene press Start, then hold OK 3 seconds. Works at once.` | **`On`** | `game.skip_cutscenes` | now | |
+| `Skip cutscenes` | `Off` / `On`; help line: `Start skips opening. Otherwise, Start + hold OK 3s. Works at once.` | **`On`** | `game.skip_cutscenes` | now | |
 | `Mash through text` | `Off` / `On` | **`On`** | `game.mash_text` | now | |
 | `Drops last longer` | `Off` / `On`; help line: `Drops can last twice as long after landing. Works at once.` | **`On`** | `game.long_drops` | now | |
 | `Pause in background` | `Off` / `On` | **`On`** | `game.pause_background` | now | |

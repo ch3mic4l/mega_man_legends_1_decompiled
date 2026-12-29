@@ -96,7 +96,8 @@ Two facts decide the design:
 | Effect sprites, squares, shadows | by producer and generation (the primitive address can change every pass, see N11 below), shadows by the actor that queued them | carry the key from submission to projection, otherwise use rule 2 for shadow world points at equal scale and rule 3 for sprite and square corners |
 | Backdrop layers | yes, as a 2D shift by half the scroll change | a hook in `Backdrop_draw_layers` naming the layer and its scroll |
 | HUD, text windows, menus, fade, debug text, the map window's 2D | **never** | every primitive of the 8-entry table outside the main table's chain and outside a hooked backdrop chain |
-| 3D points computed by hand (the radial mesh, split-tile points without records) | no: drawn at the newest position | no GTE record (R2's "miss") |
+| The inner points of a cut-up tile or map model face (`Tile_split_quad`, `Model_split_quad`) | yes, as the face's corners are | `PC_HOOK(interp_split)` before they are projected; if a corner of the face did not fit its halfword they stay still, as that corner does |
+| 3D points computed by hand (the radial mesh) | no: drawn at the newest position | no GTE record (R2's "miss") |
 | A camera cut, a scene camera jump | **never**: the pass is shown as it is | (a) the camera's change from the previous pass is over a limit (eye movement, yaw or pitch); (b) a hook in the functions that place the camera outright: `Camera_scene_reset`, `Camera_reset_to_player`, `Camera_start_player`, `Camera_reset_behind_player`, the restore case of `Camera_run_queued_command` |
 | A teleport of one object | **never** for that object | its origin moved more than a limit in world space; or its slot was taken anew (a generation counter bumped by a hook in the `Pool_take_*` functions, `src/main/pool_alloc.c:43` to `:119`); or it has no previous transform |
 | Stage and area changes, loading screens, movies, boot | **never**: interpolation is off for the pass and the presenter follows the game's own flip | any of: `Frame_skip_scene_draw`, `Frame_skip_draw_otag` or `Frame_skip_put_env` set (`src/main/cd_loader.c:610`; `src/main/game.c:172`, `:167`); `Frame_prim_bank` not 0; the stage number changed; a 24-bit display mode; the walked list does not begin with the buffer's full clear; no camera record was made this pass (nothing 3D was drawn) |
@@ -151,15 +152,17 @@ in-between picture with each 3D vertex at `previous + t * (newest - previous)`, 
      These exclusions take precedence over both transforms.
 - **Why this needs no pairing:** every vertex of the newest list carries what it needs; a face that was culled or a tile
   that was outside the window one pass earlier still gets a correct in-between position. Things appear and vanish
-  half a pass early at most.
+  half a pass early at most. The other way round, a tile that left the picture with the newest pass is not in its list
+  at all: see "The picture's edge" below.
 - **Backdrop:** both passes' sprite chains are drawn, the older shifted forward by half the scroll change and the newer
   shifted back by half; where both cover they are the same picture, and together they leave no bare strip at the edge.
 - **Delay:** +16.7 ms against the same capture point; see "Present point" for the net figure.
 - **Artefacts:** (1) Rule 2 follows camera motion for an unkeyed world point at equal scale. The object’s own motion
   steps at 30 Hz. (2) Depth order, culling and the detail level are the
-  newest pass's: a face seen edge-on may show half a pass early. (3) Split-tile inner points and other hand-made
-  screen points snap until P5 records them; near floor tiles are a large part of the picture, so P5's tile work is
-  needed before 60 FPS looks right. (4) Stages drawn at a scale (scratchpad byte `0x74`) have view space in other units;
+  newest pass's: a face seen edge-on may show half a pass early. (3) Screen points made by hand (the radial
+  mesh) stay still. The inner points of cut-up faces did too until 2026-12-26: beside their moved corners a turning
+  camera then bent walls into zigzags and opened holes in the ground. Their thin gap triangles are made
+  anew for each picture in between: see "The gaps of a cut-up face" below. (4) Stages drawn at a scale (scratchpad byte `0x74`) have view space in other units;
   the camera record carries the scale. (5) Animated textures still step at 30.
 - **Game-state risk: low.** Hooks read; the records live outside `ps1ram`; the game cannot observe the renderer.
   The proof is the same as P1's: the RAM hash per pass is equal with the feature on and off.
@@ -475,15 +478,20 @@ writer whose movement also falls inside the fallback limits.
 ### Camera fallback
 
 **N4 follow cuts.** For adjacent single-view passes in the same map, keep
-the existing entry bits. Also compare the player positions sampled at
+the existing entry bits. The player's placement is cut at run time, by the
+rule below, and has no hook of its own. Also compare the player positions sampled at
 `Camera_scene_step` after the queued command. When the destination
 follows the player (normal 5 or first 36, turning 7, locked 38, default
 40), take each signed 16-bit modular difference and sum its square in
 64 bits. Above 128², show the new picture immediately, even inside the
 camera limits. Equality is motion. Keep continuous falls when the step differs
 from the preceding step by at most three units (gravity adds three each pass).
-Path 37 sets aim heading even while the position still blends. Bit 46 guards
-the later switch to direct position. Scripted shots and target tracking
+A fall passes 128 after some 43 passes (`seg_clozer_key535`, passes 5154 to
+5172, falls 126 to 180 a pass): without that exception the window would be back
+at 30 pictures a second until the landing.
+Path 37 (aim) is outside the rule on purpose: it sets the aim heading even while
+the position still blends, so the step of the player says nothing of the step of
+the camera there. Bit 46 guards the later switch to direct position. Scripted shots and target tracking
 can hold still while the player moves elsewhere.
 
 Across the played runs, after map and bit cuts, the fastest followed
@@ -627,8 +635,8 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 | N2 (done) | Record extension: view-space position, input vector, transform number; the camera hook in `Scene_draw_step` and `Scene_view_draw` | `src/pc/features/precise/record.c`, hook lines in `src/main/world_draw.c:1619,1686`, two passes in `src/pc/features/interp/history.c` and `history.h` | P1 | RAM-hash test equal; record sizes on record |
 | N3 (done) | Pure previous-position resolver and screen blend, rules 1–3 | `src/pc/features/interp/resolve.c` and `.h` | N1 | Synthetic camera and object twins below |
 | N4 | Replay the kept list into a private target with corners blended on the CPU | `src/pc/features/interp/between.c`, `gpu_select.c`, `gpu_vk.c` | V10, P3, N3 | test 3 |
-| N5 | Presenter pacing (timing decision built, not wired): P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
-| N6 | The option row `graphics.frame_rate` wired (`now`), greyed out without the Vulkan renderer | `src/pc/features/option_table.c` row, `src/pc/features/interp/option.c` (new) | N5, the options-menu task | tests 1 and 2 in a job |
+| N5 (done) | Presenter pacing: P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
+| N6 (done) | The option row `graphics.frame_rate` wired (`now`), greyed out without the Vulkan renderer | `src/pc/features/options/option_table.c` row, `src/pc/features/interp/frame_rate.c` | N5, the options-menu task | tests 1 and 2 in a job |
 | N7 (camera measured, object pending) | Limits from a capture, replay run and tables | `tools/pc/interp_census.py`, this note | N1, N2 | test 5 |
 | N8 | Object keys 1: Mega Man's parts, jointed models' joints, placed models; generation hooks in the `Pool_take_*` functions; rule 1 | hook lines in `src/main/world_draw.c`, `src/main/pool_alloc.c`; `resolve.c` | N3 | test 4's object scene; test 6 for one stage |
 | N9 | Object keys 2: the `Model_slot_draw_handlers` handlers, effect sprites and squares, shadows (the actor address kept beside the queue, outside game memory) | hook lines in `src/main/world_draw.c`, `src/main/model_tables.c`, `src/main/shadow.c` | N8 | test 6 |
@@ -668,7 +676,7 @@ remaining interior steps. Display to OK drops the previous full
 endpoint and begins motion from it immediately, avoiding a stall.
 Reset cancels pending steps and preserves the pass floor. Pause, focus
 loss and missed walks with a confirmed flip preserve the picture. A missed
-walk without a confirmed flip resets with picture_lost=true. HOLD preserves the
+walk that did not flip, or may not have, resets with picture_lost=true. HOLD preserves the
 last available picture, including a blend, with 0/1 and the latest ID.
 A renderer switch loses the target. DISPLAY seeds a new one.
 
@@ -713,7 +721,12 @@ World inversion uses binary64 for the remaining products and division, rounding 
 to Q12, nearest with ties away from zero. Equal transforms reuse the record exactly. The measurement
 below covers quantized camera rotations, with no accuracy guarantee for nearly singular arbitrary matrices.
 
-Drop motion if either endpoint has floor(z) ≤ floor(H/2), the RTPS divide overflow boundary.
+Where an endpoint has floor(z) ≤ floor(H/2) the RTPS divide overflows and stops at 131071/65536: the
+corner stands on the screen as if at depth H/2, also when it is behind the camera. It moves like any
+other, with d taken from max(z, H/2) (`pc_interp_depth`). Until 2026-12-26 such a corner kept its newest
+place while its neighbours moved, and a wall close to the camera came apart from the next one: a thin
+black gap in the picture in between when he turned beside a wall. A corner whose place a pass earlier was beyond
+-1024 to 1023 stayed where it was too, until the same day; it moves now.
 At t=0 project the old point with signed IR saturation after flooring, SZ limited to 65535, the GTE
 UNR reciprocal and 16.16 offsets. Keep the unclipped pixel coordinates and floor and clamp SXY to
 [-1024,1023]. At t=1 copy all newest fields verbatim. Between them interpolate homogeneous endpoints
@@ -807,6 +820,241 @@ The game still presents the live target. The developer switch fixes t at
 one half and leaves the timing decision to N5. Only the explicit diagnostic
 switches in [the PC commands](../commands/pc.md) request pixel readback for
 twins and contact sheets.
+
+### N5 and N6 as built
+
+`graphics.frame_rate` = 60 with the `high` renderer (m7-pace60x20a). The game's
+logic, its timing and its sound do not know of it.
+
+| Part | File | What it does |
+|---|---|---|
+| the choice | `interp/show.c` | pure: which picture each present shows, from what the frame loop did; `pace.c` gives t |
+| the driver | `interp/frame_rate.c` | the option (read in one function), the hooks, the log |
+| the drawing | `interp/between.c`, `gpu_select_between_walk` | the list just walked, once more for each t, with moved corners |
+| the copies | `gpu_vk_between_seeds` | 1 to 3 private copies of the VRAM at the flip, one for each picture in between |
+| the window | `vkpresent_draw_vram`, `step` | an in-between picture straight from the device, or the game's own |
+
+**The order.** The pass N is walked at vblank V, right after the flip to N-1.
+`PC_HOOK(walked)` then draws the in-between pictures at once. With p presents
+between two walks the window shows k/p of the way from N-1 to N at V+k and N
+itself at V+p, out of the buffer it was drawn in, before the game's own flip
+turns to it. At 30 the window shows N from V+p+1 on.
+
+**The gaps of a cut-up face.** `Tile_split_quad`, `Model_split_quad` and `Model_split_quad_copy` send a near face as
+four quads. The middle of a side is rounded for itself and can fall inside the straight side of an uncut neighbour. The
+game closes the gaps of its own picture with up to four thin triangles, only where NCLIP says there is one. Half way
+between two pictures other sides gape: bright lines across the grass, dark ones across a wall. So `gaps()` in
+`between.c` finds the four quads of a face in the list by their records (`PcSample.inner`), tests each side at its place
+in the picture in between and adds the triangle that is missing, with the quads' own colour, texture and state. A
+triangle the game sent whose gap is closed half way is left out: on see-through water it would be blended twice.
+`tests/test_pc_between.py` (`cut-up`) holds it to random camera steps.
+
+Farther away the map itself has such triangles: where a tile of four quads meets a tile of one quad, a face on the two
+ends of the shared side and its middle. It has no area, and `Tile_draw` culls it unless the finished picture has a gap
+there. Half way the gap can be open although neither finished picture has it: a white line far off on the grass while
+the camera turned. `flat_faces()` keeps the culled ones with their places, `flat_find()` draws those that are open. The
+game made no packet for them, so the quad on the middle lends colour, state and the texture of that side (test `cut-map`).
+
+**A wall in front of the player.** `Model_draw_entry_mode1` and `_mode2` make a map model face nearer than the player
+see-through when its corners reach over the middle of the picture (x 151 to 169, y 121 to 159). When the camera swings, a
+wall can cross the middle in one step: neither finished picture has it there, but half way it stood solid over the player
+(seen on 2026-12-26 in a turn on the third Sub-City street). `PC_HOOK(interp_veil)` marks the faces the game may ask about;
+`veiled()` in `between.c` asks the same questions at the places half way, at the four corners of the whole face when it is
+cut up. The game's questions about depth (all of the face nearer than the player, some kinds nearer than 0x181 besides) are
+asked half way too, so the hook marks every face that may be asked, wherever it is. A face that is see-through in the newest
+picture stays so (tests `wall`, `wall-cut`).
+
+**An object that turns solid.** The game also makes whole objects see-through while they stand before the player (a booth in
+the third Sub-City street), and solid in the pass that has them beside him. Such a booth moved 150 pixels in one pass of a fast
+turn, so half way it was still before the player, and solid (seen on 2026-12-26). `clear_parts()` in `between.c` notes how the
+pass before drew each object; half way it is see-through if either finished picture has it so. Every face that was sent must have
+been see-through: a solid body with a pane of glass stays solid (test `fade`).
+
+**The picture's edge.** The game does not send a tile that lies outside the picture. When the camera turns, a tile of
+pass N-1 that is outside in pass N is therefore missing in N's list, and half way back a bare strip showed at the side
+it left by (seen in the town, the arena and the shop street on 2026-12-26). `between.c` looks for such polygons in the
+list of N-1: world polygons without an object key that lie wholly beyond one side of the picture for N's camera and did
+not for N-1's. It draws them among N's own by depth, under the HUD, moved like all others. One that went for another
+reason (a door that opened) lies inside N's picture and is not drawn. There is room for 1,024 a pass; `between:
+edge-polygons=... left-out=...` at the end of a run counts them.
+
+**An object without a sure place in the pass before** (new, jumped past the limits of the N8 contract, or of a kind that
+table does not list) is drawn in its newest pose, standing where it is in the world: only the camera's own movement is
+taken back. Until 2026-12-26 it kept its place in the picture instead, and a door tore off its wall by some six pixels
+whenever the camera turned. Its own movement therefore still comes 30 times a second. Not for squares, sprites and
+shadows, nor for an object drawn at another scale than the camera's (`stand` in `between.c`).
+
+**When it is late or odd** the window shows the game's own display, the picture
+of 30 FPS, and never an older pass than it showed before:
+
+| What happened | Reason in the log |
+|---|---|
+| 1 or more than 4 vblanks between two walks | `interval` |
+| the first pass after a start, a switch or a gap | `first` |
+| a menu page, a movie, a loading screen, a skipped scene, another stage or area, a cut of the camera | the names of `eligible.c` |
+| a vblank that showed nothing (fast loading), a list or a copy not whole | `reset` |
+| the pass was not walked, or the display not turned | `skip-otag`, `skip-env` |
+
+A display that is blank, 24 bits deep (a movie) or not 320 x 240 is always shown
+as it is.
+
+**The row** is greyed without the `high` renderer (`Needs the High resolution
+renderer`), in a window Vulkan does not have (`This window cannot show it`) and
+after a copy did not fit (`Too little graphics memory. Lower the resolution.`).
+The renderer itself goes on then.
+
+**Displays of another rate.** The window is given 60 pictures a second whatever
+the display does. What the display makes of them depends on the presentation
+mode, and the program takes the first of these the driver offers
+(`present_mode`, `src/pc/gpu/vk/present.c`): MAILBOX, IMMEDIATE, FIFO. The table
+is the MAILBOX one, a model and no measurement: at each refresh of its own the
+display shows the newest picture (`tests/test_interp_show.py`,
+`test_display_rates`).
+
+| Display, MAILBOX | Of the 60 pictures a second | Each stays for |
+|---|---|---|
+| 50 Hz | 50 are seen, every sixth is left out | 1 refresh |
+| 60 Hz | all | 1 |
+| 75 Hz | all | 1 or 2, uneven |
+| 120 Hz | all | 2 |
+| 144 Hz | all | 2 or 3, uneven |
+
+No mode and no rate shows a picture out of order. More than 60 pictures a second are not made.
+
+- **IMMEDIATE** does not wait for a refresh: each picture is on the display from the
+  moment it is handed over, so all 60 are seen in part at any rate, with a tear where
+  the display was reading. The times are the pacer's, not the display's.
+- **FIFO** shows every picture, in order, each for at least one refresh, and none is
+  replaced by a newer one. At 60 Hz and above that gives the table's stays, up to a
+  few refreshes later. A display slower than 60 Hz cannot take 60 a second: the queue
+  fills, and `acquire` waits for a free image, 20 ms at most (`IMAGE_TIMEOUT_NS`). Up
+  to that the game is held back to the display's rate (at 50 Hz to about 50 vertical
+  blanks a second); if no image came in 20 ms the picture is left out and the next
+  ones do not wait. The 30 row is under the same rule: it hands over 60 pictures a
+  second too, each twice.
+
+Measured on an RTX 5080 with a 60 Hz output (a headless desktop; it offers MAILBOX, FIFO_LATEST_READY and FIFO, no
+IMMEDIATE, so that mode has no row), 1,405 pictures a row, the time from one picture handed over to the next in ms (MJS
+261225-195812-f53870):
+
+| Mode | Resolution | Pictures a second | 1% | Median | 99% | Most |
+|---|---|---|---|---|---|---|
+| MAILBOX | 1x | 60.00 | 15.32 | 16.65 | 17.95 | 18.93 |
+| MAILBOX | 4x | 60.00 | 15.14 | 16.64 | 19.18 | 20.49 |
+| FIFO | 1x | 60.00 | 15.80 | 16.67 | 17.56 | 18.52 |
+| FIFO | 4x | 60.00 | 15.07 | 16.69 | 18.28 | 19.25 |
+
+**Owners of records.** `Pool_take_*` and `Pool_free` tell the key tables who has
+which record from the start of the program on, also at 30, or a switch during
+play would meet records nobody knows. That writes nothing the game reads.
+
+`tools/pc/frame_rate_play.py` plays the game's replays at 30, at 60 and switched
+at random and judges RAM, sound and every picture of the window.
+
+With `--pixels` it also compares the pixels of each picture in between with a second drawing of the same two passes at the
+same time, made by a run at 30 after its flip: one run for the pictures half way, and one each for the thirds and quarters
+where a pass lasted three or four blanks. A picture without that second drawing is a fault, never a pass; without `--pixels`,
+and outside its passes, the `window` line says that only the order was checked. The second drawing shares the code that moves the corners,
+so it finds a picture of another pass, another time or a repeated one, not a wrong rule in that code: that is held against
+fixed places by `tests/test_interp_resolve.py`, `tests/test_interp_history.py` and `tests/test_pc_between.py`.
+
+**Changed while playing.** The corner records the pictures in between move by have several users (`PcPreciseUser`,
+`precise/lookup.h`), and each gives back only its own part: until 2026-12-27 the upscaler's text layers, which rest at 60,
+switched them off for all, and after 30 to 60 with FSR 1 on the 3D stood still in every picture in between. Changing the
+upscaler, the resolution or Steady models still clears the records of the pass in hand (`gpu_select_reset_history`), so a
+pass or two after a change have no picture in between. `tools/pc/frame_rate_options.py` holds runs with changed rows
+against runs that had the last choice from the start.
+
+**Special weapons at 60.** `tools/pc/frame_rate_weapons.py` gives him each weapon the equip menu can (`Start_down_menu_step`:
+slot 0, or 2 to 13) at the same pass of all three runs and has him fire it: tapped, held, with the lock-on, turning,
+walking. The handler is the one `Weapon_dispatch_special` takes from `Weapon_special_handlers` for the slot.
+
+| Slot | Weapon | Handler entered |
+|---|---|---|
+| 0 | nothing equipped (the kick) | `Weapon_step_special_attack` |
+| 2 | Machine Buster | `Weapon_step_special_attack` |
+| 3 | Powered Buster | `Weapon_step_special_recoil` |
+| 4 | Drill Arm | `Weapon_step_sustained_special` |
+| 5 | Grenade Arm | `Weapon_step_special_attack` |
+| 6 | Spread Buster | `Weapon_step_special_attack` |
+| 7 | Vacuum Arm | `Weapon_step_sustained_special` |
+| 8 | Active Buster | `Weapon_step_special_attack` |
+| 9 | Blade Arm | `Weapon_step_special_lunge` |
+| 10 | Grand Grenade | `Weapon_step_special_attack` |
+| 11 | Splash Mine | `Weapon_step_special_attack` |
+| 12 | Shield Arm | `Weapon_step_sustained_special` |
+| 13 | Shining Laser | `Weapon_step_sustained_special` |
+
+**Input delay**, from the logs (2026-12-25; the replay `button-text` and 300 random passes, 1,389 passes of two
+vertical blanks), counted from the walk of pass N-1, after which the pads for N are read:
+
+| | First picture with the input in it | The finished pass |
+|---|---|---|
+| 30 FPS | 5 vertical blanks | 5 |
+| 60 FPS | 3 | 4 |
+
+**What a picture in between costs** on an RTX 5080: 32 passes with it and 32 without by turns, 60 pairs, three runs
+(lowest and highest median), in ms. The list is a made-up one
+(`bench-pairs` in `tests/pc_between.c`), not a scene of the game.
+
+| Resolution | No quads | 1,500 quads |
+|---|---|---|
+| 2x | 0.044 to 0.045 | 0.48 to 0.51 |
+| 4x | 0.062 to 0.064 | 0.57 to 0.58 |
+
+**The whole picture in scenes of the game**, RTX 5080, 30 and 60 by turns in one job, unpaced: the
+time from one picture to the next, in ms, median / worst 1% / most (MJS 261227-092925-dbfef7).
+
+| Scene | Resolution | 30 FPS | 60 FPS |
+|---|---|---|---|
+| town walk | 1x | 2.33 / 4.68 / 17.51 | 3.01 / 7.26 / 10.29 |
+| town walk | 2x | 2.33 / 4.18 / 17.36 | 3.00 / 6.83 / 8.34 |
+| town walk | 3x | 2.35 / 4.17 / 16.99 | 3.12 / 7.74 / 14.76 |
+| town walk | 4x | 2.34 / 4.12 / 16.68 | 3.11 / 6.63 / 7.76 |
+| town walk | 6x | 2.38 / 4.36 / 17.22 | 3.25 / 7.14 / 9.32 |
+| town walk | 8x | 2.53 / 4.45 / 17.63 | 3.54 / 7.85 / 9.79 |
+| arena fight | 1x | 2.21 / 5.05 / 21.36 | 2.46 / 6.00 / 11.17 |
+| arena fight | 2x | 2.36 / 6.92 / 21.59 | 2.57 / 6.47 / 7.07 |
+| arena fight | 3x | 2.14 / 6.87 / 20.80 | 2.51 / 6.54 / 6.81 |
+| arena fight | 4x | 2.05 / 6.77 / 18.49 | 2.44 / 6.22 / 6.97 |
+| arena fight | 6x | 2.26 / 6.96 / 18.76 | 2.54 / 6.60 / 7.26 |
+| arena fight | 8x | 2.10 / 6.93 / 19.29 | 2.44 / 6.58 / 7.19 |
+| shop street | 1x | 2.37 / 4.20 / 17.33 | 3.12 / 4.71 / 5.59 |
+| shop street | 2x | 2.18 / 4.00 / 16.87 | 3.03 / 4.38 / 5.13 |
+| shop street | 3x | 2.16 / 4.05 / 16.97 | 3.03 / 4.72 / 5.36 |
+| shop street | 4x | 2.32 / 4.11 / 18.37 | 3.18 / 5.24 / 6.28 |
+| shop street | 6x | 2.18 / 4.00 / 16.67 | 3.07 / 5.35 / 6.23 |
+| shop street | 8x | 2.18 / 4.11 / 16.50 | 3.10 / 5.98 / 6.55 |
+
+A picture has 16.67 ms at 60 a second. At 60 no picture of the three scenes took longer at any resolution, up to 8x: on
+this card there is none at which 60 a second is no longer reached. At 30 one picture a run did (17 of the 18 runs, 21.6 ms
+at most). Most of the time is the processor's (medians of 1.8 to 2.8 ms), which is why the resolution hardly shows.
+
+The same on an **RTX 2080** in another computer, where the processor's part took longer too (MJS 261227-100415-6dc2a5; other sizes
+were not measured there):
+
+| Scene | Resolution | 30 FPS | 60 FPS | Pictures over 16.67 ms at 60 |
+|---|---|---|---|---|
+| town walk | 1x | 3.45 / 8.58 / 19.14 | 4.82 / 13.47 / 23.47 | 3 of 1,586 |
+| town walk | 4x | 3.96 / 9.26 / 16.34 | 5.72 / 20.36 / 24.57 | 111 of 1,586 |
+| arena fight | 1x | 2.98 / 11.18 / 18.84 | 3.40 / 10.26 / 11.45 | 0 |
+| arena fight | 4x | 3.37 / 13.09 / 25.72 | 4.24 / 15.47 / 15.98 | 0 |
+| shop street | 1x | 3.77 / 7.40 / 18.06 | 4.96 / 8.95 / 10.93 | 0 |
+| shop street | 4x | 2.63 / 6.09 / 17.29 | 4.04 / 11.09 / 12.40 | 0 |
+
+There 60 is not held everywhere at 4x: 7 % of the pictures of the town walk took longer, each a picture in between that waits
+for the game's pass and its own drawing one after the other (medians of those pictures: 9.1 and 9.8 ms). The one long picture at 30 is on this
+card the last pass of the second stretch at 30 in every run (14 to 22 ms in the game's own part); why is not known.
+
+A loading screen keeps the last pass N on the display: `Load_screen_begin_step` points both display records at the
+buffer N was drawn in, and nothing is drawn or cleared after that. The log has no number for that picture, so the tool
+takes the first picture after N-1 for it and compares the pixels.
+
+**A skipped scene** (`tests/frame_rate_window_game.py`; the scene after the first ruin's boss, because START in the
+opening is the game's own way out, without a prompt or a fast run). The prompt opens and its ring fills by the vertical blank, not by
+the pass, so a finished pass that 60 shows one blank early has the prompt of that blank. While the scene runs fast the
+window is black and is drawn 30 times a second by the wall clock (`UNPACED_NS`, `src/pc/sdl/video.c`), at 30 FPS too: two
+runs of one input differ there in when the black picture comes, never in what it is.
 
 ### N8 consumer contract
 

@@ -80,6 +80,8 @@ static int contexts, created, destroyed;
 static bool conventional, noMemory, dispatchFailure, loseDuringDispatch;
 static bool directKit, expectedReset;
 static float expectedX, expectedY;
+static VkImage expectedReactive, expectedTransparency;
+static VkExtent2D expectedMask;
 #include "fsr_faults.h"
 
 extern "C" {
@@ -143,6 +145,10 @@ ffxReturnCode_t __wrap_ffxDispatch(ffxContext *ctx, const ffxDispatchDescHeader 
     REQUIRE(d.motionVectorScale.x == 1 && d.motionVectorScale.y == 1);
     REQUIRE(bool(d.reset) == expectedReset);
     REQUIRE(!d.flags && d.frameTimeDelta == 33 && d.preExposure == 1);
+    REQUIRE(d.reactive.resource == (void *)expectedReactive && d.transparencyAndComposition.resource == (void *)expectedTransparency);
+    if (expectedReactive) for (const auto &mask : {d.reactive, d.transparencyAndComposition})
+        REQUIRE(mask.description.format == FFX_API_SURFACE_FORMAT_R8_UNORM && mask.state == d.depth.state &&
+                mask.description.width == expectedMask.width && mask.description.height == expectedMask.height);
     if (conventional) {
         d.cameraNear = kNear;
         d.cameraFar = kFar;
@@ -230,7 +236,7 @@ static void changes(VkDev &dev, VkDev &other) {
     REQUIRE(!strcmp(upscale_run(nullptr), "Invalid upscaler frame"));
     closed();
     UpscaleFrame valid{(VkCommandBuffer)1, (VkImage)2, (VkImage)3, (VkImage)4, (VkImage)5, 0, 0, 33, 240, 0};
-    for (int fault = 0; fault < 17; ++fault) {
+    for (int fault = 0; fault < 28; ++fault) {
         auto f = valid;
         switch (fault) {
             case 0: f.commands = nullptr; break;
@@ -250,6 +256,14 @@ static void changes(VkDev &dev, VkDev &other) {
             case 14: f.milliseconds = 0; break;
             case 15: f.projection_h = INFINITY; break;
             case 16: f.projection_h = 0; break;
+            case 17: f.reactive = (VkImage)6; break;
+            case 18: f.transparency = (VkImage)6; break;
+            case 19: f.reactive = f.transparency = (VkImage)6; break;
+        }
+        if (fault > 19) {
+            f.reactive = (VkImage)6, f.transparency = (VkImage)7;
+            const VkImage others[] = {f.colour, f.depth, f.motion, f.output};
+            (fault < 24 ? f.reactive : f.transparency) = others[fault % 4];
         }
         REQUIRE(!upscale_open(&dev, UPSCALE_23, base));
         REQUIRE(!strcmp(upscale_run(&f), "Invalid upscaler frame"));
@@ -261,7 +275,7 @@ static void changes(VkDev &dev, VkDev &other) {
 }
 
 using Pixels = std::vector<uint8_t>;
-enum Mode { Normal, Forward, DepthFault, MotionFault, JitterFault, WithoutReset, OtherHistory, Fail, Lost, Probe, Refusal };
+enum Mode { Normal, Forward, DepthFault, MotionFault, JitterFault, WithoutReset, OtherHistory, Fail, Lost, Probe, Refusal, EmptyMask, ReactiveMask, TransparencyMask };
 struct Score {
     double quality, plain;
     Pixels cut;
@@ -295,6 +309,18 @@ static Score draw(VkDev &dev, UpscaleVersion version, int scale, Mode mode, bool
                              VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
     auto c = make_buffer(g, w*h*4), z = make_buffer(g, w*h*4), m = make_buffer(g, w*h*8);
     auto read = make_buffer(g, W*H*4);
+    Image masks[2];
+    Buffer mask_bytes[2];
+    const bool masked = mode >= EmptyMask;
+    for (int i = 0; masked && i < 2; ++i) {
+        masks[i] = make_image(g, w, h, VK_FORMAT_R8_UNORM, usage);
+        mask_bytes[i] = make_buffer(g, w*h);
+        Pixels all(w*h, mode == (i ? TransparencyMask : ReactiveMask) ? 255 : 0);
+        upload(g, masks[i], mask_bytes[i], all.data(), all.size());
+    }
+    expectedReactive = masked ? masks[0].image : VK_NULL_HANDLE;
+    expectedTransparency = masked ? masks[1].image : VK_NULL_HANDLE;
+    expectedMask = {w, h};
     to_layout(g, output, VK_IMAGE_LAYOUT_GENERAL);
     conventional = mode == Forward;
     REQUIRE(!upscale_open(&dev, version, {w,h,W,H}));
@@ -326,7 +352,8 @@ static Score draw(VkDev &dev, UpscaleVersion version, int scale, Mode mode, bool
         submit(g);
         UpscaleFrame frame{g.cmd, color.image, depth.image, motion.image, output.image,
                            mode == JitterFault ? -x : x, mode == JitterFault ? -y : y,
-                           33, float(120 / kTanHalfFov), cut && mode != WithoutReset};
+                           33, float(120 / kTanHalfFov), cut && mode != WithoutReset,
+                           expectedReactive, expectedTransparency};
         auto idle = vkDeviceWaitIdle;
         dispatchFailure = (mode == Fail || mode == Lost) && i == (reverse ? 7 : 1);
         loseDuringDispatch = dispatchFailure && mode == Lost;
@@ -396,6 +423,8 @@ static Score draw(VkDev &dev, UpscaleVersion version, int scale, Mode mode, bool
     vkDestroyFence(g.dev, g.fence, nullptr);
     destroy(g, color); destroy(g, depth); destroy(g, motion); destroy(g, output);
     destroy(g, c); destroy(g, z); destroy(g, m); destroy(g, read);
+    for (int i = 0; masked && i < 2; ++i) destroy(g, masks[i]), destroy(g, mask_bytes[i]);
+    expectedReactive = expectedTransparency = VK_NULL_HANDLE;
     return score;
 }
 
@@ -419,6 +448,11 @@ static void comparePictures(VkDev &dev, UpscaleVersion v, bool reverse) {
                 size_t j = std::mismatch(p.begin(), p.end(), q.begin()).first - p.begin();
                 die(1, "random twin differs at frame %zu byte %zu: %u vs %u", i, j, p[j], q[j]);
             }
+        // An empty mask is no mask; each of the two alone reaches the library and changes the picture.
+        REQUIRE(draw(dev, v, scale, EmptyMask, reverse).frames == a.frames);
+        auto reactive = draw(dev, v, scale, ReactiveMask, reverse), transparency = draw(dev, v, scale, TransparencyMask, reverse);
+        REQUIRE(reactive.frames != a.frames && transparency.frames != a.frames && reactive.frames != transparency.frames);
+        printf("masks: empty = none; full reactive %.5f dB, full transparency %.5f dB, none %.5f dB\n", reactive.quality, transparency.quality, a.quality);
         auto missed = draw(dev, v, scale, WithoutReset, reverse);
         REQUIRE(a.cut != missed.cut);
         puts("RED missing reset: different cut pixels");

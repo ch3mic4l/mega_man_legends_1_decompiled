@@ -200,7 +200,7 @@
 #include "wav_out.h"
 #include "user_config.h"
 #include "../features/renderer_opt.h"
-#include "../features/settings/settings_import.h"
+#include "../features/settings/settings_open.h"
 #include "../features/version/version.h"
 #include "../features/fast_loading/fast_loading.h"
 #include "../features/fix_flicker/fix_flicker.h"
@@ -218,6 +218,7 @@
 #include "../features/aim/targets.h"
 #include "../features/precise/lookup.h"
 #include "../features/interp/between.h"
+#include "../features/interp/frame_rate.h"
 #include "../features/interp/backdrop.h"
 #include "../features/steady_models.h"
 #include "../features/options/option_table.h"
@@ -489,6 +490,7 @@ static void start_options(const PcUserConfig *config, const char *config_path, c
     pc_fsr1_install();
     pc_fix_flicker_install();
     pc_steady_models_install();     /* why the row `graphics.steady_models` is greyed (the renderer, the scale) */
+    pc_frame_rate_install();
     pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
     pc_renderer_opt_start(config_path);
     wait_for_picture = window;
@@ -821,6 +823,7 @@ static void motion_report(void) {
 
 /* Interactive play needs load boundaries and glyph updates even without a script. */
 static int between_draw;
+static double between_at = 0.5;         /* --between-at K/N: as features/interp/show.c asks for step K of N */
 static int between_trace;
 static int between_backdrop;
 static int report_progress;
@@ -845,8 +848,10 @@ static void on_feature_pass(const PcPassEvent *ev) {
         if (ev->pass == between_last) between_file = NULL;
         else between_first++;
     }
-    if (between_draw || pc_motion_on()) pc_between_pass(pc_clock_vblanks());
+    /* A capture is held against the window's pictures (tools/pc/frame_rate_play.py), which judge the time at the walk. */
+    if (between_draw || pc_motion_on()) pc_between_pass(pc_clock_vblanks(), between_last != 0);
     pc_motion_pass(Game_stage);         /* 2.0, developers (MML_VK_VELOCITY=1): the stage the velocity picture's counts go to */
+    pc_frame_rate_pass(ev->pass, pc_clock_vblanks());    /* 2.0 "Frame rate"; off: nothing */
     pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
@@ -1089,7 +1094,7 @@ static int plan_card(uint32_t slot, const CardOpt *o, int is_default, int player
 
 /* Every file the run can write: the run's own outputs [0, nouts), then the cards' files, then the picture files (check_outputs adds those). With a
  * suffix, an entry is the stem of files numbered as the run goes (stem + number + suffix). */
-#define OUT_OWN (PC_RAMHASH_NAMES + 9)
+#define OUT_OWN (PC_RAMHASH_NAMES + 10)
 static PcOutName out_name[OUT_OWN + PC_CARDHOST_NAMES + PC_FRONTEND_MAX_DUMPS + 1];
 static const char *out_option[OUT_OWN], *out_suffix[OUT_OWN];
 static int nouts;
@@ -1107,6 +1112,8 @@ static int add_output(const char *option, const char *file, const char *suffix) 
     out_suffix[nouts++] = suffix;
     return 0;
 }
+
+static int settings_out = -1; /* the place of the player's settings in out_name, with the 1.0 settings behind it */
 
 static int same_output(int own, int other) {
     if (out_suffix[own] != NULL) {
@@ -1135,6 +1142,9 @@ static int check_outputs(const PcFrontendOptions *fe_opts, char *err, size_t err
     }
     for (i = 0; i < nouts; i++) {
         for (k = i + 1; k < total; k++) {
+            /* the 2.0 and the 1.0 settings name may be one file (a link): then neither is written (settings_open.h), and that pair is no
+             * conflict. Each still stands against every other output. */
+            if (settings_out >= 0 && i == settings_out && k == settings_out + 1) continue;
             if (same_output(i, k)) {
                 snprintf(err, err_size, "the file is also one of %s", k < nouts ? out_option[k] : k < navoid
                          ? "a memory card (its image, temporary file or lock)" : "the picture files (--dump-*, --perf-log)");
@@ -1176,7 +1186,22 @@ static void report_timer(void) {
     fprintf(stderr, "pc_game: play time %s%s\n", text, time.flags & CARD20_IMPORTED ? " (imported)" : "");
 }
 
+#ifdef __MINGW32__
+/* The CRT must have walked the executable's constructor list exactly once before entering main. */
+static volatile unsigned startup_count;
+
+static void __attribute__((constructor)) startup_probe(void) {
+    ++startup_count;
+}
+#endif
+
 int main(int argc, char **argv) {
+#ifdef __MINGW32__
+    if (startup_count != 1) {
+        fprintf(stderr, "pc_game: expected one startup constructor call, got %u\n", startup_count);
+        return 1;
+    }
+#endif
 #ifdef PC_GAME_LAUNCHER
     if (argc == 2 && (strcmp(argv[1], "--install-desktop") == 0 || strcmp(argv[1], "--uninstall-desktop") == 0)) {
         return desktop_command(strcmp(argv[1], "--install-desktop") == 0);
@@ -1231,6 +1256,8 @@ int main(int argc, char **argv) {
     const char *flicker_log = NULL, *flicker_passes = NULL, *drop_trace = NULL;
     const char *between_path = NULL;
     int between_name = -1;
+    const char *pace_log = NULL;
+    int pace_name = -1;
     int drop_name = -1;
     u32 flicker_first = 1, flicker_last = 0;
     int flicker_name = -1;          /* the flicker log's place in out_name */
@@ -1269,6 +1296,16 @@ int main(int argc, char **argv) {
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--between-draw") == 0) {
             between_draw = 1;
+        } else if (strcmp(argv[i], "--pace-log") == 0 && i + 1 < argc) {
+            pace_log = argv[++i];
+        } else if (strcmp(argv[i], "--frame-rate-at") == 0 && i + 1 < argc) {
+            if (!pc_frame_rate_add_change(argv[++i])) return usage("--frame-rate-at takes PASS:30 or PASS:60, passes growing, at most 64");
+        } else if (strcmp(argv[i], "--between-at") == 0 && i + 1 < argc) {
+            const char *at = argv[++i];
+
+            if (at[0] < '1' || at[0] > '3' || at[1] != '/' || at[2] <= at[0] || at[2] > '4' || at[3] != '\0')
+                return usage("--between-at takes K/N, 1/2 to 3/4");
+            between_at = (double)(at[0] - '0') / (at[2] - '0');
         } else if (strcmp(argv[i], "--between-backdrop") == 0) {
             between_backdrop = 1;
         } else if (strcmp(argv[i], "--between-trace") == 0) {
@@ -1822,10 +1859,19 @@ int main(int argc, char **argv) {
         const int explicit_disc = disc_option;
 #endif
 
-        if (pc_user_paths(&user_paths, err, sizeof(err)) != 0 ||
-            (imported = pc_settings_import(user_paths.config_1_0, user_paths.config, err, sizeof(err))) < 0 ||
-            pc_user_config_load(user_paths.config, &user_config, create_config, err, sizeof(err)) != 0) {
+        char settings_notice[2 * PC_USER_PATH_MAX + 512];
+
+        if (pc_user_paths(&user_paths, err, sizeof(err)) != 0) {
             return setup_error("player settings", err);
+        }
+        /* no state of the settings file stops the start; when it is not ours to write, no save of this run writes
+         * (features/settings/settings_open.h: the guard is in pc_user_config_save itself) */
+        pc_settings_open(&user_paths, &user_config, create_config, &imported, err, sizeof(err), settings_notice, sizeof(settings_notice));
+        if (*settings_notice) {
+            fprintf(stderr, "pc_game: %s\n", settings_notice);
+#ifdef PC_GAME_LAUNCHER
+            pc_launcher_notice(settings_notice);
+#endif
         }
         if (imported == 2) {
             printf("pc_game: %s\n", err);
@@ -1847,6 +1893,8 @@ int main(int argc, char **argv) {
             const char *saved = disc_option ? cue : user_config.disc;
             disc_checked = *saved && !pc_user_path_no_folder(saved) && pc_user_disc_check(saved, err, sizeof(err)) == 0;
             open_launcher = !disc_checked;
+            /* what the start has to say about the settings is read in the launcher: a window's start has no terminal */
+            if (*settings_notice) open_launcher = 1;
         }
         if (open_launcher) {
             int result;
@@ -1870,9 +1918,12 @@ int main(int argc, char **argv) {
             }
             cue = user_config.disc;
             disc_checked = 1;
-        } else if (!create_config && access(user_paths.config, F_OK) != 0 && errno == ENOENT &&
-                   pc_user_config_load(user_paths.config, &user_config, &config_created, err, sizeof(err)) != 0) {
-            return setup_error("player settings", err);
+        } else if (!create_config && access(user_paths.config, F_OK) != 0 && errno == ENOENT) {
+            PcUserConfig made;
+            /* the settings stay as read; a folder that takes no file was named above */
+            if (pc_user_config_load(user_paths.config, &made, &config_created, err, sizeof(err)) != 0 && !*settings_notice) {
+                fprintf(stderr, "pc_game: The settings cannot be saved (%s). The game starts with the default settings.\n", err);
+            }
         }
 #endif
         fe_opts.window = !headless;
@@ -1888,10 +1939,13 @@ int main(int argc, char **argv) {
             .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y};
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
-                fprintf(stderr, "pc_game: Choose a disc with --play --chd FILE (.chd or .pbp) or --play --cue FILE. "
-                                "%s %s. See %s.\n",
-                        config_created ? "Created player settings at" : "No disc selected in", user_paths.config,
+#ifdef PC_GAME_LAUNCHER
+                fprintf(stderr, "pc_game: No disc chosen yet. Start without --no-launcher and --headless to choose one in the launcher, "
+                                "or give --chd FILE (.chd or .pbp) or --cue FILE. See %s.\n",
                         PLAYING_GUIDE); /* the root is an argument: a % in a clone's name is not a conversion */
+#else
+                fprintf(stderr, "pc_game: No disc chosen yet. Give --chd FILE (.chd or .pbp) or --cue FILE. See %s.\n", PLAYING_GUIDE);
+#endif
 #ifdef _WIN32
                 pc_win_hold_console();
 #endif
@@ -2022,6 +2076,7 @@ int main(int argc, char **argv) {
     for (int k = 0; k < nouts; k++) {
         out_option[k] = "--ramhash/--ramlines";
     }
+    if (between_at != 0.5 && !between_draw) return usage("--between-at needs --between-draw");
     if (between_backdrop && !between_draw) return usage("--between-backdrop needs --between-draw");
     pc_backdrop_log(between_backdrop);
     if (between_path) {
@@ -2029,6 +2084,10 @@ int main(int argc, char **argv) {
             return usage("--between-capture needs --between-draw and no --exit-after-dumps");
         between_name = nouts;
         if (add_output("--between-capture", between_path, NULL)) return 2;
+    }
+    if (pace_log != NULL) {
+        pace_name = nouts;
+        if (add_output("--pace-log", pace_log, NULL) != 0) return 2;
     }
     flicker_name = nouts + (audio_wav != NULL);
     if ((audio_wav != NULL && add_output("--audio-wav", audio_wav, NULL) != 0) ||
@@ -2074,6 +2133,7 @@ int main(int argc, char **argv) {
     if (player) {       /* the user's own settings file, outside build/ as a rule: not confined */
         const char *settings[2] = {user_paths.config, user_paths.config_1_0};
 
+        settings_out = nouts;
         for (i = 0; i < 2; i++) {       /* and the 1.0 file beside it, which nothing here may write */
             snprintf(out_name[nouts].path, sizeof(out_name[nouts].path), "%s", settings[i]);
             if (realpath(settings[i], out_name[nouts].real) == NULL) {
@@ -2157,9 +2217,15 @@ int main(int argc, char **argv) {
                 return setup_error("PC_FBCENSUS_DIR", err);
             }
         }
-        if (frontend == NULL && (fbcensus_active() || flicker_log != NULL || between_draw || between_trace || pc_motion_wanted())) {
+        int pictures = pace_log != NULL || pc_frame_rate_60() || pc_frame_rate_changes();      /* 60 FPS without a window: tests */
+
+        if (frontend == NULL && (fbcensus_active() || flicker_log != NULL || between_draw || between_trace || pictures ||
+                                 pc_motion_wanted())) {
             gpu_select_reset();
             gpu_select_install();
+        }
+        if (frontend == NULL && pictures) {
+            pc_clock_set_vblank_observer(pc_frontend_headless_vblank);
         }
     }
     if (classcensus_begin_dir(getenv("PC_CLASSCENSUS_DIR"), fbcensus_leg, pc_hooks_frames_completed, err, sizeof(err)) != 0) {
@@ -2177,7 +2243,15 @@ int main(int argc, char **argv) {
         }
         atexit(close_flicker_log);
     }
-    if (between_draw && !pc_between_enable(0.5)) {
+    if (pace_log != NULL) {
+        FILE *f = pc_out_open(out_name[pace_name].path, err, sizeof(err));
+
+        if (f == NULL) return setup_error("--pace-log", err);
+        setvbuf(f, NULL, _IOFBF, 65536);
+        pc_frame_rate_log(f);
+        atexit(pc_frame_rate_close);
+    }
+    if (between_draw && !pc_between_enable(between_at)) {
         return setup_error("--between-draw", "cannot allocate the interpolation history");
     }
     if (between_draw) atexit(pc_between_report);

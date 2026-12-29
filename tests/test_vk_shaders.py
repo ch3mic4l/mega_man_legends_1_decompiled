@@ -13,7 +13,7 @@ import vk_sdk  # noqa: E402
 
 cp = configure_win.cp
 # A shader's variants: the prefix of the generated header, and the define its source must read.
-VARIANTS = {"depth_": "DEPTH_PICTURE", "velocity_": "VELOCITY_PICTURE"}
+VARIANTS = {"depth_": "DEPTH_PICTURE", "velocity_": "VELOCITY_PICTURE", "reactive_": "REACTIVE_PICTURE"}
 # Every folder compiled with the generated headers on its include path, and the platforms that build it.
 FOLDERS = {"src/pc/gpu/vk": ("pc", "win"), "src/pc/gpuvk": ("pc",)}
 
@@ -41,7 +41,7 @@ def test_shader_headers(platform, monkeypatch):
     expected = {}
     for name in headers:
         stem = name.removesuffix(".spv.h")
-        prefix = next((p for p in VARIANTS if stem.startswith(p)), "")
+        prefix = next((p for p in VARIANTS if stem.startswith(p + "prim_")), "")     # reactive.frag is a shader of its own
         source = ".".join(stem.removeprefix(prefix).rsplit("_", 1))
         path = "src/pc/gpu/vk/shaders/" + source
         assert (ROOT / path).is_file(), path

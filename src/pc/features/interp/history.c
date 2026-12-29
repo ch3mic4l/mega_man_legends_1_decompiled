@@ -8,6 +8,7 @@
 
 static PcHistory *pair, *now, *old;
 static bool recording;
+static bool records;    /* the vertex records were switched on here, not by the lookup */
 static PcProjectionObserver observe;
 
 static void derived(PcVertex *v, unsigned parent) {
@@ -31,6 +32,8 @@ static struct {
     uintptr_t model, face;
     int32_t world[4][3];
     unsigned next, end, line;
+    unsigned inner;     /* projections still to come of the last face's inner points */
+    bool wrapped;       /* a corner of the last face did not fit its halfword */
 } tile;
 
 bool pc_history_enable(bool on) {
@@ -44,7 +47,13 @@ bool pc_history_enable(bool on) {
     }
     recording = false;
     now = old = NULL;
-    pc_precise_enable(on);
+    if (on && !pc_precise_enabled) {
+        pc_precise_enable(1);
+        records = true;
+    } else if (!on && records) {
+        pc_precise_enable(0);
+        records = false;
+    }
     return true;
 }
 
@@ -53,7 +62,7 @@ void pc_history_begin(void) {
     old = recording ? NULL : now;
     now = now == pair ? pair + 1 : pair;
     memset(now, 0, offsetof(PcHistory, matrix));
-    tile.end = 0;
+    tile.end = tile.inner = 0;
     recording = true;
     pc_precise_begin_history();
 }
@@ -100,6 +109,8 @@ void pc_hook_interp_tile(const void *model, const void *face, const void *pos,
     tile.next = first;
     tile.end = first ? 4 : 3;
     tile.line = line;
+    tile.inner = 0;
+    if (!first) tile.wrapped = false;
     int k = (flags & 2 ? -1 : 1) * (1 << ((shift - g_scratch[0x74]) & 15));
     for (unsigned i = first; i < tile.end; i++) {
         int x = bytes[3*i], z = bytes[3*i+2];
@@ -107,6 +118,26 @@ void pc_hook_interp_tile(const void *model, const void *face, const void *pos,
         tile.world[i][1] = origin[1] - (pos ? 0 : k * (uint8_t)bytes[3*i+1]);
         tile.world[i][2] = origin[2] + k * (flags & 1 ? -x : z);
     }
+}
+
+/* Tile_split_quad and Model_split_quad project the middles of the face's
+ * sides and its centre: points of the same world, so they move with the
+ * corners. Two RTPT, of which the last point is a repeat. */
+void pc_hook_interp_split(void) {
+    if (recording) tile.inner = 6;
+}
+
+/* Model_draw_entry_mode1 and _mode2 make such a face see-through when it is
+ * nearer than the player and covers the player's place in the picture
+ * (scratchpad 0x7C holds the bit; 0 in a scripted scene). Both can be so
+ * only between two passes, so every face that may be asked is marked,
+ * wherever it is now. Its own four corners. */
+void pc_hook_interp_veil(int asked, int near_only) {
+    if (!recording || !asked || !(g_scratch[0x7F] & 2) || now->count < 4 || tile.next != 4 || tile.end != 4) return;
+    for (unsigned i = 1; i <= 4; i++)
+        if (now->sample[now->count-i].face != tile.face) return;
+    memcpy(&now->veil_depth, g_scratch + 0x1C0, sizeof now->veil_depth);
+    for (unsigned i = 1; i <= 4; i++) now->sample[now->count-i].veil = near_only ? PC_VEIL_NEAR : PC_VEIL_ANY;
 }
 
 static bool same_lens(const PcProjection *a, const PcProjection *b) {
@@ -130,8 +161,10 @@ void pc_history_project(PcVertex *v, const uint32_t ctrl[32], bool normal) {
     v->number = v->projection = 0;
     if (!recording) return;
     bool tagged = tile.next < tile.end;
+    bool inner = !tagged && tile.inner;
     unsigned i = tagged ? tile.next++ : 0;
-    PcProjection p = {unpack(ctrl), tagged ? PC_SCALED_WORLD : PC_UNKNOWN_FORM,
+    unsigned place = inner ? PC_INNER_REPEAT + 1 - tile.inner-- : 0;
+    PcProjection p = {unpack(ctrl), tagged || inner ? PC_SCALED_WORLD : PC_UNKNOWN_FORM,
                       (uint16_t)ctrl[26], {(int32_t)ctrl[24], (int32_t)ctrl[25]}, normal};
     if (now->count == PC_HISTORY_POINTS || !(v->number = intern(p))) {
         now->lost++;
@@ -149,6 +182,11 @@ void pc_history_project(PcVertex *v, const uint32_t ctrl[32], bool normal) {
         memcpy(s->world, tile.world[i], sizeof s->world);
         for (int j = 0; j < 3; j++)
             if ((int64_t)s->world[j] * (1LL << (now->camera.shift & 31)) != v->input[j]) s->wrapped = true;
+        tile.wrapped |= s->wrapped;
+    }
+    if (inner) {
+        s->wrapped = tile.wrapped;
+        s->inner = (unsigned char)place;
     }
     for (int r = 0; r < 3; r++) {
         int64_t sum = (int64_t)p.rt.tr[r] * 4096;
@@ -171,7 +209,9 @@ static PcInterpCamera lens(PcInterpCamera c, const PcProjection *p) {
     return c;
 }
 
-PcHistoryResult pc_history_resolve(size_t index, size_t old_index, PcScaleForm form) {
+/* Where a point of `now` was, or will be, in the other pass `old`. */
+static PcHistoryResult resolve(const PcHistory *now, const PcHistory *old, PcInterpReason pass,
+                               size_t index, size_t old_index, PcScaleForm form) {
     PcInterpVertex v = {0};
     const PcSample *s = now && index < now->count ? &now->sample[index] : NULL;
     if (s) {
@@ -183,7 +223,6 @@ PcHistoryResult pc_history_resolve(size_t index, size_t old_index, PcScaleForm f
     if (!s || recording) return out;
     const PcProjection *p = &now->matrix[s->point.number-1];
     v.current = p->rt;
-    PcInterpReason pass = pc_interp_eligible(old ? &old->pass : NULL, &now->pass);
     if (now->views > 1 || (old && old->views > 1)) {
         out.reason = PC_HISTORY_VIEWS;
         return out;
@@ -216,4 +255,18 @@ PcHistoryResult pc_history_resolve(size_t index, size_t old_index, PcScaleForm f
         out.reason = PC_HISTORY_OK;
     }
     return out;
+}
+
+static PcInterpReason eligible(void) {
+    return now ? pc_interp_eligible(old ? &old->pass : NULL, &now->pass) : PC_INTERP_FIRST;
+}
+
+PcHistoryResult pc_history_resolve(size_t index, size_t old_index, PcScaleForm form) {
+    return resolve(now, old, eligible(), index, old_index, form);
+}
+
+uint16_t pc_history_newest_h(void) { return now && now->matrices ? now->matrix[0].h : 0; }
+
+PcHistoryResult pc_history_ahead(size_t old_index) {
+    return resolve(old, now, old ? eligible() : PC_INTERP_FIRST, old_index, SIZE_MAX, PC_UNKNOWN_FORM);
 }

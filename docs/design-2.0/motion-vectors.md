@@ -24,7 +24,7 @@ format `R16G16B16A16_SFLOAT`. Read it with `gpu_vk_read_velocity` (four floats a
 | Channel | Holds |
 |---|---|
 | r, g | where the surface point shown at this pixel was in the previous game frame **minus** where it is now, in pixels of this image (PS1 pixels times N). x to the right, y down. (0, 0) whenever the class is not 1. |
-| b | 0 (kept free) |
+| b | 0; with `MML_VK_REACTIVE=1` how much the semi-transparent fragments since the last solid write changed the pixel ([upscalers-plan.md](upscalers-plan.md), "The mask") |
 | a | the class (below) |
 
 That is FSR's convention with `motionVectorScale` (1, 1) and the render size 320 N x 240 N: previous minus
@@ -69,7 +69,8 @@ the same record of a corner (`precise/record.c`), the same history of two passes
 object keys (`interp/keys.c`) and the same cut rules that place the in-between picture. `resolve()` now also
 says why it has no answer; `pc_between_motion` turns one answer into a vector:
 
-- exact corners (Steady models, or the depth picture's corners): the earlier exact place minus this one;
+- exact corners (Steady models, or the depth picture's corners): the earlier exact place minus this one (the earlier place is
+  not held to the picture's -1024 to 1023);
 - whole-pixel corners: the earlier whole pixel minus the packet's.
 
 `pc_between_answers()` switches the answers on without the private in-between picture, so the velocity picture
@@ -85,7 +86,8 @@ The private picture of `--between-draw` and a list drawn again for checking neve
 
 - The vector says where the surface was, not whether it was visible there: a point that was hidden behind
   something else in the previous frame still gets its vector. FSR compares depth to find those.
-- Semi-transparent polygons leave no vector; what is under them keeps its own. FSR's reactive mask is U2-6's.
+- Semi-transparent polygons leave no vector; what is under them keeps its own. Where they lie is in
+  the third channel with `MML_VK_REACTIVE=1`; the mask made from it and from the classes is `src/pc/gpu/vk/reactive.h`.
 - Texture animation and palette changes do not move a surface: the vector is that of the polygon.
 - A sprite-shaped quad without a key is class 2 or 6.
 - The sky and the other backdrop layers are sprites without a projection record: class 2, vector (0, 0), also where the
@@ -188,8 +190,8 @@ What the pictures show, and what is left for the upscaler work to decide:
 
 - **Unresolved is large** where the camera is near big surfaces: the cockpit of the flight scene (59% of the picture),
   the counter and floor of the shop, the near ground of the town street (40% in stage 5). These are the resolver's
-  refusals (`between.c`: a wrapped coordinate, a part of another lens, a corner too near the eye, no exact earlier
-  place). FSR treats an unknown pixel as not moving, which is wrong for them in a turn. Lever: the resolver, not this file.
+  refusals (`between.c`: a wrapped coordinate, a part of another lens). When this was measured it also refused corners too
+  near the eye and those without an exact earlier place; since m7-pace60x20afix1 both have a vector. FSR treats an unknown pixel as not moving, which is wrong for them in a turn. Lever: the resolver, not this file.
 - **Standing people are often class 5** (object jump: `continuous()` or `pc_interp_object` refuses the pair), 3% to 14% of
   a town stage. The in-between picture snaps the same objects. Lever: the key and limit rules of `interp/keys.c`.
 - **The longest vector called known was 654.6 PS1 pixels** (boss room at 4x, pass 5485), more than the picture is wide.

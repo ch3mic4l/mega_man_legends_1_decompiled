@@ -100,6 +100,18 @@ void pc_hook_spheres_queued(void) {
     if (spheres_fn != NULL) spheres_fn();
 }
 
+static void (*walked_fn)(int walked);
+
+void pc_hooks_set_walked(void (*fn)(int walked)) {
+    walked_fn = fn;
+}
+
+void pc_hook_walked(int walked) {
+    if (walked_fn != NULL) {
+        walked_fn(walked);
+    }
+}
+
 void pc_hook_pads_update(void) {
     if (pads_update_fn != NULL) {
         pads_update_fn();

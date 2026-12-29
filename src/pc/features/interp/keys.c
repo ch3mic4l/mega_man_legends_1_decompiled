@@ -3,7 +3,8 @@
 #include <string.h>
 
 extern signed char Game_stage[], D_800C1B61[], Effect_sprite_queue_count[], Shadow_queue_count[];
-int pc_interp_keys_enabled;
+int pc_interp_keys_enabled, pc_interp_owners_enabled;
+static bool owners_kept; /* since the start, whoever switches the keys */
 
 /* Two players and 180 pool records. Index the model pointer separately
  * because placed handlers receive an interior address, sometimes from UI
@@ -108,7 +109,11 @@ void pc_keys_cut(void) {
 
 void pc_interp_keys_enable(bool enable) {
     pc_interp_keys_enabled = enable;
-    memset(slots, 0, sizeof slots);
+    if (!owners_kept) {
+        pc_interp_owners_enabled = enable;
+        memset(slots, 0, sizeof slots);
+    }
+    for (unsigned i = 0; i < 256; ++i) slots[i].twice = false;
     counts = (PcInterpKeyCounts){0};
     memset(elements, 0, sizeof elements);
     memset(queue, 0, sizeof queue);
@@ -120,6 +125,11 @@ void pc_interp_keys_enable(bool enable) {
     stepping = NULL;
     epoch = 1;
     pc_keys_cut();
+}
+
+void pc_interp_owners_keep(void) {
+    owners_kept = true;
+    pc_interp_owners_enabled = 1;
 }
 
 static void check_area(void) {

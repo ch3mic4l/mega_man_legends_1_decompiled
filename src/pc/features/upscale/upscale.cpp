@@ -2,6 +2,7 @@
 
 #ifndef MML_FSR
 static const char absent[] = "Not in this build";
+int upscale_jitter(UpscaleSize, unsigned, float *, float *) { return 0; }
 const char *upscale_probe(VkDev *, UpscaleVersion, int, char name[32]) {
     if (name) name[0] = 0;
     return absent;
@@ -23,6 +24,26 @@ extern "C" {
 #include "ffx_api.h"
 #include "ffx_upscale.h"
 #include "vk/ffx_api_vk.h"
+
+int upscale_jitter(UpscaleSize size, unsigned index, float *x, float *y) {
+    if (!x || !y || !size.width || !size.height || size.output_width < size.width ||
+        size.output_height < size.height || size.output_width > 16384 || size.output_height > 16384 ||
+        size.output_width > 8 * size.width) return 0;
+    int phases = 0;
+    ffxQueryDescUpscaleGetJitterPhaseCount count{};
+    count.header.type = FFX_API_QUERY_DESC_TYPE_UPSCALE_GETJITTERPHASECOUNT;
+    count.renderWidth = size.width;
+    count.displayWidth = size.output_width;
+    count.pOutPhaseCount = &phases;
+    if (ffxQuery(nullptr, &count.header) != FFX_API_RETURN_OK || phases <= 0) return 0;
+    ffxQueryDescUpscaleGetJitterOffset offset{};
+    offset.header.type = FFX_API_QUERY_DESC_TYPE_UPSCALE_GETJITTEROFFSET;
+    offset.index = index % phases;
+    offset.phaseCount = phases;
+    offset.pOutX = x;
+    offset.pOutY = y;
+    return ffxQuery(nullptr, &offset.header) == FFX_API_RETURN_OK ? phases : 0;
+}
 
 namespace {
 struct History {
@@ -287,9 +308,15 @@ const char *record(const UpscaleFrame *f) {
     if (!f || !f->commands || !f->colour || !f->depth || !f->motion || !f->output ||
         f->colour == f->output || f->motion == f->output || f->depth == f->output ||
         f->colour == f->depth || f->colour == f->motion || f->depth == f->motion ||
+        !f->reactive != !f->transparency ||
         !std::isfinite(f->jitter_x) || !std::isfinite(f->jitter_y) ||
         !std::isfinite(f->milliseconds) || f->milliseconds <= 0 || !std::isfinite(f->projection_h) ||
         f->projection_h <= 0) return "Invalid upscaler frame";
+    if (f->reactive) {
+        if (f->reactive == f->transparency) return "Invalid upscaler frame";
+        for (auto other : {f->colour, f->depth, f->motion, f->output})
+            if (f->reactive == other || f->transparency == other) return "Invalid upscaler frame";
+    }
     auto [w, h, W, H] = current.size;
     ffxDispatchDescUpscale d{};
     d.header.type = FFX_API_DISPATCH_DESC_TYPE_UPSCALE;
@@ -297,6 +324,11 @@ const char *record(const UpscaleFrame *f) {
     d.color = image(f->colour, VK_FORMAT_R8G8B8A8_UNORM, w, h);
     d.depth = image(f->depth, VK_FORMAT_R32_SFLOAT, w, h);
     d.motionVectors = image(f->motion, VK_FORMAT_R32G32_SFLOAT, w, h);
+    // Every device can sample R8 UNORM (the specification's required formats): nothing to ask at opening.
+    if (f->reactive) {
+        d.reactive = image(f->reactive, VK_FORMAT_R8_UNORM, w, h);
+        d.transparencyAndComposition = image(f->transparency, VK_FORMAT_R8_UNORM, w, h);
+    }
     d.output = image(f->output, VK_FORMAT_R8G8B8A8_UNORM, W, H, true);
     d.jitterOffset = {f->jitter_x, f->jitter_y};
     d.motionVectorScale = {1, 1};

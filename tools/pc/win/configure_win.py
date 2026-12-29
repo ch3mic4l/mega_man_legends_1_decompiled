@@ -63,7 +63,9 @@ WIN_REPLACED = {"src/pc/card/card_host.c": "src/pc/win/card_host_win.c", "src/pc
 # per overlay; the image is far below 2 GiB, so direct RIP-relative references reach everything
 # The Psy-Q kernel call EnterCriticalSection (src/pc/psyq/libkernel.c) has a Win32 namesake that the static CRT and winpthreads call: the
 # Psy-Q one is renamed in every object (ExitCriticalSection, which Win32 lacks, keeps its pair's name for symmetry)
-PSYQ_RENAMES = ["-DEnterCriticalSection=PsyQ_EnterCriticalSection", "-DExitCriticalSection=PsyQ_ExitCriticalSection"]
+# Keep the game hook separate from the MinGW CRT constructor dispatcher. GCC's implicit call bypasses the preprocessor.
+PSYQ_RENAMES = ["-DEnterCriticalSection=PsyQ_EnterCriticalSection", "-DExitCriticalSection=PsyQ_ExitCriticalSection",
+                "-D__main=PsyQ_main"]
 WIN_FLAGS = ["-D__USE_MINGW_ANSI_STDIO=1", "-Wno-format", "-mcmodel=small", *PSYQ_RENAMES]
 COMPAT = ["-include", "src/pc/win/posix_compat.h", "-Isrc/pc/win/include"]
 LINK_FLAGS = ["-m64", "-static"]
@@ -232,7 +234,11 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     card_sources.append("src/pc/win/card_host_test_win.c")
     card_objs = objects(card_sources, lambda rel: rt_flags + [root_define] +
                        (["-Dmain=pc_cardtest_main"] if rel.endswith("/cardtest.c") else []))
-    program(cp.CARDTEST_NAME, card_objs, [libpcrt], with_syms=False)
+    config_objs = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_paths", "user_config")]     # --app-start: an app's settings and cards
+    program(cp.CARDTEST_NAME, card_objs + config_objs, [libpcrt], with_syms=False)
+    # m7-xboxsave20a: starts a test program as a console starts an app (run_remote.py --app)
+    n.rule("link_applaunch", command=f"{base} -municode -o $out $in -ladvapi32", description="LINK $out")
+    progs.append(edge(f"{b}/pc_applaunch.exe", "link_applaunch", objects(["src/pc/win/app_launch_test_win.c"], lambda rel: rt_flags)))
     pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc, "-DPC_GAME_LAUNCHER"] + cp.title_flags(b, rel) + cp.version_include(b, rel), order_only=sdl_stamp[1])
     # the ImGui launcher (m7-winwindow1), as configure_pc's with_launcher block
     imgui = "tools/imgui"
@@ -301,6 +307,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     # winpaths1: native filesystem controls (synthetic files only).
     # It links pc_game's resources too: the manifest's UTF-8 code page is part of what it tests (m7-win20a).
     path_objs = objects(["src/pc/win/paths_test_win.c"], lambda rel: rt_flags) + [f"{b}/obj/src/pc/game/user_paths.o", f"{b}/obj/src/pc/game/user_config.o", icon_o]
+    path_objs.append(f"{b}/obj/src/pc/features/settings/settings_open.o")     # m7-inimsg20ajoin: the start's opener in an app's folder
     # --wrap: the test runs the real pc_old_page() and then leaves the errno of its choice (m7-inierr20a)
     n.rule("link_winpaths", command=f"{base} -Wl,--gc-sections -Wl,--wrap=pc_old_page -o $out $in -lshell32 -lole32 -luuid",
            description="LINK $out")

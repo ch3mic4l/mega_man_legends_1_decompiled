@@ -25,7 +25,7 @@ enum { SLOTS = 64, RECORD = 0x48, DROP = 0x87, OTHER = 0x10, FAR = 20000 };
 /* --- what the two game files and the feature link against --- */
 u8 Pool_class80_records[SLOTS * RECORD];
 s32 Pool_class80_in_use[2], Pool_class80_pending[2];
-int pc_interp_keys_enabled;
+int pc_interp_keys_enabled, pc_interp_owners_enabled;
 void pc_keys_slot(const void *record, unsigned offset, int live) { (void)record; (void)offset; (void)live; }
 void pc_keys_part(const char *file, unsigned line, int part) { (void)file; (void)line; (void)part; }
 

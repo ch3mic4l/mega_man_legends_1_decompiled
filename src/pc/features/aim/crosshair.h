@@ -18,5 +18,7 @@ static inline void pc_crosshair_mark(PcOverlay *overlay, PcOverlayPlace centre) 
 void pc_crosshair_capture(void);
 void pc_crosshair_clear(void);
 void pc_crosshair_draw(PcOverlay *overlay, unsigned page);
+/* Where the mark of the pass drawn in that page is; 0: it has none. */
+int pc_crosshair_place(unsigned page, PcOverlayPlace *centre);
 
 #endif

@@ -12,9 +12,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* Gives the finished temporary file its name, in one step that refuses an existing `dest`: 0 done, -1 with errno (EEXIST: `dest` exists),
- * 1 the file system has no such step. */
-static int publish(const char *tmp, const char *dest) {
+int pc_settings_publish(const char *tmp, const char *dest) {
 #ifdef _WIN32
     return (rename)(tmp, dest); /* the C library's own, which never replaces */
 #else
@@ -29,9 +27,39 @@ static int publish(const char *tmp, const char *dest) {
 #endif
 }
 
+FILE *pc_settings_open_regular(const char *path) {
+    struct stat st;
+    FILE *file;
+#ifdef _WIN32
+    file = fopen(path, "rb"); /* no pipe can have a file's name there, and a folder is refused */
+    if (file == NULL) return NULL;
+    int fd = fileno(file);
+#else
+    /* O_NONBLOCK: a pipe without a writer is opened at once, to be refused below */
+    int fd = open(path, O_RDONLY | O_NONBLOCK | O_NOCTTY | O_CLOEXEC);
+    if (fd < 0) return NULL;
+    file = fdopen(fd, "rb");
+    if (file == NULL) {
+        int saved = errno;
+        close(fd);
+        errno = saved;
+        return NULL;
+    }
+#endif
+    if (fstat(fd, &st) != 0) st.st_mode = 0;
+    if (!S_ISREG(st.st_mode)) {
+        int saved = S_ISDIR(st.st_mode) ? EISDIR : EINVAL;
+        fclose(file);
+        errno = saved;
+        return NULL;
+    }
+    return file;
+}
+
+/* At most PC_SETTINGS_IMPORT_MAX bytes: a file that grows while it is copied ends the copy with EFBIG. */
 static int copy(FILE *in, int fd) {
     char buffer[4096];
-    size_t n;
+    size_t n, total = 0;
     FILE *out = fdopen(fd, "wb");
     int saved = 0;
 
@@ -42,7 +70,9 @@ static int copy(FILE *in, int fd) {
         return -1;
     }
     while (saved == 0 && (n = fread(buffer, 1, sizeof(buffer), in)) > 0) {
-        if (fwrite(buffer, 1, n, out) != n) saved = errno ? errno : EIO;
+        total += n;
+        if (total > PC_SETTINGS_IMPORT_MAX) saved = EFBIG;
+        else if (fwrite(buffer, 1, n, out) != n) saved = errno ? errno : EIO;
     }
     if (saved == 0 && (ferror(in) || fflush(out) != 0 || fsync(fd) != 0)) saved = errno ? errno : EIO;
     if (fclose(out) != 0 && saved == 0) saved = errno;
@@ -72,16 +102,23 @@ static int settle_paths(const char *source, const char *tmp, char *err, size_t s
 }
 
 int pc_settings_import(const char *source, const char *dest, char *err, size_t size) {
-    char tmp[4096 + 8];
+    char tmp[4096 + 8], why[256] = "";
     struct stat st;
     FILE *in;
     int fd, saved, no_publish = 0;
 
     if (lstat(dest, &st) == 0) return 0;
-    in = fopen(source, "rb");
+    in = pc_settings_open_regular(source);
     if (in == NULL) {
-        if (errno == ENOENT) return 0;
-        snprintf(err, size, "cannot read the 1.0 settings %s: %s", source, strerror(errno));
+        if (errno == ENOENT || errno == ENOTDIR) return 0;
+        snprintf(err, size, "cannot read the 1.0 settings %s: %s", source,
+                 errno == EISDIR ? "it is a folder" : errno == EINVAL ? "it is not a regular file" : strerror(errno));
+        return -1;
+    }
+    /* read whole (within the reader's size limit) before anything is made: a file that is no settings is not copied */
+    if (pc_user_config_damaged(in, source, why, sizeof(why)) || fseek(in, 0, SEEK_SET) != 0) {
+        fclose(in);
+        snprintf(err, size, "cannot read the 1.0 settings %s: %s", source, *why ? why : "it cannot be read");
         return -1;
     }
     if (snprintf(tmp, sizeof(tmp), "%s.XXXXXX", dest) >= (int)sizeof(tmp)) {
@@ -99,7 +136,7 @@ int pc_settings_import(const char *source, const char *dest, char *err, size_t s
             fclose(in);
             return -1;
         }
-        if (saved == 0) saved = (no_publish = publish(tmp, dest)) == 0 ? 0 : errno;
+        if (saved == 0) saved = (no_publish = pc_settings_publish(tmp, dest)) == 0 ? 0 : errno;
         if (saved != 0 || no_publish) unlink(tmp);
     }
     fclose(in);

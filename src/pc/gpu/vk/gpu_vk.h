@@ -21,6 +21,10 @@
 
 #include <stddef.h>
 
+/* reactive.h and Vulkan's VkImage, named only: this header needs no Vulkan header (tests/vk_prim.c is built without them). */
+struct VkReactiveTable;
+struct VkImage_T;
+
 #define GPU_VK_MAX_SCALE 8u
 
 /* Starts the renderer with a VRAM image at `scale` (1..GPU_VK_MAX_SCALE): opens Vulkan, chooses the device (`device`:
@@ -29,6 +33,11 @@
 int gpu_vk_init(u32 scale, const char *device, char *err, size_t err_size);
 
 void gpu_vk_shutdown(void);
+
+/* Begin a temporal picture. Requires separate native and scaled passes,
+ * depth and velocity. Zero offsets restore ordinary drawing. */
+u32 gpu_vk_generation(void);
+int gpu_vk_jitter(float x, float y);
 
 /* the chosen device's name ("" before gpu_vk_init), and 1 when it is a CPU (software) driver */
 const char *gpu_vk_device_name(void);
@@ -81,6 +90,15 @@ void gpu_vk_sink(const u32 *words, u32 count, void *user);
  * Only the separate test readback submits and waits. */
 void gpu_vk_between_discard(void);
 int gpu_vk_between_seed(void);
+/* `count` (1 to GPU_VK_BETWEEN_MAX) seeds of one flip, for as many replays of its list; each begin takes the next. A device
+ * without the memory answers 0 from then on and draws as ever. */
+#define GPU_VK_BETWEEN_MAX 3u
+int gpu_vk_between_seeds(u32 count);
+/* Whether the replay begun as number `step` (from 1) since the last flip's seeds ended well. gpu_vk_between_picture
+ * (gpu_vk_share.h) gives its picture. */
+int gpu_vk_between_ready(u32 step);
+/* 0 once a set did not fit at this scale */
+int gpu_vk_between_room(void);
 int gpu_vk_between_begin(void);
 void gpu_vk_between_extra(int on);         /* the commands until the next call are not the list's: not counted */
 int gpu_vk_between_end(void);
@@ -106,7 +124,7 @@ void gpu_vk_exact(u32 corners, const GpuVkCorner *at);
 /* R32_SFLOAT, drawing-scale VRAM coordinates. Returns zero when disabled or unavailable. */
 int gpu_vk_read_depth(u32 x, u32 y, u32 w, u32 h, float *out);
 
-/* The velocity picture (velocity.h; docs/design-2.0/motion-vectors.md): four floats per pixel (x, y, 0, class), drawing-scale
+/* The velocity picture (velocity.h; docs/design-2.0/motion-vectors.md): four floats per pixel (x, y, 0 or the cover of reactive.h, class), drawing-scale
  * VRAM coordinates as gpu_vk_read_depth. Returns zero when disabled (MML_VK_VELOCITY is not 1) or unavailable. */
 int gpu_vk_read_velocity(u32 x, u32 y, u32 w, u32 h, float *out);
 
@@ -115,6 +133,15 @@ int gpu_vk_read_velocity(u32 x, u32 y, u32 w, u32 h, float *out);
  * the reason there is none (`by` is not read). Without this call a primitive's pixels are GPU_VK_MOTION_NO_RECORD. Nothing
  * happens without the velocity picture. */
 void gpu_vk_motion(u32 corners, u32 cls, const GpuVkMotion *by);
+
+/* The mask for what has no motion data (reactive.h; docs/design-2.0/upscalers-plan.md, "The mask"). gpu_vk_reactive: once
+ * per drawn picture, after its last command and before the next picture's first: makes both masks of the w x h rectangle
+ * at (x, y) in drawing-scale VRAM coordinates with `table`, keeps that rectangle's colour as the last picture, and gives the
+ * two images (R8_UNORM, w x h, shader-read layout, gone with the next size, scale or device). `fresh`: there is no last
+ * picture (a cut). 1, or 0 when disabled (MML_VK_REACTIVE is not 1), on a bad rectangle or after a Vulkan failure: the caller
+ * then has no mask. gpu_vk_read_reactive: mask 0 (reactive) or 1 (transparency) of the last call, w * h bytes. */
+int gpu_vk_reactive(u32 x, u32 y, u32 w, u32 h, const struct VkReactiveTable *table, int fresh, struct VkImage_T *out[2]);
+int gpu_vk_read_reactive(u32 mask, u8 *out);
 
 /* While on, a kept list drawn again for its check writes its depth to a picture of its own: the check puts the colour back
  * itself, and its whole-VRAM writes would clear the live depth. 1 also without a depth picture, 0 after a Vulkan failure. */
@@ -148,6 +175,7 @@ typedef struct {
     u32 skipped;        /* reserved for unsupported drawing commands */
     u32 between_draw_calls; /* vkCmdDraw on private targets only */
     u32 velocity_draws; /* vkCmdDraw into the velocity picture */
+    u32 reactive_draws; /* vkCmdDraw for the mask: the cover's and the mask pictures' */
     u32 motion_refused; /* gpu_vk_motion: a vector that was not a number or beyond +-4096, drawn as "unresolved" */
     u32 submits;        /* command buffers sent to the device */
     u32 tex_syncs;      /* copies of drawn pixels into the texture copy of VRAM (for a texture, or for a blend or mask test) */
