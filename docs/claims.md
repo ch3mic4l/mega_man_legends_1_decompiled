@@ -1377,6 +1377,14 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-i | m7-neonsmall20ifix1 r1: tests/test_pc_user.py, docs/claims.md | released |
 | flow-small | m7-flowsmall20a r1: tools/flowreport.py tests/test_flowreport.py config/flowreport.yaml tools/orch/README.md docs/commands/orch.md | released |
 | flow-small | m7-flowsmall20afix1 r1: tools/flowreport.py tests/test_flowreport.py tools/orch/README.md docs/commands/orch.md config/flowreport.yaml | released |
+| flow-crash | m7-flowcrash20a r1: tools/flowreport.py tests/test_flowreport.py | released |
+| neon-small-j | m7-neonsmall20j r1: tools/pc/compare_guard.py, tools/pc/cd_check.py, tools/orch/mkbrief.py, tools/pc/win/run_remote.py, docs/commands/orch.md, docs/commands/release.md, tests/test_compare_guard.py, tests/test_cd_check.py, tests/test_mkbrief.py, tests/test_run_remote.py, tests/test_flowreport.py | released |
+| refused-hold | m7-refusedhold20a r1: tools/orch_automerge.py tools/orch/mergetip.sh tools/orch/mjs_job.py tests/test_orch_mjs.py tests/orch_mjs.py tests/test_orch_automerge.py; tests/test_demotecheck.py | released |
+| refused-hold | m7-refusedhold20afix1 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py; tests/test_merge_parts.py tests/test_vk_compile.py | released |
+| refused-hold | m7-refusedhold20afix2 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py tests/test_merge_parts.py tests/test_demotecheck.py tests/test_vk_compile.py | released |
+| refused-hold | m7-refusedhold20afix3 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tools/demotecheck.py tools/mjs/run.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py tests/test_demotecheck.py | released |
+| card-units | m7-cardunits20a r1: tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh tools/pc/vk_depth.sh tools/pc/vk_velocity.sh tests/vk_reactive.c tests/vk_depth.c tests/vk_velocity.c tools/pc/reactive_upscale.cpp tools/pc/fsr_link_test.cpp tools/pc/fsr_faults.h `Makefile` docs/commands/pc.md tests/test_card_units.py tools/pc/win/package20.py tests/test_package20.py tools/pc/win/newstart20.py tools/pc/win/package20.ps1 tests/test_newstart20.py | released |
+| card-units | m7-cardmask20a r1: tests/vk_reactive.c tools/pc/reactive_upscale.cpp tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh | released |
 
 ## Coordination point: `game_80037534.c`
 

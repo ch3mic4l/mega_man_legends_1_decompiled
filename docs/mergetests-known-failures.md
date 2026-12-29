@@ -26,3 +26,5 @@ is a new failure and fails the gate. A test that keeps showing up here is a test
 
 | date | MJS job | BASE | test (pytest node id) |
 | --- | --- | --- | --- |
+| 2026-12-29 | 261229-001833-e57c2d | a08a0d805781 | `tests/test_tool_symbols.py::test_no_uncovered_symbol_lookup_in_tools` |
+| 2026-12-29 | 261229-021807-b18636 | 0694f65b0de8 | `tests/test_tool_symbols.py::test_no_uncovered_symbol_lookup_in_tools` |

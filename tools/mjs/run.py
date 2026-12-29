@@ -1126,6 +1126,7 @@ def timed_submit(args, is_detached, *, cwd=None):
         if not match:
             match = re.search(r'^(?:mjs: job )?' + job + r'$', stdout + '\n' + stderr, re.M)
         if not match:
+            print('mjs-submit: unanswered', file=sys.stderr)
             print(stderr, end='', file=sys.stderr)
             print('MJS GAP: submit timed out before MJS returned a job id', file=sys.stderr)
             return 2, '', False

@@ -1,5 +1,5 @@
 /* The mask for what has no motion data (src/pc/gpu/vk/reactive.h) at the renderer's own door. Two oracles, both worked out
- * here from the packets sent and never read from the renderer: values written out by hand, and a model on the processor of the
+ * here without reading either mask for the expected values: values written out by hand, and a model on the processor of the
  * definition in reactive.h (every PS1 pixel's colour, class, vector and cover), compared with both masks on every pixel of
  * random pictures with random tables. Everything drawn is a quad of one colour with whole corners: x0 <= x < x1, y0 <= y < y1. */
 #include "gpu_vk.h"
@@ -99,9 +99,35 @@ static void quad(int top, int x0, int y0, int x1, int y1, const int c[3], int ho
     }
 }
 
-/* a 5-bit channel as the picture's byte holds it (c / 31 in RGBA8) */
+/* Vulkan Fundamentals, Conversion From Floating-Point to Normalized Fixed-Point:
+ * c/31 in RGBA8 can land on either adjacent integer. Learn which from a separate
+ * grey ramp before any mask is made. Require all three channels to agree and
+ * check both candidates against the packet, including exact black and white.
+ * Use the same mapping for current and previous colours in every motion class.
+ * This keeps the class-specific mix in wanted() and its byte limits unchanged. */
+static int channel[32];
+
+static void colour_ramp(unsigned n) {
+    u32 *pixels = malloc(1024 * 512 * n * n * sizeof(*pixels));
+    CHECK(pixels);
+    clear(0);
+    for (int c = 0; c < 32; ++c) {
+        int grey[3] = {c, c, c};
+        quad(0, c, 0, c+1, 1, grey, -1, 0, 0, 0);
+    }
+    CHECK(gpu_vk_picture_pixels(pixels, 0));
+    for (int c = 0; c < 32; ++c) {
+        u32 rgb = pixels[c*n] & 0xffffff;
+        u32 low = c * 255 / 31, high = (c * 255 + 30) / 31;
+        CHECK(rgb == low * 0x010101 || rgb == high * 0x010101);
+        channel[c] = rgb & 255;
+    }
+    free(pixels);
+    printf("%ux RGBA8: 18 -> %d, 20 -> %d\n", n, channel[18], channel[20]);
+}
+
 static int stored(int c) {
-    return (int)(c * 255 / 31.0 + 0.5);
+    return channel[c];
 }
 
 /* A 16-bit float keeps 11 bits: each fragment added may lose 1/1024 of the sum. */
@@ -114,6 +140,7 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
     const Dot *d = &now.at[y/n][x/n];
     int qx = x + d->dx*n, qy = y + d->dy*n;
     double moved = 1, share = d->cover * t->gain;
+    int certain = 1;  /* no history or outside the picture */
     if (kept && qx >= 0 && qy >= 0 && qx < W*n && qy < H*n) {
         double far = 0;
         for (int k = 0; k < 3; ++k) {
@@ -128,6 +155,9 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
             far = fmax(far, fmax(low - stored(d->c[k]), stored(d->c[k]) - high) / 255.0);
         }
         moved = fmin(fmax((far - t->low) / (t->high - t->low), 0), 1);
+        /* A colour gap above high by more than the float margin clamps to exactly one.
+         * Vector counts are integral. Do not infer an exact tie from approximate cover sums. */
+        certain = far > t->high + 1e-4;
         double thin = 1, thick = 0;
         for (int j = qy-1; j <= qy+1; ++j) {
             for (int i = qx-1; i <= qx+1; ++i) {
@@ -178,12 +208,15 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
         moved = fmax(moved, fmin(fmax(fabs(sum) - 5*(most - least) + side*(loose + 10*most_loose), 0), most - least));
         unsure = fmax(unsure, fmax(most_loose, haze_of(d) * t->gain));
         if (abs(with) >= 6) moved = 1;
-        if (sides[0] && sides[1] && !sides[2] && most == 0) moved = 0;      /* an edge against nothing */
-        if (deep && sides[0] == 18 && most == 0 && !way && !unknown && farthest > 1.25 * closest) moved = 0;    /* an edge in depth */
+        certain |= !same || abs(with) >= 6;
+        /* what holds whatever the lines above say; no certain mark is left then */
         for (int k = 0; k < 3; ++k) gap = fmax(gap, fmax(low[0][k] - high[1][k], low[1][k] - high[0][k]) / 255.0);
-        if (d->fine && sides[0] == 18 && most == 0 && !way && gap <= t->low) moved = 0;     /* a texture finer than the picture */
+        if ((sides[0] && sides[1] && !sides[2] && most == 0)            /* an edge against nothing */
+            || (deep && sides[0] == 18 && most == 0 && !way && !unknown && farthest > 1.25 * closest)   /* an edge in depth */
+            || (d->fine && sides[0] == 18 && most == 0 && !way && gap <= t->low))       /* a texture finer than the picture */
+            moved = certain = 0;
     }
-    return moved;
+    return side == -2 ? certain : moved;
 }
 
 /* `reactive` narrowed (the least of the nine, as far as the picture goes; 2: only beside a wide change), with the sums of the
@@ -221,8 +254,13 @@ static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, do
         double own[3], core[3], least[3];
         unsure = 0;
         for (int side = -1; side <= 1; ++side) least[side+1] = narrowed_at(t, n, x, y, side, &own[side+1], &core[side+1]);
+        /* Side -2 asks whether any entire neighbourhood is certainly at one.
+         * Then core cannot be below own, even when their float intervals touch. */
+        double saturated = 0, dummy;
+        if (t->narrow == 2 && core[0] == 1 && least[0] < 1)
+            narrowed_at(t, n, x, y, -2, &dummy, &saturated);
         moved[1] = t->narrow == 2 && core[1] < own[1] ? own[1] : least[1];
-        if (t->narrow != 2 || core[0] >= own[2] + APART) moved[0] = least[0], moved[2] = least[2];  /* narrowed for certain */
+        if (t->narrow != 2 || saturated || core[0] >= own[2] + APART) moved[0] = least[0], moved[2] = least[2];  /* narrowed for certain */
         else if (core[2] < own[0] - APART) moved[0] = own[0], moved[2] = own[2];                    /* thin for certain */
         else moved[0] = least[0], moved[2] = own[2];                                                /* either */
         told[0] = own[0], told[1] = own[2], told[2] = core[0], told[3] = core[2];
@@ -560,12 +598,30 @@ static u32 hash_picture(void) {
     return h;
 }
 
+static void require_card(unsigned scale) {
+    static int announced;
+    /* Exit 2: no graphics card, so nothing was tested. A failed check is exit 1. */
+    if (gpu_vk_init(scale, NULL, error, sizeof(error))) {
+        fprintf(stderr, "pc_vkreactive: NO CARD: Vulkan does not start here: %s\n", error);
+        exit(2);
+    }
+    if (gpu_vk_device_is_cpu()) {
+        fprintf(stderr, "pc_vkreactive: NO CARD: the Vulkan device here is a software driver, %s\n", gpu_vk_device_name());
+        gpu_vk_shutdown();
+        exit(2);
+    }
+    if (!announced) {
+        announced = 1;
+        fprintf(stderr, "pc_vkreactive: device %s\n", gpu_vk_device_name()); /* read by vk_reactive.sh */
+    }
+}
+
 /* The same pictures without the switch: nothing of the mask exists, no draw and no byte more than without this file. */
 static void off(GpuVkStats *s, u32 *colour) {
     static const int grey[3] = {10, 10, 10}, red[3] = {20, 0, 0};
     VkImage image[2];
     static u8 mask[4*W*H];
-    CHECK(!gpu_vk_init(2, NULL, error, sizeof(error)));
+    require_card(2);
     clear(0);
     quad(0, 4, 4, 40, 36, grey, -1, GPU_VK_MOTION_KNOWN, 1, 1);
     quad(0, 8, 8, 30, 30, red, 1, GPU_VK_MOTION_KNOWN, 0, 0);
@@ -615,8 +671,8 @@ int main(void) {
     for (unsigned turn = 0, n = 1; turn < 4; n = turn++ ? 2*n : 1) {
         deep = turn > 0;
         CHECK(deep ? !setenv("MML_VK_DEPTH", "1", 1) : !unsetenv("MML_VK_DEPTH"));
-        CHECK(!gpu_vk_init(n, NULL, error, sizeof(error)));
-        CHECK(gpu_vk_device_is_cpu());
+        require_card(n);
+        colour_ramp(n);
         CHECK(!gpu_vk_read_reactive(0, (u8 *)before));      /* none made yet */
         by_hand();
         steps();

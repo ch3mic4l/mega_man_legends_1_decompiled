@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # The velocity picture at the renderer's door (tests/vk_velocity.c), then its planted faults: each a wrong copy of the
 # renderer or its shader, which the same program must refuse at the named check.
-# Run after make pc-vk-sdk and a Vulkan build of libpcrt.a (docs/commands/pc.md).
+# Run after make pc-vk-sdk and a Vulkan build of libpcrt.a on a graphics card (`tools/mjs/run.py --gpu`; docs/commands/pc.md).
+# The driver is the machine's own; without a card, or with a software driver, tests/vk_velocity.c ends with 2 and so does this script.
 set -euo pipefail
 sdk=$(.venv/bin/python tools/pc/vk_sdk.py path)
-icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
-export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=4
 src=src/pc/gpu/vk
 # vk_compile.py (the gate's step `vk compile`) takes this function and gives it $sdk only.
 build_velocity() {
@@ -14,7 +13,15 @@ build_velocity() {
         tests/vk_velocity.c "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkvelocity
 }
 build_velocity
-stdbuf -oL build/pc/pc_vkvelocity
+rc=0
+stdbuf -oL build/pc/pc_vkvelocity >build/velocity-normal.log 2>&1 || rc=$?
+cat build/velocity-normal.log
+if [[ $rc == 2 ]]; then
+    echo "vk_velocity.sh: normal run was not tested: this test needs a graphics card (tools/mjs/run.py --gpu) and never draws in software" >&2
+    exit 2
+fi
+[[ $(grep -c '^pc_vkvelocity: device .' build/velocity-normal.log) == 1 ]] || { echo "vk_velocity.sh: normal run does not name the card it drew on" >&2; exit 1; }
+test "$rc" = 0
 changed() {     # a planted fault that changes nothing is no fault
     if cmp -s "$1" "$2"; then
         echo "vk_velocity: the planted fault '$3' did not change $1" >&2
@@ -67,6 +74,11 @@ fault() {
     build_velocity "$dir/gpu_vk.c"
     build/pc/pc_vkvelocity >"$dir/log" 2>&1 || rc=$?
     cat "$dir/log"
+    if [[ $rc == 2 ]]; then
+        echo "vk_velocity.sh: planted fault '$name' was not tested: this test needs a graphics card (tools/mjs/run.py --gpu) and never draws in software" >&2
+        exit 2
+    fi
+    [[ $(grep -c '^pc_vkvelocity: device .' "$dir/log") == 1 ]] || { echo "vk_velocity.sh: planted fault '$name' does not name the card it drew on" >&2; exit 1; }
     if [[ $rc != 1 ]] || ! grep -q "^FAIL $expected" "$dir/log"; then
         echo "vk_velocity: the planted fault '$name' was not refused at '$expected' (exit $rc)" >&2
         exit 1
@@ -84,4 +96,4 @@ fault upload 'upload'
 fault kept 'no record'
 fault far 'too far'
 fault always 'line'
-echo "vk_velocity: 11 planted faults refused"
+echo "vk_velocity: 11 planted faults refused, on $(sed -n 's/^pc_vkvelocity: device //p' build/velocity-normal.log)"
