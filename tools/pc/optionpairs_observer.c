@@ -46,6 +46,7 @@ static FILE *out;
 static uint64_t pictures_hash = 1;
 static unsigned presents, pictures, passes;
 static int shown_w, shown_h;
+static unsigned between; /* pictures of the window between two passes of the game (60 FPS), as the presenter says of each it showed */
 static PcVideo *window;         /* the player's window, for what it says of a picture it showed */
 static unsigned told[7], held[7], held_at; /* the last S line; the picture now in the window, whose line waits for what the program calls it */
 static int told_any, held_any, grows_now;
@@ -372,6 +373,7 @@ static void finish(void) {
     }
     fprintf(out, "H %016" PRIx64 " %u %016" PRIx64 " %u\n", place_hash[1], place_pictures[1], place_hash[0], place_pictures[0]);
     fprintf(out, "E %u %u %u %016" PRIx64 " %llu\n", passes, presents, pictures, pictures_hash, put_back); /* the last: words of sprites put back, all passes */
+    printf("optionpairs: %u pictures in between\n", between);
     if (ferror(out) || fclose(out) != 0) {
         fprintf(stderr, "optionpairs: the record cannot be written\n");
         _Exit(3);
@@ -523,6 +525,7 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer) {
 struct PcVideoVk;
 const u8 *pc_video_vk_shown(struct PcVideoVk *vk, u32 *w, u32 *h);
 u32 pc_video_vk_direct(const struct PcVideoVk *vk);
+u32 pc_video_vk_between(const struct PcVideoVk *vk);
 
 /* The size of the picture the frame loop hands to the window now. Inside the presenter's call the window's own answers (pc_video_direct,
  * pc_video_last) are still those of the picture before: video.c writes them after the picture is drawn. */
@@ -551,6 +554,7 @@ int __wrap_pc_video_vk_show(struct PcVideoVk *vk, char *err, size_t err_size) {
         }
         pc_video_picture_size(window, &ow, &oh); /* the place of a 320x240 picture: the tool refuses another shape where the place decides */
         shown_as(direct, now_w * times, now_h * times, ow, oh);
+        between += pc_video_vk_between(vk) != 0;
     }
     if (presents++ % PICTURE_EVERY == 0) {
         u32 w = 0, h = 0;

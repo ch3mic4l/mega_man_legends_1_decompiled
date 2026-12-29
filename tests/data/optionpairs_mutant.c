@@ -15,7 +15,9 @@
  *             the option's filter again right after it (frontend.c, start_display_options), and the row passed (MJS 261227-140512-ce09ef).
  *             With the renderer it is made sharp at the first pass, as before: the pictures before it come from memory alone and are not counted
  *   background  Pause in background, which may do nothing in a run of the test (its entry's `same`), shows the picture with another Scaling
- *             from the first pass on: the memory stays as it is, only the pictures differ */
+ *             from the first pass on: the memory stays as it is, only the pictures differ
+ *   halfway   60 FPS draws no picture between two passes: the finished passes still come a vertical blank earlier, so the pictures differ from
+ *             those at 30 all the same */
 #include "hooks.h"
 #include "pc_hooks.h"
 #include "plwork.h"
@@ -25,6 +27,7 @@
 
 #include "../../src/pc/features/options/option_table.h"
 
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -57,6 +60,15 @@ void __wrap_pc_video_set_picture(PcVideo *v, PcUserFit fit, PcUserFilter filter)
 
     if (name != NULL && strcmp(name, "sharp") == 0 && pc_option(PC_OPT_RENDERER) == 0) filter = PC_USER_FILTER_NEAREST;
     __real_pc_video_set_picture(v, fit, filter);
+}
+
+/* Only linked with --mutant (MUTANT_WRAPS): the drawing of one picture between two passes (src/pc/features/interp/between.h). */
+bool __real_pc_between_replay(double t);
+bool __wrap_pc_between_replay(double t);
+bool __wrap_pc_between_replay(double t) {
+    const char *name = getenv("OPTIONPAIRS_MUTANT");
+
+    return (name == NULL || strcmp(name, "halfway") != 0) && __real_pc_between_replay(t);
 }
 
 /* Called by the recorder when the player's window is open and before a picture is shown (tools/pc/optionpairs_observer.c). */

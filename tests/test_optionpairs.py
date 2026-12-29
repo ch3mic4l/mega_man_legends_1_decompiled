@@ -43,7 +43,8 @@ def test_every_built_option_has_its_entry_and_no_entry_is_for_nothing():
 
 
 # the rows built since 2026-12-22, written here by hand (never read from the table or the checks file)
-NEWEST = ("controls.crosshair_color", "controls.crosshair_size", "controls.crosshair_opacity", "graphics.fix_flicker", "graphics.smooth_edges")
+NEWEST = ("controls.crosshair_color", "controls.crosshair_size", "controls.crosshair_opacity", "graphics.fix_flicker", "graphics.smooth_edges",
+          "graphics.frame_rate")
 
 
 def test_a_real_row_without_its_entry_and_a_real_entry_without_its_row_are_named():
@@ -54,10 +55,10 @@ def test_a_real_row_without_its_entry_and_a_real_entry_without_its_row_are_named
         assert op.rules(less, op.built(source, header)) == [
             f"option_checks.yaml: no entry for {key}, whose row in option_table.c is built: add `{key}: {{kind: draws only | changes time | "
             "changes play, why: ...}` to src/pc/features/options/option_checks.yaml in the option's own commit (docs/commands/pc.md, \"A new option's entry\")"]
-    later = 'CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER}'
+    later = 'CHOICE(qualities), .needs = NEEDS_UPSCALER, .built = PC_OPTION_LATER || PC_FSR_JOINED}'        # the one row not built yet
     assert later in source
-    said = op.rules(checks, op.built(source.replace(later, later.replace("PC_OPTION_LATER", "1")), header))
-    assert len(said) == 1 and said[0].startswith("option_checks.yaml: no entry for graphics.frame_rate, whose row")
+    said = op.rules(checks, op.built(source.replace(later, later.replace("PC_OPTION_LATER || PC_FSR_JOINED", "1")), header))
+    assert len(said) == 1 and said[0].startswith("option_checks.yaml: no entry for graphics.upscaler_quality, whose row")
     gone = 'TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = 1, .built = 1},\n};'
     assert gone in source       # the table's last row, game.long_drops
     said = op.rules(checks, op.built(source.replace(gone, gone.replace("= 1}", "= PC_OPTION_LATER}")), header))
@@ -964,6 +965,11 @@ if mode == "no hand":
     print("optionpairs: hand 1 key O at pass=1")
 if mode != "no sound":
     print("pc_game: audio: 100 frames over 9 ticks from tick 1 (2 vblanks); device 0 frames, " + ("3" if mode == "dropped" else "0") + " dropped, 5 skipped; x cd_dropped 4")
+if mode != "no count":       # as many as a run at 60 shows, or none
+    sixty = high and vals.get("graphics.frame_rate") == "60" and mode != "none between" or mode == "between unasked"
+    print("optionpairs: " + ("7" if sixty else "0") + " pictures in between" + (chr(10) + "optionpairs: 0 pictures in between" if mode == "two counts" else ""))
+if mode == "no sixty":
+    print("pc_game: 60 FPS cannot start; the game goes on at 30")
 if mode == "fell back":
     print("pc_game: Vulkan cannot start: no device; using the original renderer")
 if mode == "stopped":
@@ -1033,6 +1039,9 @@ def one_run(tmp_path, mode, routes=("r",)):
     ("stopped", "the renderer gave up: pc_game: Vulkan stopped: device lost; using the original renderer"),
     ("window again", "the renderer gave up: pc_game: Vulkan: device lost; started again on llvmpipe"),
     ("standard", "the renderer gave up: pc_game: Vulkan cannot start: no surface; using the standard renderer"),
+    ("no count", "GAP: no count of the pictures in between two passes"), ("two counts", "GAP: no count of the pictures in between two passes"),
+    ("between unasked", "7 pictures in between two passes came to the window, and the row does not ask for 60 FPS"),
+    ("no sixty", "the renderer gave up: pc_game: 60 FPS cannot start; the game goes on at 30"),
     ("vulkan unasked", "the High resolution renderer ran, and the row does not ask for it")])
 def test_one_thing_wrong_with_a_run(tmp_path, mode, says):
     found = one_run(tmp_path, mode).get({"g.a": "on"}, "r")["found"]
@@ -1778,6 +1787,7 @@ PLANTED = {NOWHERE: "      door:\n        from: cd:11+90\n        why: planted\n
 
 
 HIGH_8X = "graphics.renderer=high,graphics.resolution=8x"
+SIXTY = "graphics.frame_rate=60,graphics.renderer=high"
 ENLARGED = "graphics.filter=linear,graphics.upscaler=fsr1"       # the original renderer's 320x240 in the test's window: FSR 1 draws
 BYPASSED = "graphics.filter=linear,graphics.renderer=high,graphics.resolution=4x,graphics.upscaler=fsr1"       # 1280x960 into the same window: it does not
 
@@ -1813,7 +1823,10 @@ BYPASSED = "graphics.filter=linear,graphics.renderer=high,graphics.resolution=4x
     # m7-pairsjoin20a: Pause in background (pbp-input's row) has to run as off in the test's runs (`same` in its entry): a picture that differs is found
     pytest.param("background", ["door"], ["game.pause_background=on"], ["game.pause_background=on"],
                  ["game.pause_background=on has to be as ", " here (`same` in the checks file), and is not"], id="background-pause-shows-in-a-run"),
-    pytest.param("", ["door"], ["game.pause_background=on"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-pause-alone")])
+    pytest.param("", ["door"], ["game.pause_background=on"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-pause-alone"),
+    # m7-pairsjoin20afix1: 60 FPS whose pictures in between are never drawn; the finished passes still come earlier, so only their count shows it
+    pytest.param("halfway", ["door"], [SIXTY], [], ["GAP: no picture in between two passes came to the window on any route, so nothing shows that graphics.frame_rate=60 drew one"], id="halfway-60-without-pictures-in-between"),
+    pytest.param("", ["door"], [SIXTY], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-60")])
 def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     """In the real game. Each option of a pair is right alone, and the two together are not; Fix flicker writes a byte of the game's memory; an entry
     says that the sight is seen on a route where no mouse aims (the entry's text, with one route more, in place of a mutant); and, the control, the same
@@ -1909,7 +1922,7 @@ def test_a_row_with_the_high_resolution_renderer_really_ran_on_it(tmp_path, mode
     assert any(says in f for f in found) if says else found == [], found
 
 
-GRAPHICS = {"g.a": "off", "graphics.renderer": "original", "graphics.resolution": "original", "graphics.smooth_edges": "off"}
+GRAPHICS = {"g.a": "off", "graphics.renderer": "original", "graphics.resolution": "original", "graphics.smooth_edges": "off", "graphics.frame_rate": "30"}
 
 
 def high_run(tmp_path, mode, row="high", **more):
@@ -1917,6 +1930,32 @@ def high_run(tmp_path, mode, row="high", **more):
     runner = one_run(tmp_path, mode)
     runner.program, runner.keys, runner.off = stand_in(tmp_path, mode, tuple(GRAPHICS)), list(GRAPHICS), dict(GRAPHICS)
     return runner.get({"g.a": "on", "graphics.renderer": row, **{f"graphics.{k}": v for k, v in more.items()}}, "r")["found"]
+
+
+def test_a_row_at_60_has_to_show_a_picture_in_between_on_some_route(tmp_path):
+    """m7-pairsjoin20afix1. At 60 the finished passes come earlier too, so other pictures than at 30 do not show that one in between was drawn: the
+    recorder counts them. The count of a run at 60, of one at 30, and of one at 60 that drew none (planted), then what the row's judge says of them."""
+    row, counts = {"g.a": "on", "graphics.renderer": "high", "graphics.frame_rate": "60"}, {}
+    for mode, asked in (("", row), ("none between", row), ("at 30", {**row, "graphics.frame_rate": "30"})):
+        folder = tmp_path / (mode or "good").replace(" ", "")
+        folder.mkdir()
+        runner = one_run(folder, mode)
+        runner.program, runner.keys, runner.off = stand_in(folder, mode, tuple(GRAPHICS)), list(GRAPHICS), dict(GRAPHICS)
+        run = runner.get(asked, "r")
+        assert run["found"] == [], (mode, run["found"])
+        counts[mode] = run["between"]
+        assert bool(op.none_between(runner, asked, ["r"])) == (mode == "none between"), mode
+    assert counts == {"": 7, "none between": 0, "at 30": 0}
+    draws = {k: {"kind": "draws only"} for k in ("graphics.frame_rate", "graphics.renderer")}
+    sixty = {"graphics.frame_rate": "60", "graphics.renderer": "high"}
+
+    def said(first, second):
+        runs = {"none": made(), "aphics.renderer": made(pictures="p1")}
+        both = "aphics.frame_rate_aphics.renderer"
+        return op.judge(Runs(**runs, **{f"{both}@r": {**made(pictures="p2"), **first}, f"{both}@s": {**made(pictures="p2"), **second}}), draws, WAITS, sixty, ["r", "s"], [], free)
+    none = [("all", "GAP: no picture in between two passes came to the window on any route, so nothing shows that graphics.frame_rate=60 drew one")]
+    assert said({"between": 3}, {"between": 0}) == []       # a route without one of its own (a menu) beside one with
+    assert said({"between": 0}, {"between": 0}) == said({}, {}) == none
 
 
 @pytest.mark.parametrize("mode,says", [

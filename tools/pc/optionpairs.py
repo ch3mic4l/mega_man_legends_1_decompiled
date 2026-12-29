@@ -2,7 +2,7 @@
 """The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
 
   .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list] [--rules]
-                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names|room|plain|sharp|background] [--checks FILE]
+                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names|room|plain|sharp|background|halfway] [--checks FILE]
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
 each choice is tried with `--option`, and one the program greys is tried again beside every usable value until it works. What stays greyed is
@@ -22,7 +22,8 @@ show nothing beside the value of the other option it names there (and something 
 the picture's place in the window is larger than the picture in both directions (the recorder writes both sizes down for every picture shown, and
 hashes the pictures of the two kinds apart): where it is not, the value has to show nothing and hides nothing. A row is also held to how its pictures
 were shown: what the program calls a picture of the game straight from the High resolution renderer at the row's Resolution, drawn as many times
-larger as Smooth edges says (the start-up text and black pictures may come from memory), or everything from memory without that renderer. An entry's `seen` names the routes on
+larger as Smooth edges says (the start-up text and black pictures may come from memory), or everything from memory without that renderer. With 60 FPS in the row some route has to show pictures
+between two passes of the game; no run of a row without it may show one. An entry's `seen` names the routes on
 which its pictures have to be other ones than without it, and the moment before which they may not; `pairs` the values that stand in the rows of several
 options (each value still runs alone; the others are printed as not covered beside other options).
 The rules themselves need no program: every row of option_table.c that is built has an entry, and no entry is there for anything else (`rules`,
@@ -82,10 +83,12 @@ NEW_ENTRY = ("add `{key}: {{kind: draws only | changes time | changes play, why:
 SHRINK = 64         # at most so many smaller sets are tried for one failing row
 WRAPS = ("pc_jev_top", "pc_hook_key_name", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent", "pc_video_vk_show", "pc_render_scale_start",
          "pc_render_scale_shown", "pc_video_present")
-MUTANT_WRAPS = ("vkback_set_picture", "pc_video_set_picture")      # what tests/data/optionpairs_mutant.c wraps besides (--mutant room, sharp)
-GAVE_UP = re.compile(r"^pc_game: (?:.*; using the (?:original|standard) renderer|Vulkan: .*; started again on .*)$", re.M)    # renderer_opt.c, gpu_select.c, video.c, video_vk.c
+MUTANT_WRAPS = ("vkback_set_picture", "pc_video_set_picture", "pc_between_replay")      # what tests/data/optionpairs_mutant.c wraps besides (--mutant room, sharp, halfway)
+GAVE_UP = re.compile(r"^pc_game: (?:.*; using the (?:original|standard) renderer|Vulkan: .*; started again on .*|60 FPS cannot start; .*)$", re.M)    # renderer_opt.c, gpu_select.c, video.c, video_vk.c, frame_rate.c
 ON_VULKAN = re.compile(r"^pc_game: renderer=vulkan \(.*\)$", re.M)     # renderer_opt.c, start()
 HIGH = "high"       # the value of graphics.renderer that is the High resolution renderer (option_table.c, `renderers`)
+SIXTY = ("graphics.frame_rate", "60")       # the value that shows pictures between two passes (option_table.c, `frame_rates`)
+BETWEEN = re.compile(r"^optionpairs: (\d+) pictures in between$", re.M)        # the recorder, at the end of a run
 # What a row has to be shown at, written down here and not taken from the program: the picture a Resolution multiplies and the largest factor
 # (render_scale.c: PICTURE_W, PICTURE_H, PC_RENDER_SCALE_MAX), and how many times larger Smooth edges draws (smooth_edges.c).
 PICTURE, LARGEST, SMOOTH = (320, 240), 8, {"off": 1, "on": 2}
@@ -908,6 +911,13 @@ class Runner:
             result["dropped"] = int(sound[0][2]) + int(sound[0][3])
         else:
             found.append("GAP: no summary of the sound")
+        counts = BETWEEN.findall(text)
+        if len(counts) != 1:
+            found.append("GAP: no count of the pictures in between two passes")
+        else:
+            result["between"] = int(counts[0])
+            if result["between"] and row.get(SIXTY[0]) != SIXTY[1]:
+                found.append(f"{counts[0]} pictures in between two passes came to the window, and the row does not ask for 60 FPS")
         try:
             options, result["passes"], result["end"] = parse_record(record.read_text(), self.keys, env["OPTIONPAIRS_MARKS"].split())
             last, result["late"] = result["end"]["last"], []
@@ -1210,6 +1220,14 @@ def not_seen(run, ref, moment):
     return None if first > at[0] else f"a picture is another one by pass {p['pass']} (cd:{p['cd']}+{p['since']}), before {moment}"
 
 
+def none_between(runner, row, names):
+    """[(route, finding)] of a row with 60 FPS none of whose runs showed a picture between two passes: the finished passes come earlier at 60 too, so
+    pictures that differ from those at 30 do not show that one was drawn. A route may have none of its own (a menu, a film)."""
+    if row.get(SIXTY[0]) != SIXTY[1] or any(runner.get(row, name).get("between") for name in names):
+        return []
+    return [("all", f"GAP: no picture in between two passes came to the window on any route, so nothing shows that {'='.join(SIXTY)} drew one")]
+
+
 def judge(runner, checks, waits, row, names, singles, ask):
     """[(route, finding)] of a row; `singles`: the rows of one option, whose dropped sound a row that holds them may reach."""
     out = []
@@ -1243,6 +1261,7 @@ def judge(runner, checks, waits, row, names, singles, ask):
                 elif run["dropped"] > max(drops):
                     found.append(f"{run['dropped']} sound frames dropped, {max(drops)} at most with fewer options")
         out += [(name, f) for f in found]
+    out += none_between(runner, row, names) if not out else []
     for key in sorted(row) if not out else []:      # does each option still do something beside the others?
         draws, plays = (checks[key]["kind"] == k for k in ("draws only", "changes play"))
         less, same = drop(plain if plays else row, key, ask), True
@@ -1379,7 +1398,7 @@ def main(argv=None):
     ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one, '': everything off. A player's defaults are the row --list marks \"(the defaults)\")")
     ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
     ap.add_argument("--keep", type=Path, help="copy every record and log there")
-    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names", "room", "plain", "sharp", "background"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
+    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names", "room", "plain", "sharp", "background", "halfway"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
     ap.add_argument("--checks", type=Path, default=CHECKS)
     a = ap.parse_args(argv)
     began = time.monotonic()

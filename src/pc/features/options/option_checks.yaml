@@ -188,6 +188,14 @@ options:
     kind: draws only
     why: with the High resolution renderer the corners of the models are drawn where the game computed them, not at the whole pixel
       (src/pc/features/steady_models.c, src/pc/features/precise/lookup.c); the lookup reads the game's numbers and writes none
+  graphics.frame_rate:
+    kind: draws only
+    why: at 60 the ordering table of each pass is walked once more with moved corners, into private copies of the picture memory, and the window shows
+      those pictures between two passes and a finished pass one vertical blank earlier (src/pc/features/interp/show.c, between.c). The hooks
+      only read the game's records (between.c, history.c, resolve.c); its logic still runs 30 times a second and its timing and sound do not know of
+      it (docs/design-2.0/interpolation.md, "N5 and N6 as built"). It needs the High resolution renderer (option_table.c, NEEDS_RENDERER), so
+      its rows run in the program that has it (make pc-options-test VK=1). A row that holds it also has to show pictures in between on some
+      route, and one without it none (tools/pc/optionpairs.py, `between`)
   graphics.scaling:
     kind: draws only
     why: it says which part of the window the finished picture fills (src/pc/sdl/video.c)

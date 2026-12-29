@@ -2582,6 +2582,9 @@ A picture shown while Skip cutscene runs a scene fast is not counted: it is blac
   it is not, Filter draws as without FSR 1. The recorder hashes the pictures of the two kinds apart, and each kind has its verdict: among the
   larger places FSR 1 has to be seen and Filter beside it not; among the others Filter has to be seen and FSR 1 not. A row with the renderer at
   4x has both kinds (the start-up text from memory, then 1280x960 into 666x500).
+- *The pictures in between.* At 60 FPS the finished passes come a vertical blank earlier too, so pictures that differ from those at 30 do not
+  show that one between two passes was drawn. The recorder counts them, by the presenter's own word for each picture it showed: a row with
+  60 FPS has to have some on one of its routes, and a run without it none (m7-pairsjoin20afix1; planted: `--mutant halfway`).
 A row with the High resolution renderer (`graphics.renderer=high`; the program of `make pc-options-test VK=1`) runs in a window on SDL's offscreen video driver,
 which Vulkan shows; the recorder reads its pictures back from the presenter (`pc_video_vk_shown`), every 31st as from SDL's renderer. Such a run has to say
 `pc_game: renderer=vulkan (DEVICE)` and may not fall back, and a run of any other row may not have drawn on it. A line that a renderer gave up is a finding in every row.
