@@ -17,8 +17,8 @@
         whether two runs of the same routes (answers and pictures) have the same numbers.
   stage_steps.py choose DIR... [--table FILE] [--json FILE] [--jobs N]
         from the records `play --parts` kept: for each kind of model the largest movement that goes on, the smallest jump above it, the jumps
-        that lie inside the movement, and the rows of the table in between.c with what they refuse. A kind whose movement and jumps overlap
-        gets no row and is named. --table src/pc/features/interp/between.c: that file's table must be these rows; every row that differs is
+        that lie inside the movement, and the rows of the table in between.c with what they refuse. A kind that jumps by less than it moves
+        gets a limit from rest besides and is named. --table src/pc/features/interp/between.c: that file's table must be these rows; every row that differs is
         named, with the smallest recorded jump a too wide limit lets in.
 
 Exit status: 0; 1 a route failed, a DIR is missing, unreadable or without a table, a table is not whole or not of one revision, two runs differ; 2 usage or set-up.
@@ -182,12 +182,10 @@ def read_parts(path):
 # the one before (CADENCE: the game moves some models only every second or third pass; LIKE: the two differ by at most half of the larger one).
 # The limit is the largest step that goes on. Everything larger came alone: a jump, refused. FLOOR: the smallest step there is (the turn: rounding).
 # REST: alone from standing to standing. Such a step of the object itself can be a jump SMALLER than the movement (jumps_inside); one of up to
-# SMALL units, or a quarter of the limit, is told apart by nobody. OFTEN: that part of the steps that go on makes a speed the kind's own. Then movement
-# and jump overlap and the kind gets no row. Only a kind the player already saw at 60 (HAD: the table before m7-limits60x20a) keeps one, with the
-# limit just under its smallest jump: what goes faster is shown at 30, and no jump is let in.
+# SMALL units, or a quarter of the limit, is told apart by nobody. OFTEN: that part of the steps that go on makes a speed the kind's own. A kind
+# with such a jump gets a fourth figure, the limit FROM REST, just under its smallest jump: a longer step is accepted only when it goes on from the
+# one of the pass before (like it, as above), and a jump from standing does not.
 SMALL, OFTEN = 4, 0.01
-HAD = frozenset((0x0000, 0x2000, 0x2003, 0x2005, 0x200a, 0x2011, 0x201d, 0x201f, 0x2025, 0x2027, 0x2035, 0x4002, 0x4004, 0x4005, 0x4006, 0x4007,
-                 0x4008, 0x600a, 0x8080, 0xe001, 0xe002, 0xe003, 0xe005, 0xe007, 0xe008, 0xe00d))
 CADENCE, IN_A_ROW, LIKE, REST = 3, 3, 0.5, 8
 FLOOR = (1, 1, 2)
 MEASURES = {"root": 1.0, "offset": 1.0, "turn": 0.02}        # and the difference that is rounding
@@ -196,14 +194,16 @@ ROUTE_LIMIT_TIME = 600
 
 
 def runs(v, key, at, noise):
-    """Of the steps V (n x 3), in the order of KEY and pass AT: sizes, whether each belongs to a movement that goes on, and whether it
-    came alone from standing to standing."""
+    """Of the steps V (n x 3), in the order of KEY and pass AT: sizes, whether each belongs to a movement that goes on, whether it came
+    alone from standing to standing, and whether it is like the step of the very pass before (goes_on in between.c)."""
     import numpy as np
     size = np.abs(v).max(1)
     go, alone = np.zeros(len(size), bool), np.zeros(len(size), bool)
+    led = np.r_[False, (key[1:] == key[:-1]) & (at[1:] == at[:-1] + 1) &
+                (np.abs(v[1:] - v[:-1]).max(1) <= np.maximum(size[1:], size[:-1]) * LIKE)]
     m = np.nonzero(size > 0)[0]
     if not len(m):
-        return size, go, alone
+        return size, go, alone, led
     s, w, k, t = size[m], v[m], key[m], at[m]
     near = (k[1:] == k[:-1]) & (t[1:] - t[:-1] <= CADENCE)
     larger = np.maximum(s[1:], s[:-1])
@@ -215,11 +215,11 @@ def runs(v, key, at, noise):
     there = (key[1:] == key[:-1]) & (at[1:] == at[:-1] + 1)
     drawn[0, 1:], drawn[1, :-1] = there, there
     alone[m] = ~go[m] & ~before & ~after & drawn[0, m] & drawn[1, m]
-    return size, go, alone
+    return size, go, alone, led
 
 
 def route_steps(path):
-    """One route's parts, in order: kind, pass, blended, and for each measure the size, `goes on` and `alone`."""
+    """One route's parts, in order: kind, pass, blended, and for each measure what `runs` says."""
     import numpy as np
     r = np.load(path)["parts"]
     r = r[np.lexsort((r["pass"], r["part"], r["generation"]))]
@@ -241,7 +241,7 @@ def route_measured(path):
     ids, first = np.unique(kind[order], return_index=True)
     for k, m in zip(ids.tolist(), np.split(order, first[1:])):
         got = out[k] = {"stages": sorted(set(r["stage"][m].tolist())), "parts": len(m)}
-        for name, (size, go, _) in steps.items():
+        for name, (size, go, *_) in steps.items():
             s, at = size[m], r["pass"][m]
             on = np.where(go[m], s, 0)
             i = int(on.argmax())
@@ -259,7 +259,7 @@ def route_refused(job):
     path, limits = job
     kind, r, steps = route_steps(path)
     out = {}
-    size, go, alone = steps["root"]
+    size, go, alone, led = steps["root"]
     length = np.sqrt((r["root"].astype(np.float64) ** 2).sum(1))
     for k in np.unique(kind).tolist():
         m = np.nonzero((kind == k) & (r["verdict"] == 0))[0]
@@ -268,6 +268,8 @@ def route_refused(job):
         if not len(m) or row is None:
             continue
         over = {n: steps[n][0][m] * (100 if n == "turn" else 1) > row[i] for i, n in enumerate(MEASURES)}
+        rest = row[3] if len(row) > 3 else row[0]
+        over["root"] |= (size[m] > rest) & ~led[m]
         bad = over["root"] | over["offset"] | over["turn"]
         model = r["generation"][m].astype(np.uint64) << np.uint64(32) | r["pass"][m]
         ids, first, back = np.unique(model, return_index=True, return_inverse=True)
@@ -281,7 +283,7 @@ def route_refused(job):
         one = m[first]
         got["moved"] = {int(s): int(c) for s, c in zip(*np.unique(size[one][size[one] > 0], return_counts=True))}
         got["speeds"] = {int(s): int(c) for s, c in zip(*np.unique(np.rint(length[one][go[one]]), return_counts=True))}
-        lone = m[alone[m] & ~bad & (size[m] > max(SMALL, row[0] / 4))]
+        lone = m[alone[m] & ~bad & (size[m] > max(SMALL, rest / 4))]
         lives = Counter()
         for i in lone[np.unique(r["generation"][lone].astype(np.uint64) << np.uint64(32) | r["pass"][lone], return_index=True)[1]].tolist():
             lives[int(r["generation"][i]), int(size[i])] += 1
@@ -303,7 +305,7 @@ def jumps_inside(routes):
 
 def settle_limits(rows, routes):
     """Rows for which a jump lies inside the movement: {kind: (jumps, moving models, how many of them go faster than the smallest jump)}. ROWS
-    is changed: no row, or for a kind of HAD the root limit just under the jump."""
+    is changed: the limit from rest just under the jump."""
     out = {}
     for k in list(rows):
         mine = {route: one[k] for route, one in routes.items() if k in one}
@@ -315,10 +317,7 @@ def settle_limits(rows, routes):
             moved.update(one["moved"])
         under = jumps[0][0] - 1
         out[k] = (jumps, sum(moved.values()), sum(c for s, c in moved.items() if s > under) - len(jumps))
-        if k in HAD:
-            rows[k][0] = under
-        else:
-            del rows[k]
+        rows[k][3:] = [under]
     return out
 
 
@@ -345,10 +344,10 @@ def choose_limits(measured):
 
 
 def game_table(text):
-    """The table of limits in between.c: {kind: [root, offset, turn]}."""
-    body = text.split("static const unsigned limits[][4] = {", 1)[1].split("};", 1)[0]
-    found = re.findall(r"\{(0x[0-9a-f]{4}|0),(\d+),(\d+),(\d+)\}", body)
-    rows = {int(k, 0): list(map(int, row)) for k, *row in found}
+    """The table of limits in between.c: {kind: [root, offset, turn]} and, where there is one, the limit from rest."""
+    body = text.split("static const unsigned limits[][5] = {", 1)[1].split("};", 1)[0]
+    found = re.findall(r"\{(0x[0-9a-f]{4}|0),(\d+),(\d+),(\d+)(?:,(\d+))?\}", body)
+    rows = {int(k, 0): [int(x) for x in row if x] for k, *row in found}
     if not rows or not len(rows) == len(found) == body.count("{"):
         raise LogError("the table of limits is not read, or a kind is in it twice")
     return rows
@@ -362,6 +361,8 @@ def judge_table(mine, rows, kinds):
         if k not in rows or k not in mine:
             wrong.append(f"{name}: " + ("no row by the rule" if k in kinds else "no route has this kind") if k not in rows else f"{name}: its row {rows[k]} is missing")
             continue
+        if mine[k][3:] != rows[k][3:]:
+            wrong.append(f"{name}: limit from rest {mine[k][3:] or 'none'}, by the rule {rows[k][3:] or 'none'}")
         for i, n in enumerate(MEASURES):
             if mine[k][i] == rows[k][i]:
                 continue
@@ -381,24 +382,24 @@ def choose(a):
         under = lambda: dict(pool.map(route_refused, [(p, rows) for p in paths], timeout=ROUTE_LIMIT_TIME))
         refused = under()
         inside = {}
-        while found := settle_limits(rows, refused):    # under a lower limit smaller jumps are looked at: until none is let in
+        while found := settle_limits(rows, refused):    # under a lower limit from rest smaller jumps are looked at: until none is let in
             for k, (jumps, moving, faster) in found.items():
                 inside[k] = (sorted(jumps + inside[k][0]) if k in inside else jumps, moving, faster - (len(inside[k][0]) if k in inside else 0))
             refused = under()
     name = lambda k: f"{k >> 8:02x}/{k & 255:02x}"
     at = lambda x: f"{x[0]:.4g} {x[2]}:{x[1]}" if x else "none"
     print(f"{len(paths)} routes, {len(kinds)} kinds, {len(rows)} with a row")
-    print("| Kind | Stages | Parts | Limits root, part, turn | Largest that goes on | Smallest jump above | Accepted alone, root | Refused | Models with one part refused |")
+    print("| Kind | Stages | Parts | Limits root, part, turn, from rest | Largest that goes on | Smallest jump above | Accepted alone, root | Refused | Models with one part refused |")
     print("|---|---|---:|---|---|---|---:|---:|---:|")
     for k in sorted(kinds, key=lambda k: -kinds[k]["parts"]):
         t, sums = kinds[k], [route[k] for route in refused.values() if k in route]
         parts, bad, split = (sum(x[i] for x in sums) for i in ("parts", "refused", "split"))
-        print(f"| {name(k)} | {', '.join(map(str, sorted(t['stages'])))} | {t['parts']} | {', '.join(map(str, rows[k])) if k in rows else 'NO ROW'} | "
+        print(f"| {name(k)} | {', '.join(map(str, sorted(t['stages'])))} | {t['parts']} | {', '.join(map(str, rows[k]))} | "
               f"{'; '.join(at(t[n]['most']) for n in MEASURES)} | {'; '.join(at(t[n]['next']) for n in MEASURES)} | "
               f"{sum(len(x['alone']) for x in sums)} | {100 * bad / max(1, parts):.3f} % | {split} |")
     for k, (jumps, moving, faster) in sorted(inside.items()):
         print(f"\n{name(k)}: a jump inside the movement, {len(jumps)} of them, smallest {jumps[0][0]} at {jumps[0][1]}:{jumps[0][2]}; {faster} of {moving} moving models "
-              f"go faster than that: " + (f"limit {rows[k][0]}" if k in rows else "NO ROW"))
+              f"go faster than that: limit from rest {rows[k][3]}")
     print("\n" + "\n".join(f"        {{0x{k:04x},{','.join(map(str, rows[k]))}}}," for k in sorted(rows)))
     if a.json:
         key = lambda d: {f"{k:04x}": v for k, v in d.items()}

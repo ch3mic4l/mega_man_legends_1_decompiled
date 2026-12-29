@@ -538,47 +538,53 @@ JUMP = [0, 0, 0, 21, 0, 0, 0]
 
 @pytest.mark.parametrize("extra,rows,inside", [
     ([], [24, 1, 2], None),
-    ([JUMP], None, (21, 1)),                                        # 24 is faster, one of 205 moving models: the two overlap, no row
-    ([JUMP, [1, 2, 3, 2] * 300], None, (21, 1)),                    # however rarely the kind goes that fast
+    ([JUMP], [24, 1, 2, 20], (21, 1)),                              # 24 is faster, one of 205 moving models: the two overlap
+    ([JUMP, [1, 2, 3, 2] * 300], [24, 1, 2, 20], (21, 1)),                    # however rarely the kind goes that fast
     ([[0, 0, 0, 4, 0, 0, 0]], [24, 1, 2], None),                    # too small to tell
     ([[0, 0, 0, 12, 0, 0, 0]], [24, 1, 2], None),                   # one pace at a speed of its own
     ([[0, 21, 0, 0, 0, 21, 0, 0, 0, 21, 0]], [24, 1, 2], None),     # its gait: the same life takes the same step again and again
-    ([[0, 21, 0, 0, 0, 21, 0]], None, (21, 1)),                     # twice is none
+    ([[0, 21, 0, 0, 0, 21, 0]], [24, 1, 2, 20], (21, 1)),                     # twice is none
     ([[21, 0, 0, 0]], [24, 1, 2], None),                            # as the model appears: there is no pass before it
 ])
-def test_a_jump_inside_the_movement(tmp_path, capsys, monkeypatch, extra, rows, inside):
-    monkeypatch.setattr(ss, "HAD", frozenset())
+def test_a_jump_inside_the_movement(tmp_path, capsys, extra, rows, inside):
     got = chosen(tmp_path, *lives(RUN, *extra))
-    assert got["rows"] == ({"2005": rows} if rows else {})
+    assert got["rows"] == {"2005": rows}
     if inside is None:
         assert got["inside"] == {}
         return
     jumps, moving, faster = got["inside"]["2005"]
     assert (jumps[0][0], faster) == inside
     out = capsys.readouterr().out
-    assert "20/05: a jump inside the movement" in out and ("| NO ROW |" in out) == (rows is None)
+    assert "20/05: a jump inside the movement" in out and "limit from rest 20" in out
+    assert got["refused"]["one"]["2005"]["refused"] == len([x for x in extra[0] if x == 21])       # the jumps, and nothing of the run
 
 
-def test_a_kind_that_had_a_row_keeps_one_under_its_smallest_jump(tmp_path, monkeypatch):
+def test_the_limit_from_rest_is_under_the_smallest_jump_of_all(tmp_path, monkeypatch):
     """Under the lower limit the quarter that nobody looks at is smaller too: the jump of 7 counts only then."""
     run = [0, *(1 + i % 12 for i in range(200)), 14, 17, 20, 25, 30, 36, 30, 0, 0, 0]
     steps = lives(run, JUMP, [0, 0, 0, 7.0, 0, 0, 0], [1, 1, 1] * 300)
     monkeypatch.setattr(ss, "OFTEN", 0.2)       # 7 is then no speed of its own
-    assert 0x2005 in ss.HAD and chosen(tmp_path, *steps)["rows"] == {"2005": [6, 1, 2]}
+    assert chosen(tmp_path, *steps)["rows"] == {"2005": [36, 1, 2, 6]}
     got = chosen(tmp_path, *steps)["inside"]["2005"]
     assert [x[0] for x in got[0]] == [7, 21]
-    monkeypatch.setattr(ss, "HAD", frozenset())
-    assert chosen(tmp_path, *steps)["rows"] == {}
 
 
-def test_a_jump_that_another_limit_refuses_is_not_inside(tmp_path, monkeypatch):
+@pytest.mark.parametrize("before,step,refused", [(10, 21, 1), (11, 21, 0), (-21, 21, 1), (None, 21, 1), (0, 20, 0)])
+def test_a_step_beyond_the_limit_from_rest_must_go_on_from_the_pass_before(tmp_path, before, step, refused):
+    """As goes_on() in between.c has it: half of the larger one apart is still like it; a pass it was not drawn in is no step."""
+    last = [5, before or 0, step] if before != 0 else [0, 0, step]
+    path = tmp_path / "steps/one.npz"
+    chosen(tmp_path, walk(last, gap=(101,) if before is None else ()))
+    assert ss.route_refused((path, {0x2005: [24, 1, 2, 20]}))[1][0x2005]["refused"] == refused
+
+
+def test_a_jump_that_another_limit_refuses_is_not_inside(tmp_path):
     """The part turns half round in the same pass; and a pass that is not blended shows no jump."""
-    monkeypatch.setattr(ss, "HAD", frozenset())
     jump = walk(JUMP, generation=9, first=5000)
     jump[3]["turn"] = 1.9
     assert chosen(tmp_path, walk(RUN), jump)["rows"] == {"2005": [24, 1, 2]}
     assert chosen(tmp_path, walk(RUN), walk(JUMP, generation=9, first=5000, verdict=13))["rows"] == {"2005": [24, 1, 2]}
-    assert chosen(tmp_path, walk(RUN), walk(JUMP, generation=9, first=5000))["rows"] == {}
+    assert chosen(tmp_path, walk(RUN), walk(JUMP, generation=9, first=5000))["rows"] == {"2005": [24, 1, 2, 20]}
 
 
 def test_turns_are_in_hundredths_and_end_at_a_quarter_round(tmp_path):
@@ -605,10 +611,11 @@ def test_what_the_limits_refuse(tmp_path):
     ("{0,5,1,2}, {0x2005,10,1,2}, {0x2006,1,1,2}", "20/06: no route has this kind"),
     ("{0,5,1,2}, {0x2005,10,1,2}, {0x2005,10,1,2}", "in it twice"),
     ("{0,5,1,2}, {0x2005,10,1}", "is not read"),
+    ("{0,5,1,2}, {0x2005,10,1,2,9}", "20/05: limit from rest [9], by the rule none"),
 ])
 def test_the_table_in_the_game_must_be_the_rule_s(tmp_path, capsys, table, why):
     source = tmp_path / "between.c"
-    source.write_text("    static const unsigned limits[][4] = {\n        " + table + "\n    };\n")
+    source.write_text("    static const unsigned limits[][5] = {\n        " + table + "\n    };\n")
     jump = walk([10, 10, 10, 0, 50, 0])
     jump[4]["turn"] = 1.9
     chosen(tmp_path, jump, walk([5, 5, 5], kind=0, group=0, generation=2))
