@@ -39,7 +39,7 @@ verify_mutate() {
 }
 verify_shader_fault() {
     test "$1" = 1 || { echo "shader_fault: unexpected exit $1" >&2; return 1; }
-    grep -F "scale 3: $2" build/mutation.log
+    grep -F "scale ${3:-3}: $2" build/mutation.log
 }
 verify_capture_fault() {
     test "$1" = 1 || { echo "capture_fault: unexpected exit $1" >&2; return 1; }
@@ -145,10 +145,22 @@ shader_fault() {
     cp src/pc/gpu/vk/gpu_vk.c build/vk-mutant.c
     build_scale build/vk-mutant.c
     build/pc/pc_vkscale >build/mutation.log 2>&1 || rc=$?
-    verify_shader_fault "$rc" "$3"
+    verify_shader_fault "$rc" "$3" "${4:-3}"
     echo "V9 mutation $1 caught"
 }
 shader_fault lone 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' 'image[i] == native[k]'
+# Ties: without the integers, with a tie sent down, and with the integers used where the corners drawn are others.
+shader_fault ties 's/if (any(close) \&\&/if (false \&\&/' 'got == want && "a tie goes up"' 1
+shader_fault tie-down 's/lessThan(over, ivec3(0))/lessThanEqual(over, ivec3(0))/' 'got == want && "a tie goes up"' 1
+shader_fault tie-left 's/at\.x--;//' 'got == want && "a tie goes up"' 1
+shader_fault tie-grid 's/ \&\& (v_mode \& MODE_OFF_GRID) == 0u//' 'got == want && "off the grid"'
+# The size of the card's own error, which the shader's NEAR stands on.
+apply_sed probe 's|^    if (pc.ink == 0) {|    uint part = v_tex.z >> 4, all32 = floatBitsToUint(part < 2u ? v_uv.x : v_col.r), w = all32 >> (16u * (part \& 1u));\n    if (pc.ink == 0) { o_color = vec4(vec3(uvec3(w, w >> 5, w >> 10) \& 31u) / 31.0, float((w >> 15) \& 1u)); return; }\n&|' \
+    src/pc/gpu/vk/shaders/prim.frag build/probe.frag
+"$sdk/bin/glslang" -V --quiet --vn prim_frag_spv -o build/prim_frag.spv.h build/probe.frag
+cp src/pc/gpu/vk/gpu_vk.c build/vk-mutant.c
+build_scale build/vk-mutant.c -DTIE_PROBE
+build/pc/pc_vkscale
 shader_fault palette '/^        uint t = lookup(uv);/a\        if (!nativePass && sprite && ((v_flags >> 4) & 3u) < 2u) discard;' 'image[i] == base[k]'
 # Verify build, shader compile, exit-code, and diagnostic grep guards fail closed.
 run_build_err() {
