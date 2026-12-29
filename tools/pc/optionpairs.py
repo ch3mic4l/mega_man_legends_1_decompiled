@@ -25,7 +25,8 @@ were shown: what the program calls a picture of the game straight from the High 
 larger as Smooth edges says (the start-up text and black pictures may come from memory), or everything from memory without that renderer. With 60 FPS in the row some route has to show pictures
 between two passes of the game; no run of a row without it may show one. An entry's `seen` names the routes on
 which its pictures have to be other ones than without it, and the moment before which they may not; `pairs` the values that stand in the rows of several
-options (each value still runs alone; the others are printed as not covered beside other options).
+options (each value still runs alone; the others are printed as not covered beside other options), and under `beside` the values of another option beside
+which every value stands in a row all the same.
 The rules themselves need no program: every row of option_table.c that is built has an entry, and no entry is there for anything else (`rules`,
 the first thing the command does, --rules alone before `make pc-options-test` builds, and tests/test_optionpairs.py's first test).
 In a row of several, its `draws only` options are taken out (the rest must run the same on every pass), those and its `changes time` options (the
@@ -161,8 +162,8 @@ def load_checks(path=CHECKS, root=ROOT):
     `used`: {route: {from, test or marks, twin, with, leaves}}, where an option that changes play acts; `switch`: {value: the program's own switch};
     `hidden`: {value: {OPTION=VALUE: why it shows nothing beside that one}}, of an option that draws only; `once`: {OPTION=VALUE: {fields, why}},
     of one that changes play: beside that other value, these fields may differ on one single pass where this option is not used; `seen`:
-    {route: {from, why}}, of one that draws only: there its pictures are other ones than without it, and not before that moment; `pairs`: {values, why},
-    of one that draws only: the values that stand in the rows of several options; `grows`: {value: why}, of one that draws only: the value draws
+    {route: {from, why}}, of one that draws only: there its pictures are other ones than without it, and not before that moment; `pairs`: {values, why, beside},
+    of one that draws only: the values that stand in the rows of several options; `beside` (not needed): {OTHER=VALUE: why}, where the others stand too; `grows`: {value: why}, of one that draws only: the value draws
     only where the picture's place in the window is larger than the picture in both directions."""
     out = load_yaml(path, ["options"])["options"]
     for key, e in (out or {}).items():
@@ -192,7 +193,11 @@ def load_checks(path=CHECKS, root=ROOT):
                 or not all(isinstance(w, dict) and set(w) == {"from", "why"} and MOMENT.fullmatch(str(w["from"])) and str(w["why"] or "").strip() for w in seen.values())):
             raise SetupError(f"{path}: {key}: seen: want ROUTE: {{from: cd:N+K, why}}, for an option that draws only")
         pairs = e.get("pairs", {"values": ["-"], "why": "-"})
-        if (not isinstance(pairs, dict) or set(pairs) != {"values", "why"} or ("pairs" in e and e["kind"] != "draws only") or not str(pairs["why"] or "").strip()
+        beside = pairs.get("beside", {"a.b=c": "-"}) if isinstance(pairs, dict) else None
+        if (not isinstance(beside, dict) or not beside or not all(re.fullmatch(r"[a-z0-9_.]+=\S+", str(o)) and str(o).split("=")[0] != key and str(w or "").strip()
+                                                                  for o, w in beside.items())):
+            raise SetupError(f"{path}: {key}: pairs: beside: want {{OTHER=VALUE: why}}")
+        if (set(pairs) - {"beside"} != {"values", "why"} or ("pairs" in e and e["kind"] != "draws only") or not str(pairs["why"] or "").strip()
                 or not isinstance(pairs["values"], list) or not pairs["values"] or not all(isinstance(v, str) for v in pairs["values"])
                 or len(set(pairs["values"])) != len(pairs["values"])):
             raise SetupError(f"{path}: {key}: pairs: want {{values: [VALUE, ...], why}}, the values as text, for an option that draws only")
@@ -465,8 +470,28 @@ def paired(checks, needs, default, path=CHECKS):
         if not all((key, v) in needs and v != default[key] for v in values) or not rest:
             raise SetupError(f"{path}: {key}: pairs: want values that can be used, besides the default, and at least one such value left out")
         only[key] = values
-        left.update({f"{key}={v} beside the values of other options (it runs alone)": e["pairs"]["why"] for v in rest})
+        named = "".join(f", and beside {other}" for other in e["pairs"].get("beside", {}))
+        left.update({f"{key}={v} beside the values of other options (it runs alone{named})": e["pairs"]["why"] for v in rest})
     return only, left
+
+
+def beside_rows(checks, needs, default, only, rows, ask, path=CHECKS):
+    """The rows that `beside` of the entries' `pairs` asks for: each usable value `pairs` leaves out, with the named value of the other option and what the
+    two need, unless one of `rows` holds the two already. A pair the program does not take together stops: the entry names a value beside which there
+    is nothing to run."""
+    out = []
+    for key, other, value in ((k, o.split("=", 1), v) for k in only for o in checks[k]["pairs"].get("beside", {}) for q, v in needs if q == k):
+        if tuple(other) not in needs or other[1] == default[other[0]]:
+            raise SetupError(f"{path}: {key}: pairs: beside {'='.join(other)}: want a value that can be used, besides the default")
+        pair = {key: value, other[0]: other[1]}
+        if value == default[key] or value in only[key] or any(pair.items() <= row.items() for row in rows):
+            continue
+        row = {**needs[key, value], **needs[tuple(other)], **pair}
+        no = {k: why for k, why in ask({**default, **row}).items() if k in row}
+        if no:
+            raise SetupError(f"{path}: {key}: pairs: beside {'='.join(other)}: the program does not take {show(row)} together: {'; '.join(no.values())}")
+        out.append(row)
+    return out
 
 
 def pairs_of(row, keys):
@@ -1449,6 +1474,7 @@ def main(argv=None):
         left.update(lost)
         mine = [mine] if mine and mine not in singles else []        # no row of its own when the defaults are everything off, or one value
         pairs, impossible = cover(options, needs, ask, only=only, first=mine)
+        pairs += beside_rows(checks, needs, default, only, [*mine, *singles, *pairs], ask, a.checks)
         unruled = sorted({k for k, _ in needs if any(o == k and v != default[k] for o, v in needs)} - set(checks))
         if unruled or not set(checks) <= {o[0] for o in options}:
             raise SetupError(f"{a.checks}: no entry for {unruled}, or one for no option: {sorted(set(checks) - {o[0] for o in options})}")

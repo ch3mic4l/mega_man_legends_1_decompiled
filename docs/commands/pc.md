@@ -112,7 +112,8 @@ The merge check runs no real game: after the entry, send `make pc-options-test O
 5. Feed the test made-up runs with one thing wrong each in `tests/test_optionpairs.py`, and see each one found.
 6. For `draws only`: `seen: {ROUTE: {from: cd:N+K, why}}` where it must be in the picture (the pictures are other ones than without it there, and none before that
    moment); without `seen` some picture on some route has to differ. `pairs: {values: [V, ...], why}` when only these values need to stand in the rows of several
-   options (a colour table, a scale): every value still runs alone.
+   options (a colour table, a scale): every value still runs alone. `beside: {OTHER=VALUE: why}` in it, when that other option is not indifferent to which one it
+   is: each value left out gets a row with it (Resolution beside `graphics.frame_rate=60`).
 7. `switch: {'on': --SWITCH}` only while the program greys the row and the feature has a switch of its own; the command stops when it is no longer needed.
 
 ## Frames, RAM hashes and performance

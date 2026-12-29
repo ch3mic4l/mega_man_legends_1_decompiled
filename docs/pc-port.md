@@ -2551,7 +2551,8 @@ A drawing option may say under `seen` on which routes it is in the picture, and 
 pass at which the hands first move the mouse): there the pictures have to be other ones than without it, and none before that moment. Under `pairs` it names
 the values that stand in the rows of several options (the sight's colour: `pink`, the last of the table; its opacity: `10`; Resolution: `4x`, the largest that
 Steady models and Smooth edges both work with, and `display`, which follows the window); every value still runs alone,
-and the others are printed as not covered beside other options.
+and the others are printed as not covered beside other options. `beside` in `pairs` names the value of another option beside which every value
+stands in a row all the same (Resolution beside 60 FPS: the copies its pictures in between are drawn into grow with the factor).
 An option that changes play may name under `once` another option's value beside which some fields differ on one single pass where it is not used
 (`scheme=2.0` beside `skip_cutscenes=on`: OK is held for three seconds one pass later); a second pass or another field is a finding.
 A message names the keys of the keyboard where it showed a button's picture (`src/pc/features/key_names.c`; the test has a keyboard and no controller, so in

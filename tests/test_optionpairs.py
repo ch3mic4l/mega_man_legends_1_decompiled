@@ -701,6 +701,59 @@ def test_only_the_named_values_stand_in_pairs_and_each_value_still_runs_alone():
     assert any(len(row) > 1 and row.get("g.b") == "z" for row in whole)      # without `pairs` z does stand in rows of several
 
 
+def beside(named, needs=None, ask=ask, rows=(), values=("y",)):
+    """The rows for g.b (y stands in pairs) of an entry that names `named` beside."""
+    needs = needs if needs is not None else op.usable(OPTIONS, ask)[0]
+    checks = {"g.b": {"kind": "draws only", "pairs": {"values": list(values), "why": "w", "beside": {o: "why" for o in named}}}}
+    default = {k: d for k, _, d, _ in OPTIONS}
+    only, left = op.paired(checks, needs, default)
+    return op.beside_rows(checks, needs, default, only, list(rows), ask), left
+
+
+def test_a_value_left_out_of_pairs_stands_beside_the_value_the_entry_names():
+    """m7-pairsjoin20afix1: Resolution's 2x, 3x, 6x and 8x stood in no row with 60 FPS, whose copies of the picture memory grow with it. Here g.b=z is
+    left out: beside g.c=on and beside g.e=10, which needs g.c, it gets its row, with what the two need; not where a row holds the two already."""
+    needs = op.usable(OPTIONS, ask)[0]
+    assert needs["g.e", "10"] == {"g.b": "y", "g.c": "on"}      # found with y; the program takes z too, and is asked
+    rows, left = beside(["g.c=on", "g.e=10"], needs)
+    assert rows == [{"g.b": "z", "g.c": "on"}, {"g.b": "z", "g.c": "on", "g.e": "10"}]
+    assert left == {"g.b=z beside the values of other options (it runs alone, and beside g.c=on, and beside g.e=10)": "w"}
+    assert beside(["g.c=on"], needs, rows=[{"g.b": "z", "g.c": "on", "g.a": "off"}])[0] == []
+    assert beside(["g.c=on"], needs, rows=[{"g.b": "z"}, {"g.b": "y", "g.c": "on"}, {"g.c": "on"}])[0] == rows[:1]     # neither alone holds the two
+
+
+@pytest.mark.parametrize("named,says", [("g.a=on", "does not take g.a=on g.b=z together: Not with z"), ("g.c=off", "besides the default"), ("g.c=no", "besides the default"),
+                                        ("g.d=on", "besides the default"), ("g.x=on", "besides the default")])
+def test_a_value_beside_which_there_is_nothing_to_run_stops(named, says):
+    """Not together in the program, the default, no value, greyed altogether, no option."""
+    with pytest.raises(op.SetupError, match=re.escape(says)):
+        beside([named])
+
+
+@pytest.mark.parametrize("text,good", [("{g.c=on: why}", True), ("{}", False), ("[g.c=on]", False), ("{g.c: why}", False), ("{g.c=on: ''}", False), ("{g.b=x: why}", False)])
+def test_the_form_of_beside(tmp_path, text, good):
+    path = tmp_path / "checks.yaml"
+    path.write_text(f"version: 1\noptions:\n  g.b: {{kind: draws only, why: x, pairs: {{values: [y], why: w, beside: {text}}}}}\n")
+    if good:
+        assert op.load_checks(path)["g.b"]["pairs"]["beside"] == {"g.c=on": "why"}
+    else:
+        with pytest.raises(op.SetupError, match="beside: want"):
+            op.load_checks(path)
+
+
+def test_every_resolution_stands_beside_60_fps():
+    """The real file, with the values written here by hand: 4x and display in the rows of several options, the other four in rows of their own."""
+    checks, high = op.load_checks(), {"graphics.renderer": "high"}
+    needs = {("graphics.resolution", "original"): {}, ("graphics.frame_rate", "30"): {}, ("graphics.frame_rate", "60"): high,
+             **{("graphics.resolution", v): high for v in ("2x", "3x", "4x", "6x", "8x", "display")}}
+    default = {"graphics.resolution": "original", "graphics.frame_rate": "30", "graphics.renderer": "original"}
+    checks = {"graphics.resolution": checks["graphics.resolution"]}
+    only, _ = op.paired(checks, needs, default)
+    rows = op.beside_rows(checks, needs, default, only, [], lambda row: {})
+    assert only == {"graphics.resolution": ["4x", "display"]}
+    assert rows == [{**high, "graphics.resolution": v, "graphics.frame_rate": "60"} for v in ("2x", "3x", "6x", "8x")]
+
+
 @pytest.mark.parametrize("values", [["x"], ["w"], ["y", "z"], ["on"]])
 def test_values_for_pairs_that_say_nothing_stop(values):
     """The default, no value of the option, every value (nothing is left out), a value of another option."""

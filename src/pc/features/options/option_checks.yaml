@@ -181,9 +181,12 @@ options:
     why: how finely the High resolution renderer draws (src/pc/features/render_scale.c); the game's own picture memory keeps its size
     pairs:
       values: [4x, display]
-      why: the value is one number, the factor the renderer is asked for (render_scale.c, `apply`), and the two options that read it have one limit
-        each (Steady models does nothing below 2, Smooth edges is refused above 4); beside other options each is as 4x, the largest on the working
-        side of both, or as display, the one that follows the window's size (3 in the test's window)
+      why: the value is one number, the factor the renderer is asked for (render_scale.c, `apply`), and two of the three options that read it have
+        one limit each (Steady models does nothing below 2, Smooth edges is refused above 4); beside other options each is as 4x, the largest on the
+        working side of both, or as display, the one that follows the window's size (3 in the test's window). The third is 60 FPS (`beside`)
+      beside:
+        graphics.frame_rate=60: its pictures in between are drawn into copies of the picture memory as large as the factor makes them, and a graphics
+          card without room for them greys it (src/pc/gpu/vk/gpu_vk.c, `make_set`; interp/frame_rate.c, `greyed`), so no value stands for another
   graphics.steady_models:
     kind: draws only
     why: with the High resolution renderer the corners of the models are drawn where the game computed them, not at the whole pixel
