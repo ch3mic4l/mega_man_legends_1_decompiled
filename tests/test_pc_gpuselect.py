@@ -39,8 +39,12 @@ def build(out, sources=()):
 def run(program, *case, check=True, **extra):
     env = {k: v for k, v in os.environ.items() if k != "MML_VK_DEVICE"}
     env.update(extra)
+    # Keep the ICD loaded across repeated vkCreateInstance calls in a single case.
+    if env.get(gpu_run.CARD, "").startswith("NVIDIA "):
+        env["LD_PRELOAD"] = ("libGLX_nvidia.so.0 " + env.get("LD_PRELOAD", "")).rstrip()
     p = subprocess.run([str(program), *case], env=env, capture_output=True, text=True, timeout=1500)
     if gpu_run.CARD in env:
+        assert p.returncode >= 0, f"{case} died on signal {-p.returncode}: {p.stdout}{p.stderr}"
         for line in p.stderr.splitlines():
             device = gpu_run.START_RE.fullmatch(line) or gpu_run.END_RE.fullmatch(line) or gpu_run.AGAIN_RE.fullmatch(line)
             if device:
