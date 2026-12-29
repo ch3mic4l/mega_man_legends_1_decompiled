@@ -5966,7 +5966,7 @@ def test_queue_below_acceptance_holds_across_clears_parks_and_task_switches(env,
     # 09:15: coder4 is truly idle without a task -> coder_starved_minutes MUST fire as its own alert
     env["state"]["data"] = data(
         coders=[neon],
-        tasks=[done_on("mml-coder4", NOW + 80 * M, model="gemini-4-neon", lane="lane4", id="mml-m7-rel20dry-r1")],
+        tasks=[done_on("mml-coder4", NOW + 80 * M, model="gemini-4-neon", id="mml-m7-rel20dry-r1")],
         agent_states={"mml-coder4": agent_rec(neon)},
     )
     fr.main(at(env, NOW + 105 * M))
@@ -6056,9 +6056,9 @@ def test_task_pane_idle_skips_agy_background_task_footer():
     pane = {"pane_id": "%4", "name": "mml-coder4", "terminal_id": "t4", "state_change_seq": 1,
             "agent_status": "done", "visible": footer_running}
     prev = {"mml-m7-rel20dry-r1": {"identity": ["%4", "t4", 1, t["started"], None], "since": NOW - 30 * M}}
-    _, alerts_wait = run(data(tasks=[t], idle_panes=[pane]), previous_panes=prev)
+    _, alerts_wait = fr.compute(data(tasks=[t], idle_panes=[pane]), NOW, TH, previous_panes=prev)
     assert "task_pane_idle_minutes" not in keys(alerts_wait)
     pane_done = dict(pane, visible=footer_done)
-    _, alerts_done = run(data(tasks=[t], idle_panes=[pane_done]), previous_panes=prev)
+    _, alerts_done = fr.compute(data(tasks=[t], idle_panes=[pane_done]), NOW, TH, previous_panes=prev)
     assert "task_pane_idle_minutes" in keys(alerts_done)
 

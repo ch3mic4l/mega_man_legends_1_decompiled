@@ -789,15 +789,16 @@ def test_agy_background_task_waits_and_wakes_once_after_90_minutes(world):
     w = ow.Watcher(sh, root=root, now=lambda: clock[0])
     sh.status["mml-coder4"] = "done"
     sh.visible["mml-coder4"] = AGY_BG_FOOTER
+    t0 = clock[0]
     # 20 polls over 20 minutes: healthy wait, no STALLED wake
     for _ in range(20):
         assert w.poll() is None
         clock[0] += 60
     # 89 minutes total: still quiet
-    clock[0] = 1000 + 89 * 60
+    clock[0] = t0 + 89 * 60
     assert w.poll() is None
     # 90 minutes: wakes ONCE
-    clock[0] = 1000 + 90 * 60
+    clock[0] = t0 + 90 * 60
     text = w.poll()
     assert text is not None and text.startswith("STALLED ")
     assert "mml-m7-rel20dry-r1 on mml-coder4 is waiting on a background task for 90 min" in text
