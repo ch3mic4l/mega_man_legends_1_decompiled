@@ -69,7 +69,8 @@ SCENE_PLANTS = {
 
 # The ten kinds of model that covered most of what still moved at 30 before they had a limit (docs/design-2.0/interpolation.md, Test 6), and
 # the scene each is in: there the observer must see it joined to itself in every pass, moving, and most of it within its row of the table in
-# src/pc/features/interp/between.c. A kind that does not leave its place (80/10 only turns) must be seen joined.
+# src/pc/features/interp/between.c. A kind that never left its place in the recorded routes has the smallest row there is, 1 and 1 (e0/2f, 80/10:
+# they turn, or the camera moves past them): it must be seen joined and never beyond that row.
 SCENE_MODELS = {
     "woods": ("40/01",), "lake": ("60/12", "e0/2f", "40/0b", "80/10", "40/17"), "airship": ("40/12",), "street": ("20/57",),
     "cityhall": ("20/23",), "ending": ("40/16",),
@@ -707,13 +708,16 @@ def require_models(scene, output, limits):
         if root or relative:
             within = kind in limits and root <= limits[kind][0] and relative <= limits[kind][1]
             c["within" if within else "beyond"] += 1
+    wrong = []
     for kind, c in seen.items():
         print("models8", scene, kind, "pairs", c["pairs"], "moved within its row", c["within"], "beyond", c["beyond"],
               "largest root", c["root"], "part", c["part"], "row", limits.get(kind))
         if kind not in limits:
-            raise ValueError(("a kind of the scene has no row in the table of limits", scene, kind))
-        if not c["pairs"] or c["within"] <= c["beyond"] and (any(limits[kind][:2]) or c["beyond"]):
-            raise ValueError(("a kind of the scene is not there, or does not move within its row", scene, kind, dict(c)))
+            wrong.append(("a kind of the scene has no row in the table of limits", scene, kind))
+        elif not c["pairs"] or c["beyond"] >= max(c["within"], 1) or not c["within"] and limits[kind][:2] != (1, 1):
+            wrong.append(("a kind of the scene is not there, or does not move within its row", scene, kind, dict(c)))
+    if wrong:       # every kind has its line above, whichever is wrong
+        raise ValueError(wrong)
 
 
 def require_audit(output):
