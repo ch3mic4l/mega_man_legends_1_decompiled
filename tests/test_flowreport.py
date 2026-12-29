@@ -2612,13 +2612,16 @@ def test_coder_idle_waits_for_a_changes_review_dependency_and_its_release(sbq):
 
 
 def test_coder_idle_waits_for_a_pre_review_hold(sbq):
-    sbq.add("work", state="done", finished=NOW - 3 * H)
-    sbq.add("next", deps=["work"], created=NOW - 4 * H)
+    # A stacked same-lane follow-up clears code_dependency_hold once work's pre-review passes; an unbound one stays held.
+    sbq.add("work", state="done", finished=NOW - 3 * H, lane="decomp")
+    sbq.add("next", deps=["work"], created=NOW - 4 * H, lane="decomp")
+    sbq.add("unbound", deps=["work"], created=NOW - 4 * H)
     sbq.db.execute("INSERT INTO prereview (task, state, updated) VALUES ('work', 'pending', ?)", (NOW - 3 * H,))
     assert sbq.report()[:3] == ([], [], False)
     sbq.db.execute("UPDATE prereview SET state='passed', updated=? WHERE task='work'", (NOW - 7 * M,))
     free, a, servbot_would = sbq.report()
     assert servbot_would and free[0]["idle"] == 7 * M and not a
+    assert sbq.runnable() == {"next": NOW - 7 * M}
 
 
 def test_coder_idle_agrees_with_pick_next_and_skips_when_servbot_is_unreadable(sbq, tmp_path):

@@ -256,7 +256,9 @@ def test_record_known_appends_once_per_job_and_id(tmp_path, capsys, known_start)
     log = tmp_path / "log"
     log.write_text("noise\n"
                    "mergetests: KNOWN 2026-12-14 MJS 261214-120000-abcdef BASE 0123456789ab tests/test_a.py::test_x[a b]\n"
+                   "mergetests: KNOWN 2026-12-14 MJS 261214-120000-abcdef BASE 0123456789ab tests/test_a.py::test_x[a b]\n"
                    "mergetests: KNOWN 2026-12-14 MJS 261214-120000-abcdef BASE 0123456789ab tests/test_b.py (listed)\n"
+                   "mergetests: KNOWN 2026-12-14 MJS 261214-120000-abcdef BASE 0123456789ab tests/test_b.py\n"
                    "mergetests: KNOWN 2026-12-14 MJS 261214-999999-ffffff BASE 0123456789ab tests/test_c.py::t\n")
     args = ["--base", "x", "--record-known", str(log), "--known", str(known), "--job", "261214-120000-abcdef"]
     expected = (known_start

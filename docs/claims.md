@@ -1408,6 +1408,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | win-gate | m7-wingatejoin20a r1: tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_flowreport.py tests/orch_mjs.py tools/orch/mjs_job.py tools/orch/mjs_checks.sh tools/orch_automerge.py tools/flowreport.py docs/release-audit-2.0.md docs/claims.md | released |
 | flow-mute | m7-flowmute20a r1: tools/flowreport.py, tools/orch_wake.py, tests/test_flowreport.py, tests/test_orch_wake.py | released |
 | rel20-text | m7-rel20text r1: docs/playing.md, config/pc_version.yaml, docs/release-audit-2.0.md | released |
+| neon-small-l | m7-neonsmall20l r1: tests/test_mergetests_base.py, tests/test_flowreport.py (m7-neonsmall20l) | released |
 
 ## Coordination point: `game_80037534.c`
 
