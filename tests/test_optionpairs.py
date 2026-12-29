@@ -1950,9 +1950,11 @@ def test_a_row_at_60_has_to_show_a_picture_in_between_on_some_route(tmp_path):
     sixty = {"graphics.frame_rate": "60", "graphics.renderer": "high"}
 
     def said(first, second):
-        runs = {"none": made(), "aphics.renderer": made(pictures="p1")}
         both = "aphics.frame_rate_aphics.renderer"
-        return op.judge(Runs(**runs, **{f"{both}@r": {**made(pictures="p2"), **first}, f"{both}@s": {**made(pictures="p2"), **second}}), draws, WAITS, sixty, ["r", "s"], [], free)
+        runs = Runs(**{"none": made(), "aphics.renderer": made(pictures="p1"), "aphics.frame_rate": made(pictures="p3"),
+                       f"{both}@r": {**made(pictures="p2"), **first}, f"{both}@s": {**made(pictures="p2"), **second}})
+        runs.routes = {"r": ROUTES["r"], "s": ROUTES["r"]}
+        return op.judge(runs, draws, WAITS, sixty, ["r", "s"], [], free)
     none = [("all", "GAP: no picture in between two passes came to the window on any route, so nothing shows that graphics.frame_rate=60 drew one")]
     assert said({"between": 3}, {"between": 0}) == []       # a route without one of its own (a menu) beside one with
     assert said({"between": 0}, {"between": 0}) == said({}, {}) == none
@@ -2228,12 +2230,12 @@ def test_an_option_that_follows_the_window_may_come_into_force_after_the_first_p
     for mode, found, late in (("late", [], ["g.a"]), ("", [], []), ("option", ["g.a=on in the settings file, but the game has ('on', 'off')"], []),
                               ("ends off", ["g.a=on in the settings file, but at the end the game has ('on', 'off')"], []),
                               ("other ends off", [f"{k}={v} in the settings file, but at the end the game has ('{v}', 'off')" for k, v in
-                                                  (("graphics.renderer", "high"), ("graphics.resolution", "4x"), ("graphics.smooth_edges", "on"))], [])):
+                                                  (("graphics.renderer", "high"), ("graphics.resolution", "4x"), ("graphics.smooth_edges", "on"), ("graphics.frame_rate", "60"))], [])):
         folder = tmp_path / (mode or "good").replace(" ", "")
         folder.mkdir()
         runner = one_run(folder, mode)
         runner.program, runner.keys, runner.off = stand_in(folder, mode, tuple(GRAPHICS)), list(GRAPHICS), dict(GRAPHICS)
-        run = runner.get({"g.a": "on", "graphics.renderer": "high", "graphics.resolution": "4x", "graphics.smooth_edges": "on"}, "r")
+        run = runner.get({"g.a": "on", "graphics.renderer": "high", "graphics.resolution": "4x", "graphics.smooth_edges": "on", "graphics.frame_rate": "60"}, "r")
         assert run["found"] == found and run.get("late", []) == late, (mode, run["found"])
     # an option that is not at its off value at the first pass is never "late": a default left in force is no such case
     runner = one_run(tmp_path, "late")
@@ -2357,7 +2359,7 @@ def test_the_command_says_what_an_empty_row_is(capsys):
 def test_every_wrap_has_its_function():
     """--mutant room wraps the renderer's own call for memory (linked only with a mutant: `link`); the recorder holds every other one."""
     text = (ROOT / "tests/data/optionpairs_mutant.c").read_text()
-    assert op.MUTANT_WRAPS == ("vkback_set_picture", "pc_video_set_picture") and "pc_render_scale_start" in op.WRAPS and "pc_render_scale_shown" in op.WRAPS
+    assert op.MUTANT_WRAPS == ("vkback_set_picture", "pc_video_set_picture", "pc_between_replay") and "pc_render_scale_start" in op.WRAPS and "pc_render_scale_shown" in op.WRAPS
     assert all(f"__wrap_{w}(" in text for w in op.MUTANT_WRAPS) and all(f"__wrap_{w}(" in (ROOT / "tools/pc/optionpairs_observer.c").read_text() for w in op.WRAPS)
 
 
