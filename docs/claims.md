@@ -1384,7 +1384,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | refused-hold | m7-refusedhold20afix3 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tools/demotecheck.py tools/mjs/run.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py tests/test_demotecheck.py | released |
 | card-units | m7-cardunits20a r1: tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh tools/pc/vk_depth.sh tools/pc/vk_velocity.sh tests/vk_reactive.c tests/vk_depth.c tests/vk_velocity.c tools/pc/reactive_upscale.cpp tools/pc/fsr_link_test.cpp tools/pc/fsr_faults.h `Makefile` docs/commands/pc.md tests/test_card_units.py tools/pc/win/package20.py tests/test_package20.py tools/pc/win/newstart20.py tools/pc/win/package20.ps1 tests/test_newstart20.py | released |
 | card-units | m7-cardmask20a r1: tests/vk_reactive.c tools/pc/reactive_upscale.cpp tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh | released |
-| neon-small-k | m7-neonsmall20k r1: tools/orch/mjs_job.py, tools/orch_automerge.py, tools/flowreport.py, tests/test_orch_mjs.py, tests/test_orch_automerge.py, tests/test_flowreport.py, docs/release-audit-2.0.md | live |
+| neon-small-k | m7-neonsmall20k r1: tools/orch/mjs_job.py, tools/orch_automerge.py, tools/flowreport.py, tests/test_orch_mjs.py, tests/test_orch_automerge.py, tests/test_flowreport.py, docs/release-audit-2.0.md | released |
 
 ## Coordination point: `game_80037534.c`
 
