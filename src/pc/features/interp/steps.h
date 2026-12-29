@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 
 /* What still moves at 30 while the game shows 60 pictures a second (developers: --steps-log FILE; tools/pc/stage_steps.py reads the
