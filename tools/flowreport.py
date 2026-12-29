@@ -1736,10 +1736,16 @@ def _live_task_branches(tasks, lanes, wt_branches, exclude_branches):
     return out
 
 
-def _git_branch_refs(repo):
+def _git_branch_refs(repo, branch):
     """Read local heads and the frozen release tracking ref without fetching."""
+    version = VERSIONED_BRANCH_RE.fullmatch(branch)
+    patterns = ["refs/heads/"]
+    frozen = None
+    if version and version.groups()[1:] == ("2", "0"):
+        frozen = f"refs/remotes/origin/{version[1]}-1.0"
+        patterns.append(frozen)
     rc, out = _git(repo, "for-each-ref", "--format=%(refname) %(objectname)",
-                   "refs/heads/", "refs/remotes/origin/mml1-1.0")
+                   *patterns)
     if rc != 0:
         raise CollectError(f"git for-each-ref refs/heads/ failed (exit {rc})")
     refs = {}
@@ -1751,7 +1757,7 @@ def _git_branch_refs(repo):
         name, sha = parts
         if name.startswith("refs/heads/"):
             refs[name.removeprefix("refs/heads/")] = sha
-        elif name == "refs/remotes/origin/mml1-1.0":
+        elif name == frozen:
             release = sha
         else:
             raise CollectError("unexpected git for-each-ref namespace")
@@ -2402,11 +2408,11 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         return {"outer": [], "via": [], "acknowledged": [], "unreadable": unreadable,
                 "commits": 0, "unmerged_commits_total": 0}, {}
 
-    local_refs, release = _git_branch_refs(repo)
+    local_refs, release = _git_branch_refs(repo, branch)
     # The release ref is proof of ancestry only. Its patch IDs and
     # resolution blobs are not evidence of a landing on the current line.
     base_refs = [branch, *_legacy_integration_branches(branch, local_refs)]
-    ancestry = base_refs + ([release] if release and branch == "mml1-2.0" else [])
+    ancestry = base_refs + ([release] if release else [])
     exclude_branches = set(base_refs)
     live_branch_tasks = _live_task_branches(tasks, lanes, wt_branches, exclude_branches)
     live_branch_heads = {br: local_refs[br] for br in live_branch_tasks if br in local_refs}

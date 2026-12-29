@@ -5609,29 +5609,34 @@ def test_explicit_shared_range(tmp_path, monkeypatch, resolution, expected):
 def test_frozen_origin_bad_ref(monkeypatch, line):
     monkeypatch.setattr(fr, "_git", lambda *a: (0, line))
     with pytest.raises(fr.CollectError, match="for-each-ref"):
-        fr._git_branch_refs(".")
+        fr._git_branch_refs(".", "mml1-2.0")
 
 
-def test_frozen_origin_ancestry(tmp_path, monkeypatch):
+@pytest.mark.parametrize("prefix", ["mml1", "other-project"])
+def test_frozen_origin_ancestry(tmp_path, monkeypatch, prefix):
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     repo, git, base, commit = _real_git_repo(tmp_path)
     tip = commit(base, "fix", "reader", "new", "[pc] Read split or joined raw CUE tracks (m7-rel105a)")
     release = commit(tip, "release", "notice", "info", "[docs] Explain raw track files")
-    git("branch", "mml1-1.0", base)
-    git("branch", "origin/mml1-1.0", tip)  # misleading local name
+    git("branch", "-f", f"{prefix}-2.0", base)
+    git("branch", f"{prefix}-1.0", base)
+    git("branch", f"origin/{prefix}-1.0", tip)  # misleading local name
     report = tmp_path / "review.md"
     report.write_text(f"Range: {base}..{tip}")
     r = review("rel-review", "mml-m7-rel105a-r1", "approve", NOW - 9 * H, report=str(report))[0]
 
-    def alerts():
-        au, _ = fr.collect_approved_unmerged(repo, "mml1-2.0", [r], [])
+    def alerts(branch=f"{prefix}-2.0"):
+        au, _ = fr.collect_approved_unmerged(repo, branch, [r], [])
         assert not au["unreadable"]
         return keys(run(data(approved_unmerged=au))[1])
 
     assert alerts() == ["approved_unmerged_hours"]
-    git("update-ref", "refs/remotes/origin/mml1-1.0", release)
+    tracking = f"refs/remotes/origin/{prefix}-1.0"
+    git("branch", f"{prefix}-2.1", base)
+    git("update-ref", tracking, release)
     assert alerts() == []
-    git("update-ref", "refs/remotes/origin/mml1-1.0", base)
+    assert alerts(f"{prefix}-2.1") == ["approved_unmerged_hours"]
+    git("update-ref", tracking, base)
     assert alerts() == ["approved_unmerged_hours"]
 
 
