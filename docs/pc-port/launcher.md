@@ -15,4 +15,3 @@ production game uses the real fingerprint check for every selected image.
 settings round trips, invalid disc gating, picker fallback, key and button capture,
 keyboard and gamepad navigation, and Quit. The release check also compares
 `build/pc/LICENSE.imgui.txt` with the upstream MIT notice.
-

@@ -187,4 +187,3 @@ A twin can also be of an **overlay** function: `st11:Stg_spawn_clozer_entry_flag
 entries (402 C, 745 stubs, 104 HLE'd library functions) and 434 library names. The 44 overlays have 8,832 game functions: 1,061 C (5 FUNCTIONAL) and 7,771 stubs, 143 of them
 referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title rung enters are all C). The title rung enters 14 st01 functions, all C; the stage rung 45 of st00
 (1 C, 44 stubs) and the same 14 of st01.
-

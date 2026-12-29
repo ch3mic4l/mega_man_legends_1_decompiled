@@ -304,4 +304,3 @@ Until m7-sndxadrop1 this route's exit line counted `cd_dropped 308096`: from 2:3
 the SPU's CD queue (4,096 frames then) kept only 4,096 of each sector's 9,408 frames, so that stretch played in bursts with gaps
 ("XA into the CD queue" above). It now counts 0; the file changed only in that stretch (213,432 frames differ, the jingle and every
 other frame are the same), and the other three files are byte-identical to before.
-

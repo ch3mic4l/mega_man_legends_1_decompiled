@@ -46,4 +46,3 @@ then" are hits at an address that is an entry of the *other* stage overlay (both
 mid-function there: 14,551 in the MENU phase and 817 in LIVE in the default run, none counted as a function.
 
 Pure-Python parts and the runner with Redux mocked: `tests/test_redux_fncov.py`.
-

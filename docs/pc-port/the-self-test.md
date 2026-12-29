@@ -6,4 +6,3 @@ functions (the error path through the hook, and the default `abort()` in a forke
 agree with them; that a `PRIM_BUF` lands in the arena behind `ps1ram` and the arena is within 16 MiB; and that SDL3 is
 linked and `SDL_Init` works headless (SDL's `dummy` video and audio drivers, no window). The test program must not define
 a game data symbol (it is not an input of `gen_syms.py`).
-

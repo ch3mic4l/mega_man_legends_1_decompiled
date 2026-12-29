@@ -48,4 +48,3 @@ delivered. `gpu_set_prim_sink(sink, user)` installs a sink (NULL: the default, w
 `ClearOTag`/`ClearOTagR` chains; `addPrim`, `addPrims`, `catPrim`, `termPrim`, `isendprim` in tables in a `PRIM_BUF` buffer and
 in `ps1ram`, primitives in either (all four combinations, and chains that cross between them); walk order and delivered
 words; `DrawOTag` into the default and an installed sink; every fatal path through the fatal hook.
-

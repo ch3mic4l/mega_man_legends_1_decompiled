@@ -143,4 +143,3 @@ not how many the original struct reserves (the 92 comes from the game's `LogoBuf
   `ofs`, mixed odd widths) is covered only by the formula's fit.
 
 `gpu_soft_display()` holds the result (nothing is presented yet).
-

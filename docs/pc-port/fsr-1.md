@@ -24,4 +24,3 @@ Tests: `tests/test_fsr1.py` and `tests/test_pc_vkpresent.py`. The filter is comp
 `tests/data/fsr1_reference.txt`, and `tests/fsr1_scaled.py` uses that generator with a five-bit input for `tests/fsr1_scaled.txt`).
 With the Vulkan SDK installed, measure 4x to 1920x1440 on the default driver with
 `MML_FSR_COST=1 PYTEST_ADDOPTS="-s -k test_fsr_cost" make pc-vk-present-test`. The test uses the offscreen SDL driver.
-

@@ -49,4 +49,3 @@ pointer into `Sound_reverb_presets`, and the read-destination cursor `Cd_read_de
 of a destination, `Cd_enqueue_1`, has no caller in the code, so no disc/EXE origin is known), besides `Cd_cur_request`,
 `Cd_request_tail`, `Cd_dispatch_routines` and `Sound_queue_tail`.
 m7-sweep63 (decomp lane, r1): six title draw set-ups MATCHING; see docs/hard/hard-m7-sweep63.md.
-

@@ -659,4 +659,3 @@ the fade out), nothing dropped.
 
 PAL, analog pads and DualShock modes, rumble, a second pad, the memory-card library (its own `VSync(-1)` time-outs), the real pad protocol and its timing (the HLE is at the Psy-Q API, D8), pacing to real time, the idle hook that ends the main loop's spin on `Frame_vsync_count` (task 12), and a Redux probe
 of the original library (the list in "Assumptions" says what it would settle).
-

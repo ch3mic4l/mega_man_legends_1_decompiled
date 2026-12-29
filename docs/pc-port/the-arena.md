@@ -9,4 +9,3 @@ end right at `ps1ram`, or a pointer one past it would be `ps1ram[0]` and `ps1_fr
 (GNU ld 2.46 placed `g_scratch` there, 2026-11-01). Both sections are NOBITS (`@nobits` from the compiler on), so
 the 2 MiB take no file space. `PS1_ARENA_OFF(p)` (`ps1_arena_off`) is a pointer's offset, fatal outside the arena.
 `PRIM_BUF` is defined on the PC side only.
-

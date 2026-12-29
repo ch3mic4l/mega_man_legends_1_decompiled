@@ -142,4 +142,3 @@ it back for the audio sink) and stores the reverb settings (`pc_spu_reverb_set`)
   effect on the output, an empty render, the linear and exponential sweeps (increase, decrease, phase negative, all-ones
   rates, the restart on a write), a sweep on a voice, and the mixer's determinism (stereo, three voices, sweeps on voices and
   the main volume, CD input: one 6,000-frame call, the same in uneven chunks, and one call again, all identical).
-

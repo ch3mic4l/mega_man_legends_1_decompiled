@@ -6,4 +6,3 @@ side", "T5: replay check", "What this settles of \"Kernel and events\""); T7-T8 
 [`docs/pc-card.md`](../pc-card.md) and T9a on (the load and Continue paths) in [`docs/pc-card-t9.md`](../pc-card-t9.md).
 Cards that start each stage at one of its own spawn points (`pc_game --save-pos`, `tools/pc/stage_spawns.py`, `SSWEEP_SPAWN=auto tools/pc/ssweep.sh N`)
 and the per-stage table of what Continue from them does: [`docs/pc-stagecards.md`](../pc-stagecards.md).
-

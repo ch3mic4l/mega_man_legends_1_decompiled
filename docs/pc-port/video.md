@@ -142,4 +142,3 @@ within 8 passes, and why. `tools/pc/flicker_report.py FILE` sums a log up. Not t
   then two pictures take turns, and the report names the span (`alternating`). A cause is that of the change in the drawing, not a judgement
   that it is a fault: blinking lights and an actor's invulnerability blink show up too (`shade`, `srcgone`). At most four layers a pixel are
   known, so `cover` can hide an order swap deeper down.
-

@@ -184,4 +184,3 @@ at the path or any directory below `build/` on the way, and no second hard link 
 `O_NOFOLLOW`. Otherwise exit 2 with a one-line message. Any `OSError` of the setup or the I/O (an unwritable output or scratch directory, an
 unreadable kept file, a full disk) is likewise `pc-gte: setup error: ...`, exit 2, with the scratch directory removed and the Redux process
 group stopped.
-

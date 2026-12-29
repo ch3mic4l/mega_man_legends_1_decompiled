@@ -25,4 +25,3 @@ PROVIDE(<name> = g_scratch + 0x48);         /* scratchpad window: g_scratch + of
   script (a linker script given as an input file extends the default script).
 - A symbol listed twice at different addresses is an error. Output is sorted (address, name), deterministic, and under
   `build/pc/` (gitignored).
-

@@ -124,4 +124,3 @@ against hand-derived expectations and the scene is run twice, with the table and
 `ps1ram`) and in `PRIM_BUF` buffers (and the TIM on the stack): the VRAM hashes must be equal. It prints
 `pc-gpusoft: exit-test-1 scene VRAM hash 0x4dd49c95` (also unchanged by task pcfid), the second seed for round 3.
 The checks of task pcfid (`test_measured_rules`) are worked out by hand from the R rules and say which R item each pins.
-

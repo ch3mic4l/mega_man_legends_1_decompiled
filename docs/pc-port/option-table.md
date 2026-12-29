@@ -35,4 +35,3 @@ Tests: `tests/test_option_table.py`.
 ### Options pages
 
 The pages Controls, Graphics and Game in the game's Options screen: [pc-options-pages.md](../pc-options-pages.md).
-

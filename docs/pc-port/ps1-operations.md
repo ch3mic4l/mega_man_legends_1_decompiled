@@ -13,4 +13,3 @@ C the game was written with (cc1 identity pairs in `tests/test_ps1_macro_identit
 - `PS1_BREAK(hi, lo)`: the R3000 `break` trap (main `Cpu_break_1_6`, `break 1, 6`). PS1: the instruction word through `.word` (maspsx
   rejects the two-field spelling); PC: `PC_HOOK(break_trap)`, which stops the program through `ps1_fatal`, never silently. Same ruling,
   this function only. Under PERMUTER and M2CTX both macros are calls of declared, never defined functions, as in `include/gte.h`.
-

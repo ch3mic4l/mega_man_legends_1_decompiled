@@ -105,4 +105,3 @@ the path) showed the rest: 23 sites, all in one function, `Fade_task`. Nothing f
   declarations); `func_80017E94` (matching) reads `Fade_ctl.kind` and still MATCHes.
 After both, the sanitized game ends where the normal one does on both paths (`st00:Stg_tile_trigger_wait` today), with no report. Findings of this kind will
 recur whenever a new function casts a small declaration to a record; `make pc-san-test` now catches it.
-

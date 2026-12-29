@@ -49,4 +49,3 @@ Decisions:
   never includes that header.
 
 C5 applies to the runtime too: it names no literal PS1 address, only the `memmap.h` constants.
-

@@ -31,4 +31,3 @@ Optional, not needed: `sudo apt install libpipewire-0.3-dev libxtst-dev` (simula
 would allow a native PipeWire audio backend and XTest input injection; the Pulse and ALSA backends work without them.
 No i386 package is used. `build_sdl3.py` touches the install's declared outputs after `cmake --install` (which keeps the
 source headers' old mtimes), so a second `make pc` is a ninja no-op.
-

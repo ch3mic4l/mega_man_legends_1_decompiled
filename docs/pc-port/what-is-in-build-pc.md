@@ -36,4 +36,3 @@ asm does not exist in the PC binary, a jump table is the host compiler's own. `-
 tentative-definition model (the same C may define `u8 x[4];` in two files). Link: `gcc -m64 -no-pie`, the objects of the
 program, `libpcrt.a`, `libgame.a`, `syms.ld`, `-T src/pc/runtime/arena.ld`, then SDL3 from its own pkg-config file
 (`--static --libs`).
-
