@@ -6,7 +6,7 @@
 
 #include <stddef.h>
 
-/* The PC side of the boot-rung RAM comparison (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison" and "pc_game start-up"): 512 FNV-1a hashes
+/* The PC side of the boot-rung RAM comparison (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison" and docs/pc-port/pc-game-start-up.md, "pc_game start-up"): 512 FNV-1a hashes
  * of the 4 KiB pages of ps1ram at each checkpoint, written as the schema-1 JSON tools/pc/redux_ramhash.py writes for Redux, which
  * tools/pc/ramhash_compare.py reads. The hash is the one the Redux probe computes (redux/ramhash_fnv.lua), per 32-bit little-endian
  * word w of the page: h = ((h ^ w) * 0x01000193) mod 2^32 from 0x811C9DC5. Hashes, addresses and counts only: the RAM never leaves

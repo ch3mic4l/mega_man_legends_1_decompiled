@@ -428,7 +428,7 @@ truncation; Redux's stdout goes to a file in the private scratch directory, neve
 ## Kernel-call probe (`tools/pc/redux_kernel.py`)
 
 `tools/pc/redux_kernel.py` measures the BIOS kernel calls the game makes and three facts the HLE of `docs/pc-port/kernel-and-events.md`, "Kernel and events" and
-"libgte set-up and libsys" assumed (M7 task 3, study `.team/m7-design-r1-report.md` A.1, C.3, C.5 item 2). Like the libsnd probe it runs
+`docs/pc-port/libgte-set-up-and-libsys.md`, "libgte set-up and libsys" assumed (M7 task 3, study `.team/m7-design-r1-report.md` A.1, C.3, C.5 item 2). Like the libsnd probe it runs
 `redux/boot_smoke.lua` (title, New Game menu, first stage, `--frames` live frames, default 450, ~60 s) with `MML_SMOKE_PROBE` set to
 `redux/kernel_probe.lua`; the probe is passive (Exec and Write breakpoints, register reads; one opt-in register write, below)
 and gets its addresses from a generated Lua chunk (`MML_KERNEL_SYMS`), the log path from `MML_KERNEL_LOG` and the page-hash code from

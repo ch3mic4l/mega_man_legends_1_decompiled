@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The PC side of the boot-rung RAM comparison, run and compared (`make pc-ramhash`; docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison" and
-"pc_game start-up"; M7 task 10).
+docs/pc-port/pc-game-start-up.md, "pc_game start-up"; M7 task 10).
 
     .venv/bin/python tools/pc/ramhash_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 60]
                                              [--out build/pc/ramhash] [--checkpoints N] [--margin N] [--excluded FILE] [--cd-timing off|cpu]

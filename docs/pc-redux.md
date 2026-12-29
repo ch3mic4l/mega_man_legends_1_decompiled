@@ -1,6 +1,6 @@
 # PC port: comparing the software GPU with PCSX-Redux
 
-Moved out of `docs/pc-port.md` (section "Comparing with PCSX-Redux") when that file outgrew the hygiene size limit; references to
+Moved out of `docs/pc-port/comparing-with-pcsx-redux.md` (section "Comparing with PCSX-Redux") when that file outgrew the hygiene size limit; references to
 `docs/pc-port/comparing-with-pcsx-redux.md`, "Comparing with PCSX-Redux" mean this file. Section names below are unchanged; "above"/"below" that point outside this
 file refer to `docs/pc-port.md`.
 

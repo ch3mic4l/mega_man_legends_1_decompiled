@@ -1,6 +1,6 @@
 # PC port: the CD layer
 
-Moved out of `docs/pc-port.md` (section "CD layer") when that file outgrew the hygiene size limit; references to
+Moved out of `docs/pc-port/cd-layer.md` (section "CD layer") when that file outgrew the hygiene size limit; references to
 `docs/pc-port/cd-layer.md`, "CD layer" mean this file. Section names below are unchanged; "above"/"below" that point outside this
 file refer to `docs/pc-port.md`.
 

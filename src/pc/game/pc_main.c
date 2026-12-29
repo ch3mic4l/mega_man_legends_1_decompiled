@@ -1,4 +1,4 @@
-/* The PC game program's entry point (docs/pc-port/closure.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
+/* The PC game program's entry point (docs/pc-port/closure.md, "Closure" and docs/pc-port/pc-game-start-up.md, "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
  *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--skip-cutscene] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
@@ -51,7 +51,7 @@
  *
  * --window and --dump-frame show the picture (src/pc/game/frontend.h; docs/pc-port/video.md, "Video"): an SDL3 window with the display area of the
  * software GPU's VRAM once per vblank and the pad on the keyboard and gamepad, and PNGs of the display area at given vblanks
- * (--dump-frame) or at given game moments (--dump-at pass:P / cd:N+K, "Same-moment frames"); --dump-gpu-at MOMENT FILE writes the GPU's
+ * (--dump-frame) or at given game moments (--dump-at pass:P / cd:N+K, docs/pc-port/same-moment-frames.md, "Same-moment frames"); --dump-gpu-at MOMENT FILE writes the GPU's
  * input up to a moment instead (docs/pc-port/gpu-input-capture.md, "GPU input capture"; --gpu-lead N passes before it the capture starts, default 3);
  * --exit-after-dumps ends the run (exit 0, `pc_game: dumps done`) once every one of them is written. Without them SDL's video is never
  * started. A --dump-frame the run ended before is exit 1 (`pc_game: --dump-frame N: the run ended at vblank M`).
