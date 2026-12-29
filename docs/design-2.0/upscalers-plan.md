@@ -400,6 +400,12 @@ Since `m7-fsrlive20a` the game makes it for every picture that goes through FSR 
   under 1/1.25 of the farthest, no veil. That wall mostly has dark drawn walls on both sides, not nothing, and only depth tells its edge
   from a texture that runs or a stain. A thing that moves, and the camera, keep the marks they had. For this the mask reads the depth picture
   and keeps the last one (4 bytes a drawn pixel more).
+  **Nor does a texture finer than the picture, where it stands still**: the pixel has a vector and more than 1.01 texels along u or v (the
+  velocity picture marks it), all eighteen have a vector, none 1/16 of a drawn pixel long, no veil, and the two nines share their colours
+  (`reactive.h`). Texels at least a pixel wide are always somewhere in a nine; narrower ones come and go with the sample point. The lettering
+  on the police car's bonnet and grass seen at a flat angle were marked for that and lost their past: in the standing pictures of the first
+  town at 2x thirteen parts of the window (2.3) and fifteen (3.1) moved by up to 17 and 12 of 255, by 3 at most without a mask (MJS
+  261229-022412-087117). A screen or a lamp that changes colour is still marked, but not in the one pixel next to its edge.
 
 A texture animation leaves no mark in the drawing commands that is not also left by an ordinary change of texture page, so it is
 **not told by itself**: it is seen through "changed", and one that changes less than 0.1 between two pictures is not seen.

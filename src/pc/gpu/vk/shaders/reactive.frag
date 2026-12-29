@@ -25,6 +25,7 @@ float changed_at(ivec2 p) {
 
     if (pc.kept != 0 && all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, pc.size))) {
         vec3 least = vec3(1.0), most = vec3(0.0);
+        vec3 least_now = vec3(1.0), most_now = vec3(0.0);   /* of the nine around p in this picture */
         float thin = 1.0, thick = 0.0;
         float least_veil = 1.0, most_veil = 0.0;    /* over both nines */
         int with = 0;       /* how many of the nine had a vector */
@@ -39,6 +40,7 @@ float changed_at(ivec2 p) {
                 vec4 past = texelFetch(u_from[3], at, 0);
                 float was = min(past.b * pc.gain, 1.0);
                 vec4 here = texelFetch(u_from[1], clamp(p + ivec2(x, y), ivec2(0), pc.size - 1) + pc.place, 0);
+                vec3 c_now = texelFetch(u_from[0], clamp(p + ivec2(x, y), ivec2(0), pc.size - 1) + pc.place, 0).rgb;
                 float is = min(here.b * pc.gain, 1.0);
                 more += is - was;
                 with_now += int(here.a + 0.5) == 1 ? 1 : 0;
@@ -57,6 +59,8 @@ float changed_at(ivec2 p) {
                 way = max(way, max(most_way.x, most_way.y));
                 least = min(least, c);
                 most = max(most, c);
+                least_now = min(least_now, c_now);
+                most_now = max(most_now, c_now);
                 thin = min(thin, was);
                 thick = max(thick, was);
             }
@@ -71,6 +75,9 @@ float changed_at(ivec2 p) {
         if (empty > 0 && solid > 0 && empty + solid == 18 && most_veil == 0.0) changed = 0.0;
         /* an edge in depth of what stands still */
         if (pc.deep != 0 && solid == 18 && most_veil == 0.0 && way < 0.0625 && far > 0.0 && near > 1.25 * far) changed = 0.0;
+        /* texels narrower than a pixel on what stands still, and the two nines share their colours */
+        vec3 apart = max(least_now - most, least - most_now);
+        if (v.a > 1.125 && v.a < 1.375 && solid == 18 && most_veil == 0.0 && way < 0.0625 && max(apart.r, max(apart.g, apart.b)) <= pc.low) changed = 0.0;
     }
     return changed;
 }

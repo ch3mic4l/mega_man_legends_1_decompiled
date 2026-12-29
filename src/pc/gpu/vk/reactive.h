@@ -27,7 +27,12 @@
  *            less, come and go there while nothing moves, and a mark each time takes its past away: it flickers.
  *            And 0 at an edge in depth of what stands still, for the same reason: where all eighteen have a vector, none of them
  *            1/16 of a drawn pixel long in x or y, and a depth, the largest 1/SZ over 1.25 times the least, and no veil. Without
- *            the depth picture (MML_VK_DEPTH, a developer's choice) this last rule does not exist.
+ *            the depth picture (MML_VK_DEPTH, a developer's choice) this rule does not exist.
+ *            And 0 on a texture finer than the picture, where it stands still: p has a known vector and texels narrower than a
+ *            pixel (the velocity picture's fourth channel, velocity.h), all eighteen have a vector, none of them 1/16 of a drawn
+ *            pixel long, no veil, and the two nines share their colours: in no channel is the least of the one more than `low` over
+ *            the largest of the other. Texels at least a pixel wide are always somewhere in a nine, wherever the sample point is;
+ *            narrower ones come and go with it, and a mark each time takes their past away.
  *   value    for each picture and each class a pair (still, moved): still + (moved - still) * changed. The class is the
  *            velocity picture's; REACTIVE_SEMI's pair is mixed in by cover * gain (at most 1).
  *   narrow   1: `reactive` takes, in place of "changed", the least "changed" of the pixel and its eight neighbours (those

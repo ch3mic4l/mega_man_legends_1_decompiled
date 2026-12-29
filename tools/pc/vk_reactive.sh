@@ -28,15 +28,16 @@ fault() {
 }
 one_fault() {
     local name=$1 expected=$2 file=$3 edit=$4 dir=build/reactive-$1 rc=0
-    cp "$src/gpu_vk.c" "$src/reactive.c" "$src/shaders/prim.frag" "$src/shaders/reactive.frag" "$dir/"
+    cp "$src/gpu_vk.c" "$src/reactive.c" "$src/velocity.c" "$src/shaders/prim.frag" "$src/shaders/reactive.frag" "$dir/"
     sed -i "$edit" "$dir/$file"
     if cmp -s "$dir/$file" "$src/$file" || cmp -s "$dir/$file" "$src/shaders/$file"; then
         echo "vk_reactive: the planted fault '$name' did not change $file" >&2
         exit 1
     fi
     "$sdk/bin/glslang" -V --quiet -DREACTIVE_PICTURE --vn reactive_prim_frag_spv -o "$dir/reactive_prim_frag.spv.h" "$dir/prim.frag"
+    "$sdk/bin/glslang" -V --quiet -DVELOCITY_PICTURE --vn velocity_prim_frag_spv -o "$dir/velocity_prim_frag.spv.h" "$dir/prim.frag"
     "$sdk/bin/glslang" -V --quiet --vn reactive_frag_spv -o "$dir/reactive_frag.spv.h" "$dir/reactive.frag"
-    out=$dir/program build_reactive "-I$dir" "$dir/gpu_vk.c" "$dir/reactive.c"
+    out=$dir/program build_reactive "-I$dir" "$dir/gpu_vk.c" "$dir/reactive.c" "$dir/velocity.c"
     "$dir/program" >"$dir/log" 2>&1 || rc=$?
     if [[ $rc != 1 ]] || ! grep -q "^FAIL $expected" "$dir/log"; then
         tail -5 "$dir/log"
@@ -71,6 +72,15 @@ fault moved   'edge in depth' reactive.frag 's/max(abs(here.xy), abs(past.xy))/a
 fault under   'edge in depth' reactive.frag 's/solid == 18 \&\& most_veil == 0.0 \&\& way/solid == 18 \&\& way/'
 fault blind   'edge in depth' reactive.frag 's/ \&\& far > 0.0 / /'
 fault then    '.*depth' reactive.frag 's/float deep_was = texelFetch(u_from\[5\]/float deep_was = texelFetch(u_from[4]/'
+fault finer   'fine texture' reactive.frag 's/^        if (v.a > 1.125 .*//'
+fault coarse  'fine texture' prim.frag     's/max(foot.x, foot.y) > 1.01/max(foot.x, foot.y) > 0.99/'
+fault across  'fine texture' prim.frag     's/max(foot.x, foot.y) > 1.01/foot.x > 1.01/'
+fault every   'by hand'  reactive.frag 's/if (v.a > 1.125 \&\& v.a < 1.375 \&\& solid/if (solid/'
+fault lamp    'fine texture' reactive.frag 's/ \&\& max(apart.r, max(apart.g, apart.b)) <= pc.low//'
+fault drift   'fine texture' reactive.frag 's/ \&\& way < 0.0625 \&\& max(apart/ \&\& max(apart/'
+fault film    'fine texture' reactive.frag '/v.a > 1.125/s/ \&\& most_veil == 0.0//'
+fault beside  'fine texture' reactive.frag '/v.a > 1.125/s/ \&\& solid == 18//'
+fault quarter 'class'    velocity.c    's/if (out\[4 \* i + 3\] == 1.25f) out/if (0) out/'
 fault wide    'narrowed' reactive.frag 's/if (pc.narrow != 0.0) {/if (false) {/'
 fault lean    'thin kept' reactive.frag 's/if (pc.narrow == 2.0 \&\& core < changed) least = changed;//'
 fault ties    'thin kept' reactive.frag 's/if (pc.narrow == 2.0 \&\& core < changed) least = changed;/if (pc.narrow == 2.0 \&\& core <= changed) least = changed;/'
