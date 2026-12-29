@@ -112,6 +112,7 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
     const Dot *d = &now.at[y/n][x/n];
     int qx = x + d->dx*n, qy = y + d->dy*n;
     double moved = 1, share = d->cover * t->gain;
+    int certain = 1;  /* no history or outside the picture */
     if (kept && qx >= 0 && qy >= 0 && qx < W*n && qy < H*n) {
         double far = 0;
         for (int k = 0; k < 3; ++k) {
@@ -126,6 +127,9 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
             far = fmax(far, fmax(low - stored(d->c[k]), stored(d->c[k]) - high) / 255.0);
         }
         moved = fmin(fmax((far - t->low) / (t->high - t->low), 0), 1);
+        /* A colour gap above high by more than the float margin clamps to exactly one.
+         * Vector counts are integral. Do not infer an exact tie from approximate cover sums. */
+        certain = far > t->high + 1e-4;
         double thin = 1, thick = 0;
         for (int j = qy-1; j <= qy+1; ++j) {
             for (int i = qx-1; i <= qx+1; ++i) {
@@ -159,8 +163,9 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
         moved = fmax(moved, fmin(fmax(fabs(sum) - 5*(most - least) + side*(loose + 10*most_loose), 0), most - least));
         unsure = fmax(unsure, fmax(most_loose, haze_of(d) * t->gain));
         if (abs(with) >= 6) moved = 1;
+        certain |= !same || abs(with) >= 6;
     }
-    return moved;
+    return side == -2 ? certain : moved;
 }
 
 /* `reactive` narrowed (the least of the nine, as far as the picture goes; 2: only beside a wide change), with the sums of the
@@ -198,8 +203,13 @@ static double wanted(const VkReactiveTable *t, int mask, int n, int x, int y, do
         double own[3], core[3], least[3];
         unsure = 0;
         for (int side = -1; side <= 1; ++side) least[side+1] = narrowed_at(t, n, x, y, side, &own[side+1], &core[side+1]);
+        /* Side -2 asks whether any entire neighbourhood is certainly at one.
+         * Then core cannot be below own, even when their float intervals touch. */
+        double saturated = 0, dummy;
+        if (t->narrow == 2 && core[0] == 1 && least[0] < 1)
+            narrowed_at(t, n, x, y, -2, &dummy, &saturated);
         moved[1] = t->narrow == 2 && core[1] < own[1] ? own[1] : least[1];
-        if (t->narrow != 2 || core[0] >= own[2] + APART) moved[0] = least[0], moved[2] = least[2];  /* narrowed for certain */
+        if (t->narrow != 2 || saturated || core[0] >= own[2] + APART) moved[0] = least[0], moved[2] = least[2];  /* narrowed for certain */
         else if (core[2] < own[0] - APART) moved[0] = own[0], moved[2] = own[2];                    /* thin for certain */
         else moved[0] = least[0], moved[2] = own[2];                                                /* either */
         told[0] = own[0], told[1] = own[2], told[2] = core[0], told[3] = core[2];
