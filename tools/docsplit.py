@@ -1409,10 +1409,13 @@ def check_links(root: Path, doc_rel: str, out_dir_rel: str, tracked_files: list[
         return linked
 
     # Check index links and ensure every chapter file is linked from the index.
+    # Also validate headings/anchors in the index and every chapter file even when no `#anchor` link targets them.
+    get_anchors(doc_rel)
     indexed = check_file_links(doc_rel, only_doc_scope=False)
     for ch_rel in chapter_files:
         if ch_rel not in indexed:
             findings.append(f"UNINDEXED: {ch_rel} is not linked from {doc_rel}")
+        get_anchors(ch_rel)
         check_file_links(ch_rel, only_doc_scope=False)
 
     # Check all tracked files' links that point at doc_rel or out_dir_rel.
