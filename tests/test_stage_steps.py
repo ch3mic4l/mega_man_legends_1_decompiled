@@ -419,6 +419,37 @@ def test_a_route_starts_from_a_given_card_and_its_table_is_there_when_it_ends(mo
     assert ss.main([*argv, "no-such-route"]) == 2
 
 
+@pytest.mark.parametrize("drew,want", [("the card", 0), ("llvmpipe", 1), (None, 1)])
+def test_in_a_card_job_each_route_is_told_to_the_card_check(monkeypatch, tmp_path, capsys, drew, want):
+    """Without it the job's verdict was: runs on the Vulkan renderer were started and none judged. None: a log that names no device."""
+    import gpu_run
+    import release_check
+    ledger, moments, cards = tmp_path / "ledger", tmp_path / "events.json", tmp_path / "cards"
+    cards.mkdir()
+    ledger.write_text("")
+    moments.write_text(json.dumps([{"route": "area2-barrier", "pass": 9}]))
+    lines = f"pc_game: renderer=vulkan ({drew})\ngpu_select: renderer=vulkan ({drew}) frames=9 commands=90 fallbacks=0\n" if drew else "pc_game: done\n"
+
+    def run_one(e, a, work, given, guard):
+        (work / f"{e['id']}.log").write_text(lines)
+        (work / f"{e['id']}.capture").write_bytes(b"pictures")
+        return {"id": e["id"], "pass": True, "detail": "", "seconds": 0, "log": ""}
+
+    monkeypatch.setenv(gpu_run.CARD, "the card")
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    monkeypatch.setattr(release_check, "run_one", run_one)
+    monkeypatch.setattr(release_check, "revision", lambda: "r")
+    monkeypatch.setattr(release_check, "dirty", lambda: [])
+    monkeypatch.setattr(release_check, "data_root", lambda program: tmp_path)
+    monkeypatch.setattr(release_check, "keep_in_mjs", lambda results: None)
+    monkeypatch.setattr(ss, "Names", lambda program: None)
+    argv = ["play", "--out", str(tmp_path / "out"), "--cards", str(cards), "--capture", str(moments), "--mode", "pictures", "--entries", "area2-barrier"]
+    assert ss.main(argv) == want
+    rows = [json.loads(line) for line in ledger.read_text().splitlines()]
+    assert len(rows) == 1 and rows[0]["game"] and bool(rows[0]["problems"]) == bool(want)
+    assert ("not on the card" in capsys.readouterr().out) == bool(want)
+
+
 def test_play_keeps_the_parts_when_asked_and_fails_without_them(monkeypatch, tmp_path, capsys):
     whole, logs = records([{"pass": 7, "root": (1, 2, 3)}]), {"area2-barrier": log(row()), "boss-kattelox": log(row())}
     got, seen = play(monkeypatch, tmp_path, logs, parts={"area2-barrier": whole, "boss-kattelox": whole})

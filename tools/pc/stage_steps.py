@@ -426,6 +426,7 @@ def closure(entries, ids):
 
 
 def play(a):
+    import gpu_run
     import release_check as rc
     out = a.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -488,6 +489,10 @@ def play(a):
 
     def run_and_take(e, args, work, cards, guard):
         result = run_one(e, args, work, cards, guard)
+        text = work / f"{e['id']}.log"
+        off = gpu_run.check_run(text.read_text(errors="replace"), extra, e["id"]) if text.is_file() else None      # in a card job: drawn on the card?
+        if off and result["pass"]:
+            result = {**result, "pass": False, "detail": off}
         if result["pass"]:
             take(e, work)
         return result
