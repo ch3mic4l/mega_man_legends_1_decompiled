@@ -16,7 +16,8 @@ import gpu_run  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not WITH_VULKAN, reason="make pc-vk-steady-test")
 
-CASES = ["still", "object", "object-up", "pan", "pan-object", "turn", "two", "cut", "after-cut", "appear", "jump", "wrap", "mixed"]
+CASES = ["still", "object", "object-up", "pan", "pan-object", "turn", "two", "cut", "after-cut", "appear", "jump", "wrap", "mixed",
+         "strange-still", "strange-step", "strange-pan", "strange-turn"]
 SEEDS = range(1, 9)
 
 
@@ -105,8 +106,15 @@ FAULTS = [
     ("a cut is not seen", BETWEEN, "if (!display->eligible) return PC_MOTION_CUT;", "", "cut", False, "FAIL cut "),
     ("a new object gets its present place as the earlier one", BETWEEN, "if (!q) return PC_MOTION_NEW_OBJECT;", "if (!q) return PC_MOTION_KNOWN;",
      "appear", False, "FAIL appear object"),
-    ("an object that jumped is followed", BETWEEN, "            if (!continuous(q, part, &taken)) return PC_MOTION_OBJECT_JUMP;", "            (void)continuous(q, part, &taken);",
+    ("an object that jumped is followed", BETWEEN, "            if (!continuous(q, part, &taken) && !stands_still(q, part, &taken, prior, &p->rt)) return PC_MOTION_OBJECT_JUMP;",
+     "            (void)continuous(q, part, &taken); (void)stands_still;",
      "jump", False, "FAIL jump object"),
+    ("a standing object of a kind nobody measured has no vector", BETWEEN, " && !stands_still(q, part, &taken, prior, &p->rt)", " && (stands_still(q, part, &taken, prior, &p->rt) || true)",
+     "strange-still", False, "FAIL strange-still object"),
+    ("such an object that took a step has one", BETWEEN, "taken->root == 0 && taken->offset == 0 &&\n           !memcmp(was->r, is->r, sizeof was->r) && !memcmp(was->tr, is->tr, sizeof was->tr)",
+     "taken->root >= 0 && was != is", "strange-step", False, "FAIL strange-step object"),
+    ("such an object has one while the camera moves", BETWEEN, " && !memcmp(was->tr, is->tr, sizeof was->tr)", "", "strange-pan", False, "FAIL strange-pan object"),
+    ("such an object has one while it turns", BETWEEN, "!memcmp(was->r, is->r, sizeof was->r) && ", "", "strange-turn", False, "FAIL strange-turn object"),
     ("one known corner makes the polygon known", MOTION, "if (cls == PC_MOTION_KNOWN) cls = one;", "if (i == 0) cls = one;",
      "mixed", False, "FAIL mixed wall"),
     ("the polygons are not counted", MOTION, "g.st.polygons[stage][cls]++;", "(void)stage;", "still", False, "FAIL still count of"),

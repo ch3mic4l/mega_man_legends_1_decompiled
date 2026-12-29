@@ -41,11 +41,13 @@ static inline unsigned upscale_cuts(const UpscaleView *a, const UpscaleView *b) 
     if (a->movie != b->movie) cuts |= CUT_MOVIE;
     if (a->loading != b->loading) cuts |= CUT_LOAD;
     if (!a->fading && b->fading) cuts |= CUT_FADE;
+    /* The game says "placed" again for a camera that stays where the last picture had it: nothing to forget. */
+    bool moved = a->eye.x != b->eye.x || a->eye.y != b->eye.y || a->eye.z != b->eye.z || a->yaw != b->yaw || a->pitch != b->pitch;
     /* Reuse N7's wrapped camera thresholds only. Missing OT, menu and
      * frame pacing are not camera cuts. */
     PcInterpPass before = {.full_clear=true, .has_camera=true, .eye=a->eye, .yaw=a->yaw, .pitch=a->pitch};
     PcInterpPass after = {.full_clear=true, .has_camera=true, .eye=b->eye, .yaw=b->yaw, .pitch=b->pitch,
-                          .camera_reset=b->placement, .vblanks=2};
+                          .camera_reset=b->placement && moved, .vblanks=2};
     if (pc_interp_eligible(&before, &after) != PC_INTERP_OK) cuts |= CUT_CAMERA;
     return cuts;
 }

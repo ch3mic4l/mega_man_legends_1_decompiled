@@ -223,6 +223,13 @@ static bool continuous(const Part *a, const Part *b, Taken *taken) {
     return false;
 }
 
+/* Bit for bit where the pass before had it, seen from the same camera: it did not jump, whatever its kind, and has a vector, zero.
+ * Without this every standing object of a kind nobody measured had none, and FSR's mask took its past away (upscalers-plan.md). */
+static bool stands_still(const Part *a, const Part *b, const Taken *taken, const PcInterpTransform *was, const PcInterpTransform *is) {
+    return a->shift == b->shift && taken->root == 0 && taken->offset == 0 &&
+           !memcmp(was->r, is->r, sizeof was->r) && !memcmp(was->tr, is->tr, sizeof was->tr);
+}
+
 /* The exact place at `from` is not held to the GTE's -1024..1023: it is no word of a packet, and a corner that stayed where it is
  * for that would tear the polygon off its neighbours. */
 static void settle(Answer *a, const PcVertex *v, unsigned h) {
@@ -274,7 +281,7 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
             if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return PC_MOTION_OBJECT_JUMP;
         } else {
             Taken taken;
-            if (!continuous(q, part, &taken)) return PC_MOTION_OBJECT_JUMP;
+            if (!continuous(q, part, &taken) && !stands_still(q, part, &taken, prior, &p->rt)) return PC_MOTION_OBJECT_JUMP;
         }
         const PcSample *last = &old->sample[q - display->parts];
         const PcProjection *lens = &old->matrix[last->point.number - 1];

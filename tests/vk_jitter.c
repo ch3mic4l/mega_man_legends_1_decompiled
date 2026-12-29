@@ -186,7 +186,14 @@ int main(void) {
     CHANGE(movie,1,CUT_MOVIE);
     CHANGE(loading,1,CUT_LOAD);
     CHANGE(fading,1,CUT_FADE);
-    CHANGE(placement,1,CUT_CAMERA);
+    CHANGE(placement,1,0);          /* placed where it is: the same picture */
+#define PLACED(field,value) do { b=a; b.placement=1; b.field=value; CHECK(upscale_begin(&s,&b,&f)==CUT_CAMERA && f.reset); \
+    CHECK(upscale_begin(&s,&a,&f)>=0); printf("placed, %s=%d cut PASS\n",#field,value); } while (0)
+    PLACED(eye.x,1);                /* steps that are no cut without the placement */
+    PLACED(eye.y,-1);
+    PLACED(eye.z,1);
+    PLACED(yaw,1);
+    PLACED(pitch,-1);
     CHANGE(eye.x,1393,0);
     CHANGE(eye.z,-1394,CUT_CAMERA);
     CHANGE(yaw,1488,0);

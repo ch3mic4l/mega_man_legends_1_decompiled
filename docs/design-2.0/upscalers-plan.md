@@ -665,6 +665,8 @@ polygon unshifted, just as it leaves a hole in the depth picture.
 The first picture, recreated renderer, changed dimensions or settings,
 stage or area, active scene or mode, main screen, title, START, support, card or Options page,
 movie or load boundary, start of a fade, or an N7 camera cut drops history.
+The game says "placed" again and again for a camera that stays where it is; such a placement is no cut, since the picture
+before was seen from the same place (m7-fsrlive20a: in the mines five of them had been seen as steps of 4 to 11 of 255).
 For camera cuts use the placement and follow decisions and wrapped distance
 and angle thresholds in interp/eligible.h. A long interval alone leaves
 history intact. Pass logs count missed and extra resets against these events.

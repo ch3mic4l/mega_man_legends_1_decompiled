@@ -56,7 +56,7 @@ picture and the depth picture: the three are drawn by one shader with one set of
 | 2 | no-record | the polygon has no projection record: 2D (status display, menus, text), lines, rectangles, a corner the recorder lost |
 | 3 | cut | the pass cannot be compared with the one before: a camera cut, a change of stage or area, a menu or movie pass, a missed pass, a frame list that was not whole (`interp/eligible.c`) |
 | 4 | new-object | the object has no part with this key in the pass before |
-| 5 | object-jump | the object is there in both passes but moved farther than its kind ever moves in one pass (a reused slot, a teleport) |
+| 5 | object-jump | the object is there in both passes but moved farther than its kind ever moves in one pass (a reused slot, a teleport), or its kind has no measured limit and it moved, turned or was seen from another camera at all (`stands_still` in `interp/between.c`: one that did none of it is known, with (0, 0)) |
 | 6 | unresolved | a record exists but gives no earlier place: a wrapped coordinate, a projection the resolver does not model, a vector that is not a number or longer than 4,096 pixels |
 
 A polygon is known only if all its corners are; otherwise it takes the class of its first corner that is not.
@@ -194,6 +194,7 @@ What the pictures show, and what is left for the upscaler work to decide:
   near the eye and those without an exact earlier place; since m7-pace60x20afix1 both have a vector. FSR treats an unknown pixel as not moving, which is wrong for them in a turn. Lever: the resolver, not this file.
 - **Standing people are often class 5** (object jump: `continuous()` or `pc_interp_object` refuses the pair), 3% to 14% of
   a town stage. The in-between picture snaps the same objects. Lever: the key and limit rules of `interp/keys.c`.
+  Since m7-fsrlive20a an object of a kind without a limit is known while it and the camera stand; the shares above are from before.
 - **The longest vector called known was 654.6 PS1 pixels** (boss room at 4x, pass 5485), more than the picture is wide.
   The limit is 4,096 pixels of the image; a consumer may want to treat anything longer than the picture as unknown.
 
