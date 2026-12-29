@@ -5593,6 +5593,22 @@ def test_explicit_shared_range(tmp_path, monkeypatch, resolution, expected):
         assert count() == 3
     path.write_text(declaration)
     assert count() == expected
+
+    # A second approved lane has another commit on its open tip. Both
+    # lookups of that tip still need the revision map after merge scoping.
+    second = commit(base, "second", "second.txt", "approved", "second task")
+    pending = commit(second, "pending", "pending.txt", "pending", "pending work")
+    report = tmp_path / "second.md"
+    report.write_text(f"Range: {base}..{second}")
+    other = task("mml-m7-second-r1")
+    approved, _ = review("mml-m7-second-r1-review", other["id"], "approve", NOW, report=str(report))
+    tips = [{"state": "open", "rev": pending}]
+    result, revisions = fr.collect_approved_unmerged(
+        repo, "mml1-2.0", [r, coder, approved, other], tips, [pending])
+    assert not result["unreadable"]
+    assert revisions == {r["id"]: tip, approved["id"]: second}
+    assert {row["task"]: row["commits"] for row in result["outer"]} == {coder["id"]: expected, other["id"]: 1}
+    assert result["unmerged_commits_total"] == expected + 2
     real = fr._git
 
     def failed(repo, *args):
