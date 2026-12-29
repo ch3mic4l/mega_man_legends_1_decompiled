@@ -123,7 +123,9 @@ typedef struct {
     Stage of[STAGES];
     uint64_t heard, lost, disorder;
     GpuSoftStats from;
-    FILE *out;
+    FILE *out, *parts;
+    uint32_t part_records;
+    unsigned verdict, area;
 } Steps;
 
 static Steps *g;
@@ -357,6 +359,8 @@ static void on_pass(PcInterpReason verdict, const PcInterpPass *pass) {
     set_clear(&g->seen[g->swap]);
     g->pair = verdict == PC_INTERP_OK;
     g->stage = pass->stage % STAGES;
+    g->verdict = verdict;
+    g->area = pass->area;
     g->points = 0;
     Stage *s = &g->of[g->stage];
     s->passes++;
@@ -391,6 +395,23 @@ static void on_point(unsigned index, const PcBetweenPoint *p) {
     g->point[index] = (Point){(float)p->own, p->shown, p->moved, p->unlimited};
     g->points = index + 1;
     if (p->first) on_kind(p);
+}
+
+_Static_assert(sizeof(PcStepsPart) == 64, "tools/pc/stage_steps.py reads the records by this size");
+
+static void on_part(const PcBetweenStep *p) {
+    const PcInterpKey *k = p->key;
+    const Owner *o = owner_of(k->object, false);
+    uint64_t part = mix(mix(mix(mix(k->site, k->part), k->model), k->mesh), k->draw);
+    PcStepsPart r = {.pass = g->pass, .generation = (uint32_t)k->generation, .handler = o && o->generation == k->generation ? o->handler : 0,
+                     .part = (uint32_t)(part ^ part >> 32), .stage = (uint8_t)g->stage, .area = (uint8_t)g->area, .verdict = (uint8_t)g->verdict,
+                     .group = (uint8_t)p->group, .kind = (uint8_t)k->kind, .site = (uint8_t)k->site,
+                     .root = {p->root[0], p->root[1], p->root[2]},
+                     .offset = {(float)p->offset[0], (float)p->offset[1], (float)p->offset[2]}, .reach = (float)p->reach, .turn = (float)p->turn,
+                     .box = {(int16_t)p->box[0], (int16_t)p->box[1], (int16_t)p->box[2], (int16_t)p->box[3]}};
+
+    (void)fwrite(&r, sizeof(r), 1, g->parts);       /* a failed write is found at the close */
+    g->part_records++;
 }
 
 /* The life gauge and other screen pieces keep packets of their own outside the pass's bank: behind the last mark of the one bank and
@@ -590,7 +611,7 @@ static void on_command(int kind, const u32 *words, u32 count_words, void *user) 
 
 bool pc_steps_begin(FILE *out) {
     static const PcInterpKeyListener keys = {on_step, on_queued, on_draw, between_steps};
-    static const PcBetweenListener answers = {on_pass, on_point};
+    static const PcBetweenListener answers = {on_pass, on_point, NULL};
 
     g = calloc(1, sizeof(*g));
     if (!g) return false;
@@ -605,6 +626,15 @@ bool pc_steps_begin(FILE *out) {
     pc_interp_key_listen(&keys);
     pc_between_listen(&answers);
     return true;
+}
+
+void pc_steps_parts(FILE *out) {
+    static const PcBetweenListener answers = {on_pass, on_point, on_part};
+
+    if (!g) return;
+    g->parts = out;
+    (void)fwrite(PC_STEPS_PARTS_MAGIC, 8, 1, out);
+    pc_between_listen(&answers);
 }
 
 void pc_steps_pass(unsigned pass, unsigned vblanks) {
@@ -680,6 +710,14 @@ void pc_steps_close(void) {
     fprintf(f, "heard=%llu commands=%llu lost=%llu banks=%llu\n", (unsigned long long)g->heard, (unsigned long long)commands,
             (unsigned long long)g->lost, (unsigned long long)g->disorder);
     bool bad = g->lost != 0 || g->heard != commands || fprintf(f, "end\n") < 0 || ferror(f) != 0;
+    if (g->parts) {
+        const PcStepsPart last = {.pass = UINT32_MAX, .handler = g->part_records};
+        bool short_parts = fwrite(&last, sizeof(last), 1, g->parts) != 1 || ferror(g->parts) != 0;
+        if (fclose(g->parts) != 0 || short_parts) {
+            fprintf(stderr, "pc_game: --steps-parts: the records are not whole\n");
+            bad = true;
+        }
+    }
     if (fclose(f) != 0 || bad) {
         fprintf(stderr, "pc_game: --steps-log: the table is not whole (lost %llu, heard %llu of %llu commands)\n", (unsigned long long)g->lost,
                 (unsigned long long)g->heard, (unsigned long long)commands);
