@@ -1,4 +1,4 @@
-"""P4 on lavapipe. Run via depth_play.sh in a disposable game-data job."""
+"""P4 on the reserved card. Run via depth_play.sh in a disposable game-data job."""
 from collections import Counter
 import math
 import os
@@ -17,7 +17,7 @@ import scale_play as sp
 PC = Path("build/pc").resolve()
 NORMAL = PC / "normal"
 OUT = PC / "p4"
-A = SimpleNamespace(cue=game_run.DEFAULT_CUE, timeout=1800)
+A = SimpleNamespace(cue=game_run.DEFAULT_CUE, timeout=1800, game_arg=[])
 
 
 def require(ok, reason):

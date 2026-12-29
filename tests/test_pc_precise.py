@@ -133,6 +133,9 @@ def program(tmp_path_factory):
 
 def run(program, *case, check=True):
     env = {k: v for k, v in os.environ.items() if k != "MML_VK_DEVICE"}
+    # Repeated instance creation fails after unloading the NVIDIA ICD on the MJS cards.
+    if env.get("MML_CARD", "").startswith("NVIDIA "):
+        env["LD_PRELOAD"] = ("libGLX_nvidia.so.0 " + env.get("LD_PRELOAD", "")).rstrip()
     p = subprocess.run([str(program), *case], env=env, capture_output=True, text=True, timeout=1500)
     if check:
         assert p.returncode == 0 and f"precise: PASS {case[0]}" in p.stdout and "FAIL" not in p.stdout, p.stdout + p.stderr
