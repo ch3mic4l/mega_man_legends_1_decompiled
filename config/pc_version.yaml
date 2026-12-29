@@ -12,11 +12,11 @@ features:
   - option: game.fast_loading
     text: Fast loading, on unless you turn it off. The game waits less for the disc than the console did.
   - option: game.save_anywhere
-    text: 'Save anywhere, on unless you turn it off: save from the START menu outside boss fights, locked rooms and the robot attack on Downtown. When you continue, you start at the entrance you used.'
+    text: 'Save anywhere, on unless you turn it off: save from the START menu outside boss fights, locked rooms, the robot attack on Downtown and the last fight of the raid on City Hall. When you continue, you start at the entrance you used.'
   - option: game.play_timer
     text: Your play time is shown in the START menu, when saving or loading, and at the end. Loading time is excluded. You can turn the display off.
   - option: game.skip_cutscenes
-    text: 'Skip cutscenes, on unless you turn it off: press Start in a cutscene and hold OK for three seconds. A prompt shows the button or key to hold and a ring that fills.'
+    text: 'Skip cutscenes, on unless you turn it off: press Start once to skip the opening, or press Start in other cutscenes and hold OK for three seconds. A prompt shows the button or key to hold and a ring that fills.'
   - option: game.mash_text
     text: 'Mash through text, on unless you turn it off: finish or advance text with any of the four face buttons.'
   - option: game.pause_background
@@ -34,7 +34,7 @@ features:
   - option: graphics.steady_models
     text: Steady models is off by default. With High resolution, it reduces wobble at 2x or higher and at Original with Smooth edges on. Clipped shapes can still wobble. Changes take effect at once.
   - option: graphics.frame_rate
-    text: Frame rate, 30 unless you choose 60. With the new renderer, 60 shows a picture in between each two of the game's own, so motion looks smoother. The game itself stays at 30 steps a second, so its speed and sound do not change.
+    text: Frame rate, 30 unless you choose 60. With the new renderer, 60 draws in-between pictures so motion looks smoother; menus, movies and some effects stay at 30. Game speed and sound stay at 30 steps a second.
   - option: controls.button_pictures
     text: Show button prompts as shapes or letters, or let the game choose for your controller. Using the keyboard or mouse shows your assigned keys or buttons.
   - text: The game's own Options screen has new pages for the 2.0 settings. L2 and R2 turn the pages, on the title and in the START menu.
