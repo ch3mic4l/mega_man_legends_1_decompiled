@@ -12,7 +12,7 @@ import time
 import tempfile
 
 import merge_parts as parts
-from mjs_job import AdmissionUnavailable, PRIORITY, SubmitTimeout, WAKE, call, submission_id, submit
+from mjs_job import AdmissionUnavailable, PRIORITY, WAKE, accepted, call, status, submit, unavailable
 
 
 def checked(*args):
@@ -126,23 +126,35 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
                *inputs, *([] if replay else ["--priority", PRIORITY]), "-n", f"mml-{task}-part{index}",
                "--key", key, "--", "bash", "-ec", script, "mergetests", target, force, base,
                json.dumps(files), digest]
-        try:
-            job = submission_id(submit(cmd, key, cwd=Path.cwd()), key)
-        except (SubmitTimeout, TimeoutError, ConnectionError) as error:
-            raise AdmissionUnavailable(f"{error}; retain key {key}") from error
+        job = accepted(submit, cmd, key, Path.cwd())
         if submitted is not None:
             submitted.append(job)
         print(f"orch-mjs: {key} job {job}", file=log)
         print(f"mergetests: part {index} MJS {job} files={len(files)} retry={retry}", file=log, flush=True)
         if replay and "--submit" in sys.argv:
             return job
-        wait = call([sys.executable, os.environ.get("MML_ORCH_MJS_WAKE", str(WAKE)), job], stdout=log, stderr=subprocess.STDOUT)
-        record = json.loads(checked("mjs", "status", job, "--json"))
-        if (isinstance(record, dict) and record.get("id") == job and record.get("key") == key
-                and record.get("active") is True and record.get("state") in ("queued", "starting", "running")):
-            raise AdmissionUnavailable(f"{job} still active; retain key {key}")
-        text = checked("mjs", "logs", job)
+        try:
+            wait = call([sys.executable, os.environ.get("MML_ORCH_MJS_WAKE", str(WAKE)), job],
+                        stdout=log, stderr=subprocess.STDOUT)
+            if wait.returncode:
+                print(f"mergetests: {job} waiter exit {wait.returncode}", file=log)
+        except OSError as error:
+            print(f"mergetests: {job} waiter unavailable: {error}", file=log)
+        record = status(checked, job, key)
+        try:
+            text = checked("mjs", "logs", job)
+        except (OSError, subprocess.SubprocessError) as error:
+            if record["state"] == "failed":
+                raise
+            unavailable(error, key)
         print("\n".join(line for line in text.splitlines() if not line.startswith("mt-row ")), file=log, flush=True)
+        if record["state"] == "cancelled":
+            if re.search(r"^(?:mergetests: (?:FAILED|NO VERDICT)|mt-complete )", text, re.M):
+                raise ValueError(f"{job} cancelled with worker verdict")
+            if retry:
+                raise ValueError(f"{job} cancelled again after one retry; holding merge")
+            print(f"mergetests: {job} cancelled without verdict; one retry", file=log, flush=True)
+            continue
         try:
             if record.get("state") == "failed" and "mt-interrupted pytest" in text.splitlines():
                 record = dict(record, reason="killed pytest")
@@ -151,14 +163,20 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
             why = [line for line in text.splitlines() if "running:" in line or "not run=" in line
                    or line.startswith(("mergetests: FAILED", "mergetests: NO VERDICT"))]
             raise ValueError(f"{error}: " + (" ".join(why[-4:]) or " ".join(files))) from error
-        if ok and wait.returncode:
-            raise ValueError("waiter failed " + job)
         # The copy-back file has no log line limit. On a lost node only
         # the streamed prefix may have made it back to the scheduler.
         journal = Path("/mjs/jobs") / job / "work/merge.jsonl"
-        if journal.is_file():
+        try:
+            rows = journal.read_text()
+        except FileNotFoundError:
+            pass  # streamed rows below must independently reconcile
+        except OSError as error:
+            if not ok:
+                raise
+            unavailable(error, key)
+        else:
             text = "\n".join(line for line in text.splitlines() if not line.startswith("mt-row "))
-            text += "".join("\nmt-row " + line for line in journal.read_text().splitlines())
+            text += "".join("\nmt-row " + line for line in rows.splitlines())
         prior, missing = reconcile(files, prior, text, ok)
         if ok:
             return job, prior, text

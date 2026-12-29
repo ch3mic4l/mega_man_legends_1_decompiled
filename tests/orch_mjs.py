@@ -12,6 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 NO_HOST = "mjs: no enabled host can ever run this job (check cpus, memory, image, --os)"
 
 
+# mergetip.log 12-28 17:08, 17:13 and 17:17, run.py exit 2.
+OUTAGE = "mjs-submit: [Errno 19] No such device: '/mjs/data/mml/disks/us/MEGAMAN_LEGENDS.chd'"
+
+
 def install(repo):
     for name in ("mjs_job.py", "mjs_checks.sh", "merge_build.sh", "merge_candidate.sh", "merge_parts.py", "merge_dispatch.py"):
         shutil.copyfile(ROOT / "tools/orch" / name, repo / "tools/orch" / name)
@@ -109,6 +113,11 @@ def main(argv):
     if argv[0] in ("logs", "status"):
         cmd, job_id = argv[:2]
         path = directory / (job_id + ".json")
+        job = json.loads(path.read_text())
+        stage = "part" if job["key"].startswith("mml-mergetests-") else "build"
+        if os.getenv("FAKE_COLLECT") == stage + "-" + cmd:
+            (directory / "disc").unlink(missing_ok=True)
+            return 2
         if cmd == "logs":
             log = directory / job_id / "log"
             print(log.read_text() if log.exists() else "")
@@ -118,14 +127,26 @@ def main(argv):
     if len(argv) == 1:
         path = directory / (argv[0] + ".json")
         job = json.loads(path.read_text())
-        if job["state"] == "queued" and job["key"].startswith("mml-mergetests-") and os.getenv("FAKE_ACTIVE_PART"):
+        part = job["key"].startswith("mml-mergetests-")
+        retry = job["key"].endswith("-1" if part else "-retry1")
+        cancel = os.getenv("FAKE_CANCEL") == ("part" if part else "build")
+        if job["state"] == "queued" and cancel and (not retry or os.getenv("FAKE_TWICE")):
+            if os.getenv("FAKE_RED"):
+                assert worker(job, directory) != 0
+            path.write_text(json.dumps(dict(job, active=False, state="cancelled", exit=None, reason="cancelled")))
+            return 1
+        if job["state"] == "queued" and (part and os.getenv("FAKE_ACTIVE_PART") or
+                                         retry and os.getenv("FAKE_ACTIVE_RETRY")):
             path.write_text(json.dumps(dict(job, active=True)))
             return 1
         if job["state"] == "queued" and not os.environ.get("FAKE_WAIT_TIMEOUT"):
             if os.environ.get("FAKE_LOST") and not (job["key"].endswith("-retry1") and os.environ["FAKE_LOST"] == "once"):
-                job.update(state="lost", reason="synthetic host loss", exit=None)
+                job.update(state="lost", active=False, reason="synthetic host loss", exit=None)
             else:
                 rc = worker(job, directory)
+                if os.getenv("FAKE_COLLECT") == "products" and not part:
+                    (directory / "disc").unlink()
+                    (directory / job["id"] / "merge-products.json").rename(directory / "saved-products")
                 moved = directory / "hand-merge"
                 move_part = os.environ.get("FAKE_MOVE_DURING_PART") and job["key"].startswith("mml-mergetests-")
                 if (os.environ.get("FAKE_MOVE_MASTER_ONCE") or move_part) and not moved.exists():
@@ -135,6 +156,8 @@ def main(argv):
             path.write_text(json.dumps(job))
         return int(job["state"] != "done")
     if os.environ.get("FAKE_REFUSE"):
+        if os.getenv("FAKE_DOWN"):
+            (directory / "disc").unlink(missing_ok=True)
         print(os.environ["FAKE_REFUSE"])
         return int(os.getenv("FAKE_EXIT", "2"))
     rev = argv[0]
@@ -145,9 +168,11 @@ def main(argv):
     if key.startswith("mml-mergetests-"):
         index = opts[opts.index("-n") + 1].split("-part")[-1]
         fault = os.getenv("FAKE_PART_" + index)
-        if fault == "refuse":
-            print(NO_HOST)
-            return 2
+        if fault in ("refuse", "healthy", "conflict"):
+            if fault != "healthy":
+                (directory / "disc").unlink(missing_ok=True)
+            print(OUTAGE)
+            return 3 if fault == "conflict" else 2
     job_id = "261202-000000-" + hashlib.sha256(key.encode()).hexdigest()[:6]
     path = directory / (job_id + ".json")
     cwd = opts[opts.index("-C") + 1] if "-C" in opts else os.getcwd()
@@ -161,7 +186,7 @@ def main(argv):
         common = subprocess.check_output(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], text=True)
         repo = str(Path(common.strip()).parent)
         env = dict(opts[i + 1].split("=", 1) for i, opt in enumerate(opts) if opt == "-e")
-        path.write_text(json.dumps(dict(id=job_id, key=key, state="queued", repo=repo, cwd=cwd, rev=rev, options=opts,
+        path.write_text(json.dumps(dict(id=job_id, key=key, state="queued", active=True, repo=repo, cwd=cwd, rev=rev, options=opts,
                                         cpus=opts[opts.index("-c") + 1], env=env, command=command)))
     if os.getenv("FAKE_REPLY") == "empty" or fault == "empty":
         return 0

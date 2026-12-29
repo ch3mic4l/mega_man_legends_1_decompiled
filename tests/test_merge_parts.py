@@ -10,6 +10,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/orch"))
+import mjs_job
 import merge_dispatch as host
 import merge_parts as parts
 
@@ -20,6 +21,12 @@ FIRST = ["done", A, "passed", "", 1.]
 SECOND = ["done", B, "skipped", "missing GPU", 2.]
 JOB = "261224-100000-aabbcc"
 RECORD = dict(id=JOB, key="key", state="done", active=False, exit=0)
+
+
+@pytest.fixture(autouse=True)
+def healthy_transport(monkeypatch):
+    # Unit cases inject replies directly. Never call a real scheduler in a worker.
+    monkeypatch.setattr(mjs_job, "probe", lambda: 0)
 
 
 def stream(*rows):
@@ -79,6 +86,8 @@ def test_only_interrupted_parts_continue(monkeypatch, fault, tmp_path):
             elif interrupted and len(keys) == 1:
                 data.update(state="failed" if fault == "timeout" else fault, exit=None, reason=fault)
             return json.dumps(data)
+        if fault == "cancelled":
+            return ""
         if len(keys) == 2:
             return stream(["selected", [B]], SECOND)
         return stream(MANIFEST, FIRST) if interrupted or fault in ("missing", "cancelled") else stream(MANIFEST, FIRST, SECOND)
@@ -95,7 +104,9 @@ def test_only_interrupted_parts_continue(monkeypatch, fault, tmp_path):
     elif fault == "cancelled":
         with pytest.raises(ValueError, match=f"{JOB} cancelled"):
             host.run_part(*args)
-        assert len(keys) == 1
+        assert len(set(keys)) == 2
+    elif fault == "wait":
+        assert host.run_part(*args)[0] == JOB  # terminal status and complete evidence supersede the waiter
     else:
         with pytest.raises((ValueError, subprocess.CalledProcessError)):
             host.run_part(*args)
@@ -470,8 +481,9 @@ def test_manifest_transport_and_key(tmp_path, monkeypatch):
     assert len(set(keys)) == 3
 
 
-def test_cancelled_part_fails_without_retry_through_dispatch(tmp_path, monkeypatch):
-    """Real mjs status shape for 261225-152752-dcb489: cancelled ends dispatch red with `cancelled` and the job id, no retry."""
+@pytest.mark.parametrize("verdict", ["", "mergetests: FAILED collection: broken", "mt-complete 2"])
+def test_cancelled_part_through_dispatch(tmp_path, monkeypatch, verdict):
+    """Real cancelled status shape for 261225-152752-dcb489. Retry only without a verdict."""
     monkeypatch.chdir(tmp_path)
     real_job = "261225-152752-dcb489"
     keys = []
@@ -487,7 +499,7 @@ def test_cancelled_part_fails_without_retry_through_dispatch(tmp_path, monkeypat
                 "state": "cancelled", "active": False, "node": None, "ran_on": None,
                 "key": keys[-1], "exit": None, "reason": "cancelled",
             })
-        return stream(MANIFEST, FIRST)
+        return verdict
 
     monkeypatch.setattr(host, "submit", submit)
     monkeypatch.setattr(host, "checked", checked)
@@ -495,7 +507,7 @@ def test_cancelled_part_fails_without_retry_through_dispatch(tmp_path, monkeypat
     log = io.StringIO()
     with pytest.raises(host.PartFailure) as exc:
         host.dispatch([FILE], ("a"*40, "b"*40, "a"*40, "batch", ""), "runner", log, {}, products=["build/us/MML.cue"])
-    assert len(keys) == 1
+    assert len(keys) == len(set(keys)) == (1 if verdict else 2)
     assert exc.value.job == real_job and real_job in str(exc.value) and "cancelled" in str(exc.value)
     assert f"mergetests: FAILED part 0 ({real_job}): {real_job} cancelled" in log.getvalue()
 

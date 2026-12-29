@@ -470,7 +470,7 @@ def test_fixture_config_without_effective_cpp_change_reads_nothing(repo, capsys,
 
 
 @pytest.mark.parametrize("rc", [0, 1])
-def test_lookup_timeout_still_checks_parent(mt_repo, rc):
+def test_lookup_timeout_defers_before_submission_then_checks_parent(mt_repo, rc):
     r, fake, _, argv = mt_repo
     head = sh(r, "git", "rev-parse", "HEAD")
     sh(r, "git", "checkout", "-q", "lane")
@@ -482,8 +482,10 @@ def test_lookup_timeout_still_checks_parent(mt_repo, rc):
     sh(r, "git", "checkout", "-q", "master")
     res = mergetip(r, fake, tip, argv, rc, DC_TIMEOUT="1")
     assert "timed out after 60 seconds" in (r / ".team/orch/mergetip.log").read_text()
-    assert json.loads(argv.read_text()) == [tip, "--against", head]
+    assert res.returncode == 4 and "brief lookup unavailable" in res.stdout
+    assert not argv.exists() and sh(r, "git", "rev-parse", "HEAD") == head
+    assert not list((r / ".team/orch/mjs-inputs").glob("*.json"))
+    res = mergetip(r, fake, tip, argv, rc)
+    assert json.loads(argv.read_text())[:3] == [tip, "--against", head]
     assert res.returncode == rc, res
-    if rc:
-        assert "brief lookup unavailable" in res.stdout and sh(r, "git", "rev-parse", "HEAD") == head
     print("lookup timeout", rc, res.stdout.strip())

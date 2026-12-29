@@ -35,9 +35,9 @@ gives N+1. Exit 2 when TIP is not held after a CHECK FAILED. Never a second copy
 job and key its CHECK FAILED line names (`MJS ID key KEY`), and `--rerun` raises N only when `mjs status ID --json` confirms that job
 ended (done, failed, cancelled or lost, not active); a queued or running job, or one MJS cannot confirm (no job in the line, no
 answer, a pruned job, another key), keeps N: the hold is still dropped, and the next poll's merge reattaches to that job under its key
-(a waiter timeout ends in such a hold). Run `--rerun` again once it ended for a fresh key.
+(an active job now defers automatically). Run `--rerun` again once it ended for a fresh key.
 
-An unavailable scheduler or disc, or no unique submission reply (mergetip exit 4), pauses attempts for at least
+An unavailable brief, scheduler or disc, an active job or no unique submission reply (mergetip exit 4), pauses attempts for at least
 60 seconds. The pause survives restarts. Only the pause and recovery edges write .team/orch/am-mjs.log.
 Neither the held list nor the failed-batch list changes on a deferral.
 
