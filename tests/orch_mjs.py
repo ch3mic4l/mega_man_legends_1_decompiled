@@ -45,6 +45,7 @@ def conflict(repo):
 
 def setup(directory, monkeypatch):
     directory.mkdir()
+    (directory / "disc").write_bytes(b"x")
     for cmd in ("run.py", "mjswake.py", "mjs"):
         shim = directory / cmd
         shim.write_text(f"#!{sys.executable}\nimport runpy\nrunpy.run_path({str(Path(__file__).resolve())!r}, run_name='__main__')\n")
@@ -96,6 +97,13 @@ def worker(job, directory):
 
 def main(argv):
     directory = Path(os.environ["FAKE_ORCH_MJS"])
+    if argv == ["hosts"]:
+        import time
+        if os.getenv("FAKE_HOSTS") == "hang":
+            time.sleep(60)
+        print("HOST             STATE    RUNTIME                    SLOTS           MEM        LOAD  NOTE")
+        print(os.getenv("FAKE_HOSTS", "chris-ubuntu     online   docker                     12/16       16G/48G     12.9/32  gpu on; wired"))
+        return int(os.getenv("FAKE_HOST_RC", "0"))
     if argv[0] in ("logs", "status"):
         cmd, job_id = argv[:2]
         path = directory / (job_id + ".json")
@@ -143,6 +151,10 @@ def main(argv):
         env = dict(opts[i + 1].split("=", 1) for i, opt in enumerate(opts) if opt == "-e")
         path.write_text(json.dumps(dict(id=job_id, key=key, state="queued", repo=repo, cwd=cwd, rev=rev, options=opts,
                                         cpus=opts[opts.index("-c") + 1], env=env, command=command)))
+    if os.getenv("FAKE_REPLY") == "empty":
+        return 0
+    if os.getenv("FAKE_REPLY") == "duplicate":
+        print(job_id)
     print(job_id)
     return 0
 

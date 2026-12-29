@@ -317,6 +317,9 @@ def test_fixture_bad_revision_is_exit_2(repo, capsys):
 # --- the mergetip.sh step (a fake tools/demotecheck.py: the shell wiring only) -------------------------------------------------------
 
 FAKE_DC = """import json, os, sys
+if os.environ.get("DC_TIMEOUT") and "--find-tip" in sys.argv:
+    print("demotecheck: ERROR servbot tip ls --all timed out after 60 seconds")
+    sys.exit(2)
 open(os.environ["DC_ARGV"], "w").write(json.dumps(sys.argv[1:]))
 rc = int(os.environ.get("DC_RC", "0"))
 if rc == 1:
@@ -464,3 +467,23 @@ def test_fixture_config_without_effective_cpp_change_reads_nothing(repo, capsys,
     cfg["units"]["main"]["files"] = {"src/main/a.c": override}
     rc, out = run_main(repo, commit_flags(repo, cfg), capsys=capsys)
     assert rc == 0 and "0 demotion(s)" in out and "0 unit file(s) read" in out
+
+
+@pytest.mark.parametrize("rc", [0, 1])
+def test_lookup_timeout_still_checks_parent(mt_repo, rc):
+    r, fake, _, argv = mt_repo
+    head = sh(r, "git", "rev-parse", "HEAD")
+    sh(r, "git", "checkout", "-q", "lane")
+    (r / "src").mkdir()
+    (r / "src/test.c").touch()
+    sh(r, "git", "add", ".")
+    sh(r, "git", "commit", "-qm", "exercise lookup")
+    tip = sh(r, "git", "rev-parse", "HEAD")
+    sh(r, "git", "checkout", "-q", "master")
+    res = mergetip(r, fake, tip, argv, rc, DC_TIMEOUT="1")
+    assert "timed out after 60 seconds" in (r / ".team/orch/mergetip.log").read_text()
+    assert json.loads(argv.read_text()) == [tip, "--against", head]
+    assert res.returncode == rc, res
+    if rc:
+        assert "brief lookup unavailable" in res.stdout and sh(r, "git", "rev-parse", "HEAD") == head
+    print("lookup timeout", rc, res.stdout.strip())

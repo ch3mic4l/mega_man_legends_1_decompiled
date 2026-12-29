@@ -12,7 +12,7 @@ import tempfile
 # The controller imports the submit helper from the integration checkout. Keep it clean.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'mjs'))
-from submit import PRIORITY, submit
+from submit import PRIORITY, SubmitTimeout, submit
 
 JOB = r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}'
 WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
@@ -25,6 +25,41 @@ WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
 
 def call(argv, **kwargs):
     return subprocess.run(argv, stdin=subprocess.DEVNULL, text=True, errors='replace', **kwargs)
+
+
+def probe(timeout=5):
+    """Bound both checks. A process blocked in a network read can outlive SIGKILL."""
+    try:
+        hosts = call(['mjs', 'hosts'], capture_output=True, timeout=timeout, check=True).stdout
+        lines = hosts.splitlines()
+        if not lines or lines[0].split() != 'HOST STATE RUNTIME SLOTS MEM LOAD NOTE'.split():
+            raise ValueError('missing MJS host table')
+        online = False
+        for line in lines[1:]:
+            if not line.strip():  # the optional cache listing follows a blank line
+                break
+            fields = line.split()
+            if len(fields) < 6 or fields[1] not in ('online', 'offline', 'unknown', 'disabled'):
+                raise ValueError('invalid MJS host row')
+            online |= fields[1] == 'online' and fields[2] != 'native'
+        if not online:
+            raise ValueError('no enabled online build host')
+        disc = '/mjs/data/mml/disks/us/MEGAMAN_LEGENDS.chd'
+        if 'MML_ORCH_MJS_RUN' in os.environ and 'FAKE_ORCH_MJS' in os.environ:
+            disc = str(Path(os.environ['FAKE_ORCH_MJS']) / 'disc')
+        child = subprocess.Popen([sys.executable, '-c',
+                                  'import sys; sys.exit(not open(sys.argv[1], "rb").read(1))', disc],
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            if child.wait(timeout=timeout):
+                raise ValueError('disc unreadable or empty')
+        except subprocess.TimeoutExpired:
+            child.kill()
+            raise ValueError('disc read timed out') from None
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        print(f'mergetip.sh: MJS NOT NOW: {error}')
+        return 4
+    return 0
 
 
 def submission_inputs(root, key, mode, worker_args, publisher=None):
@@ -130,10 +165,21 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             # The merge publisher is a fresh temporary worktree on each attempt.
             # Keep the submit cwd stable for MJS's keyed comparison. The absolute
             # runner path still selects the candidate checkout for publication.
-            reply = submit(cmd, key, cwd=root)
+            # Only an unanswered submission can defer a merge. Once we have
+            # an ID, even a bad status or a missing verdict follows the hold path.
+            try:
+                reply = submit(cmd, key, cwd=root)
+            except (OSError, SubmitTimeout) as error:
+                if mode != 'merge':
+                    raise
+                result.write_text(f'unassigned\nMJS: {error}\n')
+                return 4
             print(reply.stdout, file=log, flush=True)
             ids = re.findall('^(' + JOB + ')$', reply.stdout, re.M)
             if reply.returncode or len(ids) != 1:
+                if mode == 'merge':
+                    result.write_text(f'unassigned\nMJS: submission refused or no unique job ID; retain key {key}\n')
+                    return 4
                 raise ValueError('submission refused or no unique job ID')
             job, = ids
             print(f'orch-mjs: {key} job {job}', file=log, flush=True)
@@ -253,6 +299,8 @@ def run(mode, name, rev, publisher, result, log, worker_args):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--probe']:
+        sys.exit(probe())
     mode, name, rev, publisher, result, log, *rest = sys.argv[1:]
     with open(log, 'a') as stream:
         sys.exit(run(mode, name, rev, publisher, Path(result), stream, rest))

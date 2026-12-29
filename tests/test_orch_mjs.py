@@ -186,10 +186,13 @@ print(reply, end="")
         assert job["state"] == "done" and sh(root, "rev-parse", "HEAD") == job["rev"]
         assert job["id"] in (root / ".team/orch/merge.log").read_text()
     else:
-        assert result.returncode == 1 and result.stdout.startswith("CHECK FAILED (")
+        assert result.returncode == 4 and "MJS NOT NOW" in result.stdout
         assert f"submission timed out twice (1 s each, MML_MJS_SUBMIT_TIMEOUT); retain key {key}" in result.stdout
         assert job["state"] == "queued" and not cmds
         assert sh(root, "rev-parse", "HEAD") == base
+        again, _ = run("mergetip.sh", "lane", tip, "feature")
+        final, = records()
+        assert again.returncode == 0 and final["id"] == job["id"] and final["state"] == "done"
 
 
 @pytest.mark.parametrize("script", ["mergetip.sh", "gate.sh"])
@@ -203,7 +206,7 @@ def test_refused_submission_never_builds_on_the_host(repo, script):
     assert not any(cmd.startswith(("make ", "ninja ", "python configure.py", "gate_pytest")) for cmd in cmds)
     assert records() == []
     if script == "mergetip.sh":
-        assert result.returncode == 1 and "CHECK FAILED (MJS: submission refused" in result.stdout
+        assert result.returncode == 4 and "MJS NOT NOW: MJS: submission refused" in result.stdout
     else:
         log = (root / ".team/orch/gate7.log").read_text()
         assert "MJS: submission refused" in log and log.splitlines()[-1] == "GATE60 FAILED"
@@ -426,3 +429,60 @@ def test_splatrc1fix1_a_rerun_after_the_job_failed_gets_the_fresh_key(repo):
     rerun, = [j for j in records() if j["id"] != failed["id"]]
     assert rerun["key"] == failed["key"] + "-rerun1" and rerun["rev"] == failed["rev"]
     assert am.load_held(root)["t9"]["key"] == rerun["key"]
+
+
+@pytest.mark.parametrize("fault,reason", [
+    ("disabled", "no enabled"), ("offline", "no enabled"), ("unknown", "no enabled"),
+    ("native", "no enabled"), ("empty", "no enabled"), ("bad", "invalid MJS host row"),
+    ("nonzero", "non-zero exit"), ("hang", "timed out"), ("missing", "disc unreadable"),
+    ("zero", "disc unreadable"), ("fifo", "disc read timed out"),
+])
+def test_admission_before_scratch_merge(repo, fault, reason):
+    root, run = repo
+    base = sh(root, "rev-parse", "HEAD")
+    tip = lane(root)
+    disc = Path(os.environ["FAKE_ORCH_MJS"]) / "disc"
+    env = {}
+    if fault in ("missing", "zero", "fifo"):
+        disc.unlink()
+        if fault == "zero":
+            disc.touch()
+        if fault == "fifo":
+            os.mkfifo(disc)
+    elif fault == "nonzero":
+        env["FAKE_HOST_RC"] = "2"
+    else:
+        env["FAKE_HOSTS"] = {"native": "win online native 0/8 0/24G 3/8", "hang": "hang",
+                             "empty": "", "bad": "online docker"}.get(fault, f"host {fault} docker 0/8 0/24G -")
+    res, cmds = run("mergetip.sh", "lane", tip, "feature", **env)
+    assert res.returncode == 4 and reason in res.stdout, res
+    assert not records() and not cmds and sh(root, "rev-parse", "HEAD") == base
+    assert not (root / ".team/orch/mergetip.log").exists()
+    print(f"probe {fault}: {res.stdout.strip()}")
+
+
+@pytest.mark.parametrize("reply,broken", [("duplicate", False), ("empty", True)])
+def test_unanswered_then_accepted(repo, reply, broken):
+    root, run = repo
+    tip = lane(root)
+    if broken:
+        sh(root, "checkout", "-q", "lane")
+        (root / "broken-pc").touch()
+        sh(root, "add", "broken-pc")
+        sh(root, "commit", "-qm", "bad PC build")
+        tip = sh(root, "rev-parse", "HEAD")
+        sh(root, "checkout", "-q", "master")
+    am, shell = automerge_shell(root, run, tip)
+    shell.env = {"FAKE_REPLY": reply}
+    assert am.step(shell, "mml", "mergetip.sh") is None and not am.load_held(root)
+    queued, = records()
+    assert queued["state"] == "queued"
+    shell.env = {}
+    event, _ = am.step(shell, "mml", "mergetip.sh")
+    final, = records()
+    assert final["id"] == queued["id"]
+    if broken:
+        assert final["state"] == "failed" and am.load_held(root)["t9"]["job"] == final["id"]
+    else:
+        assert final["state"] == "done" and sh(root, "rev-parse", "HEAD") == final["rev"]
+    print(reply, queued["id"], final["id"], event)
