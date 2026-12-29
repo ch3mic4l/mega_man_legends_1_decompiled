@@ -11,11 +11,12 @@ const VkReactiveTable vk_reactive_tables[2] = {
 #include "reactive_vert.spv.h"
 #include "reactive_frag.spv.h"
 
-enum { COLOUR = 2, VEIL, IMAGES };      /* image[]: the last picture's colour and velocity picture */
+enum { COLOUR = 2, VEIL, DEEP, IMAGES };    /* image[]: the last picture's colour, velocity picture and depth */
+enum { FROM = 6 };                          /* what the shader reads */
 
 typedef struct {
     VkReactiveTable table;
-    s32 x, y, w, h, kept;      /* as reactive.frag lays them out */
+    s32 x, y, w, h, kept, deep;    /* as reactive.frag lays them out */
 } Push;
 
 void reactive_drop(VkReactive *r, VkDevice d) {
@@ -90,23 +91,25 @@ static VkResult make_target(VkReactive *r, VkDevice d) {
     return vkCreateFramebuffer(d, &fi, NULL, &r->fb);
 }
 
-void reactive_from(VkReactive *r, VkDevice d, VkImageView colour, VkImageView velocity) {
-    const VkImageView views[4] = {colour, velocity, r->image[COLOUR].view, r->image[VEIL].view};
-    VkDescriptorImageInfo from[4];
-    VkWriteDescriptorSet w = {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = r->set, .descriptorCount = 4,
+void reactive_from(VkReactive *r, VkDevice d, VkImageView colour, VkImageView velocity, VkImageView depth) {
+    /* without depth the last two are never read (Push.deep), but the set holds something */
+    const VkImageView views[FROM] = {colour, velocity, r->image[COLOUR].view, r->image[VEIL].view, r->deep ? depth : velocity,
+                                     r->image[r->deep ? DEEP : VEIL].view};
+    VkDescriptorImageInfo from[FROM];
+    VkWriteDescriptorSet w = {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = r->set, .descriptorCount = FROM,
                               .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = from};
 
-    for (int i = 0; i < 4; ++i) from[i] = (VkDescriptorImageInfo){r->sampler, views[i], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    for (int i = 0; i < FROM; ++i) from[i] = (VkDescriptorImageInfo){r->sampler, views[i], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
     vkUpdateDescriptorSets(d, 1, &w, 0, NULL);
 }
 
-static VkResult make_inputs(VkReactive *r, VkDevice d, VkImageView colour, VkImageView velocity) {
+static VkResult make_inputs(VkReactive *r, VkDevice d, VkImageView colour, VkImageView velocity, VkImageView depth) {
     VkSamplerCreateInfo si = {.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO, .addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
                               .addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, .addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE};
-    VkDescriptorSetLayoutBinding bind = {.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 4,
+    VkDescriptorSetLayoutBinding bind = {.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = FROM,
                                          .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT};
     VkDescriptorSetLayoutCreateInfo li = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO, .bindingCount = 1, .pBindings = &bind};
-    VkDescriptorPoolSize room = {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 4};
+    VkDescriptorPoolSize room = {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, FROM};
     VkDescriptorPoolCreateInfo pi = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, .maxSets = 1, .poolSizeCount = 1, .pPoolSizes = &room};
     VkDescriptorSetAllocateInfo ai = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, .descriptorSetCount = 1};
 
@@ -116,7 +119,7 @@ static VkResult make_inputs(VkReactive *r, VkDevice d, VkImageView colour, VkIma
     ai.descriptorPool = r->pool;
     ai.pSetLayouts = &r->set_layout;
     TRY(vkAllocateDescriptorSets(d, &ai, &r->set));
-    reactive_from(r, d, colour, velocity);
+    reactive_from(r, d, colour, velocity, depth);
     return VK_SUCCESS;
 }
 
@@ -158,16 +161,19 @@ static VkResult make_pipeline(VkReactive *r, VkDevice d) {
     return vkCreateGraphicsPipelines(d, VK_NULL_HANDLE, 1, &ci, NULL, &r->pipeline);
 }
 
-VkResult reactive_make(VkReactive *r, const VkDev *dev, VkExtent2D size, VkImageView colour, VkImageView velocity, VkDeviceSize *allocated) {
+VkResult reactive_make(VkReactive *r, const VkDev *dev, VkExtent2D size, VkImageView colour, VkImageView velocity, VkImageView depth,
+                       VkDeviceSize *allocated) {
     const VkImageUsageFlags mask = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 
     r->size = size;
+    r->deep = depth != VK_NULL_HANDLE;
     TRY(make_picture(&r->image[0], dev, size, VK_FORMAT_R8_UNORM, mask, allocated));
     TRY(make_picture(&r->image[1], dev, size, VK_FORMAT_R8_UNORM, mask, allocated));
     TRY(make_picture(&r->image[COLOUR], dev, size, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_TRANSFER_DST_BIT, allocated));
     TRY(make_picture(&r->image[VEIL], dev, size, VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_USAGE_TRANSFER_DST_BIT, allocated));
+    if (r->deep) TRY(make_picture(&r->image[DEEP], dev, size, VK_FORMAT_R32_SFLOAT, VK_IMAGE_USAGE_TRANSFER_DST_BIT, allocated));
     TRY(make_target(r, dev->device));
-    TRY(make_inputs(r, dev->device, colour, velocity));
+    TRY(make_inputs(r, dev->device, colour, velocity, depth));
     return make_pipeline(r, dev->device);
 }
 
@@ -182,7 +188,7 @@ static void to_layout(VkReactiveImage *p, VkCommandBuffer cmd, VkImageLayout lay
 }
 
 void reactive_build(VkReactive *r, VkCommandBuffer cmd, unsigned x, unsigned y, const VkReactiveTable *table) {
-    Push push = {*table, (s32)x, (s32)y, (s32)r->size.width, (s32)r->size.height, r->kept};
+    Push push = {*table, (s32)x, (s32)y, (s32)r->size.width, (s32)r->size.height, r->kept, r->deep};
     VkRenderPassBeginInfo bi = {.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO, .renderPass = r->pass, .framebuffer = r->fb,
                                 .renderArea = {.extent = r->size}};
 
@@ -190,6 +196,7 @@ void reactive_build(VkReactive *r, VkCommandBuffer cmd, unsigned x, unsigned y, 
     to_layout(&r->image[1], cmd, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
     to_layout(&r->image[COLOUR], cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     to_layout(&r->image[VEIL], cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    if (r->deep) to_layout(&r->image[DEEP], cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     vkCmdBeginRenderPass(cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r->pipeline);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, r->layout, 0, 1, &r->set, 0, NULL);
@@ -201,7 +208,7 @@ void reactive_build(VkReactive *r, VkCommandBuffer cmd, unsigned x, unsigned y, 
     r->built = 1;
 }
 
-void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, VkImage velocity, unsigned x, unsigned y) {
+void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, VkImage velocity, VkImage depth, unsigned x, unsigned y) {
     VkImageCopy c = {.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .srcOffset = {(s32)x, (s32)y, 0},
                      .dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .extent = {r->size.width, r->size.height, 1}};
 
@@ -209,6 +216,10 @@ void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, VkImage v
     vkCmdCopyImage(cmd, colour, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r->image[COLOUR].image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c);
     to_layout(&r->image[VEIL], cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     vkCmdCopyImage(cmd, velocity, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r->image[VEIL].image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c);
+    if (r->deep) {
+        to_layout(&r->image[DEEP], cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+        vkCmdCopyImage(cmd, depth, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, r->image[DEEP].image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c);
+    }
     r->kept = 1;
 }
 
@@ -229,7 +240,7 @@ VkResult world_make(VkWorldPage *p, const VkDev *dev, VkExtent2D size, VkDeviceS
     const VkImageUsageFlags to = VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 
     TRY(make_picture(&p->colour, dev, size, VK_FORMAT_R8G8B8A8_UNORM, to | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, allocated));
-    TRY(make_picture(&p->depth, dev, size, VK_FORMAT_R32_SFLOAT, to, allocated));
+    TRY(make_picture(&p->depth, dev, size, VK_FORMAT_R32_SFLOAT, to | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, allocated));
     TRY(make_picture(&p->motion, dev, size, VK_FORMAT_R32G32_SFLOAT, to, allocated));
     return make_picture(&p->velocity, dev, size, VK_FORMAT_R16G16B16A16_SFLOAT, to | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, allocated);
 }
@@ -263,11 +274,11 @@ void world_take(VkWorldPage *p, VkCommandBuffer cmd, VkExtent2D size, VkImage co
 }
 
 void world_was(VkWorldPage *p, VkReactive *r, VkCommandBuffer cmd) {
-    to_layout(&p->colour, cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-    to_layout(&p->velocity, cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-    reactive_keep(r, cmd, p->colour.image, p->velocity.image, 0, 0);
-    to_layout(&p->colour, cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    to_layout(&p->velocity, cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    VkReactiveImage *read[3] = {&p->colour, &p->velocity, &p->depth};
+
+    for (int i = 0; i < 3; ++i) to_layout(read[i], cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+    reactive_keep(r, cmd, p->colour.image, p->velocity.image, p->depth.image, 0, 0);
+    for (int i = 0; i < 3; ++i) to_layout(read[i], cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
 #else /* !MML_VK */
 typedef int reactive_not_built;

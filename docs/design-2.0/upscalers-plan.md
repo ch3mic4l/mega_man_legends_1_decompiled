@@ -392,6 +392,10 @@ Since `m7-fsrlive20a` the game makes it for every picture that goes through FSR 
   pixel wide at the drawn size, came and went with the sample point, was marked each time and lost its past: it swung by up to 173 of
   255 (2.3) and 120 (3.1) in a picture that stood still, by 63 and 39 without a mask (MJS 261228-205539-dd9838). The price: a surface that changes its colour
   is not marked in the one pixel next to such an edge.
+  **Nor does an edge in depth of what stands still**: all eighteen with a vector, none 1/16 of a drawn pixel long, and a depth, the nearest
+  under 1/1.25 of the farthest, no veil. That wall mostly has dark drawn walls on both sides, not nothing, and only depth tells its edge
+  from a texture that runs or a stain. A thing that moves, and the camera, keep the marks they had. For this the mask reads the depth picture
+  and keeps the last one (4 bytes a drawn pixel more).
 
 A texture animation leaves no mark in the drawing commands that is not also left by an ordinary change of texture page, so it is
 **not told by itself**: it is seen through "changed", and one that changes less than 0.1 between two pictures is not seen.

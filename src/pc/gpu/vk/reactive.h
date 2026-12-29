@@ -25,6 +25,9 @@
  *            or nothing drawn in them (REACTIVE_NONE), both kinds are there, and no veil. The upscaler has depth and motion for
  *            both sides of such an edge and needs no mark; the moving sample point makes a wall seen edge-on, a pixel wide or
  *            less, come and go there while nothing moves, and a mark each time takes its past away: it flickers.
+ *            And 0 at an edge in depth of what stands still, for the same reason: where all eighteen have a vector, none of them
+ *            1/16 of a drawn pixel long in x or y, and a depth, the largest 1/SZ over 1.25 times the least, and no veil. Without
+ *            the depth picture (MML_VK_DEPTH, a developer's choice) this last rule does not exist.
  *   value    for each picture and each class a pair (still, moved): still + (moved - still) * changed. The class is the
  *            velocity picture's; REACTIVE_SEMI's pair is mixed in by cover * gain (at most 1).
  *   narrow   1: `reactive` takes, in place of "changed", the least "changed" of the pixel and its eight neighbours (those
@@ -65,7 +68,7 @@ typedef struct {
 typedef struct {
     VkPipeline cover;               /* draws into the velocity picture's third channel */
     VkShaderModule cover_fs;
-    VkReactiveImage image[4];       /* reactive, transparency, the last picture's colour, its velocity picture (cover and class) */
+    VkReactiveImage image[5];       /* reactive, transparency, the last picture's colour, its velocity picture (cover and class), its depth */
     VkRenderPass pass;
     VkFramebuffer fb;
     VkDescriptorSetLayout set_layout;
@@ -76,21 +79,23 @@ typedef struct {
     VkShaderModule vs, fs;
     VkSampler sampler;
     VkExtent2D size;
-    int kept;                       /* image[2] and image[3] hold a picture */
+    int deep;                       /* made with a depth picture */
+    int kept;                       /* image[2] to image[4] hold a picture */
     int built;                      /* the two masks hold one */
 } VkReactive;
 
-/* The images and the pipeline for pictures of `size`; `colour` and `velocity` are the whole drawing pictures. Adds the memory
+/* The images and the pipeline for pictures of `size`; `colour`, `velocity` and `depth` (or none) are the whole drawing pictures. Adds the memory
  * taken to *allocated. A Vulkan failure is returned; what was made is still there (reactive_drop). */
-VkResult reactive_make(VkReactive *r, const VkDev *dev, VkExtent2D size, VkImageView colour, VkImageView velocity, VkDeviceSize *allocated);
+VkResult reactive_make(VkReactive *r, const VkDev *dev, VkExtent2D size, VkImageView colour, VkImageView velocity, VkImageView depth,
+                       VkDeviceSize *allocated);
 /* everything but the cover pipeline, which lives with the other drawing pipelines */
 void reactive_drop(VkReactive *r, VkDevice device);
-/* Outside a render pass, colour and velocity in shader-read layout. The masks end in shader-read layout. */
+/* Outside a render pass, colour, velocity and depth in shader-read layout. The masks end in shader-read layout. */
 void reactive_build(VkReactive *r, VkCommandBuffer cmd, unsigned x, unsigned y, const VkReactiveTable *table);
-/* Afterwards, with colour and velocity in transfer-source layout: keeps the picture at (x, y) as the last one. */
-void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, VkImage velocity, unsigned x, unsigned y);
-/* The next builds read these two instead, while no command buffer that uses the masks is pending. */
-void reactive_from(VkReactive *r, VkDevice device, VkImageView colour, VkImageView velocity);
+/* Afterwards, with all three in transfer-source layout: keeps the picture at (x, y) as the last one. */
+void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, VkImage velocity, VkImage depth, unsigned x, unsigned y);
+/* The next builds read these instead, while no command buffer that uses the masks is pending. */
+void reactive_from(VkReactive *r, VkDevice device, VkImageView colour, VkImageView velocity, VkImageView depth);
 /* mask 0 or 1 into the buffer, one byte a pixel; ends in shader-read layout again */
 void reactive_read(VkReactive *r, VkCommandBuffer cmd, int mask, VkBuffer buffer);
 

@@ -7,9 +7,10 @@ layout(push_constant) uniform Push {
     ivec2 place;        /* this picture's corner in the drawing pictures */
     ivec2 size;
     int kept;           /* there is a last picture */
+    int deep;           /* there are depth pictures */
 } pc;
 
-layout(set = 0, binding = 0) uniform sampler2D u_from[4];   /* colour, velocity, the last picture's two */
+layout(set = 0, binding = 0) uniform sampler2D u_from[6];   /* colour, velocity, the last picture's two; depth, the last picture's (1/SZ, 0 unknown) */
 
 layout(location = 0) out float o_reactive;
 layout(location = 1) out float o_transparency;
@@ -29,6 +30,7 @@ float changed_at(ivec2 p) {
         int with = 0;       /* how many of the nine had a vector */
         float more = 0.0;   /* the cover of the nine around p less that of the nine of the last picture */
         int with_now = 0;
+        float far = 1.0e9, near = 0.0, way = 0.0;   /* of both nines: the least and the largest 1/SZ, the longest vector's side */
         int empty = 0, solid = 0;   /* of both nines: nothing drawn, a vector */
         for (int y = -1; y <= 1; y++) {
             for (int x = -1; x <= 1; x++) {
@@ -45,6 +47,14 @@ float changed_at(ivec2 p) {
                 with += int(past.a + 0.5) == 1 ? 1 : 0;
                 empty += (int(here.a + 0.5) == 0 ? 1 : 0) + (int(past.a + 0.5) == 0 ? 1 : 0);
                 solid += (int(here.a + 0.5) == 1 ? 1 : 0) + (int(past.a + 0.5) == 1 ? 1 : 0);
+                if (pc.deep != 0) {
+                    float deep = texelFetch(u_from[4], clamp(p + ivec2(x, y), ivec2(0), pc.size - 1) + pc.place, 0).r;
+                    float deep_was = texelFetch(u_from[5], at, 0).r;
+                    far = min(far, min(deep, deep_was));
+                    near = max(near, max(deep, deep_was));
+                }
+                vec2 most_way = max(abs(here.xy), abs(past.xy));
+                way = max(way, max(most_way.x, most_way.y));
                 least = min(least, c);
                 most = max(most, c);
                 thin = min(thin, was);
@@ -59,6 +69,8 @@ float changed_at(ivec2 p) {
         if (abs(with_now - with) >= 6) changed = 1.0;
         /* an edge between what has a vector and nothing drawn, and nothing else near */
         if (empty > 0 && solid > 0 && empty + solid == 18 && most_veil == 0.0) changed = 0.0;
+        /* an edge in depth of what stands still */
+        if (pc.deep != 0 && solid == 18 && most_veil == 0.0 && way < 0.0625 && far > 0.0 && near > 1.25 * far) changed = 0.0;
     }
     return changed;
 }

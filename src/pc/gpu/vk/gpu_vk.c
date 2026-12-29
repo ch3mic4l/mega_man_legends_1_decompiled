@@ -1719,16 +1719,18 @@ int gpu_vk_reactive(u32 x, u32 y, u32 w, u32 h, const struct VkReactiveTable *ta
         submit_wait();
         if (g.failed) return 0;
         reactive_drop(r, g.dev.device);
-        if (!ok(reactive_make(r, &g.dev, (VkExtent2D){w, h}, g.rt_view, g.velocity.view, &g.allocated), "the mask's pictures")) return 0;
+        if (!ok(reactive_make(r, &g.dev, (VkExtent2D){w, h}, g.rt_view, g.velocity.view, g.depth.view, &g.allocated), "the mask's pictures")) return 0;
     }
     if (fresh) r->kept = 0;
     if (!transfer_begin()) return 0;
     prepare_images(SAMPLE, 0, 0, 0);
     depth_sample(&g.velocity, g.cmd);
+    if (g.depth.image) depth_sample(&g.depth, g.cmd);
     reactive_build(r, g.cmd, x, y, table);
     prepare_images(SOURCE, 0, 0, 0);
     depth_source(&g.velocity, g.cmd);
-    reactive_keep(r, g.cmd, g.rt, g.velocity.image, x, y);
+    if (g.depth.image) depth_source(&g.depth, g.cmd);
+    reactive_keep(r, g.cmd, g.rt, g.velocity.image, g.depth.image, x, y);
     g.stats.reactive_draws++;
     g.bound = 0;
     submit_wait();
@@ -2471,7 +2473,7 @@ int gpu_vk_world(u32 x, u32 y, u32 w, u32 h, const VkReactiveTable *table, int f
     submit_wait();      /* the set below is free */
     if (g.failed) return 0;
     if (fresh) r->kept = 0;
-    reactive_from(r, g.dev.device, p->colour.view, p->velocity.view);
+    reactive_from(r, g.dev.device, p->colour.view, p->velocity.view, p->depth.view);
     if (!transfer_begin()) return 0;
     reactive_build(r, g.cmd, 0, 0, table);
     world_was(p, r, g.cmd);
@@ -2799,7 +2801,7 @@ static int make_world(u32 scale) {
     for (int i = 0; i < 2; ++i) {
         if (!ok(world_make(&g.world[i], &g.dev, size, &g.allocated), "the upscaler's input pictures")) return 0;
     }
-    if (!ok(reactive_make(&g.reactive, &g.dev, size, g.world[0].colour.view, g.world[0].velocity.view, &g.allocated), "the mask's pictures")) return 0;
+    if (!ok(reactive_make(&g.reactive, &g.dev, size, g.world[0].colour.view, g.world[0].velocity.view, g.world[0].depth.view, &g.allocated), "the mask's pictures")) return 0;
     g.live = 1;
     return 1;
 }
