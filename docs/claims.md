@@ -1347,6 +1347,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | cue-tracks | m7-cuetracks20a r1: src/pc/cd/cd_image.c src/pc/cd/cd_image.h src/pc/cd/cd_exe.c src/pc/cdtest/cdtest.c tests/test_chd_input.py tests/test_pc_user.py docs/playing.md docs/building-from-your-disc.md; local test: lane tip (orchestrator) | released |
 | new-start | m7-newstart20a r1: docs/claims.md (own row), tools/pc/win/package20.py, tools/pc/win/package20.ps1, tools/pc/win/player20_run.py, tools/pc/win/newstart20.py (new), tests/test_package20.py, tests/test_newstart20.py (new), docs/commands/release.md, docs/pc-windows.md | released |
 | pbp-input | m7-pbp20afix4 r1: docs/claims.md (own row), tests/test_original_callers.py; local test: lane tip (orchestrator) | released |
+| option-pairs | m7-pairsjoin20afix1 r1: m7-pairsjoin20afix1 r1: `docs/claims.md` (own row), the merge of mml1-2.0 at d7f4b076d2, `src/pc/features/options/option_checks.yaml`, `tools/pc/optionpairs.py`, `tools/pc/optionpairs_observer.c`, `config/pc_options_routes.yaml`, `tests/optionpairs_rows.py`, `tests/test_optionpairs.py`, `tests/data/optionpairs_mutant.c`, `tests/test_options_live.py`, `tests/test_original_callers.py`, `docs/commands/pc.md`, `docs/pc-port.md` | live |
 
 ## Coordination point: `game_80037534.c`
 
