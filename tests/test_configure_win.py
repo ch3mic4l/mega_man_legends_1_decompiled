@@ -147,6 +147,15 @@ def test_with_fsr_every_program_of_the_runtime_links_the_kit(monkeypatch):
         assert kit not in plain and plain_rule == (rule if game else "link"), name
 
 
+def test_the_thread_test_links_what_the_options_screen_needs():
+    """m7-fsrlive20a: game.o brings the Options screen into pc_threadtest.exe (render_scale.c, upscale/live.c), with or without FSR."""
+    block = ninja_text().split("build build/win/pc_threadtest.exe: link ", 1)[1].split("\nbuild ", 1)[0]
+    objs = re.search(r"^  objs = (.*)$", block, re.M)[1].split()
+    assert {"build/win/obj/src/pc/game/user_config.o", "build/win/obj/src/pc/game/user_paths.o"} <= set(objs)
+    assert "build/win/libpcsdl.a" in re.search(r"^  libs = (.*)$", block, re.M)[1].split()
+    assert "--libs sdl3" in re.search(r"^  sdl = (.*)$", block, re.M)[1]
+
+
 def test_posix_compat_hides_mingw_deprecated_tell(tmp_path):
     """MinGW <io.h> (pulled in by <fcntl.h> in posix_compat.h) declares deprecated MSVC `long tell(int)`, colliding with
     static `tell(...)` helpers such as src/pc/features/interp/between.c. posix_compat.h must hide that declaration."""

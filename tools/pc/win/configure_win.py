@@ -229,7 +229,10 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     st_objs = child_objs + objects(src["selftest"], lambda rel: rt_flags + [root_define, sdl_inc], order_only=sdl_stamp[1])
     program(cp.SELFTEST_NAME, st_objs, [libpcsdl, libpcrt, libgame], with_sdl=True)
     tht_objs = child_objs + objects(src["threadtest"], lambda rel: rt_flags)
-    program(cp.THREADTEST_NAME, tht_objs, [libpcrt, libgame, libpcstubs])     # PE --gc-sections keeps more of game.o: its asm callees' stubs
+    # PE --gc-sections keeps more of game.o: its asm callees' stubs, and (m7-fsrlive20a) by way of render_scale.c and upscale/live.c the
+    # Options screen, which needs the input layer (libpcsdl.a) and the settings file's objects
+    config_objs = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_paths", "user_config")]     # cardtest --app-start: an app's settings and cards
+    program(cp.THREADTEST_NAME, tht_objs + config_objs, [libpcsdl, libpcrt, libgame, libpcstubs], with_sdl=True)
     for key, name in WIN_RT_TESTS:
         program(name, objects(src[key], lambda rel: rt_flags), [libpcrt], with_syms=False)
     # Native card-host tests replace the POSIX fork/signal harness only. The
@@ -238,7 +241,6 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     card_sources.append("src/pc/win/card_host_test_win.c")
     card_objs = objects(card_sources, lambda rel: rt_flags + [root_define] +
                        (["-Dmain=pc_cardtest_main"] if rel.endswith("/cardtest.c") else []))
-    config_objs = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_paths", "user_config")]     # --app-start: an app's settings and cards
     program(cp.CARDTEST_NAME, card_objs + config_objs, [libpcrt], with_syms=False)
     # m7-xboxsave20a: starts a test program as a console starts an app (run_remote.py --app)
     n.rule("link_applaunch", command=f"{base} -municode -o $out $in -ladvapi32", description="LINK $out")
