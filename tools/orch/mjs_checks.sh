@@ -96,6 +96,16 @@ if [[ $mode == merge ]]; then
     10) ;;
     *) fail "vk compile: cannot tell whether the merge needs it (exit $vk)" ;;
   esac
+  # m7-wingate20a: cross-compile and link the Windows PC port with MML_VK=1 (release pc_game.exe among the programs), when
+  # either side of a merged tip touched a Windows build input since its merge base; runs nothing on Windows. 10 = not needed;
+  # any other answer than 0 or 10 fails closed.
+  win=0
+  .venv/bin/python tools/pc/win/win_compile.py --needed "$base" "${tips[@]}" || win=$?
+  case $win in
+    0) step 'make pc-win-compile' make pc-win-compile ;;
+    10) echo "orch-mjs $rev note: windows build left out (merge touches no Windows build input)" ;;
+    *) fail "windows build: cannot tell whether the merge needs it (exit $win)" ;;
+  esac
   # BASE compare (m7-mergebase1): fails only on a failure the merge adds over $base, run in this job on this host; exit 3 = no verdict
   if ! .venv/bin/python tools/orch/mergetests.py --base "$base" --base-compare --known docs/mergetests-known-failures.md \
        --write-plan "$tmp/plan" --failed "$tmp/failed"; then

@@ -1296,7 +1296,7 @@ def test_needed_answers_with_three_exit_statuses():
 
 def test_the_merge_check_runs_the_step_only_on_yes_and_fails_on_anything_else():
     text = (ROOT / "tools/orch/mjs_checks.sh").read_text()
-    block = text[text.index("vk=0"):text.index("# BASE compare")]
+    block = text[text.index("vk=0"):text.index("esac", text.index("vk=0")) + len("esac")]
     assert '.venv/bin/python tools/pc/vk_compile.py --needed "$base" "${tips[@]}" || vk=$?' in block
     assert re.search(r"0\) step 'make pc-vk-compile' make pc-vk-compile ;;\n\s+10\) ;;\n\s+\*\) fail ", block)
     assert "step 'make pc' make pc\n" in (ROOT / "tools/orch/merge_build.sh").read_text()
