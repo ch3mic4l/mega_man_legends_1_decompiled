@@ -5210,6 +5210,15 @@ def test_approved_unmerged_conflict_resolution_content_fallback(tmp_path, monkey
     au2, _ = fr.collect_approved_unmerged(str(r2), "mml1-2.0", [mk2("mml-m7-cf2-r1", seed2, m2)], [])
     assert au2["outer"] == [] and au2["commits"] == 0 and au2["unreadable"] == []
 
+    # A line above moves the same conflict. A second copy with the original
+    # site overwritten must still be refused (case 7 below).
+    for shifted in (["inserted"] + cur2, cur2[1:]):
+        (r2 / "multi.txt").write_text("\n".join(shifted) + "\n")
+        g2("commit", "-qam", "[tools] shift the conflict")
+        shifted_result, _ = fr.collect_approved_unmerged(
+            str(r2), "mml1-2.0", [mk2("mml-m7-cf2-r1", seed2, m2)], [])
+        assert shifted_result["commits"] == 0 and not shifted_result["unreadable"]
+
     # 3) Resolution landed via cherry-pick -m 1 -X theirs without -x, then a later commit overwrote the same line ->
     #    blob-since-merge-base proves it landed.
     (r1 / "shared.txt").write_text("later follow-up edit\n")
@@ -5545,7 +5554,8 @@ def test_identical_review_header():
     assert fr.parse_review_range(line + "\nRange: 1234567..abcdef0")[0] == "ranges"
 
 
-def test_explicit_shared_range(tmp_path, monkeypatch):
+@pytest.mark.parametrize("resolution,expected", [("resolution", 1), ("lost", 2)])
+def test_explicit_shared_range(tmp_path, monkeypatch, resolution, expected):
     monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-2.0")
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     repo, g, base, commit = _real_git_repo(tmp_path)
@@ -5553,8 +5563,8 @@ def test_explicit_shared_range(tmp_path, monkeypatch):
     g("branch", "-f", "mml1-2.0", "HEAD")
     commit(base, "lane", "docs/claims.md", "claim", "claim")
     g("merge", "--no-commit", "--no-ff", "mml1-2.0")
-    (repo / "resolution").write_text("other task")
-    g("add", "resolution")
+    (repo / resolution).write_text("resolution")
+    g("add", resolution)
     g("commit", "-m", "Merge branch 'mml1-2.0' into lane")
     g("commit", "--allow-empty", "-m", "[docs] m7-other r1: merge explanation")
     (repo / "docs/claims.md").write_text("release")
@@ -5580,4 +5590,123 @@ def test_explicit_shared_range(tmp_path, monkeypatch):
         path.write_text(wrong)
         assert count() == 3
     path.write_text(declaration)
-    assert count() == 1
+    assert count() == expected
+    real = fr._git
+
+    def failed(repo, *args):
+        if "--grep=m7-example r1" in args:
+            return 1, ""
+        return real(repo, *args)
+
+    monkeypatch.setattr(fr, "_git", failed)
+    with pytest.raises(fr.CollectError, match="task paths"):
+        count()
+
+
+def test_frozen_origin_ancestry(tmp_path, monkeypatch):
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, git, base, commit = _real_git_repo(tmp_path)
+    tip = commit(base, "fix", "reader", "new", "[pc] Read split or joined raw CUE tracks (m7-rel105a)")
+    release = commit(tip, "release", "notice", "info", "[docs] Explain raw track files")
+    git("branch", "mml1-1.0", base)
+    git("branch", "origin/mml1-1.0", tip)  # misleading local name
+    report = tmp_path / "review.md"
+    report.write_text(f"Range: {base}..{tip}")
+    r = review("rel-review", "mml-m7-rel105a-r1", "approve", NOW - 9 * H, report=str(report))[0]
+
+    def alerts():
+        au, _ = fr.collect_approved_unmerged(repo, "mml1-2.0", [r], [])
+        assert not au["unreadable"]
+        return keys(run(data(approved_unmerged=au))[1])
+
+    assert alerts() == ["approved_unmerged_hours"]
+    git("update-ref", "refs/remotes/origin/mml1-1.0", release)
+    assert alerts() == []
+    git("update-ref", "refs/remotes/origin/mml1-1.0", base)
+    assert alerts() == ["approved_unmerged_hours"]
+
+
+@pytest.mark.parametrize("state", ["failed", "cancelled", "missing", "chain", "running", "changes"])
+@pytest.mark.parametrize("fix_state", ["queued", "ready"])
+def test_followup_servbot_blockers(sbq, state, fix_state):
+    sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
+            finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
+    if state == "chain":
+        sbq.add("dep", deps=["r"])
+    elif state != "missing":
+        sbq.add("dep", state="done" if state == "changes" else state, role="review",
+                note="VERDICT: CHANGES REQUESTED" if state == "changes" else None)
+    sbq.add("codefix1-r1", state=fix_state, created=NOW - M, deps=["dep"])
+
+    def outstanding():
+        return [r["id"] for r in fr.unhandled_reviews(sbq.tasks()[::-1], [], NOW, 20, 24, runnable=sbq.runnable())]
+
+    assert outstanding() == ["r"]
+    sbq.set("codefix1-r1", deps="[]")
+    assert outstanding() == []
+
+
+def test_followup_dispatch_snapshot():
+    r = review("r", "code-r1", "changes", NOW - H)[0]
+    fix = dict(task("code-r2", state="queued"), created=NOW - M)
+    for available, expected in [({}, [r]), ({"code-r20": NOW}, [r]), ({"code-r2": NOW}, [])]:
+        assert fr.unhandled_reviews([fix, r], [], NOW, 20, 24, runnable=available) == expected
+
+
+def test_disabled_hosts_episode(env, monkeypatch, capsys):
+    review_row = review("r", "code", "changes", NOW - H)[0]
+    tip = open_tip(1, status="ready")
+    tip["tips"][0]["job"] = "j1"
+    d = data(tasks=[task("p", state="parked", started=NOW - 4 * H), coder_task("q"), review_row],
+             jobs=[dict(id="j1", task="tip", state="done", finished=NOW - H),
+                   dict(id="j2", task="p", state="open", created=NOW - 3 * H)],
+             coders=CODERS[:1], unhandled_reviews=[review_row], **tip)
+    env["state"]["data"] = d
+    disabled = REAL_MJS_HOSTS.replace("online", "disabled")
+    hosts = disabled
+
+    def answer(cmd, **kwargs):
+        if cmd[:2] == ["mjs", "hosts"]:
+            return 0, hosts, ""
+        if cmd[:2] == ["mjs", "ls"]:
+            return 0, "[]", ""
+        raise AssertionError(cmd)
+
+    monkeypatch.setattr(fr, "_run", answer)
+    d["mjs_load"] = fr.collect_mjs_load()
+    assert fr.main(at(env, NOW)) == 1
+    out = capsys.readouterr().out
+    assert out.count("ALERT ") == 1 and "ALERT mjs_outage mjs: MJS outage" in out
+    expected = ["coder_idle_minutes", "lane_parked_minutes", "review_changes_unhandled", "tip_ready_minutes"]
+    assert all(key in out for key in expected)
+    assert fr.main(at(env, NOW + M)) == 0
+    capsys.readouterr()
+    for state in ("offline", "online", "draining", "paused", "down"):
+        hosts = disabled.replace("disabled   native", state + "   native")
+        d["mjs_load"] = fr.collect_mjs_load()
+        assert keys(run(d)[1]) == expected
+    assert fr.main(at(env, NOW + 2 * M)) == 1
+    out = capsys.readouterr().out
+    assert all("ALERT " + key in out for key in expected)
+    d["mjs_load"] = {"slots": fr.parse_mjs_hosts(disabled)}
+    d["active_merge"] = {"since": NOW - 5 * H, "revs": ["abcdef123456"]}
+    assert keys(run(d)[1]) == ["mjs_outage", "tip_ready_minutes"]
+
+
+@pytest.mark.parametrize("rc,hosts", [(1, REAL_MJS_HOSTS), (0, ""), (0, "HOST STATE RUNTIME SLOTS\n"),
+                                      (0, REAL_MJS_HOSTS.replace("online", "unknown")),
+                                      (0, "HOST STATE RUNTIME SLOTS\na disabled farm 0/1\na disabled farm 0/1")])
+def test_host_gap_keeps_alerts(monkeypatch, rc, hosts):
+    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (rc, hosts, "") if cmd[1] == "hosts" else (0, "[]", ""))
+    load = fr.collect_mjs_load()
+    assert load["slots_error"]
+    f, alerts = run(data(mjs_load=load, coders=CODERS[:1]))
+    assert keys(alerts) == ["coder_starved_minutes"]
+    assert "GAP MJS:" in fr.render_md(f, alerts, NOW)
+
+
+def test_followup_documentation():
+    for path in ("config/flowreport.yaml", "tools/orch/README.md", "docs/commands/orch.md"):
+        row = next(line for line in (ROOT / path).read_text().splitlines()
+                   if "no unblocked follow-up" in line)
+        assert "queued task held by a CHANGES review does not count" in row

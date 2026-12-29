@@ -131,7 +131,7 @@ Alerts: each is one line `ALERT <key> <subject>: <text>`; thresholds are in `con
 | `orch_context_tokens` | 120000 | the orchestrator session's last request carried more (input + cache read + cache write of the newest main-thread `usage` record of its Claude Code log, read backwards from the end at zero tokens; m7-flowalert1, flow note 2026-11-27 item 4.3). The log is `~/.claude/projects/<cwd slug>/<session>.jsonl` with the session id Herdr reports for the pane named by `--notify-agent` (default `mml-orchestrator`; Herdr updates it on `/clear` and on a cycle), else that id in any project folder: never the newest file, which may be a reviewer's in the same folder. Text: cycle (`HANDOFF.md`, then `tools/session_cycle.py --pane "$HERDR_PANE_ID"`). Repeats every 30 minutes |
 | `lane_parked_minutes` | 120 | a coder task has been parked on open jobs for longer |
 | `task_pane_idle_minutes` | 30 | a running task's pane has stayed idle or done for longer, with no open job at alert time. The clock starts at the first observation of the same running attempt, pane, terminal, session and `state_change_seq`. Skipped when Herdr is unavailable |
-| `review_changes_unhandled` | 20 | the latest verdict for a target asked for changes more than this many minutes ago and has no linked follow-up. Only verdicts at most `review_changes_max_age_hours` old (default 24 hours) are eligible |
+| `review_changes_unhandled` | 20 | the latest verdict for a target asked for changes more than this many minutes ago and has no unblocked follow-up (a queued task held by a CHANGES review does not count). Only verdicts at most `review_changes_max_age_hours` old (default 24 hours) are eligible |
 | `review_ready_minutes` | 30 | a queued or ready review task Servbot could dispatch has waited longer (0 = off). Uses the same readiness helper, blockers and transition clock as `coder_idle_minutes`, including the latest dependency finish; skipped when Servbot is unreadable. Text: `ALERT review_ready <task>: ready N min, M review pane(s) of its model enabled`. The count includes enabled `Reviewer rules` panes matching its model, labels, effort and lane, whether busy or free. One episode per task, with the usual `realert_hours` repeat and clearing rules |
 | `changes_rate_last10` | 0.6 | the rate over the last 10 reviews is above it (needs 10 reviews) |
 | `unprocessed_event_minutes` | 30 | the oldest unprocessed event is older |
@@ -155,11 +155,15 @@ with the same ID stem has a higher `-rN` attempt number in any state. A queued, 
 it depends on the review, or if it was created after the verdict and depends on the target or names the review report in its brief path or text.
 Follow-ups without one of these links are invisible to the check.
 
+When every host in `mjs hosts` is disabled, `mjs_outage` groups parked tasks, idle or starved coders,
+waiting ready tips and unhandled reviews. Overdue active merges still alert separately. An unreadable host
+list gives a GAP and leaves the ordinary alerts in place. An ancestor of `origin/mml1-1.0` counts as merged.
+
 The report emits a **new** alert as soon as it first sees the episode. While the alert stays active, `realert_minutes` in
 `config/flowreport.yaml` maps these keys to repeat intervals in positive whole minutes.
 
 - `approved_unmerged_hours`, `changes_rate_last10`, `coder_idle_minutes`, `coder_starved_minutes`, `coder_type_queue_below`, `gates_failed_in_a_row`
-- `lane_changes_in_a_row`, `lane_parked_minutes`, `lane_unmerged_hours`, `orch_context_tokens`, `origin_behind_hours`
+- `lane_changes_in_a_row`, `lane_parked_minutes`, `lane_unmerged_hours`, `mjs_outage`, `orch_context_tokens`, `origin_behind_hours`
 - `progress_done_drop`, `review_changes_unhandled`, `review_ready`, `task_pane_idle_minutes`, `tip_held`, `tip_ready_minutes`, `unprocessed_event_minutes`
 
 An `alert` disposition in `retro_log` containing `ACCEPTED`, an alert key and its subject in the same clause (split on semicolons,

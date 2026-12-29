@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
@@ -53,6 +54,7 @@ class AlertKey(Enum):
     LANE_CHANGES_IN_A_ROW = "lane_changes_in_a_row"
     LANE_PARKED_MINUTES = "lane_parked_minutes"
     LANE_UNMERGED_HOURS = "lane_unmerged_hours"
+    MJS_OUTAGE = "mjs_outage"
     ORCH_CONTEXT_TOKENS = "orch_context_tokens"
     ORIGIN_BEHIND_HOURS = "origin_behind_hours"
     PROGRESS_DONE_DROP = "progress_done_drop"
@@ -1249,8 +1251,8 @@ def _is_fix_id(candidate_id, target_id):
     return bool(re.fullmatch(re.escape(target_stem) + r"fix[1-9][0-9]*", cand_stem))
 
 
-def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset()):
-    """Recent latest verdicts per target, minus explicitly linked follow-ups and carried reviews (CARRIED, m7-harden3)."""
+def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(), *, runnable=None):
+    """Recent latest verdicts per target, minus unblocked linked follow-ups and carried reviews (CARRIED, m7-harden3)."""
     latest = {}
     for t in tasks:
         if t.get("role") != "review" or t.get("state") != "done" or not t.get("of") or not _finite(t.get("finished")):
@@ -1278,12 +1280,15 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     if not overdue:
         return []
 
-    # Servbot blockers() holds queued/ready work on any CHANGES dependency.
-    # Filter before even a later attempt, fix name or brief can answer the review.
+    # collect passes Servbot's blockers snapshot, empty on read failure.
+    # Direct callers without a database can still reject direct CHANGES links.
     changes = {t["id"] for t in tasks if t.get("role") == "review" and t.get("state") == "done"
                and re.search(r"^VERDICT: CHANGES REQUESTED$", t.get("note") or "", re.M)}
     candidates = [t for t in tasks if t.get("role") == "code"
-                  and not (t.get("state") in ("queued", "ready") and changes.intersection(t.get("deps") or []))]
+                  and t.get("state") in FOLLOWUP_STATES
+                  and (t["state"] not in ("queued", "ready") or
+                       (t["id"] in runnable if runnable is not None else
+                        not changes.intersection(t.get("deps") or [])))]
     attempts = {}
     for t in candidates:
         if isinstance(t.get("id"), str) and (match := re.fullmatch(r"(.+)-r([0-9]+)", t["id"])):
@@ -1301,8 +1306,6 @@ def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(
     known_starts = [s for s in review_starts.values() if s is not None]
     oldest_start = min(known_starts) if known_starts else None
     for t in candidates:
-        if t.get("state") not in FOLLOWUP_STATES:
-            continue
         deps = set(t.get("deps") or [])
         raw_created = t.get("created")
         created = raw_created if _finite(raw_created) else None
@@ -1732,17 +1735,24 @@ def _live_task_branches(tasks, lanes, wt_branches, exclude_branches):
     return out
 
 
-def _git_local_branches(repo):
-    """Return `{branch_name: full_40_sha}` from `git for-each-ref refs/heads/`."""
-    rc, out = _git(repo, "for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads/")
+def _git_branch_refs(repo):
+    """Read local heads and the frozen release tracking ref without fetching."""
+    rc, out = _git(repo, "for-each-ref", "--format=%(refname) %(objectname)",
+                   "refs/heads/", "refs/remotes/origin/mml1-1.0")
     if rc != 0:
         raise CollectError(f"git for-each-ref refs/heads/ failed (exit {rc})")
     refs = {}
+    release = None
     for line in out.splitlines():
         parts = line.split()
-        if len(parts) == 2 and len(parts[1]) == 40:
-            refs[parts[0]] = parts[1].lower()
-    return refs
+        if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{40}", parts[1]):
+            raise CollectError("malformed git for-each-ref record")
+        name, sha = parts
+        if name.startswith("refs/heads/"):
+            refs[name.removeprefix("refs/heads/")] = sha
+        elif name == "refs/remotes/origin/mml1-1.0":
+            release = sha
+    return refs, release
 
 
 def _commit_subjects_and_files(repo, shas):
@@ -1850,7 +1860,8 @@ def _inspect_merge_commits(repo, merge_shas, parents):
             out[sha] = ("gap", f"merge {sha[:9]}: git show --remerge-diff warned: {err_line}")
             continue
         if diff_out.strip():
-            out[sha] = ("changes", "")
+            files = _parse_remerge_diff_files(diff_out)
+            out[sha] = ("changes", {f["path"] for f in files} if files else None)
         else:
             out[sha] = ("plain", "")
     return out
@@ -2217,9 +2228,23 @@ def _file_resolution_in_base_ref(repo, merge_sha, base_ref, fentry):
         h_end = h_start + len(resolved_lines)
         if h_start < 0 or h_end > len(merge_lines) or merge_lines[h_start:h_end] != resolved_lines:
             return False
-        # A relocated copy cannot establish what happened at the conflict site.
+        # A shift must preserve the surrounding site. Require a unique
+        # match extending beyond the patch so a pasted hunk cannot pass.
         if base_lines[h_start:h_end] != resolved_lines:
-            return False
+            if (_count_subseq(merge_lines, resolved_lines) != 1
+                    or _count_subseq(base_lines, resolved_lines) != 1):
+                return False
+            pos = next(i for i, line in enumerate(base_lines)
+                       if line == resolved_lines[0] and base_lines[i:i + len(resolved_lines)] == resolved_lines)
+            # Unique unchanged lines outside the hunk must stay on their
+            # original side. A second copy at EOF is not a resolution.
+            old_counts, new_counts = Counter(merge_lines), Counter(base_lines)
+            before = set(base_lines[:pos])
+            for i, line in enumerate(merge_lines):
+                if h_start <= i < h_end or old_counts[line] != 1 or new_counts[line] != 1:
+                    continue
+                if (i < h_start) != (line in before):
+                    return False
         need = _count_subseq(merge_lines, resolved_lines)
         if need < 1 or _count_subseq(base_lines, resolved_lines) < need:
             return False
@@ -2250,6 +2275,15 @@ def _merge_resolution_in_base(repo, merge_sha, base_refs):
         if all(_file_resolution_in_base_ref(repo, merge_sha, ref, fe) for fe in files):
             return True
     return False
+
+
+def _shared_task_paths(repo, base, tip, tag):
+    """Include already landed work in the declared range, even a rename's old path."""
+    rc, paths = _git(repo, "log", "--no-merges", "--fixed-strings", "--grep=" + tag,
+                     "--format=", "--name-only", "--no-renames", "-z", f"{base}..{tip}")
+    if rc or (paths and not paths.endswith("\0")) or "\ufffd" in paths:
+        raise CollectError(f"git log task paths failed for {tag} (exit {rc})")
+    return set(paths.split("\0")) - {""}
 
 
 def _shared_review_scope(task, base, tip):
@@ -2363,9 +2397,11 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         return {"outer": [], "via": [], "acknowledged": [], "unreadable": unreadable,
                 "commits": 0, "unmerged_commits_total": 0}, {}
 
-    local_refs = _git_local_branches(repo)
-    base_refs = [branch]
-    base_refs.extend(_legacy_integration_branches(branch, local_refs))
+    local_refs, release = _git_branch_refs(repo)
+    # The release ref is proof of ancestry only. Its patch IDs and
+    # resolution blobs are not evidence of a landing on the current line.
+    base_refs = [branch, *_legacy_integration_branches(branch, local_refs)]
+    ancestry = base_refs + ([release] if release and branch == "mml1-2.0" else [])
     exclude_branches = set(base_refs)
     live_branch_tasks = _live_task_branches(tasks, lanes, wt_branches, exclude_branches)
     live_branch_heads = {br: local_refs[br] for br in live_branch_tasks if br in local_refs}
@@ -2384,7 +2420,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
     all_resolved = sorted({sha for sha in resolved.values() if sha and sha not in branch_merges_full})
     parents = {}
     if all_resolved:
-        rev_input = "".join(f"^{ref}\n" for ref in base_refs) + "\n".join(all_resolved) + "\n"
+        rev_input = "".join(f"^{ref}\n" for ref in ancestry) + "\n".join(all_resolved) + "\n"
         rc, out = _git_stdin(repo, rev_input, "rev-list", "--parents", "--stdin")
         if rc != 0:
             raise CollectError(f"git rev-list --parents ^{branch} failed (exit {rc})")
@@ -2588,6 +2624,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         if missing:
             tag = _shared_review_scope(coders.get(r.get("of")), r["review_base"], r["full_rev"])
             if tag:
+                owned = _shared_task_paths(repo, r["review_base"], r["full_rev"], tag)
                 # Scope is per review, never a global proof of landing. Keep every
                 # file-bearing ordinary commit, unknown merge and the reviewed tip.
                 for c in missing.copy() - gap_merges - {r["full_rev"]}:
@@ -2599,7 +2636,9 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
                     ps = parents[c]
                     if len(ps) == 2 and ps[1] not in parents and re.fullmatch(
                             rf"Merge branch '{re.escape(integration_branch())}' into [\w./-]+", subject):
-                        missing.remove(c)
+                        resolved = merge_status[c][1]
+                        if owned and resolved and owned.isdisjoint(resolved):
+                            missing.remove(c)
                     elif len(ps) == 1 and re.match(r"\[docs\] m7-[\w-]+ r[0-9]+:", subject):
                         missing.remove(c)
         if not missing:
@@ -2793,15 +2832,20 @@ def parse_mjs_hosts(text):
             break
     if start is None:
         return None
-    rows, used_sum, total_sum = 0, 0, 0
-    for line in lines[start:]:
+    seen = set()
+    all_disabled = True
+    used_sum = total_sum = 0
+    for index, line in enumerate(lines[start:], start):
         if not line.strip():
+            tail = [row for row in lines[index + 1:] if row.strip()]
+            if tail and not tail[0].startswith("kept in the cache of "):
+                return None
             break
         cols = line.split()
         if len(cols) < 4:
             return None
         _host, state, runtime, slots = cols[0], cols[1].lower(), cols[2].lower(), cols[3]
-        if state not in MJS_HOST_STATES:
+        if _host in seen or state not in MJS_HOST_STATES:
             return None
         sm = SLOTS_RE.fullmatch(slots)
         if not sm:
@@ -2809,12 +2853,15 @@ def parse_mjs_hosts(text):
         used, total = int(sm.group(1)), int(sm.group(2))
         if used > total:
             return None
-        rows += 1
+        seen.add(_host)
+        all_disabled &= state == "disabled"
         if state == "online" and runtime != "native":
             used_sum += used
             total_sum += total
-    if rows == 0:
+    if not seen:
         return None
+    if all_disabled:
+        return {"free": 0, "used": 0, "total": 0, "all_disabled": True}
     return {"free": total_sum - used_sum, "used": used_sum, "total": total_sum}
 
 
@@ -3038,7 +3085,8 @@ def collect(a, now, th_cfg):
     carried = read_carried(orch, tasks)
     changes = unhandled_reviews(tasks, tips, now,
                                 th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]),
-                                th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried)
+                                th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried,
+                                runnable=runnable or {})
     open_tip_revs = [t["rev"] for t in tips if t.get("state") == "open" and t.get("rev")]
     approved_unmerged, review_tips_by_id = collect_approved_unmerged(
         repo, branch, tasks, tips, open_tip_revs, branch_merges=branch_merges,
@@ -3113,10 +3161,19 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     unread = d.get("unread", {})
     alerts = [("servbot_unread", name, why) for name, why in unread.items()]
 
-    def alert(key: AlertKey, subject, text):
+    load = d.get("mjs_load") or {}
+    outage = not load.get("slots_error") and (load.get("slots") or {}).get("all_disabled")
+    grouped = []
+
+    def alert(key: AlertKey, subject, text, *, group=True):
         if "tips" in unread and key in (AlertKey.APPROVED_UNMERGED_HOURS, AlertKey.REVIEW_CHANGES_UNHANDLED):
             return
         if "jobs" in unread and key == AlertKey.TASK_PANE_IDLE_MINUTES:
+            return
+        if outage and group and key in (AlertKey.LANE_PARKED_MINUTES, AlertKey.CODER_IDLE_MINUTES,
+                                        AlertKey.CODER_STARVED_MINUTES, AlertKey.TIP_READY_MINUTES,
+                                        AlertKey.REVIEW_CHANGES_UNHANDLED):
+            grouped.append(f"{key.value} {subject}")
             return
         alerts.append((key.value, subject, text))
 
@@ -3440,10 +3497,13 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             if is_merging:
                 if (now - merging_since) / 60 > TIP_MERGING_MINUTES:
                     alert(AlertKey.TIP_READY_MINUTES, t["id"], f"tip {t['id']} ({t.get('lane')}) has been merging for "
-                          f"{fmt_age(now - merging_since)} (limit {TIP_MERGING_MINUTES}m)")
+                          f"{fmt_age(now - merging_since)} (limit {TIP_MERGING_MINUTES}m)", group=False)
             elif since is not None and (now - since) / 60 > th["tip_ready_minutes"]:
                 alert(AlertKey.TIP_READY_MINUTES, t["id"], f"tip {t['id']} ({t.get('lane')}) has been ready and unmerged for "
                       f"{fmt_age(now - since)} (limit {th['tip_ready_minutes']}m)")
+
+    if grouped:
+        alert(AlertKey.MJS_OUTAGE, "mjs", "MJS outage, all hosts disabled. Affected alerts: " + ", ".join(grouped))
 
     # ---- held tips (m7-demtrip1): orch_automerge.py holds a CHECK FAILED tip at its revision (the demotion tripwire's list in `why`) ------
     open_revs = {t["id"]: t.get("rev") for t in d["tips"] if t.get("state") == "open"}
@@ -3700,6 +3760,8 @@ def render_md(f, alerts, now, trend=None, held=None):
         L[-1] += " (coder_starved_minutes skipped: Herdr unavailable)"
     L.append("")
     unread = f.get("unread", {})
+    if f.get("free_coders_unread"):
+        L.append("- GAP Servbot blockers unread. Queued and ready fixes cannot clear reviews.")
 
     def gap(section, *inputs):
         missing = [f"{k} unread ({unread[k]})" for k in inputs if k in unread]
@@ -3799,7 +3861,9 @@ def render_md(f, alerts, now, trend=None, held=None):
         L.append(f"- starved coder {c['pane']} ({c['model']}): no ready task of its model, free "
                  + ("(no Servbot task on record)" if c["idle"] is None else f"for {fmt_age(c['idle'])}"))
     if f.get("starved_coders") or f.get("mjs_load") is not None:
-        L.append(f"- {fmt_mjs_load(f.get('mjs_load'))}")
+        load = f.get("mjs_load") or {}
+        prefix = "GAP " if load.get("slots_error") or load.get("waits_error") else ""
+        L.append(f"- {prefix}{fmt_mjs_load(f.get('mjs_load'))}")
     for model, x in (f.get("type_last_tasks") or {}).items():
         L.append(f"- {model}: every enabled coder on a task, {x['queued']} queued behind them")
     ctx = f.get("orch_context")
