@@ -387,7 +387,7 @@ The same policy applies to a merge commit and a range. Standalone lint exits are
 | kind | checks | size |
 |---|---|---|
 | `commit` | `make check` (configure, ninja, byte-compare) and the tab-split guard, and `mergeloss --commit REV` when REV is a merge (m7-mergeguard20a): the code-only commit gate unless the commit touches a packer input ("Gate routing"). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 15m` |
-| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `mergeloss --range BASE..REV` (lines a merge dropped; `docs/commands/lints.md`), `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py`, `functest objects` (the function tests compiled, not linked or run, when the range touches `src/pc/runtime/hooks.*`, `include/pc_hooks.h`, `pc_main.c` or `configure_pc.py`), `vk compile` (`make pc-vk-compile`, when the range touches what only the Vulkan build compiles: "The step `vk compile`" below; `final` too), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 90m` (farm hosts are slower than home; code half `-t 45m`); `-c 8 -m 16G -t 150m` when `make mergetests-range` selects 100 test files or more, or they cannot be counted (`tip_size`: decided from BASE and REV before the submit and printed as `gate: size: ...`; not part of the key, so `--rerun-failed` keeps the size its plan was saved with; m7-gatecarry20a) |
+| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `mergeloss --range BASE..REV` (lines a merge dropped; `docs/commands/lints.md`), `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py`, `functest objects` (the function tests compiled, not linked or run, when the range touches `src/pc/runtime/hooks.*`, `include/pc_hooks.h`, `pc_main.c` or `configure_pc.py`), `vk compile` (`make pc-vk-compile`, when the range touches what only the Vulkan build compiles: "The step `vk compile`" below; `final` too), `windows build` (`make pc-win-compile`, when the range touches a Windows build input; left out with a note otherwise: "The step `windows build`" below; `final` too), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 90m` (farm hosts are slower than home; code half `-t 45m`); `-c 8 -m 16G -t 150m` when `make mergetests-range` selects 100 test files or more, or they cannot be counted (`tip_size`: decided from BASE and REV before the submit and printed as `gate: size: ...`; not part of the key, so `--rerun-failed` keeps the size its plan was saved with; m7-gatecarry20a) |
 | `final` | `tip`, then `make pc-test` and `make pc-san-test` (on the split route as their parts, "Gate routing"; m7-homeshrink1) | `-c 8 -m 16G -t 4h` as one home job; split: home `-c 4 -m 12G -t 2h`, suite `-c 8 -m 16G -t 3h` |
 
 `make expected` runs once per job, as its own check right before the first check that reads `expected/` (pytest, `make mergetests-range`,
@@ -503,6 +503,25 @@ programs 11 s, fsr 120 s); 248 s in MJS 261224-124553-d71057; 509 s on a slower 
 **Not compiled by the step** (it can break and every gate stays green): `src/pc/win/vk_loader_win.c`, which only the Windows build
 compiles (the job image has no Windows compiler). The step prints it on every run and names it in its result line
 (`NOT_COMPILED`); any other `*.c` of `src/` that names Vulkan or `MML_FSR` and that neither build compiles is a FAIL.
+
+### The step `windows build` (m7-wingate20a)
+
+Cross-compiles and links the Windows PC port with `MML_VK=1` (`make pc-win-compile`, `tools/pc/win/win_compile.py`;
+`docs/commands/pc.md`) in `tip` and `final` gates and in the merge check (`tools/orch/mjs_checks.sh`) whenever the range
+or merge touches a Windows build input (`src/**` outside `src/logo/`, `include/**`, `Makefile`, `configure.py`,
+`tools/tools.lock`, `tools/pc/win/**`, the `tools/pc/` and `tools/` modules `configure_win.py` and the build read,
+`config/` tables and non-LOGO symbol files, `tests/pc_vkpresent.c`, `docs/images/banner.jpg`, `tools/imgui`,
+`tools/libchdr`, `.gitmodules`, or the job-image files). Left out with a note (`gate: note: windows build left out ...` /
+`orch-mjs ... note: windows build left out ...`) otherwise; an unreadable revision or Makefile fails closed.
+
+It verifies all 25 built Windows programs (including `build/win/release/pc_game.exe`, `build/win/pc_game.exe` and
+`build/win/pc_vkpresenttest.exe`): PE x86-64 format, clean import table with `kernel32.dll` and only Windows system DLLs
+(never `vulkan-1.dll` or MinGW runtime DLLs), no `.dll` beside any program, whole PE binaries (`dist.py --check-whole`),
+and complete input coverage (`judge_inputs` against `configure_win.py`, `ninja -t inputs` and `ninja -t deps`). It runs
+nothing on Windows and removes `build/win` afterwards (unless `--keep` is set). The Vulkan kit uses the same kept-kit
+lookup (`--vk-kit` / `MML_VK_KIT_NAME`) as `vk compile`; MinGW-w64 comes from verified `tools-bin` (`bin/mingw-w64`),
+`${XDG_CACHE_HOME:-~/.cache}/mml1/mingw-w64`, or `tools/pc/win/mingw_install.sh` (explicit `MML_MINGW` is validated
+strictly; a missing or broken kit is FAIL, never a skip).
 
 ### Gate routing
 
@@ -1170,7 +1189,8 @@ entry and its disc extraction, while the GTE test itself still reads no disc.
 It commits the merge there and submits that exact SHA with `tools/mjs/run.py`. The key is
 `mml-merge-<lane>-<sha12>`. Configure, Ninja, expected objects, `make check`, `make pc-check`,
 `make pc`, `make pc-vk-compile` when either side of a merged tip touched what it compiles ("The step `vk compile`
-and the kept Vulkan kit" above) and the selected pytest files run in the worker. Selection compares the committed
+and the kept Vulkan kit" above), `make pc-win-compile` when either side of a merged tip touched a Windows build input
+("The step `windows build`" above; m7-wingate20a) and the selected pytest files run in the worker. Selection compares the committed
 index to the merge's first parent. A release-list merge also runs the release smoke tests.
 The controller holds both locks across `mjswake.py` and reads the scheduler record and log
 before fast-forwarding integration. A hand merge during the wait causes a new candidate
