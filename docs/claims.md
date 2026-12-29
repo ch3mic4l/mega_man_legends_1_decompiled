@@ -1357,6 +1357,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | refused-hold | m7-refusedhold20a r1: tools/orch_automerge.py tools/orch/mergetip.sh tools/orch/mjs_job.py tests/test_orch_mjs.py tests/orch_mjs.py tests/test_orch_automerge.py; tests/test_demotecheck.py | released |
 | refused-hold | m7-refusedhold20afix1 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py; tests/test_merge_parts.py tests/test_vk_compile.py | released |
 | refused-hold | m7-refusedhold20afix2 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py tests/test_merge_parts.py tests/test_demotecheck.py tests/test_vk_compile.py | released |
+| refused-hold | m7-refusedhold20afix3 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tools/demotecheck.py tools/mjs/run.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py tests/test_demotecheck.py | live |
 
 ## Coordination point: `game_80037534.c`
 
