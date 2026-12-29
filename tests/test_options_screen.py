@@ -4,6 +4,7 @@ pages, and of the game's own one, as the window shows them (game pictures: never
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import random
 import re
 import shlex
 import subprocess
@@ -420,6 +421,122 @@ def test_a_folder_that_takes_the_file_is_not_taken_for_a_shut_one(game, tmp_path
                 check(game, tmp_path / check.__name__)
     finally:
         shut = real
+
+
+# --- the twin of a refused save, with random presses (m7-optsave20a) ---
+# ONE definition: the same presses with a settings folder that refuses the save give the same screens and the same game memory as with one
+# that takes it, and the same settings file at the end if a save was still to come when the folder opened; else the file the run began with.
+# The presses: Fast loading on, then directions drawn from a seed on the Game page (other rows moved to, switched, switched back), the screen
+# left, opened again, the Game page again, more drawn directions, and the screen left again or (the shorter runs) the program ending on it.
+# What is expected comes from the twin with the open folder alone: a "moment" is a close of the screen or the program's end; the open twin
+# writes the file at a moment exactly when rows were changed since its last one. The shut twin must ask at the first such moment and at every
+# moment after it until a save is taken; it is taken at the first moment after the line of the refusal that opens the folder.
+TWIN_SEEDS = range(8)       # seed: the folder opens at refusal seed % 4 (0: never); seeds 4 to 7 end on the open screen
+DRAWN = ["DOWN", "UP", "LEFT", "RIGHT"]
+
+
+def drawn_presses(seed):
+    rng = random.Random(seed)
+    first = [f"cd:9+{at} {rng.choice(DRAWN)},4" for at in range(700, 1100, 20) if rng.random() < 0.5]
+    second = [f"cd:9+{at} {rng.choice(DRAWN)},4" for at in range(1220, 1480, 20) if rng.random() < 0.5]
+    return [*TITLE, *GAME_PAGE, *TO_FAST_LOADING, *first, *LEAVE, "cd:9+1160 CROSS", "cd:9+1200 L2,4", *second, "cd:9+1500 START"]
+
+
+def expected_of_the_open_twin(free, began, ended, opens_at):
+    """(refusals, saved) the shut twin must show. `began`, `ended`: when the open twin's file was last written before the run and after it."""
+    written = [began, *[at for at, _ in free.kept], ended]
+    saves = [now != before for before, now in zip(written, written[1:])]        # one per moment: the closes, then the end
+    if True not in saves:
+        return 0, False
+    asked = len(saves) - saves.index(True)                                      # every moment from the first save on
+    if opens_at == 0 or opens_at >= asked:                                      # never opened, or opened at the last moment's refusal
+        return asked, False
+    return opens_at, True
+
+
+def first_difference(a, b):
+    return next((f"entry {n}: {x} / {y}" for n, (x, y) in enumerate(zip(a, b)) if x != y), f"{len(a)} / {len(b)} entries")
+
+
+def check_twin(game, folder, seed):
+    """Plays the two twins of a seed; returns (refusals, saved, closes) as expected and found."""
+    presses, opens_at, frames = drawn_presses(seed), seed % 4, 4800 if seed >= 4 else AGAIN_FRAMES
+    began = []
+    free = play(game, folder / "free", presses, frames=frames, ready=lambda settings: began.append(settings.stat().st_mtime_ns))
+    file = folder / "free/config/mml-pc/config-2.0.ini"
+    assert REFUSED not in free.err and openings(free) == 2, (seed, openings(free), free.err[-300:])
+    refusals, saved = expected_of_the_open_twin(free, began[0], file.stat().st_mtime_ns, opens_at)
+    assert refusals > 0 and free.kept[0][0] != began[0], f"seed {seed}: the open twin saved nothing at its first close: nothing to refuse"
+    run, refused = unwritable(game, folder / "shut", presses, opens_at, frames)
+    assert run.screens == free.screens, f"seed {seed}: the screens differ, first at {first_difference(run.screens, free.screens)}"
+    assert run.end == free.end, f"seed {seed}: the game's memory differs at the end: {[k for k in free.end if run.end.get(k) != free.end[k]]}"
+    assert len(run.kept) == len(free.kept)
+    assert refused == refusals, f"seed {seed}: {refused} refused saves, the open twin's moments give {refusals}:\n{run.err[-600:]}"
+    text = (folder / "shut/config/mml-pc/config-2.0.ini").read_text()
+    if saved:
+        assert text == file.read_text() != original.CONFIG, (f"seed {seed}: the settings file is not the open twin's after a save that was "
+                                                             f"refused {refused} times: {changed_options(text)} / {options(folder / 'free')}")
+    else:
+        assert text == original.CONFIG, f"seed {seed}: a folder shut to the last save has a new settings file: {changed_options(text)}"
+    return refusals, saved, len(free.kept), free.screens[-1]["shown"] != "0"
+
+
+@pytest.fixture(scope="module")
+def twins_of_a_refused_save(game, tmp_path_factory):
+    base = tmp_path_factory.mktemp("refused-twins")
+    with ThreadPoolExecutor(WORKERS) as pool:
+        runs = {seed: pool.submit(check_twin, game, base / f"seed{seed}", seed) for seed in TWIN_SEEDS}
+        return {seed: run.result() for seed, run in runs.items()}
+
+
+FILE_IS = {True: "saved, the file is the open twin's", False: "the file as the run began"}
+REFUSED_TWINS = pytest.mark.xdist_group("options_screen_refused_twins")
+
+
+@REFUSED_TWINS
+def test_a_refused_save_changes_nothing_the_game_sees_and_loses_nothing_with_random_presses(twins_of_a_refused_save):
+    got = twins_of_a_refused_save
+    for seed, (refusals, saved, closes, ends_open) in got.items():
+        print(f"TWIN seed {seed}: opens at refusal {seed % 4}, {closes} closes, ends on the {'open' if ends_open else 'shut'} screen: "
+              f"{refusals} refused, {FILE_IS[saved]}; screens and memory equal")
+    # each kind of outcome is among the seeds, or the test has not looked at it
+    assert [s for s, g in got.items() if g[1] and g[2] == 2 and g[0] == 1], "no seed whose refused rows were saved at a later close"
+    assert [s for s, g in got.items() if g[1] and g[2] == 2 and g[0] == 2], "no seed whose refused rows were saved only at the program's end"
+    assert [s for s, g in got.items() if g[1] and g[3]], "no seed whose refused rows were saved by a program ending on the open screen"
+    assert [s for s, g in got.items() if not g[1] and s % 4 == 0], "no seed with the folder shut to the end"
+    assert [s for s, g in got.items() if not g[1] and s % 4 != 0], "no seed whose folder opened at the last moment's refusal"
+
+
+def test_the_twins_expectation_is_not_made_from_the_shut_run():
+    """The model alone, on closes written by hand: (when written before, at each close, after the end) -> (refusals, saved)."""
+    class Free:
+        def __init__(self, *written):
+            self.kept = [(at, []) for at in written]
+    for began, closes, ended, opens_at, want in [
+            (1, (2, 2), 2, 1, (1, True)),       # saved at the first close; shut: refused there, taken at the second
+            (1, (2, 2), 2, 2, (2, True)),       # taken at the end
+            (1, (2, 2), 2, 3, (3, False)),      # the third refusal is the end's: too late
+            (1, (2, 2), 2, 0, (3, False)),
+            (1, (2,), 3, 1, (1, True)),         # ends on the open screen with more changed: taken at the end
+            (1, (2,), 2, 2, (2, False)),
+            (1, (1, 2), 2, 1, (1, True)),       # nothing changed at the first close: the first refusal is the second close's
+            (1, (1, 2), 2, 2, (2, False)),
+            (1, (1, 1), 1, 1, (0, False))]:     # nothing changed at all
+        assert expected_of_the_open_twin(Free(*closes), began, ended, opens_at) == want, (began, closes, ended, opens_at)
+
+
+@pytest.mark.parametrize("fault", list(FAULTS))
+def test_the_repair_taken_out_is_found_by_the_twins(faulty, tmp_path, fault):
+    """Seeds 1, 2 and 5 are those whose rows are saved after a refusal (at the next close, at the end, by the end on the open screen)."""
+    found = {}
+    for seed in (1, 2, 5):
+        try:
+            check_twin(faulty[fault], tmp_path / f"seed{seed}", seed)
+        except AssertionError as e:
+            found[seed] = str(e).splitlines()[0]
+    print(f"PLANTED {fault} / twins: {found}")
+    assert found and all("the settings file is not the open twin's" in said or "refused saves, the open twin's moments give" in said
+                         for said in found.values()), found
 
 
 def test_fast_loading_set_on_the_title_works_from_the_next_load(game, tmp_path):
