@@ -266,6 +266,9 @@ def test_asking_about_the_renderer_in_a_card_run(tmp_path, monkeypatch):
             op.refusals(draws, {"graphics.renderer": "high", "g.b": str(card)})
     for other in (cpu, without):                        # outside a card run: the CPU driver's test, and a program without the renderer
         assert op.refusals(other, {"graphics.renderer": "high", "g.d": "on"}) == {}
+    assert op.refusals(cpu, {"graphics.renderer": "high", "g.d": "on"}, True) == {}       # High resolution asked for: it has to start, wherever
+    with pytest.raises(op.SetupError, match="High resolution was asked for .*g.d=on.*Vulkan cannot start"):
+        op.refusals(without, {"graphics.renderer": "high", "g.d": "on"}, True)
     assert op.refusals(draws, {"g.a": "on"}) == {}      # not asked about the renderer: gpu_run.py does not count such a program either
 
 
@@ -1225,6 +1228,49 @@ def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, m
     assert len(linked) <= 1
 
 
+CANNOT = "pc_game: Vulkan cannot start: this program was built without the Vulkan renderer; using the original renderer"
+GREY = "pc_game: --option graphics.renderer has no effect: there is no Vulkan"
+
+
+@pytest.mark.parametrize("values,says,why", [
+    ("original|high", "pc_game: renderer=vulkan (A Card)", None),
+    ("original|high", CANNOT + "\n" + GREY, "Vulkan cannot start: this program was built without"),
+    ("original|high", CANNOT, "Vulkan cannot start: this program was built without"),       # the renderer is not even greyed
+    ("original|high", GREY, "its rows cannot run: there is no Vulkan"),                     # greyed, and no word of a start
+    ("original|other", "", "the program has no value graphics.renderer=high")])
+def test_high_resolution_that_was_asked_for_and_cannot_run_stops_the_command(tmp_path, monkeypatch, capsys, values, says, why):
+    """The review's fault (m7-cardplays20a, finding 1): with VK=1 and no driver the rows of High resolution were printed as not covered, and
+    the command ended green. With --high (make's VK=1) it ends red and says why; without it such a program has its other rows, as ever."""
+    (tmp_path / "build/pc").mkdir(parents=True)
+    for name in ("build/pc/pc_game", "disc"):
+        (tmp_path / name).write_text("")
+    program = tmp_path / "program"
+    program.write_text(f"""#!/bin/sh
+if [ "$1" = --list-options ]; then
+    printf 'optionpairs: off graphics.renderer original\\ngraphics.renderer\\t{values}\\toriginal\\tGraphics\\tRenderer\\tnow\\t-\\n'
+    exit 0
+fi
+case "$*" in *graphics.renderer=high*) cat >&2 <<'END'
+{says}
+END
+esac
+echo no-disc.chd >&2
+exit 2
+""")
+    program.chmod(0o755)
+    (tmp_path / "checks.yaml").write_text("version: 1\noptions: {graphics.renderer: {kind: draws only, why: x}}\n")
+    monkeypatch.setattr(op, "ROOT", tmp_path)
+    monkeypatch.setattr(op, "link", lambda build, out, mutant: program)
+    monkeypatch.delenv(gpu_run.CARD, raising=False)
+    table(tmp_path, monkeypatch, ["graphics.renderer"])
+    args = ["--list", "--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml")]
+    code, said = op.main([*args, "--high"]), capsys.readouterr()
+    assert code == (2 if why else 0) and ("optionpairs: setup error: High resolution was asked for (--high)" in said.err and why in said.err if why else not said.err), said
+    assert ("graphics.renderer=high" in said.out) == (not why), said
+    code, said = op.main(args), capsys.readouterr()
+    assert code == 0 and ("not covered: graphics.renderer=high: there is no Vulkan" in said.out) == (GREY in says), said
+
+
 LOAD_ROUTES = op.load_routes        # the tool's own, kept here: a test may call `command` twice, and the second call must not wrap the first one's stand-in
 
 
@@ -1895,6 +1941,7 @@ def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
         assert text.count(mutant) == 1
         (tmp_path / "checks.yaml").write_text(text.replace(mutant, mutant + PLANTED[mutant]))
         how = ["--checks", str(tmp_path / "checks.yaml")]
+    how += ["--high"] if any("graphics.renderer=high" in row for row in rows) else []
     p = subprocess.run([sys.executable, "tools/pc/optionpairs.py", *how, "--routes", *routes, "--only", *rows], cwd=ROOT, capture_output=True,
                        text=True, timeout=3600)     # a row with the renderer on the processor's driver: 1676 s measured (MJS 261227-140512-ce09ef), over 1800 s beside three others (261227-150541-6c7f12)
     assert p.returncode == (wrong is not None), p.stdout + p.stderr
@@ -2471,6 +2518,7 @@ def test_the_card_job_keeps_each_steps_status_and_stops_after_a_red_control(tmp_
     assert code == 0 and [c.split()[0] for c in calls] == ["-j4", "pc-vk-sdk", "pc-options-test", "pc-options-test", "pc-options-test", "pc-options-test"], said
     assert "1a the control, one run at a time EXIT 0" in said and "1b the control, two runs side by side EXIT 0" in said and said.rstrip().endswith("CARD EXIT 0")
     assert "2 the 7 rows of the renderer and its own options EXIT 0" in said and "optionpairs: PASS: 7 rows over 1 routes, 0 failed\ngpu-run: PASS" in said
+    assert calls[2] == "pc-options-test VK=1 OPTIONS_ARGS=--list"      # no driver named: the program answers on the card
     assert calls[3] == "pc-options-test VK=1 OPTIONS_ARGS=--jobs 1 --routes door --only graphics.display=fullscreen,graphics.renderer=high"
     assert calls[5] == f"pc-options-test VK=1 OPTIONS_ARGS=--jobs 4 --routes door --only {CARD_OWN}" and f"ROWS 7: {CARD_OWN}" in said
     assert "noise of the build" not in said and not (tmp_path / "build/pc/optionpairs/run-x").exists()       # filtered, and tidied after each step

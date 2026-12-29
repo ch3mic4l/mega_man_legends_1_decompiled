@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Run once under gpu_run, also when a caller already wrapped a group of checks.
 set -euo pipefail
+# --asked-only, --screen WxH: for tools/pc/gpu_run.py, where this starts it. Inside a group the outer gpu_run.py has its own.
+card=(--window-manager)
+while [[ $1 == --asked-only || $1 == --screen ]]; do
+    if [[ $1 == --screen ]]; then card+=("$1" "$2"); shift 2; else card+=("$1"); shift; fi
+done
 if [[ $1 == --fsr ]]; then
     shift
     bash tools/pc/card_play.sh --require-wrapper
@@ -67,4 +72,4 @@ fi
 if [[ -n ${MML_CARD:-} && -n ${MML_CARD_LEDGER:-} ]]; then
     exec "$@"
 fi
-exec .venv/bin/python tools/pc/gpu_run.py --window-manager -- "$@"
+exec .venv/bin/python tools/pc/gpu_run.py "${card[@]}" -- "$@"

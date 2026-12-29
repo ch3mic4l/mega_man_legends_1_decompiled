@@ -282,6 +282,33 @@ def test_a_program_that_was_only_asked_is_no_run(tmp_path):
         assert cr.check_asked(first + "\n" + said + tail, ASK, "asks", {}) is None        # the CPU driver's test, and a program without the renderer
     assert cr.check_asked(answer, ASK, "asks", {}) is None and cr.check_asked(said, ASK, "asks", {}) is None
     assert "started was none" in cr.check_asked(said + last % CARD, ASK, "asks", {})      # a last line without a start
+    ledger.write_text("")                           # a card run whose program says no word of a device: its answers are not the card's
+    assert cr.check_asked(said, ASK, "asks", env) == "asked in a card run, but no line names a device"
+    assert cr.verdict(ledger, 0, [seen], asked_only=True)[0] == 1
+
+
+def test_a_command_that_only_asks(tmp_path):
+    """--asked-only (the list of optionpairs.py): questions on the card alone pass, and only there. Each other ledger is one change away."""
+    ledger = tmp_path / "ledger"
+    env = {cr.CARD: CARD, cr.LEDGER: str(ledger)}
+    seen, answer = " ".join(ASK) + " ", "pc_game: renderer=vulkan (" + CARD + ")\npc_game: no-disc.chd: cannot open\n"
+    assert cr.check_asked(answer, ASK, "asks", env) is None
+    question = ledger.read_text()
+    run = json.dumps({"run": "a", "problems": [], "game": True}) + "\n"
+    assert cr.verdict(ledger, 0, [seen], asked_only=True) == (0, "gpu-run: PASS 1 questions asked on the card, nothing drawn")
+    assert cr.verdict(ledger, 0, [seen])[0] == 1                        # without the option: no run was judged
+    assert cr.verdict(ledger, 3, [seen], asked_only=True)[0] == 3       # the command's own status
+    game = "build/pc/pc_game --window --option graphics.renderer=high --play door.rec "
+    for text, started, says in ((question, [seen, game], "1 runs on the Vulkan renderer were started and 0 judged"),       # drew, and nobody looked
+                                (question + run, [seen, game], "1 runs judged"),        # drew, on the card: that is no question
+                                ("", [], "0 questions asked"), ("", [seen], "0 questions asked"), (run, [game], "0 questions asked")):
+        ledger.write_text(text)
+        code, line = cr.verdict(ledger, 0, started, asked_only=True)
+        assert code == 1 and line.startswith("gpu-run: FAIL --asked-only wants questions alone: ") and says in line
+    ledger.write_text(question)
+    assert cr.check_asked(answer.replace(CARD, "llvmpipe (LLVM 20.1.2, 256 bits)"), ASK, "asks", env)
+    code, line = cr.verdict(ledger, 0, [seen], asked_only=True)
+    assert code == 1 and "asked on llvmpipe" in line
 
 
 def test_a_run_nobody_judged_is_seen(tmp_path):
