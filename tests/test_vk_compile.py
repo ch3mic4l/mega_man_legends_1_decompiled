@@ -1397,7 +1397,11 @@ def test_the_merge_job_names_the_kit_once_per_key(kit, tmp_path, monkeypatch):
     assert mjs_job.submission_inputs(root, "key-gate", "gate", ["0"], publisher) == ("", ["0"], "", "")         # the full gate has no such step
     (publisher / "tools/tools.lock").write_text("{")
     assert mjs_job.submission_inputs(root, "key-broken", "merge", ["a"], publisher) == ("", ["a"], "", "")
-    assert json.loads(next((root / ".team/orch/mjs-inputs").glob("*.json")).read_text()).keys() == {"times", "forced_gate", "vk_kit", "fsr_kit"}
+    for key in ("key-before", "key-after", "key-gate", "key-broken"):
+        snapshot = root / ".team/orch/mjs-inputs" / (hashlib.sha256(key.encode()).hexdigest() + ".json")
+        data = json.loads(snapshot.read_text())
+        assert data.keys() == {"times", "merge_args", "forced_gate", "vk_kit", "fsr_kit"}
+        assert data["merge_args"] == (None if key == "key-gate" else ["a"])
     old = root / ".team/orch/mjs-inputs" / (hashlib.sha256(b"key-old").hexdigest() + ".json")
     old.write_text(json.dumps({"times": "", "forced_gate": False}))                                        # a snapshot written before this field
     assert mjs_job.submission_inputs(root, "key-old", "merge", ["a"], publisher) == ("", ["a"], "", "")

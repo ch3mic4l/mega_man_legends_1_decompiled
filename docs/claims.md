@@ -1378,6 +1378,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-small | m7-flowsmall20afix1 r1: tools/flowreport.py tests/test_flowreport.py tools/orch/README.md docs/commands/orch.md config/flowreport.yaml | released |
 | flow-crash | m7-flowcrash20a r1: tools/flowreport.py tests/test_flowreport.py | released |
 | neon-small-j | m7-neonsmall20j r1: tools/pc/compare_guard.py, tools/pc/cd_check.py, tools/orch/mkbrief.py, tools/pc/win/run_remote.py, docs/commands/orch.md, docs/commands/release.md, tests/test_compare_guard.py, tests/test_cd_check.py, tests/test_mkbrief.py, tests/test_run_remote.py, tests/test_flowreport.py | released |
+| refused-hold | m7-refusedhold20a r1: tools/orch_automerge.py tools/orch/mergetip.sh tools/orch/mjs_job.py tests/test_orch_mjs.py tests/orch_mjs.py tests/test_orch_automerge.py; tests/test_demotecheck.py | released |
+| refused-hold | m7-refusedhold20afix1 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py; tests/test_merge_parts.py tests/test_vk_compile.py | released |
+| refused-hold | m7-refusedhold20afix2 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py tests/test_merge_parts.py tests/test_demotecheck.py tests/test_vk_compile.py | released |
+| refused-hold | m7-refusedhold20afix3 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tools/demotecheck.py tools/mjs/run.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py tests/test_demotecheck.py | released |
 
 ## Coordination point: `game_80037534.c`
 
