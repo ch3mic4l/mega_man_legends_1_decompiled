@@ -240,23 +240,36 @@ def test_a_listed_shared_failure_is_marked(repo, capsys):
     assert rc == 0 and "tests/test_a.py::test_bad (listed)" in out, out
 
 
-def test_record_known_appends_once_per_job_and_id(tmp_path, capsys):
+@pytest.fixture(params=["", "| 2026-12-13 | 261213-120000-aaaaaa | abcdef012345 | `tests/test_c.py::t` |\n"],
+                ids=["empty", "prior-job"])
+def known_start(request):
+    # Keep the real preamble and table, independent of the merge service's history.
+    lines = (ROOT / "docs/mergetests-known-failures.md").read_text().splitlines()
+    end = lines.index("| --- | --- | --- | --- |")
+    assert lines[end - 1] == "| date | MJS job | BASE | test (pytest node id) |"
+    return "\n".join(lines[:end + 1]) + "\n" + request.param
+
+
+def test_record_known_appends_once_per_job_and_id(tmp_path, capsys, known_start):
     known = tmp_path / "known.md"
-    known.write_text((ROOT / "docs/mergetests-known-failures.md").read_text())
+    known.write_text(known_start)
     log = tmp_path / "log"
     log.write_text("noise\n"
                    "mergetests: KNOWN 2026-12-14 MJS 261214-120000-abcdef BASE 0123456789ab tests/test_a.py::test_x[a b]\n"
                    "mergetests: KNOWN 2026-12-14 MJS 261214-120000-abcdef BASE 0123456789ab tests/test_b.py (listed)\n"
                    "mergetests: KNOWN 2026-12-14 MJS 261214-999999-ffffff BASE 0123456789ab tests/test_c.py::t\n")
     args = ["--base", "x", "--record-known", str(log), "--known", str(known), "--job", "261214-120000-abcdef"]
+    expected = (known_start
+                + "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_a.py::test_x[a b]` |\n"
+                + "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_b.py` |\n")
     assert mt.main(args) == 0 and "2 known failure row(s)" in capsys.readouterr().out
+    assert known.read_text() == expected
     assert mt.main(args) == 0 and "0 known failure row(s)" in capsys.readouterr().out
-    text = known.read_text()
-    assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_a.py::test_x[a b]` |" in text
-    assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_b.py` |" in text and "test_c" not in text
-    assert mt.known_ids(known) == {"tests/test_a.py::test_x[a b]", "tests/test_b.py"}
-    assert mt.main(args + ["--job", "261214-999999-ffffff"]) == 0
-    assert "test_c.py::t" in known.read_text()
+    assert known.read_text() == expected
+    both = args + ["--job", "261214-999999-ffffff"]
+    assert mt.main(both) == 0 and "1 known failure row(s)" in capsys.readouterr().out
+    assert known.read_text() == expected + "| 2026-12-14 | 261214-999999-ffffff | 0123456789ab | `tests/test_c.py::t` |\n"
+    assert sorted(mt.known_ids(known)) == ["tests/test_a.py::test_x[a b]", "tests/test_b.py", "tests/test_c.py::t"]
 
 
 def test_record_known_needs_no_base(tmp_path, capsys):
@@ -280,7 +293,7 @@ def hook_record_known():
     return "\n".join(lines[start:end + 1]) + "\n"
 
 
-def test_the_merge_hook_records_and_commits_the_shared_failures(tmp_path):
+def test_the_merge_hook_records_and_commits_the_shared_failures(tmp_path, known_start):
     """The hook's exact --record-known command line, run as the hook runs it after a merge (in the integration checkout): it appends
     the job's KNOWN rows to the tracked list and commits that file alone."""
     r = tmp_path / "integ"
@@ -293,7 +306,7 @@ def test_the_merge_hook_records_and_commits_the_shared_failures(tmp_path):
     (r / ".venv/bin/python").chmod(0o755)
     (r / ".gitignore").write_text(".venv/\nmerge.log\n")
     (r / "tools/orch/mergetests.py").write_text((ROOT / "tools/orch/mergetests.py").read_text())
-    (r / "docs/mergetests-known-failures.md").write_text((ROOT / "docs/mergetests-known-failures.md").read_text())
+    (r / "docs/mergetests-known-failures.md").write_text(known_start)
     git(r, "add", "-A")
     git(r, "commit", "-qm", "merge")
     log = r / "merge.log"
@@ -306,11 +319,11 @@ def test_the_merge_hook_records_and_commits_the_shared_failures(tmp_path):
     text = log.read_text()
     assert "not updated" not in text and "mergetip.sh: mergetests: 1 known failure row(s) appended" in text, text
     known = (r / "docs/mergetests-known-failures.md").read_text()
-    assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_a.py::test_x` |" in known and "test_c" not in known
+    assert known == known_start + "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_a.py::test_x` |\n"
     head = subprocess.run(["git", "log", "-1", "--format=%s", "--name-only"], cwd=r, text=True, capture_output=True, check=True).stdout
     assert head.split("\n")[0] == "[docs] mergetests known failures: MJS 261214-120000-abcdef (lane6 0123456789ab)", head
     assert head.split()[-1] == "docs/mergetests-known-failures.md", head
-    assert subprocess.run(["git", "status", "--porcelain"], cwd=r, text=True, capture_output=True).stdout == ""
+    assert subprocess.run(["git", "status", "--porcelain"], cwd=r, text=True, capture_output=True, check=True).stdout == ""
 
 
 def test_the_recipe_compares_with_base_unless_strict():

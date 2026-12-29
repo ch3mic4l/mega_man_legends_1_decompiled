@@ -299,12 +299,9 @@ def test_an_unknown_scope_is_refused(tmp_path, value):
 # ---- m7-mkbriefrules1: planted fault standing text, scratch Step 0, free name on existing brief ----
 
 EXPECTED_PLANTED_TASK = (
-    "PLANTED FAULT (orchestrator 2026-12-22 10:2x): five of the last seven CHANGES found a check, not the program, at fault: "
-    "it could not fail, or it read the same source as the thing it checks. So every new or changed check, comparison or test "
-    "helper gets a planted fault: break the checked thing once on purpose (one wrong pair, pixel, row, id), see the check go "
-    "red, and put one row per check in the report: check, planted fault, what it printed. A maximum, list or count that the "
-    "check takes from the checked code itself proves nothing: take it from elsewhere. A loosened rule (an exception, a "
-    "tolerance, a skip) needs the nearest case that must still be refused, for each input the rule reads.\n\n"
+    "PLANTED FAULT: Break each new or changed check, comparison or test helper by corrupting its input. "
+    "Report each check, fault and refusal. Derive expectations independently. For each input to a loosened rule, "
+    "test the nearest case it must still refuse.\n\n"
 )
 EXPECTED_PLANTED_REVIEW = "**Planted fault:** each new check has a planted fault in the report: a missing one is a finding.\n"
 
@@ -319,10 +316,10 @@ EXPECTED_WHAT_COUNTS = (
     "without looking, and a changed picture, sound or game memory stay P1 or P2 as before.\n"
 )
 EXPECTED_MUST_RUN = (
-    "MUST RUN: the situations, planted faults and random twin runs this brief asks for are RUN; reading the code, \"partial\" or "
-    "\"by inspection\" counts for them only with an orchestrator ruling named in the report.\n"
+    "MUST RUN: Run required situations, faults and random twins unless the report cites an orchestrator waiver.\n"
 )
-EXPECTED_WHAT_TASK = "\n" + EXPECTED_WHAT_COUNTS + EXPECTED_MUST_RUN   # after the body's own newline
+EXPECTED_GUARD = "Checking tools use `tools/pc/compare_guard.py` for PASS or explain why in one report line.\n"
+EXPECTED_WHAT_TASK = "\n" + EXPECTED_WHAT_COUNTS + EXPECTED_MUST_RUN + EXPECTED_GUARD   # after the body's own newline
 EXPECTED_WHAT_REVIEW = EXPECTED_WHAT_COUNTS                            # after the Focus line
 
 
@@ -677,18 +674,18 @@ def test_review_line_rewords_only_b_and_f_and_a_missing_check_stays_p2(tmp_path)
 
 
 @pytest.mark.parametrize("case,spec", WHAT_VARIANTS, ids=[c[0] for c in WHAT_VARIANTS])
-def test_the_comparison_line_only_when_the_brief_says_so(tmp_path, case, spec):
-    """m7-compareguard20a: brief(compares=True) adds one line to the coder brief that names the guard, and changes nothing else."""
+def test_checking_tools_get_the_guard_by_default(tmp_path, case, spec):
     pairs = {}
     for word in ("", ", compares=False", ", compares=True"):
         r, team = run_mkbrief(tmp_path, spec.rstrip().removesuffix(")") + word + ")\n", subdir=case + word[-4:].strip())
         assert r.returncode == 0, r.stderr
         pairs[word] = tuple(_normalize_brief(t, team) for t in _read_pair(team))
     plain, off, on = pairs.values()
-    assert plain == off and "compare_guard" not in plain[0]
-    added = [line for line in on[0].splitlines(True) if line.startswith("COMPARISONS:")]
-    assert len(added) == 1 and "`tools/pc/compare_guard.py`" in added[0] and (ROOT / "tools/pc/compare_guard.py").is_file()
-    assert on[0].replace(added[0], "") == plain[0] and on[1] == plain[1]
+    assert plain == on and "compare_guard" not in off[0]
+    assert on[0].count(EXPECTED_GUARD) == 1
+    assert on[0].replace(EXPECTED_GUARD, "") == off[0] and on[1] == off[1]
+    # BASE spent 202 characters on MUST RUN alone, even with planted=False.
+    assert len(EXPECTED_MUST_RUN + EXPECTED_GUARD) <= 202
 
 
 @pytest.mark.parametrize("bad", ["1", "None", "'yes'"])

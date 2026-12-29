@@ -123,3 +123,54 @@ def test_the_c_program_refuses_a_file_that_is_not_an_exe(tmp_path):
     bad.write_bytes(b"x" * 0x900)
     r = subprocess.run([str(PROGRAM), "--real", str(bad), str(tmp_path / "o.bin")], capture_output=True, text=True, timeout=60)
     assert r.returncode == 2 and "not the PS-X EXE" in r.stderr
+
+
+def test_missing_reference_is_not_a_shorter_comparison():
+    with pytest.raises(ValueError, match="reference rows"):
+        g.compare([(1, 2, 3)], [1], [])
+
+
+@pytest.mark.parametrize("fault", ["valid", "stale", "short", "extra", "reorder", "value", "control", "exit", "total"])
+def test_real_table_verdict(tmp_path, monkeypatch, capsys, fault):
+    import hashlib
+
+    monkeypatch.setattr(g, "ROOT", tmp_path)
+    monkeypatch.setattr(g.cd_check, "ROOT", tmp_path)
+    exe = synthetic_exe(formula_table())
+    for name, data in [(g.cd_check.EXTRACTED_EXE, exe), (g.cd_check.MAIN_ELF, b"x"),
+                       ("build/pc/pc_libgtetest", b"x"), ("build/pc/syms.ld", b"x"),
+                       (g.cd_check.CONFIG, f"files:\n  ROCK_NEO.EXE: {hashlib.sha1(exe).hexdigest()}\n".encode())]:
+        path = tmp_path / name
+        path.parent.mkdir(exist_ok=True, parents=True)
+        path.write_bytes(data)
+
+    def run(cmd, **kwargs):
+        if cmd[0] == g.cd_check.NM:
+            return subprocess.CompletedProcess(cmd, 0, "80092348 D D_80092348\n", "")
+        # Independent of the quadrant and mutation implementations.
+        rows = [struct.pack("<iii", x, round(4096 * math.sin((x % 4096) * math.pi / 2048)),
+                            round(4096 * math.cos((x % 4096) * math.pi / 2048))) for x in g.inputs()]
+        if fault == "short":
+            rows.pop()
+        if fault == "extra":
+            rows.append(rows[-1])
+        if fault == "reorder":
+            rows.reverse()
+        if fault == "value":
+            rows[-1] = rows[-1][:4] + bytes(8)
+        path = Path(cmd[-1])
+        path.write_bytes(b"".join(rows))
+        if fault == "stale":
+            os.utime(path, (1, 1))
+        total = 1 if fault == "total" else 36876
+        return subprocess.CompletedProcess(cmd, int(fault == "exit"), f"pc-libgtetest: wrote {total} inputs\n", "")
+
+    monkeypatch.setattr(g.subprocess, "run", run)
+    if fault == "control":
+        original = g.mutations
+        monkeypatch.setattr(g, "mutations", lambda t: original(t)[:-1])
+    rc = g.main(["--no-build"])
+    out = capsys.readouterr().out
+    assert rc == (0 if fault == "valid" else 1), out
+    assert ("PASS" in out) == (fault == "valid")
+    print(fault, out.splitlines()[-1])

@@ -117,6 +117,7 @@ PLACES = {      # name -> (card, on's way through the opening scene or None, scr
     "car": (car, CONTINUE + "?play .30 =in !in *support ?main5 .300 =car !car {OK} .200 =c1 !c1 {OK} .200 =c2 !c2 {TRI} .60 =c3 !c3"),
     "boss": (boss, CONTINUE + ".60 =in !in .200 =scene !scene Return .30 =prompt !prompt {OK}:120 .60 =fight !fight +Return .8 - .60 =start !start "
                    "{D} {D} {D} {D} {D} {OK} .60 =save !save Return .60 =out !out"),
+    # After openskip20a, Start in the opening (00/01) skips at once with no skip prompt (non-opening scenes like "boss" still show it).
     "ruin": (None, FIRST + "@8~{OK}:200 =mashed !mashed +{OK} .10 +{OK}+Return .10 =held !held .60 =held2 !held2 - .20 =let !let {OK}:120 .60 =skipped !skipped ?free "
                    + READ + "+{U} .15 =w0 +{U}+{SQU} .20 =w1 - .30 {OK}:2 =jump !jump .60 "
                    "+{L} .3 +{L}+{CIR} .12 =quick !quick - .40 +{L2}+{R2} .20 =lock !lock - .40 {TRI} .10 =special .60 " + SAVE),
@@ -131,6 +132,7 @@ PLACES = {      # name -> (card, on's way through the opening scene or None, scr
     # scheme 2.0's own devices: only for the new player
     "mouse": (None, FIRST + "*look:50,0 .3 " + SKIP + READ + "=m0 *look:200,0 .6 =m1 *look:0,60 .6 =m2 *down .4 =fire .30 *up .30 +W .15 =w0 *down .20 =w1 *up - .30 "
                     "menu~Return .60 =start !start *look:100,0 .5 =look play~Return .30 =end"),
+    # After openskip20a, Start in the opening (00/01) skips at once; the =prompt mark name stays for script compatibility.
     "pad": (None, "*pad .30 title~Return .30 =menu !menu Return ?game scene~Z .60 Return .30 =prompt !prompt Z:120 .10 ?free text~Up =text @8~A:800 .30 =ask !ask Right .20 Z .60 "
                   "?play =p0 *stick:20000,0 .8 =p1 *stick:0,-20000 .8 =p2 *stick:0,0 .10 A .20 =fire +Up .15 =w0 +Up+A .20 =w1 - .20 menu~Return .60 =start !start "
                   "Down Down Down Down Z ?options .30 =opts !opts 2 .30 =controls !controls S ?menu .20 play~Return .30 =end *unplug .30 =gone +W .20 =k1 - .10 *look:50,0 .5 =k2"),

@@ -1340,7 +1340,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | frame-rate | m7-pace60join20a r1: m7-pace60join20a r1: 60 FPS joined with the background pause, disc, menu and crossing work (2026-12-27, merges of `a82866ceeb` and `9acfa593ed`): `docs/claims.md` (own row), `docs/design-2.0/*`, `docs/playing.md`, `docs/commands/pc.md`, `config/pc_version.yaml`, `src/pc/gpu/vk/present.*`, `src/pc/sdl/video*`, `src/pc/game/pc_main.c`, `src/pc/game/frontend.*`, `src/pc/features/options/option_table.*`, `src/pc/features/interp/*`, `tools/pc/*`, `tests/*`, `Makefile`; local test: lane tip (orchestrator) | live |
 | small-player | m7-smallplayer20afix2 r1: tests/escape_game.py | released |
 | small-carries2 | m7-carry20d r1: tests/test_bindings_page.py tests/test_bind_names.py docs/commands/route.md tools/pc/ramhash_run.py src/pc/game/user_config.c docs/design-2.0/options-menu.md tests/test_gfx_rows_live.py tools/pc/version20.py src/pc/features/version/version.h | released |
-| test-cost | m7-testcost20b r1: tests/test_bindings_page.py, tests/test_pc_bindings.py, tests/test_options_screen.py, tests/test_release_check.py, tests/testcost_profile.py | released |
+| test-cost | m7-testcost20b r1: tests/test_bindings_page.py, tests/test_pc_bindings.py, tests/test_options_screen.py, tests/test_release_check.py | released |
 | app-folders | m7-xboxsave20a r1: `docs/claims.md` (own row), `src/pc/win/paths_win.c`, `src/pc/win/paths_test_win.c`, `src/pc/win/posix_compat.h`, `src/pc/win/card_host_win.c`, `src/pc/win/card_host_test_win.c`, `src/pc/win/app_launch_test_win.c` (new), `src/pc/win/app_launch_win.c` (its first name), `src/pc/game/user_paths.c`, `src/pc/game/user_paths.h`, `src/pc/game/user_config.c` (Windows file checks only), `tools/pc/win/configure_win.py` (shared M11), `tools/pc/win/run_remote.py` (shared M11), `tests/test_run_remote.py`, `docs/pc-card.md` (Windows host), `docs/pc-windows.md` (shared M11), `docs/commands/release.md` (own rows) | released |
 | win-pack | m7-winpack20afix1 r1: m7-winpack20afix1 r1: `docs/claims.md` (own row), `tools/pc/win/package20.py`, `tests/test_package20.py` | released |
 | flaky-timing | m7-flaky20a r1: tests/test_flowreport.py, tests/test_orch_mergetests.py | released |
@@ -1368,6 +1368,12 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | card-test | m7-cardtest20a r1: tests/test_configure_win.py tools/pc/win/player20.ps1 docs/commands/release.md | released |
 | card-test | m7-cardtest20afix1 r1: tools/pc/win/player20.ps1 tests/test_start_nowrite_live.py docs/release-audit-2.0.md | released |
 | link-test | m7-linktest20a r1: tests/test_pc_flickcap.py | released |
+| known-rows | m7-knownrows20a r1: tests/test_mergetests_base.py | released |
+| guard-pass | m7-guardpass20a r1: tools/pc/compare_guard.py tools/pc/cd_check.py tools/pc/gtelib_check.py tools/orch/mkbrief.py tests/test_compare_guard.py tests/test_mkbrief.py tests/test_cd_check.py tests/test_gtelib_check.py tests/fixtures/mkbrief/ docs/claims.md (own row), local test: lane tip (orchestrator); docs/commands/orch.md (mkbrief) | released |
+| neon-small-i | m7-neonsmall20i r1: src/pc/cd/cd_image.c, src/pc/cdtest/cdtest.c, tests/test_frametrace.py, tests/test_version20.py, tests/escape_game.py, tests/player_start_game.py, tools/pc/win/vk_run.py, docs/claims.md (m7-neonsmall20i r1) | released |
+| neon-small-i | m7-neonsmall20ifix1 r1: tests/test_pc_user.py, docs/claims.md | released |
+| flow-small | m7-flowsmall20a r1: tools/flowreport.py tests/test_flowreport.py config/flowreport.yaml tools/orch/README.md docs/commands/orch.md | released |
+| flow-small | m7-flowsmall20afix1 r1: tools/flowreport.py tests/test_flowreport.py tools/orch/README.md docs/commands/orch.md config/flowreport.yaml | released |
 
 ## Coordination point: `game_80037534.c`
 
