@@ -21,3 +21,20 @@ Git (including hooks), reads/edits and Servbot/MJS clients run in the pane. Neve
 | Finish | Required checks at the named tip; reportlint last: `.venv/bin/python tools/reportlint.py ABS_REPORT --brief ABS_BRIEF --tree ABS_WT`. Write the exact terminal line only when every result is available; use the dispatch's completion protocol. |
 
 External proposals (not applied here): name this card in pickup and the dispatch prompt; ask the MJS Orchestrator for `show` as a `status` alias.
+
+### Vulkan drawing checks
+
+Use an MJS `--gpu` job with the pinned SDK (`make pc-vk-sdk`). Run
+`make pc-vk-present-test`, `pc-vk-scaleplay-test`, `pc-vk-smoothedges-test`,
+`pc-vk-select-test` and `pc-vk-steady-test` without a driver override.
+They start `tools/pc/gpu_run.py` on a hidden screen, as do the layer,
+graphics rows, smooth edges, scale play, shadow and skip targets.
+For the multi-command comparison use
+`.venv/bin/python tools/pc/gpu_run.py -- make pc-vk-test`.
+After `make all` in separate disposable game-data jobs use
+`bash tools/pc/depth_play.sh ruin`, `bash tools/pc/velocity_play.sh BASE boss`
+or `bash tools/pc/vk_scale.sh`. Each starts its own card wrapper.
+Require the card name and a nonempty `gpu-run: PASS`. Without a card
+reservation the launchers exit 2. Older `VK_SWDRIVER=1` examples now take
+the card path. Only `VK_SWDRIVER=cpu` requests a CPU diagnostic outside a card
+job, which provides no proof of drawing on the card.

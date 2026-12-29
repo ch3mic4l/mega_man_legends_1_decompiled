@@ -1,8 +1,7 @@
 """The kept frame lists (src/pc/gpu/vk/framelist.c, fed by src/pc/gpu/gpu_select.c; docs/design-2.0/renderer-plan.md, row V10):
 tests/pc_framelist.c, one case per run, on synthetic input (no game data, no window).
 
-`make pc-vk-select-test` builds the runtime with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU
-one); it sets MML_VK_TEST=1. In an ordinary build only `soft` runs (the original renderer keeps nothing): the lists are fed from
+`make pc-vk-select-test` builds the runtime with MML_VK=1 and runs every case on a Vulkan driver (MJS --gpu); it sets MML_VK_TEST=1. In an ordinary build only `soft` runs (the original renderer keeps nothing): the lists are fed from
 the decoder of the Vulkan renderer's input, which an ordinary build never reaches."""
 import os
 import re

@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # In a disposable MJS game-data checkout only. Instrument the pass boundary.
 set -euo pipefail
+if [[ ${1:-} != --card-play-child ]]; then
+    exec bash tools/pc/card_play.sh bash "$0" --card-play-child "$@"
+fi
+shift
+bash tools/pc/card_play.sh --require-wrapper
 : "${MJS_JOB_ID:?}"
 make pc-vk-sdk PC_JOBS=4
-icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
-export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=4
 sed -i '/pc_steady_models_pass(ev->pass/a\    { extern void capture_pass(u32); capture_pass(ev->pass); }' src/pc/game/pc_main.c
 gpu=src/pc/gpu/vk/gpu_vk.c
 echo '#include "../../../../tests/vk_depth_capture.h"' >> "$gpu"

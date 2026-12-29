@@ -494,6 +494,10 @@ int main(int argc, char **argv) {
             return 2;
         }
         gpu_vk_stats(&stats);
+        if (getenv("MML_CARD")) {
+            CHECK(!gpu_vk_device_is_cpu());
+            CHECK(strcmp(getenv("MML_CARD"), gpu_vk_device_name()) == 0);
+        }
         printf("V9 N=%u %s limit=%u allocated=%zu\n",n,gpu_vk_device_name(),stats.dimension_limit,stats.allocation_bytes);
         CHECK(n <= stats.dimension_limit);
         triangles();

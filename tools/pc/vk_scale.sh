@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # V9 developer check. Run in a game-data job after make check.
 set -euo pipefail
+if [[ ${1:-} != --card-play-child ]]; then
+    exec bash tools/pc/card_play.sh bash "$0" --card-play-child "$@"
+fi
+shift
+bash tools/pc/card_play.sh --require-wrapper
 mkdir -p build
 apply_sed() {
     local label=$1 expr=$2 src=$3 dst=$4 sed_rc=0 rc=0
@@ -105,12 +110,10 @@ run_sub build/sed-missing-fault.log build/sed-missing-fault.err sed_missing_rc \
 test "$sed_missing_rc" = 1
 grep -F "V9 fault sed-missing: sed failed (" build/sed-missing-fault.err
 echo "V9 sed missing-file guard caught"
-export PC_JOBS=4 LP_NUM_THREADS=4
+export PC_JOBS=4
 python=.venv/bin/python
 make pc-vk-sdk
-icd=$("$python" tools/pc/vk_sdk.py swdriver)
-export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-make pc-vk-test VK_SWDRIVER=1
+make pc-vk-test
 sdk=$("$python" tools/pc/vk_sdk.py path)
 build_scale() {
     cc -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie \
@@ -209,11 +212,6 @@ capture options pass:2140 "${menu[@]}" --press pass:1980 UP,6 --press pass:2020 
 scenes=(build/pc/vkcmp/scenes.bin build/{title,stage,street,talk,items,parts,options,map,shop}.scn)
 if [[ ${1:-} == captures ]]; then exit 0; fi
 build/pc/pc_vkscale "${scenes[@]}"
-if compgen -G '/dev/dri/renderD*' >/dev/null || [[ -e /dev/nvidia0 ]]; then
-    env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES build/pc/pc_vkscale "${scenes[@]}"
-else
-    echo "V9 no GPU device exposed"
-fi
 # Damage only the enlarged display after native equality was established.
 capture_fault() {
     local rc=0

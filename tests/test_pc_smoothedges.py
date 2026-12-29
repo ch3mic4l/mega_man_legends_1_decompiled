@@ -1,7 +1,7 @@
 """The option "Smooth edges" (docs/design-2.0/smooth-edges.md) on synthetic input: tests/pc_smoothedges.c through the sink switch,
 the game's window code and the Vulkan presenter on SDL's offscreen video driver.
 
-`make pc-vk-smoothedges-test` builds with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU one);
+`make pc-vk-smoothedges-test` builds with MML_VK=1 and runs every case on a Vulkan driver (MJS --gpu);
 it sets MML_VK_TEST=1. Without it everything here is skipped. In a card run (`tools/pc/gpu_run.py --window-manager`) the program's
 window is on the hidden screen instead, and every Vulkan run (including planted faults) is judged by `gpu_run.check_program`. With MML_VK_VALIDATION=1 (the caller has set the loader's variables
 for the Khronos layer) the `random` case also needs a clean layer: any message fails it, and a planted missing barrier must give

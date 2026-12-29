@@ -327,22 +327,22 @@ pc:
 # make pc or make pc-test. pc-vk-sdk: the pinned Vulkan headers and shader compiler into a folder outside the checkout (tools/pc/vk_sdk.py:
 # download, verify, build the compiler; minutes the first time). pc-vk: the PC build with the renderer compiled in (MML_VK=1: build/pc gains
 # pc_gpuvkcmp; the game reaches the renderer through the sink switch: pc-vk-game, --renderer). pc-vk-test: the synthetic scenes of pc_gpusoft through the software GPU and the Vulkan
-# GPU, the difference table, the tolerance as the exit status (needs a Vulkan driver; a software one will do: VK_SWDRIVER=1 unpacks
-# the pinned Mesa CPU driver beside the headers and uses it, for a machine or job image without any driver; VK_REPORT=1: the table only).
+# GPU, the difference table, the tolerance as the exit status (gpu_run.py -- make pc-vk-test; VK_REPORT=1: the table only).
+# Drawing checks require an MJS --gpu job. VK_SWDRIVER=cpu is diagnostic only and provides no card evidence.
 # After it the negative control: the same scenes with one wrong pixel after a 20h (flat triangle) command on the Vulkan side must end with
 # exit status 1 and exactly 1 differing pixel in the exact classes, or the target fails. Then the three negative controls of the steep
 # textured polygons (m7-vkcore20afix1; vkcmp.c, --wrong-steep): a far colour on a pixel of the first steep polygon, a wrong pixel beside
 # it, a wrong mask bit on it; each must end with exit status 1 and exactly 1 far pixel.
 # pc-vk-game (m7-vkpresent20a): the game with the Vulkan presenter compiled in; MML_VK_PRESENT=1 in its environment turns it on.
-# pc-vk-present-test: that presenter on SDL's offscreen video driver (no display; VK_SWDRIVER=1 as above).
+# pc-vk-present-test: that presenter on SDL's offscreen video driver (no display; card as above).
 # pc-vk-select-test (m7-vksink20a): the sink switch (src/pc/gpu/gpu_select.c) and the Renderer option on synthetic input, every mode on a
-# Vulkan driver (VK_SWDRIVER=1 as above), the kept frame lists (m7-framelist20a: tests/test_pc_framelist.py) and the lookup of the exact corners (m7-precise20a: tests/test_pc_precise.py). pc-vk-shadow (the same task): the game's replays on the Vulkan renderer and in shadow mode
+# Vulkan driver (card as above), the kept frame lists (m7-framelist20a: tests/test_pc_framelist.py) and the lookup of the exact corners (m7-precise20a: tests/test_pc_precise.py). pc-vk-shadow (the same task): the game's replays on the Vulkan renderer and in shadow mode
 # (tools/pc/vk_shadow.py; needs the disc; VK_SHADOW_ARGS: its arguments).
 # pc-vk-steady-test (m7-steady20a): "Steady models" on synthetic input (tests/pc_steady.c: recorded polygons at their exact corners in the
-# picture at scale, checked pixel by pixel; the native picture and everything 2D unchanged; VK_SWDRIVER=1 as above). The game's runs:
+# picture at scale, checked pixel by pixel; the native picture and everything 2D unchanged; card as above). The game's runs:
 # tools/pc/steady_check.py (needs the disc).
 # pc-vk-scaleplay-test (m7-scaleplay20a): the renderer's scale in play on synthetic input (tests/pc_scaleplay.c: the window's pixels at
-# each scale, a change of scale, a failed allocation planted at each allocation; VK_SWDRIVER=1 as above). pc-vk-scaleplay: the game's
+# each scale, a change of scale, a failed allocation planted at each allocation; card as above). pc-vk-scaleplay: the game's
 # replays at each scale (tools/pc/scale_play.py; pc-vk-scaleplay-layer: the first one's changes of scale under the validation layer; needs the disc; SCALE_PLAY_ARGS: its arguments).
 # pc-vk-compile (m7-gatevk20a; the gate's step `vk compile`): everything only the Vulkan build compiles, nothing run: the kit (as it is, a
 # kept one, or downloaded and built), MML_VK=1 pc_game, pc_gpuvkcmp and the shaders, and every C program of the Vulkan tests with its
@@ -350,55 +350,65 @@ pc:
 .PHONY: pc-vk-compile
 pc-vk-compile:
 	$(PYTHON) tools/pc/vk_compile.py -j$(PC_JOBS) $(VK_COMPILE_ARGS)
-# pc-vk-gfxrows-test (m7-gfxrows20a): the rows Renderer and Resolution in the running game (tests/test_gfx_rows_live.py; needs the disc; VK_SWDRIVER=1 as
+# pc-vk-gfxrows-test (m7-gfxrows20a): the rows Renderer and Resolution in the running game (tests/test_gfx_rows_live.py; needs the disc; card as
 # above; GFXROWS_ARGS: more arguments for pytest).
 .PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
 pc-vk-steady-test:
+	@bash tools/pc/card_play.sh --preflight
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a build/pc/libgame.a build/pc/syms.ld build/pc/chdr/libchdr-static.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs $(PYTEST_ARGS) tests/test_pc_steady.py tests/test_pc_between.py tests/test_pc_backdrop.py tests/test_pc_motion.py
+	bash tools/pc/card_play.sh env MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs $(PYTEST_ARGS) tests/test_pc_steady.py tests/test_pc_between.py tests/test_pc_backdrop.py tests/test_pc_motion.py
 pc-vk-scaleplay-test:
+	@bash tools/pc/card_play.sh --preflight
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_scaleplay.py tests/test_renderall.py
+	bash tools/pc/card_play.sh env MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_scaleplay.py tests/test_renderall.py
 pc-vk-scaleplay-layer:
+	@bash tools/pc/card_play.sh --preflight
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
 	rm -rf build/pc/vk-layer
 	bash tools/pc/vk_layer.sh build/pc/vk-layer
-	$(PC_VK_ENV) MML_VK_TEST=1 MML_VK_LAYER="$(CURDIR)/build/pc/vk-layer" $(PYTHON) -m pytest -q -rs -s -k layer tests/test_pc_scaleplay.py
+	bash tools/pc/card_play.sh env MML_VK_TEST=1 MML_VK_LAYER="$(CURDIR)/build/pc/vk-layer" $(PYTHON) -m pytest -q -rs -s -k layer tests/test_pc_scaleplay.py
 pc-vk-gfxrows-test: pc-vk-game
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s $(GFXROWS_ARGS) tests/test_gfx_rows_live.py
+	@bash tools/pc/card_play.sh --preflight
+	bash tools/pc/card_play.sh env MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s $(GFXROWS_ARGS) tests/test_gfx_rows_live.py
 # pc-vk-smoothedges-test (m7-smoothedge20a): the option "Smooth edges" on synthetic input (tests/pc_smoothedges.c; PYTEST_ARGS: a part of it).
 pc-vk-smoothedges-test:
+	@bash tools/pc/card_play.sh --preflight
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_smoothedges.py $(PYTEST_ARGS)
+	bash tools/pc/card_play.sh env MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_smoothedges.py $(PYTEST_ARGS)
 # pc-vk-smoothedges: the game's captured frames and replays (tools/pc/smooth_edges.py; needs the disc; SMOOTH_ARGS: its arguments).
 pc-vk-smoothedges: pc-vk-game
-	$(PC_VK_ENV) $(PYTHON) tools/pc/smooth_edges.py $(SMOOTH_ARGS)
+	@bash tools/pc/card_play.sh --preflight
+	bash tools/pc/card_play.sh $(PYTHON) tools/pc/smooth_edges.py $(SMOOTH_ARGS)
 pc-vk-scaleplay: pc-vk-game
-	$(PC_VK_ENV) $(PYTHON) tools/pc/scale_play.py $(SCALE_PLAY_ARGS)
+	@bash tools/pc/card_play.sh --preflight
+	bash tools/pc/card_play.sh $(PYTHON) tools/pc/scale_play.py $(SCALE_PLAY_ARGS)
 # pc-vk-passtime (m7-speed4x20a): the renderer's own work for one picture at 4x, with planted slowdowns (tools/pc/pass_time.py; only in a
 # `tools/mjs/run.py --gpu` job; needs the disc; PASSTIME_ARGS: its arguments).
 .PHONY: pc-vk-passtime
 pc-vk-passtime: pc-vk-game
 	$(PYTHON) tools/pc/gpu_run.py --window-manager -- $(PYTHON) tools/pc/pass_time.py $(or $(PASSTIME_ARGS),--selftest)
 pc-vk-select-test:
+	@bash tools/pc/card_play.sh --preflight
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py tests/test_pc_framelist.py tests/test_pc_precise.py tests/test_pc_flickcap.py
+	bash tools/pc/card_play.sh env MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py tests/test_pc_framelist.py tests/test_pc_precise.py tests/test_pc_flickcap.py
 # pc-vk-skip (m7-vkunseen20a): what Skip cutscene leaves undrawn, on both renderers (tools/pc/skip_compare.py; needs the disc; SKIP_ARGS: --unseen,
 # --times or --endings, and --scene).
 pc-vk-skip: pc-vk-game
-	$(PC_VK_ENV) MML_VK=1 $(PYTHON) tools/pc/skip_compare.py $(SKIP_ARGS)
+	@bash tools/pc/card_play.sh --preflight
+	bash tools/pc/card_play.sh env MML_VK=1 $(PYTHON) tools/pc/skip_compare.py $(SKIP_ARGS)
 pc-vk-shadow: pc-vk-game
-	$(PC_VK_ENV) $(PYTHON) tools/pc/vk_shadow.py $(VK_SHADOW_ARGS)
+	@bash tools/pc/card_play.sh --preflight
+	bash tools/pc/card_play.sh $(PYTHON) tools/pc/vk_shadow.py $(VK_SHADOW_ARGS)
 pc-vk-sdk:
 	$(PYTHON) tools/pc/vk_sdk.py fetch $(if $(VK_ARCHIVES),--archives '$(VK_ARCHIVES)')
 	$(PYTHON) tools/pc/vk_sdk.py build -j$(PC_JOBS)
@@ -412,16 +422,21 @@ pc-vk-game:
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
 pc-vk-present-test:
+	@bash tools/pc/card_play.sh --preflight
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_vkpresent.py
-PC_VK_ENV = $(if $(VK_SWDRIVER),icd="$$($(PYTHON) tools/pc/vk_sdk.py swdriver)" && VK_ICD_FILENAMES="$$icd" VK_DRIVER_FILES="$$icd")
+	bash tools/pc/card_play.sh env MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_vkpresent.py
+# The multi-command comparison needs one enclosing gpu_run (vk_scale.sh supplies it).
+PC_VK_ENV = $(if $(filter cpu,$(VK_SWDRIVER)),bash tools/pc/card_play.sh)
 pc-vk-test: pc-vk
+	@bash tools/pc/card_play.sh --require-wrapper
 	$(PC_VK_ENV) build/pc/pc_gpuvkcmp --flicker
 	mkdir -p build/pc/vkcmp
 	build/pc/pc_gpusoft --export-scenes build/pc/vkcmp >/dev/null
-	$(PC_VK_ENV) build/pc/pc_gpuvkcmp $(if $(VK_REPORT),,--strict) build/pc/vkcmp/scenes.bin
+	$(PC_VK_ENV) build/pc/pc_gpuvkcmp $(if $(VK_REPORT),,--strict) build/pc/vkcmp/scenes.bin >build/pc/vkcmp/comparison.log || { rc=$$?; cat build/pc/vkcmp/comparison.log; exit $$rc; }
+	cat build/pc/vkcmp/comparison.log
+	bash tools/pc/card_play.sh --comparison build/pc/vkcmp/comparison.log
 ifndef VK_REPORT
 	# Score all six stages, including port reads, on the same exported scenes.
 	$(CC) -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie \

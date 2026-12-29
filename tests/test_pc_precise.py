@@ -3,8 +3,7 @@ docs/design-2.0/precise-lookup.md; renderer-plan.md, row P2): tests/pc_precise.c
 data, no window).
 
 An ordinary build runs the cases of the original renderer (off, classes, stale, bounds, owned, twin soft, bench) and their mutants.
-`make pc-vk-select-test` builds the runtime with MML_VK=1 and runs everything on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU
-one); it sets MML_VK_TEST=1. The game-level twin runs and the per-stage counts are tools/pc/precise_check.py's."""
+`make pc-vk-select-test` builds the runtime with MML_VK=1 and runs everything on a Vulkan driver (MJS --gpu); it sets MML_VK_TEST=1. The game-level twin runs and the per-stage counts are tools/pc/precise_check.py's."""
 import os
 import re
 from pathlib import Path

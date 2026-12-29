@@ -1,8 +1,7 @@
 """The sink switch (src/pc/gpu/gpu_select.c) and the Renderer option (src/pc/features/renderer_opt.c): tests/pc_gpuselect.c, one
 case per run, on synthetic input (no game data, no window).
 
-`make pc-vk-select-test` builds the runtime with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU
-one); it sets MML_VK_TEST=1, and then a renderer that does not start is a failure. In an ordinary build the Vulkan cases are
+`make pc-vk-select-test` builds the runtime with MML_VK=1 and runs every case on a Vulkan driver (MJS --gpu); it sets MML_VK_TEST=1, and then a renderer that does not start is a failure. In an ordinary build the Vulkan cases are
 skipped and the ones that need none run: the default mode is the software GPU's own calls, and the Vulkan mode is refused."""
 import os
 import re
@@ -14,6 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import gpu_run  # noqa: E402
 import vk_shadow  # noqa: E402
 LIB = ROOT / "build/pc/libpcrt.a"
 WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
@@ -40,6 +40,11 @@ def run(program, *case, check=True, **extra):
     env = {k: v for k, v in os.environ.items() if k != "MML_VK_DEVICE"}
     env.update(extra)
     p = subprocess.run([str(program), *case], env=env, capture_output=True, text=True, timeout=1500)
+    if gpu_run.CARD in env:
+        for line in p.stderr.splitlines():
+            device = gpu_run.START_RE.fullmatch(line) or gpu_run.END_RE.fullmatch(line) or gpu_run.AGAIN_RE.fullmatch(line)
+            if device:
+                gpu_run.check_device(device[1], "gpuselect " + case[0])
     if check:
         assert p.returncode == 0 and f"gpuselect: PASS {case[0]}" in p.stdout, p.stdout + p.stderr
     return p
