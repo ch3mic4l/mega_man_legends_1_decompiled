@@ -570,8 +570,10 @@ static double noise(double x, double y) { return .005*std::max(x, y) + .01; }
 // The mask stays as it is (orchestrator's ruling 2026-12-27, m7-reactive20afix2: the scripted scene of the game decided, .891 of
 // the rest without a mask, inside the unchanged 1 % limit; no third repair), and the rules are not loosened: each run is written
 // down with the error at its front (of 255) without a mask, with the mask in use and with the whole picture marked, as MJS
-// 261227-132205-452d6b measured them at 6537188756 (the CPU driver with one thread; MJS 261227-102221-7117f8 printed the same
-// digits for the seeds 0 to 59). What is left of the ghost is `front` less `full`; of `none` less `full`.
+// 261228-214314-049848 measured on the RTX 2080 at 8755947048.
+// The RTX 5080 (261228-215353-ef6a69) also fits every row within noise().
+// Keep one reference per run and the same limits on both cards.
+// The residual ghost is front minus full, out of none minus full.
 // A run of this list is wrong (mask_wrong) when
 //   - another rule than the front's refuses it (they are all asked, not only the first as in `refusal`),
 //   - the rule of the front passes it, or the scene without a mask or with the whole one is no longer the one measured: the list
@@ -581,13 +583,26 @@ static double noise(double x, double y) { return .005*std::max(x, y) + .01; }
 // A run outside the list is held to `refusal` as before.
 struct Remainder { const char *run; double none, front, full; };
 constexpr Remainder REMAINDERS[] = {
-    {"shadow 3.1", 41.610, 14.856, 12.292},    {"random 7 3.1", 20.513, 16.108, 14.144},  {"random 12 3.1", 13.323, 11.201, 10.184},
-    {"random 13 3.1", 58.728, 33.111, 30.152}, {"random 15 3.1", 61.874, 28.318, 21.231}, {"random 17 3.1", 22.310, 20.814, 18.663},
-    {"random 18 3.1", 57.510, 28.534, 25.617}, {"random 25 3.1", 26.239, 21.203, 17.061}, {"random 27 3.1", 25.681, 22.769, 18.350},
-    {"random 30 3.1", 24.337, 21.959, 17.999}, {"random 37 3.1", 20.145, 19.358, 17.579}, {"random 39 3.1", 3.302, 2.792, 1.863},
-    {"random 47 3.1", 44.009, 27.134, 19.106}, {"random 49 3.1", 3.135, 2.752, 1.829},    {"random 50 3.1", 27.228, 22.919, 18.608},
-    {"random 57 3.1", 23.228, 16.964, 13.853}, {"random 60 3.1", 27.918, 24.423, 19.528}, {"random 62 3.1", 23.933, 18.786, 14.834},
-    {"random 67 3.1", 9.634, 7.464, 6.530},    {"random 70 3.1", 55.518, 24.589, 19.025},
+    {"shadow 3.1",    41.810543, 14.841919, 12.285164},
+    {"random 7 3.1",  20.305422, 15.838809, 13.865874},
+    {"random 12 3.1", 13.246840, 11.125494, 10.196041},
+    {"random 13 3.1", 58.296875, 33.076678, 30.114583},
+    {"random 15 3.1", 62.041495, 28.334821, 21.237637},
+    {"random 17 3.1", 22.349625, 20.838369, 18.674615},
+    {"random 18 3.1", 57.402157, 28.651874, 25.738878},
+    {"random 25 3.1", 26.751998, 21.732377, 17.677797},
+    {"random 27 3.1", 25.610313, 22.710921, 18.279180},
+    {"random 30 3.1", 24.337891, 21.960775, 18.003418},
+    {"random 37 3.1", 20.185905, 19.411583, 17.570474},
+    {"random 39 3.1",  3.291667,  2.786458,  1.857329},
+    {"random 47 3.1", 43.936021, 27.128698, 19.089620},
+    {"random 49 3.1",  3.132179,  2.752815,  1.828407},
+    {"random 50 3.1", 27.191574, 22.799639, 18.473696},
+    {"random 57 3.1", 23.142677, 16.887626, 13.435354},
+    {"random 60 3.1", 27.891850, 24.410530, 19.516688},
+    {"random 62 3.1", 23.917023, 18.774395, 14.828822},
+    {"random 67 3.1",  9.569849,  7.437821,  6.503460},
+    {"random 70 3.1", 55.500306, 24.579044, 19.016973},
 };
 constexpr const char *STALE_GREEN = "a known remainder that the rule of the front passes: the list is stale",
                      *STALE_SCENE = "a known remainder whose scene without a mask or with the whole one is not the one written down: the list is stale",
