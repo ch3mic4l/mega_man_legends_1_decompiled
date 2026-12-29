@@ -119,6 +119,34 @@ def test_vulkan_only_when_asked_for(monkeypatch):
     assert "-lvulkan" not in text and "vulkan-1" not in text
 
 
+def test_with_fsr_every_program_of_the_runtime_links_the_kit(monkeypatch):
+    """m7-fsrlive20a: upscale.o in libpcrt.a needs AMD's library and the C++ runtime. pc_videotest.exe takes it in through the SDL
+    output, so a build that gave them to the two pc_game programs alone stopped there."""
+    kit = "build/win/fsr/libmml_ffx_fsr_vk.a"
+
+    def links(fsr):
+        monkeypatch.setattr(configure_win.cp, "fsr_build", lambda *a, **k: [kit] if fsr else [])
+        monkeypatch.setattr(configure_win.cp, "upscale_object", lambda edge, b, vk, fsr, target: f"{b}/obj/upscale.o")
+        found = {}
+        for block in ninja_text().split("\nbuild ")[1:]:
+            head, _, body = block.partition("\n")
+            m = re.match(r"build/win/(\S+)\.exe: (link\w*) ", head)
+            libs = re.search(r"^  libs = (.*)$", body, re.M)
+            if m and libs and "build/win/libpcrt.a" in libs[1].split():
+                found[m[1]] = (m[2], libs[1].split())
+        return found
+
+    without, with_kit = links(False), links(True)
+    assert {"pc_videotest", "pc_xaplay", "pc_padinput", "pc_selftest", "pc_game", "release/pc_game"} <= set(with_kit) == set(without)
+    for name, (rule, libs) in with_kit.items():
+        game = name in ("pc_game", "release/pc_game")
+        assert kit in libs, name
+        assert rule in ("linkxx", "linkxx_release"), name            # g++: the C++ runtime
+        assert ("-Wl,-u,ffxCreateContext" in libs) == game, name     # the games alone take it in unasked
+        plain_rule, plain = without[name]
+        assert kit not in plain and plain_rule == (rule if game else "link"), name
+
+
 def test_posix_compat_hides_mingw_deprecated_tell(tmp_path):
     """MinGW <io.h> (pulled in by <fcntl.h> in posix_compat.h) declares deprecated MSVC `long tell(int)`, colliding with
     static `tell(...)` helpers such as src/pc/features/interp/between.c. posix_compat.h must hide that declaration."""

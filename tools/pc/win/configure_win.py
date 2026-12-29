@@ -213,9 +213,13 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     def program(name, objs, libs, with_syms=True, with_sdl=False, rule="link", order_only=None):
         exe = f"{b}/{name}.exe"
         force = ""
-        if fsr and name in (cp.PCGAME_NAME, PCGAME_RELEASE):
+        if fsr and libpcrt in libs:
+            # m7-fsrlive20a: any program of libpcrt.a can take upscale.o in (pc_videotest does, through the SDL output): PE --gc-sections
+            # drops a section only after its references are resolved, so each gets AMD's library and the C++ runtime (g++ links)
             libs = [*libs, *fsr]
-            force = "-Wl,-u,ffxCreateContext "
+            rule = "linkxx" if rule == "link" else rule
+            if name in (cp.PCGAME_NAME, PCGAME_RELEASE):
+                force = "-Wl,-u,ffxCreateContext "
         progs.append(edge(exe, rule, objs, order_only=order_only, implicit=[*libs, *chdr_libs, cp.ARENA_LD, *([syms] if with_syms else []),
                                                          *(sdl_stamp if with_sdl else [])],
                           variables={"objs": " ".join(objs), "libs": force + " ".join(libs), "syms": syms if with_syms else "",
