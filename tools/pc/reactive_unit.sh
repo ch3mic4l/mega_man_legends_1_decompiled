@@ -8,13 +8,23 @@
 set -euo pipefail
 : "${MJS_JOB_ID:?}"
 py=.venv/bin/python
-"$py" tools/pc/vk_sdk.py restore "$GAME_WORK/$("$py" tools/pc/vk_sdk.py kept-name)"
+vkname=$("$py" tools/pc/vk_sdk.py kept-name)
+store=/mjs/runs/mml-gamedata
+if [[ -d "${GAME_WORK:-}/$vkname" ]]; then
+    "$py" tools/pc/vk_sdk.py restore "$GAME_WORK/$vkname"
+elif [[ -d "$store/$vkname" ]]; then
+    "$py" tools/pc/vk_sdk.py restore "$store/$vkname"
+else
+    make pc-vk-sdk PC_JOBS=4
+fi
 export MML_VK=1
 library=()
 if [[ $1 != mask ]]; then
-    kept=$GAME_WORK/$("$py" tools/pc/fsr_kept.py kept-name)
-    if [[ -d $kept ]]; then
-        "$py" tools/pc/fsr_kept.py restore "$kept"
+    fsrname=$("$py" tools/pc/fsr_kept.py kept-name)
+    if [[ -d "${GAME_WORK:-}/$fsrname" ]]; then
+        "$py" tools/pc/fsr_kept.py restore "$GAME_WORK/$fsrname"
+    elif [[ -d "$store/$fsrname" ]]; then
+        "$py" tools/pc/fsr_kept.py restore "$store/$fsrname"
     else    # no kept kit of this identity: from the pinned source, as the gate's compile step does
         PYTHONPATH=tools/pc "$py" -c 'import fsr_kept as f, sys, pathlib; f.build(pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), f.this_identity(), 4)' \
             "$("$py" tools/pc/fsr_sdk.py path)" "$("$py" tools/pc/vk_sdk.py path)"
