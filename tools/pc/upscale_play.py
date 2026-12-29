@@ -243,6 +243,8 @@ def typed(off, on, least=300):
         cells = now.reshape(240, r, 320, r, 3)
         whole = (cells == cells[:, :1, :, :1]).all(axis=(1, 3, 4)).repeat(r, 0).repeat(r, 1)
         mine = new[k - 1] & ~new[k - HELD:k - 1].any(axis=0) & ~new[k:k + HELD - 1].any(axis=0) & whole & (now.min(axis=2) >= BRIGHT)
+        # a letter replaces whole pixels of the original; one drawn pixel of the r x r that becomes like its neighbours is an edge in the world
+        mine = mine.reshape(240, r, 320, r).all(axis=(1, 3)).repeat(r, 0).repeat(r, 1)
         if not mine.any():
             continue
         if int(mine.sum()) > TYPED_AT_ONCE * r * r:       # more than letters came: the sky took a step, or another picture

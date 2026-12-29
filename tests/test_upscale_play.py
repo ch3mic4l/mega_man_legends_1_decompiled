@@ -233,6 +233,19 @@ def test_letters_typed_over_a_world_that_stands():
     other[31][210, 251, 1] -= 2
     with pytest.raises(ValueError, match="come in picture 30 are off by up to 2"):
         u.typed(sky, other)
+    seam = [p.copy() for p in pictures]                      # one drawn pixel of an original one brightens to its three neighbours' colour: no letter
+    for p in seam:
+        p[400:402, 400:402] = 176
+    for p in seam[:31]:
+        p[400, 400] = 9
+    other = [p.copy() for p in seam]
+    for p in other[31:]:
+        p[400, 400] = 150
+    assert u.typed(seam, other) == (6 * 20 * 40, 60, 0)
+    for p in seam[:31]:
+        p[400:402, 400:402] = 9                             # all four: a letter's dot, asked for
+    with pytest.raises(ValueError, match="letters of 4 pixels that come in picture 31 are off by up to 26"):
+        u.typed(seam, other)
     with pytest.raises(ValueError, match="only 0 pixels of letters came, 1 pictures with more than letters left out"):
         u.typed([pictures[0]] * 33 + [sky[-1]] * 27, [pictures[0]] * 33 + [sky[-1]] * 27)
     with pytest.raises(ValueError, match="only 0 pixels of letters came"):

@@ -53,7 +53,7 @@ picture and the depth picture: the three are drawn by one shader with one set of
 |---|---|---|
 | 0 | none | nothing drawn here since the last clear, upload or copy |
 | 1 | known | the vector is the measured one (it may be (0, 0): the point did not move) |
-| 2 | no-record | the polygon has no projection record: 2D (status display, menus, text), lines, rectangles, a corner the recorder lost |
+| 2 | no-record | the polygon has no projection record: 2D (status display, menus, text), lines, rectangles, a corner the recorder lost. In the picture itself 2.25 where it was drawn before anything 3D of its page (the backdrop; `velocity.h`), read back as 2 |
 | 3 | cut | the pass cannot be compared with the one before: a camera cut, a change of stage or area, a menu or movie pass, a missed pass, a frame list that was not whole (`interp/eligible.c`) |
 | 4 | new-object | the object has no part with this key in the pass before |
 | 5 | object-jump | the object is there in both passes but moved farther than its kind ever moves in one pass (a reused slot, a teleport), or its kind has no measured limit and it moved, turned or was seen from another camera at all (`stands_still` in `interp/between.c`: one that did none of it is known, with (0, 0)) |

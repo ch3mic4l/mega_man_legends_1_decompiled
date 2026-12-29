@@ -226,6 +226,7 @@ static struct {
     Alternate world, ink;
     enum LayerState page[2];
     int solid[2];       /* the page holds 3D since its clear */
+    int behind;         /* the primitive in hand lies behind all 3D of its page: none was drawn since the clear */
     int enabled, drawing, polygon, subtract;
     VkPipeline compose[2];
 } layers;
@@ -827,6 +828,7 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
 
         m->dx = m->dy = m->spare = 0.0f;
         m->cls = (float)(t->motion_class ? t->motion_class : GPU_VK_MOTION_NO_RECORD);
+        if (layers.behind && m->cls == (float)GPU_VK_MOTION_NO_RECORD) m->cls += 0.25f;     /* velocity.h, "a" */
         if (t->motion != NULL && t->motion_class == GPU_VK_MOTION_KNOWN) {
             m->dx = t->motion[v - t->first].dx;
             m->dy = t->motion[v - t->first].dy;
@@ -894,6 +896,7 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
         int feedback = (t->flags & FLAG_TEXTURED) && t->page_x < 320 && ((t->flags >> FLAG_DEPTH_SHIFT) & 3u) == 2;
         layer_primitive(box, feedback || layers.polygon == -2 ? -1 : layers.polygon >= 0 && !t->exact && !t->depth_only);
     }
+    layers.behind = layers.enabled && !between.active && box.x0 < 320 && !layers.solid[box.y0 / 256];
     if (reads && n == 4) {
         int64_t s0 = side_of(&v[1], &v[2], &v[0]), s3 = side_of(&v[1], &v[2], &v[3]);
 

@@ -32,7 +32,7 @@ float changed_at(ivec2 p) {
         float more = 0.0;   /* the cover of the nine around p less that of the nine of the last picture */
         int with_now = 0;
         float far = 1.0e9, near = 0.0, way = 0.0;   /* of both nines: the least and the largest 1/SZ, the longest vector's side */
-        int empty = 0, solid = 0;   /* of both nines: nothing drawn, a vector */
+        int empty = 0, solid = 0, behind = 0;   /* of both nines: nothing drawn, a vector, the backdrop */
         for (int y = -1; y <= 1; y++) {
             for (int x = -1; x <= 1; x++) {
                 ivec2 at = clamp(q + ivec2(x, y), ivec2(0), pc.size - 1);
@@ -49,6 +49,7 @@ float changed_at(ivec2 p) {
                 with += int(past.a + 0.5) == 1 ? 1 : 0;
                 empty += (int(here.a + 0.5) == 0 ? 1 : 0) + (int(past.a + 0.5) == 0 ? 1 : 0);
                 solid += (int(here.a + 0.5) == 1 ? 1 : 0) + (int(past.a + 0.5) == 1 ? 1 : 0);
+                behind += (abs(here.a - 2.25) < 0.125 ? 1 : 0) + (abs(past.a - 2.25) < 0.125 ? 1 : 0);
                 if (pc.deep != 0) {
                     float deep = texelFetch(u_from[4], clamp(p + ivec2(x, y), ivec2(0), pc.size - 1) + pc.place, 0).r;
                     float deep_was = texelFetch(u_from[5], at, 0).r;
@@ -73,6 +74,8 @@ float changed_at(ivec2 p) {
         if (abs(with_now - with) >= 6) changed = 1.0;
         /* an edge between what has a vector and nothing drawn, and nothing else near */
         if (empty > 0 && solid > 0 && empty + solid == 18 && most_veil == 0.0) changed = 0.0;
+        /* an edge between what stands still and the backdrop */
+        if (behind > 0 && solid > 0 && empty + behind + solid == 18 && most_veil == 0.0 && way < 0.0625) changed = 0.0;
         /* an edge in depth of what stands still */
         if (pc.deep != 0 && solid == 18 && most_veil == 0.0 && way < 0.0625 && far > 0.0 && near > 1.25 * far) changed = 0.0;
         /* texels narrower than a pixel on what stands still, and the two nines share their colours */

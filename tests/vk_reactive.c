@@ -18,13 +18,15 @@ enum { W = 48, H = 40, MOST = 4 };     /* the picture in PS1 pixels, and the lar
 static char error[256];
 static unsigned long compared, loose;   /* loose: where the floats' rounding widens what is accepted by more than 2 of 255 */
 
-typedef struct { int c[3], cls, dx, dy, over, fine; double cover, sz; } Dot;
+typedef struct { int c[3], cls, dx, dy, over, fine, behind; double cover, sz; } Dot;
 typedef struct { Dot at[H][W]; } Picture;
 static Picture now;
 static unsigned char before[H*MOST][W*MOST][3];
 static double veil[H*MOST][W*MOST];     /* the last picture's cover */
 static char vector[H*MOST][W*MOST];     /* and whether it had a vector */
 static char bare[H*MOST][W*MOST];       /* and whether nothing was drawn there */
+static char behind[H*MOST][W*MOST];     /* and whether it was the backdrop */
+static int apart, solid;    /* the renderer keeps the text layer apart; a quad with a place in depth was drawn since the clear */
 static char moves[H*MOST][W*MOST];      /* and whether its vector was longer than nothing */
 static double away[H*MOST][W*MOST];     /* and its SZ, 0 unknown */
 static double sz;       /* of the quads that follow; 0: none given */
@@ -43,6 +45,7 @@ static int mix5(int b, int f, int how) {
 
 static void clear(int top) {
     memset(&now, 0, sizeof(now));
+    solid = 0;
     SEND(0xe3000000, 0xe407ffff, 0xe5000000, 0xe6000000);
     SEND(0x02000000, XY(0, top), XY(W, H));
 }
@@ -71,6 +74,7 @@ static void quad(int top, int x0, int y0, int x1, int y1, const int c[3], int ho
         for (int i = 0; i < 4; ++i) at[i] = (GpuVkCorner){(float)(i & 1 ? x1 : x0), (float)(top + (i & 2 ? y1 : y0)), (float)sz, 1};
         gpu_vk_exact(4, at);
     }
+    if (sz > 0) solid = 1;
     if (cls) gpu_vk_motion(4, (u32)cls, by);
     if (textured) SEND(0x2d000000u, XY(x0, top + y0), clut << 16, XY(x1, top + y0), (u32)(PAGE_X/64) << 16 | (u32)across,
                        XY(x0, top + y1), (u32)down << 8, XY(x1, top + y1), (u32)across | (u32)down << 8);
@@ -91,6 +95,7 @@ static void quad(int top, int x0, int y0, int x1, int y1, const int c[3], int ho
                 d->cover = d->over = 0;
                 d->sz = sz;
                 d->cls = cls ? cls : GPU_VK_MOTION_NO_RECORD;
+                d->behind = apart && !solid && d->cls == GPU_VK_MOTION_NO_RECORD;
                 d->fine = textured && cls == GPU_VK_MOTION_KNOWN && (across > 1.01*n*(x1-x0) || down > 1.01*n*(y1-y0));
                 d->dx = cls == GPU_VK_MOTION_KNOWN ? dx : 0;
                 d->dy = cls == GPU_VK_MOTION_KNOWN ? dy : 0;
@@ -175,7 +180,7 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
         double sum = 0, loose = 0, most_loose = 0, least = 1, most = 0;
         double closest = 1e9, farthest = 0;     /* SZ */
         int unknown = 0, way = 0;
-        int with = 0, sides[3] = {0};       /* sides: a vector, nothing drawn, anything else */
+        int with = 0, sides[4] = {0};       /* sides: a vector, nothing drawn, anything else, the backdrop */
         int low[2][3] = {{255, 255, 255}, {255, 255, 255}}, high[2][3] = {{0}};     /* the colours of the nine now and then */
         double gap = 0;
         for (int j = -1; j <= 1; ++j) {
@@ -190,8 +195,8 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
                 least = fmin(least, fmin(is, was));
                 most = fmax(most, fmax(is, was));
                 with += (a->cls == GPU_VK_MOTION_KNOWN) - vector[by][bx];
-                ++sides[a->cls == GPU_VK_MOTION_KNOWN ? 0 : a->cls == GPU_VK_MOTION_NONE ? 1 : 2];
-                ++sides[vector[by][bx] ? 0 : bare[by][bx] ? 1 : 2];
+                ++sides[a->cls == GPU_VK_MOTION_KNOWN ? 0 : a->cls == GPU_VK_MOTION_NONE ? 1 : a->behind ? 3 : 2];
+                ++sides[vector[by][bx] ? 0 : bare[by][bx] ? 1 : behind[by][bx] ? 3 : 2];
                 way |= a->dx || a->dy || moves[by][bx];
                 unknown |= a->sz == 0 || away[by][bx] == 0;
                 for (int k = 0; k < 3; ++k) {
@@ -211,7 +216,8 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
         certain |= !same || abs(with) >= 6;
         /* what holds whatever the lines above say; no certain mark is left then */
         for (int k = 0; k < 3; ++k) gap = fmax(gap, fmax(low[0][k] - high[1][k], low[1][k] - high[0][k]) / 255.0);
-        if ((sides[0] && sides[1] && !sides[2] && most == 0)            /* an edge against nothing */
+        if ((sides[0] && sides[1] && !sides[2] && !sides[3] && most == 0)            /* an edge against nothing */
+            || (sides[0] && sides[3] && !sides[2] && most == 0 && !way)              /* an edge against the backdrop */
             || (deep && sides[0] == 18 && most == 0 && !way && !unknown && farthest > 1.25 * closest)   /* an edge in depth */
             || (d->fine && sides[0] == 18 && most == 0 && !way && gap <= t->low))       /* a texture finer than the picture */
             moved = certain = 0;
@@ -313,7 +319,7 @@ static void judge(const char *what, int top, const VkReactiveTable *t, int fresh
     }
     for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) for (int k = 0; k < 3; ++k) before[y][x][k] = (unsigned char)stored(now.at[y/n][x/n].c[k]);
     for (int y = 0; y < H*n; ++y) for (int x = 0; x < W*n; ++x) veil[y][x] = now.at[y/n][x/n].cover, vector[y][x] = now.at[y/n][x/n].cls == GPU_VK_MOTION_KNOWN,
-        bare[y][x] = now.at[y/n][x/n].cls == GPU_VK_MOTION_NONE, away[y][x] = now.at[y/n][x/n].sz,
+        bare[y][x] = now.at[y/n][x/n].cls == GPU_VK_MOTION_NONE, behind[y][x] = now.at[y/n][x/n].behind, away[y][x] = now.at[y/n][x/n].sz,
         moves[y][x] = now.at[y/n][x/n].dx || now.at[y/n][x/n].dy, haze[y][x] = haze_of(&now.at[y/n][x/n]);
     kept = 1;
 }
@@ -481,6 +487,63 @@ static void edge_in_depth(void) {
             byte("edge in depth", m, 34, 20, !deep || kind == 2 || kind == 3);
         }
     }
+}
+
+/* A crack one PS1 pixel wide that opens in a standing grey wall and shows a white backdrop without a motion record, as a seam between
+ * two polygons does at some sample points: no mark. Marked as ever where something 3D was drawn before the white (kind 1), the wall
+ * moves by a pixel (2) or did in the last picture (3), a veil lies on the crack (4), something else without a vector stands beside it (5),
+ * or the renderer keeps no layers and cannot tell a backdrop (6). A block that changes colour is marked in all of them. */
+static void against_backdrop(void) {
+    static const int grey[3] = {10, 10, 10}, red[3] = {20, 0, 0}, white[3] = {31, 31, 31};
+    static const VkReactiveTable t = {{{0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}}, .05f, .15f, 8};
+    for (int kind = 0; kind < 7; ++kind) {
+        apart = kind != 6;
+        gpu_vk_layers(apart);
+        for (int turn = 0; turn < 2; ++turn) {
+            int step = (kind == 2 && turn) || (kind == 3 && !turn);
+            clear(0);
+            if (kind == 1) sz = 300, quad(0, 0, 0, 2, 2, grey, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+            sz = 0;
+            quad(0, 0, 0, W, H, white, -1, 0, 0, 0);
+            sz = 200;
+            quad(0, 0, 0, 20, H, grey, -1, GPU_VK_MOTION_KNOWN, step, 0);
+            quad(0, 20 + turn, 0, W, H, grey, -1, GPU_VK_MOTION_KNOWN, step, 0);
+            if (kind == 5) quad(0, 19, 10, 20, 30, grey, -1, GPU_VK_MOTION_OBJECT_JUMP, 0, 0);
+            quad(0, 34, 10, 44, 30, turn ? white : grey, -1, GPU_VK_MOTION_KNOWN, 0, 0);
+            if (kind == 4) quad(0, 20, 10, 21, 30, red, 2, 0, 0, 0);
+            sz = 0;
+            judge("against the backdrop", 0, &t, turn == 0);
+        }
+        for (int m = 0; m < 2; ++m) {
+            byte("against the backdrop", m, 20, 20, kind >= 1);
+            byte("against the backdrop", m, 39, 20, 1);
+        }
+    }
+    apart = 0;
+    gpu_vk_layers(0);
+}
+
+/* a backdrop of a few pieces, then things that mostly stand and mostly have a vector and a place in depth, now and then a flat one */
+static void random_backdrops(unsigned seed) {
+    srand(4000 + seed);
+    apart = 1;
+    gpu_vk_layers(1);
+    for (int turn = 0; turn < 8; ++turn) {
+        VkReactiveTable t = vk_reactive_tables[rand() % 2];
+        int pieces = rand() % 4;
+        clear(0);
+        for (int i = 0; i < 14; ++i) {
+            int x0 = rand() % (W-1), y0 = rand() % (H-1), c[3] = {rand() % 32, rand() % 32, rand() % 32};
+            int x1 = x0 + 1 + rand() % (i < pieces ? W-x0 : 9), y1 = y0 + 1 + rand() % (H-y0), step = rand() % 8 ? 0 : rand() % 3 - 1;
+            if (x1 > W) x1 = W;
+            sz = i < pieces || rand() % 8 == 0 ? 0 : 100 << rand() % 3;
+            quad(0, x0, y0, x1, y1, c, rand() % 12 ? -1 : rand() % 4, i < pieces ? 0 : rand() % 8 ? GPU_VK_MOTION_KNOWN : rand() % GPU_VK_MOTION_CLASSES, step, 0);
+        }
+        sz = 0;
+        judge("random backdrops", 0, &t, turn == 0);
+    }
+    apart = 0;
+    gpu_vk_layers(0);
 }
 
 /* A white line one PS1 pixel wide that comes up on a grey floor, with two texels to a drawn pixel, as thin lettering does when the
@@ -681,7 +744,8 @@ int main(void) {
         against_nothing();
         edge_in_depth();
         fine_texture();
-        for (unsigned seed = 1; seed <= 12; ++seed) random_pictures(seed), random_edges(seed), random_depths(seed), random_fine(seed);
+        against_backdrop();
+        for (unsigned seed = 1; seed <= 12; ++seed) random_pictures(seed), random_edges(seed), random_depths(seed), random_fine(seed), random_backdrops(seed);
         /* refused: no size, outside, no table; the last masks stay */
         CHECK(!gpu_vk_reactive(0, 0, 0, H, &vk_reactive_tables[0], 0, image));
         CHECK(!gpu_vk_reactive(1024*n - 1, 0, 2, 2, &vk_reactive_tables[0], 0, image));

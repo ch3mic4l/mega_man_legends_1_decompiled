@@ -33,8 +33,8 @@ for case in "${cases[@]}"; do
         sign) plant 's/pixel +=/pixel -=/' "$vert"; expected='colour' ;;
         reset) plant 's/frame->reset = cuts != 0;/frame->reset = 0;/' "$seq"; expected='f.reset' ;;
         # a camera placed where it is counts as a cut; one placed a step away does not
-        placed) plant 's/b->placement \&\& moved/b->placement/' "$seq"; expected='upscale_begin(&s,&b,&f)==0' ;;
-        unplaced) plant 's/b->placement \&\& moved/0/' "$seq"; expected='upscale_begin(&s,&b,&f)==CUT_CAMERA' ;;
+        placed) plant 's/b->placement \&\& moved/(b->placement || (moved \&\& 0))/' "$seq"; expected='upscale_begin(&s,&b,&f)==0' ;;
+        unplaced) plant 's/b->placement \&\& moved/(moved \&\& 0)/' "$seq"; expected='upscale_begin(&s,&b,&f)==CUT_CAMERA' ;;
         # m7-fsrjoin20a, tests/vk_jitter.c between(): a picture in between drawn with the game picture's shift; one that writes
         # the game picture's motion data; a mask made of one; one that makes the next game picture start its sequence anew
         between-shift) plant 's/n > 1 \&\& velocity_live() ? g.jitter_\([xy]\) : 0;/n > 1 ? g.jitter_\1 : 0;/' "$gpu" 2; expected='whole\[' ;;

@@ -400,6 +400,11 @@ Since `m7-fsrlive20a` the game makes it for every picture that goes through FSR 
   under 1/1.25 of the farthest, no veil. That wall mostly has dark drawn walls on both sides, not nothing, and only depth tells its edge
   from a texture that runs or a stain. A thing that moves, and the camera, keep the marks they had. For this the mask reads the depth picture
   and keeps the last one (4 bytes a drawn pixel more).
+  **Nor does an edge of what stands still against the backdrop**: the sky and the far hills are flat pictures without a motion record, drawn
+  before anything 3D since the page's clear (the velocity picture says so, class 2.25). In the mines a seam between the ground and a wall,
+  thinner than a drawn pixel, shows the violet sky at some sample points; each time it was marked as something new and lost its past, and
+  parts of the window swung by up to 11 of 255 in step with the sample point (MJS 261229-060319-cade5d). When the camera or the thing
+  moves, all marks stay as they were.
   **Nor does a texture finer than the picture, where it stands still**: the pixel has a vector and more than 1.01 texels along u or v (the
   velocity picture marks it), all eighteen have a vector, none 1/16 of a drawn pixel long, no veil, and the two nines share their colours
   (`reactive.h`). Texels at least a pixel wide are always somewhere in a nine; narrower ones come and go with the sample point. The lettering

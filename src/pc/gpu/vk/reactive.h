@@ -25,6 +25,10 @@
  *            or nothing drawn in them (REACTIVE_NONE), both kinds are there, and no veil. The upscaler has depth and motion for
  *            both sides of such an edge and needs no mark; the moving sample point makes a wall seen edge-on, a pixel wide or
  *            less, come and go there while nothing moves, and a mark each time takes its past away: it flickers.
+ *            And 0 at an edge of what stands still against the backdrop: where all eighteen have a vector, none of them 1/16 of a
+ *            drawn pixel long, or nothing drawn, or the backdrop in them (no record, and drawn before anything 3D: velocity.h),
+ *            a vector and the backdrop both there, and no veil. A crack between two walls, thinner than a pixel, shows the sky
+ *            at some sample points and not at others.
  *            And 0 at an edge in depth of what stands still, for the same reason: where all eighteen have a vector, none of them
  *            1/16 of a drawn pixel long in x or y, and a depth, the largest 1/SZ over 1.25 times the least, and no veil. Without
  *            the depth picture (MML_VK_DEPTH, a developer's choice) this rule does not exist.
