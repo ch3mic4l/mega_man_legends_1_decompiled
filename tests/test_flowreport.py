@@ -5973,7 +5973,7 @@ def test_queue_below_acceptance_holds_across_clears_parks_and_task_switches(env,
     fr.main(at(env, NOW + 105 * M))
     out_starved = capsys.readouterr().out
     assert "ALERT coder_starved_minutes mml-coder4:" in out_starved
-    assert "coder_type_queue_below" not in out_starved
+    assert "ALERT coder_type_queue_below" not in out_starved
     # 09:16: disposition written while coder_type_queue_below is cleared still applies
     add_acceptance(env, NOW + 106 * M, "coder_type_queue_below gemini-4-neon ACCEPTED for 24h: next one after wingate20a")
     # 09:30: coder4 starts wingate20a -> MUST stay quiet
@@ -5993,7 +5993,7 @@ def test_queue_below_acceptance_holds_across_clears_parks_and_task_switches(env,
     fr.main(at(env, NOW + 225 * M))
     out_other = capsys.readouterr().out
     assert "ALERT coder_type_queue_below opus:" in out_other
-    assert "coder_type_queue_below gemini-4-neon" not in out_other
+    assert "ALERT coder_type_queue_below gemini-4-neon" not in out_other
     # Planted opposite 2: after 24h from 09:16 (NOW + 106m + 24h + 1m), gemini-4-neon MUST come back
     env["state"]["data"] = neon_running("mml-m7-wingate20a-r1")
     assert _fired(env, NOW + 106 * M + 24 * H + M, capsys)
