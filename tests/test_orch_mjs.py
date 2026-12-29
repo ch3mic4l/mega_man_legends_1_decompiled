@@ -504,7 +504,7 @@ def test_mixed_host_table(repo, runtime):
     (OUTAGE, 2, 1),
     (OUTAGE, 3, 1),
     ("mjs: share /mjs is not available", 2, 1),
-    ("MJS GAP: submit timed out before MJS returned a job id", 2, 1),
+    ("MJS GAP: submit timed out before MJS returned a job id", 2, 4),
 ])
 def test_admission_boundary(repo, reason, rc, expected):
     root, run = repo
@@ -573,6 +573,7 @@ elif os.environ.get('BAD'):
 
 
 @pytest.mark.parametrize("a,b,active", [
+    ("hang", "", False), ("hang", "", True), ("", "hang", False),
     ("refuse", "refuse", False), ("refuse", "", False), ("", "refuse", True),
     ("empty", "refuse", False), ("", "empty", False), ("refuse", "", True),
 ])
@@ -707,3 +708,71 @@ def test_probe_recovery_before_git(repo):
     am, _ = automerge_shell(root, run, tip)
     assert am.Shell(root).merge(["bash", "-c", "echo unavailable; exit 4"])[0] == 4
     assert paused.exists() and "paused" in (orch / "am-mjs.log").read_text()
+
+
+@pytest.mark.parametrize("stage", ["build", "part"])
+def test_unanswered_client(parts_repo, stage):
+    root, fake, tmp = parts_repo
+    parts_setup(root, fake)
+    tip = parts_lane(root, "include/value.h", "#define VALUE 1 /* edit */\n")
+    fault = {"BUILD_HANG": "1"} if stage == "build" else {"FAKE_PART_0": "hang"}
+    first = mergetip(root, fake, tmp, tip, **fault, **REAL_PYTEST)
+    initial = records()
+    print(stage, first.returncode, first.stdout)
+    assert first.returncode == 4 and "mjs-submit: unanswered" in first.stdout
+    assert len(initial) == (1 if stage == "build" else 2)
+    queued, = [j for j in initial if j["state"] == "queued"]
+    again = mergetip(root, fake, tmp, tip, **REAL_PYTEST)
+    final = records()
+    assert again.returncode == 0 and len(final) == 2, again
+    assert (queued["key"], queued["id"], "done") in [(j["key"], j["id"], j["state"]) for j in final]
+    print(stage, "same key recovered", queued["id"])
+
+
+@pytest.mark.parametrize("stage", ["build-status", "build-logs", "part-status", "part-logs"])
+@pytest.mark.parametrize("fails", [1, 2, 12])
+def test_collection_budget(parts_repo, stage, fails):
+    root, fake, tmp = parts_repo
+    parts_setup(root, fake)
+    tip = parts_lane(root, "include/value.h", "#define VALUE 1 /* edit */\n")
+    reads = Path(os.environ["FAKE_ORCH_MJS"]) / "reads"
+    for poll, expected in enumerate([0] if fails < 3 else [4, 4, 4, 1], 1):
+        result = mergetip(root, fake, tmp, tip, FLAKY_READ=stage, FAIL_READS=str(fails), **REAL_PYTEST)
+        print(stage, fails, poll, result.returncode, result.stdout)
+        assert result.returncode == expected, result
+        assert int(reads.read_text()) == min(3 * poll, fails + 1)
+        if expected:
+            assert f"collection error number {3 * poll}" in result.stdout
+        assert len(records()) == (1 if expected and stage.startswith("build") else 2)
+
+
+def test_collection_keys_and_partial_red(tmp_path, monkeypatch):
+    import mjs_job as jobs
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(jobs, "probe", lambda: 0)
+    calls = []
+
+    def broken(*args):
+        calls.append(args[1])
+        raise subprocess.TimeoutExpired(args, 60)
+
+    for key in ("first", "first", "first", "other"):
+        with pytest.raises(jobs.AdmissionUnavailable):
+            jobs.status(broken, "job", key, failure="^FAILED")
+    assert calls == ["status", "logs"] * 12
+    with pytest.raises(ValueError, match="held after 3 deferred polls"):
+        jobs.status(broken, "job", "first", failure="^FAILED")
+    assert jobs.poll_file("other").read_text() == "1"
+    jobs.poll_file("other").write_text("1x")
+    with pytest.raises(ValueError, match="held after 1x"):
+        jobs.status(broken, "job", "other", failure="^FAILED")
+
+    def partial(*args):
+        if args[1] == "status":
+            return "{"
+        raise subprocess.TimeoutExpired(args, 60, output=b"partial\nFAILED test\n")
+
+    with pytest.raises(ValueError, match="FAILED test"):
+        jobs.status(partial, "job", "third", failure="^FAILED.*")
+    assert not jobs.poll_file("third").exists()
+    print("independent poll counters, damaged counter held, partial red held immediately")

@@ -85,7 +85,7 @@ def probe(timeout=5, *, preflight=False):
     # Signal recovery before Git can refuse a merge or a long worker starts.
     orch = Path('.team/orch')
     paused = orch / 'mjs-paused'
-    if preflight and paused.exists():
+    if preflight and paused.exists() and not paused.read_text():
         paused.unlink()
         (orch / 'am-mjs.log').write_text('AUTOMERGE resumed: MJS available\n')
     return 0
@@ -137,6 +137,10 @@ def unavailable(reason, key, *, pending=False):
 def submission_id(reply, key):
     ids = re.findall('^(' + JOB + ')$', reply.stdout, re.M)
     if reply.returncode:
+        # A candidate publisher may still carry the older run.py.
+        if reply.returncode == 2 and {'mjs-submit: unanswered',
+                                     'MJS GAP: submit timed out before MJS returned a job id'}.intersection(reply.stdout.splitlines()):
+            unavailable(reply.stdout.strip(), key, pending=True)
         reason = 'submission refused: ' + (reply.stdout.strip() or f'submit exit {reply.returncode}')
         if reply.returncode == 3:
             raise ValueError(reason)
@@ -154,21 +158,63 @@ def accepted(send, cmd, key, cwd):
     return submission_id(reply, key)
 
 
+def poll_file(key):
+    folder = Path('.team/orch/mjs-inputs')
+    return folder / (hashlib.sha256(key.encode()).hexdigest() + '.polls')
+
+
+def collect(key, read):
+    """Retry transport failures only. A worker verdict is never retryable."""
+    for attempt in range(3):
+        try:
+            return read()
+        except (OSError, subprocess.SubprocessError) as error:
+            reason = str(error)
+            if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+                reason += ': ' + str(error.stderr).strip()
+            if probe():
+                raise AdmissionUnavailable(f'{reason}; retain key {key}') from error
+            if attempt == 2:
+                path = poll_file(key)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                count = path.read_text() if path.exists() else '0'
+                if count not in ('0', '1', '2'):
+                    raise ValueError(f'collection held after {count} deferred polls: {reason}') from error
+                temp = path.with_suffix('.pending')
+                temp.write_text(str(int(count) + 1))
+                temp.replace(path)
+                raise AdmissionUnavailable(f'{reason}; retain key {key}') from error
+
+
+def reject_red(error, failure):
+    text = getattr(error, 'stdout', '') or ''
+    if isinstance(text, bytes):
+        text = text.decode(errors='replace')
+    red = re.search(failure, text, re.M)
+    if red:
+        raise ValueError(red[0]) from error
+
+
 def status(read, job, key, *, receipt=False, failure=None):
-    try:
-        record = json.loads(read('mjs', 'status', job, '--json'))
-    except (OSError, subprocess.SubprocessError, ValueError) as error:
-        # Status and logs can fail independently. A visible worker failure
-        # still holds. A log alone can never prove successful completion.
-        if failure:
-            try:
-                text = read('mjs', 'logs', job)
-            except (OSError, subprocess.SubprocessError) as logs:
-                unavailable(f'{error}; logs: {logs}', key)
-            red = re.search(failure, text, re.M)
-            if red:
-                raise ValueError(f'{job} {red[0]} (status unavailable: {error})') from error
-        unavailable(error, key)
+    def fetch():
+        try:
+            return json.loads(read('mjs', 'status', job, '--json'))
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            # A log alone cannot prove success, but can already prove failure.
+            if failure:
+                try:
+                    text = read('mjs', 'logs', job)
+                except (OSError, subprocess.SubprocessError) as logs:
+                    reject_red(logs, failure)
+                    raise
+                red = re.search(failure, text, re.M)
+                if red:
+                    raise ValueError(f'{job} {red[0]} (status unavailable: {error})') from error
+            if isinstance(error, ValueError):
+                raise OSError(str(error)) from error
+            raise
+
+    record = collect(key, fetch)
     if record is None and receipt:
         return None
     if not isinstance(record, dict) or record.get('id') != job or record.get('key') != key:
@@ -238,6 +284,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             saved = json.loads(receipt.read_text())
             job = saved['job']
             record = status(read_status, job, saved['key'], receipt=True)
+            poll_file(saved['key']).unlink(missing_ok=True)
             if record is None:
                 # MJS prunes old jobs. Their receipts no longer prove a reusable PASS.
                 receipt.unlink()
@@ -285,11 +332,27 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             chosen, announced = [], None
             verdict_line = re.compile(r'orch-mjs ' + rev + r' (PASS|FAILED|ERROR|CONFLICT|PARTS)(?: (.*))?')
             with tempfile.TemporaryFile(mode='w+', encoding='utf-8', errors='replace') as output:
-                try:
-                    logs = call(['mjs', 'logs', job], stdout=output, stderr=subprocess.STDOUT, timeout=120)
-                    log_error = None if not logs.returncode else f'could not read worker logs (exit {logs.returncode})'
-                except (OSError, subprocess.SubprocessError) as error:
-                    log_error = str(error)
+                def fetch_logs():
+                    output.seek(0)
+                    output.truncate()
+                    try:
+                        logs = call(['mjs', 'logs', job], stdout=output, stderr=subprocess.STDOUT, timeout=120)
+                        if logs.returncode:
+                            raise OSError(f'could not read worker logs (exit {logs.returncode})')
+                    except (OSError, subprocess.SubprocessError) as error:
+                        output.seek(0)
+                        last = ''
+                        for line in output:
+                            log.write(line)
+                            last = line.strip() or last
+                            if (re.match(rf'orch-mjs {rev} (FAILED|CONFLICT|ERROR)\b', line)
+                                    or re.match(r'maspsx-patch:.*(neither applies| failed)', line)):
+                                raise ValueError(line.strip()) from error
+                        reason = f'{error}: {last}' if last else str(error)
+                        if state == 'failed':
+                            raise ValueError(reason) from error
+                        raise OSError(reason) from error
+                collect(key, fetch_logs)
                 output.seek(0)
                 for line in output:
                     log.write(line)
@@ -305,11 +368,6 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     if line.startswith('maspsx-patch:') and ('neither applies' in line or ' failed' in line):
                         patch_failed = True
                 log.flush()
-            red = patch_failed or any(kind in ('FAILED', 'CONFLICT', 'ERROR') for kind, _ in markers)
-            if log_error:
-                if state == 'failed' or red:
-                    raise ValueError(log_error)
-                unavailable(log_error, key)
             if state == 'done':
                 work = Path('/mjs/jobs') / job / 'work'
                 if 'MML_ORCH_MJS_RUN' in os.environ and 'FAKE_ORCH_MJS' in os.environ:
@@ -326,10 +384,8 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                         products, plan = markers[0][1].split(' ', 1)
                         if not re.fullmatch('[0-9a-f]{64}', products):
                             raise ValueError('invalid merge build products')
-                        try:
-                            paths = checkpoint(work / 'merge-products.json', products)
-                        except OSError as error:
-                            unavailable(error, key)
+                        paths = collect(key, lambda: checkpoint(work / 'merge-products.json', products))
+                        poll_file(key).unlink(missing_ok=True)
                         try:
                             jobs = dispatch(json.loads(plan), (rev, worker_args[1], rev, name, rerun),
                                             runner, log, load_times(tsv) or {}, products=paths, force=worker_args[0])
@@ -351,10 +407,8 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     with tempfile.TemporaryDirectory() as folder:
                         tsv = Path(folder) / 'times'
                         tsv.write_bytes(base64.b64decode(times, validate=True))
-                        try:
-                            confirm_inline(chosen, work / 'merge.jsonl', log, load_times(tsv) or {})
-                        except OSError as error:
-                            unavailable(error, key)
+                        collect(key, lambda: confirm_inline(chosen, work / 'merge.jsonl', log, load_times(tsv) or {}))
+                poll_file(key).unlink(missing_ok=True)
                 receipt.parent.mkdir(parents=True, exist_ok=True)
                 temp = receipt.with_suffix('.tmp')
                 temp.write_text(json.dumps({'job': job, 'key': key, 'rev': rev,

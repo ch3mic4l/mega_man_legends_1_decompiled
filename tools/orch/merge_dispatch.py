@@ -12,7 +12,7 @@ import time
 import tempfile
 
 import merge_parts as parts
-from mjs_job import AdmissionUnavailable, PRIORITY, WAKE, accepted, call, status, submit, unavailable
+from mjs_job import AdmissionUnavailable, PRIORITY, WAKE, accepted, call, collect, poll_file, reject_red, status, submit
 
 
 def checked(*args):
@@ -142,12 +142,16 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
             print(f"mergetests: {job} waiter unavailable: {error}", file=log)
         failure = r"^mergetests: (?:FAILED|SETUP FAILED|NO VERDICT)\b.*"
         record = status(checked, job, key, failure=failure)
-        try:
-            text = checked("mjs", "logs", job)
-        except (OSError, subprocess.SubprocessError) as error:
-            if record["state"] == "failed":
+        def fetch_logs():
+            try:
+                return checked("mjs", "logs", job)
+            except (OSError, subprocess.SubprocessError) as error:
+                reject_red(error, failure)
+                if record["state"] == "failed":
+                    raise ValueError(str(error)) from error
                 raise
-            unavailable(error, key)
+
+        text = collect(key, fetch_logs)
         print("\n".join(line for line in text.splitlines() if not line.startswith("mt-row ")), file=log, flush=True)
         if record["state"] == "cancelled":
             if re.search(failure + r"|^mt-complete ", text, re.M):
@@ -167,18 +171,18 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
         # The copy-back file has no log line limit. On a lost node only
         # the streamed prefix may have made it back to the scheduler.
         journal = Path("/mjs/jobs") / job / "work/merge.jsonl"
-        try:
-            rows = journal.read_text()
-        except FileNotFoundError:
-            pass  # streamed rows below must independently reconcile
-        except OSError as error:
-            if not ok:
-                raise
-            unavailable(error, key)
-        else:
+        def journal_rows():
+            try:
+                return journal.read_text()
+            except FileNotFoundError:
+                return None  # streamed rows below must independently reconcile
+
+        rows = collect(key, journal_rows) if ok else journal_rows()
+        if rows is not None:
             text = "\n".join(line for line in text.splitlines() if not line.startswith("mt-row "))
             text += "".join("\nmt-row " + line for line in rows.splitlines())
         prior, missing = reconcile(files, prior, text, ok)
+        poll_file(key).unlink(missing_ok=True)
         if ok:
             return job, prior, text
         print(f"mergetests: {job} interrupted, missing " + " ".join(missing), file=log, flush=True)

@@ -38,7 +38,7 @@ answer, a pruned job, another key), keeps N: the hold is still dropped, and the 
 (an active job now defers automatically). Run `--rerun` again once it ended for a fresh key.
 
 An unavailable brief, scheduler or disc, an active job or no unique submission reply (mergetip exit 4), pauses attempts for at least
-60 seconds. The pause survives restarts. Only the pause and recovery edges write .team/orch/am-mjs.log.
+60 seconds. The pause survives restarts. A healthy preflight followed by two hours of deferrals also wakes once via am-mjs.log.
 Neither the held list nor the failed-batch list changes on a deferral.
 
 The line goes to stdout and, with the merge command's last lines, to `.team/orch/am-MMDD-HHMM.log`. It does nothing while
@@ -393,16 +393,24 @@ class Shell:
         if paused.exists() and time.time() - paused.stat().st_mtime < 60:
             return MJS_DEFERRED, "MJS retry paused"
         r = subprocess.run(argv, cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        wake = orch / "am-mjs.log"
         if r.returncode == MJS_DEFERRED:
+            reason = (r.stdout.strip().splitlines()[-1:] or ["submission unavailable"])[0]
             if not paused.exists():
-                reason = r.stdout.strip().splitlines()[-1:] or ["submission unavailable"]
-                (orch / "am-mjs.log").write_text("AUTOMERGE paused: " + reason[0] + "\n")
+                wake.write_text("AUTOMERGE paused: " + reason + "\n")
+            # Empty is a probe outage (also the previous file format). A
+            # passing preflight must not clear an ongoing post-probe wait.
+            if "mergetip.sh: preflight passed" in r.stdout.splitlines():
+                start = paused.read_text() if paused.exists() else ""
+                if not start:
+                    paused.write_text(str(time.time()))
+                elif start != "warned" and time.time() - float(start) > 7200:
+                    wake.write_text("AUTOMERGE waiting over 2h after successful preflight: " + reason + "\n")
+                    paused.write_text("warned")
             paused.touch()
-        # The real probe clears this before Git runs. Also handle older
-        # launchers that only signal recovery in the final merge output.
-        elif paused.exists() and (r.returncode == 0 or HELD_JOB_RE.search(r.stdout)):
+        elif paused.exists() and r.returncode != GATE_REFUSED:
             paused.unlink()
-            (orch / "am-mjs.log").write_text("AUTOMERGE resumed: MJS available\n")
+            wake.write_text("AUTOMERGE resumed: MJS available\n")
         return r.returncode, r.stdout
 
     def head(self):

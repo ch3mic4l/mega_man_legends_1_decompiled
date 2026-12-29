@@ -305,6 +305,7 @@ while :; do
         while IFS= read -r n; do allow+=(--tip-allow "$k:$n"); done < "$S/names"
       else
         cat "$S/names" >> "$L"
+        echo "mergetip.sh: preflight passed"
         echo "mergetip.sh: MJS NOT NOW: brief lookup unavailable for $t" | tee -a "$L"
         exit 4
       fi
@@ -319,6 +320,7 @@ while :; do
     "$force" "$base" "$TIPS" "$(cat "$S/release")" "$lookup" "${allow[@]}" || rc=$?
   mapfile -t result < "$S/result" || check_failed 'MJS: no verdict'
   if [[ $rc == 4 && ${result[0]} == unassigned ]]; then
+    echo "mergetip.sh: preflight passed"
     echo "mergetip.sh: MJS NOT NOW: ${result[*]:1}" | tee -a "$L"
     exit 4
   fi

@@ -115,6 +115,13 @@ def main(argv):
         path = directory / (job_id + ".json")
         job = json.loads(path.read_text())
         stage = "part" if job["key"].startswith("mml-mergetests-") else "build"
+        if os.getenv("FLAKY_READ") == stage + "-" + cmd:
+            counter = directory / "reads"
+            n = int(counter.read_text()) + 1 if counter.exists() else 1
+            counter.write_text(str(n))
+            if n <= int(os.environ["FAIL_READS"]):
+                print(f"collection error number {n}", file=sys.stderr)
+                return 2
         if os.getenv("FAKE_COLLECT") == stage + "-" + cmd:
             (directory / "disc").unlink(missing_ok=True)
             return 2
@@ -188,6 +195,14 @@ def main(argv):
         env = dict(opts[i + 1].split("=", 1) for i, opt in enumerate(opts) if opt == "-e")
         path.write_text(json.dumps(dict(id=job_id, key=key, state="queued", active=True, repo=repo, cwd=cwd, rev=rev, options=opts,
                                         cpus=opts[opts.index("-c") + 1], env=env, command=command)))
+    if fault == "hang" or (os.getenv("BUILD_HANG") and not key.startswith("mml-mergetests-")):
+        # The scheduler has persisted the key, but its client never prints an ID.
+        import runpy
+        sys.path.insert(0, str(ROOT / "tools/mjs"))
+        timed_submit = runpy.run_path(str(ROOT / "tools/mjs/run.py"))["timed_submit"]
+        run = subprocess.run
+        subprocess.run = lambda *a, **kw: run(*a, **dict(kw, timeout=1))
+        return timed_submit([sys.executable, "-c", "import time; time.sleep(60)"], True)[0]
     if os.getenv("FAKE_REPLY") == "empty" or fault == "empty":
         return 0
     if os.getenv("FAKE_REPLY") == "duplicate":
