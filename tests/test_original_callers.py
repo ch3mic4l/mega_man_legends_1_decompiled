@@ -95,7 +95,7 @@ WINDOW_RUNS = ["tests/frame_rate_window_game.py", "tests/steady_window_game.py",
                "tests/test_jitter_play.py", "tests/test_reactive_play.py", "tools/pc/jitter_play.py", "tools/pc/reactive_play.py"]
 # every call of game() in a tool, by search: file, and the words it adds to game()'s command, written out here (none names a renderer or Fix flicker)
 WINDOW_ARGS = {
-    "tools/pc/velocity_play.py": ["args", "sound(\"plain\")", "sound(\"on\")", "sound(\"kept\")"],
+    "tools/pc/velocity_play.py": ["sound(\"plain\")", "sound(\"on\")", "sound(\"kept\")"],
     "tools/pc/jitter_play.py": ["[\"--audio-wav\",str(wav),\"--option\",\"graphics.steady_models=on\"]"],
     "tools/pc/reactive_play.py": ["[\"--audio-wav\", str(wav)]", "[]"]}
 
