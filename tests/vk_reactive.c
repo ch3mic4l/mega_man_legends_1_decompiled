@@ -1,5 +1,5 @@
 /* The mask for what has no motion data (src/pc/gpu/vk/reactive.h) at the renderer's own door. Two oracles, both worked out
- * here from the packets sent and never read from the renderer: values written out by hand, and a model on the processor of the
+ * here without reading either mask for the expected values: values written out by hand, and a model on the processor of the
  * definition in reactive.h (every PS1 pixel's colour, class, vector and cover), compared with both masks on every pixel of
  * random pictures with random tables. Everything drawn is a flat quad with whole corners: x0 <= x < x1, y0 <= y < y1. */
 #include "gpu_vk.h"
@@ -71,9 +71,35 @@ static void quad(int top, int x0, int y0, int x1, int y1, const int c[3], int ho
     }
 }
 
-/* a 5-bit channel as the picture's byte holds it (c / 31 in RGBA8) */
+/* Vulkan Fundamentals, Conversion From Floating-Point to Normalized Fixed-Point:
+ * c/31 in RGBA8 can land on either adjacent integer. Learn which from a separate
+ * grey ramp before any mask is made. Require all three channels to agree and
+ * check both candidates against the packet, including exact black and white.
+ * Use the same mapping for current and previous colours in every motion class.
+ * This keeps the class-specific mix in wanted() and its byte limits unchanged. */
+static int channel[32];
+
+static void colour_ramp(unsigned n) {
+    u32 *pixels = malloc(1024 * 512 * n * n * sizeof(*pixels));
+    CHECK(pixels);
+    clear(0);
+    for (int c = 0; c < 32; ++c) {
+        int grey[3] = {c, c, c};
+        quad(0, c, 0, c+1, 1, grey, -1, 0, 0, 0);
+    }
+    CHECK(gpu_vk_picture_pixels(pixels, 0));
+    for (int c = 0; c < 32; ++c) {
+        u32 rgb = pixels[c*n] & 0xffffff;
+        u32 low = c * 255 / 31, high = (c * 255 + 30) / 31;
+        CHECK(rgb == low * 0x010101 || rgb == high * 0x010101);
+        channel[c] = rgb & 255;
+    }
+    free(pixels);
+    printf("%ux RGBA8: 18 -> %d, 20 -> %d\n", n, channel[18], channel[20]);
+}
+
 static int stored(int c) {
-    return (int)(c * 255 / 31.0 + 0.5);
+    return channel[c];
 }
 
 /* A 16-bit float keeps 11 bits: each fragment added may lose 1/1024 of the sum. */
@@ -436,6 +462,7 @@ int main(void) {
            s.allocation_bytes, velocity_only.reactive_draws, s.reactive_draws);
     for (unsigned n = 1; n <= MOST; n *= 2) {
         require_card(n);
+        colour_ramp(n);
         CHECK(!gpu_vk_read_reactive(0, (u8 *)before));      /* none made yet */
         by_hand();
         steps();
