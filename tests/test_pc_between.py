@@ -120,6 +120,10 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     # the recorder of steps took any corner of the part for this one's place before: a standing door "moved" across its own width
     ("stood-kind", "        was = m.from;", "", "fabs(way[i] - want)"),
     ("own-squash", ".previous = pc_interp_key_previous(&part->key, NULL)};", ".previous = &p->rt};", "fabs(way[i] - want)"),
+    # the step a limit is made from: a corner's turning left out, the object's step left in the part's, a part told once for each corner
+    ("own-squash", "    in.previous = pc_interp_key_previous(&part->key, NULL);", "    in.previous = &p->rt;", "fabs(step.reach - reach)"),
+    ("own-way", "taken->offset_way[j] = step - root;", "taken->offset_way[j] = step;", "step.root[0] == root"),
+    ("own-way", "        listener->step(&s);", "        for (unsigned k = first; k < i; ++k) listener->step(&s);", "steps == 1"),
     ("stood-kind", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),
     ("stood-jump", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),
     ("stood-new", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_OBJECT_JUMP", "!memcmp(result,"),

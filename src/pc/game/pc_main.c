@@ -1243,7 +1243,7 @@ int main(int argc, char **argv) {
     int between_name = -1;
     const char *pace_log = NULL;
     int pace_name = -1;
-    const char *steps_log = NULL;
+    const char *steps_log = NULL, *steps_parts = NULL;
     int steps_name = -1;
     int drop_name = -1;
     u32 flicker_first = 1, flicker_last = 0;
@@ -1288,6 +1288,9 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--steps-log") == 0 && i + 1 < argc) {
             if (steps_log != NULL) return usage("--steps-log given twice");
             steps_log = argv[++i];
+        } else if (strcmp(argv[i], "--steps-parts") == 0 && i + 1 < argc) {
+            if (steps_parts != NULL) return usage("--steps-parts given twice");
+            steps_parts = argv[++i];
         } else if (strcmp(argv[i], "--frame-rate-at") == 0 && i + 1 < argc) {
             if (!pc_frame_rate_add_change(argv[++i])) return usage("--frame-rate-at takes PASS:30 or PASS:60, passes growing, at most 64");
         } else if (strcmp(argv[i], "--between-at") == 0 && i + 1 < argc) {
@@ -2079,9 +2082,11 @@ int main(int argc, char **argv) {
         pace_name = nouts;
         if (add_output("--pace-log", pace_log, NULL) != 0) return 2;
     }
+    if (steps_parts != NULL && steps_log == NULL) return usage("--steps-parts needs --steps-log");
     if (steps_log != NULL) {
         steps_name = nouts;
         if (add_output("--steps-log", steps_log, NULL) != 0) return 2;
+        if (steps_parts != NULL && add_output("--steps-parts", steps_parts, NULL) != 0) return 2;     /* the entry behind it */
     }
     flicker_name = nouts + (audio_wav != NULL);
     if ((audio_wav != NULL && add_output("--audio-wav", audio_wav, NULL) != 0) ||
@@ -2253,6 +2258,13 @@ int main(int argc, char **argv) {
 
         if (f == NULL) return setup_error("--steps-log", err);
         if (!pc_steps_begin(f)) return setup_error("--steps-log", "no memory for the table");
+        if (steps_parts != NULL) {
+            FILE *parts = pc_out_open(out_name[steps_name + 1].path, err, sizeof(err));
+
+            if (parts == NULL) return setup_error("--steps-parts", err);
+            setvbuf(parts, NULL, _IOFBF, 1 << 20);
+            pc_steps_parts(parts);
+        }
         atexit(pc_steps_close);
     }
     if (between_draw && !pc_between_enable(between_at)) {

@@ -193,6 +193,8 @@ static const Part *previous_part(const Part *p) {
 typedef struct {
     bool limited;           /* the kind has a row */
     double root, offset;    /* the largest component of the object's own step, and of the part's step against its object */
+    int root_way[3];
+    double offset_way[3];   /* the same with their directions */
 } Taken;
 
 /* N8 measured kinds. Both bounds are inclusive, in world units. */
@@ -212,6 +214,8 @@ static bool continuous(const Part *a, const Part *b, Taken *taken) {
         double step = ldexp(y[j], -(int)b->shift) - ldexp(x[j], -(int)a->shift);
         taken->root = fmax(taken->root, fabs((double)root));
         taken->offset = fmax(taken->offset, fabs(step - root));
+        taken->root_way[j] = root;
+        taken->offset_way[j] = step - root;
     }
     for (unsigned i = 0; i < sizeof limits / sizeof *limits; ++i) {
         if (limits[i][0] != a->group * 256 + a->key.kind) continue;
@@ -924,6 +928,51 @@ static void tell(const PcHistory *now, const PcHistory *old, unsigned index, PcM
     listener->point(index, &p);
 }
 
+/* How far a corner went in the pass by its model's own movement: its place in the pass before, seen as the camera saw it then, against
+ * the place it has now, seen by the same camera (`stand`). Below 0: not known. */
+static double reach_of(const PcHistory *now, const PcHistory *old, unsigned index, const Part *q) {
+    const Part *part = &building->parts[index];
+    const PcVertex *v = &now->sample[index].point;
+    const PcSample *last = &old->sample[q - display->parts];
+    const PcProjection *p = &now->matrix[v->number - 1], *lens = &old->matrix[last->point.number - 1];
+    PcInterpVertex in = {.newest = {v->x, v->y, v->screen}, .keyed = true, .object = PC_INTERP_OK, .current = p->rt};
+    PcInterpCamera before = old->camera, after = now->camera;
+
+    in.previous = pc_interp_key_previous(&part->key, NULL);
+    if (!in.previous || !p->normal || !lens->normal || (now->camera.shift & 31u) != part->scale || now->sample[index].wrapped || last->wrapped) return -1;
+    before.h = lens->h;
+    after.h = p->h;
+    memcpy(before.offset, lens->offset, sizeof before.offset);
+    memcpy(after.offset, p->offset, sizeof after.offset);
+    memcpy(in.model, v->input, sizeof in.model);
+    memcpy(in.view, v->view, sizeof in.view);
+    PcInterpMotion moved = pc_interp_resolve(&in, true, &before, &after, PC_INTERP_OK);
+    PcInterpMotion stood = pc_history_resolve(index, SIZE_MAX, PC_SCALED_WORLD).motion;
+    if (moved.rule == PC_INTERP_NONE || stood.rule == PC_INTERP_NONE) return -1;
+    double sum = 0;
+    for (int i = 0; i < 3; ++i) sum += (moved.previous[i] - stood.previous[i]) * (moved.previous[i] - stood.previous[i]);
+    return ldexp(sqrt(sum), -(int)(old->camera.shift & 31));
+}
+
+/* The steps of the models' parts, each once: its corners stand one behind the other. */
+static void tell_steps(const PcHistory *now, const PcHistory *old, bool blended) {
+    for (unsigned i = 0; i < now->count; ) {
+        const Part *part = &building->parts[i], *q = NULL;
+        unsigned first = i;
+
+        while (i < now->count && !memcmp(&building->parts[i].key, &part->key, sizeof part->key)) i++;
+        if (part->key.object && part->key.site < PC_KEY_BILLBOARD) q = previous_part(part);
+        if (!q) continue;
+        PcBetweenStep s = {.key = &part->key, .group = part->group, .blended = blended, .reach = -1};
+        Taken taken;
+        (void)continuous(q, part, &taken);
+        memcpy(s.root, taken.root_way, sizeof s.root);
+        memcpy(s.offset, taken.offset_way, sizeof s.offset);
+        for (unsigned k = first; blended && k < i; ++k) s.reach = fmax(s.reach, reach_of(now, old, k, q));
+        listener->step(&s);
+    }
+}
+
 void pc_between_frame(PcInterpPass pass) {
     if (!frames) return;
     if (gpu_select_between_ready()) {
@@ -971,6 +1020,7 @@ void pc_between_frame(PcInterpPass pass) {
             building->veil_depth[i] = pass_of[i]->veil_depth ? ldexp(pass_of[i]->veil_depth, shift) : ldexp(now->veil_depth, -(int)(now->camera.shift & 31));
         }
     }
+    if (listener && listener->step && now && old && display->count == old->count) tell_steps(now, old, building->eligible);
     building->flats = 0;
     if (building->eligible) flat_faces(now, old);
     building->edges = 0;

@@ -2,6 +2,7 @@
 #define PC_INTERP_BETWEEN_H
 
 #include "history.h"
+#include "keys.h"
 #include "motion.h"
 #include <stdio.h>
 
@@ -36,9 +37,20 @@ typedef struct {
     unsigned group, kind;
     double root, offset;    /* the largest component of the object's own step, and of the part's step against its object */
 } PcBetweenPoint;
+/* One part of a model that was drawn in this pass and in the one before, in world units: what a limit is made from (steps.c,
+ * --steps-parts). Told in every pass, also where the pair is not blended (a cut, a scene's placing): `blended` says which. */
+typedef struct {
+    const PcInterpKey *key;
+    unsigned group;
+    bool blended;
+    int root[3];            /* the object's own step */
+    double offset[3];       /* the part's step against its object */
+    double reach;           /* the farthest one corner of the part moved, its turning included; below 0: not known */
+} PcBetweenStep;
 typedef struct {
     void (*pass)(PcInterpReason verdict, const PcInterpPass *pass);
     void (*point)(unsigned index, const PcBetweenPoint *point);
+    void (*step)(const PcBetweenStep *step);        /* NULL: not wanted */
 } PcBetweenListener;
 void pc_between_listen(const PcBetweenListener *listener);
 void pc_between_report(void);

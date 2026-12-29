@@ -5,7 +5,8 @@
         plays recorded routes of config/release_milestones.yaml (and the cards they start from) with 60 FPS on and pc_game --steps-log. Each
         replay is judged by the release check's own rules. DIR/ID.json is one route's table with its names; no --entries: COVER, the
         smallest set of routes that reaches every stage a route reaches. `pictures` draws the in-between pictures too (a build with
-        the Vulkan renderer, a card or a CPU driver); `answers` needs neither.
+        the Vulkan renderer, a card or a CPU driver); `answers` needs neither. --parts: also DIR/ID.npz, how far every part of every
+        model moved in every pass (pc_game --steps-parts).
   stage_steps.py table DIR... [--objects N]
         adds the tables up: a line per stage, why whole passes were not blended, then what steps, by how much of the picture it
         covers, what is never seen twice, and the steps of the kinds of model that have no limit yet. Every DIR must hold a table.
@@ -149,6 +150,24 @@ def named(doc, names):
             "rows": list(rows.values()), "kinds": doc["kinds"], "handlers": handlers}
 
 
+# steps.h, PcStepsPart
+PART = [("pass", "<u4"), ("generation", "<u4"), ("handler", "<u4"), ("part", "<u4"), ("stage", "u1"), ("area", "u1"), ("verdict", "u1"), ("group", "u1"),
+        ("kind", "u1"), ("site", "u1"), ("zero", "u1", 2), ("root", "<i4", 3), ("offset", "<f4", 3), ("reach", "<f4")]
+
+
+def read_parts(path):
+    """The records of one --steps-parts file, or LogError when it is not whole."""
+    import numpy as np
+    data = Path(path).read_bytes()
+    size = np.dtype(PART).itemsize
+    if data[:8] != b"MMLPART1" or (len(data) - 8) % size or len(data) < 8 + size:
+        raise LogError(f"{Path(path).name}: not a whole --steps-parts file")
+    rows = np.frombuffer(data, PART, offset=8)
+    if rows[-1]["pass"] != 0xFFFFFFFF or rows[-1]["handler"] != len(rows) - 1:
+        raise LogError(f"{Path(path).name}: the records have no end, or not all of them came")
+    return rows[:-1]
+
+
 def closure(entries, ids):
     """The entries of IDS and those whose cards they start from, in the manifest's order."""
     by_id = {e["id"]: e for e in entries}
@@ -172,7 +191,8 @@ def play(a):
     a.cd_timing, a.stage_setup_charge, a.exe = "cpu", True, rc.story_card.MAIN_EXE
     extra = ["--option", "graphics.frame_rate=60", "--option", "graphics.renderer=" + ("high" if a.mode == "pictures" else "original")]
     command = rc.command
-    rc.command = lambda e, args, work, cards, **kw: [*command(e, args, work, cards, **kw), *extra, "--steps-log", str(work / f"{e['id']}.steps")]
+    parts = lambda e, work: ["--steps-parts", str(work / f"{e['id']}.parts")] if a.parts else []
+    rc.command = lambda e, args, work, cards, **kw: [*command(e, args, work, cards, **kw), *extra, "--steps-log", str(work / f"{e['id']}.steps"), *parts(e, work)]
     made = []
     status = rc.run_local(doc, a, made)
     names, bad = Names(a.program), []
@@ -182,6 +202,11 @@ def play(a):
             got = named(read(log.read_text()), names)
             if got["mode"] != a.mode:
                 raise LogError(f"played as {got['mode']}, not {a.mode}")
+            if a.parts:
+                import numpy as np
+                raw = made[0] / f"{e['id']}.parts"
+                np.savez_compressed(out / f"{e['id']}.npz", parts=read_parts(raw))
+                raw.unlink()        # some hundred megabytes
         except (OSError, LogError) as why:
             bad.append(f"{e['id']}: {why}")
             continue
@@ -327,6 +352,7 @@ def main(argv=None):
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--entries", nargs="+")
     p.add_argument("--mode", choices=("answers", "pictures"), default="answers")
+    p.add_argument("--parts", action="store_true")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--timeout", type=float, default=7200)
     p.add_argument("--program", type=Path, default=ROOT / "build/pc/pc_game")

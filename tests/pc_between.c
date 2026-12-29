@@ -27,6 +27,9 @@ static const char *scenario;
 static double own[4];       /* what the listener was told of the four corners' own movement */
 static void told_pass(PcInterpReason verdict, const PcInterpPass *pass) { (void)verdict, (void)pass; }
 static void told_point(unsigned index, const PcBetweenPoint *p) { assert(index < 4); own[index] = p->shown ? p->own : -1; }
+static PcBetweenStep step;  /* ... and of its one part, for --steps-parts */
+static unsigned steps;
+static void told_step(const PcBetweenStep *p) { step = *p; steps++; }
 #define CASE(s) (!strcmp(scenario, s))
 /* MML_VK_DEPTH=1: the same scenes with the depth picture. It may change no
  * colour, live or private, and no private draw may touch the live depth. */
@@ -1020,7 +1023,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     assert(pc_between_enable((CASE("end") || CASE("batch") || CASE("env") || CASE("wrap") || CASE("wrap-random")) ? 1 : CASE("start") ? 0 : 0.5));
-    static const PcBetweenListener listen = {told_pass, told_point};
+    static const PcBetweenListener listen = {told_pass, told_point, told_step};
     const bool told = CASE("stood-kind") || CASE("stood-jump") || !strncmp(scenario, "own-", 4);
     if (told) pc_between_listen(&listen);
     if (CASE("wrap-random")) {
@@ -1055,6 +1058,15 @@ int main(int argc, char **argv) {
         pc_between_frame(pass);
         pc_hook_key_frame(0);
     } else flip(pass);
+    if (CASE("own-way") || CASE("own-squash")) {
+        /* world units: the whole object went 32 to the side; or it stood, and its right corners went 4 */
+        int root = CASE("own-way") ? 32 : 0;
+        double reach = CASE("own-way") ? 32 : 4;
+        fprintf(stderr, "part: %u steps, root %d, reach %g\n", steps, step.root[0], step.reach);
+        assert(steps == 1 && step.blended && step.group == 0x40);
+        assert(step.root[0] == root && !step.root[1] && !step.root[2] && !step.offset[0] && !step.offset[1] && !step.offset[2]);
+        assert(fabs(step.reach - reach) < 0.05);
+    }
     if (!CASE("empty")) draw(1);
     double way[4];      /* of this pass; judged after the picture, so a fault of the picture is named as one */
     memcpy(way, own, sizeof way);

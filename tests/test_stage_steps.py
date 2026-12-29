@@ -280,7 +280,37 @@ def test_a_table_cut_off_while_it_was_written_is_refused(tmp_path, capsys):
     assert str(path) in capsys.readouterr().out
 
 
-def play(monkeypatch, tmp_path, logs, status=0, mode="answers", nm=0):
+def records(rows, count=None, end=True):
+    """A --steps-parts file of ROWS (dicts of steps.h's fields)."""
+    import numpy as np
+    out = np.zeros(len(rows) + end, ss.PART)
+    for i, r in enumerate(rows):
+        for k, v in r.items():
+            out[i][k] = v
+    if end:
+        out[-1]["pass"], out[-1]["handler"] = 0xFFFFFFFF, len(rows) if count is None else count
+    return b"MMLPART1" + out.tobytes()
+
+
+@pytest.mark.parametrize("data", [b"", b"MMLPART1", records([{"pass": 7}], end=False), records([{"pass": 7}], count=2), records([{"pass": 7}])[:-3],
+                                  b"MMLPART2" + records([{"pass": 7}])[8:]])
+def test_records_that_are_not_whole_are_refused(tmp_path, data):
+    (tmp_path / "one.parts").write_bytes(data)
+    with pytest.raises(ss.LogError, match="one.parts"):
+        ss.read_parts(tmp_path / "one.parts")
+
+
+def test_the_record_has_the_layout_of_the_header(tmp_path):
+    """The C struct written by hand, field by field (steps.h, PcStepsPart), not through the reader's own table."""
+    import struct
+    one = struct.pack("<4I8B3i4f", 9, 8, 0x8010E418, 7, 5, 2, 0, 0x40, 1, 3, 0, 0, -1, 2, -3, 0.5, 1.5, 2.5, 4.0)
+    (tmp_path / "one.parts").write_bytes(b"MMLPART1" + one + struct.pack("<4I36x", 0xFFFFFFFF, 0, 1, 0))
+    got, = ss.read_parts(tmp_path / "one.parts")
+    assert [got[k] for k in ("pass", "generation", "handler", "part", "stage", "area", "verdict", "group", "kind", "site")] == [9, 8, 0x8010E418, 7, 5, 2, 0, 0x40, 1, 3]
+    assert list(got["root"]) == [-1, 2, -3] and list(got["offset"]) == [0.5, 1.5, 2.5] and got["reach"] == 4
+
+
+def play(monkeypatch, tmp_path, logs, status=0, mode="answers", nm=0, parts=None):
     """`play` of the two shortest routes, with the release check's runner standing in: it leaves LOGS (entry: text) and returns STATUS."""
     import release_check
     seen = []
@@ -291,6 +321,8 @@ def play(monkeypatch, tmp_path, logs, status=0, mode="answers", nm=0):
             seen.append(release_check.command(e, a, tmp_path, {}))
             if logs.get(e["id"]) is not None:
                 (tmp_path / f"{e['id']}.steps").write_text(logs[e["id"]])
+            if parts is not None and e["id"] in parts:
+                (tmp_path / f"{e['id']}.parts").write_bytes(parts[e["id"]])
         return status
 
     def run(command, **_):
@@ -304,7 +336,7 @@ def play(monkeypatch, tmp_path, logs, status=0, mode="answers", nm=0):
     monkeypatch.setattr(release_check, "revision", lambda: "r")
     monkeypatch.setattr(release_check, "dirty", lambda: [])
     monkeypatch.setattr(ss.subprocess, "run", run)
-    got = ss.main(["play", "--out", str(tmp_path / "out"), "--entries", "area2-barrier", "boss-kattelox", "--mode", mode])
+    got = ss.main(["play", "--out", str(tmp_path / "out"), "--entries", "area2-barrier", "boss-kattelox", "--mode", mode, *([] if parts is None else ["--parts"])])
     return got, seen
 
 
@@ -315,6 +347,17 @@ def test_play_asks_for_60_and_the_table_and_writes_one_file_each(monkeypatch, tm
         assert command[2:6] == ["--option", "graphics.frame_rate=60", "--option", "graphics.renderer=original"]
         assert command[6:] == ["--steps-log", str(tmp_path / f"{command[1]}.steps")]
     assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["area2-barrier.json", "boss-kattelox.json"]
+
+
+def test_play_keeps_the_parts_when_asked_and_fails_without_them(monkeypatch, tmp_path, capsys):
+    whole, logs = records([{"pass": 7, "root": (1, 2, 3)}]), {"area2-barrier": log(row()), "boss-kattelox": log(row())}
+    got, seen = play(monkeypatch, tmp_path, logs, parts={"area2-barrier": whole, "boss-kattelox": whole})
+    assert got == 0 and seen[0][-2:] == ["--steps-parts", str(tmp_path / f"{seen[0][1]}.parts")]
+    import numpy as np
+    assert np.load(tmp_path / "out/boss-kattelox.npz")["parts"]["root"].tolist() == [[1, 2, 3]]
+    assert not (tmp_path / "boss-kattelox.parts").exists()
+    got, _ = play(monkeypatch, tmp_path, logs, parts={"area2-barrier": whole, "boss-kattelox": whole[:-1]})
+    assert got == 1 and "FAIL boss-kattelox: boss-kattelox.parts: not a whole" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("text, status, mode, why", [

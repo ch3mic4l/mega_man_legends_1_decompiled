@@ -29,6 +29,18 @@ typedef enum {
 /* Before boot, with the software or the Vulkan GPU installed as the game's. False: no memory. Closing writes the table and its last line
  * `end`; when something was left out (a full table, a lost command) it ends the program with status 1 instead. */
 bool pc_steps_begin(FILE *out);
+/* Behind pc_steps_begin (developers: --steps-parts FILE): one record in FILE for every part of a model that was drawn in two passes one
+ * after the other, also across a cut: how far it moved, from which `stage_steps.py limits` makes the table of limits in between.c. */
+void pc_steps_parts(FILE *out);
+/* The file is PC_STEPS_PARTS_MAGIC, the records, and one last record whose `pass` is 0xFFFFFFFF and whose `handler` is their number. */
+#define PC_STEPS_PARTS_MAGIC "MMLPART1"
+typedef struct {
+    uint32_t pass, generation, handler, part;       /* part: a number for the part, its picture and its mesh */
+    uint8_t stage, area, verdict, group;            /* verdict: PcInterpReason, 0 where the pair is blended */
+    uint8_t kind, site, zero[2];
+    int32_t root[3];
+    float offset[3], reach;
+} PcStepsPart;
 /* Top of each pass, before pc_frame_rate_pass. */
 void pc_steps_pass(unsigned pass, unsigned vblanks);
 void pc_steps_close(void);
