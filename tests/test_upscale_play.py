@@ -142,18 +142,14 @@ def test_what_stands_still_settles():
     assert u.still(off, on, 13) == (20 * 2, 20 * (29 + 25), 1)
 
 
-def test_only_23_at_the_size_it_draws_may_swing_by_3():
-    shown = {scale: u.ROUNDS * u.cycle(np.array([(w, h)], [("w", "<u4"), ("h", "<u4")]), u.drawn("quality", scale)) for scale, (w, h) in u.WINDOW.items()}
-    assert [u.swing(name, shown[1]) for name in ("fsr2.3", "fsr3.1")] == [3, 2]
-    assert all(u.swing("fsr2.3", settle) == 2 for settle in (31, 33, 36, 72, 128))
-    assert u.swing("fsr2.3", 2 * u.cycle(np.array([(1280, 960)], [("w", "<u4"), ("h", "<u4")]), 2)) == 2
+def test_a_standing_part_may_move_by_2_and_not_by_3():
     off, on = records()
     off["grid"][100:160, :6, :7], on["grid"][100:160, :6, :7] = 50, 51
-    on["grid"][150, 0, 0] = 48
-    assert u.still(off, on, 24, 3) == (20, 20 * 59, 3)
-    on["grid"][150, 0, 0] = 47                              # the nearest that is refused with the exception too
-    with pytest.raises(ValueError, match="moves by 4 after 24 of them, at vblank 151"):
-        u.still(off, on, 24, 3)
+    on["grid"][150, 0, 0] = 49
+    assert u.still(off, on, 24) == (20, 20 * 59, 2)
+    on["grid"][150, 0, 0] = 48                              # the nearest that is refused
+    with pytest.raises(ValueError, match="moves by 3 after 24 of them, at vblank 151"):
+        u.still(off, on, 24)
 
 
 def test_a_cut_begins_a_stretch_anew():

@@ -76,6 +76,7 @@ static void quad(int top, int x0, int y0, int x1, int y1, const int c[3], int ho
     }
     if (sz > 0) solid = 1;
     if (cls) gpu_vk_motion(4, (u32)cls, by);
+    if (apart) gpu_vk_projected(0);     /* as the game says it of every polygon; what has corners is 3D all the same */
     if (textured) SEND(0x2d000000u, XY(x0, top + y0), clut << 16, XY(x1, top + y0), (u32)(PAGE_X/64) << 16 | (u32)across,
                        XY(x0, top + y1), (u32)down << 8, XY(x1, top + y1), (u32)across | (u32)down << 8);
     else SEND((how >= 0 ? 0x2a000000u : 0x28000000u) | word, XY(x0, top + y0), XY(x1, top + y0), XY(x0, top + y1), XY(x1, top + y1));

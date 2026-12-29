@@ -298,8 +298,9 @@ upscaler is Off until one is changed.
 picture goes on without it`) and the game goes on with the drawn picture. Another Resolution, Quality or window size tries again.
 
 **A standing picture** settles in two rounds of the sample point: a part of the window (20 x 20 of 640 x 480) then moves by 2 of 255 at most.
-2.3 shown at the size it is drawn at has only 8 samples a round and moves such a part by 3, without our mask as well (one part of
-7877 without it, MJS 261228-213500-8a90b7; five with it, 261228-220556-8ddfde).
+That is the rule, not yet what is reached everywhere. In the mines at 2x parts still move by up to 5 with 2.3 (8 of them) and 4 with 3.1 (4);
+with our mask left out by up to 4 (4 parts) and 3 (4 parts), and the picture is then wrong in other places (MJS 261229-061618-f48f63).
+2.3 shown at the size it is drawn at has only 8 samples a round and moves a part by 3 without our mask as well (MJS 261228-213500-8a90b7).
 
 **The proof** is `tools/pc/upscale_play.sh` (`docs/commands/pc.md`): the running game on a card against the same input with the
 upscaler Off. Not measured here: the time a picture takes (U2-8).
