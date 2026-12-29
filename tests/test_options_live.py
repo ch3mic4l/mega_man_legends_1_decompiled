@@ -8,7 +8,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import time
 
 import pytest
 
@@ -318,14 +317,13 @@ def test_a_quit_question_is_answered_only_when_the_script_says_so(game, tmp_path
 
 
 def test_a_script_that_waits_for_the_focus_for_ever_ends_and_says_why(game, tmp_path):
-    """A player's start pauses without the focus, so a script that counts passes there would never give it back: it ends within a minute with the
-    reason. With the option off the same script goes on, and *away comes back by itself. A word *away cannot mean is refused."""
+    """A player's start pauses without the focus, so a script that counts passes there would never give it back: it ends by its own
+    guard with the reason (how long that takes in all is the machine's: the way to `before` is most of it, and no limit is set here). With the option off the same script goes on, and *away comes back by itself. A word *away cannot mean is refused."""
     script = "?start .20 =before *blur .5 =blur *focus .5 =focus"
-    began = time.monotonic()
-    run = play(game, tmp_path / "stuck", script, new=True, timeout=300)
-    took = time.monotonic() - began
-    print("stuck after", round(took), "s:", run.errors.strip().splitlines()[-1])
-    assert took < 60, took
+    run = play(game, tmp_path / "stuck", script, new=True)      # a script that never ends: TimeoutExpired, the limit every script here has
+    stood = [tuple(map(int, m)) for m in re.findall(r"^live: stood still (\d+) ms, (\d+) ms at the look before, the guard is (\d+) ms$", run.errors, re.M)]
+    print("stuck:", stood)
+    assert len(stood) == 1 and stood[0][1] <= stood[0][2] < stood[0][0] and stood[0][2] == 15000, stood        # at its first look past its time
     assert run.code == 7 and "stuck focus " in run.text and set(run.marks) == {"before"}, (run.code, run.marks.keys())
     assert "live: the game waits for the window's focus (Pause in background is on)" in run.errors and "stopped before `.5`" in run.errors, run.errors[-600:]
     on = ok(play(game, tmp_path / "off", script, "--option", "game.pause_background=off", new=True))

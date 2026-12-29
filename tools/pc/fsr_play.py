@@ -8,7 +8,9 @@ import random
 import re
 import sys
 
+import gpu_run
 import scale_play as sp
+import vk_window
 
 SCENES = ("shop-street", "shop-indoors", "shop-choice")
 SIZES = ((960, 720), (1920, 1440), (2880, 2160))
@@ -76,7 +78,10 @@ def replay(a, label, moments, presses, card_opts):
         require(not any(s in run.text for s in ("Vulkan stopped", "cannot start", "FSR 1 unavailable", "has no effect",
                                                 "Validation Error", "VUID-", "SYNC-HAZARD", "does not fit")),
                 f"{run.name}: fallback or validation error")
-        require("gpu_select: renderer=vulkan" in run.text and "fallbacks=0" in run.text, "renderer fallback")
+        # the window's driver is the one the launcher asked for: `offscreen` (main, below), or in a card job the hidden screen's, where
+        # game_run sends every window through gpu_run.child_env (`gpu_run.py -- fsr_play.py shop`, docs/commands/pc.md)
+        issue = vk_window.problem(run.text, gpu_run.window_driver())
+        require(not issue, f"{run.name}: {issue}")
         found = sorted(tuple(map(int, r)) for r in sp.SHOWN_RE.findall(run.text))
         expected = sorted((v, 320*window, 240*window, scale) for v in at.values())
         require(found == expected and run.text.count("pc_game: dumped the window") == len(expected),

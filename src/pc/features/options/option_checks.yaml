@@ -1,0 +1,245 @@
+# What an option may change in the game, checked by tools/pc/optionpairs.py (`make pc-options-test`) for each option and for all of them
+# together. An option whose row in option_table.c is built needs an entry here. The kinds, from the strongest promise to the weakest:
+#   draws only     memory, clock, sound and saves are the same on every pass as without it
+#   changes time   the same state at the marks of the test routes (config/pc_options_routes.yaml), the waits left out
+#   changes play   nothing before it is used, and on a route where it is not used; where it is, what its `used` entry says:
+#     used:
+#       ROUTE:                the routes of config/pc_options_routes.yaml on which it acts
+#         from: cd:N+K        the first moment at which it may change something
+#         test: FILE::NAME    def NAME(case) -> [finding, ...]: judges this row, with its settings and its recorded runs (optionpairs.Case), or
+#         marks: WHY          the same state at the route's marks as without it; `leaves: {cd:N+K FIELD: why}`: not compared at that one
+#         twin: BUTTON        case.twin is the same row with this button never pressed
+#         with: [OPTION, ...] the other options used on this route that the test judges together with this one
+#     An option without `used`, or two used on one route without `with`, is a failing GAP in each of its rows.
+# `switch`: {value: the program's own switch}, for an option whose row the program still greys while the feature can be had by a switch.
+# `hidden`: {value: {OPTION=VALUE: why}}, of an option that draws only: beside that other value this one shows nothing, which is checked.
+# `once`: {OPTION=VALUE: {fields: [...], why}}, of an option that changes play: beside that other value these fields may differ on one single pass
+# where the option is not used; a second pass or another field is a finding.
+# `seen`: {ROUTE: {from: cd:N+K, why}}, of an option that draws only: on that route its pictures have to be other ones than without it, and none before
+# that moment. Without `seen` a picture has to differ on some route, whichever.
+# `pairs`: {values: [...], why}, of an option that draws only: only these values (and the default) stand in the rows of several options; every value
+# still runs alone, and the others are printed as not covered beside other options.
+# The names of keys in the game's messages (src/pc/features/key_names.c; in every row: the test has a keyboard and no controller, and which keys are named
+# follows the bindings, so the control scheme) are written into the message's own sprites in the game's memory: the place, the piece of the font page and
+# the width. The recorder judges these four fields as the game wrote them, in every run; any other field of a sprite is judged as it is.
+# `same`: a value that is as the default on the test's machine, which is checked, with what is therefore not covered.
+# `grows`: {value: why}, of an option that draws only: the value draws only where the picture's place in the window is larger than the picture in
+# both directions (the recorder writes both sizes down for every picture shown, and hashes the pictures with such a place and the others apart).
+# Among the pictures without such a place the value has to show nothing and hides nothing (`hidden` beside it does not hold there, and what it
+# would hide has to be seen); among those with one it has to be seen. A row with both kinds (the start-up text from memory, then the High
+# resolution renderer's 4x) is judged for each; there the pictures from memory alone need not show the value (a black picture enlarged is black).
+version: 1
+options:
+  graphics.upscaler:
+    kind: draws only
+    why: it enlarges the finished picture in the window (src/pc/sdl/fsr1_sdl.c; src/pc/gpu/vk/present.c with the High resolution renderer) and gives
+      nothing back to the game
+    grows:
+      fsr1: FSR 1 only enlarges. A picture that is already as wide or as high as its place in the window (4x in the test's window of 960x500, or
+        in full screen on its screen of 1024x768) is drawn with the Filter setting, as without FSR 1 (docs/pc-port/fsr-1.md, "FSR 1")
+  game.fast_loading:
+    kind: changes time
+    why: it takes the disc's and the loader's modelled time away, so loads end earlier; what is loaded and what the player does stay the same
+  controls.crosshair_color:
+    kind: draws only
+    why: the colour of the sight that scheme 2.0 draws over the finished picture while the mouse aims (src/pc/features/aim/crosshair.h); where the
+      sight stands is the scheme's own (crosshair.c), with any colour
+    seen:
+      look:
+        from: cd:14+600
+        why: from there on the route's hands move the mouse (config/pc_options_look.hands), and the sight is shown only while the mouse aims
+    pairs:
+      values: [pink]
+      why: a colour is one row of a table of eight that only the sight reads (crosshair.h, `colors`), so beside other options each is as the last
+        one, pink
+  controls.crosshair_size:
+    kind: draws only
+    why: how long the arms of that sight are (src/pc/features/aim/crosshair.h, pc_overlay_cross)
+    seen:
+      look:
+        from: cd:14+600
+        why: as controls.crosshair_color
+  controls.crosshair_opacity:
+    kind: draws only
+    why: how much of the picture shows through that sight (src/pc/features/aim/crosshair.h, the colour's alpha)
+    seen:
+      look:
+        from: cd:14+600
+        why: as controls.crosshair_color
+    pairs:
+      values: ['10']
+      why: the value is one number, the alpha the sight is blended with, so beside other options each is as the one furthest from the default, 10
+  controls.button_pictures:
+    kind: draws only
+    why: it repaints the button pictures in the copy of the font page in video memory (src/pc/features/glyphs.c), which the game only draws from
+    same:
+      auto: it follows the connected controller, and the test has none, so it shows the default's pictures; the pictures a controller brings are not run
+  game.play_timer:
+    kind: draws only
+    why: it shows a clock over the finished picture (src/pc/features/timer_display.c); the clock itself runs with and without it
+  game.run_and_shoot:
+    kind: changes play
+    why: the player keeps running while the equipped buster fires (src/pc/features/run_shoot.h); the shots, their hits and the pose are the game's own
+    used:
+      field:
+        from: cd:14+640
+        test: tests/optionpairs_rows.py::run_and_shoot
+        twin: SQUARE
+        with: [game.save_anywhere]
+  game.save_anywhere:
+    kind: changes play
+    why: it adds the row Save to START and opens the game's save screen from there (src/pc/features/start_menu_save.c); a load is at the area's entrance
+    used:
+      start:
+        from: cd:14+600
+        marks: START has one row more, and nobody chooses it here
+        leaves:
+          cd:26+90 txt: the first page of START is written from the option's own text with the row Save, so the place the game has read up to is another one
+      field:
+        from: cd:14+720
+        test: tests/optionpairs_rows.py::save_anywhere
+        with: [game.run_and_shoot]
+      again:
+        from: cd:9+790
+        test: tests/optionpairs_rows.py::saved_anywhere
+  controls.scheme:
+    kind: changes play
+    why: with 2.0 the mouse and the right stick turn the player and aim (src/pc/features/aim/aim.h); the turn buttons no longer do
+    once:
+      game.skip_cutscenes=on:
+        fields: [ram]
+        why: the scheme takes the OK button once a pass, at its top, so OK is held for three seconds one pass later, and that pass of the scene is still drawn
+          (seen on the route arrival)
+    used:
+      load:
+        from: cd:11+1201
+        with: [controls.mouse_sensitivity]
+        marks: the mouse turns him to the car in place of the turn button, to the same heading, and all that follows is the same
+        leaves:
+          cd:11+1390 player+0xB6..0xB7: the last step of the turn button (Actor_turn_accel), which only that button writes; no code reads it
+          cd:11+1401 player+0xB6..0xB7: as at cd:11+1390
+          cd:13+1700 player+0xB6..0xB7: as at cd:11+1390
+          cd:13+4020 player+0xB6..0xB7: as at cd:11+1390
+          cd:13+4500 player+0xB6..0xB7: as at cd:11+1390
+      look:
+        from: cd:14+600
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.mouse_sensitivity, controls.stick_sensitivity, controls.invert_stick]
+      ruin:
+        from: cd:21+136
+        test: tests/optionpairs_rows.py::heading_rounded
+  controls.mouse_sensitivity:
+    kind: changes play
+    why: how far a count of the mouse turns, with scheme 2.0 (src/pc/features/input/input.h)
+    used:
+      load:
+        from: cd:11+1201
+        with: [controls.scheme]
+        marks: the player moves the mouse until he faces the car, whatever a count turns, and all that follows is the same
+      look:
+        from: cd:14+600
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.scheme, controls.stick_sensitivity, controls.invert_stick]
+  controls.stick_sensitivity:
+    kind: changes play
+    why: how fast the right stick turns, with scheme 2.0 (src/pc/features/input/input.h)
+    used:
+      look:
+        from: cd:14+700
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.scheme, controls.mouse_sensitivity, controls.invert_stick]
+  controls.invert_stick:
+    kind: changes play
+    why: the right stick pushed up looks down, with scheme 2.0 (src/pc/features/input/input.h)
+    used:
+      look:
+        from: cd:14+750
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.scheme, controls.mouse_sensitivity, controls.stick_sensitivity]
+  graphics.display:
+    kind: draws only
+    why: it makes the window as large as the screen (src/pc/sdl/video.c); the game's picture and its pace stay the same
+  graphics.fix_flicker:
+    kind: draws only
+    why: on, the renderer no longer wraps a corner that lies below the screen after it adds the drawing offset (gpu_soft_set_offset_wrap, set by
+      src/pc/features/fix_flicker/fix_flicker.c), so a shape torn across the picture is gone. It changes pixels of the display buffers in video memory
+      and nothing else; the game never reads video memory back (docs/design-2.0/renderer.md), it only draws from it. Of the test's routes only
+      `ruin` has such a shape (measured 2026-12-23; its pictures are other ones from cd:28+668 on, after GAME OVER), so its memory is checked there
+  graphics.smooth_edges:
+    kind: draws only
+    why: with the High resolution renderer the scene is drawn twice as large and the window's presenter shrinks it (src/pc/features/smooth_edges.c,
+      src/pc/gpu/vk/present.c); the game gets nothing back. The program takes the value only beside the High resolution renderer, so its rows run in
+      the program that has it (make pc-options-test VK=1); in the one without it the row is greyed and printed as not covered, with the program's reason
+  graphics.renderer:
+    kind: draws only
+    why: High resolution draws the game's own drawing commands on the graphics card (src/pc/features/renderer_opt.c, src/pc/gpu/gpu_select.c); the
+      game gets nothing back from either renderer
+  graphics.resolution:
+    kind: draws only
+    why: how finely the High resolution renderer draws (src/pc/features/render_scale.c); the game's own picture memory keeps its size
+    pairs:
+      values: [4x, display]
+      why: the value is one number, the factor the renderer is asked for (render_scale.c, `apply`), and two of the three options that read it have
+        one limit each (Steady models does nothing below 2, Smooth edges is refused above 4); beside other options each is as 4x, the largest on the
+        working side of both, or as display, the one that follows the window's size (3 in the test's window). The third is 60 FPS (`beside`)
+      beside:
+        graphics.frame_rate=60: its pictures in between are drawn into copies of the picture memory as large as the factor makes them, and a graphics
+          card without room for them greys it (src/pc/gpu/vk/gpu_vk.c, `make_set`; interp/frame_rate.c, `greyed`), so no value stands for another
+  graphics.steady_models:
+    kind: draws only
+    why: with the High resolution renderer the corners of the models are drawn where the game computed them, not at the whole pixel
+      (src/pc/features/steady_models.c, src/pc/features/precise/lookup.c); the lookup reads the game's numbers and writes none
+  graphics.frame_rate:
+    kind: draws only
+    why: at 60 the ordering table of each pass is walked once more with moved corners, into private copies of the picture memory, and the window shows
+      those pictures between two passes and a finished pass one vertical blank earlier (src/pc/features/interp/show.c, between.c). The hooks
+      only read the game's records (between.c, history.c, resolve.c); its logic still runs 30 times a second and its timing and sound do not know of
+      it (docs/design-2.0/interpolation.md, "N5 and N6 as built"). It needs the High resolution renderer (option_table.c, NEEDS_RENDERER), so
+      its rows run in the program that has it (make pc-options-test VK=1). A row that holds it also has to show pictures in between on some
+      route, and one without it none (tools/pc/optionpairs.py, `between`)
+  graphics.scaling:
+    kind: draws only
+    why: it says which part of the window the finished picture fills (src/pc/sdl/video.c)
+    hidden:
+      stretch:
+        graphics.display=fullscreen: the test's screen (SDL's dummy driver, its offscreen driver for the High resolution renderer, and the hidden screen of a graphics card's job, which the test asks for in that size, all 1024x768) has the picture's own 4:3, so there is nothing to stretch
+  graphics.filter:
+    kind: draws only
+    why: it is how the finished picture is enlarged into the window (src/pc/sdl/video.c)
+    hidden:
+      linear:
+        graphics.upscaler=fsr1: FSR 1 draws the picture in place of this filter wherever it has something to enlarge (docs/pc-port/fsr-1.md, "FSR 1"); the
+          entry of graphics.upscaler says under `grows` where that is, and in a row where it is not the filter has to be seen
+  game.skip_cutscenes:
+    kind: changes play
+    why: START in a scene asks, and OK held for three seconds runs the scene to its end unseen (docs/pc-skip.md); without it START is the game's own skip.
+      The opening of a new game is not one of them, START skips it with either setting (src/pc/features/skip/skip.c), so on every route from New Game
+      each pass has to be as without the option
+    used:
+      arrival:
+        from: cd:11+80
+        test: tests/optionpairs_rows.py::scene_skipped
+  game.mash_text:
+    kind: changes play
+    why: a face button finishes a line of text or goes on to the next (src/pc/features/mash_text.c); what the text says and what is answered stay the same
+    used:
+      talk:
+        from: cd:15+8
+        test: tests/optionpairs_rows.py::text_mashed
+  game.pause_background:
+    kind: draws only
+    why: in a player's window it stops the game's passes and the sound while another window has the focus, and lets the held buttons go
+      (src/pc/game/frontend.c, the top of the frame loop; src/pc/sdl/video.c, pc_video_pump and pc_video_wait_focus). A run with scripted presses or
+      a number of passes never stops there (frontend.c, `!f->o.automated`; pc_main.c sets it for --press-file and --frames), and every run of
+      this test is one. The kind is the promise that is checked in these runs, not what a player sees
+    same:
+      "on": no run of the test leaves its window and none may stop, so on has to run as off, pictures too; the pause itself, with the focus
+        really lost, is run by tools/pc/focus_pause.py and tests/test_focus_live.py in their own window (docs/commands/pc.md), not here
+  game.long_drops:
+    kind: changes play
+    why: a drop that has come to rest lies 300 passes and blinks twice its 30 to 37, not 150 and once (src/pc/features/long_drops.c); the fall, the
+      amounts, rand() and everything else are the game's own
+    used:
+      drops:
+        from: cd:14+750
+        test: tests/optionpairs_rows.py::drops_last

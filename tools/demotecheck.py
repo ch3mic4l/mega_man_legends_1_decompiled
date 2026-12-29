@@ -115,6 +115,12 @@ def servbot_json(*args):
         r = subprocess.run(["servbot", *args, "--json"], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError) as e:
         raise Error(f"servbot {' '.join(args)}: {e}")
+    # A missing task supplies no allowances. Keep looking at the other
+    # briefs and leave the actual tier decision to the worker.
+    if (r.returncode == 2 and len(args) == 2 and args[0] == "show"
+            and r.stderr.strip() == f"servbot: no such task: {args[1]}"):
+        print(r.stderr.strip(), file=sys.stderr)
+        return None
     if r.returncode:
         raise Error(f"servbot {' '.join(args)}: {(r.stderr or r.stdout).strip()[:200]}")
     try:

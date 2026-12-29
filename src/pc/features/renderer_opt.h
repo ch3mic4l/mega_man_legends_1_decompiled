@@ -33,6 +33,9 @@ typedef enum {
     PC_RENDERER_VULKAN = 1
 } PcRenderer;
 
+/* Build capability for the startup banner. Does not probe the driver. */
+int pc_renderer_vulkan_built(void);
+
 /* Why the Vulkan renderer does not run though it was asked for, or never can in this build, as the row says it; NULL: nothing known
  * against it. It asks no driver: a player who never chose the renderer never meets one. */
 const char *pc_renderer_disabled(void);

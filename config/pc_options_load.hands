@@ -1,0 +1,3 @@
+# The keyboard, mouse and stick of the route that needs them (docs/pc-port/options-together.md, "Options together")
+# With the 2.0 controls the turn button of the press file does nothing: the mouse turns him to the heading that button leaves him at.
+cd:11+1200 turn 1092 90

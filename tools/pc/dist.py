@@ -132,9 +132,10 @@ NOTICE_TEXTS_PLATFORM = {
 # Optional sections are in a program only when it holds this text of the component's own code (tests/test_pc_dist.py proves that each text is
 # in the source it stands for); every other section of NOTICE_TEXTS is always needed. The section and the text go together: one
 # without the other is refused, so a text that has changed in the source cannot switch the check off.
+VULKAN_MARK = b"no usable Vulkan device (%u found"
 NOTICES_BY_MARK = {
     "FidelityFX Super Resolution 1 (ported to C), MIT licence": b"Clean edges when the picture is enlarged. Works at once.",
-    'Vulkan-Headers (Khronos Group), used under the MIT licence of its "Apache-2.0 OR MIT" choice': b"no usable Vulkan device (%u found",
+    'Vulkan-Headers (Khronos Group), used under the MIT licence of its "Apache-2.0 OR MIT" choice': VULKAN_MARK,
     "FidelityFX SDK (MIT-listed sources)": b"mml_ffx_vkGetDeviceProcAddr",
     "miniz 3.0.2 (FidelityFX backend)": b"mml_ffx_mz_uncompress",
 }
@@ -719,6 +720,11 @@ def text_problems(platform, version, texts):
     return found
 
 
+def require_renderer(platform, version, program):
+    if version.startswith("2.") and VULKAN_MARK not in program:
+        raise Refusal(f"{version}: program lacks the Vulkan renderer. Run make pc-vk-sdk then make dist-{platform}")
+
+
 def check_archive(path, forbidden=None):
     """The shared allow-list gate for Linux tarballs and Windows zip files; no member holds one of `forbidden` (default
     `build_paths()`; Linux m7-relpath1, Windows m7-winproof1, which also searches UTF-16LE). Returns [(mode, size, sha256, name)];
@@ -785,6 +791,7 @@ def check_archive(path, forbidden=None):
     missing = [n for n in allowed if n not in seen]
     if missing:
         raise Refusal(f"missing from the archive: {', '.join(missing)}")
+    require_renderer(platform, named[1], texts[executable])
     wrong = text_problems(platform, named[1], texts)
     wrong += [f"THIRD_PARTY_NOTICES.txt: {why}" for why in
               notice_problems(platform, texts[executable], texts["THIRD_PARTY_NOTICES.txt"].decode("utf-8"))]
@@ -846,7 +853,9 @@ def main(argv=None):
             print(f"dist: link time check: {game_path.name} has no PE link time")
         version, revision, warnings = version_info(a.version, platform)
         target = game_path.relative_to(ROOT) if game_path.is_relative_to(ROOT) else game_path
-        print(f"dist: version check: {target} calls itself {check_label(game_path.read_bytes(), target, version)}")
+        game = game_path.read_bytes()
+        print(f"dist: version check: {target} calls itself {check_label(game, target, version)}")
+        require_renderer(platform, version, game)
         work = a.out / ("work-windows" if platform == "windows" else "work")
         work.mkdir(parents=True, exist_ok=True)
         mapf = relink_with_map(work, platform)
@@ -854,7 +863,6 @@ def main(argv=None):
         if notices.main(["--map", str(mapf), "--platform", platform, "--out", str(notice)]) != 0:
             raise Refusal("tools/pc/notices.py refused (above)")
         glibc = min_glibc(game_path) if platform == "linux" else ""
-        game = game_path.read_bytes()
         windows = platform == "windows"
         found = embedded_paths(game, build_paths(), wide=windows)
         if found:

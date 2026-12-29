@@ -754,7 +754,7 @@ def judge_new(c, win, lin):
     new_side(c, 'linux', lin)
     ours, theirs = (passes(side.lines('new-first')) for side in (win, lin))
     c.same('new: the first start plays the same passes on both systems', rams(ours), rams(theirs))
-    c.true('new: and they are all there', len(ours) >= FIRST, f'{len(ours)} passes')
+    c.same('new: and they are all there', [p for p, _, _ in ours], list(range(1, FIRST + 2)))
 
 
 def judge_up10(c, win, lin):

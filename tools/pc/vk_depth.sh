@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Run after make pc-vk-sdk and a Vulkan build of libpcrt.a.
+# Run after make pc-vk-sdk and a Vulkan build of libpcrt.a on a graphics card (`tools/mjs/run.py --gpu`).
+# The driver is the machine's own; without a card, or with a software driver, tests/vk_depth.c ends with 2 and so does this script.
 set -euo pipefail
 sdk=$(.venv/bin/python tools/pc/vk_sdk.py path)
-icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
-export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=4
 src=src/pc/gpu/vk
 # vk_compile.py (the gate's step `vk compile`) takes this function and gives it $sdk only.
 build_depth() {
@@ -12,7 +11,15 @@ build_depth() {
         tests/vk_depth.c "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkdepth
 }
 build_depth
-stdbuf -oL build/pc/pc_vkdepth
+rc=0
+stdbuf -oL build/pc/pc_vkdepth >build/depth-normal.log 2>&1 || rc=$?
+cat build/depth-normal.log
+if [[ $rc == 2 ]]; then
+    echo "vk_depth.sh: normal run was not tested: this test needs a graphics card (tools/mjs/run.py --gpu) and never draws in software" >&2
+    exit 2
+fi
+[[ $(grep -c '^pc_vkdepth: device .' build/depth-normal.log) == 1 ]] || { echo "vk_depth.sh: normal run does not name the card it drew on" >&2; exit 1; }
+test "$rc" = 0
 fault() {
     local name=$1 expected=$2 dir=build/depth-$1 rc=0
     mkdir -p "$dir"
@@ -42,6 +49,11 @@ fault() {
     build_depth "$dir/gpu_vk.c"
     build/pc/pc_vkdepth >"$dir/log" 2>&1 || rc=$?
     cat "$dir/log"
+    if [[ $rc == 2 ]]; then
+        echo "vk_depth.sh: planted fault '$name' was not tested: this test needs a graphics card (tools/mjs/run.py --gpu) and never draws in software" >&2
+        exit 2
+    fi
+    [[ $(grep -c '^pc_vkdepth: device .' "$dir/log") == 1 ]] || { echo "vk_depth.sh: planted fault '$name' does not name the card it drew on" >&2; exit 1; }
     test "$rc" = 1
     grep -q "^FAIL $expected " "$dir/log"
 }
@@ -51,3 +63,4 @@ fault semi blend
 fault stale 'scene clear'
 fault clamp 'near clamp'
 fault lost line
+echo "vk_depth: PASS, 6 planted faults refused, on $(sed -n 's/^pc_vkdepth: device //p' build/depth-normal.log)"

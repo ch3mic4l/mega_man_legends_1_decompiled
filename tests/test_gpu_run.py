@@ -222,6 +222,68 @@ def test_the_verdict(tmp_path):
         assert cr.verdict(ledger, 0)[0] == 1
 
 
+ASK = ["build/pc/pc_game", "--option", "graphics.renderer=high", "--option", "graphics.resolution=4x", "--chd", "no-disc.chd"]
+
+
+def test_a_program_that_was_only_asked_is_no_run(tmp_path):
+    """optionpairs.py asks the game which values it greys, with the renderer among the arguments (94 such programs in MJS
+    261226-072731-18e5f1 made every good card run a failure). Taken out of the runs nobody judged is exactly that command line; the
+    nearest cases stay: the same arguments with one more, a question whose program showed a window or drew, one answered on another
+    device than the card, and questions alone. The program's lines are those of renderer_opt.c start(): it does start its device
+    (MJS 261226-092203-795921: the first form of this rule refused that line, and no list could be made)."""
+    ledger = tmp_path / "ledger"
+    env = {cr.CARD: CARD, cr.LEDGER: str(ledger)}
+    good = json.dumps({"run": "a", "problems": [], "game": True})
+    game = "build/pc/pc_game --window --option graphics.renderer=high --play door.rec "      # the run that `good` judged, as Starts saw it
+    said = "pc_game: --option graphics.resolution has no effect: it needs the renderer=vulkan (llvmpipe) of Renderer\npc_game: no-disc.chd: cannot open\n"
+    # the lines of the real program (MJS 261226-094211-f95695, `=== ASK with VK`; there the device was the CPU driver)
+    last = "gpu_select: renderer=vulkan (%s) frames=0 commands=0 fallbacks=0\ngpu_select: seen: dithered polygons=0, textured under a texture window=0, lines=0; done by the switch on the CPU: copies=0, reads=0\n"
+    said = "pc_game: scale 4\npc_game: setup error: the disc image: CHD: no-disc.chd: file not found\n" + said
+    answer = "pc_game: renderer=vulkan (" + CARD + ")\n" + said + last % CARD
+    ledger.write_text(good + "\n")
+    assert cr.check_asked(answer, ASK, "asks", env) is None
+    seen = " ".join(ASK) + " "                      # as Starts keeps a command line of /proc
+    assert cr.verdict(ledger, 0, [game, seen]) == (0, "gpu-run: PASS 1 runs judged, 0 not on the card")
+    assert cr.verdict(ledger, 0, [game, seen, seen])[0] == 0    # asked twice: the same program, the same answer
+    for other in (seen + "--play ", seen.replace("4x", "8x"), " ".join(ASK[:3]) + " "):
+        code, line = cr.verdict(ledger, 0, [game, seen, other])
+        assert code == 1 and "2 runs on the Vulkan renderer were started and 1 judged, so 1 may have been drawn anywhere" in line
+    ledger.write_text("")                           # questions alone: nothing was judged
+    assert cr.check_asked(answer, ASK, "asks", env) is None and cr.verdict(ledger, 0, [seen])[0] == 1
+    assert cr.check_asked(answer, ["build/pc/pc_game", "--option", "graphics.filter=linear"], "asks", env) is None
+    assert len(ledger.read_text().splitlines()) == 1            # a question without the renderer is nobody's business
+    cannot = "pc_game: Vulkan cannot start: this program was built without the Vulkan renderer; using the original renderer"
+    cpu = "pc_game: renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))"
+    for spoke, why_card, why_plain in (
+            ("pc_game: video=x11 renderer=vulkan (" + CARD + ")", "a renderer spoke", "a renderer spoke"),
+            ("pc_game: video=dummy renderer=software startup=default", "a renderer spoke", "a renderer spoke"),
+            ("gpu_select: renderer=vulkan (" + CARD + ") frames=5 commands=9 fallbacks=0", "a renderer spoke", "a renderer spoke"),
+            ("gpu_select: renderer=vulkan (" + CARD + ") frames=0 commands=0 fallbacks=1", "a renderer spoke", "a renderer spoke"),
+            ("gpu_select: renderer=vulkan (" + CARD + ") frames=0 commands=1 fallbacks=0", "a renderer spoke", "a renderer spoke"),
+            ("gpu_select: renderer=vulkan (" + CARD + ") frames=0 commands=0 fallbacks=0", "the device's last line names", "the device's last line names"),
+            ("gpu_select: renderer=vulkan (some other card) frames=0 commands=0 fallbacks=0", "the device's last line names", "the device's last line names"),
+            ("pc_game: Vulkan stopped: device lost; using the original renderer", "a renderer spoke", "a renderer spoke"),
+            ("pc_game: the last start with the High resolution renderer did not finish; using the original renderer", "a renderer spoke", "a renderer spoke"),
+            ("pc_game: renderer=vulkan (" + CARD + ")", "2 lines of a device's start", "2 lines of a device's start")):
+        ledger.write_text(good + "\n")
+        why = cr.check_asked(answer + spoke + "\n", ASK, "asks", env)
+        assert why and why_card in why and (why_card != "a renderer spoke" or spoke[:40] in why)
+        code, line = cr.verdict(ledger, 0, [game, seen])        # noted as a failure, and its command line excuses nothing
+        assert code == 1 and why_card in line and "so 1 may have been drawn anywhere" in line
+        assert why_plain in cr.check_asked(answer + spoke + "\n", ASK, "asks", {})     # outside a card run the same answer, and no ledger
+    for first, why_card in ((cpu, "asked on llvmpipe (LLVM 20.1.2, 256 bits), not " + CARD), (cannot, "asked in a card run, but Vulkan cannot start")):
+        ledger.write_text(good + "\n")              # answered by another device, or by the original renderer: the card's rows may not use it
+        tail = last % first[26:-1] if first is cpu else ""       # the CPU driver's whole answer, as the job printed it
+        assert tail or first is cannot
+        why = cr.check_asked(first + "\n" + said + tail, ASK, "asks", env)
+        assert why and why_card in why
+        code, line = cr.verdict(ledger, 0, [game, seen])
+        assert code == 1 and why_card in line and "so 1 may have been drawn anywhere" in line
+        assert cr.check_asked(first + "\n" + said + tail, ASK, "asks", {}) is None        # the CPU driver's test, and a program without the renderer
+    assert cr.check_asked(answer, ASK, "asks", {}) is None and cr.check_asked(said, ASK, "asks", {}) is None
+    assert "started was none" in cr.check_asked(said + last % CARD, ASK, "asks", {})      # a last line without a start
+
+
 def test_a_run_nobody_judged_is_seen(tmp_path):
     """The planted fault: a tool that starts the game by itself inside a card run. Not counted are the original renderer, a program from
     elsewhere, a run of the gpu_run.py beside this one and the game's own forked copy; counted are their nearest cases: a run that
@@ -328,7 +390,8 @@ def test_outside_a_gpu_job():
 
 
 STUBS = {"nvidia-smi": '#!/bin/sh\ncase "$1" in *memory*) echo 100;; *) echo "' + CARD + '";; esac\n',
-         "Xvfb": "#!" + sys.executable + "\nimport os, sys, time\nos.write(int(sys.argv[2]), b'7\\n')\ntime.sleep(60)\n"}
+         "Xvfb": "#!" + sys.executable + "\nimport os, sys, time\nopen(os.path.dirname(sys.argv[0]) + '/xvfb.args', 'w').write(' '.join(sys.argv[1:]))\n"
+                 "os.write(int(sys.argv[2]), b'7\\n')\ntime.sleep(60)\n"}
 
 
 @pytest.fixture
@@ -364,6 +427,21 @@ def test_the_whole_program(job, command, code, says):
     p = job(*command)
     out = p.communicate(timeout=60)[0]
     assert p.returncode == code and says in out, out
+
+
+@pytest.mark.parametrize("options, size", [((), "3840x2160"), (("--screen", "1024x768"), "1024x768")])
+def test_the_hidden_screen_has_the_size_asked_for(job, tmp_path, options, size):
+    p = job(sys.executable, "-c", runs(CARD), options=options)
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == 0 and f"hidden screen {size} up" in out, out
+    assert (tmp_path / "xvfb.args").read_text().split()[2:5] == ["-screen", "0", f"{size}x24"]
+
+
+@pytest.mark.parametrize("size", ["1024", "1024x", "0x768", "big", "1024x768x24", "-1024x768"])
+def test_a_size_of_the_screen_that_is_none_is_refused(job, tmp_path, size):
+    p = job("true", options=("--screen=" + size,))
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == 2 and "want WIDTHxHEIGHT" in out and not (tmp_path / "xvfb.args").exists(), out
 
 
 @pytest.mark.parametrize("screen, says", [
