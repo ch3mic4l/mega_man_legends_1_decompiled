@@ -218,7 +218,8 @@ static u32 colour_scene(void) {
     return colour_hash();
 }
 
-static void require_card(unsigned scale, int announce) {
+static void require_card(unsigned scale) {
+    static int announced;
     /* Exit 2: no graphics card, so nothing was tested. A failed check is exit 1. */
     if (gpu_vk_init(scale, NULL, error, sizeof(error))) {
         fprintf(stderr, "pc_vkvelocity: NO CARD: Vulkan does not start here: %s\n", error);
@@ -229,8 +230,10 @@ static void require_card(unsigned scale, int announce) {
         gpu_vk_shutdown();
         exit(2);
     }
-    if (announce)
+    if (!announced) {
+        announced = 1;
         fprintf(stderr, "pc_vkvelocity: device %s\n", gpu_vk_device_name()); /* read by vk_velocity.sh */
+    }
 }
 
 int main(void) {
@@ -239,7 +242,7 @@ int main(void) {
     u32 off, on;
     CHECK(unsetenv("MML_VK_VELOCITY") == 0);
     CHECK(!vk_velocity_requested());
-    require_card(2, 0);
+    require_card(2);
     off = colour_scene();
     CHECK(!gpu_vk_read_velocity(0, 0, 1, 1, v) && v[0] == -1);
     gpu_vk_stats(&s);
@@ -248,7 +251,7 @@ int main(void) {
     gpu_vk_shutdown();
     CHECK(setenv("MML_VK_VELOCITY", "0", 1) == 0 && !vk_velocity_requested());
     CHECK(setenv("MML_VK_VELOCITY", "1", 1) == 0 && vk_velocity_requested());
-    require_card(2, 1);
+    require_card(2);
     on = colour_scene();
     printf("on: colour %08x\n", on);
     CHECK(on == off);

@@ -365,7 +365,8 @@ static u32 hash_picture(void) {
     return h;
 }
 
-static void require_card(unsigned scale, int announce) {
+static void require_card(unsigned scale) {
+    static int announced;
     /* Exit 2: no graphics card, so nothing was tested. A failed check is exit 1. */
     if (gpu_vk_init(scale, NULL, error, sizeof(error))) {
         fprintf(stderr, "pc_vkreactive: NO CARD: Vulkan does not start here: %s\n", error);
@@ -376,8 +377,10 @@ static void require_card(unsigned scale, int announce) {
         gpu_vk_shutdown();
         exit(2);
     }
-    if (announce)
+    if (!announced) {
+        announced = 1;
         fprintf(stderr, "pc_vkreactive: device %s\n", gpu_vk_device_name()); /* read by vk_reactive.sh */
+    }
 }
 
 /* The same pictures without the switch: nothing of the mask exists, no draw and no byte more than without this file. */
@@ -385,7 +388,7 @@ static void off(GpuVkStats *s, u32 *colour) {
     static const int grey[3] = {10, 10, 10}, red[3] = {20, 0, 0};
     VkImage image[2];
     static u8 mask[4*W*H];
-    require_card(2, 0);
+    require_card(2);
     clear(0);
     quad(0, 4, 4, 40, 36, grey, -1, GPU_VK_MOTION_KNOWN, 1, 1);
     quad(0, 8, 8, 30, 30, red, 1, GPU_VK_MOTION_KNOWN, 0, 0);
@@ -432,7 +435,7 @@ int main(void) {
     printf("switch: colour %08x three times; bytes %zu without, %zu with; draws %u and %u PASS\n", colour[0], velocity_only.allocation_bytes,
            s.allocation_bytes, velocity_only.reactive_draws, s.reactive_draws);
     for (unsigned n = 1; n <= MOST; n *= 2) {
-        require_card(n, n == 1);
+        require_card(n);
         CHECK(!gpu_vk_read_reactive(0, (u8 *)before));      /* none made yet */
         by_hand();
         steps();

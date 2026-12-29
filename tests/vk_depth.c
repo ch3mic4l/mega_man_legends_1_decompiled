@@ -137,7 +137,8 @@ static void interruptions(void) {
     puts("reverse buffers, movie, menus, scene, shrink and lost submit PASS");
 }
 
-static void require_card(unsigned scale, int announce) {
+static void require_card(unsigned scale) {
+    static int announced;
     /* Exit 2: no graphics card, so nothing was tested. A failed check is exit 1. */
     if (gpu_vk_init(scale, NULL, error, sizeof(error))) {
         fprintf(stderr, "pc_vkdepth: NO CARD: Vulkan does not start here: %s\n", error);
@@ -148,18 +149,20 @@ static void require_card(unsigned scale, int announce) {
         gpu_vk_shutdown();
         exit(2);
     }
-    if (announce)
+    if (!announced) {
+        announced = 1;
         fprintf(stderr, "pc_vkdepth: device %s\n", gpu_vk_device_name()); /* read by vk_depth.sh */
+    }
 }
 
 int main(void) {
     float d;
     CHECK(setenv("MML_VK_DEPTH","0",1)==0);
-    require_card(1, 0);
+    require_card(1);
     CHECK(!gpu_vk_read_depth(0,0,1,1,&d));
     gpu_vk_shutdown();
     CHECK(setenv("MML_VK_DEPTH","1",1)==0);
-    require_card(1, 1);
+    require_card(1);
     scene();
     for (unsigned n=2;n<=4;n*=2) {
         SEND(0xe3000000,0xe407ffff);
