@@ -17,7 +17,7 @@ void capture_pass(u32 pass) {
         static struct timespec begin;
         if (pass == start || pass == start+144) {
             submit_wait();
-            if (g.failed || !gpu_vk_device_is_cpu() || !!g.depth.image != vk_depth_requested()) abort();
+            if (g.failed || gpu_vk_device_is_cpu() == (getenv("MML_CARD") != NULL) || !!g.depth.image != vk_depth_requested()) abort();
             struct timespec now;
             clock_gettime(CLOCK_MONOTONIC, &now);
             if (pass == start) begin = now;
@@ -41,17 +41,20 @@ void capture_pass(u32 pass) {
         const void *data[] = {header,ps1ram,colour};
         size_t size[] = {sizeof(header),sizeof(ps1ram),2*w*h};
         const char *fault = getenv("P4_FAULT");
-        if (fault && pass == 2 && !writing) {
-            if (!strcmp(fault,"area")) header[2] ^= 1;
-            if (!strcmp(fault,"RAM")) ps1ram[0] ^= 1;
-            if (!strcmp(fault,"colour")) colour[0] ^= 1;
-        }
         for (int i=0;i<3;++i) {
             if (writing) {
                 if (fwrite(data[i],1,size[i],stream)!=size[i]) abort();
-            } else if (fread(other,1,size[i],stream)!=size[i] || memcmp(data[i],other,size[i])) {
-                fprintf(stderr,"FAIL pass %u %s\n",pass,i==0?"area":i==1?"RAM":"colour");
-                exit(1);
+            } else {
+                const char *field = i==0?"area":i==1?"RAM":"colour";
+                if (fread(other,1,size[i],stream)!=size[i]) abort();
+                /* Corrupt the reference only. Finish the planted run so the
+                 * card judge sees the final device and frame count too. */
+                int planted = fault && pass == 2 && !strcmp(fault,field);
+                if (planted) other[0] ^= 1;
+                if (memcmp(data[i],other,size[i])) {
+                    fprintf(stderr,"FAIL pass %u %s\n",pass,field);
+                    if (!planted) exit(1);
+                }
             }
         }
         if (pass == start+145) {
@@ -62,7 +65,7 @@ void capture_pass(u32 pass) {
     }
     printf("P4 %u %u\n",pass,n);
     if (pass != start+12 && pass != start+36) return;
-    if (w!=320*n || h!=240*n || a.blank || !gpu_vk_device_is_cpu()) abort();
+    if (w!=320*n || h!=240*n || a.blank || gpu_vk_device_is_cpu() == (getenv("MML_CARD") != NULL)) abort();
     if (gpu_vk_read_depth(n*a.x,n*a.y,w,h,depth) != (*mode!='w')) abort();
     if (*mode=='w') return;
     char path[128];
