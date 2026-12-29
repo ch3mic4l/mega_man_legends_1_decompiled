@@ -219,7 +219,8 @@ def test_harness_is_not_a_runtime_source_and_renderer_sources_are_guarded():
     runtime = configure_pc.pc_sources(ROOT)[1]
     vk = [rel for rel in runtime if rel.startswith(configure_pc.VK_SRC_DIR)]
     assert vk == ["src/pc/gpu/vk/copy.c", "src/pc/gpu/vk/depth.c", "src/pc/gpu/vk/framelist.c", "src/pc/gpu/vk/gpu_vk.c", "src/pc/gpu/vk/lines.c",
-                  "src/pc/gpu/vk/present.c", "src/pc/gpu/vk/velocity.c", "src/pc/gpu/vk/vk_backend.c", "src/pc/gpu/vk/vk_clock.c",
+                  "src/pc/gpu/vk/present.c", "src/pc/gpu/vk/reactive.c", "src/pc/gpu/vk/velocity.c", "src/pc/gpu/vk/vk_backend.c",
+                  "src/pc/gpu/vk/vk_clock.c",
                   "src/pc/gpu/vk/vk_device.c"]
     for rel in vk:      # without MML_VK they compile without the Vulkan headers: empty, or (present.c) the answer "not in this build"
         text = (ROOT / rel).read_text()

@@ -1,6 +1,6 @@
 # The 2.0 player start on Windows (tools/pc/win/player20_run.py): the settings and memory cards beside synthetic 1.0 ones (and, with -Old10, beside
 # the real 1.0.1 program), and paths with a space and
-# letters outside ASCII. -NoDisc: only part 7, which needs no disc image. ASCII source: such letters are written as [char]0x.. . The current folder is the task folder; everything is written
+# letters outside ASCII. -NoDisc: part 7 with missing-disc controls only. ASCII source: such letters are written as [char]0x.. . The current folder is the task folder; everything is written
 # under its player20\ folder, which is made anew and removed at the end. XDG_CONFIG_HOME, XDG_DATA_HOME and HOME always point there, so the
 # user's own settings and saves are never opened. Prints one "player20: NAME: ok|FAIL" line per check and a last PASS/FAIL line.
 param([string]$Exe = 'bin\pc_game.exe', [string]$Disc = 'disks\MEGAMAN_LEGENDS.chd', [string]$Card = 'cards\legacy.mcd',
@@ -203,8 +203,8 @@ if ($Old10) {      # not $Old: PowerShell's names have no case, and $old is a ca
 }
 }  # -NoDisc
 
-# 7. paths in the settings of 1.0.1, which are in the PC's old code page (m7-oldpaths20a). Every start names a disc that is not there and ends
-# at it, after the cards' names were judged and before any card is made. Raw bytes are handled as Latin-1 text.
+# 7. Paths in 1.0.1 settings use the PC's old code page (m7-oldpaths20a). Read raw bytes as Latin-1.
+# Settings migration precedes disc validation. Only a valid disc reaches the subsequent card checks.
 $raw = [Text.Encoding]::GetEncoding(28591)
 $page = [Text.Encoding]::Default                 # the system's page: PowerShell itself has no UTF-8 manifest
 $letter = [string][char]0xE9
@@ -247,11 +247,44 @@ function Begin([string]$name, [string[]]$there) {
 # one start: exit 2 at the missing disc ($why empty) or at card $slot with $why, and nothing but 2.0's settings written
 function Judged([int]$slot, [string]$why, [string[]]$more = @()) {
     $before = Files
-    $rc = Play $script:d $more $false
+    $rc = Play $script:d $more ([bool]$why)
     $refusals = @($script:log -match 'Card [12]: ')
     $right = if ($why) { $refusals.Count -eq 1 -and $refusals[0] -match "Card ${slot}: .*$why" } else {
         $refusals.Count -eq 0 -and @($script:log -match 'none\.chd').Count -gt 0 }
     return $rc -eq 2 -and $right -and (Files) -ceq $before
+}
+# Each start must create its own images. Remove just the expected outputs and their locks
+# after inspecting them, so Files still catches changed sources and any unexpected card.
+function Accepted([int]$slot, [string]$name, [string[]]$more = @()) {
+    if ($NoDisc) { return Judged $slot '' $more }
+    $before = Files
+    $images = @('plain')
+    if ($name) { $images += $name }   # empty when card 2 is off
+    foreach ($base in $images) {
+        if (Exists (Join-Path $script:saves "$base-2.0.mcd")) { return $false }
+    }
+    $rc = Play $script:d $more
+    # The normal blank-card notice says "pc_game: card N:" in lower case.
+    $ok = $rc -eq 0 -and @($script:log -cmatch 'Card [12]:').Count -eq 0
+    foreach ($base in $images) {
+        $source = Join-Path $script:saves "$base.mcd"
+        $image = Join-Path $script:saves "$base-2.0.mcd"
+        if (-not (Exists $image)) { $ok = $false; continue }
+        if ($base -eq 'plain two') {
+            $bytes = [IO.File]::ReadAllBytes($image)
+            $ok = $ok -and $bytes.Length -eq 131072 -and $bytes[0x80] -eq 0xA0
+        } else {
+            $ok = $ok -and (Exists $source) -and (Imported $source $image)
+        }
+        Remove-Item -LiteralPath $image
+        if (Exists "$image.lock") { Remove-Item -LiteralPath "$image.lock" }
+    }
+    return $ok -and (Files) -ceq $before
+}
+function OverrideCard([int]$slot, [string]$tag) {
+    $flag = "--card$slot"
+    $label = if ($NoDisc) { "missing disc stops the start with $flag" } else { "a card given with $flag is taken" }
+    Check "${tag}: $label" (Accepted $slot 'plain two' @($flag, (Join-Path $d 'saves\plain two.mcd')))
 }
 foreach ($slot in 1, 2) {
     $cases = @(@('old name there', @($oldName), $both, $oldText), @('UTF-8 name there', @($letter), $both, $both),
@@ -261,45 +294,59 @@ foreach ($slot in 1, 2) {
         Begin "old$slot $($case[0])" $case[1]
         $text = Text $slot "$saves/$($case[2]).mcd"
         Raw 'config.ini' $text
-        $ok = Judged $slot ''
+        $chosen = if ($case[3] -ceq $oldText) { $oldName } else { $letter }
+        $ok = Accepted $slot $chosen
         $said = @($script:log -match 'two files fit').Count
         $want = Text $slot "$saves/$($case[3]).mcd" $mark
         Check "${tag}: the copy names the card 1.0.1 used, marked" ($ok -and (Now 'config-2.0.ini') -ceq $want)
         Check "${tag}: the 1.0 settings keep their bytes; two names are told" ((Now 'config.ini') -ceq $text -and $said -eq [int]($case[1].Count -eq 2))
         Remove-Item -LiteralPath (Join-Path $d 'config\mml-pc\config.ini')
         Raw 'config-2.0.ini' $text
-        Check "${tag}: a copy made before the rule is read by it" ((Judged $slot '') -and (Now 'config-2.0.ini') -ceq $text)
+        $label = if ($NoDisc) { 'missing disc stops the start, earlier copy unchanged' } else { 'a copy made before the rule is read by it' }
+        Check "${tag}: $label" ((Accepted $slot $chosen) -and (Now 'config-2.0.ini') -ceq $text)
     }
     Begin "old$slot none" @()
     $tag = "old paths, card ${slot}, neither there"
     $text = Text $slot "$saves/$both.mcd"
     Raw 'config.ini' $text
-    $first = Judged $slot 'there is no memory card'
-    Check "${tag}: refused, and refused again" ($first -and (Judged $slot 'there is no memory card'))
+    if ($NoDisc) {
+        Check "${tag}: missing disc stops both starts" ((Judged $slot '') -and (Judged $slot ''))
+    } else {
+        $first = Judged $slot 'there is no memory card'
+        Check "${tag}: refused, and refused again" ($first -and (Judged $slot 'there is no memory card'))
+    }
     Check "${tag}: copied unmarked" ((Now 'config-2.0.ini') -ceq $text -and (Now 'config.ini') -ceq $text)
-    $flag = "--card$slot"
-    Check "${tag}: a card given with $flag is taken" (Judged $slot '' @($flag, (Join-Path $d 'saves\plain two.mcd')))
+    OverrideCard $slot $tag
     if ($slot -eq 2) {
         Raw 'config-2.0.ini' (Text 2 "$saves/$both.mcd" '' '0')
-        Check "${tag}: not asked while card 2 is off" (Judged 2 '')
+        $label = if ($NoDisc) { 'missing disc stops the start with card 2 off' } else { 'not asked while card 2 is off' }
+        Check "${tag}: $label" (Accepted 2 '')
     }
     Copy-Item -LiteralPath $Card -Destination (Join-Path $d "saves\$oldName.mcd")
     Raw 'config-2.0.ini' $text
-    Check "${tag}: the 1.0 card put back is found" (Judged $slot '')
+    $label = if ($NoDisc) { 'missing disc stops the start with the card put back' } else { 'the 1.0 card put back is found' }
+    Check "${tag}: $label" (Accepted $slot $oldName)
     Raw 'config-2.0.ini' (Text $slot "$saves/$both.mcd" $mark)
-    Check "old paths, card ${slot}: a mark left over a path of 1.0.1 makes no card" (Judged $slot 'there is no memory card')
+    if ($NoDisc) {
+        Check "old paths, card ${slot}: leftover mark, missing disc stops start" (Judged $slot '')
+    } else {
+        Check "old paths, card ${slot}: a mark left over a path of 1.0.1 makes no card" (Judged $slot 'there is no memory card')
+    }
     Begin "old$slot drive" @()
     $text = Text $slot "${free}:/saves/$both.mcd"
     Raw 'config.ini' $text
-    Check "old paths, card ${slot}, drive missing: refused, copied unmarked" `
-          ($free -and (Judged $slot 'cannot tell which file') -and (Now 'config-2.0.ini') -ceq $text -and (Now 'config.ini') -ceq $text)
+    $why = if ($NoDisc) { '' } else { 'cannot tell which file' }
+    $stop = if ($NoDisc) { 'missing disc' } else { 'refused' }
+    Check "old paths, card ${slot}, drive missing: $stop, copied unmarked" `
+          ($free -and (Judged $slot $why) -and (Now 'config-2.0.ini') -ceq $text -and (Now 'config.ini') -ceq $text)
     Begin "old$slot nofolder" @()
     $text = Text $slot 'C:card.mcd'
     Raw 'config.ini' $text
     $tag = "card ${slot}, a drive without a folder"
-    Check "${tag}: refused, copied as it is" `
-          ((Judged $slot 'needs a drive and a folder') -and (Now 'config-2.0.ini') -ceq $text -and (Now 'config.ini') -ceq $text)
-    Check "${tag}: a card given with --card$slot is taken" (Judged $slot '' @("--card$slot", (Join-Path $d 'saves\plain two.mcd')))
+    $why = if ($NoDisc) { '' } else { 'needs a drive and a folder' }
+    Check "${tag}: $stop, copied as it is" `
+          ((Judged $slot $why) -and (Now 'config-2.0.ini') -ceq $text -and (Now 'config.ini') -ceq $text)
+    OverrideCard $slot $tag
 }
 
 Get-ChildItem -LiteralPath $root -Recurse -File | ForEach-Object { if ($_.IsReadOnly) { $_.IsReadOnly = $false } }

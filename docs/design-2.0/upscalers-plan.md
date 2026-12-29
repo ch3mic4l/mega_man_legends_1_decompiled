@@ -145,7 +145,7 @@ images). "As the test gives it" is what `fsrtest` proved working.
 | Camera numbers | `cameraNear`, `cameraFar`, `cameraFovAngleVertical` (radians), `viewSpaceToMetersFactor` | 0.1, 100, 60 degrees, 1 | from the GTE's projection distance `H` and the screen height: `fov = 2 atan(120 / H)` for 240 lines (U2-2) |
 | Frame time | `frameTimeDelta` in milliseconds | 33.3 | the game pass: 33.3 (NTSC, one pass per two vblanks) |
 | Exposure | `preExposure` = 1; a 1x1 exposure image is optional (or the auto-exposure flag) | 1, none | 1, none: the picture is not HDR |
-| Reactive mask, transparency mask | optional `R8_UNORM` images at render size: where the picture changes without motion vectors (semi-transparent primitives, texture animation) | none | U2-6: the PS1's semi-transparent primitives and primitives without an R2 record |
+| Reactive mask, transparency mask | optional `R8_UNORM` images at render size: where the picture changes without motion vectors (semi-transparent primitives, texture animation) | none | **U2-6, built** ("The mask" below): both images, of the picture just drawn, at render size, from `gpu_vk_reactive` |
 | Output | an image at display size the kit writes as a storage image | `R8G8B8A8_UNORM`, storage usage | the presenter's upscaled 3D image; the 2D layer is drawn over it afterwards (plan item 2) |
 | Image states | each resource is handed over with the layout it is in (`COMPUTE_READ` = shader-read-only, `UNORDERED_ACCESS` = general); the kit returns it in that layout | inputs shader-read-only, output general | as the test |
 | Command buffer | the kit records its compute passes into our command buffer (`commandList`); nothing is submitted by the kit | one command buffer, submitted and waited for by the test | between the 3D pass and the 2D pass of the frame |
@@ -230,7 +230,7 @@ Each needs P4 and P6 unless it says otherwise. Order as listed.
 | U2-3 (**done**, "U2-3. Display colours" below) | Colour: the non-linear flags tried against the linear path on the test's frames with a gamma-encoded picture; the better one kept | `fsrtest.cpp`, the module | a table of both scores in this note |
 | U2-4 | Jitter in the push constants (3D primitives only) and the phase counter; reset on cuts (camera jump, scene change, movie, menu) | `src/pc/gpu/vk/gpu_vk.c`, `shaders/prim.*`, the module | a captured stage frame sequence upscaled without smear across a cut (home job: game graphics) |
 | U2-5 (**done**, options) | The launcher previews build and renderer support. The game probes both kit versions on the rendering device after the first game picture in a window, or at startup without a window. | `src/pc/features/options/option_table.c`, `options-menu.md` | Both versions stay greyed even on a capable card or CPU driver until the picture path is joined (`PC_FSR_JOINED` stays 0). Quality choices are defined and hidden until then. Off and FSR 1 remain available. |
-| U2-6 | Reactive mask from semi-transparent primitives and primitives without an R2 record | `velocity.c`, the module | ghosting of a semi-transparent effect measured with and without the mask |
+| U2-6 (**built**, "The mask" below) | Both masks from semi-transparent primitives, primitives without an R2 record and changed colour | `src/pc/gpu/vk/reactive.*`, `shaders/reactive.*`, the module | ghosting of a semi-transparent effect measured with and without the mask |
 | U2-7 | The 2D layer after the upscaler at output size (text and HUD pixel-sharp, GPU-Q2) | presenter | a text box over an upscaled stage picture, sharp |
 | U2-8 | The run on real cards (this note's command, then the game) on Linux and Windows; the 16-bit variants only if the times ask for them (a DXC build step) | - | times per frame at 2x for both versions on the user's card |
 
@@ -313,6 +313,202 @@ rtx-32.log). Mean / worst in dB. The old logs label a 16-frame tail that we now 
 | 32 | 3.1.6 | Linear | 26.40 / 21.13 | 26.86 / 21.68 | 0.7260 | 0.1374 |
 | 16 / 32 | Both | Bilinear | 24.18 / 18.91 | 23.78 / 18.69 | 0 | — / 0 |
 
+## The mask
+
+U2-6. An upscaler that works over time keeps old colour where the motion vector says the surface is the same one. It has no
+vector for a semi-transparent polygon, for a primitive without a projection record, for an object the resolver gave up on
+or for a texture that runs, and there it leaves the old picture standing (a ghost). Two images of one byte a pixel, the
+size of the drawn picture, tell it where: `reactive` (how little the old colour counts) and `transparency` (how little it
+is locked). `src/pc/gpu/vk/reactive.h` holds the definition, `reactive.c` and `shaders/reactive.frag` make it.
+Developer switch `MML_VK_REACTIVE=1`, which needs `MML_VK_VELOCITY=1`; without it there is no image, no pipeline and no draw.
+Nobody calls it in the game yet: the option is U2-5's and `PC_FSR_JOINED` stays 0.
+
+**What it knows of a pixel.**
+
+- The **class** of the velocity picture: known, or why not (nothing drawn, no record, a cut, a new object, a jump, unresolved).
+- The **cover**: the sum of what each semi-transparent fragment since the last solid write changed in the pixel, in the
+  velocity picture's third channel. A solid fragment empties it. It is drawn only for a batch that holds a semi-transparent primitive.
+- **Changed**, 0 to 1, the largest of three. The colour: how far it lies outside the colours the last picture had in the 3 x 3
+  pixels around the place the vector names; 0 up to a distance of 0.1 of full scale, 1 from 0.2 on. The cover: how far it
+  lies outside the covers of the same 3 x 3 pixels, so that a veil's edge counts where the wall's grain hides its colour. The
+  vector: 1 where the pixel has one and none of the nine had, or the other way round, so that a thing without motion data
+  counts when it comes or goes, whatever its colour. And 1 without a last picture.
+  The nine places allow for the moving sample point and hide the first pixel past an edge that moved. So the nine pixels around this one
+  are held against them as a whole too: 1 where six or more of the nine changed between having a vector and having none, and the same
+  for the cover's sum (the exact rule is in `reactive.h`). An edge that moves by one pixel does not count, one that moves by two does.
+
+A texture animation leaves no mark in the drawing commands that is not also left by an ordinary change of texture page, so it is
+**not told by itself**: it is seen through "changed", and one that changes less than 0.1 between two pictures is not seen.
+
+**The values** (`vk_reactive_tables`), each still -> changed:
+
+| Class | FSR 2.3.4 reactive | transparency | FSR 3.1.6 reactive | transparency | Why |
+|---|---|---|---|---|---|
+| known vector | 0 -> 1 | 0 -> 1 | 0 -> 1 | 0 -> 1 | nothing where the vector is right; the ground a glow has just left is known and changed: without this the ghost behind the thing stays |
+| none, no record, lost | 0 -> 1 | 0.1 -> 1 | 0.05 -> 1 | 0 -> 1 | what stands loses least sharpness with the small value in `transparency` for 2.3 and in `reactive` for 3.1 |
+| semi-transparent | 0 -> 1 | 0.1 -> 1 | 0.05 -> 1 | 0 -> 1 | the same; mixed in by the cover times 8, so a faint veil counts less |
+
+1 and not 0.9: AMD's advice for both versions is to keep `reactive` under 1. Measured here, 0.9 leaves part of the ghost: at the
+front of a walking person 24.9 against 22.5 (3.1) and 27.5 against 22.6 (2.3), behind smoke 15.8 against 13.8 (3.1), and what stands is the
+same with both (MJS 261226-181916-bf46a7; the first grid of 0, 0.3, 0.6 and 0.9, where the largest was best: 261226-171950-abc94d).
+The bounds of "changed": from 0.05 to 0.15 the grain of a textured wall counts as change under the jitter, and 3.1 is further off where all
+stands (12.60 against 12.38 without a mask; from 0.1 to 0.2 it is 12.46). Wider bounds are no better at a shadow's ghost (behind it 13.94
+from 0.2 to 0.4, 13.72 from 0.1 to 0.2) and see less of a texture that runs.
+
+**A pixel narrower for 3.1.6** (`narrow` in the table: 0 for 2.3.4, 2 for 3.1.6; m7-reactive20afix1). FSR 3.1's own pass
+(`DilateReactiveMasks`, prepare-reactivity) takes the largest `reactive` of the 3 x 3 pixels around each one and sets that pixel's
+gathered past to nothing; it grows back by a third a picture. So a mark as wide as the change takes the past away from the
+unmarked pixel beside it as well. With `narrow` 2 the `reactive` picture takes the least "changed" of the nine pixels, so that the
+library's widening ends where the change ends; a change under three pixels wide, which would have no mark left at all, keeps
+"changed" as it is (the pixel keeps it where the largest "least" of its nine is under its own value). `transparency` is not
+narrowed: the library reads it as it is and takes no past away with it. The reason and the price are under "In the game" below.
+
+**Measured** (`tools/pc/reactive_upscale.cpp`, made-up scenes, 320x240 to 640x480, 36 pictures with a moving sample point, the software
+driver): mean error of a colour byte against the same picture drawn at the output size. "On": where the thing is; "behind":
+where it was in the last ten pictures, the ghost. The wall alone has about 12, which is what the upscaler makes of its grain.
+
+"Front": the part the thing reached since the last picture, where the ghost is strongest.
+
+| Scene | 2.3.4 on, without -> with | front | behind | 3.1.6 on | front | behind |
+|---|---|---|---|---|---|---|
+| a light added to the wall, moving | 24.5 -> 13.0 | 51.3 -> 13.1 | 21.0 -> 13.7 | 21.9 -> 13.1 | 39.7 -> 12.4 | 15.9 -> 13.6 |
+| smoke, half and half | 16.9 -> 9.4 | 31.0 -> 8.9 | 20.7 -> 13.7 | 19.7 -> 9.4 | 38.3 -> 8.2 | 19.7 -> 13.6 |
+| a shadow (the wall minus a colour) | 19.7 -> 12.7 | 37.4 -> 13.6 | 20.9 -> 13.7 | 28.2 -> 12.9 | 41.6 -> 12.4 | 18.7 -> 13.6 |
+| a person of class 5 (object jump), walking | 53.4 -> 24.2 | 50.4 -> 22.6 | 18.6 -> 13.0 | 56.7 -> 24.4 | 54.6 -> 22.5 | 15.2 -> 13.2 |
+| a bar of the 2D layer, running | 11.6 -> 3.8 | 22.4 -> 2.0 | 17.4 -> 13.3 | 6.3 -> 3.7 | 19.0 -> 2.7 | 13.4 -> 13.3 |
+| a texture that runs on a standing wall | 48.0 -> 22.5 | - | - | 57.3 -> 21.7 | - | - |
+| a person standing in the picture, the wall moving | 19.20 -> 19.14 | - | - | 18.18 -> 18.19 | - | - |
+| all still: a person without a vector | 17.31 -> 17.29 | - | - | 16.59 -> 16.70 | - | - |
+| all still: glass | 6.880 -> 6.884 | - | - | 6.825 -> 6.859 | - | - |
+
+Sharpness where all stands (the mean step from a pixel to its right neighbour, over the wall): 10.84 -> 10.81 with 2.3.4, 9.13 -> 9.20 with 3.1.6.
+The same mode holds these scenes and eighty random ones (other places, sizes, speeds, directions, a moving wall) to written rules,
+and a full mask must break them, and where there is a ghost an empty one and the last picture's too: `refusal` in `tools/pc/reactive_upscale.cpp`.
+
+The table above and its 3.1.6 columns were measured before `narrow`; the 2.3.4 columns hold as they are.
+
+A thing that moves by less than three drawn pixels a picture is only seen as an edge that moved in some pictures, for the sample
+point moves too. The rule for its front follows from what a ghost is (`front_stays`): the part of the front that lies along a
+slow edge may keep up to half of the ghost (`SLOW_PART`), the rest of the front 30 %, mixed by how much of the front is which;
+a front where even a full mask takes nothing away has no ghost to remove and must only not grow; and an empty mask is held to no
+mask in the ghost's own measure. With the mask as wide as the change every one of the 138 runs passes and every planted mask is
+refused or, where there is no ghost, not asked: seeds 0 to 59, both versions (MJS 261227-010457-18f8ed at `8e9179f04c`; random
+scene 35 with 3.1.6 among them, whose last picture's mask and empty mask the rule of the first round let through).
+
+Seeds 60 to 79 were added after every rule and limit of the judge stood (`6537188756`; seeds 40 to 59 are not fresh for the
+last rule, which was written after 41 and 56 had been red with 2.3.4) and no rule was changed for them (MJS 261227-132205-452d6b,
+with `narrow` 2 in the 3.1.6 table). With 2.3.4, whose mask is as wide as the change, all twenty pass and every planted mask is
+refused. With 3.1.6 every planted mask is refused or, where there is no ghost, not asked (three scenes), and the mask in use is
+red in four of the twenty (60, 62, 67, 70), as below.
+
+**The known remainder of the 3.1.6 mask (decided, m7-reactive20afix2).** With `narrow` 2 the mask in use fails the judge of
+made-up scenes with 3.1.6 in twenty runs, all at one rule, "the ghost at its front stays": where a thing has just arrived, a
+part of its old picture is still seen for a moment. These are the shadow and the random scenes 7 12 13 15 17 18 25 27 30 37 39
+47 49 50 57 (of the seeds 0 to 59) and 60 62 67 70 (of the fresh seeds 60 to 79); 2.3.4 is green in all. The orchestrator ruled
+on 2026-12-27 that `narrow` 2 stays and that there is no third repair: the game's own scripted scene decided (its rest is at
+0.891 of the rest without a mask, inside the unchanged 1 % limit; the mask as wide as the change, which is green in these
+made-up scenes, put it 19.7 % outside), and in the red fronts the mask still takes most of the ghost away. The judge is not
+loosened for it. No limit changed, no scene and no seed was dropped.
+
+What remains, in plain words: with FSR 3.1.6 the front edge of a thing that has no motion data keeps a part of its ghost in
+these twenty made-up scenes. Of the ghost that marking the whole picture would take away there, the mask takes away 91 % in the
+shadow and between 29 % (random 49) and 91 % in the others (the table's last column is the part left; marking the whole picture
+is not a choice: the judge refuses it in every scene for the error it adds to the rest of the picture).
+Nothing else is wrong in these runs: the rest of the picture, its sharpness, and the ghost on the thing and behind it pass.
+
+The twenty runs are written down as an exact list in `tools/pc/reactive_upscale.cpp` (`REMAINDERS`), each with the error at its
+front (mean distance of a colour byte from the picture drawn at 4x, of 255) without a mask, with the mask in use and with the
+whole picture marked, as MJS 261227-132205-452d6b measured them at `6537188756` (the software driver with one thread prints the
+same digits every time: MJS 261227-102221-7117f8 had them for the seeds 0 to 59):
+
+| Run (3.1.6) | Front without a mask | With the mask in use | Whole picture marked | Ghost left (in use less whole) | Part of the ghost left |
+|---|---|---|---|---|---|
+| shadow | 41.610 | 14.856 | 12.292 | 2.564 | 9 % |
+| random 7 | 20.513 | 16.108 | 14.144 | 1.964 | 31 % |
+| random 12 | 13.323 | 11.201 | 10.184 | 1.017 | 32 % |
+| random 13 | 58.728 | 33.111 | 30.152 | 2.959 | 10 % |
+| random 15 | 61.874 | 28.318 | 21.231 | 7.087 | 17 % |
+| random 17 | 22.310 | 20.814 | 18.663 | 2.151 | 59 % |
+| random 18 | 57.510 | 28.534 | 25.617 | 2.917 | 9 % |
+| random 25 | 26.239 | 21.203 | 17.061 | 4.142 | 45 % |
+| random 27 | 25.681 | 22.769 | 18.350 | 4.419 | 60 % |
+| random 30 | 24.337 | 21.959 | 17.999 | 3.960 | 62 % |
+| random 37 | 20.145 | 19.358 | 17.579 | 1.779 | 69 % |
+| random 39 | 3.302 | 2.792 | 1.863 | 0.929 | 65 % |
+| random 47 | 44.009 | 27.134 | 19.106 | 8.028 | 32 % |
+| random 49 | 3.135 | 2.752 | 1.829 | 0.923 | 71 % |
+| random 50 | 27.228 | 22.919 | 18.608 | 4.311 | 50 % |
+| random 57 | 23.228 | 16.964 | 13.853 | 3.111 | 33 % |
+| random 60 | 27.918 | 24.423 | 19.528 | 4.895 | 58 % |
+| random 62 | 23.933 | 18.786 | 14.834 | 3.952 | 43 % |
+| random 67 | 9.634 | 7.464 | 6.530 | 0.934 | 30 % |
+| random 70 | 55.518 | 24.589 | 19.025 | 5.564 | 15 % |
+
+`reactive_unit.sh check` is red when
+- a run outside the list is refused by any rule (as before the list);
+- a listed run is refused by another rule than the front's: all rules are asked of it, not only the first that refuses, so a
+  new ghost on the thing, behind it or in the rest of the picture cannot hide behind the known one;
+- a listed run passes the rule of the front, or its front without a mask or with the whole picture marked is no longer the
+  figure written down: the list is stale and must be measured and written again;
+- a listed front is worse than its written figure by more than the judge's own noise (0.5 % of the figure and 0.01, the measure
+  by which the judge calls two figures the same since the first round);
+- the mask does not lower a listed front against no mask by more than that noise;
+- the number of runs that passed as known remainders is not twenty.
+Each of the first four rules about the list has a planted fault in that command, another mask put in the place of the one in
+use in one run (`REACTIVE_FAULT`): an empty mask in `glow` (outside the list, red at "the ghost on it stays"), the mask as wide
+as the change in the shadow (green at its front: the list would be stale), the last picture's mask in the shadow (worse than
+written, though it lowers the ghost) and an empty mask in the shadow (lowers nothing). Each must end red with exactly its
+rule's line. The rules themselves are also held from both sides on numbers written out by hand (`rules_hold`).
+At `d616ac7489` (MJS 261227-151123-6730e4, the whole `reactive_unit.sh check`, green): every one of the twenty printed its written
+front to the last digit, `reactive_unit: check: 20 runs passed as known remainders, 20 written down`, and
+`reactive_unit: check: 4 of 4 planted faults of the known remainders refused`.
+
+**In the game** (`tools/pc/reactive_play.sh`, a card; 36 passes drawn at 2x with the moving sample point and upscaled to 4x, the
+last four held against the same passes drawn at 4x; MJS 261227-114513-c11afa at `20af67e5bf`, RTX 2080; the mask is the one in use):
+
+| Stretch | 2.3.4 on, without -> with | behind | rest | 3.1.6 on | behind | rest |
+|---|---|---|---|---|---|---|
+| a scripted scene, an effect (passes 4202 to 4237) | 9.67 -> 6.73 | 3.76 -> 3.65 | 5.16 -> 5.09 | 10.33 -> 6.74 | 5.61 -> 3.29 | 3.70 -> 3.30 |
+| a scripted scene, a figure (4503 to 4538) | 11.81 -> 8.13 | 3.21 -> 2.66 | 8.22 -> 5.68 | 12.28 -> 7.43 | 3.01 -> 2.12 | 5.33 -> 4.63 |
+| a boss, an effect (5253 to 5288) | 3.08 -> 1.95 | 1.37 -> 1.24 | 1.91 -> 1.87 | 3.52 -> 2.45 | 1.47 -> 1.36 | 1.85 -> 1.83 |
+| a boss, a figure without a vector (5563 to 5598) | 1.67 -> 0.86 | 1.05 -> 0.63 | 3.36 -> 3.20 | 1.24 -> 0.82 | 0.79 -> 0.66 | 3.39 -> 3.33 |
+
+The rest with the mask is 0.986, 0.690, 0.980 and 0.952 of the rest without it for 2.3.4 and 0.891, 0.870, 0.989 and 0.985 for
+3.1.6: all inside the limit of 1.01. The same passes without the moving sample point are replayed beside them and shown, not judged.
+
+**Why `narrow`.** Measured with the moving sample point and the mask as wide as the change, the scripted scene's effect stretch
+was still outside with 3.1.6: rest 4.431 with the mask against 3.703 without, 1.197 (MJS 261227-005954-578bc4). That rest is
+2,832 output pixels a pass of 1,228,800, none with a vector. The replay makes the mask again from the capture with its marks
+altered, which showed where the harm is (MJS 261227-084048-2e6201): the marks of the judged passes alone 3.058, the marks of the
+passes before them alone 4.810; in the `reactive` picture (4.483 alone), not in `transparency` (3.387 alone). So unmarked pixels
+had lost their past a few pictures earlier, to marks beside them: the library's own widening. The three masks in that stretch
+with 3.1.6 (the last card run; the first two made again by the replay):
+
+| Mask | on | behind | rest | unit scenes |
+|---|---|---|---|---|
+| none | 10.33 | 5.61 | 3.70 | - |
+| as wide as the change (before) | 6.63 | 3.32 | 4.43 | all green |
+| a pixel narrower everywhere (`narrow` 1) | 8.62 | 3.60 | 3.56 | 27 red |
+| narrower, a thin change kept (`narrow` 2, in use) | 6.74 | 3.29 | 3.30 | 16 red |
+
+A full mask is no answer: the rest rises (4.19 in that stretch with 3.1.6, 5.81 against 5.33 at the figure).
+
+The replay holds itself to two rules of its own. A mask made again without altering it must be the game's mask and be judged
+like it; where a value lies half way between two bytes (2.3.4's 0.1 is 25.5 steps: the card writes 25 for an unmarked pixel
+under a veil and 26 elsewhere) it takes the game's byte, for the library tells the two apart (rest 5.606 against 5.678 at the
+scripted scene's figure). And the sample point's shift it tells the library must be the picture's own: told the shift of the pass
+before or after, the pixels at rest with a known vector are further off (boss, effect: 0.835 against 1.141 and 1.152 with 2.3.4;
+figure: 4.170 against 5.203 and 4.769). A scripted scene has no pixel with a vector, the library takes them as standing while the
+wall scrolls, and a neighbour's shift is as good there (the whole picture 6.418, 6.414, 6.428), so the rule is asked only in a
+stretch with such pixels on a hundredth of the picture, says so where it is not, and `reactive_play.py` holds which stretches
+are asked to a list of its own. Both rules were written after the last card run, which they had refused in the scripted scene's
+figure stretch: see the task's report for what ran with them.
+
+**For the caller.** `gpu_vk_reactive` once for each drawn picture, after its last command and before the next picture's first; `fresh`
+at a cut (U2-4's reset). The images go into `UpscaleFrame.reactive` and `.transparency`, both or neither. They are gone with the next
+size, scale or device. A picture shown twice without being drawn again must not be asked for twice: its vectors would
+be read against itself.
+
 ## U2-7 in the Vulkan presenter
 
 The two 320 by 240 display pages at rows 0 and 256 each need a complete clear before a split.
@@ -347,3 +543,107 @@ alternate filtered and sharp letters. So at 60 FPS there are no layers
 (`pc_steady_models_pass`): text is enlarged with the picture, as before U2-7, and does
 not flicker. The presenter never composes them over an in-between picture (the
 `between-text` case of tests/pc_scaleplay.c).
+
+## U2-4. Sampling a picture and starting a new history
+
+The caller keeps one zeroed `UpscaleSequence` per renderer. With the depth and
+velocity pictures enabled, sample `upscale_game_view` just after
+`pc_between_pass` and before drawing the incoming ordering table. Pass an
+identity for the active settings that changes when a setting changes. Call
+`upscale_begin` once, keep its `UpscaleFrame` with that draw page through
+the flip and fill in its images, time, projection and command buffer for
+`upscale_run`. A negative return means skip dispatch. Call `upscale_stop`
+if abandoning the picture or switching off. With the choice closed the game
+does none of this. The disposable replay exercises the interface.
+
+The phase starts at zero after a reset. The SDK supplies both the period
+and the two signed render-pixel offsets. The vertex shader adds them after
+scaling for corners with recorded positive depth, even whole-pixel ones.
+The native draw used by game reads, the screen layer, unrecorded geometry
+and private draws retain their old positions. The scaled colour, depth and
+velocity passes agree on coverage. Velocity values remain differences of
+unjittered positions. A lost projection record therefore leaves a world
+polygon unshifted, just as it leaves a hole in the depth picture.
+
+The first picture, recreated renderer, changed dimensions or settings,
+stage or area, active scene or mode, main screen, title, START, support, card or Options page,
+movie or load boundary, start of a fade, or an N7 camera cut drops history.
+For camera cuts use the placement and follow decisions and wrapped distance
+and angle thresholds in interp/eligible.h. A long interval alone leaves
+history intact. Pass logs count missed and extra resets against these events.
+They cannot recognize an artistic cut that has no corresponding event or
+camera jump. The replay changes the preceding colours while holding the
+cut picture fixed, then counts differing output pixels with and without
+the reset for each version. The input pictures stay in the job.
+
+#### The sample point beside 60 FPS (m7-fsrjoin20a)
+
+A picture in between is a replay of the game's list into a set of its own
+(gpu_vk_between_begin to _end). While one is open the renderer has no sample
+point: the shift is 0, no velocity and no cover is written, the depth goes to
+the set's own picture, and gpu_vk_jitter and gpu_vk_reactive refuse. So the
+colour, depth, motion data and hint the renderer holds stay those of the last
+game picture, and a picture in between is a plain picture at the unshifted
+place. Seeds and replays make no new image set (gpu_vk_generation stays), and
+the phase is stepped by upscale_begin alone, once a game picture, so a picture
+shown twice does not step it. tests/vk_jitter.c holds this for one to
+GPU_VK_BETWEEN_MAX pictures in between and for the mask (the same bytes with
+two pictures in between as with none); tools/pc/jitter_unit.sh runs it on a
+graphics card (never on a software driver: without a card it exits 2) and plants
+the four faults (the shift in a replay, its velocity, the mask during one, a new
+image set).
+
+In the game the two do not meet yet. With the motion data on
+(MML_VK_VELOCITY=1) pc_main.c asks pc_between_answers at its start, and
+"Frame rate" 60 then cannot start: between.c's start() returns false while
+the answers are held, and the game goes on at 30 (tests/pc_between.c, case
+motion-first). PC_FSR_JOINED stays 0. The join that draws the upscaler's
+output has to lift that refusal and then give each picture in between an input
+of its own; that is not built here.
+
+### U2-8 picture review
+
+In the special and weapons runs, 24.7% and 8.0% of corners respectively
+had no projection record. Those are upper bounds on loss because they include
+ordinary 2D. Step through a pan and a slow turn at the same scale with the
+shift off and on. Look for an edge on a wall or character that moves with the
+camera but skips the subpixel shift of its neighbours, leaving a seam or
+shimmer. Check that primitive against the projection producer. A screen-fixed
+glyph or HUD edge that stays put through the pan is expected.
+
+The window continuation permits just three changed probes outside docs.
+The Git blobs below pin the capture header, Python comparison and shell
+launcher in that order for the two retained weapon groups.
+
+The pins record a review; they do not prove one, because this file is left out
+of the comparison, so a probe and its pin can change in one commit. They did in
+m7-reactive20afix1: the comparison now holds the count of image rebuilds in the
+views to the renderer's own `image-rebuild` lines (exactly one move onto the
+presenter in the window's schedule; tests/test_jitter_play.py), and the launcher
+says why it refuses. On the branch that joins the mask with the sample point the
+`window` mode refuses, rightly: that tree is no longer the one of 3065923ca9
+plus three probes, so the kept rows are not about its program. The new check has
+its made-up tests only; no window run of the jitter tool was made with it.
+On that branch `prepare` and `resume` run at the tree they are called from
+(m7-fsrjoin20a; docs/commands/pc.md): the cards come from a job on a CPU, the
+card job plays every group and the window at its own revision, and no row of an
+older tree is taken.
+
+The first whole run on a card at the joined tree (MJS 261227-202701-b62333 at
+f7dbfdfd25) showed that the count "one step in the views" was written for the
+tree of 89110e961d: since 9669b5cde9 the renderer comes to the window's device
+with the first picture shown, so its move onto the presenter is before the first
+view and all 961 views stand on the same image set. The rule is now told by the
+order of the program's own output (tools/pc/jitter_play.py, `rebuilds`): every
+view stands on the image set of the renderer's last line before it (`from` + 1),
+the lines count on one by one, the views step as often as lines stand between
+views (0 here, 1 at 89110e961d), and there is exactly one move onto the
+presenter. Its planted faults run on each run's own output (`plant_rebuilds`);
+the missing reset at a new image set is planted at a step put into the views
+when the run has none.
+
+<!-- jitter probes
+32b2a78f8d640ce7e3b93824d62674d0a9492c36
+e581536eeb9a76a8668be84d37f081e3439b5ff2
+315756b41550797c074f2ae3f81a48d695cd5967
+-->

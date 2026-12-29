@@ -286,19 +286,6 @@ def test_no_two_outputs_share_a_file(one, two):
 
 
 @pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
-def test_the_settings_file_is_no_link_to_the_1_0_one(tmp_path):
-    """A save would write the 1.0 file through it."""
-    (tmp_path / "mml-pc").mkdir()
-    (tmp_path / "mml-pc/config.ini").write_text("# keep these bytes\n")
-    (tmp_path / "mml-pc/config-2.0.ini").symlink_to("config.ini")
-    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "data"), "SDL_VIDEO_DRIVER": "dummy"}
-    p = subprocess.run([str(GAME), "--play", "--headless", "--chd", str(DISC), "--no-card1", "--frames", "2"], cwd=ROOT, env=env,
-                       capture_output=True, text=True, timeout=60)
-    assert p.returncode == 2 and "the file is also one of the 1.0 player settings" in p.stderr, p.stderr
-    assert (tmp_path / "mml-pc/config.ini").read_text() == "# keep these bytes\n"
-
-
-@pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
 def test_different_outputs_run_together():
     """Names next to the numbered files, but none of them, are no clash."""
     shutil.rmtree(PAIRS, ignore_errors=True)

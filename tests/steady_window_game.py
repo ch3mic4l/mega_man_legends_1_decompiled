@@ -46,27 +46,37 @@ def events(lose_focus=True):
     return sorted(out)
 
 
-def game(work, name, args, plan_events):
-    """One run under gdb: (pads [(pass, mask)], {pass: (main state, sub state, x, y, z)}, the program's output, the RAM hash file's bytes)."""
+def game(work, name, args, plan_events, question=None):
+    """One run under gdb: (pads [(pass, mask)], {pass: (main state, sub state, x, y, z)}, the program's output, the RAM hash file's bytes).
+    `question` (m7-reactive20afix1): [(stop, key, down)], the keys sent inside the Quit question, where the game's passes stand:
+    `stop` counts the question's readings of the buttons. Such a run may end before END (the player's Yes): its states are those of
+    the passes it had, its output says `question-stops N`, and the two files of the run's end may be missing."""
     import original         # 1.0's keys and options, which the schedule is for: a player's start has 2.0's
     home = work / name
     (home / "mml-pc").mkdir(parents=True)
     (home / "mml-pc/config-2.0.ini").write_text(original.CONFIG)
     log, plan, ram = home / "pads.jev", home / "plan.json", home / "ramhash.json"
-    plan.write_text(json.dumps(dict(events=plan_events, states=str(home / "states.json"))))
+    plan.write_text(json.dumps(dict(events=plan_events, states=str(home / "states.json"), question=question)))
     command = ["build/pc/pc_game", "--play", "--chd", DISC, "--no-audio", "--no-card1", "--no-card2", "--frames", str(END), "--no-launcher", "--window",
                "--renderer", "vulkan", "--scale", str(SCALE), "--ramhash", str(ram), "--checkpoints", "64", "--jev-log", str(log), "--jev-record", *args]
     env = {**os.environ, "XDG_CONFIG_HOME": str(home), "XDG_DATA_HOME": str(home), "SDL_VIDEO_DRIVER": "offscreen", "SDL_AUDIO_DRIVER": "dummy",
            "STEADY_WINDOW_PLAN": str(plan)}
     for gone in ("DISPLAY", "WAYLAND_DISPLAY", "SDL_VIDEODRIVER"):
         env.pop(gone, None)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
+    import gpu_run
+    env = gpu_run.child_env(env, command)       # in a run on the card: its hidden screen, else unchanged
     p = subprocess.run(["gdb-multiarch", "-nx", "-batch", "-x", __file__, "--args", *command], env=env, capture_output=True, text=True, timeout=3000)
     text = p.stdout + p.stderr
-    assert p.returncode == 0 and log.is_file() and ram.is_file(), (name, p.returncode, text[-4000:])
+    if "MML_CARD" in env:
+        problem = gpu_run.check_run(text, command, name)
+        if problem:
+            raise ValueError(problem)
+    assert p.returncode == 0 and (question is not None or (log.is_file() and ram.is_file())), (name, p.returncode, text[-4000:])
     states = {int(k): tuple(v) for k, v in json.loads((home / "states.json").read_text()).items()}
-    assert len(states) >= END - 2, (name, len(states), text[-3000:])
-    pads = [(int(line.split()[1]), int(line.split()[2], 16)) for line in log.read_text().splitlines() if line.startswith("pad ")]
-    return pads, states, text, ram.read_bytes()
+    assert question is not None or len(states) >= END - 2, (name, len(states), text[-3000:])
+    pads = [(int(line.split()[1]), int(line.split()[2], 16)) for line in log.read_text().splitlines() if line.startswith("pad ")] if log.is_file() else []
+    return pads, states, text, ram.read_bytes() if ram.is_file() else b""
 
 
 def places(states, first, last):
@@ -134,20 +144,39 @@ def under_gdb():
         gdb.execute("set " + line)
     gdb.execute("handle SIGPIPE SIGALRM nostop noprint pass")
     top = gdb.Breakpoint("pc_hook_frame")
+    # the Quit question reads the buttons once a turn of its own loop, and nowhere else is this function called
+    ask = gdb.Breakpoint("pc_video_question_buttons") if plan.get("question") is not None else None
+    asked = 0
     gdb.execute("run")
     memory = None
+
+    def push(event):
+        gdb.selected_inferior().write_memory(memory, event.ljust(128, b"\0"))
+        assert number(f"((_Bool (*)(void *))SDL_PushEvent)((void *){memory})") == 1
+
+    def key(name, down):
+        code = number(f'((int (*)(const char *))SDL_GetScancodeFromName)("{name}")')
+        assert code > 0, name
+        what = number("(int)SDL_EVENT_KEY_DOWN" if down else "(int)SDL_EVENT_KEY_UP")
+        # SDL_KeyboardEvent: type, reserved, timestamp, windowID, which, scancode, key, mod, raw, down, repeat
+        push(what.to_bytes(4, "little") + bytes(20) + code.to_bytes(4, "little") + bytes(8) + bytes([down, 0]))
+
     while gdb.selected_inferior().pid != 0:
+        if ask is not None and ask.hit_count == asked + 1 and memory is not None:      # inside the question: no pass begins
+            asked += 1
+            if asked > 3000:                # nobody answers: some 50 s of the question
+                gdb.execute("quit 3")
+            for stop, name, down in plan["question"]:
+                if stop == asked:
+                    key(name, down)
+            gdb.execute("continue")
+            continue
         if top.hit_count != at + 1:                        # stopped by something else
             gdb.execute("bt 8")
             gdb.execute("quit 1")
         at += 1
         if memory is None:
             memory = number("(long)((void *(*)(unsigned long))malloc)(128)")
-
-        def push(event):
-            gdb.selected_inferior().write_memory(memory, event.ljust(128, b"\0"))
-            assert number(f"((_Bool (*)(void *))SDL_PushEvent)((void *){memory})") == 1
-
         if at == 1:
             push(number(FOCUS["gained"]).to_bytes(4, "little"))
         for moment, kind, name, down in plan["events"]:
@@ -156,16 +185,14 @@ def under_gdb():
             if kind == "focus":
                 push(number(FOCUS[name]).to_bytes(4, "little"))
                 continue
-            code = number(f'((int (*)(const char *))SDL_GetScancodeFromName)("{name}")')
-            assert code > 0, name
-            what = number("(int)SDL_EVENT_KEY_DOWN" if down else "(int)SDL_EVENT_KEY_UP")
-            # SDL_KeyboardEvent: type, reserved, timestamp, windowID, which, scancode, key, mod, raw, down, repeat
-            push(what.to_bytes(4, "little") + bytes(20) + code.to_bytes(4, "little") + bytes(8) + bytes([down, 0]))
+            key(name, down)
         player = gdb.selected_inferior().read_memory(number("(long)&Player_work"), 0x20).tobytes()
         states[at] = [number("*(unsigned char *)&Game_work"), number("*((unsigned char *)&Game_work + 1)"),
                       *(int.from_bytes(player[i:i + 2], "little", signed=True) for i in (0x14, 0x16, 0x18))]
         gdb.execute("continue")
     Path(plan["states"]).write_text(json.dumps(states))
+    if ask is not None:
+        print(f"question-stops {asked}")
     gdb.execute(f"quit {int(gdb.convenience_variable('_exitcode') or 0)}")
 
 

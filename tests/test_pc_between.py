@@ -48,7 +48,7 @@ def test_a_run_on_another_device_is_refused(between, tmp_path, monkeypatch):
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
                                   "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside",
-                                  "stood-kind", "stood-jump", "stood-new", "stood-scale", "own-way", "own-squash"])
+                                  "stood-kind", "stood-jump", "stood-new", "stood-scale", "own-way", "own-squash", "motion-first"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_between(between, case, scale, depth):
@@ -109,6 +109,24 @@ def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic, depth):
         red.append(p.returncode != 0 and diagnostic in p.stderr)
     assert any(red)
 
+BETWEEN = Path("src/pc/features/interp/between.c")
+# pc_between_play(true) while the motion data is on: refused because the kept lists are in use, and again in start()
+MOTION_FIRST = [("        if (gpu_select_framelist_on() || !start(0, true)) return false;\n", "        if (!start(0, true)) return false;\n"),
+                ("    if (frames) return false;\n", "    if (frames && !replay) return false;\n")]
+
+
+def changed(tmp_path, old, new):
+    """between.c with each `old` (found exactly once) replaced by its `new`: one pair, or several as two tuples."""
+    text = BETWEEN.read_text()
+    pairs = [(old, new)] if isinstance(old, str) else zip(old, new, strict=True)
+    for a, b in pairs:
+        assert text.count(a) == 1, a
+        text = text.replace(a, b)
+    mutant = tmp_path / BETWEEN.name
+    mutant.write_text(text)
+    return mutant
+
+
 STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_enable's; pc_between_replay has a t of its own
 
 
@@ -128,18 +146,26 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     ("offset-over", "taken->offset <=", "taken->offset <= 1 +", "!memcmp(result,"),
     ("placed", "pass.camera_reset |= shot.reset;", "pass.camera_reset |= 0;", "!gpu_select_between_ready()"),
     ("extra", "list->number == display->prior_list + 1", "true", "!gpu_select_between_ready()"),
+    # m7-fsrjoin20a: 60 FPS started beside the motion data, which the upscaler's shifted pictures need. Two lines keep it out
+    # (MOTION_FIRST), so the fault is both gone; one of them gone changes nothing (the test below; the card run MJS
+    # 261227-202701-b62333 at f7dbfdfd25, where this row held the first line alone and the fixture stayed green).
+    ("motion-first", *zip(*MOTION_FIRST), "!pc_between_play(true)"),
 ])
 def test_between_fault(tmp_path, case, old, new, diagnostic):
-    src = Path("src/pc/features/interp/between.c")
-    original = src.read_text()
-    assert original.count(old) == 1
-    mutant = tmp_path / src.name
-    mutant.write_text(original.replace(old, new))
     out = tmp_path / "mutant"
-    p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
+    p = build(out, ["-I" + str(BETWEEN.parent), changed(tmp_path, old, new)], fixture="tests/pc_between.c")
     assert p.returncode == 0, p.stdout + p.stderr
     p = play(out, case, 1, good=False)
     assert p.returncode != 0 and diagnostic in p.stderr
+
+
+@pytest.mark.parametrize("old,new", MOTION_FIRST, ids=["motion-first-list-in-use", "motion-first-started"])
+def test_motion_first_is_kept_out_by_each_of_two_lines(tmp_path, old, new):
+    """Either line of MOTION_FIRST alone still refuses "Frame rate" 60 beside the motion data: the fixture stays green."""
+    out = tmp_path / "mutant"
+    p = build(out, ["-I" + str(BETWEEN.parent), changed(tmp_path, old, new)], fixture="tests/pc_between.c")
+    assert p.returncode == 0, p.stdout + p.stderr
+    play(out, "motion-first", 1)
 
 
 REPLAY = "    armed = display;\n    fraction = t;"
