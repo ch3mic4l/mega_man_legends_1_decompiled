@@ -3019,6 +3019,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     RotMatrix((SVECTOR *)&m->rot, &ident);
     MulMatrix(mat, &ident);
     if (r->f00 & 2) {
+        PC_HOOK(key_part, 0);
         Shadow_queue_at_ground((u8 *)r + 0xAC /* PS1-layout */, 0x30, 0x200, (s16)r->f56);
     }
 }

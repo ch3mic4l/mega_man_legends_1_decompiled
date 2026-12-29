@@ -367,9 +367,9 @@ def wait_dead(pid, seconds=ready_clock.GUARD):
 def test_a_stalled_inferior_is_stopped_with_its_group_and_the_partial_trace_is_kept(runner, world, capsys, monkeypatch):
     ready_clock.install(monkeypatch, fp, ready_clock.published(world.tmp / "kid-stall-ready"))     # the passes are written by then
     t0 = time.monotonic()
-    rc, ran, kid = runner("stall", "--timeout", "0.5")
+    rc, ran, kid = runner("stall", "--timeout", "10")                # 10 s (from 1.0 d860c01b56): the fake must have written its passes
     cap = capsys.readouterr()
-    assert rc == 1 and "no exit within 0.5 s" in cap.out and "no completion marker" in cap.out
+    assert rc == 1 and "no exit within 10 s" in cap.out and "no completion marker" in cap.out
     assert time.monotonic() - t0 < 300                                   # a hang guard: the fake sleeps 600 s
     text = (world.out / "t.trace").read_text()
     assert text.splitlines() == ["T 1 cd=0 since=1 vbl=2", "T 2 cd=0 since=2 vbl=4", "T 3 cd=0 since=3 vbl=6"]       # the partial trace, nothing invented

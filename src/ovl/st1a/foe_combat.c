@@ -2220,6 +2220,7 @@ void Stg_draw_radial_bands(StgRec *record, s32 index) {
     for (band = 0; band < 24; band++) {
         age = work->age[slot];
         if (St1a_radial_band_params[band].start < age && age < St1a_radial_band_params[band].start + 16) {
+            PC_HOOK(key_part, band + slot * 24);
             packet = Effect_take_sprite_primitive();
             age = work->age[slot] - St1a_radial_band_params[band].start;
             angle = (St1a_radial_band_params[band].angle + age * 24) & 0xFFF;

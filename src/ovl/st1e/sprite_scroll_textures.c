@@ -243,6 +243,7 @@ void Ending_queue_fixed_shadow(ObjHdr *hdr) {
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix(matrix, &scale);
+    PC_HOOK(key_part, 0);
     Shadow_queue_at_ground(&((StgRec *)hdr)->f38, 0x32, 0x2AB, 0);
 }
 

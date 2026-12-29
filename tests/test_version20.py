@@ -230,3 +230,10 @@ def test_configured_title_objects(tmp_path, platform):
             assert "-DPC_CONFIGURED_TITLE" in flags, row["output"]
             assert f"-I{build}/gen" in flags, row["output"]
             print(row["output"], "configured title")
+    if platform == "pc":
+        demo = f"{build}/pc_launcher_demo"
+        inputs = set(subprocess.run(["ninja", "-f", str(graph), "-t", "inputs", demo], cwd=tmp_path,
+                                    check=True, capture_output=True, text=True).stdout.splitlines())
+        assert f"{build}/obj/src/pc/game/user_config_test.o" in inputs
+        assert f"{build}/obj/src/pc/game/user_paths.o" in inputs
+        assert not any(p.endswith(("/user_config.o", "/version.o")) for p in inputs)

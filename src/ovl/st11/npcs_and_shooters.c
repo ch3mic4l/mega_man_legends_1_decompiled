@@ -1870,6 +1870,7 @@ void Stg_sprite_drop_step(StgRec *obj) {
             ((St11SpriteRec *)obj)->draw.v = St11_drop_sprite_flag8_v[idx * 2];
         }
         obj->f8C = 0x2C808080;
+        PC_HOOK(key_part, 0);
         Shadow_queue_at_ground(&obj->pos, 0x30, 0x200, 0);
     }
     if ((obj->f0B != 0) && (obj->pos.y < 0)) {
