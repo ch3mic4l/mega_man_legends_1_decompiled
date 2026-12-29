@@ -414,10 +414,12 @@ pc-vk-sdk:
 	$(PYTHON) tools/pc/vk_sdk.py build -j$(PC_JOBS)
 	$(PYTHON) tools/pc/vk_sdk.py check
 pc-vk:
+	$(if $(filter pc-vk-test,$(MAKECMDGOALS)),@bash tools/pc/card_play.sh --require-wrapper)
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_gpuvkcmp build/pc/pc_gpusoft
 pc-vk-game:
+	$(if $(filter pc-vk-gfxrows-test pc-vk-smoothedges pc-vk-scaleplay pc-vk-shadow pc-vk-skip,$(MAKECMDGOALS)),@bash tools/pc/card_play.sh --preflight)
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
@@ -497,10 +499,16 @@ pc-fsr-sdk:
 	$(PYTHON) tools/pc/fsr_sdk.py fetch --keep $(if $(FSR_ARCHIVES),--archives '$(FSR_ARCHIVES)')
 	$(PYTHON) tools/pc/fsr_sdk.py build --target $(FSR_TARGET) -j$(PC_JOBS)
 	$(PYTHON) tools/pc/fsr_sdk.py check --target $(FSR_TARGET)
-PC_FSR_ENV = $(if $(FSR_SWDRIVER),icd="$$($(PYTHON) tools/pc/vk_sdk.py swdriver)" && VK_ICD_FILENAMES="$$icd" VK_DRIVER_FILES="$$icd")
 pc-fsr-test:
+ifneq ($(strip $(FSR_ARGS)),--list)
+	@bash tools/pc/card_play.sh --preflight
+endif
 	$(PYTHON) tools/pc/fsr_sdk.py check
-	t="$$($(PYTHON) tools/pc/fsr_sdk.py test-path)" && $(PC_FSR_ENV) "$$t" --device $(if $(FSR_SWDRIVER),cpu,any) $(FSR_ARGS)
+ifeq ($(strip $(FSR_ARGS)),--list)
+	t="$$($(PYTHON) tools/pc/fsr_sdk.py test-path)" && "$$t" --list
+else
+	t="$$($(PYTHON) tools/pc/fsr_sdk.py test-path)" && bash tools/pc/card_play.sh bash tools/pc/card_play.sh --fsr "$$t" $(FSR_ARGS)
+endif
 pc-fsr-gpu:
 	$(PYTHON) tools/pc/fsr_sdk.py check
 	t="$$($(PYTHON) tools/pc/fsr_sdk.py test-path)" && "$$t" --device gpu --frames 16 --size 960x720 $(FSR_ARGS)

@@ -38,3 +38,6 @@ Require the card name and a nonempty `gpu-run: PASS`. Without a card
 reservation the launchers exit 2. Older `VK_SWDRIVER=1` examples now take
 the card path. Only `VK_SWDRIVER=cpu` requests a CPU diagnostic outside a card
 job, which provides no proof of drawing on the card.
+The kit's quality check `make pc-fsr-test` also uses the card after
+`make pc-fsr-sdk`. The old `FSR_SWDRIVER=1` no longer selects software.
+`FSR_ARGS=--list` lists devices without drawing.

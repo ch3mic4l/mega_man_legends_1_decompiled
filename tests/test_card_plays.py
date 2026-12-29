@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LAUNCH = ["bash", "tools/pc/card_play.sh"]
 TARGETS = ["present-test", "scaleplay-test", "smoothedges-test", "select-test", "steady-test", "scaleplay-layer"]
 PLAYS = ["depth_play", "velocity_play", "vk_scale"]
+TARGETS += ["gfxrows-test", "smoothedges", "scaleplay", "skip", "shadow", "test"]
 
 
 def call(command, **extra):
@@ -16,7 +17,8 @@ def call(command, **extra):
     return subprocess.run(command, env={**env, **extra}, cwd=ROOT, text=True, capture_output=True, timeout=20)
 
 
-@pytest.mark.parametrize("command", [["make", "pc-vk-" + t] for t in TARGETS] + [["bash", "tools/pc/" + p + ".sh"] for p in PLAYS])
+@pytest.mark.parametrize("command", [["make", "pc-vk-" + t] for t in TARGETS] + [["bash", "tools/pc/" + p + ".sh"] for p in PLAYS]
+                         + [["make", "pc-fsr-test", "FSR_SWDRIVER=1"]])
 @pytest.mark.parametrize("driver", ["", "1"])
 def test_no_card(command, driver):
     p = call(command, VK_SWDRIVER=driver)
@@ -26,6 +28,19 @@ def test_no_card(command, driver):
 def test_no_cpu_in_gpu_job():
     p = call(LAUNCH + ["true"], VK_SWDRIVER="cpu", MJS_GPU="1")
     assert p.returncode == 2 and "cannot run" in p.stderr
+
+
+def test_fsr_result(tmp_path):
+    env = dict(MJS_GPU="1", MML_CARD="NVIDIA GeForce RTX 5080", MML_CARD_LEDGER=str(tmp_path / "ledger"))
+    command = LAUNCH + ["--fsr", "bash", "-c"]
+    assert call(command + ["exit 17"], **env).returncode == 17
+    line = "fsrtest: device 0: NVIDIA GeForce RTX 5080 [discrete GPU], Vulkan 1.4.0, driver 595.112.7\n"
+    end = "fsrtest: PASS (2 versions, 4 checks each)\n"
+    for bad in (end, line, line * 2 + end, end + line, line.replace("5080", "2080") + end,
+                line.replace("discrete GPU", "CPU (software driver)") + end):
+        assert call(command + ['printf "%s" "$OUTPUT"'], OUTPUT=bad, **env).returncode
+    for finish in (end, "fsrtest: colour study complete (2 versions)\n"):
+        assert call(command + ['printf "%s" "$OUTPUT"'], OUTPUT=line + finish, **env).returncode == 0
 
 
 def test_nested_wrapper(tmp_path):

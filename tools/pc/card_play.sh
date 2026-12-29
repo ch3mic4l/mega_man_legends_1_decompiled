@@ -1,6 +1,31 @@
 #!/usr/bin/env bash
 # Run once under gpu_run, also when a caller already wrapped a group of checks.
 set -euo pipefail
+if [[ $1 == --fsr ]]; then
+    shift
+    bash tools/pc/card_play.sh --require-wrapper
+    if [[ ${VK_SWDRIVER:-} == cpu ]]; then exec "$@" --device cpu; fi
+    exec .venv/bin/python - "$@" <<'PY'
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, "tools/pc")
+import gpu_run
+
+run = subprocess.run([*sys.argv[1:], "--device", "gpu"], stdout=subprocess.PIPE, text=True)
+print(run.stdout, end="")
+if run.returncode:
+    sys.exit(run.returncode)
+lines = [s for s in run.stdout.splitlines() if s.startswith("fsrtest: device")]
+device = len(lines) == 1 and re.fullmatch(
+    r"fsrtest: device \d+: (.+) \[(?:discrete|integrated) GPU\], Vulkan \d+\.\d+\.\d+, driver \d+\.\d+\.\d+", lines[0])
+if not device or not run.stdout.endswith(("fsrtest: PASS (2 versions, 4 checks each)\n",
+                                          "fsrtest: colour study complete (2 versions)\n")):
+    sys.exit("fsrtest: missing or invalid card result")
+gpu_run.check_device(device[1], "fsrtest")
+PY
+fi
 if [[ $1 == --comparison ]]; then
     exec .venv/bin/python - "$2" <<'PY'
 from pathlib import Path
