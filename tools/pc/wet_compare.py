@@ -54,7 +54,8 @@ BAND_DB = 3.0
 NFFT = 8192
 CENTRES = (100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000,
            10000)
-# Native and measured Redux vblank CPU cycles (docs/pc-port.md:2808, R-Q5, 2026-11-29).
+# Native and measured Redux vblank CPU cycles (docs/pc-port/boot-rung-ram-comparison.md:249,
+# docs/sound-d9-reverb.md#s20-reference-cadence-m7-s20scale1, R-Q5, 2026-11-29).
 NATIVE_VBLANK_CYCLES, REDUX_VBLANK_CYCLES = 564_480, 564_398
 
 
