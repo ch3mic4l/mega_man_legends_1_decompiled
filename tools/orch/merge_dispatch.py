@@ -253,7 +253,13 @@ def save_times(times):
 
 def confirm_inline(files, journal, log, times):
     """The host's own look at a PASS whose tests ran in the build job: each selected file collected, each collected test finished."""
-    selected, done = parts.read_rows([json.loads(line) for line in journal.read_text().splitlines()])
+    try:
+        rows = journal.read_text()
+    except FileNotFoundError as error:
+        # An inline PASS requires its journal. Missing proof invalidates
+        # that verdict even when the scheduler is answering normally.
+        raise ValueError(f"missing inline results: {error}") from error
+    selected, done = parts.read_rows([json.loads(line) for line in rows.splitlines()])
     absent = sorted(set(files) - {n.split("::")[0] for n in selected})
     if absent:
         raise ValueError("not run: " + " ".join(absent))
