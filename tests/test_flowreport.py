@@ -5729,6 +5729,8 @@ def test_followup_merged_dep_tip_states(sbq, tip_state, dep_state, live, tmp_pat
             finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
     sbq.add("dep", state=dep_state, role="code", finished=NOW - H if dep_state == "done" else None)
     if tip_state is not None:
+        import servbot.tips as sb_tips
+        sb_tips.ensure(sbq.servbot)
         sbq.db.execute(
             "INSERT INTO tips (id, queue, lane, rev, title, tasks, fixes, state, contained, created) "
             "VALUES ('t1', 'mml', 'lane1', 'abc123', 'tip', ?, '[]', ?, '[]', ?)",
@@ -5754,6 +5756,8 @@ def test_followup_code_dep_not_on_base(sbq, tip_state, live, tmp_path, monkeypat
             finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
     sbq.add("dep", state="done", role="code", lane="lane1", finished=NOW - H)
     if tip_state is not None:
+        import servbot.tips as sb_tips
+        sb_tips.ensure(sbq.servbot)
         sbq.db.execute(
             "INSERT INTO tips (id, queue, lane, rev, title, tasks, fixes, state, contained, created) "
             "VALUES ('t1', 'mml', 'lane1', 'abc123', 'tip', '[]', '[]', ?, ?, ?)",
