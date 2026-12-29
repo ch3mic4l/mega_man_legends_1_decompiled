@@ -493,13 +493,13 @@ def test_the_queue_itself_is_not_named_as_the_caller(name, is_queue):
 
 # --- choose: a limit from the records -------------------------------------------------------------------------------------------------------
 
-def walk(steps, part=1, generation=1, first=100, what="root", verdict=0, group=0x20, kind=5, gap=()):
+def walk(steps, part=1, generation=1, first=100, what="root", verdict=0, group=0x20, kind=5, gap=(), box=(100, 100, 120, 130)):
     """The records of one part that takes STEPS pass by pass; GAP: passes it is not drawn in."""
     rows = []
     for i, s in enumerate(steps):
         if first + i in gap:
             continue
-        rows.append({"pass": first + i, "generation": generation, "part": part, "group": group, "kind": kind, "verdict": verdict, "stage": 3,
+        rows.append({"pass": first + i, "generation": generation, "part": part, "group": group, "kind": kind, "verdict": verdict, "stage": 3, "box": box,
                      what: s if what == "turn" else (s, 0, 0)})
     return rows
 
@@ -630,8 +630,22 @@ def test_what_the_limits_refuse(tmp_path):
     turn[2]["turn"] = 2.0
     got = chosen(tmp_path, walk([10, 10, 10, 10]), turn, walk([500], first=300, verdict=3))
     one = got["refused"]["one"]["2005"]
-    assert (one["parts"], one["refused"], one["split"]) == (8, 1, 1) and one["seen"]["turn"] == [[0, 100], [2, 102]]
+    assert (one["parts"], one["refused"], one["split"]) == (8, 1, 1) and one["seen"] == {"root": [[[10, 100]], []], "offset": [[], []], "turn": [[], [[2, 102]]]}
     assert one["moved"] == {"10": 4}
+
+
+@pytest.mark.parametrize("box,seen", [((316, 0, 400, 4), True), ((317, 0, 400, 50), False), ((-90, -90, 4, 4), True), ((-90, -90, 90, 3), False),
+                                      ((400, 100, 500, 130), False), ((0, 236, 9, 900), True), ((0, 237, 9, 900), False)])
+def test_a_moment_to_look_at_has_the_part_on_the_screen(tmp_path, box, seen):
+    """The kind's largest step is taken outside BOX's edge or inside it: 24 at pass 203; else the largest in sight counts."""
+    got = chosen(tmp_path, walk([10, 10, 10, 10]), walk([22, 23, 23, 24], generation=2, first=200, box=box))
+    accepted = got["refused"]["one"]["2005"]["seen"]["root"][0]
+    assert got["rows"] == {"2005": [24, 1, 2]} and accepted == ([[24, 203], [10, 100]] if seen else [[10, 100]])
+
+
+def test_the_moments_kept_lie_apart_and_are_three_at_most():
+    import numpy as np
+    assert ss.looks(np.array([9, 8, 7, 6, 5, 4]), np.array([100, 101, 129, 130, 70, 200])) == [(9.0, 100), (6.0, 130), (5.0, 70)]
 
 
 @pytest.mark.parametrize("table,why", [

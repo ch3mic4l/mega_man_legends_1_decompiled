@@ -191,6 +191,8 @@ FLOOR = (1, 1, 2)
 MEASURES = {"root": 1.0, "offset": 1.0, "turn": 0.02}        # and the difference that is rounding
 TURN_MOST = 141         # hundredths, a quarter round: from there on the corners' straight way does not tell which way it turns
 ROUTE_LIMIT_TIME = 600
+IN_SIGHT = 4            # so many pixels of a part, across and down, must lie on the 320 x 240 screen for a picture to show it
+LOOKS, APART = 3, 30    # so many moments are kept to look at, so many passes from each other
 
 
 def runs(v, key, at, noise):
@@ -251,15 +253,35 @@ def route_measured(path):
     return Path(path).stem, out
 
 
+def in_sight(box):
+    """Of the parts with these boxes (left, top, right, bottom): which can be seen in a picture of 320 x 240."""
+    import numpy as np
+    b = box.astype(int)
+    wide, high = np.minimum(b[:, 2], 320) - np.maximum(b[:, 0], 0), np.minimum(b[:, 3], 240) - np.maximum(b[:, 1], 0)
+    return (wide >= IN_SIGHT) & (high >= IN_SIGHT)
+
+
+def looks(sizes, passes):
+    """The first LOOKS moments of these, in their order, APART passes from each other: [(size, pass)]."""
+    out = []
+    for s, at in zip(sizes.tolist(), passes.tolist()):
+        if all(abs(at - x) >= APART for _, x in out):
+            out.append((float(s), int(at)))
+            if len(out) == LOOKS:
+                break
+    return out
+
+
 def route_refused(job):
     """Under the limits, by kind: PARTS of blended passes, how many are REFUSED, models with one part refused and another not (SPLIT), per
-    measure the largest accepted and the smallest refused step with its pass (SEEN), how many models went how far (MOVED, and in SPEEDS the
+    measure the largest accepted and the smallest refused steps in sight with their passes (SEEN, `looks`), how many models went how far (MOVED, and in SPEEDS the
     lengths of the steps that go on), and the object's own steps that came ALONE from standing to standing and were accepted."""
     import numpy as np
     path, limits = job
     kind, r, steps = route_steps(path)
     out = {}
     size, go, alone, led = steps["root"]
+    sight = in_sight(r["box"])
     length = np.sqrt((r["root"].astype(np.float64) ** 2).sum(1))
     for k in np.unique(kind).tolist():
         m = np.nonzero((kind == k) & (r["verdict"] == 0))[0]
@@ -277,9 +299,9 @@ def route_refused(job):
         got["refused"], got["split"] = int(bad.sum()), int(((b > 0) & (b < n)).sum())
         for name in MEASURES:
             s = steps[name][0][m]
-            ok, no = np.nonzero(~bad)[0], np.nonzero(over[name])[0]
-            got["seen"][name] = ((float(s[ok].max()), int(r["pass"][m][ok[s[ok].argmax()]])) if len(ok) else None,
-                                 (float(s[no].min()), int(r["pass"][m][no[s[no].argmin()]])) if len(no) else None)
+            ok, no = np.nonzero(~bad & sight[m] & (s > 0))[0], np.nonzero(over[name] & sight[m])[0]
+            ok, no = ok[np.argsort(-s[ok], kind="stable")], no[np.argsort(s[no], kind="stable")]
+            got["seen"][name] = looks(s[ok], r["pass"][m][ok]), looks(s[no], r["pass"][m][no])
         one = m[first]
         got["moved"] = {int(s): int(c) for s, c in zip(*np.unique(size[one][size[one] > 0], return_counts=True))}
         got["speeds"] = {int(s): int(c) for s, c in zip(*np.unique(np.rint(length[one][go[one]]), return_counts=True))}

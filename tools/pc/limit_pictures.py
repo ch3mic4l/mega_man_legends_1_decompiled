@@ -2,13 +2,15 @@
 """The pictures of a limit for models at 60 FPS (docs/design-2.0/interpolation.md, "The limits"; task m7-limits60x20a).
 
   limit_pictures.py events CHOSEN.json OUT.json
-        from `stage_steps.py choose --json`: for each kind with a row the moment of its largest accepted movement and the one of the smallest
-        refused jump, each for the measure (root, part, turn) that has the most to show. A kind nothing of which was refused has the first only.
+        from `stage_steps.py choose --json`: for each kind with a row the moment of its largest accepted movement in sight and the one of the
+        smallest refused jump in sight, each for the measure (root, part, turn) that has the most to show, and up to two more of each to look at
+        where the first is dark. A kind nothing of which was refused has the first only; one that never moved in sight is named.
   limit_pictures.py sheets EVENTS.json DIR PARTS OUT [--per-sheet N]
         DIR: what `stage_steps.py play --mode pictures --capture EVENTS.json` left; PARTS: the records of the same routes (`play --parts`), which say
         where on the screen a model was. OUT/sheet-N.png: a row per moment, cut out round the
-        model: the pass before, the picture half way, the pass itself. OUT/index.txt names the rows. A moment whose model was not drawn there, or
-        that has no picture in between, is named and fails the run. Game pictures: never in git.
+        model: the pass before, the picture half way, the pass itself. OUT/index.txt names the rows. Of the moments for the same limit the first
+        whose half way picture shows something (a fade does not) is taken, and the dark ones are named; none, a model that was not drawn there
+        and a moment without a picture in between fail the run. Game pictures: never in git.
 
 Exit status: 0; 1 a moment has no pictures; 2 usage or set-up."""
 import argparse
@@ -18,35 +20,39 @@ from pathlib import Path
 
 import between_check
 import scale_play
+from stage_steps import LOOKS
 
 READ_LATER = 2      # a capture has a drawn pass under the pass at whose top it was read (frame_rate_play.captured)
 SCALE = 2
+DARK = 40           # a picture cut out in which no colour is brighter than this shows nothing: a fade
 CELL = 200          # pixels of one of the three pictures, at the game's 320 x 240 times SCALE before it is made smaller
 MEASURES = ("root", "offset", "turn")
 
 
 def events(chosen):
-    """[{route, pass, kind, what, step, limit}] of the rows in CHOSEN."""
-    out = []
+    """([{route, pass, kind, what, step, limit}], the kinds that never moved in sight) of the rows in CHOSEN. The moments of one kind and
+    WHAT follow each other, the best first."""
+    out, unseen = [], []
     for k, row in sorted(chosen["rows"].items()):
         seen = [(route, one[k]["seen"]) for route, one in chosen["refused"].items() if one.get(k, {}).get("seen")]
         unit = dict(zip(MEASURES, (row[0], row[1], row[2] / 100)))
-        most, least = {}, {}
+        most, least = {n: [] for n in MEASURES}, {n: [] for n in MEASURES}
         for route, s in seen:
             for n in MEASURES:
                 (accepted, refused) = s[n]
-                if accepted and accepted[0] > 0 and accepted[0] > most.get(n, (0,))[0]:
-                    most[n] = (accepted[0], accepted[1], route)
-                if refused and refused[0] < least.get(n, (float("inf"),))[0]:
-                    least[n] = (refused[0], refused[1], route)
+                most[n] += [(step, at, route) for step, at in accepted]
+                least[n] += [(step, at, route) for step, at in refused]
         shows = lambda n: unit[n] * (60 if n == "turn" else 1)      # a turn by 1.0 moves the end of a limb by its length
+        if not any(most.values()):
+            unseen.append(k)
         for what, found in (("accepted", most), ("refused", least)):
+            found = {n: sorted(x, key=lambda x: x[0], reverse=what == "accepted") for n, x in found.items() if x}
             if not found:
                 continue
             n = "root" if what == "refused" and "root" in found else max(found, key=shows)
-            step, at, route = found[n]
-            out.append({"route": route, "pass": at, "kind": k, "what": what, "measure": n, "step": step, "limit": unit[n]})
-    return out
+            out += [{"route": route, "pass": at, "kind": k, "what": what, "measure": n, "step": step, "limit": unit[n]}
+                    for step, at, route in found[n][:LOOKS]]
+    return out, unseen
 
 
 def ranges(moments):
@@ -95,7 +101,8 @@ def cut(picture, box):
 def sheets(moments, folder, records, out, per_sheet):
     import numpy as np
     out.mkdir(parents=True, exist_ok=True)
-    rows, bad = [], []
+    rows, bad, dark = {}, [], []
+    order = {id(m): i for i, m in enumerate(moments)}
     for route, spans in sorted(ranges(moments).items()):
         parts = np.load(records / f"{route}.npz")["parts"]
         mine = [m for m in moments if m["route"] == route]
@@ -113,8 +120,15 @@ def sheets(moments, folder, records, out, per_sheet):
                 bad.append(f"{name}: " + ("the model is not there" if box is None else "no picture in between"))
                 continue
             three = [cut(p, box) for p in (before[0], mid, live)]
-            rows.append((m["kind"], m["what"], name + f", box {tuple(map(int, box))}", three))
-    rows.sort(key=lambda r: r[:2])
+            if three[1].max() <= DARK:
+                dark.append(name)
+                continue
+            limit = m["kind"], m["what"]
+            if limit not in rows or order[id(m)] < rows[limit][0]:
+                rows[limit] = order[id(m)], name + f", box {tuple(map(int, box))}", three
+    asked = {(m["kind"], m["what"]) for m in moments}
+    bad += [f"{kind} {what}: every picture of it is dark" for kind, what in sorted(asked - rows.keys())]
+    rows = [(*k, *v[1:]) for k, v in sorted(rows.items())]
     index = []
     columns = 2
     for i in range(0, len(rows), per_sheet):
@@ -128,9 +142,11 @@ def sheets(moments, folder, records, out, per_sheet):
             index.append(f"sheet-{i // per_sheet:02d} row {j // columns + 1} {'right' if j % columns else 'left'}: {name}")
         scale_play.write_png(out / f"sheet-{i // per_sheet:02d}.png", sheet.shape[1], sheet.shape[0], sheet.tobytes())
     (out / "index.txt").write_text("\n".join(index) + "\n")
+    for line in dark:
+        print("limit-pictures: dark, another moment is looked at:", line)
     for line in bad:
         print("limit-pictures: FAIL", line)
-    print(f"limit-pictures: {len(rows)} of {len(moments)} moments on {-(-len(rows) // per_sheet)} sheets")
+    print(f"limit-pictures: {len(rows)} of {len(asked)} limits, {len(moments)} moments, on {-(-len(rows) // per_sheet)} sheets")
     return 1 if bad or not rows else 0
 
 
@@ -150,9 +166,11 @@ def main(argv=None):
     try:
         if a.what == "sheets":
             return sheets(json.loads(a.events.read_text()), a.folder, a.records, a.out, a.per_sheet)
-        got = events(json.loads(a.chosen.read_text()))
+        got, unseen = events(json.loads(a.chosen.read_text()))
         a.out.write_text(json.dumps(got, indent=0) + "\n")
-        print(f"limit-pictures: {len(got)} moments on {len({m['route'] for m in got})} routes")
+        if unseen:
+            print(f"limit-pictures: {len(unseen)} kinds never moved in sight on these routes: {' '.join(unseen)}")
+        print(f"limit-pictures: {len(got)} moments for {len({(m['kind'], m['what']) for m in got})} limits on {len({m['route'] for m in got})} routes")
         return 0 if got else 1
     except (OSError, ValueError, KeyError) as why:
         print(f"limit-pictures: {why}", file=sys.stderr)
