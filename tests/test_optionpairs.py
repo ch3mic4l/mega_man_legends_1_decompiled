@@ -27,7 +27,7 @@ OPTIONS = [("g.a", ["off", "on"], "off", "-"), ("g.b", ["x", "y", "z"], "x", "-"
 
 def table(folder, monkeypatch, keys, state="1"):
     """A made-up option table and its header for the command: one built row a key."""
-    ids = [f"PC_OPT_{k[2:].upper()}" for k in keys]
+    ids = [f"PC_OPT_{k.split('.')[1].upper()}" for k in keys]
     (folder / "table.h").write_text("typedef enum {\n" + "".join(f"    {i},\n" for i in ids) + "    PC_OPT_COUNT\n} PcOptionId;\n")
     (folder / "table.c").write_text("".join(f'    [{i}] = {{.key = "{k}", .built = {state}}},\n' for i, k in zip(ids, keys)) + "};\n")
     monkeypatch.setattr(op, "OPTION_TABLE", folder / "table.c")

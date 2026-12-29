@@ -324,6 +324,7 @@ def test_a_command_that_only_asks(tmp_path):
     game = "build/pc/pc_game --window --option graphics.renderer=high --play door.rec "
     for text, started, says in ((question, [seen, game], "1 runs on the Vulkan renderer were started and 0 judged"),       # drew, and nobody looked
                                 (question + run, [seen, game], "1 runs judged"),        # drew, on the card: that is no question
+                                (question + run, [seen], "1 runs judged"),              # the same, too short for Starts to see
                                 ("", [], "0 questions asked"), ("", [seen], "0 questions asked"), (run, [game], "0 questions asked")):
         ledger.write_text(text)
         code, line = cr.verdict(ledger, 0, started, asked_only=True)

@@ -474,7 +474,7 @@ def verdict(ledger, rc, started=(), asked_only=False):
         said += f"; {len(started)} runs on the Vulkan renderer were started and {games} judged, so {len(started) - games} may have been drawn anywhere"
     if rc != 0:
         return (rc if 0 < rc < 256 else 1), f"gpu-run: FAIL the command ended with status {rc}; {said}"
-    if asked_only and not bad and not rows and not started and asked:
+    if asked_only and not rows and not started and asked:        # a question with a wrong answer is one of `rows`
         return 0, f"gpu-run: PASS {len(asked)} questions asked on the card, nothing drawn"
     if asked_only:
         return 1, f"gpu-run: FAIL --asked-only wants questions alone: {len(asked)} questions asked on the card; {said}"
