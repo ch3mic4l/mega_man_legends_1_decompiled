@@ -15,8 +15,9 @@ draws at and in the same window. FSR is never held against its own words.
              Off run's picture is another than it was 1, 2 or 4 pictures ago, it lies nearer to the present one than to those (stale).
   still      where a part of the window and the parts around it stand still in the Off run for STILL vertical blanks or more (the whole
              picture hardly ever does: somebody breathes), the library's settles: after ROUNDS rounds of the sample point the part does not
-             move by more than STILL_PART from one picture to the next. A cut begins a new history and so a new stretch; a cut while the
-             whole picture stands still in the Off run is refused.
+             move by more than STILL_PART from one picture to the next. A cut begins a new history and so a new stretch.
+  unseen     a cut while the whole picture stands still in the Off run may not be seen: until that picture changes, no part of the library's
+             moves by more than STILL_PART from what it was before the cut. Every such cut is printed.
   text       pixels that stand still in the Off run while the picture around them moves, have detail, and have only such pixels next to
              them, are the layer of text and gauges: in the library's pictures they are the Off run's, by at most TEXT of 255.
   typed      where the world stands and nobody can tell it from the text: whole pixels of the original size that become bright in one step in
@@ -123,6 +124,8 @@ def near(off, on, least=30):
             asked += 1
             was = float(np.abs(on["grid"][i].astype(np.int16) - old).mean())
             require(far[i] < was, f"stale {where}: {far[i]:.2f} from its own picture, {was:.2f} from the one {back} before")
+    for i in ours:                                              # after all of that: an old picture is often too far off as well
+        where = f"at vblank {on['vblank'][i]} (pass {on['made'][i]})"
         require(far[i] <= NEAR and part[i] <= NEAR_PART, f"near: {where} {far[i]:.2f} off on average, {part[i]:.0f} in one part")
     require(asked >= least, f"near: only {asked} pictures with something moving")
     return len(ours), float(far[ours].mean()), float(far[ours].max()), float(part[ours].max()), asked
@@ -137,14 +140,30 @@ def cycle(rows, drawn_scale):
     return 2 * int(8 * max(1.0, shown / (320 * drawn_scale)) ** 2)
 
 
+def unseen(off, on):
+    """[(vblank, pass, the Off picture's mean brightness, vblanks it stood before, and after, the most a part of the library's moved)]: the cuts
+    in a picture that stands."""
+    ours, same = on["serial"] != 0, np.concatenate([[False], off["hash"][1:] == off["hash"][:-1]])
+    out = []
+    for i in np.flatnonzero(ours[1:] & ours[:-1] & (on["reset"][1:] != 0) & (on["serial"][1:] != on["serial"][:-1]) & same[1:]) + 1:
+        first, end = int(i), int(i) + 1
+        while same[first - 1] and ours[first - 2]:
+            first -= 1
+        while end < len(on) and same[end] and ours[end]:
+            end += 1
+        moved = int(np.abs(on["grid"][i:end].astype(np.int16) - on["grid"][i - 1]).max())
+        out.append((int(on["vblank"][i]), int(on["made"][i]), round(float(off["grid"][i].mean()), 1), int(i) - first + 1, end - int(i), moved))
+    seen = [c for c in out if c[5] > STILL_PART]
+    require(not seen, f"unseen: {len(seen)} of {len(out)} cuts in a picture that stands are seen, (vblank, pass, brightness, stood before, after, moved): {seen[:12]}")
+    return out
+
+
 def still(off, on, settle):
     """(stretches of a part, their vertical blanks, the most one moved after its first `settle`). A stretch ends where the library's pictures
     do, and at a cut."""
     ours = on["serial"] != 0
     cut = ours & (on["reset"] != 0)
     cut[1:] &= on["serial"][1:] != on["serial"][:-1]           # the first vertical blank of the picture with the cut
-    needless = np.flatnonzero(cut[1:] & ours[:-1] & (off["hash"][1:] == off["hash"][:-1])) + 1
-    require(not len(needless), f"still: {len(needless)} cuts in a picture that stands, the first at vblank {on['vblank'][needless[0]] if len(needless) else 0}")
     same = np.zeros((len(off), 24, 32), bool)                   # [i]: the part and those around it are what they were at i - 1
     parts = (off["grid"][1:] == off["grid"][:-1]).all(axis=3) & (ours[1:] & ours[:-1] & ~cut[1:])[:, None, None]
     near_by = np.pad(parts, ((0, 0), (RING, RING), (RING, RING)), constant_values=True)
@@ -347,6 +366,7 @@ def judge(off, on, keep=(), least=30, rule=text):
     ask(lambda: plain(off.rows, on.rows, lambda i: pixels_of(off, on, i)), lambda r: f"{r[0]} shown as drawn, equal to Off's but {r[1]} (the last one drawn shifted)")
     ask(lambda: near(off.rows, on.rows, least), lambda r: f"{r[0]} out of the library with {int(((on.rows['reset'] != 0) & (on.rows['serial'] != 0)).sum())} on a cut, off by {r[1]:.2f} on average, "
         f"{r[2]:.2f} at most, {r[3]:.0f} in one part; {r[4]} questions for an old picture")
+    ask(lambda: unseen(off.rows, on.rows), lambda r: f"{len(r)} cuts in a picture that stands, none seen {r}")
     stands = ask(lambda: still(off.rows, on.rows, settling(on)), lambda r: f"{r[0]} standing stretches of a part ({r[1]} vblanks, moved by {r[2]} at most)")
     print(f"play    {on.name}: {len(on.rows)} pictures; " + "; ".join(said))
     for a, b in keep:
@@ -455,14 +475,15 @@ def planted(off, on, last):
     second = next(int(i) for i in ours if i > 40 and off.rows["hash"][i] == off.rows["hash"][i - 1] and on.rows["serial"][i - 1] != 0)
     needless = on.rows.copy()
     needless["serial"][second], needless["reset"][second] = needless["serial"][-1] + 1, 1
-    reject(lambda: still(off.rows, needless, 20), "still: 1 cuts in a picture that stands")
+    needless["grid"][second] = np.where(needless["grid"][second - 1] < 128, needless["grid"][second - 1] + 3, needless["grid"][second - 1] - 3)
+    reject(lambda: unseen(off.rows, needless), "unseen: 1 of ")
     a, b = last + 5, last + 40
     mine = {int(x) for x in on.rows["vblank"][(on.rows["made"] >= a) & (on.rows["made"] <= b) & (on.rows["serial"] != 0)]}
     whole = [p for _, p in off.whole(a, b, mine)]
     reject(lambda: text(whole, [np.roll(p, 1, axis=1) for p in whole]), "pixels of the layer are off in picture 0")
     reject(lambda: text([whole[0]] * 20, [whole[0]] * 20), "of the picture moves")
     print("planted: 10 faults of the records refused (a plain picture, a blank one, an old one, a brighter one, none out of the library, a missing vblank, "
-          "a standing picture that shakes, a cut in one, text moved by a pixel, nothing moving)")
+          "a standing picture that shakes, a cut that is seen in one, text moved by a pixel, nothing moving)")
 
 
 CHANGES = {

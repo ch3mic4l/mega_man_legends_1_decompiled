@@ -142,7 +142,7 @@ def test_what_stands_still_settles():
     assert u.still(off, on, 13) == (20 * 2, 20 * (29 + 25), 1)
 
 
-def test_a_cut_begins_a_stretch_anew_and_none_comes_into_a_standing_picture():
+def test_a_cut_begins_a_stretch_anew():
     off, on = records()
     off["grid"][100:180, :6, :7], on["grid"][100:180, :6, :7] = 50, 51
     on["grid"][141, 0, 0] = 9                               # a jump right after a cut elsewhere in the picture
@@ -153,10 +153,32 @@ def test_a_cut_begins_a_stretch_anew_and_none_comes_into_a_standing_picture():
     on["grid"][175, 0, 0] = 48                              # and after its own rounds it is asked again
     with pytest.raises(ValueError, match="of vblanks 142 to 180 moves by 3 after 24 of them, at vblank 176"):
         u.still(off, on, 24)
-    on["grid"][175, 0, 0] = 51
-    off["hash"][140:142] = off["hash"][139]                 # the same cut while nothing at all changed
-    with pytest.raises(ValueError, match="still: 1 cuts in a picture that stands, the first at vblank 141"):
-        u.still(off, on, 24)
+
+
+def test_a_cut_in_a_picture_that_stands_is_not_seen():
+    off, on = records()
+    assert u.unseen(off, on) == []                          # the cuts of the record come with new pictures
+    for r in (off, on):
+        r["hash"][130:150], r["grid"][130:150] = r["hash"][130], r["grid"][130]
+    on["reset"][[140, 141]] = 1
+    grey = round(float(off["grid"][140].mean()), 1)
+    assert u.unseen(off, on) == [(141, 71, grey, 10, 10, 0)]
+    on["grid"][149, 3, 4, 1] ^= 2                           # by 2: not seen
+    assert u.unseen(off, on) == [(141, 71, grey, 10, 10, 2)]
+    was = int(on["grid"][139, 3, 4, 1])
+    on["grid"][149, 3, 4, 1] = was + 3 if was < 128 else was - 3        # the last vertical blank it stands, one part, by 3
+    with pytest.raises(ValueError, match=r"unseen: 1 of 1 cuts in a picture that stands are seen.*\(141, 71, .*, 10, 10, 3\)"):
+        u.unseen(off, on)
+    off["hash"][149:] += 1                                  # the Off picture is another by then: it no longer stands
+    assert u.unseen(off, on) == [(141, 71, grey, 10, 9, 0)]
+
+
+def test_an_old_picture_is_called_old_though_an_earlier_one_is_too_far_off():
+    off, on = records()
+    on["grid"][80] = np.clip(on["grid"][80].astype(np.int16) + 5, 0, 255)
+    on["grid"][150] = off["grid"][146]
+    with pytest.raises(ValueError, match="stale at vblank 151"):
+        u.near(off, on)
 
 
 def typed_pictures():
