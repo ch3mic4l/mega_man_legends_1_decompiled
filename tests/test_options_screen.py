@@ -458,10 +458,10 @@ def test_a_folder_that_takes_the_file_is_not_taken_for_a_shut_one(game, tmp_path
 # that takes it, and the same settings file at the end if a save was still to come when the folder opened; else the file the run began with.
 # The presses: Fast loading on, then directions drawn from a seed on the Game page (other rows moved to, switched, switched back), the screen
 # left, opened again, the Game page again, more drawn directions, and the screen left again or (the shorter runs) the program ending on it.
-# What is expected comes from the twin with the open folder alone: a "moment" is a close of the screen or the program's end; the open twin
-# writes the file at a moment exactly when rows were changed since its last one. The shut twin must ask at the first such moment and at every
-# moment after it until a save is taken; it is taken at the first moment after the line of the refusal that opens the folder.
-# A twin whose presses leave every row as it was writes nothing at any moment: its shut twin must be refused nothing and keep the file.
+# What is expected comes from the twin with the open folder alone: a "moment" is a close of the screen or the program's end, and the open
+# twin's file after each moment is what the shut twin would write there. The shut twin must be refused at every moment at which that is not
+# what its own file holds, until the line of the refusal that opens the folder; from the next such moment on its file is the open twin's.
+# A twin whose presses leave every row as it was, or as its file has it (changed back), is refused nothing there and keeps its file.
 TWIN_SEEDS = range(8)       # seed: the folder opens at refusal seed % 4 (0: never); seeds 4 to 7 end on the open screen
 DRAWN = ["DOWN", "UP", "LEFT", "RIGHT"]
 
@@ -473,40 +473,48 @@ def drawn_presses(seed):
     return [*TITLE, *GAME_PAGE, *TO_FAST_LOADING, *first, *LEAVE, "cd:9+1160 CROSS", "cd:9+1200 L2,4", *second, "cd:9+1500 START"]
 
 
-def expected_of_the_open_twin(free, began, ended, opens_at):
-    """(refusals, saved) the shut twin must show. `began`, `ended`: when the open twin's file was last written before the run and after it."""
-    written = [began, *[at for at, _ in free.kept], ended]
-    saves = [now != before for before, now in zip(written, written[1:])]        # one per moment: the closes, then the end
-    if True not in saves:
-        return 0, False
-    asked = len(saves) - saves.index(True)                                      # every moment from the first save on
-    if opens_at == 0 or opens_at >= asked:                                      # never opened, or opened at the last moment's refusal
-        return asked, False
-    return opens_at, True
+def expected_of_the_open_twin(held, opens_at):
+    """(refusals, [what the shut twin's file holds after each moment]) the shut twin must show. `held`: the changed [options] lines of the
+    open twin's file after each moment (the closes, then the program's end). A save writes all that is changed, so the shut twin, with the
+    same rows, would write what the open twin's file holds at that moment: nothing to do when its own file holds just that (a row changed
+    back; the program then does not touch the folder), a refusal while the folder is shut, the open twin's file once it is open."""
+    file, refusals, opened, files = [], 0, False, []
+    for now in held:
+        if now != file:
+            if opened:
+                file = now
+            else:
+                refusals += 1
+                opened = refusals == opens_at
+        files.append(file)
+    return refusals, files
 
 
 def first_difference(a, b):
     return next((f"entry {n}: {x} / {y}" for n, (x, y) in enumerate(zip(a, b)) if x != y), f"{len(a)} / {len(b)} entries")
 
 
-def check_twin(game, folder, seed):
-    """Plays the two twins of a seed; returns (refusals, saved, closes) as expected and found."""
-    presses, opens_at, frames = drawn_presses(seed), seed % 4, 4800 if seed >= 4 else AGAIN_FRAMES
-    began = []
-    free = play(game, folder / "free", presses, frames=frames, ready=lambda settings: began.append(settings.stat().st_mtime_ns))
+def check_twin(game, folder, seed, presses=None, opens_at=None, frames=None):
+    """Plays the two twins of a seed (or of the presses given); returns (refusals, saved, closes, ends on the open screen), as expected and found."""
+    if presses is None:
+        presses, opens_at, frames = drawn_presses(seed), seed % 4, 4800 if seed >= 4 else AGAIN_FRAMES
+    free = play(game, folder / "free", presses, frames=frames)
     file = folder / "free/config/mml-pc/config-2.0.ini"
     assert REFUSED not in free.err and openings(free) == 2, (seed, openings(free), free.err[-300:])
-    refusals, saved = expected_of_the_open_twin(free, began[0], file.stat().st_mtime_ns, opens_at)
+    refusals, files = expected_of_the_open_twin([*[held for _, held in free.kept], options(folder / "free")], opens_at)
     run, refused = unwritable(game, folder / "shut", presses, opens_at, frames)
     assert run.screens == free.screens, f"seed {seed}: the screens differ, first at {first_difference(run.screens, free.screens)}"
     assert run.end == free.end, f"seed {seed}: the game's memory differs at the end: {[k for k in free.end if run.end.get(k) != free.end[k]]}"
     assert len(run.kept) == len(free.kept)
     assert refused == refusals, f"seed {seed}: {refused} refused saves, the open twin's moments give {refusals}:\n{run.err[-600:]}"
     text = (folder / "shut/config/mml-pc/config-2.0.ini").read_text()
-    if saved:
-        assert text == file.read_text() != original.CONFIG, (f"seed {seed}: the settings file is not the open twin's after a save that was "
-                                                             f"refused {refused} times: {changed_options(text)} / {options(folder / 'free')}")
-    else:
+    found = [*[held for _, held in run.kept], changed_options(text)]
+    saved = files[-1] != []
+    assert found == files, (f"seed {seed}: the settings file is not the open twin's after a save that was refused {refused} times "
+                            f"(after each close and at the end): {found} / {files}")
+    if files[-1] == options(folder / "free"):
+        assert text == file.read_text(), f"seed {seed}: the settings file has the open twin's rows and is not its file"
+    if not saved:
         assert text == original.CONFIG, f"seed {seed}: a folder shut to the last save has a new settings file: {changed_options(text)}"
     return refusals, saved, len(free.kept), free.screens[-1]["shown"] != "0"
 
@@ -540,21 +548,39 @@ def test_a_refused_save_changes_nothing_the_game_sees_and_loses_nothing_with_ran
 
 
 def test_the_twins_expectation_is_not_made_from_the_shut_run():
-    """The model alone, on closes written by hand: (when written before, at each close, after the end) -> (refusals, saved)."""
-    class Free:
-        def __init__(self, *written):
-            self.kept = [(at, []) for at in written]
-    for began, closes, ended, opens_at, want in [
-            (1, (2, 2), 2, 1, (1, True)),       # saved at the first close; shut: refused there, taken at the second
-            (1, (2, 2), 2, 2, (2, True)),       # taken at the end
-            (1, (2, 2), 2, 3, (3, False)),      # the third refusal is the end's: too late
-            (1, (2, 2), 2, 0, (3, False)),
-            (1, (2,), 3, 1, (1, True)),         # ends on the open screen with more changed: taken at the end
-            (1, (2,), 2, 2, (2, False)),
-            (1, (1, 2), 2, 1, (1, True)),       # nothing changed at the first close: the first refusal is the second close's
-            (1, (1, 2), 2, 2, (2, False)),
-            (1, (1, 1), 1, 1, (0, False))]:     # nothing changed at all
-        assert expected_of_the_open_twin(Free(*closes), began, ended, opens_at) == want, (began, closes, ended, opens_at)
+    """The model alone, on files written by hand: (the open twin's file after each close and after the end, opens_at) -> what the shut twin shows."""
+    a, b, none = [FAST], [FAST, ANYWHERE], []
+    for held, opens_at, want in [
+            ([a, a, a], 1, (1, [none, a, a])),          # saved at the first close; shut: refused there, taken at the second
+            ([a, a, a], 2, (2, [none, none, a])),       # taken at the end
+            ([a, a, a], 3, (3, [none, none, none])),    # the third refusal is the end's: too late
+            ([a, a, a], 0, (3, [none, none, none])),
+            ([a, b], 1, (1, [none, b])),                # ends on the open screen with more changed: taken at the end
+            ([a, a], 2, (2, [none, none])),
+            ([a, b, b], 1, (1, [none, b, b])),          # more changed on the second visit: both rows at its close
+            ([a, b, b], 2, (2, [none, none, b])),
+            ([none, a, a], 1, (1, [none, none, a])),    # nothing changed at the first close: the first refusal is the second close's
+            ([none, a, a], 2, (2, [none, none, none])),
+            ([none, none, none], 1, (0, [none, none, none])),   # nothing changed at all
+            ([a, none, none], 0, (1, [none, none, none])),      # changed back on the second visit: the file holds that already, nothing is asked
+            ([a, none, none], 1, (1, [none, none, none])),
+            ([a, none], 0, (1, [none, none])),
+            ([a, b, b], 0, (3, [none, none, none]))]:
+        assert expected_of_the_open_twin(held, opens_at) == want, (held, opens_at)
+
+
+# then opened again and Fast loading switched off again: the file holds that already
+CHANGED_BACK = [*ONCE, "cd:9+1160 CROSS", "cd:9+1200 L2,4", "cd:9+1220 DOWN,4", "cd:9+1240 LEFT,4", "cd:9+1500 START"]
+
+
+@pytest.mark.parametrize("opens_at", [0, 1], ids=["the folder shut to the end", "the folder opened at the refusal"])
+def test_a_row_changed_back_after_a_failed_save_has_nothing_left_to_save(game, tmp_path, opens_at):
+    """Fast loading on, the screen left: refused. Opened again, Fast loading off, left: the row is as the file has it, so nothing is asked
+    for, at that close or at the program's end, and the file stays the one the run began with (the open twin writes it twice)."""
+    free = play(game, tmp_path / "free", CHANGED_BACK, frames=AGAIN_FRAMES)
+    assert [held for _, held in free.kept] == [[FAST], []] and free.kept[0][0] != free.kept[1][0], f"the presses do not switch Fast loading on and off: {free.kept}"
+    refusals, saved, closes, ends_open = check_twin(game, tmp_path, "changed back", CHANGED_BACK, opens_at, AGAIN_FRAMES)
+    assert (refusals, saved, closes, ends_open) == (1, False, 2, False)
 
 
 @pytest.mark.parametrize("fault", list(FAULTS))
