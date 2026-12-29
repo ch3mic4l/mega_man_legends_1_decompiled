@@ -2665,9 +2665,9 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
                     ps = parents[c]
                     if len(ps) == 2 and ps[1] not in parents and re.fullmatch(
                             rf"Merge branch '{re.escape(integration_branch())}' into [\w./-]+", subject):
-                        resolved = merge_status[c][1]
-                        if resolved and (resolved == {"docs/claims.md"} or
-                                         (owned and owned.isdisjoint(resolved - {"docs/claims.md"}))):
+                        merge_paths = merge_status[c][1]
+                        if merge_paths and (merge_paths == {"docs/claims.md"} or
+                                            (owned and owned.isdisjoint(merge_paths - {"docs/claims.md"}))):
                             missing.remove(c)
                     elif len(ps) == 1 and re.match(r"\[docs\] m7-[\w-]+ r[0-9]+:", subject):
                         missing.remove(c)
