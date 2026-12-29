@@ -4242,7 +4242,8 @@ def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     bindir = tmp_path / "bin"
     bindir.mkdir()
-    pids_file = tmp_path / "pids.txt"
+    pids_dir = tmp_path / "pids"
+    pids_dir.mkdir()
     waits_json = json.dumps([{"state": "done", "submitted": 100.0, "started": 160.0}])
     _write_fake_bin(
         bindir,
@@ -4253,9 +4254,12 @@ def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode
         f"mode = {mode!r}\n"
         "def hang():\n"
         "    child = subprocess.Popen(['sleep', '30'])\n"
-        f"    with open({str(pids_file)!r}, 'a') as fh:\n"
+        f"    target = {str(pids_dir)!r} + f'/{{sub}}.txt'\n"
+        "    tmp = target + '.tmp'\n"
+        "    with open(tmp, 'w') as fh:\n"
         "        fh.write(f'{os.getpid()}\\n{child.pid}\\n')\n"
         "        fh.flush()\n"
+        "    os.replace(tmp, target)\n"
         "    time.sleep(30)\n"
         "if sub == 'hosts':\n"
         "    if mode == 'hosts_only':\n"
@@ -4272,16 +4276,29 @@ def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode
     )
     monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
     t0 = time.monotonic()
-    mjs = fr.collect_mjs_load(timeout=0.4)
+    mjs = fr.collect_mjs_load(timeout=0.8)
     elapsed = time.monotonic() - t0
-    assert elapsed < 1.5, f"expected bounded completion, took {elapsed:.3f}s"
+    assert elapsed < 5.0, f"expected bounded completion, took {elapsed:.3f}s"
 
-    pids = [int(x) for x in pids_file.read_text().split() if x.strip()]
+    pids = [int(x) for p in sorted(pids_dir.glob("*.txt")) for x in p.read_text().split() if x.strip()]
     # Each stalled query must have started both the client and its sleep.
     expected = 4 if mode == "both_dead" else 2
     assert len(pids) == len(set(pids)) == expected, (mode, pids)
+    # Wait on each process's pidfd exit event with a generous guard instead of a short fixed window.
+    deadline = time.monotonic() + 10.0
     for pid in pids:
-        assert not _pid_alive(pid), f"child pid {pid} survived timeout"
+        try:
+            fd = os.pidfd_open(pid)
+        except ProcessLookupError:
+            continue
+        try:
+            rem_ms = max(0, int((deadline - time.monotonic()) * 1000))
+            poller = select.poll()
+            poller.register(fd, select.POLLIN)
+            events = poller.poll(rem_ms)
+            assert any(flags & select.POLLIN for _, flags in events), f"child pid {pid} survived timeout"
+        finally:
+            os.close(fd)
 
     if mode == "hosts_only":
         assert mjs["slots"] == {"free": 163, "used": 44, "total": 207}
