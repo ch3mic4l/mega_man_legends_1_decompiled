@@ -228,3 +228,7 @@ void pc_renderer_opt_args(int *argc, char **argv) {
     argv[out] = NULL;
     *argc = out;
 }
+
+int pc_renderer_vulkan_built(void) {
+    return vkback_built();
+}
