@@ -445,13 +445,13 @@ def walk(steps, part=1, generation=1, first=100, what="root", verdict=0, group=0
     return rows
 
 
-def chosen(tmp_path, *rows, extra=()):
+def chosen(tmp_path, *rows):
     import numpy as np
     folder = tmp_path / "steps"
     folder.mkdir(exist_ok=True)
     np.savez(folder / "one.npz", parts=np.frombuffer(records(sum(rows, []))[8:], ss.PART)[:-1])
     out = tmp_path / "out.json"
-    assert ss.main(["choose", str(folder), "--jobs", "1", "--json", str(out), *extra]) == 0
+    assert ss.main(["choose", str(folder), "--jobs", "1", "--json", str(out)]) == 0
     return json.loads(out.read_text())
 
 
@@ -466,7 +466,7 @@ def chosen(tmp_path, *rows, extra=()):
 ])
 def test_a_limit_is_the_largest_step_that_goes_on(tmp_path, steps, limit, after):
     got = chosen(tmp_path, walk(steps))
-    assert got["rows"] == {"2005": [limit, 0, 0]}
+    assert got["rows"] == {"2005": [max(limit, 1), 1, 2]}
     above = got["kinds"]["2005"]["root"]["next"]
     assert (above and above[0]) == after
 
@@ -495,31 +495,63 @@ class Here:
         return map(f, jobs)
 
 
-def test_a_lone_step_no_larger_than_the_movement_is_told(tmp_path):
-    """From standing to standing: the movement and the jump overlap. One at the start of a walk, or as the part appears, is none."""
-    got = chosen(tmp_path, walk([20, 20, 20, 0, 0, 0, 0, 15, 0, 0, 0, 0, 18, 9, 0]), walk([14, 0, 0], part=2, generation=2))
-    assert [x[:2] for x in got["kinds"]["2005"]["root"]["inside"]] == [[15, 107]]
+def lives(*steps, first=100):
+    """Each list of steps is a model of its own, one after the other."""
+    rows = []
+    for i, one in enumerate(steps):
+        rows.append(walk(one, generation=i + 1, first=first + 1000 * i))
+    return rows
+
+
+# a movement that speeds up to 24 and stands again: 20, 21, 23, 24, 22, ... are its steps, none of them often enough to be its own speed
+RUN = [0, *(1 + i % 12 for i in range(200)), 14, 17, 20, 24, 20, 0, 0, 0]
+JUMP = [0, 0, 0, 21, 0, 0, 0]
+
+
+@pytest.mark.parametrize("extra,rows,inside", [
+    ([], [24, 1, 2], None),
+    ([JUMP], None, (21, 1)),                                        # 24 is faster, one of 205 moving models: the two overlap, no row
+    ([JUMP, [1, 2, 3, 2] * 300], [20, 1, 2], (21, 1)),       # one of 1405: hardly anything is lost under the jump
+    ([[0, 0, 0, 4, 0, 0, 0]], [24, 1, 2], None),                    # too small to tell
+    ([[0, 0, 0, 12, 0, 0, 0]], [24, 1, 2], None),                   # one pace at a speed of its own
+    ([[0, 21, 0, 0, 0, 21, 0, 0, 0, 21, 0]], [24, 1, 2], None),     # its gait: the same life takes the same step again and again
+    ([[0, 21, 0, 0, 0, 21, 0]], None, (21, 1)),                     # twice is none
+    ([[21, 0, 0, 0]], [24, 1, 2], None),                            # as the model appears: there is no pass before it
+])
+def test_a_jump_inside_the_movement(tmp_path, capsys, extra, rows, inside):
+    got = chosen(tmp_path, *lives(RUN, *extra))
+    assert got["rows"] == ({"2005": rows} if rows else {})
+    if inside is None:
+        assert got["inside"] == {}
+        return
+    jumps, moving, faster = got["inside"]["2005"]
+    assert (jumps[0][0], faster) == inside
+    out = capsys.readouterr().out
+    assert "20/05: a jump inside the movement" in out and ("| NO ROW |" in out) == (rows is None)
+
+
+def test_a_jump_that_another_limit_refuses_is_not_inside(tmp_path):
+    """The part turns half round in the same pass; and a pass that is not blended shows no jump."""
+    jump = walk(JUMP, generation=9, first=5000)
+    jump[3]["turn"] = 1.9
+    assert chosen(tmp_path, walk(RUN), jump)["rows"] == {"2005": [24, 1, 2]}
+    assert chosen(tmp_path, walk(RUN), walk(JUMP, generation=9, first=5000, verdict=13))["rows"] == {"2005": [24, 1, 2]}
+    assert chosen(tmp_path, walk(RUN), walk(JUMP, generation=9, first=5000))["rows"] == {}
 
 
 def test_turns_are_in_hundredths_and_end_at_a_quarter_round(tmp_path):
     got = chosen(tmp_path, walk([0.2, 0.21, 0.2, 0, 0, 0, 1.9], what="turn"), walk([1.9, 1.9, 1.9], what="turn", kind=6, generation=2))
-    assert got["rows"] == {"2005": [0, 0, 21], "2006": [0, 0, 141]}
+    assert got["rows"] == {"2005": [1, 1, 21], "2006": [1, 1, 141]}
 
 
-def test_what_the_limits_refuse_and_what_they_tear(tmp_path):
-    """Two parts of one model go 10 with it; one of them turns half round on the way: refused alone, so 5 units apart half way."""
+def test_what_the_limits_refuse(tmp_path):
+    """Two parts of one model go 10 with it; one of them turns half round on the way: refused alone."""
     turn = walk([10, 10, 10, 10], part=2)
     turn[2]["turn"] = 2.0
     got = chosen(tmp_path, walk([10, 10, 10, 10]), turn, walk([500], first=300, verdict=3))
-    parts, bad, torn, apart, seen = got["refused"]["one"]["2005"]
-    assert (parts, bad, torn, apart) == (8, 1, 1, 5) and seen["turn"] == [[0, 100], [2, 102]]
-
-
-def test_a_kind_without_a_row_and_one_nobody_saw(tmp_path, capsys):
-    got = chosen(tmp_path, walk([5, 5, 5]), walk([5, 5, 5], kind=6, generation=2), extra=("--without", "20/06"))
-    assert list(got["rows"]) == ["2005"] and got["refused"]["one"]["2006"][:2] == [3, 3]
-    assert "| 20/06 | 3 | 3 | NO ROW |" in capsys.readouterr().out
-    assert ss.main(["choose", str(tmp_path / "steps"), "--without", "20/07", "--jobs", "1"]) == 2
+    one = got["refused"]["one"]["2005"]
+    assert (one["parts"], one["refused"], one["split"]) == (8, 1, 1) and one["seen"]["turn"] == [[0, 100], [2, 102]]
+    assert one["moved"] == {"10": 4}
 
 
 def test_no_routes_and_one_route_twice_are_refused(tmp_path, capsys):
