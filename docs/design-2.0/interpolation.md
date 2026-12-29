@@ -377,7 +377,32 @@ measured at `e33e1af2c7`; every stage 0 to 30 is reached. A stage is only as wel
 | 29 | 10/81, 10/88, 20/03, 20/0e, 20/35, 20/37, 20/48, 20/57, 20/59, 20/67, 40/14, 60/01, 60/09, 80/0f, 80/80, 80/82, 80/83, 80/87, a0/82, a0/83, c0/04, c0/1a, c0/21, e0/00, e0/34, e0/35 |
 | 30 | 20/09, 20/0a, 20/13, 20/17, 20/26, 20/27, 20/2d, 20/34, 20/38, 20/5c, 40/05, 40/06, 80/22, c0/06, e0/2a |
 
-**What steps, by what a player would notice.** Sorted by the picture it covers times how long; only what moves by itself. Standing scenery
+**After the limits** (m7-limits60x20a, measured on the same 58 routes at `b45fc9d7ca`; the table above and the next one are from before it). The picture that
+steps: the boxes of all primitives that step, in pixels, added up over the passes with an in-between picture, against the whole picture of
+those passes. Boxes that lie over each other count each, so it is a measure to compare by and no true share of the screen.
+
+| Stage | Before | After | Gone | Stage | Before | After | Gone | Stage | Before | After | Gone |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 0.75 % | 0.22 % | 70 % | 11 | 22.26 % | 3.99 % | 82 % | 22 | 0.16 % | 0.16 % | 0 % |
+| 1 | 0.35 % | 0.35 % | 0 % | 12 | 3.67 % | 0.23 % | 94 % | 23 | 43.13 % | 11.64 % | 73 % |
+| 2 | 0.10 % | 0.07 % | 28 % | 13 | 2.41 % | 1.22 % | 49 % | 24 | 0.42 % | 0.00 % | 99 % |
+| 3 | 0.34 % | 0.20 % | 41 % | 14 | 2.38 % | 0.34 % | 86 % | 25 | 11.45 % | 0.22 % | 98 % |
+| 4 | 2.58 % | 0.44 % | 83 % | 15 | 2.62 % | 0.31 % | 88 % | 26 | 10.19 % | 1.22 % | 88 % |
+| 5 | 4.42 % | 0.18 % | 96 % | 16 | 4.19 % | 0.33 % | 92 % | 27 | 0.59 % | 0.34 % | 42 % |
+| 6 | 8.39 % | 0.28 % | 97 % | 17 | 5.05 % | 0.09 % | 98 % | 28 | 0.03 % | 0.00 % | 95 % |
+| 7 | 10.05 % | 0.02 % | 100 % | 18 | 0.90 % | 0.13 % | 85 % | 29 | 9.50 % | 0.24 % | 98 % |
+| 8 | 1.45 % | 0.25 % | 83 % | 19 | 8.20 % | 0.40 % | 95 % | 30 | 12.89 % | 12.46 % | 3 % |
+| 9 | 1.11 % | 0.24 % | 78 % | 20 | 2.89 % | 0.33 % | 89 % |  |  |  |  |
+| 10 | 26.45 % | 0.57 % | 98 % | 21 | 4.71 % | 0.04 % | 99 % |  |  |  |  |
+
+All stages together, 13.1 % of what stepped before still steps (8,037 million box pixels before, 1,053 million after). By cause, before: no limit 87.8 %,
+no key 7.0 %, no record 4.0 %, over the limit 0.9 %, a new part 0.3 %. After: no key 53.3 %, no record 30.4 %, over the limit 14.5 %, a new part
+1.8 %, no limit 0. The box pixels refused by a limit went up, from 72 to 153 million, because models that had no row now have limits to be over.
+Little changed in stages 1, 22 and 30, which had next to nothing without a limit: in stage 1 most of the rest is over a limit it had before, in stage 22
+it is of several causes, and in stage 30 the ending's scrolling picture has no record. Stage 23 still steps most
+among the played ones (11.64 %), for its effect rows and sparks.
+
+**What stepped before the limits, by what a player would notice.** Sorted by the picture it covers times how long; only what moves by itself. Standing scenery
 is not here: when only the camera moves it is redrawn for the in-between picture like everything else.
 
 Each row was looked at in the game's picture at the route and pass named (the original renderer, the thing's box drawn in). "No box" means that
@@ -433,10 +458,9 @@ at random (62 runs, two in every stage) found three more, which the routes hardl
 `Stg_actor_with_children_frame` and `St09_dispatch_leaper`, all without a limit. By cause, all stages together: no limit 87.7 %, no key 7.0 %,
 no record (lines, pieces drawn straight to the screen) 4.0 %, a jump over its limit 0.9 %, a part new in this pass 0.3 %.
 
-**Why.** By far the most is one cause: `continuous()` in `src/pc/features/interp/between.c` blends a model only when its kind is in a table
-of measured limits, and that table was measured on the opening and the boss of stage 0 alone. Every other kind of foe, door and boss HAS a
-key and a place in the pass before, and is still shown at its newest place (moved by the camera only). `stage_steps.py table` prints, for
-each kind without a limit, how far its parts moved from pass to pass (half, 95 %, 99 % of them, and the most): the figures a limit is made from.
+**Why.** By far the most was one cause: `continuous()` in `src/pc/features/interp/between.c` blends a model only when its kind is in a table
+of measured limits, and that table was measured on the opening and the boss of stage 0 alone. Since m7-limits60x20a every kind the routes
+draw has its row, made by one rule from the recorded steps ("The limits" under "N8 consumer contract").
 
 **What was repaired.** A shadow, trail, ring or quad whose place in the game code declared no part number (`PC_HOOK(key_part, n);`, as in N9).
 Primitives counted on the same routes, before and after:
@@ -487,7 +511,6 @@ Primitives counted on the same routes, before and after:
 
 **Not repaired, each needs something new** (the recommendation in brackets):
 
-- Models of a kind without a limit (add a row per kind from the printed steps, one play test per kind of movement; the largest gain by far).
 - Sparks of `Stg_spark_class_run` and `St17_effect_rows_run` (stages 10, 11, 23): a spark's slot is used again by a new spark in the same
   record, so its number alone would join two sparks (a birth mark beside the slot, set where the spark is started).
 - `Stg_draw_slot_*` of stages 11 and 13: the writer is not told which slot it draws (the slot's number handed over by its caller).
