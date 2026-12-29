@@ -1395,6 +1395,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | card-units | m7-cardunits20a r1: tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh tools/pc/vk_depth.sh tools/pc/vk_velocity.sh tests/vk_reactive.c tests/vk_depth.c tests/vk_velocity.c tools/pc/reactive_upscale.cpp tools/pc/fsr_link_test.cpp tools/pc/fsr_faults.h `Makefile` docs/commands/pc.md tests/test_card_units.py tools/pc/win/package20.py tests/test_package20.py tools/pc/win/newstart20.py tools/pc/win/package20.ps1 tests/test_newstart20.py | released |
 | card-units | m7-cardmask20a r1: tests/vk_reactive.c tools/pc/reactive_upscale.cpp tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh | released |
 | neon-small-k | m7-neonsmall20k r1: tools/orch/mjs_job.py, tools/orch_automerge.py, tools/flowreport.py, tests/test_orch_mjs.py, tests/test_orch_automerge.py, tests/test_flowreport.py, docs/release-audit-2.0.md | released |
+| rel20-dry | m7-rel20dry r1: m7-rel20dry r1: docs/claims.md (own row), src/pc/win/posix_compat.h, tests/test_configure_win.py, tests/test_version20.py, tools/pc/version20.py, tools/pc/dist.py; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
