@@ -1377,7 +1377,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-small | m7-flowsmall20a r1: tools/flowreport.py tests/test_flowreport.py config/flowreport.yaml tools/orch/README.md docs/commands/orch.md | released |
 | flow-small | m7-flowsmall20afix1 r1: tools/flowreport.py tests/test_flowreport.py tools/orch/README.md docs/commands/orch.md config/flowreport.yaml | released |
 | flow-crash | m7-flowcrash20a r1: tools/flowreport.py tests/test_flowreport.py | released |
-| pcport-chapters | m7-pcportdo20a r1: docs/ tools/ tests/ src/ include/ config/ redux/ Makefile configure.py README.md; `Makefile` | live |
+| pcport-chapters | m7-pcportdo20a r1: docs/ tools/ tests/ src/ include/ config/ redux/ Makefile configure.py README.md; `Makefile` | released |
 | pcport-split | m7-pcportsplit20a r1: m7-pcportsplit20a r1 (mml-m7-pcportsplit20a-r1, 2026-12-22, BASE 2ae99a5566): tools/docsplit.py (new), tests/test_docsplit.py (new), docs/commands/functions.md, docs/commands.md, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | pcport-split | m7-pcportsplit20afix1 r1: m7-pcportsplit20afix1 r1 (mml-m7-pcportsplit20afix1-r1, 2026-12-23, BASE 9cc8b8b16f): tools/docsplit.py, tests/test_docsplit.py, docs/commands/functions.md, docs/claims.md (own row) | released |
 
