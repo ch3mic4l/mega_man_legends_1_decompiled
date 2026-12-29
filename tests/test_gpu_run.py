@@ -292,8 +292,8 @@ def test_skip_compare_builds_the_renderer_it_is_asked_for(monkeypatch, args, bui
 
 
 @pytest.mark.parametrize("mode", ["--unseen", "--times", "--endings"])
-def test_skip_compares_own_window_runs_are_refused(monkeypatch, capsys, mode):
-    """On the card, and with --renderer; without either they begin."""
+def test_skip_compares_own_window_selection(monkeypatch, capsys, mode):
+    """Only unseen keeps its renderer throughout and checks the device on the card."""
     sys.path.insert(0, str(ROOT / "tools"))
     from pc import skip_compare
 
@@ -308,6 +308,10 @@ def test_skip_compares_own_window_runs_are_refused(monkeypatch, capsys, mode):
         skip_compare.main([mode, "--renderer", "vulkan"])
     assert "no --renderer" in capsys.readouterr().err
     monkeypatch.setenv(cr.CARD, CARD)
+    if mode == "--unseen":
+        with pytest.raises(InterruptedError):
+            skip_compare.main([mode])
+        return
     with pytest.raises(SystemExit):
         skip_compare.main([mode])
     assert "do not run on the card" in capsys.readouterr().err
@@ -540,3 +544,25 @@ def test_wrong_order_of_device_lines_is_refused():
     ]:
         problems = cr.judge("\n".join(lines), args, CARD)
         assert problems and any("out of order" in p for p in problems), (lines, problems)
+
+
+@pytest.mark.parametrize("shows", [CARD, CPU])
+def test_unseen_window_checks_presenter(monkeypatch, tmp_path, shows):
+    from types import SimpleNamespace
+    sys.path.insert(0, str(ROOT / "tools"))
+    from pc import skip_compare
+
+    monkeypatch.setenv(cr.CARD, CARD)
+    monkeypatch.setenv(cr.SCREEN, ":99")
+    monkeypatch.setenv(cr.LEDGER, str(tmp_path / "ledger"))
+
+    def run(cmd, **kwargs):
+        assert kwargs["env"]["DISPLAY"] == ":99"
+        assert kwargs["env"]["SDL_VIDEO_DRIVER"] == "x11"
+        return subprocess.CompletedProcess(cmd, 0, "QUIT flag=1\n", log(shows=shows))
+
+    monkeypatch.setattr(subprocess, "run", run)
+    result, _ = skip_compare.windowed({"frames": 10}, ["game", "--frames", "10"], SimpleNamespace(lens=False, timeout=1),
+                                      tmp_path, "00/02", "vulkan", "skip")
+    assert (result["QUIT"] == "1" if shows == CARD else "not on the card" in result)
+    assert bool(json.loads((tmp_path / "ledger").read_text())["problems"]) == (shows != CARD)

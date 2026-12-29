@@ -220,11 +220,15 @@ def windowed(entry, full, options, work, scene, renderer, tag, skip=1, **probe):
     if probe.get('SKIP_TRACE'):
         env['SKIP_TRACE'] = str(trace)
     try:
-        p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=options.timeout, text=True, errors='replace')
+        p = subprocess.run(cmd, cwd=ROOT, env=gpu_run.child_env(env, cmd), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=options.timeout, text=True, errors='replace')
     except subprocess.TimeoutExpired:
         return 'wall timeout', None
     keep(picture)
     text = p.stdout + '\n' + p.stderr
+    if p.returncode == 0:
+        why = gpu_run.check_run(text, cmd, name)
+        if why:
+            return why, None
     result = parse(text) if p.returncode == 0 else None
     if result is None and p.returncode == 0:
         quit_row = re.findall(r'^QUIT flag=(\d)$', text, re.M)
@@ -512,8 +516,8 @@ def main(argv=None):
     if a.unseen or a.times or a.endings:        # they start their windowed runs by themselves, some of them made to leave the renderer
         if a.renderer:
             ap.error('--unseen, --times and --endings choose their renderers themselves: no --renderer')
-        if gpu_run.CARD in os.environ:
-            ap.error('--unseen, --times and --endings do not run on the card: nothing would check their devices')
+        if gpu_run.CARD in os.environ and (a.times or a.endings):
+            ap.error('--times and --endings do not run on the card: timing or intentional renderer loss')
     if a.renderer:
         os.environ['MML_VK'] = '1'      # link() configures and builds pc_game itself: without this, one that has no Vulkan renderer
     link()

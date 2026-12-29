@@ -41,3 +41,7 @@ job, which provides no proof of drawing on the card.
 The kit's quality check `make pc-fsr-test` also uses the card after
 `make pc-fsr-sdk`. The old `FSR_SWDRIVER=1` no longer selects software.
 `FSR_ARGS=--list` lists devices without drawing.
+
+For skip comparisons use `make pc-vk-skip SKIP_ARGS="--unseen --scene boss-kattelox:00/02"`.
+The separate `--endings` fault suite intentionally loses the renderer and
+`--times` measures timing. Both refuse the card proof wrapper.
