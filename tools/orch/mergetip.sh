@@ -7,6 +7,7 @@
 # tip the stack already holds is `BATCH contained LANE SHA in REV`. Green: integration fast-forwards to the stack and each tip
 # gets `BATCH merged LANE SHA as MERGE` (and its merge.log line). Any other failure exits 1 with nothing merged and no scratch
 # merge kept, so orch_automerge.py falls back to one tip at a time (whose own failures keep today's handling). Exit 3 as below.
+# Exit 4: MJS preflight or submission unavailable. Leave the entire batch ready.
 # Exit 0: merged (merge.log names the MJS job), or already contained without checks. Exit 2: usage.
 # Exit 3: gate/mergetip busy or a live or retained scratch merge is open. Exit 1: MERGE CONFLICT (scratch
 # index retained), MERGE REFUSED (Git diagnostic), CHECK FAILED (step and MJS ID) or demotecheck tool error.

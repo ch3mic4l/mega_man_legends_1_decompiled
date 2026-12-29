@@ -101,7 +101,8 @@ def main(argv):
         import time
         if os.getenv("FAKE_HOSTS") == "hang":
             time.sleep(60)
-        print("HOST             STATE    RUNTIME                    SLOTS           MEM        LOAD  NOTE")
+        if not os.getenv("FAKE_NO_HEADER"):
+            print("HOST             STATE    RUNTIME                    SLOTS           MEM        LOAD  NOTE")
         print(os.getenv("FAKE_HOSTS", "chris-ubuntu     online   docker                     12/16       16G/48G     12.9/32  gpu on; wired"))
         return int(os.getenv("FAKE_HOST_RC", "0"))
     if argv[0] in ("logs", "status"):

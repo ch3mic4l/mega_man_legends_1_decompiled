@@ -37,6 +37,10 @@ ended (done, failed, cancelled or lost, not active); a queued or running job, or
 answer, a pruned job, another key), keeps N: the hold is still dropped, and the next poll's merge reattaches to that job under its key
 (a waiter timeout ends in such a hold). Run `--rerun` again once it ended for a fresh key.
 
+An unavailable scheduler or disc, or no unique submission reply (mergetip exit 4), pauses attempts for at least
+60 seconds. The pause survives restarts. Only the pause and recovery edges write .team/orch/am-mjs.log.
+Neither the held list nor the failed-batch list changes on a deferral.
+
 The line goes to stdout and, with the merge command's last lines, to `.team/orch/am-MMDD-HHMM.log`. It does nothing while
 `.git/MERGE_HEAD` exists (a merge is open) or while a gate runs (`tools/orch/gate.sh` holds `.team/orch/gate.lock`; m7-gatelock1,
 2026-11-17): it keeps polling and says once on stdout `orch_automerge: waiting for gate N (...)`, not in an am log, so nobody wakes.

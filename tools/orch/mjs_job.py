@@ -27,10 +27,26 @@ def call(argv, **kwargs):
     return subprocess.run(argv, stdin=subprocess.DEVNULL, text=True, errors='replace', **kwargs)
 
 
-def probe(timeout=5):
-    """Bound both checks. A process blocked in a network read can outlive SIGKILL."""
+def bounded(argv, timeout, output=subprocess.DEVNULL):
+    # subprocess.run waits for SIGKILL on timeout, which can hang forever on
+    # a dead mount. Inherit neither service locks nor the caller's pipes.
+    child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL)
     try:
-        hosts = call(['mjs', 'hosts'], capture_output=True, timeout=timeout, check=True).stdout
+        return child.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        raise
+
+
+def probe(timeout=5):
+    """Bound scheduler and disc probes independently, before creating a worktree."""
+    try:
+        with tempfile.TemporaryFile(mode='w+') as output:
+            rc = bounded(['mjs', 'hosts'], timeout, output)
+            if rc:
+                raise ValueError(f'mjs hosts non-zero exit {rc}')
+            output.seek(0)
+            hosts = output.read()
         lines = hosts.splitlines()
         if not lines or lines[0].split() != 'HOST STATE RUNTIME SLOTS MEM LOAD NOTE'.split():
             raise ValueError('missing MJS host table')
@@ -41,20 +57,19 @@ def probe(timeout=5):
             fields = line.split()
             if len(fields) < 6 or fields[1] not in ('online', 'offline', 'unknown', 'disabled'):
                 raise ValueError('invalid MJS host row')
-            online |= fields[1] == 'online' and fields[2] != 'native'
+            runtime = fields[2]
+            if runtime not in ('docker', 'podman', 'farm', 'native') and not re.fullmatch(r'wsl:[^:]+:podman', runtime):
+                raise ValueError('unknown MJS runtime')
+            online |= fields[1] == 'online' and runtime != 'native'
         if not online:
             raise ValueError('no enabled online build host')
         disc = '/mjs/data/mml/disks/us/MEGAMAN_LEGENDS.chd'
         if 'MML_ORCH_MJS_RUN' in os.environ and 'FAKE_ORCH_MJS' in os.environ:
             disc = str(Path(os.environ['FAKE_ORCH_MJS']) / 'disc')
-        child = subprocess.Popen([sys.executable, '-c',
-                                  'import sys; sys.exit(not open(sys.argv[1], "rb").read(1))', disc],
-                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            if child.wait(timeout=timeout):
+            if bounded([sys.executable, '-c', 'import sys; sys.exit(not open(sys.argv[1], "rb").read(1))', disc], timeout):
                 raise ValueError('disc unreadable or empty')
         except subprocess.TimeoutExpired:
-            child.kill()
             raise ValueError('disc read timed out') from None
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f'mergetip.sh: MJS NOT NOW: {error}')

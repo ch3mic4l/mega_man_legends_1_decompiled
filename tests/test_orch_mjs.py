@@ -432,6 +432,7 @@ def test_splatrc1fix1_a_rerun_after_the_job_failed_gets_the_fresh_key(repo):
 
 
 @pytest.mark.parametrize("fault,reason", [
+    ("header", "missing MJS host table"), ("future", "invalid MJS host row"), ("runtime", "unknown MJS runtime"),
     ("disabled", "no enabled"), ("offline", "no enabled"), ("unknown", "no enabled"),
     ("native", "no enabled"), ("empty", "no enabled"), ("bad", "invalid MJS host row"),
     ("nonzero", "non-zero exit"), ("hang", "timed out"), ("missing", "disc unreadable"),
@@ -449,10 +450,13 @@ def test_admission_before_scratch_merge(repo, fault, reason):
             disc.touch()
         if fault == "fifo":
             os.mkfifo(disc)
+    elif fault == "header":
+        env["FAKE_NO_HEADER"] = "1"
     elif fault == "nonzero":
         env["FAKE_HOST_RC"] = "2"
     else:
-        env["FAKE_HOSTS"] = {"native": "win online native 0/8 0/24G 3/8", "hang": "hang",
+        env["FAKE_HOSTS"] = {"runtime": "host online unknown 0/8 0/24G -",
+                             "native": "win online native 0/8 0/24G 3/8", "hang": "hang",
                              "empty": "", "bad": "online docker"}.get(fault, f"host {fault} docker 0/8 0/24G -")
     res, cmds = run("mergetip.sh", "lane", tip, "feature", **env)
     assert res.returncode == 4 and reason in res.stdout, res
@@ -486,3 +490,14 @@ def test_unanswered_then_accepted(repo, reply, broken):
     else:
         assert final["state"] == "done" and sh(root, "rev-parse", "HEAD") == final["rev"]
     print(reply, queued["id"], final["id"], event)
+
+
+@pytest.mark.parametrize("runtime", ["podman", "wsl:Ubuntu-24.04:podman", "farm"])
+def test_mixed_host_table(repo, runtime):
+    root, run = repo
+    rows = ("old disabled docker 0/4 0/8G -\n"
+            f"worker online {runtime} 8/8 24G/24G -\n\nkept in the cache of farm (farm_cache_keep): 18, 1407M")
+    res, _ = run("mergetip.sh", "lane", lane(root), "feature", FAKE_HOSTS=rows)
+    job, = records()
+    assert res.returncode == 0 and job["state"] == "done", res
+    print(runtime, "mixed host table accepted")
