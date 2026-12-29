@@ -85,7 +85,7 @@ def test_the_census_of_this_tree_is_the_counted_one():
                                         "tests/test_options_live.py", "tests/test_title_mouse.py", "tests/test_vk_live_programs.py"}
     for name in marked:                                             # rule `marked` finds nothing rule `named` does not: no orphan today
         assert name in named, name
-    assert len(set(named) | set(marked)) == 26 and len(vc.test_files(ROOT)) == 17
+    assert len(set(named) | set(marked)) == 27 and len(vc.test_files(ROOT)) == 17
     assert "tests/test_vk_compile.py" not in vc.test_files(ROOT)
     paths = vc.census_paths(ROOT)
     assert {"config/pc_play_road_stage10_shop.press", "config/pc_scale_play_moments.yaml"} <= paths
