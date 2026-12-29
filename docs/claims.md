@@ -1356,6 +1356,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | open-skip | m7-openskip20afix1 r1: tests/pc_options_live.c tests/test_options_live.py tests/test_title_mouse.py tools/pc/focus_pause.py tools/pc/crosshair_join.py config/pc_steady_situations.yaml docs/design-2.0/steady-models.md docs/design-2.0/options-menu.md docs/release-audit-2.0.md | released |
 | refused-hold | m7-refusedhold20a r1: tools/orch_automerge.py tools/orch/mergetip.sh tools/orch/mjs_job.py tests/test_orch_mjs.py tests/orch_mjs.py tests/test_orch_automerge.py; tests/test_demotecheck.py | released |
 | refused-hold | m7-refusedhold20afix1 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py; tests/test_merge_parts.py tests/test_vk_compile.py | released |
+| refused-hold | m7-refusedhold20afix2 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py tests/test_merge_parts.py tests/test_demotecheck.py tests/test_vk_compile.py | live |
 
 ## Coordination point: `game_80037534.c`
 
