@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import cd_check  # noqa: E402
 import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
+import compare_guard as guard
 from cd_check import SetupError  # noqa: E402
 
 TABLE_SYMBOL = "D_80092348"       # splat's name for the library's quarter-wave table (main data)
@@ -83,14 +84,20 @@ def table_from_exe(exe, addr):
     return list(struct.unpack(f"<{TABLE_ENTRIES}h", raw))
 
 
-def compare(results, angles, want):
+def compare(results, angles, want, *, record=None, name="real table"):
     """(number of records that differ, the first few differences as text without table values)."""
     bad = []
+    if len(want) != len(angles):
+        raise ValueError("incomplete or extra reference rows")
     if [r[0] for r in results] != angles:
         return len(angles), ["the program's input list is not the wrapper's"]
-    for i, (r, w) in enumerate(zip(results, want)):
+    checked = 0
+    for r, w in zip(results, want):
+        checked += 1
         if (r[1], r[2]) != w:
             bad.append(f"angle {r[0]}: rsin {'ok' if r[1] == w[0] else 'differs'}, rcos {'ok' if r[2] == w[1] else 'differs'}")
+    if record is not None:
+        record.append((name, checked))
     return len(bad), bad[:5]
 
 
@@ -156,10 +163,16 @@ def check(args):
 
     result = out / "real.bin"
     prepare_output(result)
+    began = guard.Started(result)
+    # Independent of mutations(): dropping a negative control must fail too.
+    count = 32768 + 12 + 4096
+    requested = [(name, count) for name in ("real table", "one table entry off by one",
+                                           "third quadrant not negated", "cosine a quarter turn less one step")]
     failures = []
     with cd_check.open_log(out / "gtelib.log") as log:
-        code, line = cd_check.run_program(program, ["--real", str(exe_path), str(result)], log, "real table")
-        print(f"real table: {line}")
+        code, line = cd_check.run_program(program, ["--real", str(exe_path), str(result)], log, "real table", single=True)
+        if line != f"pc-libgtetest: wrote {count} inputs":
+            failures.append("missing or incorrect input total")
         if code == 2:
             raise SetupError(f"the program reports a setup error: {line}")
         if code != 0:
@@ -167,7 +180,8 @@ def check(args):
             return 1
         angles = inputs()
         results = parse_results(result.read_bytes())
-        n_bad, notes = compare(results, angles, expected(quarter, angles))
+        observed = []
+        n_bad, notes = compare(results, angles, expected(quarter, angles), record=observed)
         log.write(f"== comparison: {len(angles)} inputs, {n_bad} differ\n")
         for note in notes:
             log.write(f"   {note}\n")
@@ -177,7 +191,7 @@ def check(args):
         if n_bad:
             failures.append(f"{n_bad} of {len(angles)} inputs differ")
         for name, kw, table in mutations(quarter):
-            m_bad, _ = compare(results, angles, expected(table, angles, **kw))
+            m_bad, _ = compare(results, angles, expected(table, angles, **kw), record=observed, name=name)
             log.write(f"== negative: {name}: {m_bad} differ\n")
             print(f"negative ({name}): {m_bad} inputs differ")
             if m_bad == 0:
@@ -186,8 +200,13 @@ def check(args):
     if failures:
         print(f"pc-gtelib: FAIL ({'; '.join(failures)}; log {log_label})")
         return 1
-    print(f"pc-gtelib: PASS ({len(angles)} inputs, rsin and rcos equal the reference read from {cd_check.EXTRACTED_EXE}'s table, "
-          f"3 mutated references differ)")
+    try:
+        guard.verdict("pc-gtelib", requested, observed, children=[("real table", 0)], exits=[("real table", code)],
+                      began=began, summary=f"({len(angles)} inputs, rsin and rcos equal the reference read from "
+                                           f"{cd_check.EXTRACTED_EXE}'s table, 3 mutated references differ)")
+    except guard.Refused as e:
+        print(f"pc-gtelib: FAIL ({e})")
+        return 1
     return 0
 
 

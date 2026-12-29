@@ -91,12 +91,9 @@ SCOPES = {"rename-only": (
     "**Scope: rename-only:** any change under src/, include/, config/ or tools/ beyond identifiers and paths is class=rule.\n")}
 
 PLANTED_FAULT = (
-    "PLANTED FAULT (orchestrator 2026-12-22 10:2x): five of the last seven CHANGES found a check, not the program, at fault: "
-    "it could not fail, or it read the same source as the thing it checks. So every new or changed check, comparison or test "
-    "helper gets a planted fault: break the checked thing once on purpose (one wrong pair, pixel, row, id), see the check go "
-    "red, and put one row per check in the report: check, planted fault, what it printed. A maximum, list or count that the "
-    "check takes from the checked code itself proves nothing: take it from elsewhere. A loosened rule (an exception, a "
-    "tolerance, a skip) needs the nearest case that must still be refused, for each input the rule reads.\n\n"
+    "PLANTED FAULT: Break each new or changed check, comparison or test helper by corrupting its input. "
+    "Report each check, fault and refusal. Derive expectations independently. For each input to a loosened rule, "
+    "test the nearest case it must still refuse.\n\n"
 )
 PLANTED_FAULT_REVIEW = "**Planted fault:** each new check has a planted fault in the report: a missing one is a finding.\n"
 
@@ -111,14 +108,10 @@ WHAT_COUNTS = (
 )
 # m7-brieftext20a (retro 2026-12-23 #2, text only): the coder brief's one line on proofs that must be run.
 MUST_RUN = (
-    "MUST RUN: the situations, planted faults and random twin runs this brief asks for are RUN; reading the code, \"partial\" or "
-    "\"by inspection\" counts for them only with an orchestrator ruling named in the report.\n"
+    "MUST RUN: Run required situations, faults and random twins unless the report cites an orchestrator waiver.\n"
 )
-# m7-compareguard20a (retro 2026-12-24 #3): brief(compares=True), for a tool that compares runs, pictures or files.
-COMPARES = (
-    "COMPARISONS: a tool of this task that compares two runs, pictures or files hands both sides to `tools/pc/compare_guard.py` "
-    "(`Guard.pair` before it compares, `Guard.done` with every expected name before it says PASS); the report shows what it printed.\n"
-)
+# Apply even to a checking task described without a tools/ path.
+COMPARES = "Checking tools use `tools/pc/compare_guard.py` for PASS or explain why in one report line.\n"
 
 
 def _validate_ref(label, value):
@@ -169,7 +162,7 @@ def is_tool_brief(title, body, tool=None):
     raise ValueError(f"tool must be True, False or None, not {tool!r}")
 
 
-def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,scope=None,planted=True,scratch=None,compares=False):
+def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,scope=None,planted=True,scratch=None,compares=True):
     if len(os.fsencode(name)) > NAME_MAX:
         raise ValueError(f"name is {len(os.fsencode(name))} bytes; the limit is {NAME_MAX} bytes")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
