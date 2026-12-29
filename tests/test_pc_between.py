@@ -141,7 +141,7 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     # the step a limit is made from: a corner's turning left out, the object's step left in the part's, a part told once for each corner
     ("own-squash", "    in.previous = pc_interp_key_previous(&part->key, NULL);", "    in.previous = &p->rt;", "fabs(step.reach - reach)"),
     ("own-way", "taken->offset_way[j] = step - root;", "taken->offset_way[j] = step;", "step.root[0] == root"),
-    ("own-camera", "!axes(to, &now->view, is)", "!axes(to, &old->view, is)", "fabs(step.turn) < 1e-6"),
+    ("own-camera", "!axes(to, &now->view, is)", "((void)now, !axes(to, &old->view, is))", "fabs(step.turn) < 1e-6"),
     ("own-squash", "way = fmax(way, sqrt(", "way = fmax(way, 0 * sqrt(", "fabs(step.turn - "),
     ("own-way", "        listener->step(&s);", "        for (unsigned k = first; k < i; ++k) listener->step(&s);", "steps == 1"),
     ("stood-kind", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),
@@ -151,7 +151,7 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     ("steady-limit", "taken->root <= limits[i][1]", "taken->root < limits[i][1]", "!memcmp(result,"),
     ("root-limit", "taken->root <= limits[i][4]", "taken->root < limits[i][4]", "!memcmp(result,"),
     # a step beyond the limit from rest that goes on from nothing, from a shorter one, or from one the other way
-    ("root-over", " || goes_on(a->root_step, taken->root_way)", " || true", "!memcmp(result,"),
+    ("root-over", " || goes_on(a->root_step, taken->root_way)", " || goes_on(a->root_step, taken->root_way) || true", "!memcmp(result,"),
     ("steady-unlike", "2*apart <= most", "2*apart <= most + 2", "!memcmp(result,"),
     ("steady-like", "2*apart <= most", "2*apart < most", "!memcmp(result,"),
     ("steady-back", "abs(b[j] - a[j]) > apart) apart = abs(b[j] - a[j])", "abs(abs(b[j]) - abs(a[j])) > apart) apart = abs(abs(b[j]) - abs(a[j]))", "!memcmp(result,"),

@@ -55,8 +55,8 @@ static void build(unsigned bank) {
     }
     /* stood-*: the camera alone moves the picture by 32; the object's own way (jumped, unknown kind, new) is not to be used */
     if (!strncmp(scenario, "stood-", 6)) ctrl[5] = 32*bank;
-    if (!strncmp(scenario, "own-", 4)) player[1] = 0x40;
-    if (CASE("stood-kind")) player[1] = 0x80;       /* 80/00: no model of the game has it, so it has no limits */
+    /* 80/00: no model of the game has it, so it has no limits, and is shown where it stands now */
+    if (CASE("stood-kind") || !strncmp(scenario, "own-", 4)) player[1] = 0x80;
     if (CASE("own-squash")) left = 16;
     if (CASE("own-camera") && bank) {       /* the camera a quarter round, the object stands */
         ctrl[0] = ctrl[4] = 0;
@@ -1104,7 +1104,7 @@ int main(int argc, char **argv) {
         int root = CASE("own-way") ? 32 : 0;
         double reach = CASE("own-way") ? 32 : 4;
         fprintf(stderr, "part: %u steps, root %d, reach %g\n", steps, step.root[0], step.reach);
-        assert(steps == 1 && step.blended && step.group == 0x40);
+        assert(steps == 1 && step.blended && step.group == 0x80);
         assert(step.root[0] == root && !step.root[1] && !step.root[2] && !step.offset[0] && !step.offset[1] && !step.offset[2]);
         assert(fabs(step.reach - reach) < 0.05);
         assert(fabs(step.turn - (CASE("own-way") ? 0 : 0.5)) < 1e-6);
