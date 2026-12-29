@@ -105,6 +105,11 @@ options:
   controls.scheme:
     kind: changes play
     why: with 2.0 the mouse and the right stick turn the player and aim (src/pc/features/aim/aim.h); the turn buttons no longer do
+    once:
+      game.skip_cutscenes=on:
+        fields: [ram]
+        why: the scheme takes the OK button once a pass, at its top, so OK is held for three seconds one pass later, and that pass of the scene is still drawn
+          (seen on the route arrival)
     used:
       load:
         from: cd:11+1201

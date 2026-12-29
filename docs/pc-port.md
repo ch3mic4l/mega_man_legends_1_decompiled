@@ -2597,7 +2597,10 @@ whole command line, and are no runs. A `--gpu` job that starts such a row withou
 with its smaller rows inside the same job, so both sides of a comparison of pictures are drawn by the same driver.
 The routes and their marks are `config/pc_options_routes.yaml`. Every press and mark is a `cd:N+K` moment ("Scripted input"), because a run
 that loads faster is at another pass at the same place of the game. A mark also says what the route shows there (`"cd:11+300 area=2"`), checked in
-every run, the defaults too. What a wait moves is left out of the comparison: everywhere (`waits:`), or at named marks of one route
+every run, the defaults too. A route starts with the common card, or with one of its own (`card:`, made by the
+game on the way from a new game): `arrival` needs a save before the story begins, or the scene Skip cutscenes is judged on (stage 03, scene 08) does not run. The
+opening is START's own skip with either setting, so on every route from New Game a run with that option has to be as without it (m7-pairsjoin20afix1).
+What a wait moves is left out of the comparison: everywhere (`waits:`), or at named marks of one route
 (`unequal:`), a field or bytes of the player's or the game's record (`player+0xA..0xB`), each with its reason. The recorder (`tools/pc/optionpairs_observer.c`) is linked into the built
 program; it hashes the memory at every top of the frame loop and reads every 31st picture back from the window. The tool holds its own list of
 the 60 fields of a pass and their forms: a field missing, unknown, twice or of another form is a `GAP`, also when every run agrees on it.
