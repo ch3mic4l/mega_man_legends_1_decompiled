@@ -156,6 +156,7 @@ def test_first_run_without_pc_outputs_builds_them_and_passes(tmp_path, monkeypat
     out = capsys.readouterr().out
     assert rc == 0, out
     assert out.splitlines()[-1].startswith("pc-cd: PASS (1 image(s)")
+    assert "build/us/MML.cue not built, not checked" in out.splitlines()[-1]
     assert any("ninja" in c for c in tree.calls)       # the build ran before anything needed its outputs
     assert (tree.root / "build/pc/cd/cdcheck.log").is_file()
 
@@ -330,3 +331,22 @@ def test_guard_rejects_bad_run(tmp_path, monkeypatch, capsys, fault):
     out = capsys.readouterr().out
     assert "PASS" not in out
     print(fault, out.splitlines()[-1])
+
+
+def test_pass_line_names_missing_rebuilt_image_only_when_skipped(tmp_path, monkeypatch, capsys):
+    tree = make_tree(tmp_path, monkeypatch, with_pc_outputs=True)
+    assert cd_check.main(["--no-build"]) == 0
+    missing_line = capsys.readouterr().out.splitlines()[-1]
+    assert missing_line.startswith("pc-cd: PASS (1 image(s),")
+    assert "build/us/MML.cue not built, not checked" in missing_line
+
+    assert cd_check.main(["--no-build", "--cue", "disks/us/MML.cue"]) == 0
+    explicit_line = capsys.readouterr().out.splitlines()[-1]
+    assert explicit_line.startswith("pc-cd: PASS (1 image(s),")
+    assert "not built, not checked" not in explicit_line
+
+    (tree.root / "build/us/MML.cue").write_text("FILE \"MML.bin\" BINARY\n")
+    assert cd_check.main(["--no-build"]) == 0
+    both_line = capsys.readouterr().out.splitlines()[-1]
+    assert both_line.startswith("pc-cd: PASS (2 image(s),")
+    assert "not built, not checked" not in both_line

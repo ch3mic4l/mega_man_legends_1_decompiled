@@ -208,8 +208,13 @@ def check(args):
             raise SetupError(f"{needed} is missing (make extract / make)")
     lba = expected_lba((ROOT / DISC_XML).read_text())
     cues = [ROOT / c for c in args.cue] if args.cue else [ROOT / config["cue"]]
-    if not args.cue and (ROOT / "build/us/MML.cue").is_file():
-        cues.append(ROOT / "build/us/MML.cue")
+    skipped = []
+    if not args.cue:
+        rebuilt = ROOT / "build/us/MML.cue"
+        if rebuilt.is_file():
+            cues.append(rebuilt)
+        else:
+            skipped.append("build/us/MML.cue not built, not checked")
     for c in cues:
         if not c.is_file():
             raise SetupError(f"{c}: no such image (make extract / make disc)")
@@ -273,10 +278,11 @@ def check(args):
     if failures:
         print(f"pc-cd: FAIL ({'; '.join(failures)}; log {label_of(log_path)})")
         return 1
+    note = f"; {'; '.join(skipped)}" if skipped else ""
     try:
         guard.verdict("pc-cd", requested, observed, children=children, exits=exits, began=None,
                       summary=f"({len(cues)} image(s), {EXE_NAME} at LBA {lba}, SHA-1 per {CONFIG}, {len(syms)} symbols, "
-                              "wrong LBA and wrong SHA-1 fail)")
+                              f"wrong LBA and wrong SHA-1 fail{note})")
     except guard.Refused as e:
         print(f"pc-cd: FAIL ({e})")
         return 1
