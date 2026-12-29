@@ -422,6 +422,9 @@ static void test_cue(void) {
     static const char *const good[][2] = {
         {"FILE \"a.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n", "a.bin"},
         {"FILE \"a.bin\" BINARY\r\nTRACK 01 MODE2/2352\r\nINDEX 01 00:00:00\r\n", "a.bin"},
+        {"FILE \"a.bin\" BINARY\rTRACK 01 MODE2/2352\rINDEX 01 00:00:00\r", "a.bin"},
+        {"FILE \"a\rb.bin\" BINARY\nTRACK 01 MODE2/2352\nINDEX 01 00:00:00\n", "a\rb.bin"},
+        {"FILE \"a\rb.bin\" BINARY\r\nTRACK 01 MODE2/2352\r\nINDEX 01 00:00:00\r\n", "a\rb.bin"},
         {"REM comment\n\nFILE \"my disc.bin\" BINARY\n\n  TRACK 1 MODE2/2352\n  INDEX 1 00:00:00", "my disc.bin"},
         {"file plain.bin binary\ntrack 01 mode2/2352\nindex 01 00:00:00\n", "plain.bin"},
     };
@@ -429,6 +432,7 @@ static void test_cue(void) {
         const char *text, *needle;
     } bad[] = {
         {"", "missing FILE"},
+        {"FILE \"a\rb.bin\" BINARY\rTRACK 01 MODE2/2352\rINDEX 01 00:00:00\r", "expected FILE"},
         {"REM only\n", "missing FILE"},
         {"FILE \"a.bin\" BINARY\n", "missing TRACK"},
         {"FILE \"a.bin\" BINARY\nTRACK 01 MODE2/2352\n", "missing INDEX"},
