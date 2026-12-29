@@ -1062,8 +1062,31 @@ def test_healthy_wait_wakes_once(tmp_path, monkeypatch):
             os.utime(pause, (1, 1))
             os.utime(wake, (1, 1))
         assert am.Shell(tmp_path).merge(wait)[0] == 4
-        print(elapsed, wake.read_text())
+        text = wake.read_text()
+        print(elapsed, text)
         assert (wake.stat().st_mtime != 1) == (elapsed in (0, 7201))
-        assert ("waiting over 2h" in wake.read_text()) == (elapsed > 7200)
+        if elapsed > 7200:
+            assert text == "AUTOMERGE waiting over 2h: missing answer\n"
+            assert "after successful preflight" not in text
+        else:
+            assert "waiting over 2h" not in text
     os.utime(pause, (1, 1))
     assert am.Shell(tmp_path).merge(["true"])[0] == 0 and not pause.exists()
+
+
+def test_wait_over_2h_with_interleaved_outage_states_no_cause(tmp_path, monkeypatch):
+    import os
+    orch = tmp_path / ".team/orch"
+    orch.mkdir(parents=True)
+    wake, pause = orch / "am-mjs.log", orch / "mjs-paused"
+    wait = ["bash", "-c", "echo 'mergetip.sh: preflight passed'; echo 'still waiting'; exit 4"]
+    outage = ["bash", "-c", "echo 'MJS NOT NOW: down'; exit 4"]
+    # Healthy at 0 min, outage at 30 min, healthy at 125 min: wake says "waiting over 2h" without claiming a cause.
+    for elapsed, cmd in ((0, wait), (1800, outage), (7500, wait)):
+        monkeypatch.setattr(am.time, "time", lambda: 20000 + elapsed)
+        if elapsed:
+            os.utime(pause, (1, 1))
+            os.utime(wake, (1, 1))
+        assert am.Shell(tmp_path).merge(cmd)[0] == 4
+    assert wake.read_text() == "AUTOMERGE waiting over 2h: still waiting\n"
+    assert "after successful preflight" not in wake.read_text()
