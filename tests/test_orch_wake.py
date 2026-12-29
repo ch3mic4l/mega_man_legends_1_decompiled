@@ -746,3 +746,90 @@ def test_report_status(tmp_path):
     r = tmp_path / "r.md"
     r.write_text("STATUS: BLOCKED\nreason\nSTATUS: DONE\n")
     assert ow.report_status(r) == "DONE" and ow.report_status(tmp_path / "none.md") is None and ow.report_status(None) is None
+
+
+AGY_BG_FOOTER = (
+    "────────────────────────────────────────────────────────────────────────────────────────\n"
+    ">\n"
+    "────────────────────────────────────────────────────────────────────────────────────────\n"
+    "1 task(s)                                                    auto · Gemini Neon · medium\n"
+    "run_command: make pc-test ... running\n"
+)
+
+AGY_DONE_FOOTER = (
+    "────────────────────────────────────────────────────────────────────────────────────────\n"
+    ">\n"
+    "────────────────────────────────────────────────────────────────────────────────────────\n"
+    "esc to cancel                                                auto · Gemini Neon · medium\n"
+)
+
+
+@pytest.mark.parametrize("visible, expected", [
+    (AGY_BG_FOOTER, True),
+    ("2 task(s)\nbuild ... running\n", True),
+    (AGY_DONE_FOOTER, False),
+    ("0 task(s)\nbuild ... running\n", False),
+    ("1 task(s)\nbuild ... done\n", False),
+    ("1 task(s)\nbuild ... not running\n", False),
+    ("build ... running\n", False),
+    (AGY_BG_FOOTER + "later output line\n" * 16 + AGY_DONE_FOOTER, False),
+    ("", False),
+])
+def test_footer_background_running_cases(visible, expected):
+    assert ow.footer_background_running(visible) is expected
+
+
+def test_agy_background_task_waits_and_wakes_once_after_90_minutes(world):
+    """m7-flowmute20a #2: coder4 (agy) shows agent_status='done' while its own background command runs
+    ('1 task(s)' and '... running' in the footer). Not stalled for 15 polls; wakes once after 90 min
+    (persisted across Watcher restarts), and resets once the pane works again."""
+    sh, w, root, clock, *_ = world
+    sh.tasks["mml-m7-rel20dry-r1"] = {"id": "mml-m7-rel20dry-r1", "state": "running", "role": "code",
+                                     "lane": "lane4", "pane": "mml-coder4", "deps": []}
+    w = ow.Watcher(sh, root=root, now=lambda: clock[0])
+    sh.status["mml-coder4"] = "done"
+    sh.visible["mml-coder4"] = AGY_BG_FOOTER
+    # 20 polls over 20 minutes: healthy wait, no STALLED wake
+    for _ in range(20):
+        assert w.poll() is None
+        clock[0] += 60
+    # 89 minutes total: still quiet
+    clock[0] = 1000 + 89 * 60
+    assert w.poll() is None
+    # 90 minutes: wakes ONCE
+    clock[0] = 1000 + 90 * 60
+    text = w.poll()
+    assert text is not None and text.startswith("STALLED ")
+    assert "mml-m7-rel20dry-r1 on mml-coder4 is waiting on a background task for 90 min" in text
+    assert "1 task(s)" in text
+    # Next polls and after a Watcher restart (every wake restarts orch_wake.py): silent
+    clock[0] += 60
+    assert w.poll() is None
+    w2 = ow.Watcher(sh, root=root, now=lambda: clock[0])
+    clock[0] += 600
+    assert w2.poll() is None
+    # Pane works again, then later enters a new 90-minute wait: wakes once again
+    sh.status["mml-coder4"] = "working"
+    assert w2.poll() is None
+    sh.status["mml-coder4"] = "done"
+    sh.visible["mml-coder4"] = AGY_BG_FOOTER
+    assert w2.poll() is None
+    clock[0] += 90 * 60
+    text2 = w2.poll()
+    assert text2 is not None and "waiting on a background task for 90 min" in text2
+
+
+def test_truly_done_agy_pane_still_stalls_at_15_polls(world):
+    """m7-flowmute20a #2 planted opposite: a truly done and silent agy pane (or one with 0 task(s) / exited task)
+    must still wake STALLED on poll 15, just as fast as before."""
+    sh, w, root, clock, *_ = world
+    sh.tasks["mml-m7-rel20dry-r1"] = {"id": "mml-m7-rel20dry-r1", "state": "running", "role": "code",
+                                     "lane": "lane4", "pane": "mml-coder4", "deps": []}
+    w = ow.Watcher(sh, root=root, now=lambda: clock[0])
+    sh.status["mml-coder4"] = "done"
+    sh.visible["mml-coder4"] = AGY_DONE_FOOTER
+    assert all(w.poll() is None for _ in range(14))
+    text = w.poll()
+    assert text is not None and text.startswith("STALLED ")
+    assert "mml-m7-rel20dry-r1 on mml-coder4 is done for 15 polls" in text
+

@@ -5602,12 +5602,13 @@ def test_explicit_shared_range(tmp_path, monkeypatch, resolution, expected):
     def count():
         return fr.collect_approved_unmerged(repo, "mml1-2.0", [r, coder], [])[0]["commits"]
 
-    assert count() == 3
+    before_decl = 2 if resolution == "docs/claims.md" else 3
+    assert count() == before_decl
     for wrong in (declaration.replace(base, tip), declaration.replace(tip, base), declaration.replace("r1", "r2"),
                   declaration.replace("example", "other"), declaration.replace("mml1-2.0", "other"),
                   declaration[:100], declaration * 2):
         path.write_text(wrong)
-        assert count() == 3
+        assert count() == before_decl
     path.write_text(declaration)
     assert count() == expected
 
@@ -5927,3 +5928,137 @@ def test_outage_join(env, capsys):
         if expected:
             for i in members:
                 assert "review_changes_unhandled " + reviews[i]["id"] in out
+
+
+def test_queue_below_acceptance_holds_across_clears_parks_and_task_switches(env, capsys):
+    """m7-flowmute20a #1: replay of 2026-12-29 live sequence for gemini-4-neon.
+    A timed ACCEPTED disposition must hold across park/clear/reappear cycles and parked-coder list changes,
+    while coder_starved_minutes, another model, a changed enabled count, and expiry still alert."""
+    neon = {"pane": "mml-coder4", "lane": "lane4", "model": "gemini-4-neon", "worktrees": ["/home/u/MML1-lane4"]}
+    opus = dict(CODERS[0])
+    parked_other = dict(coder_task("mml-m7-limits60x20afix1-r1", state="parked", model="opus"), pane="mml-coder")
+    parked_job = {"id": "j100", "task": "mml-m7-limits60x20afix1-r1", "state": "open", "created": NOW - H}
+
+    def neon_running(tid, extra_tasks=(), extra_jobs=(), coders=(neon,)):
+        return data(
+            coders=list(coders),
+            tasks=[dict(coder_task(tid, state="running", model="gemini-4-neon", lane="lane4"), pane="mml-coder4"), *extra_tasks],
+            jobs=list(extra_jobs),
+            agent_states={c["pane"]: agent_rec(c) for c in coders},
+        )
+
+    # 07:30: coder_type_queue_below gemini-4-neon fires [new]
+    env["state"]["data"] = neon_running("mml-m7-neonsmall20k-r1")
+    assert _fired(env, NOW, capsys)
+    # 07:31: orchestrator accepts for 24h
+    add_acceptance(env, NOW + M, "coder_type_queue_below gemini-4-neon ACCEPTED for 24h: one task at a time, day's share (neon_add.py)")
+    # 07:45: coder4 parks on a live job -> alert clears
+    env["state"]["data"] = data(
+        coders=[neon],
+        tasks=[dict(coder_task("mml-m7-neonsmall20k-r1", state="parked", model="gemini-4-neon", lane="lane4"), pane="mml-coder4")],
+        jobs=[{"id": "j101", "task": "mml-m7-neonsmall20k-r1", "state": "open", "created": NOW + 10 * M}],
+        agent_states={"mml-coder4": agent_rec(neon)},
+    )
+    assert not _fired(env, NOW + 15 * M, capsys)
+    # 08:00: coder4 resumes (and other coders' parked list changes) -> MUST stay quiet
+    env["state"]["data"] = neon_running("mml-m7-neonsmall20k-r1", [parked_other], [parked_job])
+    assert not _fired(env, NOW + 30 * M, capsys)
+    # 09:15: coder4 is truly idle without a task -> coder_starved_minutes MUST fire as its own alert
+    env["state"]["data"] = data(
+        coders=[neon],
+        tasks=[done_on("mml-coder4", NOW + 80 * M, model="gemini-4-neon", lane="lane4", id="mml-m7-rel20dry-r1")],
+        agent_states={"mml-coder4": agent_rec(neon)},
+    )
+    fr.main(at(env, NOW + 105 * M))
+    out_starved = capsys.readouterr().out
+    assert "ALERT coder_starved_minutes mml-coder4:" in out_starved
+    assert "coder_type_queue_below" not in out_starved
+    # 09:16: disposition written while coder_type_queue_below is cleared still applies
+    add_acceptance(env, NOW + 106 * M, "coder_type_queue_below gemini-4-neon ACCEPTED for 24h: next one after wingate20a")
+    # 09:30: coder4 starts wingate20a -> MUST stay quiet
+    env["state"]["data"] = neon_running("mml-m7-wingate20a-r1")
+    assert not _fired(env, NOW + 120 * M, capsys)
+    # 10:00: clears again, 11:00: reappears -> MUST stay quiet
+    env["state"]["data"] = data(coders=[neon], tasks=[], agent_states={"mml-coder4": agent_rec(neon)})
+    assert not _fired(env, NOW + 150 * M, capsys)
+    env["state"]["data"] = neon_running("mml-m7-wingate20a-r1", [parked_other], [parked_job])
+    assert not _fired(env, NOW + 210 * M, capsys)
+    # Planted opposite 1: another coder model (opus) is NOT muted by gemini-4-neon's acceptance
+    env["state"]["data"] = neon_running(
+        "mml-m7-wingate20a-r1",
+        [dict(coder_task("mml-m7-opus1-r1", state="running", model="opus"), pane="mml-coder2")],
+        coders=(neon, opus),
+    )
+    fr.main(at(env, NOW + 225 * M))
+    out_other = capsys.readouterr().out
+    assert "ALERT coder_type_queue_below opus:" in out_other
+    assert "coder_type_queue_below gemini-4-neon" not in out_other
+    # Planted opposite 2: after 24h from 09:16 (NOW + 106m + 24h + 1m), gemini-4-neon MUST come back
+    env["state"]["data"] = neon_running("mml-m7-wingate20a-r1")
+    assert _fired(env, NOW + 106 * M + 24 * H + M, capsys)
+    # And 30m later it repeats on the normal cadence (never re-muted for another 24h)
+    assert _fired(env, NOW + 106 * M + 24 * H + 32 * M, capsys)
+
+
+def test_claim_only_merge_and_ordinary_commits_never_count_as_unmerged(tmp_path, monkeypatch):
+    """m7-flowmute20a #3: an ordinary commit or 2-parent merge touching ONLY docs/claims.md never counts
+    as unmerged work; touching docs/claims.md plus any other file MUST still fire approved_unmerged_hours."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, g, base, commit = _real_git_repo(tmp_path)
+    commit(base, "mml1-2.0", "base.txt", "v2\n", "integration update")
+    # Case 1: 2-parent merge whose --remerge-diff touches ONLY docs/claims.md (even at the reviewed tip)
+    c1 = commit(base, "br-claim-merge", "docs/claims.md", "| lane | scope | live |\n", "[docs] m7-cm r1: claim")
+    g("merge", "--no-commit", "--no-ff", "mml1-2.0")
+    (repo / "docs/claims.md").write_text("| lane | scope | released |\n")
+    g("add", "docs/claims.md")
+    g("commit", "-m", "Merge branch 'mml1-2.0' into br-claim-merge")
+    tip_claim_merge = g("rev-parse", "HEAD")
+    rpt1 = tmp_path / "r1.md"
+    rpt1.write_text(f"Range: {base}..{tip_claim_merge}\n")
+    rev1 = review("mml-m7-cm-r1-review", "mml-m7-cm-r1", "approve", NOW - 9 * H, report=str(rpt1))[0]
+    au1, _ = fr.collect_approved_unmerged(repo, "mml1-2.0", [rev1], [])
+    assert not au1["unreadable"] and au1["outer"] == [] and au1["commits"] == 0
+    assert keys(run(data(approved_unmerged=au1))[1]) == []
+
+    # Planted opposite: 2-parent merge whose --remerge-diff touches docs/claims.md AND a real file -> MUST alert
+    g("checkout", "-b", "br-real-merge", c1)
+    g("merge", "--no-commit", "--no-ff", "mml1-2.0")
+    (repo / "docs/claims.md").write_text("| lane | scope | released |\n")
+    (repo / "real.c").write_text("int x = 1;\n")
+    g("add", "docs/claims.md", "real.c")
+    g("commit", "-m", "Merge branch 'mml1-2.0' into br-real-merge")
+    tip_real_merge = g("rev-parse", "HEAD")
+    rpt2 = tmp_path / "r2.md"
+    rpt2.write_text(f"Range: {base}..{tip_real_merge}\n")
+    rev2 = review("mml-m7-rm-r1-review", "mml-m7-rm-r1", "approve", NOW - 9 * H, report=str(rpt2))[0]
+    au2, _ = fr.collect_approved_unmerged(repo, "mml1-2.0", [rev2], [])
+    assert not au2["unreadable"] and len(au2["outer"]) == 1 and au2["commits"] == 1
+    assert keys(run(data(approved_unmerged=au2))[1]) == ["approved_unmerged_hours"]
+
+
+def test_task_pane_idle_skips_agy_background_task_footer():
+    """m7-flowmute20a #2: flowreport's task_pane_idle_minutes also treats an agy footer with
+    a running background task as waiting, while a truly done silent agy pane still alerts."""
+    footer_running = (
+        "────────────────────────────────────────────────────────────────────────────────────────\n"
+        ">\n"
+        "────────────────────────────────────────────────────────────────────────────────────────\n"
+        "1 task(s)                                                    auto · Gemini Neon · medium\n"
+        "run_command: make pc-test ... running\n"
+    )
+    footer_done = (
+        "────────────────────────────────────────────────────────────────────────────────────────\n"
+        ">\n"
+        "────────────────────────────────────────────────────────────────────────────────────────\n"
+        "esc to cancel                                                auto · Gemini Neon · medium\n"
+    )
+    t = dict(coder_task("mml-m7-rel20dry-r1", state="running", model="gemini-4-neon", lane="lane4"), pane="mml-coder4")
+    pane = {"pane_id": "%4", "name": "mml-coder4", "terminal_id": "t4", "state_change_seq": 1,
+            "agent_status": "done", "visible": footer_running}
+    prev = {"mml-m7-rel20dry-r1": {"identity": ["%4", "t4", 1, t["started"], None], "since": NOW - 30 * M}}
+    _, alerts_wait = run(data(tasks=[t], idle_panes=[pane]), previous_panes=prev)
+    assert "task_pane_idle_minutes" not in keys(alerts_wait)
+    pane_done = dict(pane, visible=footer_done)
+    _, alerts_done = run(data(tasks=[t], idle_panes=[pane_done]), previous_panes=prev)
+    assert "task_pane_idle_minutes" in keys(alerts_done)
+
