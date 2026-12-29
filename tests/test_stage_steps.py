@@ -289,11 +289,11 @@ def records(rows, count=None, end=True):
             out[i][k] = v
     if end:
         out[-1]["pass"], out[-1]["handler"] = 0xFFFFFFFF, len(rows) if count is None else count
-    return b"MMLPART1" + out.tobytes()
+    return b"MMLPART2" + out.tobytes()
 
 
-@pytest.mark.parametrize("data", [b"", b"MMLPART1", records([{"pass": 7}], end=False), records([{"pass": 7}], count=2), records([{"pass": 7}])[:-3],
-                                  b"MMLPART2" + records([{"pass": 7}])[8:]])
+@pytest.mark.parametrize("data", [b"", b"MMLPART2", records([{"pass": 7}], end=False), records([{"pass": 7}], count=2), records([{"pass": 7}])[:-3],
+                                  b"MMLPART9" + records([{"pass": 7}])[8:]])
 def test_records_that_are_not_whole_are_refused(tmp_path, data):
     (tmp_path / "one.parts").write_bytes(data)
     with pytest.raises(ss.LogError, match="one.parts"):
@@ -303,11 +303,11 @@ def test_records_that_are_not_whole_are_refused(tmp_path, data):
 def test_the_record_has_the_layout_of_the_header(tmp_path):
     """The C struct written by hand, field by field (steps.h, PcStepsPart), not through the reader's own table."""
     import struct
-    one = struct.pack("<4I8B3i4f", 9, 8, 0x8010E418, 7, 5, 2, 0, 0x40, 1, 3, 0, 0, -1, 2, -3, 0.5, 1.5, 2.5, 4.0)
-    (tmp_path / "one.parts").write_bytes(b"MMLPART1" + one + struct.pack("<4I36x", 0xFFFFFFFF, 0, 1, 0))
+    one = struct.pack("<4I8B3i5f", 9, 8, 0x8010E418, 7, 5, 2, 0, 0x40, 1, 3, 0, 0, -1, 2, -3, 0.5, 1.5, 2.5, 4.0, 0.25)
+    (tmp_path / "one.parts").write_bytes(b"MMLPART2" + one + struct.pack("<4I40x", 0xFFFFFFFF, 0, 1, 0))
     got, = ss.read_parts(tmp_path / "one.parts")
     assert [got[k] for k in ("pass", "generation", "handler", "part", "stage", "area", "verdict", "group", "kind", "site")] == [9, 8, 0x8010E418, 7, 5, 2, 0, 0x40, 1, 3]
-    assert list(got["root"]) == [-1, 2, -3] and list(got["offset"]) == [0.5, 1.5, 2.5] and got["reach"] == 4
+    assert list(got["root"]) == [-1, 2, -3] and list(got["offset"]) == [0.5, 1.5, 2.5] and got["reach"] == 4 and got["turn"] == 0.25
 
 
 def play(monkeypatch, tmp_path, logs, status=0, mode="answers", nm=0, parts=None):

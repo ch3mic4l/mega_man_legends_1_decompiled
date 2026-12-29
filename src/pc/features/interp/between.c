@@ -193,18 +193,57 @@ static const Part *previous_part(const Part *p) {
 typedef struct {
     bool limited;           /* the kind has a row */
     double root, offset;    /* the largest component of the object's own step, and of the part's step against its object */
+    double turn;            /* how far the part turned or changed its size (turned) */
     int root_way[3];
     double offset_way[3];   /* the same with their directions */
 } Taken;
 
-/* N8 measured kinds. Both bounds are inclusive, in world units. */
-static bool continuous(const Part *a, const Part *b, Taken *taken) {
-    static const unsigned limits[][3] = {
-        {0,216,192}, {0x2000,30,32}, {0x2003,256,160}, {0x2005,24,32}, {0x200a,256,32},
-        {0x2011,0,16}, {0x201d,186,96}, {0x201f,0,8}, {0x2025,18,32}, {0x2027,0,0},
-        {0x2035,0,0}, {0x4002,96,128}, {0x4004,42,160}, {0x4005,192,160}, {0x4006,0,128},
-        {0x4007,0,8}, {0x4008,6,144}, {0x600a,240,0}, {0x8080,0,0}, {0xe001,0,0},
-        {0xe002,0,0}, {0xe003,0,0}, {0xe005,0,0}, {0xe007,0,0}, {0xe008,0,0}, {0xe00d,256,0}
+/* The three axes of a model in the world, from its matrix as a camera saw it. */
+static bool axes(const PcInterpTransform *model, const PcInterpTransform *view, double out[3][3]) {
+    const int16_t (*v)[3] = view->r;
+    double cof[3][3], det = 0;
+    for (int i = 0; i < 3; ++i) {
+        int u = (i+1)%3, w = (i+2)%3;
+        for (int j = 0; j < 3; ++j) {
+            int k = (j+1)%3, l = (j+2)%3;
+            cof[i][j] = (double)v[u][k]*v[w][l] - (double)v[u][l]*v[w][k];
+        }
+        det += v[i][0] * cof[i][0];
+    }
+    if (det == 0) return false;
+    for (int axis = 0; axis < 3; ++axis)
+        for (int j = 0; j < 3; ++j) {
+            out[axis][j] = 0;
+            for (int i = 0; i < 3; ++i) out[axis][j] += cof[i][j] * model->r[i][axis] / det;
+        }
+    return true;
+}
+
+/* How far a part turned or changed its size in the pass, whatever the camera did: the way the end of one of its axes went, against
+ * the length of its longest axis. 0.52 is a turn by 30 degrees, 1.41 by 90, 2 half round; 0.5 is also half its size gone. The corners
+ * go straight from place to place, so a part half round falls together in the picture between. */
+static double turned(const PcInterpTransform *from, const PcInterpTransform *to, const PcInterpCamera *old, const PcInterpCamera *now) {
+    double was[3][3], is[3][3], longest = 0, way = 0;
+    if (!from || !axes(from, &old->view, was) || !axes(to, &now->view, is)) return INFINITY;
+    for (int axis = 0; axis < 3; ++axis) {
+        double step[3];
+        for (int j = 0; j < 3; ++j) step[j] = is[axis][j] - was[axis][j];
+        way = fmax(way, sqrt(step[0]*step[0] + step[1]*step[1] + step[2]*step[2]));
+        longest = fmax(longest, sqrt(was[axis][0]*was[axis][0] + was[axis][1]*was[axis][1] + was[axis][2]*was[axis][2]));
+        longest = fmax(longest, sqrt(is[axis][0]*is[axis][0] + is[axis][1]*is[axis][1] + is[axis][2]*is[axis][2]));
+    }
+    return longest > 0 ? way / longest : 0;
+}
+
+/* N8 measured kinds. All bounds are inclusive: two in world units, the turn in hundredths. */
+static bool continuous(const Part *a, const Part *b, const PcInterpTransform *from, const PcInterpTransform *to,
+                       const PcInterpCamera *old, const PcInterpCamera *now, Taken *taken) {
+    static const unsigned limits[][4] = {
+        {0,216,192,200}, {0x2000,30,32,200}, {0x2003,256,160,200}, {0x2005,24,32,200}, {0x200a,256,32,200},
+        {0x2011,0,16,200}, {0x201d,186,96,200}, {0x201f,0,8,200}, {0x2025,18,32,200}, {0x2027,0,0,200},
+        {0x2035,0,0,200}, {0x4002,96,128,200}, {0x4004,42,160,200}, {0x4005,192,160,200}, {0x4006,0,128,200},
+        {0x4007,0,8,200}, {0x4008,6,144,200}, {0x600a,240,0,200}, {0x8080,0,0,200}, {0xe001,0,0,200},
+        {0xe002,0,0,200}, {0xe003,0,0,200}, {0xe005,0,0,200}, {0xe007,0,0,200}, {0xe008,0,0,200}, {0xe00d,256,0,200}
     };
     int x[] = {a->origin.x, a->origin.y, a->origin.z};
     int y[] = {b->origin.x, b->origin.y, b->origin.z};
@@ -217,12 +256,20 @@ static bool continuous(const Part *a, const Part *b, Taken *taken) {
         taken->root_way[j] = root;
         taken->offset_way[j] = step - root;
     }
+    taken->turn = turned(from, to, old, now);
     for (unsigned i = 0; i < sizeof limits / sizeof *limits; ++i) {
         if (limits[i][0] != a->group * 256 + a->key.kind) continue;
         taken->limited = true;
-        return taken->root <= limits[i][1] && taken->offset <= limits[i][2];
+        return taken->root <= limits[i][1] && taken->offset <= limits[i][2] && taken->turn * 100 <= limits[i][3];
     }
     return false;
+}
+
+/* The same for the recorder of steps, also where the pair is not blended. */
+static void measure(const PcHistory *now, const PcHistory *old, unsigned index, const Part *q, Taken *taken) {
+    const Part *part = &building->parts[index];
+    const PcProjection *p = &now->matrix[now->sample[index].point.number - 1];
+    (void)continuous(q, part, pc_interp_key_previous(&part->key, NULL), &p->rt, &old->camera, &now->camera, taken);
 }
 
 /* The exact place at `from` is not held to the GTE's -1024..1023: it is no word of a packet, and a corner that stayed where it is
@@ -276,7 +323,7 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
             if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return PC_MOTION_OBJECT_JUMP;
         } else {
             Taken taken;
-            if (!continuous(q, part, &taken)) return PC_MOTION_OBJECT_JUMP;
+            if (!continuous(q, part, prior, &p->rt, &old->camera, &now->camera, &taken)) return PC_MOTION_OBJECT_JUMP;
         }
         const PcSample *last = &old->sample[q - display->parts];
         const PcProjection *lens = &old->matrix[last->point.number - 1];
@@ -917,7 +964,7 @@ static void tell(const PcHistory *now, const PcHistory *old, unsigned index, PcM
     if (p.shown && last) p.own = own_way(now, old, index, last);
     if (model && q) {
         Taken taken;
-        (void)continuous(q, part, &taken);
+        measure(now, old, index, q, &taken);
         p.unlimited = !taken.limited;
         p.first = !index || memcmp(&part->key, &building->parts[index - 1].key, sizeof part->key) != 0;
         p.group = part->group;
@@ -965,7 +1012,8 @@ static void tell_steps(const PcHistory *now, const PcHistory *old, bool blended)
         if (!q) continue;
         PcBetweenStep s = {.key = &part->key, .group = part->group, .blended = blended, .reach = -1};
         Taken taken;
-        (void)continuous(q, part, &taken);
+        measure(now, old, first, q, &taken);
+        s.turn = isfinite(taken.turn) ? taken.turn : -1;
         memcpy(s.root, taken.root_way, sizeof s.root);
         memcpy(s.offset, taken.offset_way, sizeof s.offset);
         for (unsigned k = first; blended && k < i; ++k) s.reach = fmax(s.reach, reach_of(now, old, k, q));

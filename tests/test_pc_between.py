@@ -48,7 +48,7 @@ def test_a_run_on_another_device_is_refused(between, tmp_path, monkeypatch):
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
                                   "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside",
-                                  "stood-kind", "stood-jump", "stood-new", "stood-scale", "own-way", "own-squash"])
+                                  "stood-kind", "stood-jump", "stood-new", "stood-scale", "own-way", "own-squash", "own-camera"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_between(between, case, scale, depth):
@@ -123,6 +123,8 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     # the step a limit is made from: a corner's turning left out, the object's step left in the part's, a part told once for each corner
     ("own-squash", "    in.previous = pc_interp_key_previous(&part->key, NULL);", "    in.previous = &p->rt;", "fabs(step.reach - reach)"),
     ("own-way", "taken->offset_way[j] = step - root;", "taken->offset_way[j] = step;", "step.root[0] == root"),
+    ("own-camera", "!axes(to, &now->view, is)", "!axes(to, &old->view, is)", "fabs(step.turn) < 1e-6"),
+    ("own-squash", "way = fmax(way, sqrt(", "way = fmax(way, 0 * sqrt(", "fabs(step.turn - "),
     ("own-way", "        listener->step(&s);", "        for (unsigned k = first; k < i; ++k) listener->step(&s);", "steps == 1"),
     ("stood-kind", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),
     ("stood-jump", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),

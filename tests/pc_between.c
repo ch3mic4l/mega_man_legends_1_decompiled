@@ -50,6 +50,11 @@ static void build(unsigned bank) {
     if (!strncmp(scenario, "stood-", 6)) ctrl[5] = 32*bank;
     if (CASE("stood-kind") || !strncmp(scenario, "own-", 4)) player[1] = 0x40;
     if (CASE("own-squash")) left = 16;
+    if (CASE("own-camera") && bank) {       /* the camera a quarter round, the object stands */
+        ctrl[0] = ctrl[4] = 0;
+        ctrl[1] = ctrl[2] = 4096;
+        ctrl[3] = 0xf000;
+    }
     g_scratch[0] = bank;
     memcpy(g_scratch + 8, ctrl, 32);
     pc_hook_interp_camera();
@@ -1066,6 +1071,12 @@ int main(int argc, char **argv) {
         assert(steps == 1 && step.blended && step.group == 0x40);
         assert(step.root[0] == root && !step.root[1] && !step.root[2] && !step.offset[0] && !step.offset[1] && !step.offset[2]);
         assert(fabs(step.reach - reach) < 0.05);
+        assert(fabs(step.turn - (CASE("own-way") ? 0 : 0.5)) < 1e-6);
+    }
+    if (CASE("own-camera")) {
+        fprintf(stderr, "part: %u steps, turn %g\n", steps, step.turn);
+        assert(steps == 1 && step.blended && fabs(step.turn) < 1e-6);
+        return 0;
     }
     if (!CASE("empty")) draw(1);
     double way[4];      /* of this pass; judged after the picture, so a fault of the picture is named as one */

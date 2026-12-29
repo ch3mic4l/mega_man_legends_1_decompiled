@@ -154,7 +154,7 @@ def named(doc, names):
 
 # steps.h, PcStepsPart
 PART = [("pass", "<u4"), ("generation", "<u4"), ("handler", "<u4"), ("part", "<u4"), ("stage", "u1"), ("area", "u1"), ("verdict", "u1"), ("group", "u1"),
-        ("kind", "u1"), ("site", "u1"), ("zero", "u1", 2), ("root", "<i4", 3), ("offset", "<f4", 3), ("reach", "<f4")]
+        ("kind", "u1"), ("site", "u1"), ("zero", "u1", 2), ("root", "<i4", 3), ("offset", "<f4", 3), ("reach", "<f4"), ("turn", "<f4")]
 
 
 def read_parts(path):
@@ -162,7 +162,7 @@ def read_parts(path):
     import numpy as np
     data = Path(path).read_bytes()
     size = np.dtype(PART).itemsize
-    if data[:8] != b"MMLPART1" or (len(data) - 8) % size or len(data) < 8 + size:
+    if data[:8] != b"MMLPART2" or (len(data) - 8) % size or len(data) < 8 + size:
         raise LogError(f"{Path(path).name}: not a whole --steps-parts file")
     rows = np.frombuffer(data, PART, offset=8)
     if rows[-1]["pass"] != 0xFFFFFFFF or rows[-1]["handler"] != len(rows) - 1:

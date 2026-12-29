@@ -45,6 +45,7 @@ typedef struct {
     bool blended;
     int root[3];            /* the object's own step */
     double offset[3];       /* the part's step against its object */
+    double turn;            /* how far the part turned or changed its size, 0 to 2: `turned` in between.c; below 0: not known */
     double reach;           /* the farthest one corner of the part moved, its turning included; below 0: not known */
 } PcBetweenStep;
 typedef struct {
