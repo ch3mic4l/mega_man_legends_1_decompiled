@@ -171,10 +171,25 @@ static void tile(Quad *q, const Scene *s, const Scene *old, int x, int y, int sp
     }
 }
 
+/* The player's limits, from docs/design-2.0/interpolation.md, "The limits": a step of up to 54 always goes on, one of up to 180 only
+ * when it is like the step of the pass before (apart by at most half of the larger one). A part not drawn before went no way. */
+static int goes_on(const int *at, const int *was, const int *first) {
+    int step = 0, most = 0, apart = 0;
+    for (int k = 0; k < 2; ++k) {
+        int now = at[k] - was[k], then = first ? was[k] - first[k] : 0;
+        if (abs(now) > step) step = abs(now);
+        if (abs(then) > most) most = abs(then);
+        if (abs(now - then) > apart) apart = abs(now - then);
+    }
+    if (step > most) most = step;
+    return step <= 54 || (step <= 180 && apart * 2 <= most);
+}
+
 /* One part of the player's model, 8 by 8 at depth 256, its matrix the camera's with the part's place. */
-static void part(Quad *q, const Scene *s, const Scene *old, unsigned number) {
+static void part(Quad *q, const Scene *s, const Scene *old, const Scene *older, unsigned number) {
     const int *at = number ? s->at2 : s->at, *was = number ? old->at2 : old->at;
     int present = number ? old->second : old->object;
+    const int *first = !older || !(number ? older->second : older->object) ? NULL : number ? older->at2 : older->at;
     int tr[3] = {at[0] + s->cam[0], at[1] + s->cam[1], 0};
     short root[3] = {(short)at[0], (short)at[1], 0};
     u32 ctrl[32];
@@ -182,7 +197,7 @@ static void part(Quad *q, const Scene *s, const Scene *old, unsigned number) {
     memcpy(r, one, sizeof r);
     if (s->twist) r[0][0] = 4095;
     pack_matrix(ctrl, r, tr);
-    player[1] = s->strange ? 0x40 : 0;
+    player[1] = s->strange ? 0xC0 : 0;     /* group 0xC0: no row in the table of limits; with one, "strange-step" goes red */
     memcpy(player + 20, root, sizeof root);
     memcpy(player + 0x3A8 + number * 8, root, sizeof root);
     pc_hook_key_draw(PC_KEY_PLAYER, player, number, number, 42, ctrl);
@@ -190,7 +205,7 @@ static void part(Quad *q, const Scene *s, const Scene *old, unsigned number) {
     q->drawn = 1;
     q->cls = s->reset ? PC_MOTION_CUT : !present ? PC_MOTION_NEW_OBJECT :
              s->strange && (s->twist != old->twist || at[0] != was[0] || at[1] != was[1] || s->cam[0] != old->cam[0] || s->cam[1] != old->cam[1]) ? PC_MOTION_OBJECT_JUMP :
-             abs(at[0] - was[0]) > 216 || abs(at[1] - was[1]) > 216 ? PC_MOTION_OBJECT_JUMP : PC_MOTION_KNOWN;
+             !goes_on(at, was, first) ? PC_MOTION_OBJECT_JUMP : PC_MOTION_KNOWN;
     q->packet[1] = number ? 0x2800ff00 : 0x28f8f8f8;
     for (int i = 0; i < 4; ++i) {
         int in[3] = {(i & 1) * 8, (i >> 1) * 8, 256};
@@ -201,7 +216,7 @@ static void part(Quad *q, const Scene *s, const Scene *old, unsigned number) {
     pc_hook_key_end();
 }
 
-static void build(unsigned bank, const Scene *s, const Scene *old) {
+static void build(unsigned bank, const Scene *s, const Scene *old, const Scene *older) {
     int r[3][3], tr[3];
     u32 ctrl[32];
     Quad *q = quads[bank];
@@ -214,9 +229,9 @@ static void build(unsigned bank, const Scene *s, const Scene *old) {
     pc_hook_interp_camera();
     tile(&q[TILE], s, old, 100, 40, 0);
     if (!s->turn) tile(&q[SPLIT], s, old, 140, 60, 1);
-    if (s->second && s->swap) part(&q[SECOND], s, old, 1);
-    if (s->object) part(&q[FIRST], s, old, 0);
-    if (s->second && !s->swap) part(&q[SECOND], s, old, 1);
+    if (s->second && s->swap) part(&q[SECOND], s, old, older, 1);
+    if (s->object) part(&q[FIRST], s, old, older, 0);
+    if (s->second && !s->swap) part(&q[SECOND], s, old, older, 1);
     /* a quad nothing projected: the status display */
     q[HUD].drawn = 1;
     q[HUD].cls = PC_MOTION_NO_RECORD;
@@ -305,7 +320,7 @@ static void play(const Scene *s, unsigned count, unsigned scale) {
     flip(NULL);
     for (unsigned i = 0; i < count; ++i) {
         bank = i & 1;
-        build(bank, &s[i], i ? &s[i-1] : &none);
+        build(bank, &s[i], i ? &s[i-1] : &none, i > 1 ? &s[i-2] : NULL);
         flip(&s[i]);
         before = *pc_motion_stats();
         draw(bank);
@@ -359,10 +374,10 @@ int main(int argc, char **argv) {
         pc_steady_models_pass(1, 0);
         s[1].at[0] = 48;
         flip(NULL);
-        build(0, &s[0], &s[0]);
+        build(0, &s[0], &s[0], NULL);
         flip(&s[0]);
         draw(0);
-        build(1, &s[1], &s[0]);
+        build(1, &s[1], &s[0], NULL);
         flip(&s[1]);
         draw(1);
         CHECK(!gpu_vk_read_velocity(0, 0, 1, 1, v));
@@ -426,6 +441,15 @@ int main(int argc, char **argv) {
         else CHECK(CASE("strange-still"));
     } else if (CASE("jump")) {
         s[1].at[0] = 280;
+    } else if (CASE("led")) {
+        /* 100 a pass, twice: more than a step from rest may be, but it goes on from the one before */
+        count = 3;
+        s[1].at[0] = 116;
+        s[2].at[0] = 216;
+    } else if (CASE("from-rest")) {
+        /* the same 100 after standing */
+        count = 3;
+        s[2].at[0] = 116;
     } else if (CASE("wrap")) {
         s[0].wrapped = s[1].wrapped = 1;
         s[1].cam[0] = -10;

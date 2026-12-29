@@ -1,7 +1,9 @@
 """tools/pc/win/configure_win.py, the Windows build's ninja file (m7-wincfg1): standalone (its own generator edges on its COFF objects, no
 Linux PC build), and the setup errors. The ninja text only: nothing is compiled, no toolchain needed."""
 import io
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 from xml.etree import ElementTree
@@ -115,3 +117,41 @@ def test_vulkan_only_when_asked_for(monkeypatch):
     assert "build vktest: phony build/win/vktest/fakevk.dll build/win/vktest/fakevk_noentry.dll" in text
     assert "defs = -DNO_ENTRY" in text.split("build build/win/vktest/fakevk_noentry.dll: link_dll tests/vk_fake_loader.c", 1)[1].split("\nbuild ", 1)[0]
     assert "-lvulkan" not in text and "vulkan-1" not in text
+
+
+def test_posix_compat_hides_mingw_deprecated_tell(tmp_path):
+    """MinGW <io.h> (pulled in by <fcntl.h> in posix_compat.h) declares deprecated MSVC `long tell(int)`, colliding with
+    static `tell(...)` helpers such as src/pc/features/interp/between.c. posix_compat.h must hide that declaration."""
+    probe = tmp_path / "probe.c"
+    probe.write_text("static void tell(int a, int b) { (void)a; (void)b; }\nvoid use_tell(void) { tell(1, 2); }\n")
+    compat = str(ROOT / "src/pc/win/posix_compat.h")
+
+    # Always-run synthetic check with host gcc + stub Windows headers declaring `long tell(int);` in <io.h>
+    inc = tmp_path / "inc"
+    (inc / "sys").mkdir(parents=True)
+    (inc / "io.h").write_text("long tell(int _FileHandle);\n")
+    (inc / "fcntl.h").write_text("#include <io.h>\n#define _O_BINARY 0\n")
+    (inc / "direct.h").write_text("int _mkdir(const char *);\n")
+    (inc / "sys/stat.h").write_text("struct stat { int st_mode; };\n")
+    env = {**os.environ, "LC_ALL": "C"}
+    r_ok = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-D_WIN32",
+                           "-I", str(inc), "-include", compat, "-c", str(probe), "-o", str(tmp_path / "ok.o")],
+                          capture_output=True, text=True, env=env)
+    assert r_ok.returncode == 0, r_ok.stderr
+    # Planted control: without posix_compat.h hiding `tell`, including <io.h> must fail with conflicting types.
+    r_bad = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-D_WIN32",
+                            "-I", str(inc), "-include", str(inc / "io.h"), "-c", str(probe), "-o", str(tmp_path / "bad.o")],
+                           capture_output=True, text=True, env=env)
+    assert r_bad.returncode != 0 and "conflicting types for 'tell'" in r_bad.stderr, r_bad.stderr
+
+    # Real MinGW cross-compiler check when the pinned toolchain is installed (always in MJS).
+    mingw_gcc = ROOT / "bin/mingw-w64/usr/bin/x86_64-w64-mingw32-gcc"
+    if mingw_gcc.is_file():
+        m_ok = subprocess.run([str(mingw_gcc), "-m64", "-std=gnu17", "-Wall", "-Wextra", "-Werror",
+                               "-include", compat, "-c", str(probe), "-o", str(tmp_path / "mok.o")],
+                              capture_output=True, text=True, env=env)
+        assert m_ok.returncode == 0, m_ok.stderr
+        m_bad = subprocess.run([str(mingw_gcc), "-m64", "-std=gnu17", "-Wall", "-Wextra", "-Werror",
+                                "-include", "io.h", "-c", str(probe), "-o", str(tmp_path / "mbad.o")],
+                               capture_output=True, text=True, env=env)
+        assert m_bad.returncode != 0 and "conflicting types for 'tell'" in m_bad.stderr, m_bad.stderr

@@ -128,6 +128,12 @@ PcInterpMotion pc_interp_resolve(const PcInterpVertex *v, bool recorded,
     } else if (!world_position(v, old, now, p)) {
         m.why = PC_SINGULAR;
         return m;
+    } else if (v->carried[0] || v->carried[1] || v->carried[2]) {
+        for (int i = 0; i < 3; i++) {
+            double sum = 0;
+            for (int j = 0; j < 3; j++) sum += (double)old->view.r[i][j] * v->carried[j];
+            p[i] -= ldexp(sum, shift(old) - 12);
+        }
     }
     bool stationary = old->h == now->h && old->offset[0] == now->offset[0]
                       && old->offset[1] == now->offset[1];

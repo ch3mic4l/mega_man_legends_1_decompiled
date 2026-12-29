@@ -30,6 +30,7 @@ typedef struct {
      * (including generation and teleport checks) on a hit. */
     const PcInterpTransform *previous;
     PcInterpReason object;
+    int carried[3];     /* without a key: how far the world point went since the pass before, in world units; 0: it stood */
 } PcInterpVertex;
 
 typedef enum {

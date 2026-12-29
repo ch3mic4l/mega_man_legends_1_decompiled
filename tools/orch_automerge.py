@@ -405,7 +405,7 @@ class Shell:
                 if not start:
                     paused.write_text(str(time.time()))
                 elif start != "warned" and time.time() - float(start) > 7200:
-                    wake.write_text("AUTOMERGE waiting over 2h after successful preflight: " + reason + "\n")
+                    wake.write_text("AUTOMERGE waiting over 2h: " + reason + "\n")
                     paused.write_text("warned")
             paused.touch()
         elif paused.exists() and r.returncode != GATE_REFUSED:

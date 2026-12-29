@@ -16,7 +16,7 @@ import gpu_run  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not WITH_VULKAN, reason="make pc-vk-steady-test")
 
-CASES = ["still", "object", "object-up", "pan", "pan-object", "turn", "two", "cut", "after-cut", "appear", "jump", "wrap", "mixed",
+CASES = ["still", "object", "object-up", "pan", "pan-object", "turn", "two", "cut", "after-cut", "appear", "jump", "led", "from-rest", "wrap", "mixed",
          "strange-still", "strange-step", "strange-pan", "strange-turn"]
 SEEDS = range(1, 9)
 
@@ -106,9 +106,10 @@ FAULTS = [
     ("a cut is not seen", BETWEEN, "if (!display->eligible) return PC_MOTION_CUT;", "", "cut", False, "FAIL cut "),
     ("a new object gets its present place as the earlier one", BETWEEN, "if (!q) return PC_MOTION_NEW_OBJECT;", "if (!q) return PC_MOTION_KNOWN;",
      "appear", False, "FAIL appear object"),
-    ("an object that jumped is followed", BETWEEN, "            if (!continuous(q, part, &taken) && !stands_still(q, part, &taken, prior, &p->rt)) return PC_MOTION_OBJECT_JUMP;",
-     "            (void)continuous(q, part, &taken); (void)stands_still;",
-     "jump", False, "FAIL jump object"),
+    ("an object that jumped is followed", BETWEEN, "if (!continuous(", "if (0 && !continuous(", "jump", False, "FAIL jump object"),
+    ("a step beyond the limit from rest is followed", BETWEEN, " || goes_on(a->root_step, taken->root_way)",
+     " || goes_on(a->root_step, taken->root_way) || true", "from-rest", False, "FAIL from-rest object"),
+    ("a step that goes on from the one before is a jump", BETWEEN, "return 2*apart <= most;", "return 2*apart < 0*most;", "led", False, "FAIL led object"),
     ("a standing object of a kind nobody measured has no vector", BETWEEN, " && !stands_still(q, part, &taken, prior, &p->rt)", " && (stands_still(q, part, &taken, prior, &p->rt) || true)",
      "strange-still", False, "FAIL strange-still object"),
     ("such an object that took a step has one", BETWEEN, "taken->root == 0 && taken->offset == 0 &&\n           !memcmp(was->r, is->r, sizeof was->r) && !memcmp(was->tr, is->tr, sizeof was->tr)",

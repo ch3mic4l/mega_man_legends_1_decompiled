@@ -211,8 +211,9 @@ static PcInterpCamera lens(PcInterpCamera c, const PcProjection *p) {
 
 /* Where a point of `now` was, or will be, in the other pass `old`. */
 static PcHistoryResult resolve(const PcHistory *now, const PcHistory *old, PcInterpReason pass,
-                               size_t index, size_t old_index, PcScaleForm form) {
+                               size_t index, size_t old_index, PcScaleForm form, const int *carried) {
     PcInterpVertex v = {0};
+    if (carried) memcpy(v.carried, carried, sizeof v.carried);
     const PcSample *s = now && index < now->count ? &now->sample[index] : NULL;
     if (s) {
         v.newest = (PcInterpScreen){s->point.x, s->point.y, s->point.screen};
@@ -262,11 +263,15 @@ static PcInterpReason eligible(void) {
 }
 
 PcHistoryResult pc_history_resolve(size_t index, size_t old_index, PcScaleForm form) {
-    return resolve(now, old, eligible(), index, old_index, form);
+    return resolve(now, old, eligible(), index, old_index, form, NULL);
+}
+
+PcHistoryResult pc_history_carried(size_t index, const int step[3]) {
+    return resolve(now, old, eligible(), index, SIZE_MAX, PC_SCALED_WORLD, step);
 }
 
 uint16_t pc_history_newest_h(void) { return now && now->matrices ? now->matrix[0].h : 0; }
 
 PcHistoryResult pc_history_ahead(size_t old_index) {
-    return resolve(old, now, old ? eligible() : PC_INTERP_FIRST, old_index, SIZE_MAX, PC_UNKNOWN_FORM);
+    return resolve(old, now, old ? eligible() : PC_INTERP_FIRST, old_index, SIZE_MAX, PC_UNKNOWN_FORM, NULL);
 }

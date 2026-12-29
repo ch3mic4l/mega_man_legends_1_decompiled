@@ -60,8 +60,9 @@ def twins(off, on, frames, scale, inactive=False):
 SPLIT = b""     # in place of a second picture: its list began or ended in the middle of an upload, where it cannot be drawn again
 
 
-def pictures(stream, first, last, scale):
-    """(pass, the game's picture, the one half way to it) of a capture; the last is None, or SPLIT with its reason."""
+def pictures(stream, first, last, scale, more=False):
+    """(pass, the game's picture, the one half way to it) of a capture; the last is None, or SPLIT with its reason. MORE: another range of
+    passes follows in the stream."""
     size = 320 * 240 * scale * scale * 4
     previous = None
     for number in range(first, last + 1):
@@ -80,7 +81,7 @@ def pictures(stream, first, last, scale):
         if len(live) != size or (ready == 1 and len(private) != size):
             raise ValueError(f"short pixels at pass {number}")
         yield n, live, private
-    if stream.read(1):
+    if not more and stream.read(1):
         raise ValueError("unexpected trailing capture data")
 
 
