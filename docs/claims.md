@@ -1371,7 +1371,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | guard-pass | m7-guardpass20a r1: tools/pc/compare_guard.py tools/pc/cd_check.py tools/pc/gtelib_check.py tools/orch/mkbrief.py tests/test_compare_guard.py tests/test_mkbrief.py tests/test_cd_check.py tests/test_gtelib_check.py tests/fixtures/mkbrief/ docs/claims.md (own row), local test: lane tip (orchestrator); docs/commands/orch.md (mkbrief) | released |
 | neon-small-i | m7-neonsmall20i r1: src/pc/cd/cd_image.c, src/pc/cdtest/cdtest.c, tests/test_frametrace.py, tests/test_version20.py, tests/escape_game.py, tests/player_start_game.py, tools/pc/win/vk_run.py, docs/claims.md (m7-neonsmall20i r1) | released |
 | neon-small-i | m7-neonsmall20ifix1 r1: tests/test_pc_user.py, docs/claims.md | released |
-| neon-small-j | m7-neonsmall20j r1: tools/pc/compare_guard.py, tools/pc/cd_check.py, tools/orch/mkbrief.py, tools/pc/win/run_remote.py, docs/commands/orch.md, docs/commands/release.md, tests/test_compare_guard.py, tests/test_cd_check.py, tests/test_mkbrief.py, tests/test_run_remote.py, tests/test_flowreport.py | live |
+| neon-small-j | m7-neonsmall20j r1: tools/pc/compare_guard.py, tools/pc/cd_check.py, tools/orch/mkbrief.py, tools/pc/win/run_remote.py, docs/commands/orch.md, docs/commands/release.md, tests/test_compare_guard.py, tests/test_cd_check.py, tests/test_mkbrief.py, tests/test_run_remote.py, tests/test_flowreport.py | released |
 
 ## Coordination point: `game_80037534.c`
 
