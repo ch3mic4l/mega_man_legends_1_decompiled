@@ -4,6 +4,7 @@ With the same input every Jev state line must match the hook-free control, with 
 The observer build is separate from the three timing builds.
 """
 from pathlib import Path
+import math
 import os
 import random
 import re
@@ -64,6 +65,14 @@ SCENES = {
 SCENE_PLANTS = {
     "start": (2, "gmode=3, expected 4"),
     "save": (8, "card entries ['BASLUS-00603-DASH00'], expected ['BASLUS-00603-DASH00', 'BASLUS-00603-DASH01']"),
+}
+
+# The ten kinds of model that covered most of what still moved at 30 before they had a limit (docs/design-2.0/interpolation.md, Test 6), and
+# the scene each is in: there the observer must see it joined to itself in every pass, moving, and most of it within its row of the table in
+# src/pc/features/interp/between.c. A kind that does not leave its place (80/10 only turns) must be seen joined.
+SCENE_MODELS = {
+    "woods": ("40/01",), "lake": ("60/12", "e0/2f", "40/0b", "80/10", "40/17"), "airship": ("40/12",), "street": ("20/57",),
+    "cityhall": ("20/23",), "ending": ("40/16",),
 }
 
 LIMITS = {
@@ -426,6 +435,11 @@ def scene_run(name):
     cards = {e["id"]: carddir / f"scene-{name}-{e['id']}.mcd" for e in chain if e.get("card")}
     args = SimpleNamespace(program=Path("build/base").absolute(), cue=None, chd="disks/us/MEGAMAN_LEGENDS.chd",
                            cd_timing="cpu", stage_setup_charge=True, timeout=3000)
+    # N9_CARDS=DIR: the last leg starts from DIR/ID.mcd, the card an earlier run of the leg before it left (stage_steps.py play --cards)
+    if os.environ.get("N9_CARDS") and len(chain) > 1:
+        shutil.copy2(Path(os.environ["N9_CARDS"]) / f"{chain[-2]['id']}.mcd", cards[chain[-2]["id"]])
+        print("scene-card", name, chain[-2]["id"], "of an earlier run", flush=True)
+        chain = chain[-1:]
     with rc.gr.smoke.terminate_guard() as guard:
         for e in chain[:-1]:
             result = rc.run_one(e, args, work, cards, guard)
@@ -517,6 +531,7 @@ def scene_run(name):
         dropped = attempt("N9 " + name + " " + device,
                           lambda: elements.require_green(device, run.returncode, run.stdout, name))
     attempt("N9 " + name, lambda: elements.require_scenes(name, elements.require(output, name, measure=measuring)[0], dropped))
+    attempt("models " + name, lambda: require_models(name, output, game_limits()))
     for plant in (p for p, (where, _) in elements.PLANT_SCENES.items() if where == name):
         _, planted = leg(plant, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         attempt("plant " + plant, lambda: elements.require_plant(plant, planted.returncode, planted.stdout, planted.stderr))
@@ -661,6 +676,44 @@ def root_guard():
                              f"changed == {int(changed)}) return 1;")
         lines.append(f"        return distance <= {root_limit(speed)};")
     return "\n".join(lines + ["    default: return 0;", "    }", "}", ""])
+
+
+def game_limits(source=None):
+    """The table of limits the game is built with: kind -> (root, part, turn in hundredths)."""
+    source = source or Path("src/pc/features/interp/between.c").read_text()
+    table = source.split("static const unsigned limits[][4] = {")[1].split("};")[0]
+    rows = re.findall(r"\{(0x[0-9a-f]+|0),(\d+),(\d+),(\d+)\}", table)
+    if len(rows) != table.count("{"):
+        raise ValueError("a row of the table of limits is not read")
+    return {f"{int(k, 0) >> 8:02x}/{int(k, 0) & 255:02x}": tuple(map(int, row)) for k, *row in rows}
+
+
+def require_models(scene, output, limits):
+    """The pair lines of a scene's observer (tests/interp_keys.c: places read from the game's records, identities from its allocations)."""
+    from collections import Counter
+    seen = {kind: Counter() for kind in SCENE_MODELS.get(scene, ())}
+    for line in output.decode(errors="replace").splitlines():
+        if not line.startswith("pair "):
+            continue
+        _, kind, _, tick, slot, part, draw, previous, current, *values = line.split()
+        if previous != current:
+            raise ValueError(("a model joined to another model", scene, line))
+        if kind not in seen:
+            continue
+        _, root, _, relative = movement(list(map(int, values)))
+        c = seen[kind]
+        c["pairs"] += 1
+        c["root"], c["part"] = max(c["root"], root), max(c["part"], math.ceil(relative))
+        if root or relative:
+            within = kind in limits and root <= limits[kind][0] and relative <= limits[kind][1]
+            c["within" if within else "beyond"] += 1
+    for kind, c in seen.items():
+        print("models8", scene, kind, "pairs", c["pairs"], "moved within its row", c["within"], "beyond", c["beyond"],
+              "largest root", c["root"], "part", c["part"], "row", limits.get(kind))
+        if kind not in limits:
+            raise ValueError(("a kind of the scene has no row in the table of limits", scene, kind))
+        if not c["pairs"] or c["within"] <= c["beyond"] and (any(limits[kind][:2]) or c["beyond"]):
+            raise ValueError(("a kind of the scene is not there, or does not move within its row", scene, kind, dict(c)))
 
 
 def require_audit(output):

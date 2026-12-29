@@ -506,3 +506,30 @@ def test_scene_plants_are_real_presses():
         assert check["stated"](entry), name                 # every scene of the list states an outcome today
         least = scene[2] if len(scene) > 2 else entry["frames"] + 1
         assert max(c["pass"] for c in entry["checks"]) <= entry["frames"] and least <= entry["frames"] + 1
+
+
+def test_the_ten_largest_kinds_must_move_in_their_scenes():
+    """require_models on the observer's own line format (`capture` below it all prints the same `pair` line as tests/interp_keys.c)."""
+    import runpy
+    import pytest
+    check = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))
+    judge, scenes = check["require_models"], check["SCENE_MODELS"]
+    rows = check["game_limits"]()
+    assert sum(map(len, scenes.values())) == 10 and set(scenes) <= set(check["SCENES"])
+    assert {k for kinds in scenes.values() for k in kinds} <= set(rows)
+
+    def pair(kind, x, part=0, spawn="7 7"):
+        return f"pair {kind} 1 50 41 0 0 {spawn} 0 0 0 0 0 {x + part} 0 0 0 0 0 {x} 0 0\n".encode()
+    root, part, _ = rows["40/12"]
+    good = pair("40/12", root, part) + pair("40/12", 0) + pair("20/00", 9999)
+    judge("airship", good, rows)
+    for output, why in [(b"", "not there"), (pair("40/12", 0), "does not move"), (good + pair("20/00", 1, spawn="7 8"), "another model"),
+                        (pair("40/12", root + 1), "does not move"), (pair("40/12", 0, part + 1), "does not move"),
+                        (good + pair("40/12", root + 1), "does not move")]:
+        with pytest.raises(ValueError, match=why):
+            judge("airship", output, rows)
+    with pytest.raises(ValueError, match="no row"):
+        judge("airship", good, {k: v for k, v in rows.items() if k != "40/12"})
+    judge("attack", b"", rows)          # a scene that names no kind
+    with pytest.raises(ValueError, match="is not read"):
+        check["game_limits"]("static const unsigned limits[][4] = {{0x4012,1,2,3}, {0x4013,1,A,3}};")

@@ -47,8 +47,8 @@ def test_a_run_on_another_device_is_refused(between, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
-                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside",
-                                  "stood-kind", "stood-jump", "stood-new", "stood-scale", "own-way", "own-squash", "own-camera", "motion-first"])
+                                  "root-limit", "root-over", "offset-limit", "offset-over", "turn-limit", "turn-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside",
+                                  "stood-kind", "stood-jump", "stood-new", "stood-scale", "stood-carried", "own-way", "own-squash", "own-camera", "motion-first"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_between(between, case, scale, depth):
@@ -150,6 +150,12 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     ("stood-scale", "part->scale != (now->camera.shift & 31u)", "0", "!memcmp(result,"),
     ("root-limit", "taken->root <=", "taken->root <", "!memcmp(result,"),
     ("offset-over", "taken->offset <=", "taken->offset <= 1 +", "!memcmp(result,"),
+    ("turn-limit", "taken->turn * 100 <=", "taken->turn * 101 <=", "!memcmp(result,"),
+    ("turn-over", "taken->turn * 100 <=", "taken->turn * 99 <=", "!memcmp(result,"),
+    # a refused pose goes along with an object that did not jump, and with that only
+    ("offset-over", "if (taken.carried) stand(now, old, index, taken.root_way);", "", "!memcmp(result,"),
+    ("stood-carried", "stand(now, old, index, taken.root_way)", "stand(now, old, index, (int[3]){0})", "!memcmp(result,"),
+    ("root-over", "taken->carried = taken->root <= limits[i][1];", "taken->carried = true;", "!memcmp(result,"),
     ("placed", "pass.camera_reset |= shot.reset;", "pass.camera_reset |= 0;", "!gpu_select_between_ready()"),
     ("extra", "list->number == display->prior_list + 1", "true", "!gpu_select_between_ready()"),
     # m7-fsrjoin20a: 60 FPS started beside the motion data, which the upscaler's shifted pictures need. Two lines keep it out

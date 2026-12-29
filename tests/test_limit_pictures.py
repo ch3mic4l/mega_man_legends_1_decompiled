@@ -12,7 +12,7 @@ import limit_pictures as lp
 import stage_steps as ss
 
 SEEN = {"root": ([30.0, 40], [90.0, 50]), "offset": ([4.0, 41], None), "turn": ([0.5, 42], [1.2, 60])}
-CHOSEN = {"rows": {"4001": [32, 8, 60], "2005": [9, 1, 2]},
+CHOSEN = {"rows": {"4001": [32, 8, 50], "2005": [9, 1, 2]},
           "refused": {"a": {"4001": {"seen": SEEN}}, "b": {"4001": {"seen": {**SEEN, "root": ([31.0, 7], [80.0, 90])}}, "2005": {"seen": {
               "root": ([9.0, 8], None), "offset": (None, None), "turn": (None, None)}}}}}
 

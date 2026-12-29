@@ -31,6 +31,8 @@ static PcBetweenStep step;  /* ... and of its one part, for --steps-parts */
 static unsigned steps;
 static void told_step(const PcBetweenStep *p) { step = *p; steps++; }
 #define CASE(s) (!strcmp(scenario, s))
+/* The player goes 16 in the world, and its part takes a pose at its limit or one beyond: refused, it goes the 16 with the player. */
+#define POSED (CASE("offset-limit") || CASE("offset-over") || CASE("turn-limit") || CASE("turn-over") || CASE("stood-carried"))
 /* MML_VK_DEPTH=1: the same scenes with the depth picture. It may change no
  * colour, live or private, and no private draw may touch the live depth. */
 static int depth_on;
@@ -78,9 +80,16 @@ static void build(unsigned bank) {
     short root = bank && (CASE("jump") || CASE("stood-jump") || CASE("stood-scale")) ? 500 : left;
     short origin = left;
     if (bank && (CASE("root-limit") || CASE("root-over")))
-        root = origin = 16 + 216 + CASE("root-over");
-    if (bank && (CASE("offset-limit") || CASE("offset-over")))
-        origin = root + 192 + CASE("offset-over");
+        root = origin = 16 + 54 + CASE("root-over");
+    if (bank && POSED) root = origin = 32;
+    if (bank && (CASE("offset-limit") || CASE("offset-over") || CASE("stood-carried")))
+        origin = root + 89 + !CASE("offset-limit");
+    if (bank && (CASE("turn-limit") || CASE("turn-over"))) {    /* round the line of sight, by 89.5 degrees and by 90 */
+        int c = CASE("turn-limit") ? 36 : 0;
+        ctrl[0] = (u32)c | 0xf000u << 16;
+        ctrl[1] = 4096u << 16;
+        ctrl[2] = (u32)c;
+    }
     memcpy(player + 20, &root, 2);
     memcpy(player + 936, &origin, 2);
     if (CASE("stood-scale")) g_scratch[0x74] = 1;      /* drawn at another scale than the camera's: its place in the world is not known */
@@ -1149,13 +1158,13 @@ int main(int argc, char **argv) {
         assert(!result[(size_t)12*scale*1024*scale + 52*scale]);
         return 0;
     }
-    if (CASE("half") || CASE("track") || CASE("reverse") || CASE("root-limit") || CASE("offset-limit") ||
+    if (CASE("half") || CASE("track") || CASE("reverse") || CASE("root-limit") || POSED ||
         CASE("stood-kind") || CASE("stood-jump") || CASE("stood-new")) {
-        unsigned x = CASE("reverse") ? 16 : 48;
+        unsigned x = CASE("reverse") ? 16 : 48, to = CASE("offset-over") || CASE("turn-over") ? 40 : CASE("stood-carried") ? 24 : 32;
         for (unsigned y = 8*scale; y < 16*scale; ++y) {
             u32 *row = live + y*1024*scale;
-            assert(row[x*scale] && !row[32*scale]);
-            memcpy(row+32*scale, row+x*scale, 8*scale*sizeof(u32));
+            assert(row[x*scale] && !row[to*scale]);
+            memcpy(row+to*scale, row+x*scale, 8*scale*sizeof(u32));
             memset(row+x*scale, 0, 8*scale*sizeof(u32));
         }
     }

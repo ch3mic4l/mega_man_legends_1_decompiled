@@ -29,6 +29,8 @@ def test_edges_and_mutants(tmp_path):
         ("delta + 12", "12"),
         ("z > limit ? z : limit", "z > limit ? z : z"),
         (".rule = PC_INTERP_NONE", ".rule = PC_INTERP_WORLD"),
+        ("shift(old) - 12", "-12"),
+        ("old->view.r[i][j] * v->carried[j]", "old->view.r[j][i] * v->carried[j]"),
     ], 1):
         mutant = tmp_path / f"rule{rule}.c"
         text = original.read_text()
@@ -87,8 +89,10 @@ def test_forward_twin(tmp_path):
     out = (c.c_double * 9)()
     count = 50000
     # near: corners round the depth where the GTE's division stops, and behind the camera
-    for keyed, near in ((0, False), (1, False), (0, True), (1, True)):
+    # carried: a part on an object that moved, its pose new (between.c, stand)
+    for keyed, near, carried in ((0, False, False), (1, False, False), (0, True, False), (1, True, False), (0, False, True), (0, True, True)):
         rng = random.Random(0x4E33 + keyed + 2*near)
+        steps = random.Random(0x4E43 + near)
         kinds = [0]*4
         peak = total = 0
         for _ in range(count):
@@ -104,14 +108,15 @@ def test_forward_twin(tmp_path):
                     matrix[:9] = [x << s for x in matrix[:9]]
                 first, last = forward(prev, p, 0), forward(current, p, 0)
             else:
-                first, last = forward(old, p, a), forward(now, p, b)
+                step = [steps.randint(-400, 400) for _ in range(3)] if carried else [0]*3
+                first, last = forward(old, [x - y for x, y in zip(p, step)], a), forward(now, p, b)
             h, k = rng.randint(200, 400), rng.randint(200, 400)
             offsets = [rng.randint(100 << 16, 180 << 16) for _ in range(4)]
             left, word = project(first, h, offsets[:2])
             right, newest = project(last, k, offsets[2:])
-            data = old + now + [a, b, h, k] + offsets + prev + current + p + [keyed]
+            data = old + now + [a, b, h, k] + offsets + prev + current + p + [keyed] + ([0]*3 if keyed else step)
             record = [x/4096 for x in last] + [x/65536 for x in right] + [newest]
-            lib.scene((c.c_int * 60)(*data), (c.c_double * 6)(*record), out)
+            lib.scene((c.c_int * 63)(*data), (c.c_double * 6)(*record), out)
             assert out[0] == (1 if keyed else 2)
             assert out[1:4] == [x/4096 for x in first]
             assert out[6] == word
@@ -122,7 +127,7 @@ def test_forward_twin(tmp_path):
             error = hypot(out[7]-mid[0], out[8]-mid[1])
             peak, total = max(peak, error), total + error
         for scale in (1, 4):
-            print(f"keyed={keyed} near={near} {kinds} n={count} {scale}x endpoints exact, midpoint px "
+            print(f"keyed={keyed} near={near} carried={carried} {kinds} n={count} {scale}x endpoints exact, midpoint px "
                   f"max={scale*peak:.6g} mean={scale*total/count:.6g}")
         assert peak < 1e-10 and (min(kinds) > 1000 if near else kinds == [count, 0, 0, 0])
 
@@ -203,7 +208,7 @@ def test_draw_paths(tmp_path):
             {1: 1, 2: 0, 3: -1}[rule]]
         record = [x/4096 for x in last] + [x/65536 for x in right] + [newest]
         out = (c.c_double * 9)()
-        lib.scene((c.c_int * 60)(*data), (c.c_double * 6)(*record), out)
+        lib.scene((c.c_int * 63)(*data), (c.c_double * 6)(*record), out)
         assert out[0] == rule
         if old_tile:
             return out[1:4] != [x/4096 for x in first]

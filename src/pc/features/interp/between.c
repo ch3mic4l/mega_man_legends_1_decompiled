@@ -194,6 +194,7 @@ static const Part *previous_part(const Part *p) {
 /* What `continuous` measured of a pair: for the recorder of steps (steps.c). */
 typedef struct {
     bool limited;           /* the kind has a row */
+    bool carried;           /* and the object's own step is within it */
     double root, offset;    /* the largest component of the object's own step, and of the part's step against its object */
     double turn;            /* how far the part turned or changed its size (turned) */
     int root_way[3];
@@ -241,11 +242,35 @@ static double turned(const PcInterpTransform *from, const PcInterpTransform *to,
 static bool continuous(const Part *a, const Part *b, const PcInterpTransform *from, const PcInterpTransform *to,
                        const PcInterpCamera *old, const PcInterpCamera *now, Taken *taken) {
     static const unsigned limits[][4] = {
-        {0,216,192,200}, {0x2000,30,32,200}, {0x2003,256,160,200}, {0x2005,24,32,200}, {0x200a,256,32,200},
-        {0x2011,0,16,200}, {0x201d,186,96,200}, {0x201f,0,8,200}, {0x2025,18,32,200}, {0x2027,0,0,200},
-        {0x2035,0,0,200}, {0x4002,96,128,200}, {0x4004,42,160,200}, {0x4005,192,160,200}, {0x4006,0,128,200},
-        {0x4007,0,8,200}, {0x4008,6,144,200}, {0x600a,240,0,200}, {0x8080,0,0,200}, {0xe001,0,0,200},
-        {0xe002,0,0,200}, {0xe003,0,0,200}, {0xe005,0,0,200}, {0xe007,0,0,200}, {0xe008,0,0,200}, {0xe00d,256,0,200}
+        {0,54,89,141}, {0x1088,101,1,2}, {0x108b,44,1,2}, {0x2000,72,32,141}, {0x2002,32,68,106}, {0x2003,9,45,141},
+        {0x2005,28,10,81}, {0x2006,24,17,117}, {0x2007,18,1,18}, {0x2009,50,5,48}, {0x200a,160,5,6}, {0x200b,198,1,2},
+        {0x200c,12,8,81}, {0x200d,24,19,77}, {0x200e,30,1,11}, {0x200f,20,18,59}, {0x2010,16,2,96}, {0x2011,1,4,91},
+        {0x2013,60,20,62}, {0x2014,1,2,26}, {0x2015,3,5,22}, {0x2016,24,16,96}, {0x2017,1,1,8}, {0x2019,55,30,141},
+        {0x201a,38,79,81}, {0x201d,33,12,71}, {0x201f,4,1,7}, {0x2022,4,12,26}, {0x2023,39,126,72}, {0x2024,5,6,29},
+        {0x2025,4,8,35}, {0x2026,4,8,29}, {0x2027,1,1,44}, {0x2028,32,16,80}, {0x202a,32,10,116}, {0x202b,7,3,26},
+        {0x202c,46,11,44}, {0x202d,5,8,27}, {0x202f,340,3,8}, {0x2030,4,9,66}, {0x2031,2,1,2}, {0x2032,336,8,32},
+        {0x2033,10,24,8}, {0x2034,1,7,15}, {0x2035,51,1,54}, {0x2037,46,79,141}, {0x2038,4,3,11}, {0x2039,1,1,2},
+        {0x203a,4,5,25}, {0x203b,1,10,33}, {0x203d,40,49,105}, {0x203e,88,26,141}, {0x203f,1,1,2}, {0x2040,56,33,11},
+        {0x2041,8,96,13}, {0x2042,3,13,53}, {0x2044,1,4,22}, {0x2045,1,2,28}, {0x2046,1,8,43}, {0x2047,1,2,54},
+        {0x2048,24,20,56}, {0x2049,3,5,28}, {0x204a,50,16,81}, {0x204b,60,56,141}, {0x204c,1,4,22}, {0x204f,1,1,4},
+        {0x2050,1,1,2}, {0x2053,1,6,59}, {0x2057,20,45,73}, {0x2058,1,1,7}, {0x2059,24,11,2}, {0x205a,1,1,2},
+        {0x205b,2,1,2}, {0x205c,1,1,6}, {0x205d,16,16,54}, {0x205f,1,1,5}, {0x2060,1,1,2}, {0x2062,8,6,119},
+        {0x2063,30,23,110}, {0x2064,3,4,18}, {0x2066,20,1,2}, {0x2067,108,104,141}, {0x4001,31,263,141}, {0x4002,32,66,79},
+        {0x4004,96,70,141}, {0x4005,147,49,128}, {0x4006,44,62,107}, {0x4007,1,8,15}, {0x4008,2,10,24}, {0x4009,51,64,141},
+        {0x400a,1,1,10}, {0x400b,10,33,115}, {0x400c,48,123,141}, {0x400d,63,182,78}, {0x400e,3,5,18}, {0x400f,96,127,19},
+        {0x4011,112,134,141}, {0x4012,110,6,2}, {0x4013,99,62,78}, {0x4014,24,98,74}, {0x4015,16,86,128},
+        {0x4016,133,298,141}, {0x4017,120,244,102}, {0x6000,61,1,81}, {0x6003,50,1,2}, {0x6004,56,1,9}, {0x600a,110,1,88},
+        {0x600c,96,1,9}, {0x600d,60,1,2}, {0x600e,52,1,10}, {0x600f,12,1,2}, {0x6010,336,1,2}, {0x6011,49,1,4},
+        {0x6012,60,1,7}, {0x6013,36,3,77}, {0x6014,5,1,3}, {0x6015,1,1,2}, {0x601a,20,1,10}, {0x601b,1,1,5},
+        {0x601c,1,1,11}, {0x601e,1,1,2}, {0x6023,1,1,2}, {0x6029,80,1,20}, {0x602c,1,1,2}, {0x602d,1,1,2}, {0x602e,100,1,2},
+        {0x602f,1,1,2}, {0x6030,96,1,43}, {0x6032,100,1,100}, {0x6033,56,1,100}, {0x6035,1,1,2}, {0x8010,1,1,100},
+        {0x8016,7,1,100}, {0x8017,1,1,48}, {0x801b,1,1,2}, {0x801d,40,1,100}, {0x8080,1,1,100}, {0xa010,1,1,100},
+        {0xa01d,40,1,100}, {0xa080,1,1,100}, {0xe001,1,1,7}, {0xe002,1,1,2}, {0xe003,18,1,58}, {0xe005,1,1,2},
+        {0xe007,1,1,2}, {0xe008,1,1,12}, {0xe00a,1,1,2}, {0xe00b,1,1,2}, {0xe00d,52,1,12}, {0xe00e,1,1,2}, {0xe00f,1,1,20},
+        {0xe012,8,1,2}, {0xe014,5,1,11}, {0xe015,2,1,3}, {0xe016,1,1,6}, {0xe017,8,1,13}, {0xe018,1,1,2}, {0xe019,1,1,2},
+        {0xe01b,1,1,17}, {0xe01c,1,1,2}, {0xe020,2,1,2}, {0xe021,1,1,7}, {0xe026,4,1,4}, {0xe027,12,1,2}, {0xe029,5,1,2},
+        {0xe02a,1,1,2}, {0xe02d,8,1,2}, {0xe02f,1,1,7}, {0xe031,32,1,2}, {0xe034,1,1,2}, {0xe035,1,1,7}, {0xe036,1,1,4},
+        {0xe037,1,1,4}, {0xe038,1,1,2}, {0xe03a,1,1,2}, {0xe03b,4,1,2}
     };
     int x[] = {a->origin.x, a->origin.y, a->origin.z};
     int y[] = {b->origin.x, b->origin.y, b->origin.z};
@@ -262,7 +287,8 @@ static bool continuous(const Part *a, const Part *b, const PcInterpTransform *fr
     for (unsigned i = 0; i < sizeof limits / sizeof *limits; ++i) {
         if (limits[i][0] != a->group * 256 + a->key.kind) continue;
         taken->limited = true;
-        return taken->root <= limits[i][1] && taken->offset <= limits[i][2] && taken->turn * 100 <= limits[i][3];
+        taken->carried = taken->root <= limits[i][1];
+        return taken->carried && taken->offset <= limits[i][2] && taken->turn * 100 <= limits[i][3];
     }
     return false;
 }
@@ -284,12 +310,14 @@ static void settle(Answer *a, const PcVertex *v, unsigned h) {
 }
 
 /* AN OBJECT WITHOUT A SURE PLACE IN THE PASS BEFORE (new, jumped, or of a kind nobody measured) is shown in its newest pose where it
- * stands in the world: only the camera moves. Left where it is in the picture, a door tore off its wall when the camera turned. */
-static void stand(const PcHistory *now, const PcHistory *old, unsigned index) {
+ * stands in the world: only the camera moves. Left where it is in the picture, a door tore off its wall when the camera turned.
+ * A PART that changed its pose too far on an object that did not jump (CARRIED: the object's own step) takes its newest pose along with
+ * the object: standing where it will be, an arm hung beside the body of whoever ran. */
+static void stand(const PcHistory *now, const PcHistory *old, unsigned index, const int *carried) {
     const Part *part = &building->parts[index];
     Answer *a = &building->answers[index];
     if ((part->key.site >= PC_KEY_BILLBOARD && part->key.site != PC_KEY_STAGE) || part->scale != (now->camera.shift & 31u)) return;
-    a->motion = pc_history_resolve(index, SIZE_MAX, PC_SCALED_WORLD).motion;
+    a->motion = (carried ? pc_history_carried(index, carried) : pc_history_resolve(index, SIZE_MAX, PC_SCALED_WORLD)).motion;
     if (a->motion.rule == PC_INTERP_NONE) return;
     a->motion.rule = PC_INTERP_KEY;     /* no part of the ground: fill() sorts by that */
     settle(a, &now->sample[index].point, old->matrix[0].h);
@@ -318,14 +346,17 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
         if (!q) return PC_MOTION_NEW_OBJECT;
         a->clear = q->drawn == 1;
         if (!pc_interp_key_kept(&part->key)) {
-            stand(now, old, index);
+            stand(now, old, index, NULL);
             return PC_MOTION_UNRESOLVED;
         }
         if (part->key.site >= PC_KEY_BILLBOARD) {
             if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return PC_MOTION_OBJECT_JUMP;
         } else {
             Taken taken;
-            if (!continuous(q, part, prior, &p->rt, &old->camera, &now->camera, &taken)) return PC_MOTION_OBJECT_JUMP;
+            if (!continuous(q, part, prior, &p->rt, &old->camera, &now->camera, &taken)) {
+                if (taken.carried) stand(now, old, index, taken.root_way);
+                return PC_MOTION_OBJECT_JUMP;
+            }
         }
         const PcSample *last = &old->sample[q - display->parts];
         const PcProjection *lens = &old->matrix[last->point.number - 1];
@@ -1067,7 +1098,8 @@ void pc_between_frame(PcInterpPass pass) {
         for (unsigned i = 0; i < now->count; ++i) {
             PcMotionClass why = resolve(now, old, i);
             building->answers[i].why = why;
-            if (building->parts[i].key.object && (why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP)) stand(now, old, i);
+            if (building->parts[i].key.object && (why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP) &&
+                building->answers[i].motion.rule == PC_INTERP_NONE) stand(now, old, i, NULL);
             if (listener) tell(now, old, i, why);
         }
     if (building->eligible) {

@@ -1080,7 +1080,9 @@ edge-polygons=... left-out=...` at the end of a run counts them.
 table does not list) is drawn in its newest pose, standing where it is in the world: only the camera's own movement is
 taken back. Until 2026-12-26 it kept its place in the picture instead, and a door tore off its wall by some six pixels
 whenever the camera turned. Its own movement therefore still comes 30 times a second. Not for squares, sprites and
-shadows, nor for an object drawn at another scale than the camera's (`stand` in `between.c`).
+shadows, nor for an object drawn at another scale than the camera's (`stand` in `between.c`). If the object itself did not jump and
+only a part changed its pose too far, that part takes its newest pose and goes the object's own step with it: left standing, an arm hung
+up to 30 units beside the body of whoever ran.
 
 **When it is late or odd** the window shows the game's own display, the picture
 of 30 FPS, and never an older pass than it showed before:
@@ -1279,41 +1281,252 @@ history means snap. A scale change grants no extra motion allowance.
 
 A key hit proves identity only. N7 must first snap the whole object on an
 explicit placement or cut, missing history or an unmeasured kind. Otherwise
-take the largest absolute component of the change in world position. Snap
-above six times the kind's frozen root p95, capped at 256 units. The cap
-keeps a 786-unit join from passing on the fast 20/0a track (six times 160
-is 960). Also subtract the world root from the normalized part origin on
-each pass. Snap if the largest absolute component of the change in that
-offset exceeds the part limit. Subtract vectors before taking magnitudes.
-At either limit equality passes unless another rule requires a snap.
+take the largest absolute component of the change in world position, the same
+of the change of the part's offset from that position (subtract the vectors
+before taking magnitudes), and how far the part turned or changed its size.
+Each has a limit per kind ("The limits" below); equality passes. Over the
+first limit the whole object snaps. Over the second or third the part alone
+takes its newest pose, and goes the object's own way with it.
 
-Kattelox reference values in world units per logic pass follow. The group
-and actor kind are hexadecimal. The replay audit uses fixed limits so that
-bad pairs cannot raise their own thresholds. A zero p95 costs real motion,
-including five 44-unit steps of 40/06. Motion within both bounds can still
+**The limits** (m7-limits60x20a; before it, six times the kind's root p95 and
+a part limit set by hand, on 26 kinds of the opening). They are made by
+`stage_steps.py choose` from the records of every part of every model in every
+pass (`play --parts`) of the 58 routes that together reach all 31 stages:
+
+1. A step GOES ON when it is one of three or more in a row, at most three
+   passes apart, each within half of the larger one of the step before it. That is
+   movement. The limit is the largest such step, rounded up: no factor, no margin.
+2. Every larger step came alone: placed anew, a slot used again, a scene's cut,
+   a pose changed in one pass. It is refused. The tool prints the smallest one.
+3. The object's own step can also jump by LESS than it moves elsewhere: from
+   standing to standing, in one pass. It counts as a jump unless the same life
+   takes that same step three times (its gait), or the kind often goes on at that very
+   speed (one pace; "often": 1 % of its steady steps, within one unit). Steps of
+   up to 4 units, or up to a quarter of the limit, are not looked at.
+   Then movement and jump overlap, and the kind gets NO row: all of it stays at 30.
+   One exception: a kind that already had a row before this table (`HAD` in the tool) keeps one, with the
+   limit just under its smallest jump. No jump is let in, and only what goes
+   faster than that is shown at 30. Taking the row away would have put the player's own figure back to 30.
+4. The turn is measured on the three axes of the part's matrix with the camera
+   taken out: how far the end of an axis went, against its length. It ends at 1.41, a
+   quarter round. The corners go straight from place to place, so a part half round
+   would fall together in the picture between, and from a quarter on nothing
+   tells which way it turned.
+5. Not below 1 unit (the smallest step the game has) and 0.02 of turn (what the
+   matrices' rounding makes).
+
+For the second and third limit the refused steps begin close above the
+accepted ones: a pose that changes in one pass has every size. There the limit says only up
+to where a steady movement was seen; what is refused is shown at 30, in its
+newest pose, on an object that moves at 60.
+
+176 of the 182 kinds the routes draw have a row, in order of how many parts were drawn (tool output at `2f43b0bdcb`). "Goes on to" is the
+largest steady step, "next" the smallest refused one above it: between the two nothing was seen. The six kinds without a row are those in
+which a jump lies inside the movement; `00/00`, `20/03` and `e0/03` had a row before and keep one, just under their smallest jump, which is why
+their "goes on to" is larger than their limit.
+
+| Kind | Jumps inside the movement | Smallest | Moving models faster than it | Result |
+|---|---:|---:|---:|---|
+| 00/00 | 2 | 55 | 390 of 361532 (0.1 %) | limit 54 |
+| 20/03 | 33 | 10 | 23520 of 186422 (12.6 %) | limit 9 |
+| 20/1c | 1 | 14 | 11770 of 11815 (99.6 %) | no row |
+| 20/20 | 1 | 23 | 251 of 11777 (2.1 %) | no row |
+| 20/43 | 3 | 21 | 110 of 2478 (4.4 %) | no row |
+| 20/4e | 6 | 8 | 3890 of 25835 (15.1 %) | no row |
+| 40/00 | 1 | 268 | 22 of 406 (5.4 %) | no row |
+| 60/34 | 17 | 38 | 5654 of 23542 (24.0 %) | no row |
+| e0/03 | 1 | 19 | 275 of 1186 (23.2 %) | limit 18 |
+
+| Kind | Stages | Limits root, part, turn/100 | Root: goes on to | Root: next | Part: goes on to | Part: next | Turn: goes on to | Turn: next | Refused |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 00/00 | 29 | 54, 89, 141 | 180 | 183 | 89 | 91 | 1.999 | 1.41 | 0.759 % |
+| 20/00 | 13 | 72, 32, 141 | 72 | 191 | 32 | 33 | 1.73 | 1.411 | 0.106 % |
+| 20/03 | 5 | 9, 45, 141 | 72 | none seen | 45 | 46 | 1.967 | 1.418 | 5.264 % |
+| e0/2f | 5 | 1, 1, 7 | 0 | none seen | 0 | none seen | 0.0627 | none seen | 0.000 % |
+| 40/01 | 1 | 31, 263, 141 | 31 | none seen | 263 | 325 | 1.75 | 1.632 | 0.069 % |
+| 20/37 | 4 | 46, 79, 141 | 46 | none seen | 79 | 80 | 1.927 | 1.417 | 0.022 % |
+| 20/42 | 6 | 3, 13, 53 | 3 | none seen | 13 | 14 | 0.526 | 0.5335 | 0.149 % |
+| 20/11 | 9 | 1, 4, 91 | 0 | none seen | 4 | 5 | 0.9008 | 0.9245 | 7.068 % |
+| 20/3d | 2 | 40, 49, 105 | 40 | 76 | 49 | 50 | 1.047 | 1.051 | 0.034 % |
+| 20/13 | 12 | 60, 20, 62 | 60 | none seen | 20 | 21 | 0.6189 | 0.633 | 0.209 % |
+| 40/0b | 8 | 10, 33, 115 | 10 | 34 | 33 | 34 | 1.148 | 1.166 | 0.005 % |
+| 40/05 | 9 | 147, 49, 128 | 147 | 200 | 49 | 52 | 1.279 | 1.295 | 0.022 % |
+| 20/30 | 5 | 4, 9, 66 | 4 | 40 | 8.75 | 10 | 0.6512 | 0.6679 | 0.062 % |
+| 20/09 | 8 | 50, 5, 48 | 50 | none seen | 5 | 6 | 0.4762 | 0.495 | 0.059 % |
+| 20/0a | 9 | 160, 5, 6 | 160 | 636 | 5 | 22 | 0.05217 | 0.501 | 0.015 % |
+| 20/24 | 3 | 5, 6, 29 | 5 | none seen | 6 | 7 | 0.2889 | 0.2982 | 0.077 % |
+| 20/05 | 6 | 28, 10, 81 | 28 | 315 | 10 | 11 | 0.8069 | 0.811 | 0.107 % |
+| 40/09 | 7 | 51, 64, 141 | 51 | 64 | 64 | 65 | 1.439 | 1.42 | 0.016 % |
+| 20/3a | 5 | 4, 5, 25 | 4 | none seen | 5 | 6 | 0.2464 | 0.2506 | 0.208 % |
+| 40/06 | 8 | 44, 62, 107 | 44 | 96 | 62 | 96 | 1.065 | 1.105 | 0.033 % |
+| 20/33 | 4 | 10, 24, 8 | 10 | none seen | 24 | 26 | 0.07951 | 0.08659 | 0.002 % |
+| 20/25 | 4 | 4, 8, 35 | 4 | none seen | 8 | 9 | 0.3413 | 0.3505 | 0.249 % |
+| 20/57 | 2 | 20, 45, 73 | 20 | 21 | 45 | 46 | 0.723 | 0.7301 | 0.096 % |
+| 20/1d | 3 | 33, 12, 71 | 33 | 39 | 12 | none seen | 0.7052 | none seen | 0.022 % |
+| 40/16 | 1 | 133, 298, 141 | 133 | none seen | 298 | 300 | 1.999 | 1.412 | 0.310 % |
+| 20/22 | 2 | 4, 12, 26 | 4 | 6 | 12 | 13 | 0.2502 | 0.261 | 0.175 % |
+| 40/14 | 1 | 24, 98, 74 | 24 | none seen | 98 | none seen | 0.7304 | 0.887 | 0.004 % |
+| 20/35 | 7 | 51, 1, 54 | 51 | none seen | 0 | 8 | 0.5365 | none seen | 0.006 % |
+| 20/14 | 2 | 1, 2, 26 | 0 | none seen | 2 | 3 | 0.254 | 0.7495 | 0.002 % |
+| 20/15 | 2 | 3, 5, 22 | 3 | none seen | 5 | 6 | 0.2116 | 0.2425 | 0.209 % |
+| e0/0b | 10 | 1, 1, 2 | 0 | none seen | 0 | none seen | 1.572e-16 | none seen | 0.000 % |
+| e0/19 | 5 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.0003679 | none seen | 0.000 % |
+| 40/17 | 1 | 120, 244, 102 | 120 | none seen | 244 | 246 | 1.011 | 1.033 | 0.016 % |
+| 20/20 | 1 | **no row** | 64 | none seen | 98 | none seen | 0.9566 | 1.014 | 100.000 % |
+| 20/43 | 2 | **no row** | 56 | 61 | 62 | 64 | 1.002 | 1.014 | 100.000 % |
+| 40/13 | 1 | 99, 62, 78 | 99 | 256 | 62 | 63.5 | 0.7768 | 0.8296 | 0.075 % |
+| 20/48 | 1 | 24, 20, 56 | 24 | none seen | 20 | 21 | 0.5596 | 0.5601 | 0.456 % |
+| 60/1a | 3 | 20, 1, 10 | 20 | 21 | 0 | none seen | 0.0932 | none seen | 0.006 % |
+| 40/0c | 1 | 48, 123, 141 | 48 | 5734 | 123 | 138 | 1.53 | none seen | 0.043 % |
+| e0/17 | 1 | 8, 1, 13 | 8 | none seen | 0 | none seen | 0.1229 | 0.9963 | 0.004 % |
+| e0/01 | 1 | 1, 1, 7 | 0 | none seen | 0 | none seen | 0.0627 | none seen | 0.000 % |
+| 20/3e | 1 | 88, 26, 141 | 88 | none seen | 26 | 27 | 1.967 | 1.411 | 1.152 % |
+| 40/12 | 1 | 110, 6, 2 | 110 | 5054 | 6 | 76 | 0.003416 | 0.04942 | 0.000 % |
+| 20/63 | 1 | 30, 23, 110 | 30 | none seen | 23 | 24 | 1.092 | 1.103 | 0.111 % |
+| 40/11 | 2 | 112, 134, 141 | 112 | 115 | 134 | 135 | 1.859 | 1.412 | 0.242 % |
+| 20/1a | 1 | 38, 79, 81 | 38 | 51 | 79 | 223 | 0.8097 | 0.8292 | 0.032 % |
+| 20/49 | 4 | 3, 5, 28 | 3 | none seen | 5 | 6 | 0.2762 | 0.2837 | 0.209 % |
+| 20/02 | 1 | 32, 68, 106 | 32 | 46 | 68 | 69 | 1.053 | 1.065 | 0.418 % |
+| 20/38 | 3 | 4, 3, 11 | 4 | none seen | 3 | 4 | 0.1055 | 0.1106 | 0.034 % |
+| 60/04 | 3 | 56, 1, 9 | 56 | none seen | 0 | none seen | 0.08781 | 0.1484 | 0.024 % |
+| 20/4a | 2 | 50, 16, 81 | 50 | 93 | 16 | 18 | 0.8074 | 0.8316 | 0.019 % |
+| e0/34 | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 1.572e-16 | none seen | 0.000 % |
+| 20/41 | 1 | 8, 96, 13 | 8 | 13 | 96 | 106 | 0.126 | 0.2035 | 0.233 % |
+| 20/23 | 1 | 39, 126, 72 | 39 | none seen | 126 | 145 | 0.7186 | 1.066 | 0.011 % |
+| 20/10 | 6 | 16, 2, 96 | 16 | none seen | 2 | 6 | 0.96 | none seen | 0.142 % |
+| 20/67 | 1 | 108, 104, 141 | 108 | none seen | 104 | 105 | 1.93 | 1.445 | 0.105 % |
+| 20/1c | 1 | **no row** | 38 | none seen | 83 | 113 | 0.5939 | 1.082 | 100.000 % |
+| e0/35 | 1 | 1, 1, 7 | 0 | none seen | 0 | none seen | 0.0627 | none seen | 0.000 % |
+| 20/44 | 2 | 1, 4, 22 | 0 | none seen | 4 | none seen | 0.2136 | none seen | 0.000 % |
+| 60/12 | 2 | 60, 1, 7 | 60 | 68 | 0 | none seen | 0.06172 | none seen | 0.004 % |
+| 20/4e | 6 | **no row** | 8 | 9 | 0 | none seen | 0.3467 | none seen | 100.000 % |
+| 20/45 | 2 | 1, 2, 28 | 0 | none seen | 2 | 3 | 0.2746 | none seen | 0.015 % |
+| 20/4b | 1 | 60, 56, 141 | 60 | 87 | 56 | 59 | 1.853 | 1.422 | 1.243 % |
+| 20/62 | 2 | 8, 6, 119 | 8 | none seen | 6 | 7 | 1.184 | 1.204 | 0.385 % |
+| 20/40 | 1 | 56, 33, 11 | 56 | 200 | 33 | 35 | 0.1037 | 0.5901 | 0.025 % |
+| 20/2b | 2 | 7, 3, 26 | 7 | 12 | 3 | 3.75 | 0.2513 | 0.4997 | 2.048 % |
+| e0/08 | 2 | 1, 1, 12 | 0 | none seen | 0 | none seen | 0.1167 | 2 | 0.009 % |
+| 20/3b | 2 | 1, 10, 33 | 0 | none seen | 10 | none seen | 0.3282 | 0.4373 | 0.015 % |
+| 20/2c | 1 | 46, 11, 44 | 46 | none seen | 11 | 20 | 0.4354 | 0.5905 | 0.015 % |
+| e0/1c | 3 | 1, 1, 2 | 0 | none seen | 0 | none seen | 1.57e-16 | none seen | 0.000 % |
+| 20/59 | 1 | 24, 11, 2 | 24 | none seen | 11 | none seen | 0.01338 | none seen | 0.000 % |
+| e0/18 | 3 | 1, 1, 2 | 0 | none seen | 0 | none seen | 1.665e-16 | 0.5 | 0.000 % |
+| 20/2d | 4 | 5, 8, 27 | 5 | 620 | 8 | 9 | 0.2692 | 0.2714 | 0.225 % |
+| 20/64 | 1 | 3, 4, 18 | 3 | none seen | 4 | 7 | 0.1773 | 0.2095 | 0.123 % |
+| 80/10 | 1 | 1, 1, 100 | 0 | none seen | 0 | none seen | 1 | none seen | 0.000 % |
+| 20/19 | 1 | 55, 30, 141 | 55 | 90 | 30 | 31 | 1.487 | 1.485 | 0.935 % |
+| 20/1f | 1 | 4, 1, 7 | 4 | none seen | 0 | none seen | 0.06409 | none seen | 0.000 % |
+| e0/2d | 1 | 8, 1, 2 | 8 | none seen | 0 | none seen | 1.57e-16 | none seen | 0.000 % |
+| 20/2a | 3 | 32, 10, 116 | 32 | 1024 | 10 | 11 | 1.157 | 1.19 | 0.492 % |
+| 40/08 | 1 | 2, 10, 24 | 2 | none seen | 10 | 11 | 0.2359 | 0.3113 | 0.050 % |
+| 20/16 | 2 | 24, 16, 96 | 24 | none seen | 16 | 17 | 0.9504 | 1.018 | 0.246 % |
+| 20/0f | 2 | 20, 18, 59 | 20 | none seen | 18 | 24 | 0.5873 | 0.6284 | 0.021 % |
+| 20/0d | 2 | 24, 19, 77 | 24 | none seen | 19 | 20 | 0.7639 | 0.7889 | 0.316 % |
+| 40/0f | 1 | 96, 127, 19 | 96 | none seen | 127 | 176 | 0.1845 | 0.2555 | 0.029 % |
+| 40/15 | 1 | 16, 86, 128 | 16 | none seen | 86 | 88 | 1.271 | 1.46 | 0.115 % |
+| 20/32 | 4 | 336, 8, 32 | 336 | 5504 | 8 | 9 | 0.3131 | 0.4882 | 0.106 % |
+| 40/02 | 1 | 32, 66, 79 | 32 | none seen | 66 | 73 | 0.7899 | 1.865 | 0.017 % |
+| 20/4c | 1 | 1, 4, 22 | 0 | none seen | 4 | none seen | 0.2189 | none seen | 0.000 % |
+| 40/04 | 2 | 96, 70, 141 | 96 | 200 | 70 | 71 | 1.413 | 1.413 | 1.685 % |
+| 80/80 | 16 | 1, 1, 100 | 0 | none seen | 0 | none seen | 1 | none seen | 0.000 % |
+| 20/28 | 3 | 32, 16, 80 | 32 | 5524 | 16 | 17 | 0.7949 | 0.8149 | 1.011 % |
+| 20/06 | 2 | 24, 17, 117 | 24 | none seen | 17 | 18 | 1.165 | 1.172 | 1.378 % |
+| 20/47 | 1 | 1, 2, 54 | 0 | none seen | 2 | 3 | 0.5338 | none seen | 0.068 % |
+| 80/1d | 1 | 40, 1, 100 | 40 | 630 | 0 | none seen | 1 | none seen | 0.021 % |
+| 60/23 | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.002455 | none seen | 0.000 % |
+| 20/26 | 3 | 4, 8, 29 | 4 | none seen | 8 | 9 | 0.2846 | 0.3835 | 0.104 % |
+| 40/07 | 1 | 1, 8, 15 | 0 | none seen | 8 | none seen | 0.1473 | none seen | 0.000 % |
+| 40/0d | 1 | 63, 182, 78 | 63 | 2641 | 182 | 196 | 0.7755 | none seen | 0.000 % |
+| 40/00 | 1 | **no row** | 400 | none seen | 189 | 192 | 0.9659 | 1.084 | 100.000 % |
+| e0/16 | 2 | 1, 1, 6 | 0 | none seen | 0 | none seen | 0.0529 | 0.8753 | 0.025 % |
+| 20/0e | 1 | 30, 1, 11 | 30 | 848 | 0 | none seen | 0.1017 | none seen | 0.008 % |
+| 60/00 | 3 | 61, 1, 81 | 61 | none seen | 0 | none seen | 0.8082 | 1.051 | 0.169 % |
+| e0/03 | 1 | 18, 1, 58 | 73 | 200 | 0 | none seen | 0.5752 | 0.6347 | 1.035 % |
+| 60/34 | 1 | **no row** | 128 | 142 | 0 | none seen | 1.477 | 1.586 | 100.000 % |
+| 20/39 | 2 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.002961 | none seen | 0.000 % |
+| e0/36 | 1 | 1, 1, 4 | 0 | none seen | 0 | none seen | 0.03144 | 0.5 | 0.000 % |
+| 40/0e | 1 | 3, 5, 18 | 3 | none seen | 4.5 | 5.5 | 0.1702 | 0.2271 | 0.017 % |
+| e0/0e | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.002771 | none seen | 0.000 % |
+| 60/1e | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.002565 | none seen | 0.000 % |
+| 20/50 | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.002885 | none seen | 0.000 % |
+| 20/53 | 2 | 1, 6, 59 | 0 | none seen | 6 | none seen | 0.5853 | none seen | 0.000 % |
+| 60/1c | 1 | 1, 1, 11 | 0 | none seen | 0 | none seen | 0.1074 | none seen | 0.000 % |
+| 60/11 | 5 | 49, 1, 4 | 49 | none seen | 0 | none seen | 0.03371 | none seen | 0.000 % |
+| e0/0a | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 1.57e-16 | none seen | 0.000 % |
+| 20/5d | 1 | 16, 16, 54 | 16 | 128 | 16 | 75 | 0.5305 | 0.5579 | 0.029 % |
+| 20/27 | 4 | 1, 1, 44 | 0 | none seen | 0 | none seen | 0.4335 | 0.5001 | 0.015 % |
+| e0/21 | 1 | 1, 1, 7 | 0 | none seen | 0 | none seen | 0.06259 | none seen | 0.000 % |
+| 20/66 | 1 | 20, 1, 2 | 20 | none seen | 0 | none seen | 0.0004407 | none seen | 0.000 % |
+| 20/58 | 1 | 1, 1, 7 | 0 | none seen | 0.5 | none seen | 0.06188 | 0.5001 | 0.056 % |
+| 60/0f | 1 | 12, 1, 2 | 12 | none seen | 0 | none seen | 0.006935 | none seen | 0.000 % |
+| 20/60 | 1 | 1, 1, 2 | 1 | none seen | 0 | none seen | 0.009751 | none seen | 0.000 % |
+| 60/15 | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.002827 | none seen | 0.000 % |
+| e0/38 | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.002827 | none seen | 0.000 % |
+| 60/0c | 1 | 96, 1, 9 | 96 | none seen | 0 | none seen | 0.08918 | none seen | 0.000 % |
+| 10/8b | 4 | 44, 1, 2 | 44 | none seen | 0 | 3 | 0.002105 | none seen | 1.603 % |
+| 20/0c | 1 | 12, 8, 81 | 12 | none seen | 8 | none seen | 0.807 | 0.84 | 0.044 % |
+| 40/0a | 2 | 1, 1, 10 | 0 | none seen | 0 | none seen | 0.09311 | 0.5004 | 0.000 % |
+| 20/5f | 1 | 1, 1, 5 | 1 | none seen | 0 | none seen | 0.0451 | none seen | 0.000 % |
+| 20/31 | 1 | 2, 1, 2 | 2 | none seen | 0 | none seen | 0.006579 | none seen | 0.000 % |
+| e0/27 | 1 | 12, 1, 2 | 12 | none seen | 0 | none seen | 1.57e-16 | none seen | 0.000 % |
+| 60/2c | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.002694 | none seen | 0.000 % |
+| e0/02 | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.01028 | 0.5 | 0.000 % |
+| e0/1b | 1 | 1, 1, 17 | 0 | none seen | 0 | none seen | 0.1609 | none seen | 0.000 % |
+| 60/13 | 1 | 36, 3, 77 | 36 | 88 | 3 | 4 | 0.7667 | 0.8533 | 0.487 % |
+| 60/1b | 1 | 1, 1, 5 | 0 | none seen | 0 | none seen | 0.04649 | none seen | 0.000 % |
+| 60/2f | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.002691 | none seen | 0.000 % |
+| e0/07 | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 1.241e-16 | none seen | 0.000 % |
+| 20/0b | 3 | 198, 1, 2 | 198 | none seen | 0 | none seen | 0.002491 | none seen | 0.000 % |
+| e0/20 | 1 | 2, 1, 2 | 2 | none seen | 0 | none seen | 0.003665 | none seen | 0.000 % |
+| 20/5b | 1 | 2, 1, 2 | 2 | 25 | 0 | none seen | 0.002415 | 0.5002 | 0.000 % |
+| e0/37 | 1 | 1, 1, 4 | 0 | none seen | 0 | none seen | 0.03128 | none seen | 0.000 % |
+| 60/33 | 1 | 56, 1, 100 | 56 | none seen | 0 | none seen | 1 | 1.067 | 0.600 % |
+| 60/2e | 5 | 100, 1, 2 | 100 | none seen | 0 | 5 | 0.0003534 | none seen | 0.180 % |
+| 60/2d | 2 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.002694 | none seen | 0.000 % |
+| 60/0a | 1 | 110, 1, 88 | 110 | 202 | 0 | none seen | 0.8797 | 1.265 | 0.451 % |
+| 20/5c | 1 | 1, 1, 6 | 0 | none seen | 1 | 2 | 0.05087 | none seen | 0.028 % |
+| e0/26 | 1 | 4, 1, 4 | 4 | none seen | 0 | none seen | 0.03142 | 0.2498 | 0.343 % |
+| 60/32 | 1 | 100, 1, 100 | 100 | none seen | 0 | none seen | 1 | none seen | 0.000 % |
+| 20/3f | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0 | none seen | 0.000 % |
+| 20/17 | 1 | 1, 1, 8 | 0 | none seen | 1 | none seen | 0.07791 | none seen | 0.000 % |
+| 20/34 | 1 | 1, 7, 15 | 0 | none seen | 7 | none seen | 0.1484 | none seen | 0.000 % |
+| 20/5a | 1 | 1, 1, 2 | 0 | none seen | 0 | 35 | 0 | 0.675 | 0.000 % |
+| 60/10 | 2 | 336, 1, 2 | 336 | none seen | 0 | 8 | 0.002518 | none seen | 1.520 % |
+| 20/07 | 1 | 18, 1, 18 | 18 | none seen | 0 | none seen | 0.1763 | 0.5 | 0.000 % |
+| e0/12 | 1 | 8, 1, 2 | 8 | none seen | 0 | none seen | 0.002254 | none seen | 0.000 % |
+| 80/16 | 1 | 7, 1, 100 | 7 | none seen | 0 | none seen | 1 | none seen | 0.000 % |
+| e0/31 | 1 | 32, 1, 2 | 32 | none seen | 0 | none seen | 0 | 0.5 | 0.000 % |
+| 80/1b | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0 | none seen | 0.000 % |
+| e0/2a | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0 | none seen | 0.000 % |
+| a0/80 | 7 | 1, 1, 100 | 0 | none seen | 0 | none seen | 1 | none seen | 0.000 % |
+| 60/35 | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0 | none seen | 0.000 % |
+| 60/0e | 1 | 52, 1, 10 | 52 | none seen | 0 | none seen | 0.09402 | 1.996 | 0.000 % |
+| 60/03 | 1 | 50, 1, 2 | 50 | none seen | 0 | none seen | 0.002553 | none seen | 0.000 % |
+| e0/15 | 2 | 2, 1, 3 | 2 | none seen | 0 | none seen | 0.02632 | none seen | 0.000 % |
+| 20/4f | 1 | 1, 1, 4 | 0 | none seen | 0 | none seen | 0.03499 | none seen | 0.000 % |
+| e0/14 | 1 | 5, 1, 11 | 5 | 507 | 0 | none seen | 0.1001 | 0.3906 | 1.603 % |
+| e0/0f | 1 | 1, 1, 20 | 0 | none seen | 0 | none seen | 0.1971 | none seen | 0.000 % |
+| 10/88 | 3 | 101, 1, 2 | 101 | none seen | 0 | none seen | 0.002557 | none seen | 0.000 % |
+| 60/30 | 1 | 96, 1, 43 | 96 | none seen | 0 | none seen | 0.421 | none seen | 0.000 % |
+| e0/29 | 1 | 5, 1, 2 | 5 | none seen | 0 | none seen | 0.0003473 | none seen | 0.000 % |
+| a0/1d | 1 | 40, 1, 100 | 40 | none seen | 0 | none seen | 1 | none seen | 0.000 % |
+| 60/14 | 3 | 5, 1, 3 | 5 | none seen | 0 | none seen | 0.0236 | none seen | 0.000 % |
+| e0/3b | 1 | 4, 1, 2 | 4 | none seen | 0 | none seen | 0 | none seen | 0.000 % |
+| a0/10 | 1 | 1, 1, 100 | 0 | none seen | 0 | none seen | 1 | none seen | 0.000 % |
+| 20/2f | 1 | 340, 3, 8 | 340 | none seen | 3 | 6 | 0.07281 | none seen | 0.191 % |
+| e0/05 | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 1.243e-16 | none seen | 0.000 % |
+| 20/46 | 1 | 1, 8, 43 | 0 | none seen | 8 | none seen | 0.4283 | none seen | 0.000 % |
+| e0/3a | 1 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0 | none seen | 0.000 % |
+| 60/0d | 1 | 60, 1, 2 | 60 | none seen | 0 | none seen | 0.002338 | none seen | 0.000 % |
+| 60/29 | 1 | 80, 1, 20 | 80 | none seen | 0 | none seen | 0.1987 | none seen | 0.000 % |
+| e0/0d | 1 | 52, 1, 12 | 52 | none seen | 0 | none seen | 0.1167 | none seen | 0.000 % |
+| 80/17 | 1 | 1, 1, 48 | 0 | none seen | 0 | none seen | 0.4706 | 1 | 16.667 % |
+
+The replay audit of Kattelox (`tests/interp_keys_game.py`) keeps bounds of
+its own, fixed by hand before (`LIMITS` and `root_limit` there: six times the root p95, at most
+256), so that bad pairs cannot raise their own thresholds and the game's table
+does not judge itself. Motion within the bounds can still
 hide a replacement if both allocation observers miss it.
-
-| Kind | Root p95 | Root limit | Part limit |
-|---|---:|---:|---:|
-| 00/00 | 36 | 216 | 192 |
-| 20/00 | 5 | 30 | 32 |
-| 20/03 | 48 | 256 | 160 |
-| 20/05 | 4 | 24 | 32 |
-| 20/0a | 160 | 256 | 32 |
-| 20/11 | 0 | 0 | 16 |
-| 20/1d | 31 | 186 | 96 |
-| 20/1f | 0 | 0 | 8 |
-| 20/25 | 3 | 18 | 32 |
-| 20/27, 20/35 | 0 | 0 | 0 |
-| 40/02 | 16 | 96 | 128 |
-| 40/04 | 7 | 42 | 160 |
-| 40/05 | 32 | 192 | 160 |
-| 40/06 | 0 | 0 | 128 |
-| 40/07 | 0 | 0 | 8 |
-| 40/08 | 1 | 6 | 144 |
-| 60/0a | 40 | 240 | 0 |
-| 80/80, e0/01, e0/02, e0/03, e0/05, e0/07, e0/08 | 0 | 0 | 0 |
-| e0/0d | 52 | 256 | 0 |
 
 These Kattelox snaps show the current pose unchanged. Pass numbers belong
 only to the replay test. N7 never uses them to decide whether to blend.
@@ -1337,12 +1550,11 @@ pass, and the test is red unless exactly the named store ran on the listed
 pass or the one before (`STORES_AT`). Each flight store ran at most once: 711
 on 20478, 778 on 20658, 963 on 21497, 750 never.
 
-The part limits were set by hand above the replay's largest change of part
+The audit's part limits were set by hand above the replay's largest change of part
 offset, which the audit's `distribution` line prints beside each limit
 (`relative max/limit`). The margin is not a rule: it runs from 0 (40/07: 8 of
 8) to 85 units (40/06: 43 of 128; 20/1d: 12 of 96), and a part-only jump
-inside it stays green. 60/0a had 448 for a motion the replay never shows; its
-part offset never changes there, so its limit is 0.
+inside it stays green there.
 
 The draw number distinguishes repeated appearances of one part in submission
 order. A player part uses its mesh ordinal, bone and vertex address. A joint
