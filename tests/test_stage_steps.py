@@ -430,3 +430,101 @@ def test_a_symbol_reader_that_fails_is_no_clean_run(monkeypatch, tmp_path):
 ])
 def test_the_queue_itself_is_not_named_as_the_caller(name, is_queue):
     assert bool(ss.QUEUES.fullmatch(name)) == is_queue
+
+
+# --- choose: a limit from the records -------------------------------------------------------------------------------------------------------
+
+def walk(steps, part=1, generation=1, first=100, what="root", verdict=0, group=0x20, kind=5, gap=()):
+    """The records of one part that takes STEPS pass by pass; GAP: passes it is not drawn in."""
+    rows = []
+    for i, s in enumerate(steps):
+        if first + i in gap:
+            continue
+        rows.append({"pass": first + i, "generation": generation, "part": part, "group": group, "kind": kind, "verdict": verdict, "stage": 3,
+                     what: s if what == "turn" else (s, 0, 0)})
+    return rows
+
+
+def chosen(tmp_path, *rows, extra=()):
+    import numpy as np
+    folder = tmp_path / "steps"
+    folder.mkdir(exist_ok=True)
+    np.savez(folder / "one.npz", parts=np.frombuffer(records(sum(rows, []))[8:], ss.PART)[:-1])
+    out = tmp_path / "out.json"
+    assert ss.main(["choose", str(folder), "--jobs", "1", "--json", str(out), *extra]) == 0
+    return json.loads(out.read_text())
+
+
+@pytest.mark.parametrize("steps,limit,after", [
+    ([0, 10, 10, 10, 0, 50, 0], 10, 50),                # goes on for three passes; 50 came alone
+    ([0, 10, 0, 10, 0, 10, 0, 0, 0, 0, 90], 10, 90),    # moved every second pass
+    ([0, 10, 0, 0, 0, 10, 0, 0, 0, 10, 0], 0, 10),      # every fourth: three lone steps
+    ([0, 10, 10, 0, 0, 0, 0], 0, 10),                   # two in a row are no movement
+    ([4, 6, 9, 13, 20, 30, 80, 80], 30, 80),            # speeding up is one movement, 30 to 80 is not
+    ([10, 10, 10, -10, -10, 25], 10, 25),               # turning back is not like the step before; nor is 25 behind it
+    ([0, 0, 0], 0, None),
+])
+def test_a_limit_is_the_largest_step_that_goes_on(tmp_path, steps, limit, after):
+    got = chosen(tmp_path, walk(steps))
+    assert got["rows"] == {"2005": [limit, 0, 0]}
+    above = got["kinds"]["2005"]["root"]["next"]
+    assert (above and above[0]) == after
+
+
+@pytest.mark.parametrize("name,value,steps", [("IN_A_ROW", 1, [0, 10, 10, 10, 0, 50, 0]), ("CADENCE", 9, [0, 10, 0, 0, 0, 10, 0, 0, 0, 10, 0]),
+                                              ("LIKE", 9, [10, 10, 10, 90, 0])])
+def test_a_looser_rule_lets_the_jump_in(tmp_path, monkeypatch, name, value, steps):
+    strict = chosen(tmp_path, walk(steps))["rows"]["2005"][0]
+    monkeypatch.setattr(ss, name, value)
+    monkeypatch.setattr("concurrent.futures.ProcessPoolExecutor", Here)
+    assert chosen(tmp_path, walk(steps))["rows"]["2005"][0] > strict
+
+
+class Here:
+    """A pool of this process, so that a patched constant counts."""
+    def __init__(self, jobs):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *why):
+        pass
+
+    def map(self, f, jobs, timeout):
+        return map(f, jobs)
+
+
+def test_a_lone_step_no_larger_than_the_movement_is_told(tmp_path):
+    """From standing to standing: the movement and the jump overlap. One at the start of a walk, or as the part appears, is none."""
+    got = chosen(tmp_path, walk([20, 20, 20, 0, 0, 0, 0, 15, 0, 0, 0, 0, 18, 9, 0]), walk([14, 0, 0], part=2, generation=2))
+    assert [x[:2] for x in got["kinds"]["2005"]["root"]["inside"]] == [[15, 107]]
+
+
+def test_turns_are_in_hundredths_and_end_at_a_quarter_round(tmp_path):
+    got = chosen(tmp_path, walk([0.2, 0.21, 0.2, 0, 0, 0, 1.9], what="turn"), walk([1.9, 1.9, 1.9], what="turn", kind=6))
+    assert got["rows"] == {"2005": [0, 0, 21], "2006": [0, 0, 141]}
+
+
+def test_what_the_limits_refuse_and_what_they_tear(tmp_path):
+    """Two parts of one model go 10 with it; one of them turns half round on the way: refused alone, so 5 units apart half way."""
+    turn = walk([10, 10, 10, 10], part=2)
+    turn[2]["turn"] = 2.0
+    got = chosen(tmp_path, walk([10, 10, 10, 10]), turn, walk([500], first=300, verdict=3))
+    parts, bad, torn, apart, seen = got["refused"]["one"]["2005"]
+    assert (parts, bad, torn, apart) == (8, 1, 1, 5) and seen["turn"] == [[0, 100], [2, 102]]
+
+
+def test_a_kind_without_a_row_and_one_nobody_saw(tmp_path, capsys):
+    got = chosen(tmp_path, walk([5, 5, 5]), walk([5, 5, 5], kind=6, generation=2), extra=("--without", "20/06"))
+    assert list(got["rows"]) == ["2005"] and got["refused"]["one"]["2006"][:2] == [3, 3]
+    assert "| 20/06 | 3 | 3 | NO ROW |" in capsys.readouterr().out
+    assert ss.main(["choose", str(tmp_path / "steps"), "--without", "20/07", "--jobs", "1"]) == 2
+
+
+def test_no_routes_and_one_route_twice_are_refused(tmp_path, capsys):
+    (tmp_path / "empty").mkdir()
+    assert ss.main(["choose", str(tmp_path / "empty")]) == 1
+    chosen(tmp_path, walk([1]))
+    assert ss.main(["choose", str(tmp_path / "steps"), str(tmp_path / "steps")]) == 1
+    assert "a route is there twice" in capsys.readouterr().out

@@ -14,11 +14,16 @@
         covers, what is never seen twice, and the steps of the kinds of model that have no limit yet. Every DIR must hold a table.
   stage_steps.py same DIR DIR
         whether two runs of the same routes (answers and pictures) have the same numbers.
+  stage_steps.py choose DIR... [--without GROUP/KIND...] [--json FILE] [--jobs N]
+        from the records `play --parts` kept: for each kind of model the largest movement that goes on, the smallest jump above it, the lone
+        steps from rest to rest that are no larger than the movement, and the rows of the table in between.c with what they refuse.
+        --without: kinds that get no row, because a movement and a jump of them overlap.
 
 Exit status: 0; 1 a route failed, a DIR is missing, unreadable or without a table, a table is not whole or not of one revision, two runs differ; 2 usage or set-up.
 """
 import argparse
 import json
+import math
 import re
 import subprocess
 import sys
@@ -168,6 +173,156 @@ def read_parts(path):
     if rows[-1]["pass"] != 0xFFFFFFFF or rows[-1]["handler"] != len(rows) - 1:
         raise LogError(f"{Path(path).name}: the records have no end, or not all of them came")
     return rows[:-1]
+
+
+# THE RULE FOR A LIMIT (docs/design-2.0/interpolation.md, "The limits"). A step GOES ON when it is the third or later in a row that are each like
+# the one before (CADENCE: the game moves some models only every second or third pass; LIKE: the two differ by at most half of the larger one).
+# The limit is the largest step that goes on. Everything larger came alone: a jump, refused. REST: alone from standing to standing.
+CADENCE, IN_A_ROW, LIKE, REST = 3, 3, 0.5, 8
+MEASURES = {"root": 1.0, "offset": 1.0, "turn": 0.02}        # and the difference that is rounding
+TURN_MOST = 141         # hundredths, a quarter round: from there on the corners' straight way does not tell which way it turns
+ROUTE_LIMIT_TIME = 600
+
+
+def runs(v, key, at, noise):
+    """Of the steps V (n x 3), in the order of KEY and pass AT: sizes, whether each belongs to a movement that goes on, and whether it
+    came alone from standing to standing."""
+    import numpy as np
+    size = np.abs(v).max(1)
+    go, alone = np.zeros(len(size), bool), np.zeros(len(size), bool)
+    m = np.nonzero(size > 0)[0]
+    if not len(m):
+        return size, go, alone
+    s, w, k, t = size[m], v[m], key[m], at[m]
+    near = (k[1:] == k[:-1]) & (t[1:] - t[:-1] <= CADENCE)
+    larger = np.maximum(s[1:], s[:-1])
+    like = near & (np.abs(w[1:] - w[:-1]).max(1) <= np.maximum(noise, larger * LIKE))
+    run = np.cumsum(np.r_[True, ~like])
+    go[m] = np.bincount(run)[run] >= IN_A_ROW
+    before, after = np.r_[False, near & (s[:-1] * REST > s[1:])], np.r_[near & (s[1:] * REST > s[:-1]), False]
+    drawn = np.zeros((2, len(size)), bool)         # was it there the pass before, and after?
+    there = (key[1:] == key[:-1]) & (at[1:] == at[:-1] + 1)
+    drawn[0, 1:], drawn[1, :-1] = there, there
+    alone[m] = ~go[m] & ~before & ~after & drawn[0, m] & drawn[1, m]
+    return size, go, alone
+
+
+def route_steps(path):
+    """One route's parts, in order: kind, pass, blended, and for each measure the size, `goes on` and `alone`."""
+    import numpy as np
+    r = np.load(path)["parts"]
+    r = r[np.lexsort((r["pass"], r["part"], r["generation"]))]
+    key = r["generation"].astype(np.uint64) << np.uint64(32) | r["part"]
+    at = r["pass"].astype(np.int64)
+    out = {}
+    for name, noise in MEASURES.items():
+        v = r[name].astype(np.float64)
+        out[name] = runs(v if v.ndim == 2 else np.maximum(v, 0)[:, None], key, at, noise)
+    return r["group"].astype(int) << 8 | r["kind"], r, out
+
+
+def route_measured(path):
+    """{kind: {measure: (largest that goes on and where, the lone sizes with their passes, those from rest to rest), "stages": ...}}"""
+    import numpy as np
+    kind, r, steps = route_steps(path)
+    out = {}
+    order = np.argsort(kind, kind="stable")
+    ids, first = np.unique(kind[order], return_index=True)
+    for k, m in zip(ids.tolist(), np.split(order, first[1:])):
+        got = out[k] = {"stages": sorted(set(r["stage"][m].tolist())), "parts": len(m)}
+        for name, (size, go, alone) in steps.items():
+            s, at = size[m], r["pass"][m]
+            on = np.where(go[m], s, 0)
+            i = int(on.argmax())
+            lone = np.nonzero((s > 0) & ~go[m])[0]
+            sizes, where = np.unique(s[lone], return_index=True)
+            still = np.nonzero(alone[m])[0]
+            rest, there = np.unique(s[still], return_index=True)
+            got[name] = ((float(on[i]), int(at[i])), list(zip(sizes.tolist(), at[lone][where].tolist())),
+                         list(zip(rest.tolist(), at[still][there].tolist())))
+    return Path(path).stem, out
+
+
+def route_refused(job):
+    """Under the limits: {kind: [parts of blended passes, refused, models with one part refused and another not, the largest half step such a
+    model was apart]}, and per measure the largest accepted and the smallest refused step with its pass."""
+    import numpy as np
+    path, limits = job
+    kind, r, steps = route_steps(path)
+    out = {}
+    for k in np.unique(kind).tolist():
+        m = np.nonzero((kind == k) & (r["verdict"] == 0))[0]
+        row = limits.get(k)
+        if not len(m) or row is None:
+            out[k] = [len(m), len(m), 0, 0, {}]
+            continue
+        over = {n: steps[n][0][m] * (100 if n == "turn" else 1) > row[i] for i, n in enumerate(MEASURES)}
+        bad = over["root"] | over["offset"] | over["turn"]
+        model = r["generation"][m].astype(np.uint64) << np.uint64(32) | r["pass"][m]
+        ids, back = np.unique(model, return_inverse=True)
+        n, b = np.bincount(back), np.bincount(back, bad)
+        torn = (b > 0) & (b < n)
+        apart = steps["root"][0][m][torn[back]].max(initial=0) / 2
+        seen = {}
+        for name in MEASURES:
+            s = steps[name][0][m]
+            ok, no = np.nonzero(~bad)[0], np.nonzero(over[name])[0]
+            seen[name] = ((float(s[ok].max()), int(r["pass"][m][ok[s[ok].argmax()]])) if len(ok) else None,
+                          (float(s[no].min()), int(r["pass"][m][no[s[no].argmin()]])) if len(no) else None)
+        out[k] = [len(m), int(bad.sum()), int(torn.sum()), float(apart), seen]
+    return Path(path).stem, out
+
+
+def choose_limits(measured):
+    """{kind: [root, offset, turn in hundredths]}, whole numbers at or above the largest step that goes on, and what was found of each kind."""
+    kinds = {}
+    for route, got in measured.items():
+        for k, one in got.items():
+            t = kinds.setdefault(k, {"stages": set(), "parts": 0, **{n: {"most": (0.0, 0, route), "lone": [], "rest": []} for n in MEASURES}})
+            t["stages"] |= set(one["stages"])
+            t["parts"] += one["parts"]
+            for n in MEASURES:
+                (most, at), lone, rest = one[n]
+                t[n]["most"] = max(t[n]["most"], (most, at, route))
+                t[n]["lone"] += [(s, p, route) for s, p in lone]
+                t[n]["rest"] += [(s, p, route) for s, p in rest]
+    rows = {}
+    for k, t in kinds.items():
+        rows[k] = row = [math.ceil(t["root"]["most"][0]), math.ceil(t["offset"]["most"][0]), min(TURN_MOST, math.ceil(t["turn"]["most"][0] * 100))]
+        for n, limit in zip(MEASURES, row):
+            high = limit / (100 if n == "turn" else 1)
+            t[n]["next"] = min((x for x in t[n]["lone"] if x[0] > high), default=None)
+            t[n]["inside"] = sorted((x for x in t[n]["rest"] if high / 2 < x[0] <= high), reverse=True)
+    return rows, kinds
+
+
+def choose(a):
+    from concurrent.futures import ProcessPoolExecutor
+    paths = sorted(p for folder in a.folders for p in Path(folder).iterdir() if p.suffix == ".npz")
+    if not paths or len({p.stem for p in paths}) != len(paths):
+        raise LogError("no measured route there" if not paths else "a route is there twice")
+    with ProcessPoolExecutor(a.jobs) as pool:
+        rows, kinds = choose_limits(dict(pool.map(route_measured, paths, timeout=ROUTE_LIMIT_TIME)))
+        told = [k for k in rows if f"{k >> 8:02x}/{k & 255:02x}" not in a.without]
+        if len(told) + len(set(a.without)) != len(rows):
+            raise ValueError("--without names a kind that no route has")
+        refused = dict(pool.map(route_refused, [(p, {k: rows[k] for k in told}) for p in paths], timeout=ROUTE_LIMIT_TIME))
+    at = lambda x: f"{x[0]:.4g} {x[2]}:{x[1]}" if x else "none"
+    print(f"{len(paths)} routes, {len(rows)} kinds, {len(told)} with a row")
+    print("| Kind | Stages | Parts | Limits root, part, turn | Largest that goes on | Smallest jump above | From rest to rest within the limit | Refused | Torn models, apart |")
+    print("|---|---|---:|---|---|---|---|---:|---|")
+    for k in sorted(kinds, key=lambda k: -kinds[k]["parts"]):
+        t, sums = kinds[k], [route[k] for route in refused.values() if k in route]
+        parts, bad, torn = (sum(x[i] for x in sums) for i in range(3))
+        print(f"| {k >> 8:02x}/{k & 255:02x} | {', '.join(map(str, sorted(t['stages'])))} | {t['parts']} | {', '.join(map(str, rows[k])) if k in told else 'NO ROW'} | "
+              f"{'; '.join(at(t[n]['most']) for n in MEASURES)} | {'; '.join(at(t[n]['next']) for n in MEASURES)} | "
+              f"{'; '.join(str(len(t[n]['inside'])) + (' ' + at(t[n]['inside'][0]) if t[n]['inside'] else '') for n in MEASURES)} | "
+              f"{100 * bad / max(1, parts):.3f} % | {torn}, {max(x[3] for x in sums):.0f} |")
+    print("\n" + "\n".join(f"        {{0x{k:04x},{','.join(map(str, rows[k]))}}}," for k in sorted(told)))
+    if a.json:
+        a.json.write_text(json.dumps({"rows": {f"{k:04x}": rows[k] for k in told}, "kinds": {f"{k:04x}": {**t, "stages": sorted(t["stages"])} for k, t in kinds.items()},
+                                      "refused": {route: {f"{k:04x}": v for k, v in x.items()} for route, x in refused.items()}}) + "\n")
+    return 0
 
 
 def closure(entries, ids):
@@ -391,6 +546,12 @@ def main(argv=None):
     p.add_argument("folders", nargs="+", type=Path)
     p.add_argument("--objects", type=int, default=60)
     p.set_defaults(run=table)
+    p = sub.add_parser("choose")
+    p.add_argument("folders", nargs="+", type=Path)
+    p.add_argument("--without", nargs="*", default=[], metavar="GROUP/KIND")
+    p.add_argument("--json", type=Path)
+    p.add_argument("--jobs", type=int, default=4)
+    p.set_defaults(run=choose)
     p = sub.add_parser("same")
     p.add_argument("folders", nargs=2, type=Path)
     p.set_defaults(run=same)
