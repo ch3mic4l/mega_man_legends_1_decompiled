@@ -5948,9 +5948,13 @@ def test_queue_below_acceptance_holds_across_clears_parks_and_task_switches(env,
             agent_states={c["pane"]: agent_rec(c) for c in coders},
         )
 
+    def qb_fired(t):
+        fr.main(at(env, t))
+        return "ALERT coder_type_queue_below" in capsys.readouterr().out
+
     # 07:30: coder_type_queue_below gemini-4-neon fires [new]
     env["state"]["data"] = neon_running("mml-m7-neonsmall20k-r1")
-    assert _fired(env, NOW, capsys)
+    assert qb_fired(NOW)
     # 07:31: orchestrator accepts for 24h
     add_acceptance(env, NOW + M, "coder_type_queue_below gemini-4-neon ACCEPTED for 24h: one task at a time, day's share (neon_add.py)")
     # 07:45: coder4 parks on a live job -> alert clears
@@ -5960,10 +5964,10 @@ def test_queue_below_acceptance_holds_across_clears_parks_and_task_switches(env,
         jobs=[{"id": "j101", "task": "mml-m7-neonsmall20k-r1", "state": "open", "created": NOW + 10 * M}],
         agent_states={"mml-coder4": agent_rec(neon)},
     )
-    assert not _fired(env, NOW + 15 * M, capsys)
+    assert not qb_fired(NOW + 15 * M)
     # 08:00: coder4 resumes (and other coders' parked list changes) -> MUST stay quiet
     env["state"]["data"] = neon_running("mml-m7-neonsmall20k-r1", [parked_other], [parked_job])
-    assert not _fired(env, NOW + 30 * M, capsys)
+    assert not qb_fired(NOW + 30 * M)
     # 09:15: coder4 is truly idle without a task -> coder_starved_minutes MUST fire as its own alert
     env["state"]["data"] = data(
         coders=[neon],
@@ -5978,12 +5982,12 @@ def test_queue_below_acceptance_holds_across_clears_parks_and_task_switches(env,
     add_acceptance(env, NOW + 106 * M, "coder_type_queue_below gemini-4-neon ACCEPTED for 24h: next one after wingate20a")
     # 09:30: coder4 starts wingate20a -> MUST stay quiet
     env["state"]["data"] = neon_running("mml-m7-wingate20a-r1")
-    assert not _fired(env, NOW + 120 * M, capsys)
+    assert not qb_fired(NOW + 120 * M)
     # 10:00: clears again, 11:00: reappears -> MUST stay quiet
     env["state"]["data"] = data(coders=[neon], tasks=[], agent_states={"mml-coder4": agent_rec(neon)})
-    assert not _fired(env, NOW + 150 * M, capsys)
+    assert not qb_fired(NOW + 150 * M)
     env["state"]["data"] = neon_running("mml-m7-wingate20a-r1", [parked_other], [parked_job])
-    assert not _fired(env, NOW + 210 * M, capsys)
+    assert not qb_fired(NOW + 210 * M)
     # Planted opposite 1: another coder model (opus) is NOT muted by gemini-4-neon's acceptance
     env["state"]["data"] = neon_running(
         "mml-m7-wingate20a-r1",
@@ -5996,9 +6000,9 @@ def test_queue_below_acceptance_holds_across_clears_parks_and_task_switches(env,
     assert "ALERT coder_type_queue_below gemini-4-neon" not in out_other
     # Planted opposite 2: after 24h from 09:16 (NOW + 106m + 24h + 1m), gemini-4-neon MUST come back
     env["state"]["data"] = neon_running("mml-m7-wingate20a-r1")
-    assert _fired(env, NOW + 106 * M + 24 * H + M, capsys)
+    assert qb_fired(NOW + 106 * M + 24 * H + M)
     # And 30m later it repeats on the normal cadence (never re-muted for another 24h)
-    assert _fired(env, NOW + 106 * M + 24 * H + 32 * M, capsys)
+    assert qb_fired(NOW + 106 * M + 24 * H + 32 * M)
 
 
 def test_claim_only_merge_and_ordinary_commits_never_count_as_unmerged(tmp_path, monkeypatch):
@@ -6062,4 +6066,3 @@ def test_task_pane_idle_skips_agy_background_task_footer():
     pane_done = dict(pane, visible=footer_done)
     _, alerts_done = fr.compute(data(tasks=[t], idle_panes=[pane_done]), NOW, TH, previous_panes=prev)
     assert "task_pane_idle_minutes" in keys(alerts_done)
-

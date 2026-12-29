@@ -833,4 +833,3 @@ def test_truly_done_agy_pane_still_stalls_at_15_polls(world):
     text = w.poll()
     assert text is not None and text.startswith("STALLED ")
     assert "mml-m7-rel20dry-r1 on mml-coder4 is done for 15 polls" in text
-
