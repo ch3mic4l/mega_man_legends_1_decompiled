@@ -133,9 +133,13 @@ def test_routes_are_added_up_and_one_is_not_counted_twice(tmp_path, capsys):
     assert "one is there twice" in capsys.readouterr().out
 
 
-def cli(*args):
+def started(*args):
     """The tool as a coder starts it."""
-    got = subprocess.run([sys.executable, str(ROOT / "tools/pc/stage_steps.py"), *map(str, args)], capture_output=True, text=True)
+    return subprocess.run([sys.executable, str(ROOT / "tools/pc/stage_steps.py"), *map(str, args)], capture_output=True, text=True)
+
+
+def cli(*args):
+    got = started(*args)
     return got.returncode, got.stdout + got.stderr
 
 
@@ -819,9 +823,11 @@ def test_a_bad_batch_beside_a_good_one_is_named_and_nothing_comes_out(tmp_path, 
         out.unlink()
     spoil(tmp_path / "bad")
     folders.insert(place, tmp_path / "bad")
-    status, said = cli("choose", *folders, *more)
-    assert status == 1 and not out.exists()
-    line, = said.splitlines()       # and no other: no result, no traceback
+    got = started("choose", *folders, *more)
+    assert got.returncode == 1 and not out.exists()
+    line, = got.stdout.splitlines()     # and no other: no result. stderr is not counted: on the farm Python's process pool complains there
+    # at exit about its own temporary folder ("Directory not empty: .../pymp-..."). A crash of the tool leaves stdout empty.
+    assert "stage-steps" not in got.stderr.replace("stage_steps", "")
     assert line.startswith(f"stage-steps: FAIL {tmp_path / 'bad'}") and why in line
 
 
