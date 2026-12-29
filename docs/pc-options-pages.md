@@ -52,6 +52,16 @@ One of them changes the row in the START menu of a played game. Their twin test 
 once with the folder shut and once with it open) asks for the same screens and memory in both runs and, at the end, the file the open
 run wrote; what is expected comes from the open run's file after each close and at its end alone. A row changed back to what the file
 holds needs no save: nothing is refused for it, and the file stays (`test_a_row_changed_back_after_a_failed_save_has_nothing_left_to_save`).
+The memory is compared on every pass, not only at the end: with `OPTIONS_TRACE=FILE` the probe (`tests/pc_options_screen.c`, which wraps the
+frame hook too) writes one row at the top of each pass, whatever the screen shows: a sum of the whole arena and the scratchpad, a sum of the
+same memory just after each run of the `pads_update` handlers of the pass before (the screen closes and saves in one of them), their count,
+and sums of `Game_work` and of the player's work. `same_on_every_pass` takes the rows of the refused run and of the open one: a trace that is
+missing, cut, of another length than the run's `--frames`, or with a pass lost or twice is refused, and the first pass that differs is named
+with its sums. The sequence tests of a refused save and the START menu's use it too. Its control is `OPTIONS_POKE=KIND:PASS`: `held` changes
+a byte of the game's memory for one whole pass and puts it back, so the end of the run shows nothing
+(`test_a_difference_in_one_pass_that_is_put_back_is_found_and_its_pass_named`,
+`test_the_twins_are_red_by_the_comparison_pass_by_pass_and_green_without_it`,
+`test_a_trace_that_is_missing_cut_short_or_of_another_length_is_refused`).
 
 `tests/test_options_live.py` is a player at the keyboard, the mouse and a gamepad of the running program (`tests/pc_options_live.c` has the script's
 words): it switches the options in these pages from the title and from START, reads the settings file, starts again, and checks that each

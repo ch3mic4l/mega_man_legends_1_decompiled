@@ -3,16 +3,27 @@
  * an `under` line with the lightest grey the overlay covers there, a `style` line with the windows' colours, and at the exit the state the two runs of a comparison must share.
  * OPTIONS_SETTINGS=FILE: a `kept` line in the pass in which the Options screen closed, after the program's own handler (which saves there): when
  * the settings file was last written, and its lines as they are at that moment (`|` for a line's end); `unreadable` for a file that cannot be read.
- * OPTIONS_SHOTS=DIR keeps a picture of each page as the player sees it, with the overlay blended over it (game pictures: never commit them). */
+ * OPTIONS_SHOTS=DIR keeps a picture of each page as the player sees it, with the overlay blended over it (game pictures: never commit them).
+ * OPTIONS_TRACE=FILE (the test also wraps the frame hook): one line for EVERY pass of the frame loop, written at its top, whatever is on the screen:
+ *
+ *     PASS RAM PADS CALLS GAME PLAYER
+ *
+ * RAM is a sum of the game's whole memory (the arena, ps1ram first, and the scratchpad) at the top of the pass, PADS one of the same memory just
+ * after each run of the pads_update handlers since the last top (CALLS of them; the Options screen closes and saves in one of these), GAME and
+ * PLAYER sums of Game_work and of the player's work at the top. OPTIONS_POKE=KIND:PASS is the comparison's control. `held`: the last byte of
+ * ps1ram is really another one in the game's memory from the top of that pass to the top of the next, where it is put back; `ram`, `pads`,
+ * `game`, `player`: a byte is another one only while that one sum of that pass is made. */
 #include "display.h"
 #include "gpu_soft.h"
 #include "gpu_classic.h"
 #include "hooks.h"
 #include "mojislot.h"
+#include "runtime.h"
 #include "taskrec.h"
 #include "../src/pc/features/options/options_menu.h"
 #include "../src/pc/features/options/options_screen.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,6 +42,96 @@ static u32 fnv(const u8 *p, size_t n) {
 
     while (n-- != 0) h = (h ^ *p++) * 16777619u;
     return h;
+}
+
+typedef uint64_t u64;
+
+static FILE *trace;
+static u32 top, pads_calls, poke_pass;
+static u64 pads_sum;
+static const char *poke_kind = "";
+static int held; /* the `held` byte is changed in the game's memory now */
+
+/* As in tests/pc_options_twin.c: each step is a bijection of its lane, so one changed word always changes the sum. */
+static u64 sum(u64 seed, const void *data, size_t n) {
+    u64 h[4] = {seed ^ 1, seed ^ 2, seed ^ 3, seed ^ 4}, w[4];
+    const u8 *p = data;
+
+    if (n % sizeof(w) != 0) abort();
+    for (; n != 0; n -= sizeof(w), p += sizeof(w)) {
+        memcpy(w, p, sizeof(w));
+        for (int i = 0; i < 4; i++) {
+            h[i] = (h[i] ^ w[i]) * 0x9E3779B97F4A7C15ull;
+            h[i] ^= h[i] >> 29;
+        }
+    }
+    for (int i = 1; i < 4; i++) h[0] = (h[0] ^ h[i]) * 0x9E3779B97F4A7C15ull, h[0] ^= h[0] >> 29;
+    return h[0];
+}
+
+static int poked(const char *kind, u32 pass) {
+    return pass == poke_pass && strcmp(kind, poke_kind) == 0;
+}
+
+static u64 memory(u64 seed, int poke) {
+    u64 h;
+
+    ps1ram[PS1_RAM_SIZE - 2] ^= (u8)poke;
+    h = sum(sum(seed, ps1ram, (size_t)(g_arena_end - ps1ram)), g_scratch, PS1_SCRATCH_SIZE);
+    ps1ram[PS1_RAM_SIZE - 2] ^= (u8)poke;
+    return h;
+}
+
+static u32 part(u8 *p, size_t n, int poke) {
+    u32 h;
+
+    p[n - 1] ^= (u8)poke;
+    h = fnv(p, n);
+    p[n - 1] ^= (u8)poke;
+    return h;
+}
+
+static void trace_start(void) {
+    const char *path = getenv("OPTIONS_TRACE"), *poke = getenv("OPTIONS_POKE");
+    static char kind[16];
+
+    if (path == NULL) {
+        if (poke != NULL) abort(); /* a control without a trace would show nothing */
+        return;
+    }
+    trace = fopen(path, "w");
+    if (trace == NULL) abort();
+    if (poke != NULL) {
+        if (sscanf(poke, "%15[a-z]:%u", kind, &poke_pass) != 2 || poke_pass == 0) abort();
+        if (strcmp(kind, "held") != 0 && strcmp(kind, "ram") != 0 && strcmp(kind, "pads") != 0 && strcmp(kind, "game") != 0 && strcmp(kind, "player") != 0) abort();
+        poke_kind = kind;
+    }
+}
+
+void __real_pc_hook_frame(void);
+void __wrap_pc_hook_frame(void) {
+    static int started;
+
+    if (!started) {
+        started = 1;
+        trace_start();
+    }
+    if (held) { /* the pass with the other byte is over */
+        ps1ram[PS1_RAM_SIZE - 1] ^= 1;
+        held = 0;
+    }
+    __real_pc_hook_frame(); /* does not come back at the last top */
+    top++;
+    if (trace == NULL) return;
+    if (poked("held", top)) {
+        ps1ram[PS1_RAM_SIZE - 1] ^= 1;
+        held = 1;
+    }
+    fprintf(trace, "%u %016llx %016llx %u %08x %08x\n", top, (unsigned long long)memory(0, poked("ram", top)), (unsigned long long)pads_sum, pads_calls,
+            part(Game_work, 0x210, poked("game", top)), part(Player_work, 0x5F4, poked("player", top)));
+    if (ferror(trace)) abort();
+    pads_calls = 0;
+    pads_sum = 0;
 }
 
 static void hex(const char *name, const u8 *p, size_t n) {
@@ -197,6 +298,10 @@ void __wrap_pc_hook_pads_update(void) {
 
     if (called++ == 0) atexit(at_exit);
     __real_pc_hook_pads_update();
+    if (trace != NULL) {
+        pads_calls++;
+        pads_sum = memory(pads_sum, poked("pads", top + 1));
+    }
     if (up && !pc_options_screen_up()) kept_line(); /* the handler closed the screen in this call */
     up = pc_options_screen_up();
     if (!drawing && (Game_work[0] == START_STATE || Title_task_rec.b.state == TITLE_OPTIONS)) { /* a run without a window draws nothing by itself */
