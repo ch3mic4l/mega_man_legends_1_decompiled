@@ -1369,6 +1369,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | link-test | m7-linktest20a r1: tests/test_pc_flickcap.py | released |
 | card-units | m7-cardunits20a r1: tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh tools/pc/vk_depth.sh tools/pc/vk_velocity.sh tests/vk_reactive.c tests/vk_depth.c tests/vk_velocity.c tools/pc/reactive_upscale.cpp tools/pc/fsr_link_test.cpp tools/pc/fsr_faults.h `Makefile` docs/commands/pc.md tests/test_card_units.py tools/pc/win/package20.py tests/test_package20.py tools/pc/win/newstart20.py tools/pc/win/package20.ps1 tests/test_newstart20.py | released |
 | card-units | m7-cardmask20a r1: tests/vk_reactive.c tools/pc/reactive_upscale.cpp tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh | released |
+| card-plays | m7-cardplays20a r1: Makefile docs/command-card.md tools/pc/card_play.sh tools/pc/depth_play.sh tools/pc/velocity_play.sh tools/pc/vk_scale.sh tools/pc/scale_play.py tools/pc/vk_shadow.py tests/test_card_plays.py tests/test_pc_gpuselect.py tests/test_pc_framelist.py tests/test_pc_precise.py tests/test_pc_vkpresent.py tests/test_pc_steady.py tests/test_pc_scaleplay.py tests/test_pc_smoothedges.py tests/vk_scale.c tests/test_gfx_rows_live.py | live |
 
 ## Coordination point: `game_80037534.c`
 
