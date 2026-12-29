@@ -56,7 +56,8 @@ def window(wdir, build, seconds, rerun):
     inputs = {'bin/pc_game.exe': with_vulkan(build / 'pc_game.exe'), 'bin/vk_run.ps1': HERE / 'vk_run.ps1', f'disks/{rr.DISC.name}': rr.DISC}
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
-    # 1.0's options: the script presses START through the opening scenes, which a player's Skip cutscenes answers with its prompt.
+    # 1.0's options: the script presses START through the opening scenes; after openskip20a the first opening (00/01) skips on one Start,
+    # while later scenes still show Skip cutscenes' prompt when it is on.
     # Both of the script's runs DRAW with the original renderer (it names none; MML_VK_PRESENT only shows the picture through Vulkan),
     # so Fix flicker is that renderer's, off, as before m7-padcross20a (which named On here by mistake).
     # The step's files come back only from a job that ended with 0, and the pictures matter most when a check failed: the script's own
