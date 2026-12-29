@@ -50,7 +50,8 @@ refused save, and read from the probe's `kept` lines what the file held in the p
 again in a copy of `options_screen.c` (`FAULTS`) must fail each of them. `tests/test_bindings_page.py` does the same for a key.
 One of them changes the row in the START menu of a played game. Their twin test (eight fixed seeds of random presses on the Game page,
 once with the folder shut and once with it open) asks for the same screens and memory in both runs and, at the end, the file the open
-run wrote; what is expected comes from the open run's writes alone.
+run wrote; what is expected comes from the open run's file after each close and at its end alone. A row changed back to what the file
+holds needs no save: nothing is refused for it, and the file stays (`test_a_row_changed_back_after_a_failed_save_has_nothing_left_to_save`).
 
 `tests/test_options_live.py` is a player at the keyboard, the mouse and a gamepad of the running program (`tests/pc_options_live.c` has the script's
 words): it switches the options in these pages from the title and from START, reads the settings file, starts again, and checks that each
