@@ -33,6 +33,7 @@ def program(tmp_path_factory):
 def build(out, sources=()):
     return subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-no-pie",
                            "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu",
+                           "-Wl,--wrap=vkback_read",    # case_folded2 plants a pixel in what the switch reads back
                            "tests/pc_gpuselect.c", *map(str, sources), str(LIB), "-lm", "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
 
 
@@ -879,13 +880,13 @@ def test_a_folded_quad_is_judged_triangle_by_triangle(program, switch_mutant):
 
 @vulkan
 def test_a_folded_quad_whose_step_is_2_is_judged_triangle_by_triangle(program, switch_mutant):
-    """Sub-city 1's semi-transparent sliver (case `folded2`, u step 2): its differing pixels are near, none far, the run inside the
-    tolerance; the judge that gives pairs only to a quad whose steps are 1 calls the same run outside by far pixels of the 2Eh
+    """Sub-city 1's semi-transparent sliver (case `folded2`, u step 2): drawn alike by both; with one pixel planted that only a texel
+    for each triangle gives, that one differs and is near, none far, the run inside the tolerance; the judge that gives pairs only to a quad whose steps are 1 calls the same run outside by far pixels of the 2Eh
     row, and still passes the arena's quad (it is the rule before, not a judge without pairs)."""
     p = run(program, "folded2")
     assert vulkan_lines(p) == [], p.stderr
     differing = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: folded2: ")]
-    assert len(differing) == 1 and int(differing[0].split()[2]) > 0, p.stdout
+    assert differing == ["gpuselect: folded2: 0 differing as drawn, 1 with the planted pixel"], p.stdout
     row = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 2Eh ")]
     assert len(row) == 1 and " far=0 " in row[0] and " not_judged=0 " in row[0] and " differing=0 " not in row[0], p.stdout
     assert "gpu_select: shadow: inside the tolerance" in p.stdout, p.stdout

@@ -4082,10 +4082,26 @@ static void case_folded(void) {
     gpu_soft_set_offset_wrap(wrap);
 }
 
+/* One pixel of what the switch reads back from the Vulkan GPU, planted between the drawing and the judge (the build wraps
+ * vkback_read). Off unless a case sets it. */
+static struct { int on; u32 x, y, seen; u16 colour; } plant;
+int __real_vkback_read(u32 x, u32 y, u32 w, u32 h, u16 *out);
+int __wrap_vkback_read(u32 x, u32 y, u32 w, u32 h, u16 *out);
+int __wrap_vkback_read(u32 x, u32 y, u32 w, u32 h, u16 *out) {
+    int ok = __real_vkback_read(x, y, w, h, out);
+
+    if (ok && plant.on && plant.x >= x && plant.x - x < w && plant.y >= y && plant.y - y < h) {
+        out[(plant.y - y) * w + plant.x - x] = plant.colour;
+        plant.seen++;
+    }
+    return ok;
+}
+
 /* (m7-shadowscope20afix1) A folded quad whose u step is 2 through shadow mode: sub-city 1's semi-transparent 2Eh of frame 5916
  * word for word, under that frame's drawing area and offset (no sum wraps: the quad is a sliver seen from its edge, and its
  * second triangle runs 66 texels of u a pixel). The pixel (68, 120) lies on the edge both triangles share, half way between two
- * texels in each. The made-up texture (the texel (u, v) is the palette entry 1 + (u + 5 v) % 15) gives each of the 15 texels
+ * texels in each: a card once took u 80 in one triangle and 81 in the other. The renderer now decides a tie exactly (prim.frag, round_at), so
+ * the quad is drawn alike first, and then again with that pixel planted. The made-up texture (the texel (u, v) is the palette entry 1 + (u + 5 v) % 15) gives each of the 15 texels
  * within the steps an entry of its own; the made-up palette (entry e, d = e - 8: after the command's colour red d*d % 8, green
  * d*d / 8, blue d + 7) makes the sum of two entries on the black ground name both. The judge's pairs within the steps call the
  * pixel near; the judge that gives pairs only to a quad whose steps are 1 does not (the mutant `pairs-only-at-step-1`). */
@@ -4129,8 +4145,16 @@ static void case_folded2(void) {
     (void)gpu_select_gp0(env, 6);
     (void)gpu_select_gp0(quad, 9);
     gpu_select_stats(&st);
-    printf("gpuselect: folded2: %u differing\n", st.pixels_differing);
-    CHECK(st.pixels_differing != 0);    /* or the pairs were never asked */
+    i = st.pixels_differing;
+    GP0(CMD(0x02, 0x000000), XY(0, 0), XY(320, 240));
+    /* v 82 in both, u 81 (entry 12) over u 80 (entry 11): red 0 + 1, green 2 + 1, blue 11 + 10 */
+    plant.x = 68, plant.y = 120, plant.colour = 0x8000u | 1u | 3u << 5 | 21u << 10, plant.seen = 0, plant.on = 1;
+    (void)gpu_select_gp0(quad, 9);
+    plant.on = 0;
+    CHECK(plant.seen != 0);
+    gpu_select_stats(&st);
+    printf("gpuselect: folded2: %u differing as drawn, %u with the planted pixel\n", i, st.pixels_differing - i);
+    CHECK(st.pixels_differing != i);    /* or the pairs were never asked */
     CHECK(gpu_select_report(stdout) == 0);
     to_mode(GPU_SELECT_SOFT, 0);
 }
