@@ -431,6 +431,7 @@ def test_a_folder_that_takes_the_file_is_not_taken_for_a_shut_one(game, tmp_path
 # What is expected comes from the twin with the open folder alone: a "moment" is a close of the screen or the program's end; the open twin
 # writes the file at a moment exactly when rows were changed since its last one. The shut twin must ask at the first such moment and at every
 # moment after it until a save is taken; it is taken at the first moment after the line of the refusal that opens the folder.
+# A twin whose presses leave every row as it was writes nothing at any moment: its shut twin must be refused nothing and keep the file.
 TWIN_SEEDS = range(8)       # seed: the folder opens at refusal seed % 4 (0: never); seeds 4 to 7 end on the open screen
 DRAWN = ["DOWN", "UP", "LEFT", "RIGHT"]
 
@@ -466,7 +467,6 @@ def check_twin(game, folder, seed):
     file = folder / "free/config/mml-pc/config-2.0.ini"
     assert REFUSED not in free.err and openings(free) == 2, (seed, openings(free), free.err[-300:])
     refusals, saved = expected_of_the_open_twin(free, began[0], file.stat().st_mtime_ns, opens_at)
-    assert refusals > 0 and free.kept[0][0] != began[0], f"seed {seed}: the open twin saved nothing at its first close: nothing to refuse"
     run, refused = unwritable(game, folder / "shut", presses, opens_at, frames)
     assert run.screens == free.screens, f"seed {seed}: the screens differ, first at {first_difference(run.screens, free.screens)}"
     assert run.end == free.end, f"seed {seed}: the game's memory differs at the end: {[k for k in free.end if run.end.get(k) != free.end[k]]}"
@@ -503,8 +503,10 @@ def test_a_refused_save_changes_nothing_the_game_sees_and_loses_nothing_with_ran
     assert [s for s, g in got.items() if g[1] and g[2] == 2 and g[0] == 1], "no seed whose refused rows were saved at a later close"
     assert [s for s, g in got.items() if g[1] and g[2] == 2 and g[0] == 2], "no seed whose refused rows were saved only at the program's end"
     assert [s for s, g in got.items() if g[1] and g[3]], "no seed whose refused rows were saved by a program ending on the open screen"
-    assert [s for s, g in got.items() if not g[1] and s % 4 == 0], "no seed with the folder shut to the end"
-    assert [s for s, g in got.items() if not g[1] and s % 4 != 0], "no seed whose folder opened at the last moment's refusal"
+    assert [s for s, g in got.items() if not g[1] and g[0] and s % 4 == 0], "no seed with the folder shut to the end and a save refused"
+    assert [s for s, g in got.items() if not g[1] and g[0] and s % 4 != 0], "no seed whose folder opened at the last moment's refusal"
+    # a seed whose presses leave every row as it was (seed 0: Fast loading on and off again) has nothing to save: no refusal, the file as it began
+    assert sum(1 for g in got.values() if g[0]) >= 6, f"fewer than 6 of the {len(got)} seeds had a save to refuse: {got}"
 
 
 def test_the_twins_expectation_is_not_made_from_the_shut_run():
