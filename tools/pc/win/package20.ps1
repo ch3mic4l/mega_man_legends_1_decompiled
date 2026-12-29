@@ -178,6 +178,7 @@ function Until([int]$seconds, $s, [string]$what, $look) {
 function Said($s, [string]$head) { @([New20]::Said($s.p.Id, $head)) }
 function Person-Run($r) {
     $size = '800x660'; $verified = 'Mega Man Legends (USA) disc verified.'; $title = '^.+ - \S+ \([0-9a-f]{12}(\+dirty)?\)$'
+    $said = @('cannot open config ', 'cannot save config ', 'cannot write config ', 'cannot read config ', 'cannot resolve config ', 'cannot create player directory ', 'cannot use the folder of ', 'the player path is too long', 'the app''s own folder for settings and memory cards is not known', 'player paths need absolute HOME', 'the player card path is too long')
     $seconds = @{ launcher = 40; browse = 20; read = 10; start = 10; close = 40 }
     $kept = @{}
     foreach ($v in $person) { $kept[$v] = [Environment]::GetEnvironmentVariable($v) }
@@ -239,7 +240,7 @@ function Person-Run($r) {
         if (-not "$($_.Exception.Message)".StartsWith('stuck: ')) { if (-not $s.p.HasExited) { $s.p.Kill(); $s.p.WaitForExit() }; throw }
         $got.stuck = "$($a.do): $($_.Exception.Message.Substring(7))"
         if (-not $s.p.HasExited) {
-            $got.said += Said $s 'cannot open config '
+            foreach ($h in $said) { foreach ($t in (Said $s $h)) { if ($got.said -notcontains $t) { $got.said += $t } } }
             $d = [New20]::Find($s.p.Id, '#32770')
             if ($d -ne [IntPtr]::Zero) { [void][New20]::Post($d, 0x10, 0); Start-Sleep -Seconds 1 }
             if ($w -ne [IntPtr]::Zero) { [void][New20]::Post($w, 0x10, 0) }

@@ -31,8 +31,22 @@ def test_windows_uses_the_same_places_and_words():
     assert f"$size = '{size}'" in SCRIPT and f"$verified = '{ns.VERIFIED}'" in SCRIPT
     assert f'$y = {ns.BROWSE_TOP}; ' in SCRIPT and f'Click($w, {ns.START[0]}, {ns.START[1]})' in SCRIPT
     assert int(re.search(r'\$y \+= (\d+)', SCRIPT)[1]) < 27            # no step goes over the button
-    assert f"Said $s '{ns.SAID}'" in SCRIPT
+    ps_said = ', '.join("'" + s.replace("'", "''") + "'" for s in ns.SAID)
+    assert f'$said = @({ps_said})' in SCRIPT
+    assert 'foreach ($h in $said)' in SCRIPT and 'Said $s $h' in SCRIPT
     assert '; '.join(f'{k} = {v}' for k, v in ns.SECONDS.items()) in SCRIPT
+
+
+def test_said_prefixes_match_game_config_and_folder_errors():
+    cfg = (ROOT / 'src/pc/game/user_config.c').read_text()
+    paths = (ROOT / 'src/pc/game/user_paths.c').read_text()
+    sources = cfg + '\n' + paths
+    for head in ns.SAID:
+        assert f'"{head}' in sources, f'{head!r} not found in user_config.c or user_paths.c'
+    for line in re.findall(r'snprintf\(err,\s*size,\s*"([^"]+)"', paths):
+        assert any(line.startswith(head) for head in ns.SAID), f'uncollected folder error: {line!r}'
+    for line in re.findall(r'snprintf\(err,\s*size,\s*"(cannot [^"]*config[^"]*)"', cfg):
+        assert any(line.startswith(head) for head in ns.SAID), f'uncollected config error: {line!r}'
 
 
 @pytest.mark.parametrize('rows, want', [
@@ -53,11 +67,20 @@ def test_the_picture_is_a_png():
 
 
 def test_only_texts_the_program_made_are_read():
-    program = "import sys\nx = bytearray(b'cannot open ' + b'config /h: No error\\0')\nprint(1, flush=True)\nsys.stdin.read()"
+    program = (
+        "import sys\n"
+        "a = bytearray(b'cannot open ' + b'config /h: No error\\0')\n"
+        "b = bytearray(b'cannot save ' + b'config /h: Permission denied\\0')\n"
+        "c = bytearray(b'cannot create ' + b'player directory /h/mml-pc: Permission denied\\0')\n"
+        "print(1, flush=True)\n"
+        "sys.stdin.read()\n"
+    )
     proc = subprocess.Popen([sys.executable, '-c', program], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
         proc.stdout.readline()
-        assert 'cannot open config /h: No error' in ns.texts(proc.pid, ns.SAID)
+        assert 'cannot open config /h: No error' in ns.texts(proc.pid, 'cannot open config ')
+        assert 'cannot save config /h: Permission denied' in ns.texts(proc.pid, 'cannot save config ')
+        assert 'cannot create player directory /h/mml-pc: Permission denied' in ns.texts(proc.pid, 'cannot create player directory ')
         assert ns.texts(proc.pid, 'no such text ' + 'anywhere') == [] or 'no such text' not in program
     finally:
         proc.communicate(b'', timeout=20)
@@ -84,8 +107,15 @@ class Screen:
     def texts(self, pid, head):
         if head == ns.VERIFIED:
             return [head] if self.chosen else []
-        if head == ns.SAID:
-            return ['cannot open config /h/config-2.0.ini: No error'] if self.bad == 'refused' else []
+        if head in ns.SAID:
+            by_bad = {
+                'refused': ('cannot open config ', 'cannot open config /h/config-2.0.ini: No error'),
+                'save-refused': ('cannot save config ', 'cannot save config /h/config-2.0.ini: Permission denied'),
+                'dir-refused': ('cannot create player directory ', 'cannot create player directory /h/mml-pc: Permission denied'),
+                'folder-refused': ('cannot use the folder of ', 'cannot use the folder of /h/config-2.0.ini: Windows does not let the app look at it'),
+            }
+            want_head, msg = by_bad.get(self.bad, (None, None))
+            return [msg] if head == want_head else []
         return ['CHD: /old: file not found'] if self.bad != 'silent' else []
 
     def windows(self):
@@ -116,7 +146,7 @@ class Screen:
         elif (x, y) == (5 + ns.START[0], 6 + ns.START[1]):
             if self.bad == 'dies':
                 self.proc.returncode = 3
-            self.game = self.chosen and self.bad != 'refused'
+            self.game = self.chosen and self.bad not in ('refused', 'save-refused', 'dir-refused', 'folder-refused')
         elif self.browsing and 386 <= y < 413 and x < 300:
             self.deep -= 1
         elif self.browsing and self.deep == 0 and 420 <= y < 440 and self.bad != 'no-disc':
@@ -170,13 +200,21 @@ def test_a_known_disc_needs_no_choice(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize('bad, at, words', [
     ('none', 'launcher', 'not within'), ('size', 'launcher', 'its buttons lie elsewhere'), ('no-button', 'browse', 'no Browse button'),
-    ('no-disc', 'browse', 'the disc is not verified'), ('refused', 'start', 'the launcher stays'), ('dies', 'start', 'the program ended with 3')])
+    ('no-disc', 'browse', 'the disc is not verified'), ('refused', 'start', 'the launcher stays'),
+    ('save-refused', 'start', 'the launcher stays'), ('dir-refused', 'start', 'the launcher stays'),
+    ('folder-refused', 'start', 'the launcher stays'), ('dies', 'start', 'the program ended with 3')])
 def test_each_thing_that_goes_wrong_stops_there(monkeypatch, tmp_path, bad, at, words):
     got, screen = drive(monkeypatch, tmp_path, ALL, bad=bad)
     assert got['stuck'].startswith(at + ': ') and words in got['stuck']
     assert at not in [x[0] for x in got['did']] and 'close' not in [x[0] for x in got['did']]
-    if bad == 'refused':
-        assert got['said'] == ['cannot open config /h/config-2.0.ini: No error'] and screen.closed == [7]
+    expected_said = {
+        'refused': ['cannot open config /h/config-2.0.ini: No error'],
+        'save-refused': ['cannot save config /h/config-2.0.ini: Permission denied'],
+        'dir-refused': ['cannot create player directory /h/mml-pc: Permission denied'],
+        'folder-refused': ['cannot use the folder of /h/config-2.0.ini: Windows does not let the app look at it'],
+    }
+    if bad in expected_said:
+        assert got['said'] == expected_said[bad] and screen.closed == [7]
 
 
 def test_start_is_not_pressed_without_a_disc(monkeypatch, tmp_path):
