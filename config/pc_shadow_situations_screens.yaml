@@ -1,6 +1,6 @@
 # Four more situations of the real game for the side-by-side check of the 2.0 renderer (m7-shadowscope20afix1; see
 # config/pc_shadow_situations.yaml). The same form, read by tools/pc/vk_shadow.py; every frame compared, both states of Fix flicker:
-#     make pc-vk-shadow VK_SWDRIVER=1 VK_SHADOW_ARGS="--moments config/pc_shadow_situations_screens.yaml --every 1 --only map-start-options --only save-screen --only special-weapon"
+#     make pc-vk-shadow VK_SHADOW_ARGS="--moments config/pc_shadow_situations_screens.yaml --every 1 --only map-start-options --only save-screen --only special-weapon"
 #   map-start-options  from power-on, the run of config/pc_scale_play_screens.yaml (config/pc_scale_play_screens.press): New Game,
 #                      the walk through the first ruin, the map (SELECT at pass 3480, away again at 3680), then the options
 #                      page of the START screen with its second line changed (that file's moments `map`, `options`,

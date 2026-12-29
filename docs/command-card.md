@@ -44,4 +44,5 @@ The kit's quality check `make pc-fsr-test` also uses the card after
 
 For skip comparisons use `make pc-vk-skip SKIP_ARGS="--unseen --scene boss-kattelox:00/02"`.
 The separate `--endings` fault suite intentionally loses the renderer and
-`--times` measures timing. Both refuse the card proof wrapper.
+`--times` measures timing. Both refuse the card proof wrapper, so they run
+only outside a card job, with `VK_SWDRIVER=cpu`, and prove nothing of a card.

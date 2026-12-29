@@ -2620,8 +2620,8 @@ with no other: only what the run itself shows is looked at (sanitizer lines, the
 * where the names of keys put a letter of a message, which piece of the font page it shows and how wide it is, in any row: that is the test of the names
   themselves (`tests/test_options_live.py`); a word of an old sprite that happens to hold again exactly what the names once left there;
 * of an option that changes play, what its test does not look at; where a test takes the run without the option as its measure, a fault both share;
-* a connected controller's buttons and left stick (`hands` move only the right one), a graphics card (the High resolution renderer's rows draw with the CPU
-  driver that `VK_SWDRIVER=1` unpacks, every other row shows through SDL's dummy driver), device sound, changing an option during play, and any place of the game no route visits.
+* a connected controller's buttons and left stick (`hands` move only the right one), a player's desktop (the High resolution renderer's rows draw on the
+  reserved graphics card and show on a hidden screen, every other row shows through SDL's dummy driver), device sound, changing an option during play, and any place of the game no route visits.
 
 **The rules need no program.** Every row of `option_table.c` with `.built = 1` that holds a value has an entry, and no entry is for anything else (one with
 `switch` may be for a row that is not built yet). `optionpairs.py` reads this from the table's source before it links or runs anything (`--rules`: only this,
@@ -2630,7 +2630,8 @@ the first step of `make pc-options-test`, before the build), and the first test 
 A row it cannot read for sure (no `.built`, two, another word than `1`, `0` or `PC_OPTION_LATER`, not the ids of `option_table.h` in their order) stops it.
 A built row that the program greys has its entry too, and no row of the test. In the program without the High resolution renderer (no `VK=1`) that is
 the Renderer's value `high` and with it Resolution, Steady models and Smooth edges: each is printed as not covered with the program's reason. The whole
-set therefore runs with `VK=1 VK_SWDRIVER=1` (after `make pc-vk-sdk`).
+set therefore runs with `VK=1` (after `make pc-vk-sdk`) in an MJS `--gpu` job: without a reserved card it is refused before the build, and a program
+that cannot start the renderer, or greys it, stops the test (`--high`).
 
 Tests: `tests/test_optionpairs.py` on made-up runs. The real game is not part of the merge check (its 20 minutes are for all tests together):
 `make pc-options-test PLANTED=1` runs, in the real game, five wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, two pairs
