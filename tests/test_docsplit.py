@@ -647,7 +647,9 @@ def test_independent_heading_text_oracle_before_and_after_with_planted_fault(tmp
                 base = "".join(c if (c.isalnum() or c in "-_") else ("-" if c == " " else "") for c in plain)
                 c = counts.get(base, 0)
                 counts[base] = c + 1
-                out[base if c == 0 else f"{base}-{c}"] = raw
+                anchor = base if c == 0 else f"{base}-{c}"
+                assert anchor not in out, f"anchor collision in independent oracle: #{anchor}"
+                out[anchor] = raw
         return out
 
     def indep_resolve_links(root: Path, files: list[str]) -> list[tuple[str, str, str]]:
@@ -694,3 +696,99 @@ def test_independent_heading_text_oracle_before_and_after_with_planted_fault(tmp
     after_bad = sorted(indep_resolve_links(repo, after_files))
     assert after_bad != before
     assert any(h_text == "<MISSING>" for _, h_text, _ in after_bad)
+
+
+@pytest.mark.parametrize(
+    "case_name,doc_text",
+    [
+        (
+            "literal_after_generated",
+            "# Top\n\nSee [Two](#setup-1).\n\n## Setup\n\nFirst.\n\n## Setup\n\nSecond.\n\n## Setup-1\n\nThird.\n",
+        ),
+        (
+            "generated_after_literal",
+            "# Top\n\nSee [Lit](#setup-1).\n\n## Setup-1\n\nFirst.\n\n## Setup\n\nSecond.\n\n## Setup\n\nThird.\n",
+        ),
+        (
+            "within_chapter_collision",
+            "# Top\n\n## Alpha\n\n### Details\n\nOne.\n\n### Details\n\nTwo.\n\n### Details-1\n\nThree.\n",
+        ),
+    ],
+)
+def test_refuse_literal_heading_colliding_with_generated_anchor(tmp_path, case_name, doc_text, capsys):
+    """Refuse when a literal heading equals a generated `-N` anchor (before write and in --check-links)."""
+    repo = _init_repo(tmp_path / f"coll_{case_name}", {"docs/guide.md": doc_text})
+    rc = docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo)])
+    err = capsys.readouterr().err
+    assert rc == 2
+    assert "anchor collision" in err
+    assert not (repo / "docs/guide").exists()
+    assert (repo / "docs/guide.md").read_text(encoding="utf-8") == doc_text
+
+    # Also verify _anchors_in_markdown / --check-links refuses a collision planted in a split chapter.
+    clean_doc = "# Top\n\n## Alpha\n\nBody.\n"
+    repo2 = _init_repo(tmp_path / f"chk_{case_name}", {"docs/guide.md": clean_doc})
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo2)]) == 0
+    alpha = repo2 / "docs/guide/alpha.md"
+    alpha.write_text("## Alpha\n\n### Details\n\nA.\n\n### Details\n\nB.\n\n### Details-1\n\nC.\n", encoding="utf-8")
+    rc2 = docsplit.main(["--check-links", "--doc", "docs/guide.md", "--root", str(repo2)])
+    err2 = capsys.readouterr().err
+    assert rc2 == 2
+    assert "anchor collision" in err2
+
+
+@pytest.mark.parametrize(
+    "case_name,bad_link",
+    [
+        ("empty_label", "[](#beta)"),
+        ("bracket_in_code_span_label", "[see `[x]`](#beta)"),
+    ],
+)
+def test_refuse_unmatched_inline_link_labels_and_count_mismatch(tmp_path, case_name, bad_link, capsys, monkeypatch):
+    """Refuse inline links whose label the rewriter cannot match, and fail closed on scanner/matcher count mismatch."""
+    bad_doc = f"# Guide\n\n## Alpha\n\nLink: {bad_link}.\n\n## Beta\n\nBeta body.\n"
+    repo = _init_repo(tmp_path / f"doc_{case_name}", {"docs/guide.md": bad_doc})
+    rc = docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo)])
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "UNSUPPORTED_LINK:" in out and "[inline_other]" in out
+    assert not (repo / "docs/guide").exists()
+    assert (repo / "docs/guide.md").read_text(encoding="utf-8") == bad_doc
+
+    # Planted into a clean split chapter -> --check-links refuses it.
+    clean_doc = "# Guide\n\n## Alpha\n\nClean [next](#beta).\n\n## Beta\n\nBeta body.\n"
+    repo2 = _init_repo(tmp_path / f"chk_{case_name}", {"docs/guide.md": clean_doc})
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo2)]) == 0
+    alpha = repo2 / "docs/guide/alpha.md"
+    alpha.write_text(alpha.read_text(encoding="utf-8") + f"\n{bad_link}\n", encoding="utf-8")
+    findings = docsplit.check_links(repo2, "docs/guide.md", "docs/guide")
+    assert any("UNSUPPORTED_LINK:" in f and "[inline_other]" in f for f in findings)
+    assert docsplit.main(["--check-links", "--doc", "docs/guide.md", "--root", str(repo2)]) == 1
+
+    # External file with the same link targeting guide.md#beta -> refused before write.
+    ext_bad = bad_link.replace("#beta", "guide.md#beta")
+    repo3 = _init_repo(tmp_path / f"ext_{case_name}", {"docs/guide.md": clean_doc, "docs/other.md": f"See {ext_bad}.\n"})
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo3)]) == 1
+    assert not (repo3 / "docs/guide").exists()
+
+    # Planted count-mismatch fault: scanner claims one extra accepted inline_simple link that the rewriter does not match.
+    orig_scan = docsplit.scan_link_forms
+
+    def fake_scan(text: str, rel_path: str):
+        hits = orig_scan(text, rel_path)
+        if rel_path in ("docs/guide.md", "docs/guide/alpha.md"):
+            hits = list(hits) + [docsplit.LinkFormHit(rel_path, 1, "inline_simple", "[ghost](#beta)")]
+        return hits
+
+    monkeypatch.setattr(docsplit, "scan_link_forms", fake_scan)
+    repo4 = _init_repo(tmp_path / f"cnt_{case_name}", {"docs/guide.md": clean_doc})
+    with pytest.raises(docsplit.DocSplitVerifyError, match="scanner accepted .* but rewriter matched"):
+        docsplit.build_plan(repo4, "docs/guide.md", "docs/guide")
+    assert not (repo4 / "docs/guide").exists()
+
+    # Also verify check_links reports LINK_COUNT_MISMATCH on a clean split when scanner and matcher disagree.
+    monkeypatch.setattr(docsplit, "scan_link_forms", orig_scan)
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo4)]) == 0
+    monkeypatch.setattr(docsplit, "scan_link_forms", fake_scan)
+    findings_cnt = docsplit.check_links(repo4, "docs/guide.md", "docs/guide")
+    assert any("LINK_COUNT_MISMATCH:" in f for f in findings_cnt)

@@ -471,8 +471,18 @@ def scan_link_forms(text: str, rel_path: str) -> list[LinkFormHit]:
                 claimed.append((idx, idx + 2))
                 pos = idx + 2
                 continue
+            label_raw = line_body[open_b + 1:idx]
             dest_raw = line_body[idx + 2:close_p]
             form = _classify_inline_dest(dest_raw)
+            if form == "inline_simple":
+                if (
+                    not label_raw
+                    or "[" in label_raw
+                    or "]" in label_raw
+                    or (open_b > 0 and line_body[open_b - 1] == "!")
+                    or not INLINE_LINK_RE.fullmatch(line_body[open_b:close_p + 1])
+                ):
+                    form = "inline_other"
             hits.append(LinkFormHit(
                 file_path=rel_path,
                 line_no=line_no,
@@ -637,8 +647,11 @@ def parse_document(doc_bytes: bytes, doc_rel: str) -> tuple[str, list[Chapter], 
 
     # Map every heading (preamble and chapters) to its owner, original-document anchor,
     # and destination-file anchor (each destination file counts duplicates independently).
+    # Refuse any collision where a literal heading equals a generated anchor (e.g. Setup, Setup, Setup-1).
     orig_counts: dict[str, int] = {}
+    orig_used: set[str] = set()
     dest_counts: dict[int, dict[str, int]] = {}
+    dest_used: dict[int, set[str]] = {}
     headings: list[Heading] = []
     for idx, level, h_text in raw_headings:
         if idx < first_idx:
@@ -654,11 +667,25 @@ def parse_document(doc_bytes: bytes, doc_rel: str) -> tuple[str, list[Chapter], 
         oc = orig_counts.get(base, 0)
         orig_counts[base] = oc + 1
         anchor = base if oc == 0 else f"{base}-{oc}"
+        if anchor in orig_used:
+            raise DocSplitError(
+                f"{doc_rel}:{idx + 1}: anchor collision: heading {h_text!r} produces #{anchor}, "
+                f"which equals an earlier anchor in {doc_rel}"
+            )
+        orig_used.add(anchor)
 
         dmap = dest_counts.setdefault(owner, {})
+        dused = dest_used.setdefault(owner, set())
         dc = dmap.get(base, 0)
         dmap[base] = dc + 1
         dest_anchor = base if dc == 0 else f"{base}-{dc}"
+        if dest_anchor in dused:
+            dest_name = doc_rel if owner == -1 else chapters[owner].filename
+            raise DocSplitError(
+                f"{doc_rel}:{idx + 1}: destination anchor collision in {dest_name}: heading {h_text!r} "
+                f"produces #{dest_anchor}, which equals an earlier anchor"
+            )
+        dused.add(dest_anchor)
 
         headings.append(
             Heading(
@@ -686,16 +713,20 @@ def rewrite_internal_links(
     headings: list[Heading],
     doc_rel: str,
     out_dir_rel: str,
+    expected_inline_count: int | None = None,
 ) -> tuple[str, list[str], list[RewriteSpan], list[str]]:
     """Rewrite internal `[text](#anchor)` links across preamble and chapters.
 
     Returns (preamble_out, chapters_out, rewrite_spans, unresolved_anchors).
+    If EXPECTED_INLINE_COUNT is given, refuses when the rewriter's matched link count differs.
     """
     anchor_to_target = {h.anchor: (h.owner, h.dest_anchor) for h in headings}
     rewrites: list[RewriteSpan] = []
     unresolved: list[str] = []
+    matched_links = 0
 
     def process_chunk(owner: int, raw: str, base_line: int) -> str:
+        nonlocal matched_links
         out_parts: list[str] = []
         out_pos = 0
         fence: tuple[str, int] | None = None
@@ -718,8 +749,9 @@ def rewrite_internal_links(
             cursor = 0
             rebuilt: list[str] = []
             for m in INLINE_LINK_RE.finditer(ln):
-                if _in_ranges(m.start(), code_spans):
+                if _in_ranges(m.start(), code_spans) or _in_ranges(m.start(2) - 2, code_spans):
                     continue
+                matched_links += 1
                 target = m.group(2)
                 if target.startswith(("http://", "https://", "mailto:", "/")):
                     continue
@@ -789,6 +821,11 @@ def rewrite_internal_links(
 
     preamble_out = process_chunk(-1, preamble_raw, 1)
     chapters_out = [process_chunk(ch.index, ch.raw, ch.start_line) for ch in chapters]
+    if expected_inline_count is not None and matched_links != expected_inline_count:
+        raise DocSplitVerifyError(
+            f"{doc_rel}: scanner accepted {expected_inline_count} inline link(s) "
+            f"but rewriter matched {matched_links}"
+        )
     return preamble_out, chapters_out, rewrites, unresolved
 
 
@@ -1147,10 +1184,17 @@ def build_plan(
     doc_sha256 = hashlib.sha256(doc_bytes).hexdigest()
     preamble_raw, chapters, headings = parse_document(doc_bytes, doc_rel)
     doc_text = doc_bytes.decode("utf-8")
-    doc_unsupported = [h for h in scan_link_forms(doc_text, doc_rel) if not h.supported]
+    doc_hits = scan_link_forms(doc_text, doc_rel)
+    doc_unsupported = [h for h in doc_hits if not h.supported]
+    doc_accepted_inline = sum(1 for h in doc_hits if h.form == "inline_simple")
 
     preamble_out, chapters_out, internal_rewrites, internal_unresolved = rewrite_internal_links(
-        preamble_raw, chapters, headings, doc_rel, out_dir_rel
+        preamble_raw,
+        chapters,
+        headings,
+        doc_rel,
+        out_dir_rel,
+        expected_inline_count=doc_accepted_inline,
     )
 
     # Independent byte-for-byte round-trip check before anything is accepted.
@@ -1244,10 +1288,17 @@ def _anchors_in_markdown(text: str, rel_path: str) -> set[str]:
             continue
         m = ATX_HEADING_RE.match(ln)
         if m:
-            base = github_anchor_base(m.group(2).strip())
+            h_text = m.group(2).strip()
+            base = github_anchor_base(h_text)
             c = counts.get(base, 0)
             counts[base] = c + 1
-            anchors.add(base if c == 0 else f"{base}-{c}")
+            anchor = base if c == 0 else f"{base}-{c}"
+            if anchor in anchors:
+                raise DocSplitError(
+                    f"{rel_path}:{line_no}: anchor collision: heading {h_text!r} produces #{anchor}, "
+                    f"which equals an earlier anchor"
+                )
+            anchors.add(anchor)
     if fence is not None:
         raise DocSplitError(f"{rel_path}: unclosed code fence opened at line {fence[2]}")
     return anchors
@@ -1297,8 +1348,10 @@ def check_links(root: Path, doc_rel: str, out_dir_rel: str, tracked_files: list[
         linked: set[str] = set()
         txt = (root / src_rel).read_text(encoding="utf-8")
         # Independent link-form scan (same scanner as pre-write refusal).
+        accepted_inline: int | None = None
         if posixpath.splitext(src_rel)[1].lower() == ".md":
             file_hits = scan_link_forms(txt, src_rel)
+            accepted_inline = sum(1 for h in file_hits if h.form == "inline_simple")
             if only_doc_scope:
                 needles = (posixpath.basename(doc_rel), posixpath.basename(out_dir_rel.rstrip("/")))
                 bad_hits = _filter_external_unsupported(file_hits, txt, needles)
@@ -1308,6 +1361,7 @@ def check_links(root: Path, doc_rel: str, out_dir_rel: str, tracked_files: list[
                 findings.append(f"UNSUPPORTED_LINK: {h.file_path}:{h.line_no}: [{h.form}] {h.snippet}")
         fence: tuple[str, int] | None = None
         out_prefix = out_dir_rel.rstrip("/") + "/"
+        matched_inline = 0
         for line_no, ln in enumerate(txt.splitlines(keepends=True), 1):
             if fence is not None:
                 if _match_fence_close(ln, fence[0], fence[1]):
@@ -1319,8 +1373,9 @@ def check_links(root: Path, doc_rel: str, out_dir_rel: str, tracked_files: list[
                 continue
             code_spans = _code_span_ranges(ln)
             for m in INLINE_LINK_RE.finditer(ln):
-                if _in_ranges(m.start(), code_spans):
+                if _in_ranges(m.start(), code_spans) or _in_ranges(m.start(2) - 2, code_spans):
                     continue
+                matched_inline += 1
                 raw_target = m.group(2)
                 if raw_target.startswith(("http://", "https://", "mailto:")):
                     continue
@@ -1346,6 +1401,11 @@ def check_links(root: Path, doc_rel: str, out_dir_rel: str, tracked_files: list[
                     anchors = get_anchors(target_rel)
                     if anchors is None or anchor not in anchors:
                         findings.append(f"BROKEN_ANCHOR: {src_rel}:{line_no}: anchor #{anchor} not found in {target_rel}")
+        if accepted_inline is not None and accepted_inline != matched_inline:
+            findings.append(
+                f"LINK_COUNT_MISMATCH: {src_rel}: scanner accepted {accepted_inline} inline link(s) "
+                f"but matcher found {matched_inline}"
+            )
         return linked
 
     # Check index links and ensure every chapter file is linked from the index.
