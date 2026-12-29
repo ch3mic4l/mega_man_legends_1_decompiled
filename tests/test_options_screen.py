@@ -344,6 +344,32 @@ def check_two_rows(game, folder):
     return run
 
 
+def check_from_the_start_menu(game, folder):
+    """In play: START, Options, the Game page, Fast loading on, Triangle back to the menu and START back to play. The save of that close is
+    refused, and the folder opened at that line: the program's end, in play, puts the row in the file. With the folder shut to the end the
+    save is tried at the close and at the end, and the file stays as it was."""
+    first = play(game, folder / "first", TO_START, frames=14000)
+    opened = next(int(s["pass"]) for s in first.screens if s["game"] == "4" and s["shown"] == "1")
+    presses = [*TO_START, *[f"pass:{opened + at} {b},4" for at, b in [(40, "L2"), (60, "DOWN"), (80, "RIGHT"), *CLOSE]]]
+    run, refused = unwritable(game, folder / "start", presses, 1, opened + 900)
+    assert any(s["game"] == "4" and s["page"] == "3" and s["row"] == "21" for s in run.screens), "the START menu's Game page did not reach Fast loading"
+    assert openings(run) == 1 and run.screens[-1]["shown"] == "0" and len(run.kept) == 1 and run.kept[0][1] == [], (openings(run), run.kept)
+    assert options(folder / "start") == [FAST], (f"the row of the failed save in the START menu is not in the file after the program's end: "
+                                                 f"{options(folder / 'start')}")
+    assert refused == 1
+    shut_run, refused = unwritable(game, folder / "start-shut", presses, 0, opened + 900)
+    assert refused == 2, f"a row whose save failed in the START menu was handed over {refused} times, not at the close and at the end"
+    assert options(folder / "start-shut") == [] and shut_run.kept[0][1] == []
+    free = play(game, folder / "start-free", presses, frames=opened + 900)
+    assert REFUSED not in free.err and [k[1] for k in free.kept] == [[FAST]] and options(folder / "start-free") == [FAST], free.kept
+    assert run.end == shut_run.end == free.end and run.screens == shut_run.screens == free.screens
+    return run
+
+
+def test_a_row_whose_save_failed_in_the_start_menu_is_saved_when_the_program_ends(game, tmp_path):
+    check_from_the_start_menu(game, tmp_path)
+
+
 def test_a_row_whose_save_failed_is_saved_at_the_next_close(game, tmp_path):
     run = check_saved_at_the_next_close(game, tmp_path)
     shut_run = check_asked_at_every_close_and_at_the_end(game, tmp_path)
@@ -386,7 +412,9 @@ PLANTED = [("a failed save forgets the rows", check_saved_at_the_next_close, "is
            ("a failed save forgets the rows", check_two_rows, "are not both in the file"),
            ("the program's end saves nothing", check_saved_at_the_end, "is not in the file after the program's end"),
            ("the program's end saves nothing", check_asked_at_every_close_and_at_the_end, "was handed over 2 times"),
-           ("the program's end saves nothing", check_two_rows, "are not both in the file")]
+           ("the program's end saves nothing", check_two_rows, "are not both in the file"),
+           ("a failed save forgets the rows", check_from_the_start_menu, "in the START menu is not in the file after the program's end"),
+           ("the program's end saves nothing", check_from_the_start_menu, "in the START menu is not in the file after the program's end")]
 
 
 @pytest.fixture(scope="module")
@@ -406,7 +434,8 @@ def test_the_repair_taken_out_is_found(faulty, tmp_path, fault, check, words):
 
 def test_every_part_of_the_repair_has_a_fault_and_every_fault_a_check():
     assert {fault for fault, _, _ in PLANTED} == set(FAULTS)
-    assert {check for _, check, _ in PLANTED} == {check_saved_at_the_next_close, check_asked_at_every_close_and_at_the_end, check_saved_at_the_end, check_two_rows}
+    assert {check for _, check, _ in PLANTED} == {check_saved_at_the_next_close, check_asked_at_every_close_and_at_the_end, check_saved_at_the_end, check_two_rows,
+                                               check_from_the_start_menu}
 
 
 def test_a_folder_that_takes_the_file_is_not_taken_for_a_shut_one(game, tmp_path):
@@ -416,7 +445,8 @@ def test_a_folder_that_takes_the_file_is_not_taken_for_a_shut_one(game, tmp_path
     global shut
     real, shut = shut, never
     try:
-        for check in (check_saved_at_the_next_close, check_asked_at_every_close_and_at_the_end, check_saved_at_the_end, check_two_rows):
+        for check in (check_saved_at_the_next_close, check_asked_at_every_close_and_at_the_end, check_saved_at_the_end, check_two_rows,
+                      check_from_the_start_menu):
             with pytest.raises(AssertionError):
                 check(game, tmp_path / check.__name__)
     finally:
