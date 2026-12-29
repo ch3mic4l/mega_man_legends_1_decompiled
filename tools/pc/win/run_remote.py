@@ -91,15 +91,23 @@ def app_verdict(rc, lines):
     """The steps of --app that did not say what they must, from the job's own lines; an absent step, line or exit code is one of them."""
     steps = app_steps()
     lines = [line.rstrip() for line in lines]
-    parts, now, before = {}, None, []
+    parts, order, dup, now, before = {}, [], [], None, []
     for line in lines:
         m = re.fullmatch(r'app-step (\d+)', line)
         if m:
             now = int(m.group(1))
-            parts[now] = []
+            order.append(now)
+            if now in parts:
+                dup.append(now)
+            else:
+                parts[now] = []
         else:
             (before if now is None else parts[now]).append(line)
     bad = []
+    if dup:
+        bad.append(f'duplicate step(s) {", ".join(str(n) for n in sorted(set(dup)))}')
+    if order != list(range(len(steps))):
+        bad.append('step order')
     for i, (_, args, code, says) in enumerate(steps):
         part = parts.get(i, [])
         good = [s for s in part if s.startswith('app-exit ') and s.split()[1] != 'hold'] == [f'app-exit {i} {code}']
