@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from orch_mjs import records
+from orch_mjs import NO_HOST, records
+from test_orch_mergetests import repo as parts_repo, parts_setup, REAL_PYTEST, mergetip, lane as parts_lane
 from test_orch_gate_rev import repo, sh  # noqa: F401  (shared synthetic integration checkout)
 
 
@@ -201,15 +202,15 @@ def test_refused_submission_never_builds_on_the_host(repo, script):
     tip = lane(root)
     before = sh(root, "rev-parse", "HEAD")
     args = ["lane", tip, "feature"] if script == "mergetip.sh" else ["7"]
-    result, cmds = run(script, *args, FAKE_REFUSE="1")
+    result, cmds = run(script, *args, FAKE_REFUSE=NO_HOST)
     assert sh(root, "rev-parse", "HEAD") == before and not (root / ".git/MERGE_HEAD").exists()
     assert not any(cmd.startswith(("make ", "ninja ", "python configure.py", "gate_pytest")) for cmd in cmds)
     assert records() == []
     if script == "mergetip.sh":
-        assert result.returncode == 4 and "MJS NOT NOW: MJS: submission refused" in result.stdout
+        assert result.returncode == 4 and NO_HOST in result.stdout
     else:
         log = (root / ".team/orch/gate7.log").read_text()
-        assert "MJS: submission refused" in log and log.splitlines()[-1] == "GATE60 FAILED"
+        assert NO_HOST in log and log.splitlines()[-1] == "GATE60 FAILED"
 
 
 def test_stale_green_is_discarded_and_new_merge_checked(repo):
@@ -501,3 +502,119 @@ def test_mixed_host_table(repo, runtime):
     job, = records()
     assert res.returncode == 0 and job["state"] == "done", res
     print(runtime, "mixed host table accepted")
+
+
+@pytest.mark.parametrize("reason,rc,expected", [
+    ("key already used with a different submit", 3, 1),
+    ("invalid image", 2, 1),
+    (NO_HOST, 3, 1),
+    (NO_HOST + " or invalid options", 2, 1),
+    ("mjs: share /mjs is not available", 2, 4),
+    ("MJS GAP: submit timed out before MJS returned a job id", 2, 4),
+])
+def test_admission_boundary(repo, reason, rc, expected):
+    root, run = repo
+    am, shell = automerge_shell(root, run, lane(root))
+    shell.env = dict(FAKE_REFUSE=reason, FAKE_EXIT=str(rc))
+    result = am.step(shell, "mml", "mergetip.sh")
+    held = am.load_held(root)
+    print(reason, rc, result, held)
+    if expected == 1:
+        assert result and reason in held["t9"]["why"]
+    else:
+        assert result is None and not held
+
+
+@pytest.mark.parametrize("first,second", [("timeout", "named"), ("named", "other"), ("named", "timeout")])
+def test_lost_red_then_next_tip(parts_repo, first, second):
+    root, fake, tmp = parts_repo
+    (root / "tools/demotecheck.py").write_text("""
+import os, sys
+if '--find-tip' in sys.argv:
+    if os.environ['LOOKUP'] == 'timeout':
+        sys.exit(2)
+    print(os.environ['LOOKUP'])
+elif os.environ.get('BAD'):
+    print('demotecheck: 1 demotion(s) (1 unit file(s) read): st05:func_80112345')
+    sys.exit(1)
+""")
+    sh(root, "add", "tools")
+    sh(root, "commit", "-qm", "lookup")
+    tip = parts_lane(root, "include/other.h", "#define OTHER 2\n")
+    sh(root, "checkout", "-qb", "next")
+    (root / "another").touch()
+    sh(root, "add", "another")
+    sh(root, "commit", "-qm", "next")
+    other = sh(root, "rev-parse", "HEAD")
+    sh(root, "checkout", "-q", "master")
+
+    def run(script, *args, **env):
+        p = subprocess.run(["bash", "tools/orch/" + script, *args], cwd=root, text=True, capture_output=True,
+                           env=dict(os.environ, PATH=f"{fake}:{os.environ['PATH']}", **REAL_PYTEST, **env))
+        print(p.returncode, p.stdout, p.stderr)
+        return p, []
+
+    am, shell = automerge_shell(root, run, tip)
+    tips = [shell.tip("t9"), dict(shell.tip("t9"), id="t10", lane="next", rev=other, created=2.)]
+    shell.ready_tips = lambda queue: tips
+    shell.tip = lambda name: next(t for t in tips if t["id"] == name)
+    shell.env = dict(LOOKUP=first, FAKE_REPLY="empty", BAD="1")
+    assert am.step(shell, "mml", "mergetip.sh") is None
+    accepted, = records()
+    assert ("unavailable" if first == "timeout" else "0:" + first) in accepted["command"]
+    shell.env = dict(LOOKUP=second, BAD="1")
+    assert am.step(shell, "mml", "mergetip.sh")
+    finished, = records()
+    assert finished["state"] == "failed" and am.load_held(root)["t9"]["job"] == accepted["id"]
+    shell.env = dict(LOOKUP="ok")
+    assert "merged next" in am.step(shell, "mml", "mergetip.sh")[0]
+    assert sh(root, "rev-parse", "HEAD^2") == other
+
+
+@pytest.mark.parametrize("a,b,active", [
+    ("refuse", "refuse", False), ("refuse", "", False), ("", "refuse", True),
+    ("empty", "refuse", False), ("", "empty", False), ("refuse", "", True),
+])
+def test_parts_admission(parts_repo, a, b, active):
+    root, fake, tmp = parts_repo
+    parts_setup(root, fake)
+    (root / "tests/test_second.py").write_text("# include/value.h\ndef test_second():\n    assert True\n")
+    sh(root, "add", "tests")
+    sh(root, "commit", "-qm", "second selection")
+    red = not b and not active
+    tip = parts_lane(root, "include/value.h", "#define VALUE 2\n" if red else "#define VALUE 1 /* edit */\n")
+    p = mergetip(root, fake, tmp, tip, FAKE_PART_0=a, FAKE_PART_1=b,
+                 FAKE_ACTIVE_PART="1" if active else "", **REAL_PYTEST)
+    print(a, b, active, p.returncode, p.stdout)
+    initial = records()
+    assert len(initial) == 3 - (a == "refuse") - (b == "refuse")
+    if red:
+        failed, = [j for j in initial if j["state"] == "failed"]
+        assert p.returncode == 1 and "CHECK FAILED" in p.stdout and failed["id"] in p.stdout
+        return
+    assert p.returncode == 4 and "MJS NOT NOW" in p.stdout
+    if active:
+        assert any(j.get("active") for j in initial)
+    again = mergetip(root, fake, tmp, tip, **REAL_PYTEST)
+    final = records()
+    print("recovered", again.returncode, [(j["id"], j["state"]) for j in final])
+    assert again.returncode == 0 and len(final) == 3 and all(j["state"] == "done" for j in final)
+    assert {j["id"] for j in initial} <= {j["id"] for j in final}
+
+
+def test_probe_recovery_before_git(repo):
+    root, run = repo
+    tip = lane(root)
+    (root / "feature").write_text("conflicting\n")
+    sh(root, "add", "feature")
+    sh(root, "commit", "-qm", "conflict")
+    orch = root / ".team/orch"
+    paused = orch / "mjs-paused"
+    paused.touch()
+    p, _ = run("mergetip.sh", "lane", tip, "feature")
+    print(p.stdout)
+    assert "MERGE CONFLICT" in p.stdout and not records()
+    assert not paused.exists() and "resumed" in (orch / "am-mjs.log").read_text()
+    am, _ = automerge_shell(root, run, tip)
+    assert am.Shell(root).merge(["bash", "-c", "echo unavailable; exit 4"])[0] == 4
+    assert paused.exists() and "paused" in (orch / "am-mjs.log").read_text()

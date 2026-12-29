@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+NO_HOST = "mjs: no enabled host can ever run this job (check cpus, memory, image, --os)"
 
 
 def install(repo):
@@ -117,6 +118,9 @@ def main(argv):
     if len(argv) == 1:
         path = directory / (argv[0] + ".json")
         job = json.loads(path.read_text())
+        if job["state"] == "queued" and job["key"].startswith("mml-mergetests-") and os.getenv("FAKE_ACTIVE_PART"):
+            path.write_text(json.dumps(dict(job, active=True)))
+            return 1
         if job["state"] == "queued" and not os.environ.get("FAKE_WAIT_TIMEOUT"):
             if os.environ.get("FAKE_LOST") and not (job["key"].endswith("-retry1") and os.environ["FAKE_LOST"] == "once"):
                 job.update(state="lost", reason="synthetic host loss", exit=None)
@@ -131,12 +135,19 @@ def main(argv):
             path.write_text(json.dumps(job))
         return int(job["state"] != "done")
     if os.environ.get("FAKE_REFUSE"):
-        print("synthetic refusal")
-        return 2
+        print(os.environ["FAKE_REFUSE"])
+        return int(os.getenv("FAKE_EXIT", "2"))
     rev = argv[0]
     split = argv.index("--")
     opts = argv[1:split]
     key = opts[opts.index("--key") + 1]
+    fault = ""
+    if key.startswith("mml-mergetests-"):
+        index = opts[opts.index("-n") + 1].split("-part")[-1]
+        fault = os.getenv("FAKE_PART_" + index)
+        if fault == "refuse":
+            print(NO_HOST)
+            return 2
     job_id = "261202-000000-" + hashlib.sha256(key.encode()).hexdigest()[:6]
     path = directory / (job_id + ".json")
     cwd = opts[opts.index("-C") + 1] if "-C" in opts else os.getcwd()
@@ -152,7 +163,7 @@ def main(argv):
         env = dict(opts[i + 1].split("=", 1) for i, opt in enumerate(opts) if opt == "-e")
         path.write_text(json.dumps(dict(id=job_id, key=key, state="queued", repo=repo, cwd=cwd, rev=rev, options=opts,
                                         cpus=opts[opts.index("-c") + 1], env=env, command=command)))
-    if os.getenv("FAKE_REPLY") == "empty":
+    if os.getenv("FAKE_REPLY") == "empty" or fault == "empty":
         return 0
     if os.getenv("FAKE_REPLY") == "duplicate":
         print(job_id)

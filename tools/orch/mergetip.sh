@@ -350,6 +350,11 @@ while :; do
     exit 1
   fi
   if [[ $rc == 2 ]]; then
+    # An unavailable brief makes the allow list empty. The worker still
+    # compared the parent and found a demotion, even on older workers.
+    if [[ ${result[1]} == 'tools/demotecheck.py failed (exit 1; brief lookup unavailable)' ]]; then
+      check_failed "${result[1]}"
+    fi
     echo "mergetip.sh: ${result[1]} (nothing merged; MJS $job; see $L)" | tee -a "$L"; exit 1
   fi
   [[ $rc == 0 ]] || check_failed "${result[1]:-MJS: no verdict}"

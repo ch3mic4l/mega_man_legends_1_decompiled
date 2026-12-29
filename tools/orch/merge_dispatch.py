@@ -12,7 +12,7 @@ import time
 import tempfile
 
 import merge_parts as parts
-from mjs_job import JOB, PRIORITY, WAKE, call, submit
+from mjs_job import AdmissionUnavailable, PRIORITY, SubmitTimeout, WAKE, call, submission_id, submit
 
 
 def checked(*args):
@@ -72,8 +72,9 @@ def part_key(identity, index, payload, retry, replay):
 
 
 class PartFailure(ValueError):
-    def __init__(self, job, message, jobs=()):
+    def __init__(self, job, message, jobs=(), *, deferred=False):
         super().__init__(message)
+        self.deferred = deferred
         self.job = job
         self.jobs = tuple(jobs) if jobs else ((job,) if job else ())
 
@@ -125,11 +126,10 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
                *inputs, *([] if replay else ["--priority", PRIORITY]), "-n", f"mml-{task}-part{index}",
                "--key", key, "--", "bash", "-ec", script, "mergetests", target, force, base,
                json.dumps(files), digest]
-        reply = submit(cmd, key, cwd=Path.cwd())
-        ids = re.findall("^(" + JOB + ")$", reply.stdout, re.M)
-        if reply.returncode or len(ids) != 1:
-            raise ValueError("part submission: " + reply.stdout[-500:])
-        job, = ids
+        try:
+            job = submission_id(submit(cmd, key, cwd=Path.cwd()), key)
+        except (SubmitTimeout, TimeoutError, ConnectionError) as error:
+            raise AdmissionUnavailable(f"{error}; retain key {key}") from error
         if submitted is not None:
             submitted.append(job)
         print(f"orch-mjs: {key} job {job}", file=log)
@@ -138,6 +138,9 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
             return job
         wait = call([sys.executable, os.environ.get("MML_ORCH_MJS_WAKE", str(WAKE)), job], stdout=log, stderr=subprocess.STDOUT)
         record = json.loads(checked("mjs", "status", job, "--json"))
+        if (isinstance(record, dict) and record.get("id") == job and record.get("key") == key
+                and record.get("active") is True and record.get("state") in ("queued", "starting", "running")):
+            raise AdmissionUnavailable(f"{job} still active; retain key {key}")
         text = checked("mjs", "logs", job)
         print("\n".join(line for line in text.splitlines() if not line.startswith("mt-row ")), file=log, flush=True)
         try:
@@ -180,9 +183,13 @@ def dispatch(files, identity, runner, log, times, replay=False, products="", for
     all_done = {}
     jobs = []
     errors = []
+    pending = []
     failed_jobs = []
     for i, (group, future, ids) in enumerate(zip(groups, futures, submitted)):
         if future.exception():
+            if isinstance(future.exception(), AdmissionUnavailable):
+                pending.append(f"part {i}: {future.exception()}")
+                continue
             jid = ids[-1] if ids else ""
             if jid:
                 failed_jobs.append(jid)
@@ -200,8 +207,10 @@ def dispatch(files, identity, runner, log, times, replay=False, products="", for
             continue
         all_done.update(done)
         jobs.append(job)
-    if errors:
-        msg = " | ".join(errors)
+    if errors or pending:
+        msg = " | ".join(errors + pending)
+        if not errors:
+            raise PartFailure("", msg, deferred=True)
         print("mergetests: FAILED " + msg, file=log, flush=True)
         raise PartFailure(failed_jobs[0] if failed_jobs else "", msg, failed_jobs)
     with redirect_stdout(log):

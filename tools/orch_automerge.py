@@ -398,6 +398,8 @@ class Shell:
                 reason = r.stdout.strip().splitlines()[-1:] or ["submission unavailable"]
                 (orch / "am-mjs.log").write_text("AUTOMERGE paused: " + reason[0] + "\n")
             paused.touch()
+        # The real probe clears this before Git runs. Also handle older
+        # launchers that only signal recovery in the final merge output.
         elif paused.exists() and (r.returncode == 0 or HELD_JOB_RE.search(r.stdout)):
             paused.unlink()
             (orch / "am-mjs.log").write_text("AUTOMERGE resumed: MJS available\n")

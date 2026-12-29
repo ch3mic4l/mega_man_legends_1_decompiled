@@ -74,6 +74,12 @@ def probe(timeout=5):
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f'mergetip.sh: MJS NOT NOW: {error}')
         return 4
+    # Signal recovery before Git can refuse a merge or a long worker starts.
+    orch = Path('.team/orch')
+    paused = orch / 'mjs-paused'
+    if paused.exists():
+        paused.unlink()
+        (orch / 'am-mjs.log').write_text('AUTOMERGE resumed: MJS available\n')
     return 0
 
 
@@ -88,6 +94,7 @@ def submission_inputs(root, key, mode, worker_args, publisher=None):
     else:
         times = root / '.team/orch/pytest-times.tsv'
         data = {'times': base64.b64encode(times.read_bytes()).decode('ascii') if times.is_file() else '',
+                'merge_args': worker_args if mode == 'merge' else None,
                 'forced_gate': mode == 'gate' and worker_args == ['1'],
                 'vk_kit': vk_kit(Path(publisher)) if mode == 'merge' and publisher else '',
                 'fsr_kit': fsr_kit(Path(publisher)) if mode == 'merge' and publisher else ''}
@@ -96,7 +103,34 @@ def submission_inputs(root, key, mode, worker_args, publisher=None):
         temp.replace(snapshot)
     # A successful forced gate updates splat-inputs.sha. Repeating that gate still asks for
     # its original (stronger) check. A newly required force stays in the submitted command.
+    if mode == 'merge':
+        # Older snapshots have no arguments. A mismatch then fails closed at MJS.
+        saved = data.get('merge_args', worker_args)
+        if not isinstance(saved, list) or not all(isinstance(arg, str) for arg in saved):
+            raise ValueError('invalid merge argument snapshot')
+        if saved[:4] != worker_args[:4]:
+            raise ValueError('merge inputs changed under the same key')
+        worker_args = saved
     return data['times'], ['1'] if data['forced_gate'] else worker_args, data.get('vk_kit') or '', data.get('fsr_kit') or ''
+
+
+class AdmissionUnavailable(ValueError):
+    """No usable submission answer. Reattach under the same key."""
+
+
+def submission_id(reply, key):
+    ids = re.findall('^(' + JOB + ')$', reply.stdout, re.M)
+    if reply.returncode:
+        reason = reply.stdout.strip().splitlines()[-1:] or [f'submit exit {reply.returncode}']
+        if reply.returncode == 2 and reason[0] in {
+                'mjs: no enabled host can ever run this job (check cpus, memory, image, --os)',
+                'mjs: share /mjs is not available',
+                'MJS GAP: submit timed out before MJS returned a job id'}:
+            raise AdmissionUnavailable(f'{reason[0]}; retain key {key}')
+        raise ValueError('submission refused: ' + reason[0])
+    if len(ids) != 1:
+        raise AdmissionUnavailable(f'no unique job ID; retain key {key}')
+    return ids[0]
 
 
 def vk_kit(root):
@@ -184,19 +218,13 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             # an ID, even a bad status or a missing verdict follows the hold path.
             try:
                 reply = submit(cmd, key, cwd=root)
-            except (OSError, SubmitTimeout) as error:
+                print(reply.stdout, file=log, flush=True)
+                job = submission_id(reply, key)
+            except (AdmissionUnavailable, SubmitTimeout, TimeoutError, ConnectionError) as error:
                 if mode != 'merge':
                     raise
                 result.write_text(f'unassigned\nMJS: {error}\n')
                 return 4
-            print(reply.stdout, file=log, flush=True)
-            ids = re.findall('^(' + JOB + ')$', reply.stdout, re.M)
-            if reply.returncode or len(ids) != 1:
-                if mode == 'merge':
-                    result.write_text(f'unassigned\nMJS: submission refused or no unique job ID; retain key {key}\n')
-                    return 4
-                raise ValueError('submission refused or no unique job ID')
-            job, = ids
             print(f'orch-mjs: {key} job {job}', file=log, flush=True)
             call([sys.executable, wake, job], stdout=log, stderr=subprocess.STDOUT)
             # A waiter can time out or die. Only the scheduler can confirm the keyed job ended.
@@ -252,6 +280,9 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                             jobs = dispatch(json.loads(plan), (rev, worker_args[1], rev, name, rerun),
                                             runner, log, load_times(tsv) or {}, products=paths, force=worker_args[0])
                         except PartFailure as error:
+                            if error.deferred:
+                                result.write_text(f'unassigned\nMJS: {error}\n')
+                                return 4
                             job = error.job
                             raise
                     result.write_text('\n'.join([job, *jobs]) + '\n')
