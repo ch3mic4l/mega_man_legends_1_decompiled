@@ -171,6 +171,8 @@ def test_pre_push_historical_pc_port_allowance(tmp_path, size, refused):
 ], ids=["at-512KiB", "over-512KiB", "other-path", "game-data"])
 def test_pc_port_size_limit_after_split(tmp_path, path, data, staged_problem, push_problem):
     r = Repo(tmp_path)
+    r.write("docs/pc-port/intro.md", b"## Intro\n")
+    r.commit("split dir present")
     r.write(path, data)
     staged = subprocess.run([sys.executable, str(TOOL), "--staged"], cwd=tmp_path, capture_output=True, text=True)
     r.commit("the document")
@@ -181,6 +183,24 @@ def test_pc_port_size_limit_after_split(tmp_path, path, data, staged_problem, pu
     assert push.returncode == int(push_problem is not None), push.stderr
     if push_problem:
         assert push_problem in push.stderr
+
+
+@pytest.mark.parametrize("size,refused", [
+    (600 * 1024, False),
+    (1024 * 1024, False),
+    (1024 * 1024 + 1, True),
+])
+def test_pre_push_presplit_pc_port_tip_allowed_up_to_1mib(tmp_path, size, refused):
+    """Pre-split tips (no docs/pc-port/) keep the 1 MiB allowance in --pre-push so open lanes stay publishable."""
+    r = Repo(tmp_path)
+    r.write("docs/pc-port.md", b"| row |\n" * (size // 8) + b"|" * (size % 8))
+    staged = subprocess.run([sys.executable, str(TOOL), "--staged"], cwd=tmp_path, capture_output=True, text=True)
+    assert staged.returncode == 1 and "too large" in staged.stderr, staged.stderr
+    r.commit("pre-split pc-port tip")
+    res = r.pre_push()
+    assert res.returncode == int(refused), res.stderr
+    if refused:
+        assert "too large" in res.stderr
 
 
 # The README banner (user 2026-11-28): binary content is allowed for that exact path only, never by extension.

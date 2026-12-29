@@ -183,14 +183,23 @@ def main():
 
     if args.pre_push:
         pairs = push_lines(sys.stdin.read().splitlines())
-        tips = {}
-        for lsha, _rsha in pairs:
-            for mode_, sha, path in tree_entries(lsha):
-                tips[(sha, path)] = (mode_, sha, path)
-        # content rules on every pushed blob (historical size table); layout rules (current sizes) on the tips' trees
+        # content rules on every pushed blob (historical size table); layout rules (current sizes) on each tip's tree.
+        # Pre-split branch tips (without docs/pc-port/) keep the historical 1 MiB allowance for docs/pc-port.md so
+        # gate.py can still publish open pre-split lanes for branchclash; split tips, --staged and --all enforce 512 KiB.
         failures = [(path, p) for mode_, sha, path in push_entries(pairs)
                     for p in check_entry(mode_, sha, path, HISTORICAL_MAX_BYTES_BY_PATH)]
-        failures += [(path, p) for mode_, sha, path in tips.values() for p in check_layout(mode_, sha, path)]
+        seen_tip = set()
+        for lsha, _rsha in pairs:
+            tip_entries = tree_entries(lsha)
+            has_pc_port_split = any(p.startswith("docs/pc-port/") for _m, _s, p in tip_entries)
+            for mode_, sha, path in tip_entries:
+                key = (sha, path, has_pc_port_split)
+                if key in seen_tip:
+                    continue
+                seen_tip.add(key)
+                sizes = has_pc_port_split if path == "docs/pc-port.md" else True
+                for p in check_layout(mode_, sha, path, sizes=sizes):
+                    failures.append((path, p))
     else:
         entries = staged_entries() if args.staged else tree_entries()
         failures = [(path, p) for mode_, sha, path in entries
