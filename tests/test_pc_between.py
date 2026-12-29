@@ -145,6 +145,9 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     ("root-limit", "taken->root <=", "taken->root <", "!memcmp(result,"),
     ("offset-over", "taken->offset <=", "taken->offset <= 1 +", "!memcmp(result,"),
     ("placed", "pass.camera_reset |= shot.reset;", "pass.camera_reset |= 0;", "!gpu_select_between_ready()"),
+    # the upscaler told of a placed camera a pass late, or not of a jump of the player it follows: the picture after the cut kept the old one's past
+    ("placed", "return shot.reset || (", "return last_shot.reset || (", "pc_between_camera_reset() =="),
+    ("follow", "(shot.sampled && follow_cut(&track))", "0", "pc_between_camera_reset() =="),
     ("extra", "list->number == display->prior_list + 1", "true", "!gpu_select_between_ready()"),
     # m7-fsrjoin20a: 60 FPS started beside the motion data, which the upscaler's shifted pictures need. Two lines keep it out
     # (MOTION_FIRST), so the fault is both gone; one of them gone changes nothing (the test below; the card run MJS

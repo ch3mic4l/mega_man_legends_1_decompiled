@@ -405,7 +405,7 @@ Since `m7-fsrlive20a` the game makes it for every picture that goes through FSR 
   before anything 3D since the page's clear (the velocity picture says so, class 2.25). In the mines a seam between the ground and a wall,
   thinner than a drawn pixel, shows the violet sky at some sample points; each time it was marked as something new and lost its past, and
   parts of the window swung by up to 11 of 255 in step with the sample point (MJS 261229-060319-cade5d). When the camera or the thing
-  moves, all marks stay as they were.
+  moves, all marks stay as they were. So do they where the standing thing itself goes: each of the two nines must have a vector somewhere.
   **Nor does a texture finer than the picture, where it stands still**: the pixel has a vector and more than 1.01 texels along u or v (the
   velocity picture marks it), all eighteen have a vector, none 1/16 of a drawn pixel long, no veil, and the two nines share their colours
   (`reactive.h`). Texels at least a pixel wide are always somewhere in a nine; narrower ones come and go with the sample point. The lettering
@@ -673,6 +673,8 @@ stage or area, active scene or mode, main screen, title, START, support, card or
 movie or load boundary, start of a fade, or an N7 camera cut drops history.
 The game says "placed" again and again for a camera that stays where it is; such a placement is no cut, since the picture
 before was seen from the same place (m7-fsrlive20a: in the mines five of them had been seen as steps of 4 to 11 of 255).
+The question is asked at the end of the pass that placed the camera, before `pc_between_pass` takes its events over: asked after it,
+the answer is a pass late, and a cut nearer than the thresholds kept the old picture's past (pass 5728 of the town scene).
 For camera cuts use the placement and follow decisions and wrapped distance
 and angle thresholds in interp/eligible.h. A long interval alone leaves
 history intact. Pass logs count missed and extra resets against these events.

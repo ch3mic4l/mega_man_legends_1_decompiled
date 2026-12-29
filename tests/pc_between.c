@@ -1053,6 +1053,8 @@ int main(int argc, char **argv) {
     assert(vkback_picture_pixels(prior, 0));
     assert(gpu_vk_read_depth(0, 0, 1024*scale, 512*scale, prior_depth) == depth_on);
     build(1);
+    /* the upscaler asks at the end of the pass that placed the camera (pc_main.c on_feature_pass), before the flip takes it over */
+    assert(pc_between_camera_reset() == (CASE("placed") || CASE("follow") || CASE("overflow") || CASE("resume") || CASE("aim")));
     pass.skip_scene_draw = CASE("skip");
     pass.camera_reset = CASE("camera");
     if (CASE("half-turn")) pass.yaw = 2048;

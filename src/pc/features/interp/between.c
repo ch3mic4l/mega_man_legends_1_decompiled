@@ -98,8 +98,18 @@ static struct {
     PcInterpPoint player;
 } shot, last_shot;
 
-bool pc_between_camera_reset(void) { return last_shot.reset; }
 static PcFollowHistory follow;
+
+static bool follow_cut(PcFollowHistory *track) {
+    const unsigned p = shot.path;
+    return pc_interp_follow_cut(track, shot.player, p == 5 || p == 7 || p == 36 || p == 38 || p == 40);
+}
+
+/* Of the pass that ends here, so before pc_between_frame, which takes it over: the camera it has just set is the next picture's. */
+bool pc_between_camera_reset(void) {
+    PcFollowHistory track = follow;
+    return shot.reset || (shot.sampled && follow_cut(&track));
+}
 
 /* Event numbers match N7. 105..107 denote continuous paths 5..7. */
 void pc_between_event(unsigned event) {
@@ -960,8 +970,7 @@ void pc_between_frame(PcInterpPass pass) {
     if (!now || now->views != 1 || !old || old->pass.stage != pass.stage || old->pass.area != pass.area)
         follow = (PcFollowHistory){0};
     if (now && now->views == 1 && shot.sampled) {
-        unsigned p = shot.path;
-        shot.reset |= pc_interp_follow_cut(&follow, shot.player, p == 5 || p == 7 || p == 36 || p == 38 || p == 40);
+        shot.reset |= follow_cut(&follow);
     } else {
         follow = (PcFollowHistory){0};
     }

@@ -55,6 +55,7 @@ WINDOW = {1: (640, 480), 2: (960, 720), 3: (1280, 960), 4: (1280, 960)}
 # The limits, set before the first run on a card.
 NEAR, NEAR_PART, MOVED, STILL, STILL_PART, TEXT, SETTLE = 3.0, 40, 4.0, 12, 2, 1, 14
 ROUNDS, RING, HELD, BRIGHT = 2, 2, 12, 140
+TYPED_BOX = 34, 66, 242, 118       # the scene's text box in the original's picture, inside its frame (x0, y0, x1, y1), read off an Off picture
 TYPED_AT_ONCE = 4 * 16 * 16        # PS1 pixels a picture of typing brings, at most: four of the game's letters, 16 x 16 each
 ROW = np.dtype([("vblank", "<u4"), ("made", "<u4"), ("w", "<u4"), ("h", "<u4"), ("wanted", "<i4"), ("serial", "<u4"), ("begun", "<u4"), ("reset", "<u4"),
                 ("hash", "<u8"), ("at", "<i8"), ("grid", "u1", (24, 32, 3))])
@@ -233,6 +234,9 @@ def typed(off, on, least=300):
     require(h == 240 * r and w == 320 * r, f"typed: a picture of {w}x{h} is no whole multiple of the original")
     new = (a[1:] != a[:-1]).any(axis=3)                         # [k]: picture k + 1 is another there
     pixels = most = others = 0
+    x0, y0, x1, y1 = (r * q for q in TYPED_BOX)
+    box = np.zeros((h, w), bool)
+    box[y0:y1, x0:x1] = True
     for k in range(HELD, n - HELD):
         now = a[k]
         cells = now.reshape(240, r, 320, r, 3)
@@ -240,6 +244,7 @@ def typed(off, on, least=300):
         mine = new[k - 1] & ~new[k - HELD:k - 1].any(axis=0) & ~new[k:k + HELD - 1].any(axis=0) & whole & (now.min(axis=2) >= BRIGHT)
         # a letter replaces whole pixels of the original; one drawn pixel of the r x r that becomes like its neighbours is an edge in the world
         mine = mine.reshape(240, r, 320, r).all(axis=(1, 3)).repeat(r, 0).repeat(r, 1)
+        mine &= box                                     # a hand that moves in the world outside is no letter
         if not mine.any():
             continue
         if int(mine.sum()) > TYPED_AT_ONCE * r * r:       # more than letters came: the sky took a step, or another picture

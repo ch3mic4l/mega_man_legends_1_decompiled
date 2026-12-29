@@ -221,27 +221,40 @@ def test_letters_typed_over_a_world_that_stands():
         u.typed(pictures, edge)
     sky = [p.copy() for p in pictures]                       # a bright sky that steps once is no letter, and hides none
     for p in sky[33:]:
-        p[300:480, 100:600] = 200
+        p[132:198, 100:480] = 200
     other = [p.copy() for p in sky]
     for p in other[33:]:
-        p[300:480, 100:600] = 190
+        p[132:198, 100:480] = 190
     assert u.typed(sky, other) == (6 * 20 * 40, 60, 0)
     other[31][210, 251, 1] -= 2
     with pytest.raises(ValueError, match="come in picture 30 are off by up to 2"):
         u.typed(sky, other)
     seam = [p.copy() for p in pictures]                      # one drawn pixel of an original one brightens to its three neighbours' colour: no letter
     for p in seam:
-        p[400:402, 400:402] = 176
+        p[180:182, 420:422] = 176
     for p in seam[:31]:
-        p[400, 400] = 9
+        p[180, 420] = 9
     other = [p.copy() for p in seam]
     for p in other[31:]:
-        p[400, 400] = 150
+        p[180, 420] = 150
     assert u.typed(seam, other) == (6 * 20 * 40, 60, 0)
     for p in seam[:31]:
-        p[400:402, 400:402] = 9                             # all four: a letter's dot, asked for
+        p[180:182, 420:422] = 9                             # all four: a letter's dot, asked for
     with pytest.raises(ValueError, match="letters of 4 pixels that come in picture 31 are off by up to 26"):
         u.typed(seam, other)
+    x0, y0, x1, y1 = u.TYPED_BOX
+    for x, y, letter in ((x0, y0, 1), (x1 - 1, y1 - 1, 1), (x0 - 1, y0, 0), (x0, y0 - 1, 0), (x1, y1 - 1, 0), (x1 - 1, y1, 0)):
+        hand = [p.copy() for p in pictures]                 # one original pixel that brightens: a letter's in the box, a hand's beside it
+        for k, p in enumerate(hand):
+            p[2 * y:2 * y + 2, 2 * x:2 * x + 2] = 9 if k < 31 else 200
+        other = [p.copy() for p in hand]
+        for p in other[31:]:
+            p[2 * y:2 * y + 2, 2 * x:2 * x + 2] = 140
+        if letter:
+            with pytest.raises(ValueError, match="letters of 4 pixels that come in picture 31 are off by up to 60"):
+                u.typed(hand, other)
+        else:
+            assert u.typed(hand, other) == (6 * 20 * 40, 60, 0)
     with pytest.raises(ValueError, match="only 0 pixels of letters came, 1 pictures with more than letters left out"):
         u.typed([pictures[0]] * 33 + [sky[-1]] * 27, [pictures[0]] * 33 + [sky[-1]] * 27)
     with pytest.raises(ValueError, match="only 0 pixels of letters came"):

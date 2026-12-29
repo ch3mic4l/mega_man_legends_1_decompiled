@@ -181,6 +181,7 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
         double sum = 0, loose = 0, most_loose = 0, least = 1, most = 0;
         double closest = 1e9, farthest = 0;     /* SZ */
         int unknown = 0, way = 0;
+        int held[2] = {0};  /* vectors now, then */
         int with = 0, sides[4] = {0};       /* sides: a vector, nothing drawn, anything else, the backdrop */
         int low[2][3] = {{255, 255, 255}, {255, 255, 255}}, high[2][3] = {{0}};     /* the colours of the nine now and then */
         double gap = 0;
@@ -196,6 +197,8 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
                 least = fmin(least, fmin(is, was));
                 most = fmax(most, fmax(is, was));
                 with += (a->cls == GPU_VK_MOTION_KNOWN) - vector[by][bx];
+                held[0] += a->cls == GPU_VK_MOTION_KNOWN;
+                held[1] += vector[by][bx] != 0;
                 ++sides[a->cls == GPU_VK_MOTION_KNOWN ? 0 : a->cls == GPU_VK_MOTION_NONE ? 1 : a->behind ? 3 : 2];
                 ++sides[vector[by][bx] ? 0 : bare[by][bx] ? 1 : behind[by][bx] ? 3 : 2];
                 way |= a->dx || a->dy || moves[by][bx];
@@ -218,7 +221,7 @@ static double moved_at(const VkReactiveTable *t, int n, int x, int y, int side) 
         /* what holds whatever the lines above say; no certain mark is left then */
         for (int k = 0; k < 3; ++k) gap = fmax(gap, fmax(low[0][k] - high[1][k], low[1][k] - high[0][k]) / 255.0);
         if ((sides[0] && sides[1] && !sides[2] && !sides[3] && most == 0)            /* an edge against nothing */
-            || (sides[0] && sides[3] && !sides[2] && most == 0 && !way)              /* an edge against the backdrop */
+            || (held[0] && held[1] && sides[3] && !sides[2] && most == 0 && !way)     /* an edge against the backdrop */
             || (deep && sides[0] == 18 && most == 0 && !way && !unknown && farthest > 1.25 * closest)   /* an edge in depth */
             || (d->fine && sides[0] == 18 && most == 0 && !way && gap <= t->low))       /* a texture finer than the picture */
             moved = certain = 0;
@@ -493,11 +496,12 @@ static void edge_in_depth(void) {
 /* A crack one PS1 pixel wide that opens in a standing grey wall and shows a white backdrop without a motion record, as a seam between
  * two polygons does at some sample points: no mark. Marked as ever where something 3D was drawn before the white (kind 1), the wall
  * moves by a pixel (2) or did in the last picture (3), a veil lies on the crack (4), something else without a vector stands beside it (5),
- * or the renderer keeps no layers and cannot tell a backdrop (6). A block that changes colour is marked in all of them. */
+ * or the renderer keeps no layers and cannot tell a backdrop (6). A piece of the wall ten
+ * wide that goes at once is marked (7). A block that changes colour is marked in all of them. */
 static void against_backdrop(void) {
     static const int grey[3] = {10, 10, 10}, red[3] = {20, 0, 0}, white[3] = {31, 31, 31};
     static const VkReactiveTable t = {{{0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}, {0, 1, 0, 1}}, .05f, .15f, 8};
-    for (int kind = 0; kind < 7; ++kind) {
+    for (int kind = 0; kind < 8; ++kind) {
         apart = kind != 6;
         gpu_vk_layers(apart);
         for (int turn = 0; turn < 2; ++turn) {
@@ -508,7 +512,7 @@ static void against_backdrop(void) {
             quad(0, 0, 0, W, H, white, -1, 0, 0, 0);
             sz = 200;
             quad(0, 0, 0, 20, H, grey, -1, GPU_VK_MOTION_KNOWN, step, 0);
-            quad(0, 20 + turn, 0, W, H, grey, -1, GPU_VK_MOTION_KNOWN, step, 0);
+            quad(0, kind == 7 && turn ? 30 : 20 + turn, 0, W, H, grey, -1, GPU_VK_MOTION_KNOWN, step, 0);
             if (kind == 5) quad(0, 19, 10, 20, 30, grey, -1, GPU_VK_MOTION_OBJECT_JUMP, 0, 0);
             quad(0, 34, 10, 44, 30, turn ? white : grey, -1, GPU_VK_MOTION_KNOWN, 0, 0);
             if (kind == 4) quad(0, 20, 10, 21, 30, red, 2, 0, 0, 0);
@@ -516,7 +520,7 @@ static void against_backdrop(void) {
             judge("against the backdrop", 0, &t, turn == 0);
         }
         for (int m = 0; m < 2; ++m) {
-            byte("against the backdrop", m, 20, 20, kind >= 1);
+            byte("against the backdrop", m, kind == 7 ? 25 : 20, 20, kind >= 1);
             byte("against the backdrop", m, 39, 20, 1);
         }
     }

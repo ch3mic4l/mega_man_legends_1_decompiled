@@ -43,7 +43,7 @@ typedef struct {
     void (*point)(unsigned index, const PcBetweenPoint *point);
 } PcBetweenListener;
 void pc_between_listen(const PcBetweenListener *listener);
-bool pc_between_camera_reset(void);
+bool pc_between_camera_reset(void);     /* the pass that ends placed the camera; ask before pc_between_pass */
 void pc_between_report(void);
 bool pc_between_trace(unsigned pass);
 bool pc_between_capture(FILE *out, unsigned pass);

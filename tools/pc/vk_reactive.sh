@@ -104,6 +104,7 @@ fault crack   'against the backdrop' reactive.frag 's/^        if (behind > 0 .*
 fault scroll  'against the backdrop' reactive.frag '/if (behind > 0/s/ \&\& way < 0.0625//'
 fault mist    'against the backdrop' reactive.frag '/if (behind > 0/s/ \&\& most_veil == 0.0//'
 fault crowd   'against the backdrop' reactive.frag '/if (behind > 0/s/ \&\& empty + behind + solid == 18//'
+fault gone    'against the backdrop' reactive.frag 's/with_now > 0 \&\& with > 0 \&\& empty/solid > 0 \&\& empty/'
 fault front   'against the backdrop' gpu_vk.c 's/ \&\& !layers.solid\[box.y0 \/ 256\];/;/'
 fault wide    'narrowed' reactive.frag 's/if (pc.narrow != 0.0) {/if (false) {/'
 fault lean    'thin kept' reactive.frag 's/if (pc.narrow == 2.0 \&\& core < changed) least = changed;//'
