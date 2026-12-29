@@ -333,7 +333,7 @@ def test_review_changes_a_fixes_tip_recorded_before_the_verdict(state, handled):
     _, alerts = run(data(tasks=[r], tips=[tip], unhandled_reviews=fr.unhandled_reviews(
         [r], [tip], NOW, TH["review_changes_unhandled"], TH["review_changes_max_age_hours"])))
     assert [a for a in alerts if a[0] == "review_changes_unhandled"] == ([] if handled else [
-        ("review_changes_unhandled", r["id"], "review of mml-m7-stgpair2fix-r1 asked for changes 120.0m ago and has no unblocked "
+        ("review_changes_unhandled", r["id"], "review of mml-m7-stgpair2fix-r1 asked for changes 120.0m ago and has no "
          "follow-up (limit 20m). Put the review file name in the fix brief. Do not use --after mml-m7-stgpair2fix-r1-review "
          "because Servbot blocks the fix.")])
 
@@ -5766,10 +5766,16 @@ def test_outage_watchdog(env, monkeypatch, disabled, stall):
     d = {"review": data(tasks=[r], unhandled_reviews=[r]),
          "tip": stalled_tip(),
          "starved": data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)]),
-         "parked": data(tasks=[task("p", state="parked", started=NOW - 4 * H)])}[stall]
+         "parked": data(tasks=[task("p", state="parked", started=NOW - 4 * H)],
+                        jobs=[{"id": "j1", "task": "p", "state": "open", "created": NOW - 4 * H}],
+                        parked_at={"p": NOW - 4 * H})}[stall]
     d["last_poll"] = NOW - 5 * H
     hosts = REAL_MJS_HOSTS.replace("online", "disabled") if disabled else REAL_MJS_HOSTS
     d["mjs_load"] = {"slots": fr.parse_mjs_hosts(hosts)}
+    if stall == "parked":
+        _, alerts = run(d)
+        assert keys(alerts) == (["mjs_outage"] if disabled else ["lane_parked_minutes"])
+        assert "parked" in alerts[0][2]
     env["state"]["data"] = d
     actions = []
     check = fr.orchwatch.check
