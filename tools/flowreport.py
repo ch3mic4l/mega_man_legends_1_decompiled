@@ -37,7 +37,7 @@ from branches import integration_branch
 import flowstore
 import gitrec
 from flowstore import StoreError
-from orch_wake import WAITING_RE, limit_line
+from orch_wake import WAITING_RE, limit_line, waiting_background
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "orch"))
 import orchwatch  # noqa: E402  (tools/orch/orchwatch.py: the wake watchdog, m7-retrotool24)
@@ -2589,7 +2589,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
                 own_kept.add(c)
             else:
                 st, detail = merge_status.get(c, ("gap", f"merge {c[:9]}: unclassified"))
-                if st == "plain":
+                if st == "plain" or (st == "changes" and detail == {"docs/claims.md"}):
                     continue
                 if st == "gap":
                     unreadable.append({"review": r["id"], "task": r.get("of") or r["id"],
@@ -3441,7 +3441,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             if limit:                                             # stopped on its provider's usage limit: listed, no alert (m7-waitlimit1)
                 limited_panes.append({"id": ident, "pane": t.get("pane") or a["pane_id"], "line": limit})
                 continue
-            if WAITING_RE.search(visible):                        # waits on its own background shell: not idle, its clock starts again
+            if waiting_background(visible):                        # waits on its own background shell/task: not idle, its clock starts again
                 continue
             session = a.get("agent_session")
             identity = [a["pane_id"], a["terminal_id"], a["state_change_seq"], t.get("started"),
@@ -4187,6 +4187,32 @@ def accepted_alerts(store, alerts, figures, now, hours):
                 continue
             history = [e for e in events if e[1:3] == (key, subject) and e[0] <= now]
             anchor = next((e for e in reversed(history) if e[0] <= at), None)
+            if key == AlertKey.CODER_TYPE_QUEUE_BELOW.value:
+                # m7-flowmute20a: coder_type_queue_below naturally clears and reappears whenever a coder parks on
+                # a live job or transitions between tasks; an accepted disposition for a coder type holds for its
+                # duration across those clear/reappear cycles (whatever other coders do) until its time expires
+                # or the enabled coder count for that model changes.
+                row = store.con.execute("SELECT figures FROM runs WHERE time <= ? ORDER BY time DESC, id DESC LIMIT 1", (at,)).fetchone()
+                previous = json.loads(row[0]) if row else {}
+                current = alert_cause(key, subject, current_text, figures)
+                original = alert_cause(key, subject, anchor[4], previous) if anchor is not None else current
+                changed = False
+                latest_cause = original
+                for event in history:
+                    if event[0] <= at or event[3] == "cleared":
+                        continue
+                    row = store.con.execute("SELECT figures FROM runs WHERE time <= ? ORDER BY time DESC, id DESC LIMIT 1", (event[0],)).fetchone()
+                    observed = json.loads(row[0]) if row else {}
+                    latest_cause = alert_cause(key, subject, event[4], observed)
+                    changed |= not same_alert_cause(key, original, latest_cause)
+                if changed:
+                    if same_alert_cause(key, latest_cause, current):
+                        continue
+                    same = False
+                else:
+                    same = same_alert_cause(key, original, current)
+                result[(key, subject)] = (at, same, acceptance_hours(clause))
+                continue
             if anchor is None or anchor[3] == "cleared" or any(e[3] == "cleared" and e[0] > at for e in history):
                 continue
             row = store.con.execute("SELECT figures FROM runs WHERE time <= ? ORDER BY time DESC, id DESC LIMIT 1", (at,)).fetchone()
@@ -4228,7 +4254,20 @@ def new_alerts(alerts, in_force, now, realert_hours, per_key=None, accepted=None
             repeat_seconds -= REALERT_SLACK
         acceptance = (accepted or {}).get((k, s))
         hours = accepted_hours if acceptance is None or len(acceptance) < 3 or acceptance[2] is None else acceptance[2]
-        if last is not None and ((k, s) in refresh or (acceptance is not None and not acceptance[1])):
+        if k == AlertKey.CODER_TYPE_QUEUE_BELOW.value and acceptance is not None:
+            if last is not None and (k, s) in refresh:
+                kinds[(k, s)] = "repeat"
+            elif not acceptance[1]:
+                kinds[(k, s)] = "repeat" if last is not None else "new"
+            elif 0 <= now - acceptance[0] < hours * 3600:
+                kinds[(k, s)] = "hold"
+            elif last is None:
+                kinds[(k, s)] = "new"
+            elif last > now or (now - last >= repeat_seconds if k in per_key else now - last > realert_hours * 3600):
+                kinds[(k, s)] = "repeat"
+            else:
+                kinds[(k, s)] = "hold"
+        elif last is not None and ((k, s) in refresh or (acceptance is not None and not acceptance[1])):
             kinds[(k, s)] = "repeat"
         elif last is not None and acceptance is not None and 0 <= now - max(last, acceptance[0]) < hours * 3600:
             kinds[(k, s)] = "hold"
