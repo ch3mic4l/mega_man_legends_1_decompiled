@@ -132,7 +132,6 @@ mutate() {
 if [[ ${1:-} != captures ]]; then
 build_scale
 build/pc/pc_vkscale
-mutate sprite 's/t.flags |= FLAG_SPRITE;/t.flags |= 0u;/' 'image[i] == native'
 mutate copyright 's/quad && sprite_quad(v)/quad \&\& sprite_quad(v) \&\& (g.scale == 1 || v[3].x-v[0].x != 256)/' 'image[i] == base[flip]'
 mutate scaled-copy '/vkCmdCopyImage(g.cmd, g.rt,/s/vkCmdCopyImage/if (g.scale == 1) vkCmdCopyImage/' 'scaled triangle mismatch N=3'
 mutate centre 's/if (!display && g.scale == 1)/if (!display)/' 'actual == coarse'
@@ -148,6 +147,8 @@ shader_fault() {
     verify_shader_fault "$rc" "$3" "${4:-3}"
     echo "V9 mutation $1 caught"
 }
+# The enlarged sprite by the card's own value. (Without FLAG_SPRITE the corners would hold what a polygon's do not: scale 1 breaks first.)
+shader_fault sprite 's/^    if (sprite) {$/    if (sprite \&\& nativePass) {/' 'image[i] == native[k]'
 shader_fault lone 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' 'image[i] == native[k]'
 # Ties: without the integers, with a tie sent down, and with the integers used where the corners drawn are others.
 shader_fault ties 's/if ((v_flags & 8u) != 0u || /if (true || /' 'got == want && "a tie goes up"' 1
@@ -177,9 +178,9 @@ test "$glslang_err_rc" -ne 0
 grep -F "V9_GLSL_ERR" build/glslang-err-fault.log build/glslang-err-fault.err
 echo "V9 glslang error guard caught"
 run_sub build/grep-miss-fault.log build/grep-miss-fault.err grep_miss_rc \
-    mutate grep-miss 's/t.flags |= FLAG_SPRITE;/t.flags |= 0u;/' '__no_such_vk_scale_diag__'
+    mutate grep-miss 's/quad && sprite_quad(v)/quad \&\& sprite_quad(v) \&\& (g.scale == 1 || v[3].x-v[0].x != 256)/' '__no_such_vk_scale_diag__'
 test "$grep_miss_rc" -ne 0
-grep -Fq "image[i] == native" build/grep-miss-fault.log
+grep -Fq "image[i] == base[flip]" build/grep-miss-fault.log
 ! grep -Fq "V9 mutation grep-miss caught" build/grep-miss-fault.log
 echo "V9 diagnostic grep guard caught"
 run_sub build/shader-grep-fault.log build/shader-grep-fault.err shader_grep_rc \
