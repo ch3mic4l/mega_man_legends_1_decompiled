@@ -1377,6 +1377,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-small | m7-flowsmall20a r1: tools/flowreport.py tests/test_flowreport.py config/flowreport.yaml tools/orch/README.md docs/commands/orch.md | released |
 | flow-small | m7-flowsmall20afix1 r1: tools/flowreport.py tests/test_flowreport.py tools/orch/README.md docs/commands/orch.md config/flowreport.yaml | released |
 | flow-crash | m7-flowcrash20a r1: tools/flowreport.py tests/test_flowreport.py | released |
+| pcport-chapters | m7-pcportdo20a r1: docs/ tools/ tests/ src/ include/ config/ redux/ Makefile configure.py README.md | live |
 
 ## Coordination point: `game_80037534.c`
 
