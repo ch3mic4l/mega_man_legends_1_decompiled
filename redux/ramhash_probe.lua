@@ -29,7 +29,7 @@
 -- without a file) and `masked=<words> viol=<guard violations>` on every cp line: for a guarded run (loader-leftover) a masked bit must
 -- still be what it was at checkpoint 0 (the unmasked copy kept from there); a violation is the comparer's difference.
 --
--- Ownership of the guarded words (loader-leftover; docs/pc-port.md, "Word masks"): a guarded word is masked only while it still holds
+-- Ownership of the guarded words (loader-leftover; docs/pc-port/word-masks.md, "Word masks"): a guarded word is masked only while it still holds
 -- what was there at checkpoint 0. From checkpoint 0 on the probe watches the guarded ranges with Write breakpoints (CPU stores and DMA both
 -- reach them: boot_smoke runs Redux with the debugger on, which routes DMA writes through the breakpoint check), merged into as few ranges
 -- as the mask's guarded runs allow, and marks every word written (the access's own address and width, normalised to RAM) in a bitmap. At

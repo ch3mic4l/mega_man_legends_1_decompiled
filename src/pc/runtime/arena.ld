@@ -1,4 +1,4 @@
-/* Linker-script fragment for the native port (docs/pc-port.md, "The arena"). Used together with the host linker's
+/* Linker-script fragment for the native port (docs/pc-port/the-arena.md, "The arena"). Used together with the host linker's
  * default script (`gcc -T arena.ld ...`: INSERT keeps the default script and adds this to it).
  *
  * One output section holds the PS1 RAM image and the buffers natively defined C owns for the GPU (PRIM_BUF in

@@ -6,7 +6,7 @@
 #include <stddef.h>
 
 /* `graphics.upscaler=fsr1` (../options/option_table.h): AMD's FidelityFX Super Resolution 1 over the finished picture, on the CPU
- * (docs/pc-port.md, "FSR 1"). EASU enlarges the picture along its edges, RCAS sharpens the result. No SDL here: the window's side is
+ * (docs/pc-port/fsr-1.md, "FSR 1"). EASU enlarges the picture along its edges, RCAS sharpens the result. No SDL here: the window's side is
  * ../../sdl/fsr1_sdl.h. */
 
 /* 1 when the option asks for it. */

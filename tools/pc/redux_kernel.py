@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the BIOS kernel calls the game makes in PCSX-Redux (docs/pc-port.md, "Kernel and events"; M7 task 3).
+"""Measure the BIOS kernel calls the game makes in PCSX-Redux (docs/pc-port/kernel-and-events.md, "Kernel and events"; M7 task 3).
 
     .venv/bin/python tools/pc/redux_kernel.py [--cue build/us/MML.cue] [--elf build/us/main.elf] [--frames 450]
                                               [--timeout 300] [--out build/pc/kernel] [--redux PATH] [--log FILE]

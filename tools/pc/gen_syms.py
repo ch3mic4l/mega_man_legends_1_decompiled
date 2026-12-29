@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Data symbols of the PC build: `build/pc/syms.ld`, the linker input that gives every main-EXE data symbol that is not
-yet C its place in the PS1 RAM image (docs/PLAN.md section 2.7, item 2; docs/pc-port.md, "Data symbols").
+yet C its place in the PS1 RAM image (docs/PLAN.md section 2.7, item 2; docs/pc-port/data-symbols.md, "Data symbols").
 
     .venv/bin/python tools/pc/gen_syms.py --elf build/us/main.elf --out build/pc/syms.ld [--overlay-elf build/us/ovl/st01.elf ...] [--nm NM] [OBJECT.o ...]
 

@@ -83,7 +83,7 @@ s32 pc_kernel_critical_depth(void);
  * event of that class and spec becomes busy again. */
 void pc_kernel_undeliver_internal(u32 desc, u32 spec);
 
-/* The BIOS random generator, A(2Fh) `rand` and A(30h) `srand` (src/pc/psyq/libkernel.c; docs/pc-port.md, "BIOS random generator"). The game's
+/* The BIOS random generator, A(2Fh) `rand` and A(30h) `srand` (src/pc/psyq/libkernel.c; docs/pc-port/bios-random-generator.md, "BIOS random generator"). The game's
  * `rand` is psyq_rand (include/psyq/libc.h); the game calls no srand (a survey of main and the 44 overlays), so psyq_srand is for the
  * tests and a later caller. The state is one 32-bit value: x = x * 0x41C64E6D + 0x3039, the result is (x >> 16) & 0x7FFF. Its start
  * value is PC_RAND_SEED_INITIAL. The state is native, not in ps1ram: no game code reads it (the BIOS keeps it in the kernel area, which the RAM

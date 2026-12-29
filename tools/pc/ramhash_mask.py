@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The word masks of the boot-rung RAM comparison (docs/pc-port.md, "Boot-rung RAM comparison", "Word masks"; ramexcl r1, r2).
+"""The word masks of the boot-rung RAM comparison (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison", "Word masks"; ramexcl r1, r2).
 
     .venv/bin/python tools/pc/ramhash_mask.py [--excluded config/pc_ram_excluded.yaml] [--elf build/us/main.elf]
                                               [--objects build/us/main] [--out FILE] [--list] [--psyq-only]

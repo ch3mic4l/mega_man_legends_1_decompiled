@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the original libcd in PCSX-Redux (docs/pc-port.md, "CD layer", "Measured record"; M6 task 9, part 3).
+"""Measure the original libcd in PCSX-Redux (docs/pc-port/cd-layer.md, "CD layer", "Measured record"; M6 task 9, part 3).
 
     .venv/bin/python tools/pc/redux_libcd.py [--exe main|logo ...] [--cue build/us/MML.cue] [--out build/pc/libcd]
                                              [--only CASE ...] [--timeout S] [--redux PATH] [--list] [--cycles] [--full] [--raw]

@@ -181,7 +181,7 @@ Vulkan. It is a developer switch: no option, no menu row. Off (unset, empty or `
   Here: one image per item slot, filled when its look changes; then, in `record()` after the picture's quad and in the same
   render pass, one quad per item with a second pipeline (blend ONE, ONE_MINUS_SRC_ALPHA). It is drawn in window pixels, after
   any upscaler, so text stays sharp.
-- **FSR 1** is attached (m7-fsr1vk20a; [pc-port.md](../pc-port.md), "FSR 1"). `picture_filters()` runs it after the shrink of
+- **FSR 1** is attached (m7-fsr1vk20a; [pc-port.md](../pc-port/fsr-1.md), "FSR 1"). `picture_filters()` runs it after the shrink of
   Smooth edges and before the window's render pass. Only its first pass, EASU, writes an image, of the picture's size in the window
   and made again when that size changes. The second, RCAS, is the shader of the window's own quad and draws straight into the window.
 - **V9** (moved from V8, which shows the Vulkan VRAM through a readback: "The sink switch") gives the presenter the Vulkan

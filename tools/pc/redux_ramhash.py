@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Redux side of the boot-rung RAM comparison (docs/pc-port.md, "Boot-rung RAM comparison"; M7 study task 2, D-M7 in
+"""The Redux side of the boot-rung RAM comparison (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison"; M7 study task 2, D-M7 in
 docs/PLAN.md).
 
     .venv/bin/python tools/pc/redux_ramhash.py [--runs 2] [--checkpoints N] [--margin 1] [--cue build/us/MML.cue]
@@ -29,7 +29,7 @@ lines; the PC writes its own with `pc_game --ramlines`. It was chosen over a sec
 the old TODO) because the hashing is a few percent of the run, it needs no second boot, and the line files do not depend on what the
 page comparison finds (the PC can be fixed and rerun without Redux).
 
-Word masks (default on when `words:` of config/pc_ram_excluded.yaml is not empty; docs/pc-port.md, "Word masks"): the list is resolved
+Word masks (default on when `words:` of config/pc_ram_excluded.yaml is not empty; docs/pc-port/word-masks.md, "Word masks"): the list is resolved
 by tools/pc/ramhash_mask.py (symbols from the ELF, the psyq-only set from build/us/main's objects) into `<out>/rammask.txt`, which the
 probe reads (MML_RAMHASH_MASK) and hashes a scratch copy with the listed words masked; `pc_game --rammask` reads the same file. The mask's
 SHA-1 is in redux.json (`mask`), per checkpoint `masked` and `guard_violations`. `--mask FILE` uses a given mask file, `--no-mask` none.

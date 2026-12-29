@@ -1,6 +1,6 @@
 # Options pages
 
-Part of [pc-port.md](pc-port.md), "Option table"; a file of its own because that one is at the 512 KB limit.
+Part of [pc-port.md](pc-port/option-table.md), "Option table"; a file of its own because that one is at the 512 KB limit.
 
 The game's Options screen, on the title and in the START menu, has three more pages behind L2 and R2: Controls, Graphics and Game, one row
 per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` leaves the screen as it was in 1.0, for comparisons.
@@ -28,7 +28,7 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 * **Picture.** The game's page keeps waiting underneath. On a new page the
   ordering-table walk leaves out its packets (`gpu_set_walk_filter`: the six primitives of each text window, and every 12x12 sprite); what the
   game drew behind them stays. The overlay list is made when a picture is drawn and shown with that same picture, one pass later.
-  It goes to the Options window's slot of the overlay (pc-port.md, "Overlay layer"). The game has two pairs of window colours and takes this screen's by
+  It goes to the Options window's slot of the overlay (pc-port/video.md, "Overlay layer"). The game has two pairs of window colours and takes this screen's by
   the end index of its window (`Moji_window_colour_by_end`), as the pages do; the first pair, the message windows', is a flat blue here.
   Options subtracts white before the normal half blend, so the robots behind the text disappear. General does this at delivery of
   the subtractive quad, restoring its command immediately afterwards. The other pages and the extra strip for long key names use

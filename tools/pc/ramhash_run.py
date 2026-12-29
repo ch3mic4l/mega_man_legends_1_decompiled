@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The PC side of the boot-rung RAM comparison, run and compared (`make pc-ramhash`; docs/pc-port.md, "Boot-rung RAM comparison" and
+"""The PC side of the boot-rung RAM comparison, run and compared (`make pc-ramhash`; docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison" and
 "pc_game start-up"; M7 task 10).
 
     .venv/bin/python tools/pc/ramhash_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 60]
@@ -21,7 +21,7 @@ exactly its page file's, is a setup error (exit 2).
 
 Word masks: when redux.json records a mask (`redux_ramhash.py` writes the mask file `<out>/rammask.txt` and hashes with it), `pc_game`
 gets `--rammask <out>/rammask.txt` after the file's own SHA-1 is checked against the one in redux.json (a mismatch is exit 2); the comparer
-requires both files, and the line files, to carry the SHA-1 of the list in use (docs/pc-port.md, "Word masks"). A mask with guarded
+requires both files, and the line files, to carry the SHA-1 of the list in use (docs/pc-port/word-masks.md, "Word masks"). A mask with guarded
 (loader-leftover) words also needs the ownership record `<out>/ramowned.txt` (Redux's Write breakpoints: the guarded words a load wrote since
 checkpoint 0, which are compared, not masked): its SHA-1 and mask must be the ones redux.json records, and `pc_game` gets `--ramowned`.
 

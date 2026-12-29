@@ -1,4 +1,4 @@
-/* The 24 SPU voices (docs/pc-port.md, "Software SPU (D9)"), from psx-spx alone: "SPU Voice Registers" (SSA: "The start
+/* The 24 SPU voices (docs/pc-port/software-spu-d9.md, "Software SPU (D9)"), from psx-spx alone: "SPU Voice Registers" (SSA: "The start
  * address is copied to the current address upon Key On"; LSAX: the repeat address, latched from a Loop Start block and taken
  * "<after> playing the current ADPCM block" with Loop End), "Flag Bits" (codes 0..3), "SPU ADPCM Pitch" ("Pitch Counter",
  * "4-Point Gaussian Interpolation" and its table), "Voice Flags" (KON, KOFF, ENDX: "The bits get CLEARED when setting the

@@ -1,4 +1,4 @@
-/* 2.0 "Drops last longer" (the option row game.long_drops; docs/pc-port.md, "Drops last longer").
+/* 2.0 "Drops last longer" (the option row game.long_drops; docs/pc-port/extern-object-bounds-and-decl-vs-decl-alias-hazards-m7-pcbounds1-r1-m7-pcbounds1fix-r1.md, "Drops last longer").
  *
  * A drop (a refractor shard or a life cube: the kind 0x87 records Stage_pickup_spray makes, src/main/stage_fx.c) that has come to
  * rest waits 0x96 = 150 passes (Stage_pickup_wait), blinks 30 to 37 (Stage_pickup_blink) and is freed. Its countdown is one byte

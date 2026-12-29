@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reference XA-ADPCM decoder, written from psx-spx alone (M6 exit test 4; docs/pc-port.md, "CD layer", "XA").
+"""Reference XA-ADPCM decoder, written from psx-spx alone (M6 exit test 4; docs/pc-port/cd-layer.md, "CD layer", "XA").
 
     .venv/bin/python tools/pc/xa_ref.py inventory --cue FILE --lba N --count N
     .venv/bin/python tools/pc/xa_ref.py decode --cue FILE --lba N --count N --file F --channel C --out OUT.pcm [--wav OUT.wav]

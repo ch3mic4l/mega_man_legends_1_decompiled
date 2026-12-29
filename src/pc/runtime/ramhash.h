@@ -6,7 +6,7 @@
 
 #include <stddef.h>
 
-/* The PC side of the boot-rung RAM comparison (docs/pc-port.md, "Boot-rung RAM comparison" and "pc_game start-up"): 512 FNV-1a hashes
+/* The PC side of the boot-rung RAM comparison (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison" and "pc_game start-up"): 512 FNV-1a hashes
  * of the 4 KiB pages of ps1ram at each checkpoint, written as the schema-1 JSON tools/pc/redux_ramhash.py writes for Redux, which
  * tools/pc/ramhash_compare.py reads. The hash is the one the Redux probe computes (redux/ramhash_fnv.lua), per 32-bit little-endian
  * word w of the page: h = ((h ^ w) * 0x01000193) mod 2^32 from 0x811C9DC5. Hashes, addresses and counts only: the RAM never leaves
@@ -17,7 +17,7 @@
 /* the finer unit of the line mode: 64 bytes (16 words), 64 lines per page */
 #define PC_RAMHASH_LINE_SIZE 64u
 #define PC_RAMHASH_LINES (PC_RAMHASH_PAGE_SIZE / PC_RAMHASH_LINE_SIZE)
-/* The word masks (tools/pc/ramhash_mask.py, docs/pc-port.md "Word masks"): before the page and line hashes of a checkpoint are made, the
+/* The word masks (tools/pc/ramhash_mask.py, docs/pc-port/word-masks.md "Word masks"): before the page and line hashes of a checkpoint are made, the
  * words the mask file lists are ANDed with their `keep` bits in a scratch copy of ps1ram (ps1ram itself is never written); the Redux probe
  * does the same on its side from the same file. */
 #define PC_RAMHASH_MASK_MAX_RUNS 100000

@@ -1,4 +1,4 @@
-/* The native equivalence tests of FUNCTIONAL game functions (`pc_functest`, docs/pc-port.md, "FUNCTIONAL equivalence tests"; docs/PLAN.md REQ-5).
+/* The native equivalence tests of FUNCTIONAL game functions (`pc_functest`, docs/pc-port/functional-equivalence-tests.md, "FUNCTIONAL equivalence tests"; docs/PLAN.md REQ-5).
  * One function per test file: `src/pc/functest/<function>.c` defines `void functest_<function>(void)`, which builds synthetic PS1-layout
  * data in `ps1ram` (no game data), calls the real compiled game function and compares its result with an expectation derived in the
  * test from the original asm, not by calling the C. main.c lists the tests in its table. */

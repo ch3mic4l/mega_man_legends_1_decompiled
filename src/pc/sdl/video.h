@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* The SDL3 window of the native port (docs/pc-port.md, "Video"): a streaming texture showing one RGB picture, and the event pump that
+/* The SDL3 window of the native port (docs/pc-port/video.md, "Video"): a streaming texture showing one RGB picture, and the event pump that
  * feeds the keyboard and gamepad to the pad core (pad_sdl.h) and notices that the window was closed. No SDL type in this header: the
  * program that does not open a window never links SDL's video. Opening it (SDL_Init with video and gamepad) is the only place the
  * port starts SDL's video; a headless run never calls it. */

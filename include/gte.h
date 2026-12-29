@@ -3,7 +3,7 @@
 
 #include "common.h"
 
-/* The only GTE (COP2) header game code includes (docs/PLAN.md section 2.6; docs/pc-port.md, "GTE"). Own macros over the
+/* The only GTE (COP2) header game code includes (docs/PLAN.md section 2.6; docs/pc-port/gte.md, "GTE"). Own macros over the
  * instruction level, named after the mnemonics of include/gte_macros.inc and psx-spx's register names; none of Sony's
  * libgte / inline_c.h / gtemac.h is used or copied (docs/legal.md).
  *

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """M6 exit test 3: ROCK_NEO.EXE read by LBA from the user's disc image through the CD layer's libcd HLE
-(docs/pc-port.md, "CD layer"; `make pc-cd`; needs `make extract` and `make`, nothing else).
+(docs/pc-port/cd-layer.md, "CD layer"; `make pc-cd`; needs `make extract` and `make`, nothing else).
 
     .venv/bin/python tools/pc/cd_check.py [--cue FILE ...] [--program build/pc/pc_cdcheck] [--out build/pc/cd] [--no-build]
 

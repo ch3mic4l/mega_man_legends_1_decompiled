@@ -1,4 +1,4 @@
-/* The sound clock (src/pc/runtime/sound_clock.h; docs/pc-port.md, "Sound clock (D9 S6)"): the 49/10 frame accumulator, the hook
+/* The sound clock (src/pc/runtime/sound_clock.h; docs/pc-port/clock-and-pad.md, "Sound clock (D9 S6)"): the 49/10 frame accumulator, the hook
  * order around the game's vblank callback and pc_sound_sync before an event. Synthetic: a recording sink, no audio. */
 #include "selftest_cases.h"
 

@@ -1,7 +1,7 @@
 #ifndef PC_SPU_H
 #define PC_SPU_H
 
-/* The software SPU (docs/pc-port.md, "Software SPU (D9)"; docs/sound-d9-plan.md, steps S3, S4): the 512 KiB sound RAM, the
+/* The software SPU (docs/pc-port/software-spu-d9.md, "Software SPU (D9)"; docs/sound-d9-plan.md, steps S3, S4): the 512 KiB sound RAM, the
  * SPU-ADPCM decoder, the 24 voices with their pitch counters and Gaussian interpolation (step S3) and their ADSR envelopes
  * (adsr.c, step S4), written from psx-spx "SPU" alone.
  * The narrow interface the libspu and libsnd HLE (steps S8, S9) program it through. Every address here is an SPU byte address
@@ -27,7 +27,7 @@
 
 /* The size a DMA transfer to sound RAM moves: whole 64-byte DMA blocks (16 words), the last one padded from the caller's
  * buffer. Observed in PCSX-Redux (docs/sound-d9-study.md, the DMA4 block size: 1,120 logical bytes moved 1,152); psx-spx
- * does not give the SPU's DMA block size. An acknowledged deviation (docs/pc-port.md, "Software SPU (D9)"). */
+ * does not give the SPU's DMA block size. An acknowledged deviation (docs/pc-port/software-spu-d9.md, "Software SPU (D9)"). */
 #define PC_SPU_DMA_BLOCK_BYTES 64u
 
 /* ADPCM header flag bits, byte 1 of a block (psx-spx "Flag Bits") */

@@ -1,4 +1,4 @@
-# The game moments `make pc-frame` compares (tools/pc/redux_frame.py reads this list, tools/pc/frame_run.py too; docs/pc-port.md, "Same-moment frames").
+# The game moments `make pc-frame` compares (tools/pc/redux_frame.py reads this list, tools/pc/frame_run.py too; docs/pc-port/same-moment-frames.md, "Same-moment frames").
 # A moment is named by what the game does, never by a vblank number: `pass:P` the P-th arrival at the top of the game's frame loop (1-based,
 # counted from the entry of `main`), `cd:N+K` the K-th loop-top arrival after the N-th entry of Cd_request_finish (the N-th CD request that
 # completes). The intro's animation follows its CD event. Other scenes can agree at equal pass numbers, including Clozer well after
@@ -6,7 +6,7 @@
 # name: lower-case letters, digits and '-' (file names under build/pc/frame/); what: one line.
 # Only moments whose frames are known to match, or whose difference is acknowledged with a reason (config/pc_frame_acknowledged.yaml), are
 # listed: the other cd:7+K frames of the intro differ by an airship pixel or two and, in text fades, by animation phase (the doc's table).
-# `press:` is the scripted pad input both sides get (docs/pc-port.md, "Scripted input"): START on
+# `press:` is the scripted pad input both sides get (docs/pc-port/clock-and-pad.md, "Scripted input"): START on
 # the title screen opens the New Game menu, START on the menu chooses New Game. Every moment from cd:9+400 on is taken with it.
 # `card: NAME` (m7-cardframe1): the moment is taken after Continue from card 1, in a run of its own on each side, from the same card bytes:
 # the `cards:` entry NAME, which tools/pc/frame_card.py makes on the PC (pc_game's card generator: the committed `press_file` from power-on,

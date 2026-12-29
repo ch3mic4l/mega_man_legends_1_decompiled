@@ -358,7 +358,7 @@ CONTROL = Pair("control",
                "}\n")
 
 
-# --- the primitive initialisers and the attribute macros (docs/pc-port.md, "Matching safety") --------------------------
+# --- the primitive initialisers and the attribute macros (docs/pc-port/matching-safety.md, "Matching safety") --------------------------
 # Same scheme: each macro against the hand-written spelling a decompiled function has (struct member stores, the shifts of
 # the attribute words), which must be identical (SET); and, for the initialisers that set the tag's length, the m2c mask
 # form of that store, which cc1 compiles differently (a read-modify-write of the tag word), as for `setlen` above: those
@@ -689,7 +689,7 @@ def test_the_portable_forms_compile_like_the_hand_written_ones(tmp_path, label, 
 
 @pytest.mark.parametrize("label,comp,g", SETTINGS, ids=[s[0] for s in SETTINGS])
 def test_the_mask_forms_that_differ_still_differ(tmp_path, label, comp, g):
-    """The finding the docs state (docs/pc-port.md, "Matching safety"): these m2c-shaped mask forms are not what cc1
+    """The finding the docs state (docs/pc-port/matching-safety.md, "Matching safety"): these m2c-shaped mask forms are not what cc1
     makes of the macro. If one becomes identical (a header or a compiler change), this fails: update the docs and move
     the pair to MASK_SAME."""
     bad = compare(tmp_path, label, comp, g, MASK_DIFFERENT)
@@ -700,7 +700,7 @@ def test_the_mask_forms_that_differ_still_differ(tmp_path, label, comp, g):
 def test_the_initialiser_mask_forms_that_differ_still_differ(tmp_path, label, comp, g):
     """The initialisers set the tag's length with the same bitfield store as `setlen`; the m2c mask form of that store is
     not what cc1 makes of it (a read-modify-write of the tag word). Pinned like MASK_DIFFERS: a change here means the
-    docs (docs/pc-port.md, "Matching safety") are out of date."""
+    docs (docs/pc-port/matching-safety.md, "Matching safety") are out of date."""
     bad = compare(tmp_path, label, comp, g, SET_MASK_PAIRS)
     assert sorted(n for n, _, _ in bad if n.startswith("f_")) == sorted(f"f_setmask_{n}" for n in SET_MASK_DIFFERS)
 

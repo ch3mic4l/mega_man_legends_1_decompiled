@@ -1,5 +1,5 @@
 -- redux/gpuwords_probe.lua
--- Passive probe inside PCSX-Redux for the GPU input capture (docs/pc-port.md, "GPU input capture"; tools/pc/redux_gpucap.py --redux-words
+-- Passive probe inside PCSX-Redux for the GPU input capture (docs/pc-port/gpu-input-capture.md, "GPU input capture"; tools/pc/redux_gpucap.py --redux-words
 -- runs it): the primitives the game hands Redux's GPU in the passes before one moment, as words, and the display area Redux's software GPU
 -- shows at the moment. redux/boot_smoke.lua runs the boot with MML_SMOKE_NO_INPUT=1 and loads this file at its end when MML_SMOKE_PROBE
 -- names it (the frame_probe.lua arrangement; nothing is written to RAM or VRAM).

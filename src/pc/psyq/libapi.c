@@ -1,4 +1,4 @@
-/* Psy-Q LIBAPI's controller calls, natively (docs/pc-port.md, "Clock and pad"): the buffers are the caller's, recorded as host
+/* Psy-Q LIBAPI's controller calls, natively (docs/pc-port/clock-and-pad.md, "Clock and pad"): the buffers are the caller's, recorded as host
  * pointers (callers pass MEMMAP_PTR / PS1_P values), and the refresh at every vblank is src/pc/runtime/pad.c. The game calls
  * InitPAD(buf1, 8, buf2, 8), StartPAD, ChangeClearPAD(0) once at start-up (LOGO too, which also calls StopPAD and SendPAD: LOGO is not run on PC).
  * LoadExec and _96_init, also in the header, are not implemented here. */

@@ -1,7 +1,7 @@
 # PC port: the memory card
 
 Moved out of `docs/pc-port.md` (section "Memory card") when that file outgrew the hygiene size limit; references to
-`docs/pc-port.md`, "Memory card" (and its subsections "Measured record, T1", "T2: image core", "T3: ...", "T4: host side",
+`docs/pc-port/memory-card.md`, "Memory card" (and its subsections "Measured record, T1", "T2: image core", "T3: ...", "T4: host side",
 "T5: replay check") mean this file. Section names below are unchanged; "above"/"below" that point outside this file refer
 to `docs/pc-port.md`.
 

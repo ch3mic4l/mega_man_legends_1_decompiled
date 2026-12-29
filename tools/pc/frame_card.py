@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The memory cards of `make pc-frame`'s card moments, made on the PC and cached (m7-cardframe1; docs/pc-port.md, "Same-moment frames").
+"""The memory cards of `make pc-frame`'s card moments, made on the PC and cached (m7-cardframe1; docs/pc-port/same-moment-frames.md, "Same-moment frames").
 
     .venv/bin/python tools/pc/frame_card.py [--moments config/pc_frame_moments.yaml] [--program build/pc/pc_game] [--cue CUE] [NAME ...]
 

@@ -1,4 +1,4 @@
-"""tools/pc/xa_ref.py on hand-built vectors: no game data (M6 exit test 4; docs/pc-port.md, "CD layer", "XA"). Every expected value is
+"""tools/pc/xa_ref.py on hand-built vectors: no game data (M6 exit test 4; docs/pc-port/cd-layer.md, "CD layer", "XA"). Every expected value is
 derived by hand from psx-spx's formulas (the same hand values the C test, src/pc/xatest/xatest.c, uses where the cases coincide)."""
 import struct
 import sys

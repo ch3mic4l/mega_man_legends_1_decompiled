@@ -836,7 +836,7 @@ static void test_cordic(void) {
     }
 }
 
-/* SetRotMatrix / SetTransMatrix / RotTrans / OuterProduct12, the calls the play path adds (docs/pc-port.md, "libgte set-up and libsys"): hand-derived
+/* SetRotMatrix / SetTransMatrix / RotTrans / OuterProduct12, the calls the play path adds (docs/pc-port/libgte-set-up-and-libsys.md, "libgte set-up and libsys"): hand-derived
  * cases; the recording comparison is `make pc-gtemat` */
 static void test_play_calls(void) {
     u32 before[NCREGS];

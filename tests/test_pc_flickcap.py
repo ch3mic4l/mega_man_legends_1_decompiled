@@ -1,4 +1,4 @@
-"""The flicker capture (src/pc/features/flickcap/, pc_game --flicker-log, tools/pc/flicker_report.py; docs/pc-port.md, "Flicker capture").
+"""The flicker capture (src/pc/features/flickcap/, pc_game --flicker-log, tools/pc/flicker_report.py; docs/pc-port/video.md, "Flicker capture").
 
 The scene tests play synthetic pictures (tests/pc_flickcap.c) in which one thing alternates, and check the reason the log gives. The game test
 plays the real start of the game into its first 3D scenes with the capture on and off. Needs `make pc`; the game test needs the disc.

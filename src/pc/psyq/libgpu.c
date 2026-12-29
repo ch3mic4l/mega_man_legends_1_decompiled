@@ -1,4 +1,4 @@
-/* Psy-Q LIBGPU, natively (docs/pc-port.md, "Ordering tables" and "libgpu HLE"). Only the functions the game's C calls
+/* Psy-Q LIBGPU, natively (docs/pc-port/ordering-tables.md, "Ordering tables" and "libgpu HLE"). Only the functions the game's C calls
  * (plus the cheap neighbours); the link math and the primitive macros are include/psyq/libgpu.h's. The drawing and
  * transfer calls feed the software GPU's GP0 and GP1 ports (src/pc/gpu/gpu_soft.c) directly and synchronously: a call
  * has taken effect when it returns, so DrawSync has nothing to wait for and there is no pending state to order. (The original

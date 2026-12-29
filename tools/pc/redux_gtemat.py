@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the original libgte matrix and light calls in PCSX-Redux (docs/pc-port.md, "libgte set-up and libsys"; M7 task gtemat).
+"""Measure the original libgte matrix and light calls in PCSX-Redux (docs/pc-port/libgte-set-up-and-libsys.md, "libgte set-up and libsys"; M7 task gtemat).
 
     .venv/bin/python tools/pc/redux_gtemat.py [--only NAME ...] [--count N] [--seed N] [--out build/pc/gtemat]
                                               [--timeout 600] [--redux PATH] [--list] [--explore]

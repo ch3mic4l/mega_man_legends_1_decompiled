@@ -1,4 +1,4 @@
-"""Run a program in a process group of its own and always clean the whole group up (docs/pc-port.md "Sanitizers"/the `game_run.py` rules).
+"""Run a program in a process group of its own and always clean the whole group up (docs/pc-port/sanitizers.md "Sanitizers"/the `game_run.py` rules).
 
     run_captured(argv, timeout, cwd=None, grace=2.0) -> Captured(returncode, stdout, stderr, timed_out)
 

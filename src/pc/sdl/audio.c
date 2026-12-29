@@ -30,7 +30,7 @@ _Static_assert((RING_FRAMES & RING_MASK) == 0, "the ring is a power of two");
 _Static_assert(PC_SPU_CD_FIFO_FRAMES >= 2u * (PC_XA_MAX_SAMPLES * 2u * PC_XA_ZIGZAG_PHASES / 6u),
                "the SPU's CD queue holds two of the largest XA sectors at 44,100 Hz (m7-sndxadrop1)");
 
-/* D9 S17: the device side's rate control (docs/pc-port.md, "Output timing (D9 S17)", where the figures are argued). */
+/* D9 S17: the device side's rate control (docs/pc-port/clock-and-pad.md, "Output timing (D9 S17)", where the figures are argued). */
 #define DRC_BLOCK 128u          /* device frames per control step (2.9 ms) */
 #define DRC_LONG 64u            /* blocks in the long trough window (186 ms) */
 #define DRC_SHORT 17u           /* blocks in the short one (49 ms) */
@@ -182,7 +182,7 @@ static int drc_take(AudioRing *ring, Drc *d) {
     return 1;
 }
 
-/* The start of a block: the fill, the watermark and the prefill, then the control law (docs/pc-port.md, "Output timing (D9 S17)"). */
+/* The start of a block: the fill, the watermark and the prefill, then the control law (docs/pc-port/clock-and-pad.md, "Output timing (D9 S17)"). */
 static void drc_block(PcAudioOut *out) {
     Drc *d = &out->drc;
     uint64_t tail = atomic_load_explicit(&out->ring.tail, memory_order_relaxed);
@@ -667,7 +667,7 @@ int pc_audio_close(PcAudioOut *out, int summary) {
                 (unsigned)cd.xa_to_sink, (unsigned)cd.xa_default_drops, (unsigned)cd.xa_filtered_out, (unsigned)s.xa_sectors,
                 s.xa_frames, (unsigned)s.xa_reserved, s.cd_in, s.cd_dropped);
         if (out->device_opened) {
-            /* D9 S17's output part (docs/pc-port.md, "Output timing (D9 S17)"); the frames to ms at 44.1 a ms */
+            /* D9 S17's output part (docs/pc-port/clock-and-pad.md, "Output timing (D9 S17)"); the frames to ms at 44.1 a ms */
             fprintf(stderr,
                     "pc_game: audio: output: underruns %" PRIu64 ", stalls %" PRIu64 " (%" PRIu64 " silent frames), ratio %.4f..%.4f mean %.4f"
                     " (steady %.4f..%.4f; %" PRIu64 " ms outside 1 +-0.5 %%), latency target %.1f ms, fill mean %.1f ms, max %.1f ms (%" PRIu64

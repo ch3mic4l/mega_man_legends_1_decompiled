@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the sound-library calls the game makes in PCSX-Redux (docs/pc-port.md, "libsnd/libspu stubs"; M7 task 6).
+"""Measure the sound-library calls the game makes in PCSX-Redux (docs/pc-port/libsnd-libspu-stubs.md, "libsnd/libspu stubs"; M7 task 6).
 
     .venv/bin/python tools/pc/redux_libsnd.py [--cue build/us/MML.cue] [--elf build/us/main.elf] [--frames 450]
                                               [--timeout 300] [--out build/pc/libsnd] [--redux PATH] [--log FILE]
@@ -27,7 +27,7 @@ counts the header implies); the head reads per phase (offset runs and counts). T
 holds every call in order and the analysis (tools/pc/libsnd_check.py reads it: the contract check of src/pc/psyq/libsnd.c).
 
 With --press the boot smoke runs without its own pad taps (MML_SMOKE_NO_INPUT=1) and redux/frame_probe.lua, loaded by the libsnd
-probe, presses the pad at game events exactly as `pc_game --press` does (`pass:P` / `cd:N+K`, docs/pc-port.md "Scripted input"), so
+probe, presses the pad at game events exactly as `pc_game --press` does (`pass:P` / `cd:N+K`, docs/pc-port/clock-and-pad.md "Scripted input"), so
 the calls of a path the smoke's own taps do not take can be measured (the sequence calls of the first stage's sound commands): the run
 ends at --until-pass (required with --press) instead of after --frames live frames, and no LIVE frame is demanded. --press-file FILE
 reads the presses from a press script (tools/pc/pressscript.py; the file `pc_game --press-file` reads, e.g. config/pc_r5_bgm.press, D9 R5);

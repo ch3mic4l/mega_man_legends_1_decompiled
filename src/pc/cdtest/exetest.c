@@ -1,4 +1,4 @@
-/* The start-up pieces of `pc_game` (docs/pc-port.md, "pc_game start-up"), tested on synthetic data, no game bytes: the PS-X EXE loader
+/* The start-up pieces of `pc_game` (docs/pc-port/pc-game-start-up.md, "pc_game start-up"), tested on synthetic data, no game bytes: the PS-X EXE loader
  * (src/pc/cd/cd_exe.c) on a synthetic image, and the RAM-hash writer (src/pc/runtime/ramhash.c). Called by pc_cdtest's main; the
  * counts go into its summary. */
 #include "psyq/libcd.h"

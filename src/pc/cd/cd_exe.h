@@ -35,7 +35,7 @@ int pc_exe_choose_bss(const PcExeHeader *h, u32 linked_start, u32 linked_end, Pc
  * in the bss range is overwritten). The ranges were checked by the two functions above. */
 void pc_exe_load(const u8 *file, const PcExeHeader *h, const PcExeBss *bss);
 
-/* The image check (docs/pc-port.md, "Boot-rung RAM comparison": the PC's ps1ram after the load equals the EXE's own bytes): every
+/* The image check (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison": the PC's ps1ram after the load equals the EXE's own bytes): every
  * byte of the text range outside the bss range equals the file's, every byte of the bss range is zero. 0, or -1 and the first
  * differing PS1 address in *bad_addr (not printed with its bytes: addresses only). */
 int pc_exe_verify(const u8 *file, const PcExeHeader *h, const PcExeBss *bss, u32 *bad_addr);

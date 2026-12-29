@@ -1,4 +1,4 @@
-/* The typed twins of Scene_idle_handler (src/pc/runtime/fntwins.c, docs/pc-port.md, "Typed twins"): the dispatchers call the one filler address through
+/* The typed twins of Scene_idle_handler (src/pc/runtime/fntwins.c, docs/pc-port/closure.md, "Typed twins"): the dispatchers call the one filler address through
  * void(StgRec *), void(TitleCtl *) and void(s32 *), and PS1_FN gives each call type the definition of that type. Checked here against the real
  * table: a private R4 table with the filler's address (PS1_KSEG0_BASE + 0x1DEDC), the twins installed as pc_game installs them. Each call type gets its own function
  * and the call runs (nothing is read or written: the argument is a bad pointer on purpose), a type that has no twin (ObjCall) and an address that

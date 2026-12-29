@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Which functions the game executes on its way to the title screen, the New Game menu and the first stage, measured in
-PCSX-Redux (docs/pc-port.md, "Function coverage"; D4' of docs/PLAN.md).
+PCSX-Redux (docs/pc-port/function-coverage.md, "Function coverage"; D4' of docs/PLAN.md).
 
     .venv/bin/python tools/pc/redux_fncov.py [--cue build/us/MML.cue] [--elf build/us/main.elf] [--ovl-dir build/us/ovl]
                                              [--frames 1200] [--menu-dwell N] [--pass-size 600] [--timeout 600]

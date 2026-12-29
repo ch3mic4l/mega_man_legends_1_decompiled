@@ -1,4 +1,4 @@
-/* What a stub of the closure does (docs/pc-port.md, "Closure"). The return addresses come from glibc's backtrace() (the unwind
+/* What a stub of the closure does (docs/pc-port/closure.md, "Closure"). The return addresses come from glibc's backtrace() (the unwind
  * tables are in every x86-64 object by default; no frame pointer needed) and are named through the R4 table (best effort: the native
  * code has no sizes, pc_r4_host_name says which function lies nearest below). The thread comes from the kernel HLE. */
 #include "finalizer.h"
