@@ -1,0 +1,91 @@
+#ifndef PC_VK_REACTIVE_H
+#define PC_VK_REACTIVE_H
+
+#include "velocity.h"
+
+/* The mask for what has no motion data (docs/design-2.0/upscalers-plan.md, "The mask"; plan row U2-6): two pictures of one
+ * byte a pixel (R8_UNORM), the size of the drawn picture, that a temporal upscaler takes beside colour, depth and motion:
+ * `reactive` and `transparency`. Definition, for the pixel p of the picture just drawn:
+ *   cover    how much the semi-transparent fragments since the last solid write changed the pixel: the sum over them of the
+ *            largest channel's change, 0..1 a fragment. It lies in the velocity picture's third channel (prim.frag,
+ *            REACTIVE_PICTURE), which is 0 while this switch is off.
+ *   changed  0..1: how far p's colour lies outside the colours the last picture had in the 3 x 3 pixels around the place the
+ *            vector names (p itself without a vector): the largest channel's distance to their range, 0 up to `low`, 1 from
+ *            `high` on. 1 when there is no last picture or the place is outside it.
+ *            Or, if that is more, how far min(cover * gain, 1) lies outside the values it had in the same 3 x 3 pixels: a veil
+ *            that came or went is a change also where the grain under it hides the colour.
+ *            And 1 where p has a vector and none of the 3 x 3 pixels had one, or the other way round: a thing without motion data
+ *            came or went, whatever its colour.
+ *            The nine places allow for a sample point that moves by up to a pixel, and hide the first pixel of an edge that
+ *            moved. So the nine around p in this picture are held against them too, as a whole: 1 where the number that have a
+ *            vector differs by 6 or more, and for min(cover * gain, 1), with r the range of its values in both nines, the
+ *            difference of the two sums less 5 r, at least 0 and at most r. An edge that moved by one pixel differs by 3 of 9
+ *            (a corner by 5), by two pixels 6.
+ *   value    for each picture and each class a pair (still, moved): still + (moved - still) * changed. The class is the
+ *            velocity picture's; REACTIVE_SEMI's pair is mixed in by cover * gain (at most 1).
+ *   narrow   1: `reactive` takes, in place of "changed", the least "changed" of the pixel and its eight neighbours (those
+ *            inside the picture). FSR 3.1 gives each pixel the largest `reactive` of the nine around it and takes the pixel's
+ *            gathered past away for about four pictures (its prepare-reactivity pass: DilateReactiveMasks, UpdateAccumulation):
+ *            a mark as wide as the change costs the unchanged pixels beside it their past. One pixel narrower, the library's
+ *            own widening ends where the change ends. `transparency`, which it reads as it is, is not narrowed.
+ *            2: the same, but only where that widening brings the mark back: where the largest "least" of the nine around the
+ *            pixel is under the pixel's own "changed" (a change under three pixels wide: the strip a slow thing leaves, a
+ *            line), the pixel keeps "changed". With 1 such a change has no mark at all and its ghost stays.
+ * The last picture is a copy this file keeps, never the game's other display buffer.
+ * Developer switch, fixed for the life of the process; needs the velocity picture. Off: no image, no pipeline, no draw. */
+static inline int vk_reactive_requested(void) {
+    const char *value = getenv("MML_VK_REACTIVE");
+    return value && !strcmp(value, "1") && vk_velocity_requested();
+}
+
+enum { REACTIVE_NONE, REACTIVE_KNOWN, REACTIVE_NO_RECORD, REACTIVE_LOST, REACTIVE_SEMI, REACTIVE_KINDS };
+
+/* pushed to reactive.frag as it stands */
+typedef struct VkReactiveTable {
+    float value[REACTIVE_KINDS][4];     /* reactive still, moved; transparency still, moved */
+    float low, high, gain;
+    float narrow;
+} VkReactiveTable;
+
+/* The values in use, by UpscaleVersion (src/pc/features/upscale/upscale.h): the two versions read the pictures differently. */
+extern const VkReactiveTable vk_reactive_tables[2];
+
+#ifdef MML_VK
+typedef struct {
+    VkImage image;
+    VkDeviceMemory memory;
+    VkImageView view;
+    VkImageLayout layout;
+} VkReactiveImage;
+
+typedef struct {
+    VkPipeline cover;               /* draws into the velocity picture's third channel */
+    VkShaderModule cover_fs;
+    VkReactiveImage image[4];       /* reactive, transparency, the last picture's colour, its velocity picture (cover and class) */
+    VkRenderPass pass;
+    VkFramebuffer fb;
+    VkDescriptorSetLayout set_layout;
+    VkDescriptorPool pool;
+    VkDescriptorSet set;
+    VkPipelineLayout layout;
+    VkPipeline pipeline;
+    VkShaderModule vs, fs;
+    VkSampler sampler;
+    VkExtent2D size;
+    int kept;                       /* image[2] and image[3] hold a picture */
+    int built;                      /* the two masks hold one */
+} VkReactive;
+
+/* The images and the pipeline for pictures of `size`; `colour` and `velocity` are the whole drawing pictures. Adds the memory
+ * taken to *allocated. A Vulkan failure is returned; what was made is still there (reactive_drop). */
+VkResult reactive_make(VkReactive *r, const VkDev *dev, VkExtent2D size, VkImageView colour, VkImageView velocity, VkDeviceSize *allocated);
+/* everything but the cover pipeline, which lives with the other drawing pipelines */
+void reactive_drop(VkReactive *r, VkDevice device);
+/* Outside a render pass, colour and velocity in shader-read layout. The masks end in shader-read layout. */
+void reactive_build(VkReactive *r, VkCommandBuffer cmd, unsigned x, unsigned y, const VkReactiveTable *table);
+/* Afterwards, with colour and velocity in transfer-source layout: keeps the picture at (x, y) as the last one. */
+void reactive_keep(VkReactive *r, VkCommandBuffer cmd, VkImage colour, VkImage velocity, unsigned x, unsigned y);
+/* mask 0 or 1 into the buffer, one byte a pixel; ends in shader-read layout again */
+void reactive_read(VkReactive *r, VkCommandBuffer cmd, int mask, VkBuffer buffer);
+#endif
+#endif

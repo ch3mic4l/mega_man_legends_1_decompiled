@@ -63,7 +63,9 @@ WIN_REPLACED = {"src/pc/card/card_host.c": "src/pc/win/card_host_win.c", "src/pc
 # per overlay; the image is far below 2 GiB, so direct RIP-relative references reach everything
 # The Psy-Q kernel call EnterCriticalSection (src/pc/psyq/libkernel.c) has a Win32 namesake that the static CRT and winpthreads call: the
 # Psy-Q one is renamed in every object (ExitCriticalSection, which Win32 lacks, keeps its pair's name for symmetry)
-PSYQ_RENAMES = ["-DEnterCriticalSection=PsyQ_EnterCriticalSection", "-DExitCriticalSection=PsyQ_ExitCriticalSection"]
+# Keep the game hook separate from the MinGW CRT constructor dispatcher. GCC's implicit call bypasses the preprocessor.
+PSYQ_RENAMES = ["-DEnterCriticalSection=PsyQ_EnterCriticalSection", "-DExitCriticalSection=PsyQ_ExitCriticalSection",
+                "-D__main=PsyQ_main"]
 WIN_FLAGS = ["-D__USE_MINGW_ANSI_STDIO=1", "-Wno-format", "-mcmodel=small", *PSYQ_RENAMES]
 COMPAT = ["-include", "src/pc/win/posix_compat.h", "-Isrc/pc/win/include"]
 LINK_FLAGS = ["-m64", "-static"]

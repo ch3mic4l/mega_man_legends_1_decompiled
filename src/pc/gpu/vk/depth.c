@@ -62,13 +62,25 @@ void depth_clear(VkDepthPicture *p, VkCommandBuffer cmd, unsigned count, const V
 /* Keep the viewport, scissor, descriptors, push constants and vertex buffer
  * of the colour draw. This pass must precede the next texture snapshot. */
 void depth_draw(VkDepthPicture *p, VkCommandBuffer cmd, unsigned first, unsigned count) {
+    depth_draw_with(p, cmd, p->pipeline, first, count);
+}
+
+void depth_draw_with(VkDepthPicture *p, VkCommandBuffer cmd, VkPipeline pipeline, unsigned first, unsigned count) {
     begin(p, cmd);
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->pipeline);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     vkCmdDraw(cmd, count, 1, first, 0);
     vkCmdEndRenderPass(cmd);
 }
 
+void depth_sample(VkDepthPicture *p, VkCommandBuffer cmd) {
+    transition(p, cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+}
+
 /* The whole picture into another image of the same size and format. */
+void depth_source(VkDepthPicture *p, VkCommandBuffer cmd) {
+    transition(p, cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+}
+
 void depth_copy(VkDepthPicture *p, VkCommandBuffer cmd, VkImage to, VkImageLayout *layout) {
     VkImageCopy copy = {0};
     transition(p, cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);

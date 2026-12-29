@@ -33,6 +33,8 @@ layout(location = 0) out float o_depth;
 layout(location = 9) in vec2 v_motion;
 layout(location = 10) flat in float v_class;
 layout(location = 0) out vec4 o_velocity;
+#elif defined(REACTIVE_PICTURE)
+layout(location = 0) out vec4 o_cover;
 #else
 layout(location = 0) out vec4 o_color;
 #endif
@@ -265,6 +267,10 @@ void main() {
 #elif defined(VELOCITY_PICTURE)
     if (semi) discard;
     o_velocity = vec4(v_class == 1.0 ? v_motion : vec2(0.0), 0.0, v_class);
+#elif defined(REACTIVE_PICTURE)
+    /* reactive.h, "cover": the pipeline adds blue to what is there times alpha, and writes blue only */
+    ivec3 change = abs(c5 - b5);
+    o_cover = semi ? vec4(0.0, 0.0, float(max(change.r, max(change.g, change.b))) / 31.0, 1.0) : vec4(0.0);
 #else
     if (pc.ink == 0) {
         o_color = vec4(vec3(c5) / 31.0, float(mask));

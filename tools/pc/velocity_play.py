@@ -431,7 +431,7 @@ def sheet_faults(label, n, k, row):
     reject(lambda: pass_list("P6 1 1", 1, 1), "pass gap")
 
 
-def setup(label):
+def setup(label, generator=None):
     source, card, press, more = GROUPS[label]
     source = Path(source)
     listed = rf.load_moments(source)
@@ -443,7 +443,7 @@ def setup(label):
     spec = rf.load_cards(source, listed)[card]
     os.environ.pop("P6_MODE", None)
     began = time.monotonic()
-    path, _, made = frame_card.ensure(card, spec, program, A.cue, timeout=CARD_TIMEOUT)
+    path, _, made = frame_card.ensure(card, spec, generator or program, A.cue, timeout=CARD_TIMEOUT)
     print(f"card    {label}: {card} {'made' if made else 'taken from the cache'} in {time.monotonic() - began:.0f} s (limit {CARD_TIMEOUT} s a card)")
     return moments, spec["press"], ["--card1", str(path), "--card1-scratch"]
 
@@ -474,14 +474,14 @@ def run(program, label, mode, n, steady, ms, presses, opts, frames, *, velocity,
     return one
 
 
-def play(label, configs, faults, judging=True):
+def prepare(label, seed=421, generator=None):
     more = GROUPS[label][3]
     probed = bool(more.get("weapons") or more.get("probe"))
     base_game, tip_game = (BASE_WEAPONS, TIP_WEAPONS) if probed else (BASE, TIP)
     A.game_arg = list(more.get("args", ()))
     for name in ("P6_MODE", "P6_WEAPONS"):
         os.environ.pop(name, None)
-    ms, presses, opts = setup(label)
+    ms, presses, opts = setup(label, generator)
     windows = windows_of(label, ms)
     presses = presses + [e for w in windows.values() for e in w["press"]]
     os.environ.pop("P6_MODE", None)
@@ -497,7 +497,13 @@ def play(label, configs, faults, judging=True):
     states = min(w["first"] for w in windows.values()) if windows else None
     frames = end + 144
     presses = presses + [{"spec": f"pass:{end+1}", "button": "R1", "hold": 42}]
-    presses += sp.random_presses(random.Random(421), end+44, 100)
+    presses += sp.random_presses(random.Random(seed), end+44, 100)
+    return base_game, tip_game, ms, presses, opts, windows, plan, at, states, end, frames
+
+
+def play(label, configs, faults, judging=True):
+    base_game, tip_game, ms, presses, opts, windows, plan, at, states, end, frames = prepare(label)
+    probed = tip_game == TIP_WEAPONS
     named = {int(m["spec"].removeprefix("pass:")): m["name"] for m in ms if m["spec"].startswith("pass:")}
     for name, w in windows.items():
         named.setdefault(w["first"], name)

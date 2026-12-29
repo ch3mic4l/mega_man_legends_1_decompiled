@@ -1,4 +1,4 @@
-"""Escape on the screens of the game (docs/playing.md): it does what Triangle does in the maps, the menus, the questions Triangle leaves and a high score's name entry, and never closes the game.
+"""Escape on the screens of the game (docs/playing.md): it does what Triangle does in the maps, the menus, the questions Triangle leaves and a high score's name entry (`race`, `raceFE`, `ball`, `ball36`), and never closes the game.
 
 Run in a disposable MJS --game-data checkout after `make` and `make pc`, outside pytest (the judge's own tests: tests/test_escape_game.py):
     .venv/bin/python tests/escape_game.py FOLDER [NAME...]      every place, or those named

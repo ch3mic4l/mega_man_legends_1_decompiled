@@ -34,6 +34,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import buildpath  # noqa: E402
 import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
+import compare_guard as guard
 import psxexe  # noqa: E402
 
 EXE_NAME = "ROCK_NEO.EXE"
@@ -161,7 +162,7 @@ def last_line(text):
 TIMEOUT = 600
 
 
-def run_program(program, argv, log, label):
+def run_program(program, argv, log, label, *, single=False):
     """Run, append the output to the open `log` (stdout and stderr; no game bytes in either), return (exit code, last line).
     A run that exceeds the timeout is exit code None."""
     try:
@@ -172,6 +173,8 @@ def run_program(program, argv, log, label):
         return None, f"timed out after {TIMEOUT} s"
     log.write(f"== {label}: exit {r.returncode}\n{r.stdout}{r.stderr}")
     log.flush()
+    if single and len(r.stdout.splitlines()) != 1:
+        return r.returncode, "expected one result line"
     return r.returncode, last_line(r.stdout)
 
 
@@ -232,30 +235,51 @@ def check(args):
         raise SetupError(f"{label_of(syms_ld)} is missing (make pc, or make pc-san for the sanitizer tree)")
 
     failures = []
+    # cdcheck.c checks eight conditions before the negative controls stop, then
+    # one zero-before-load condition and two checks per requested symbol.
+    images = [str(c.resolve()) for c in cues]
+    children = [(name, 0) for name in images] + [("wrong LBA", 1), ("wrong SHA-1", 1)]
+    requested = [(name, 9 + 2 * len(SYMBOLS)) for name in images] + [("wrong LBA", 8), ("wrong SHA-1", 8)]
+    observed, exits = [], []
     with open_log(log_path) as log:
         for cue in cues:
             name = label_of(cue)
-            code, line = run_program(program, program_args(cue, lba, sha1, syms), log, name)
-            print(f"{name}: {line}")
+            code, line = run_program(program, program_args(cue, lba, sha1, syms), log, name, single=True)
+            exits.append((str(cue.resolve()), code))
+            print(f"{name}: {describe(code)}")
             if code == 2:
                 raise SetupError(f"{name}: the program reports a setup error: {line}")
-            if code != 0 or not line.startswith("pc-cdcheck: PASS"):
+            match = re.fullmatch(
+                rf"pc-cdcheck: PASS \((\d+) checks; {re.escape(EXE_NAME)} at LBA {lba}, [1-9]\d* bytes, SHA-1 matches; "
+                rf"text segment [1-9]\d* bytes loaded at ps1ram\+0x[0-9A-F]+; {len(SYMBOLS)} symbols read through syms\.ld\)", line)
+            if match:
+                observed.append((str(cue.resolve()), int(match[1])))
+            else:
                 failures.append(f"{name} ({describe(code)})")
         # the negative runs, on the first image: a wrong LBA, then a wrong hash, must fail
         cue = cues[0]
         bad = ("0" if sha1[0] != "0" else "1") + sha1[1:]
         for what, argv in (("wrong LBA", program_args(cue, lba + 1, sha1, syms)), ("wrong SHA-1", program_args(cue, lba, bad, syms))):
-            code, line = run_program(program, argv, log, what)
-            print(f"{what}: {line}")
+            code, line = run_program(program, argv, log, what, single=True)
+            exits.append((what, code))
+            print(f"{what}: {describe(code)}")
             if code == 2:
                 raise SetupError(f"{what}: the program reports a setup error: {line}")
-            if code != 1 or not line.startswith("pc-cdcheck: FAIL"):
+            match = re.fullmatch(r"pc-cdcheck: FAIL \(1 of (\d+) checks failed\)", line)
+            if match:
+                observed.append((what, int(match[1])))
+            else:
                 failures.append(f"the {what} did not fail ({describe(code)})")
     if failures:
         print(f"pc-cd: FAIL ({'; '.join(failures)}; log {label_of(log_path)})")
         return 1
-    print(f"pc-cd: PASS ({len(cues)} image(s), {EXE_NAME} at LBA {lba}, SHA-1 per {CONFIG}, {len(syms)} symbols, wrong LBA and "
-          f"wrong SHA-1 fail)")
+    try:
+        guard.verdict("pc-cd", requested, observed, children=children, exits=exits,
+                      summary=f"({len(cues)} image(s), {EXE_NAME} at LBA {lba}, SHA-1 per {CONFIG}, {len(syms)} symbols, "
+                              "wrong LBA and wrong SHA-1 fail)")
+    except guard.Refused as e:
+        print(f"pc-cd: FAIL ({e})")
+        return 1
     return 0
 
 if __name__ == "__main__":

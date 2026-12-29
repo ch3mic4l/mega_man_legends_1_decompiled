@@ -1027,6 +1027,16 @@ int main(int argc, char **argv) {
         checked_list(prior, live, bytes, prior_depth, live_depth, scale);
         return 0;
     }
+    if (CASE("motion-first")) {
+        /* The motion data first (pc_main.c asks pc_between_answers at its start when MML_VK_VELOCITY=1), then "Frame rate" 60
+         * (frame_rate.c): no pictures in between are started beside it and the game goes on at 30. So a picture with the
+         * upscaler's shift, depth, motion and mask (features/upscale/jitter.h; each needs the motion data) is never beside a
+         * picture in between, and none is shown twice. The renderer's half: tests/vk_jitter.c, between(). */
+        assert(pc_between_answers());
+        assert(!pc_between_play(true));
+        assert(pc_between_answers() && !pc_between_play(false));
+        return 0;
+    }
     assert(pc_between_enable((CASE("end") || CASE("batch") || CASE("env") || CASE("wrap") || CASE("wrap-random")) ? 1 : CASE("start") ? 0 : 0.5));
     static const PcBetweenListener listen = {told_pass, told_point, told_step};
     const bool told = CASE("stood-kind") || CASE("stood-jump") || !strncmp(scenario, "own-", 4);

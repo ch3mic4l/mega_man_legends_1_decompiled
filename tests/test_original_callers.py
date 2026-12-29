@@ -89,7 +89,15 @@ TABLE_USERS = {
     "tests/test_original_callers.py": "this file"}
 # who starts tests/steady_window_game.py's game(): by search (test_every_caller_has_its_row)
 # (tests/frame_rate_window_game.py's part `keys` names the frame rate and a log beside it, no renderer and no Fix flicker)
-WINDOW_RUNS = ["tests/frame_rate_window_game.py", "tests/steady_window_game.py", "tests/test_original_callers.py", "tests/test_velocity_play.py", "tools/pc/velocity_play.py"]
+WINDOW_RUNS = ["tests/frame_rate_window_game.py", "tests/steady_window_game.py", "tests/test_original_callers.py", "tests/test_velocity_play.py", "tools/pc/velocity_play.py",
+               # the branch fsr-reactive (m7-reactive20afix2): the window runs of the moving sample point and of the mask start the same
+               # game() with its own renderer word; what they add is in WINDOW_ARGS below
+               "tests/test_jitter_play.py", "tests/test_reactive_play.py", "tools/pc/jitter_play.py", "tools/pc/reactive_play.py"]
+# every call of game() in a tool, by search: file, and the words it adds to game()'s command, written out here (none names a renderer or Fix flicker)
+WINDOW_ARGS = {
+    "tools/pc/velocity_play.py": ["args", "sound(\"plain\")", "sound(\"on\")", "sound(\"kept\")"],
+    "tools/pc/jitter_play.py": ["[\"--audio-wav\",str(wav),\"--option\",\"graphics.steady_models=on\"]"],
+    "tools/pc/reactive_play.py": ["[\"--audio-wav\", str(wav)]", "[]"]}
 
 
 class Captured(Exception):
@@ -321,6 +329,45 @@ def callers(pattern, also=r"."):
                   and re.search(also, text))
 
 
+def window_args(text):
+    """The third argument of every `swg.game(` call in a tool's text, in order: up to the comma that closes it at the call's own depth."""
+    found = []
+    for at in [m.end() for m in re.finditer(r"\bswg\.game\(", text)]:
+        depth, commas, start = 0, 0, None
+        for i in range(at, len(text)):
+            c = text[i]
+            if c in "([{":
+                depth += 1
+            elif c in ")]}":
+                if depth == 0:
+                    break
+                depth -= 1
+            elif c == "," and depth == 0:
+                commas += 1
+                if commas == 2:
+                    start = i + 1
+                elif commas == 3:
+                    break
+        else:
+            raise ValueError("a call of swg.game( that does not end")
+        if start is None:
+            raise ValueError("a call of swg.game( without its third argument")
+        found.append(text[start:i].strip())
+    return found
+
+
+def test_the_window_runs_added_words_are_read_from_the_call_itself():
+    """Planted: a tool that adds a renderer or Fix flicker to game()'s command, a call cut short, a call with two arguments."""
+    call = 'run = swg.game(Path(folder).resolve(), name, ["--audio-wav", str(wav), "--option", "graphics.fix_flicker=off"], swg.events())'
+    assert window_args(call) == ['["--audio-wav", str(wav), "--option", "graphics.fix_flicker=off"]']
+    assert re.search(r"flicker|renderer", window_args(call)[0]) and re.search(r"flicker|renderer", '["--renderer", "original"]')
+    assert window_args('swg.game(work, "on", sound("on"), swg.events(lose_focus=False))\nswg.game(a, b, [], c, question=[list(k) for k in d])') == ['sound("on")', "[]"]
+    assert window_args("no call here") == []
+    for bad, why in (("swg.game(work, name, [", "does not end"), ("swg.game(work, name)", "without its third argument")):
+        with pytest.raises(ValueError, match=why):
+            window_args(bad)
+
+
 def test_every_caller_has_its_row():
     """Whoever calls the helper is caught above, and whoever names --play and a renderer without it is known by name."""
     assert set(CALLS) == set(EXPECT) == {row for rows in FILES.values() for row in rows}
@@ -328,6 +375,10 @@ def test_every_caller_has_its_row():
     assert callers(r"--play\b", r"--renderer\b|graphics\.renderer") == sorted(PLAY_AND_RENDERER)
     assert callers(r"\boriginal\.(CONFIG|ROWS)\b") == sorted(TABLE_USERS)
     assert callers(r"\bsteady_window_game\b") == sorted(WINDOW_RUNS)
+    assert sorted(WINDOW_ARGS) == [name for name in sorted(WINDOW_RUNS) if name.startswith("tools/")]
+    for name, words in WINDOW_ARGS.items():      # the third argument of each swg.game( call, as the tool's text has it
+        assert window_args((ROOT / name).read_text()) == words, name
+        assert not [word for word in words if re.search(r"flicker|renderer", word)], name
     # a caller cannot leave the renderer out: the helper has no default for it
     import original
     for call in (lambda: original.options(), lambda: original.options(True), lambda: original.options("vulkan"), lambda: original.options(renderer="high")):
