@@ -664,7 +664,8 @@ both triangles share, half way between two texels in each. The pairs now go up t
 --wrapped` holds this quad word for word on a texture and a palette made so that two texels added to black name both,
 and the fault `pair1` (pairs only at the steps 1 and 1, the rule before: the street's quad is far again, the arena's and
 the town's are not); `make pc-vk-select-test` holds it through shadow mode (case `folded2`) with the mutant
-`pairs-only-at-step-1`.
+`pairs-only-at-step-1`. Since ties are exact (below, "Ties") the renderer draws this quad as the original does, so both checks plant
+the pixel: the colour only a texel for each triangle gives, and no single move.
 
 **A feature is judged only by its own pixels (m7-shadowscope20afix1, review finding 2).** `call_span` books a command's
 features (dithering, the semi-transparency mode, the mask bits, a texture window) as judged only when the command's own
@@ -755,6 +756,33 @@ renderer exists to draw at N > 1, where no byte equality can exist anyway. At N 
 rounding. `--strict` makes the exit status 1 when any row is outside it. It names every opcode with a nonzero mask column.
 The positive control substitutes the adjacent texel at one pixel of a raw textured triangle. Its colour
 matches but its mask bit differs. The full neighbouring value must pass and count as one mask difference.
+
+### Ties (m7-texelties20a)
+
+A texel or a colour is `floor(v + 1/2)` of a value v that is linear over the triangle (the four-tap filter: `floor(v)`). Steps of
+1/2 or 1/4 texel a pixel put whole rows of pixels exactly on the edge between two texels. A card interpolates in floating point, a hair to
+either side, so it took one texel here and the other there; the original always goes up (R9).
+
+**The rule** (`round_at` in prim.frag, which also builds the velocity, reactive and depth pictures). The vertex carries the three
+corners' u, v and colours as bytes. The card's value only gives a first whole number e. The distance from e to the true
+value is then `over / (2 A)`, both whole numbers: `over = 2 (wa a + wb b + wc c) + (h - 2 e) A`, with wa, wb, wc the edge functions at the pixel, A
+their sum (twice the triangle's area in drawn pixels) and h = 1, or 0 for the filter. `e + floor(over / (2 A))` is the
+answer, exact for every pixel, on a tie or not. There is no "near" limit to choose, and no push that could move a
+texel that is not on a tie.
+
+**Why 32 bits are enough.** The sum is right modulo 2^32, so only its true size counts: `|over| < 2 A (|error of v| + 1)`. The second part is
+at most 2 x 33.5 million (1023 x 511 at scale 8). The error of v grows with the slope, and a sliver's slope has no useful bound; but slope
+times A has one. The plane equation adds terms of at most slope x length, slope <= 255 L / A, each a few units of 2^-24 off, so
+`2 A x error` is at most about k x 2^-24 x 2 x 2 x 255 x 8184 x 4088 = 2,000 k, k being the number of roundings: a million times below 2^31
+for the largest triangle and for the thinnest alike. A falling value and a triangle drawn the other way round change signs only: A is made
+positive and the division rounds down on both sides of zero.
+
+**Where the integers are not used.** Sprites have an exact rule of their own. Precise vertices off the whole pixels, and the upscaler's shifted
+drawing, draw other corners than the whole ones (MODE_OFF_GRID, set in gpu_vk.c and prim.vert): there the card's value is taken as it is. The
+original has no such pixel to be equal to. Precise vertices that lie on whole pixels use the integers.
+
+`tools/pc/vk_scale.sh` measures the error on the card at the scales 1 to 8 (a shader that writes v's bits; largest triangle, slivers) and
+fails when `2 A x error` passes a quarter of 2^31; `ties` in tests/vk_scale.c compares every pixel with 64-bit integers.
 
 ### Why textured Gouraud polygons differed (V1)
 
