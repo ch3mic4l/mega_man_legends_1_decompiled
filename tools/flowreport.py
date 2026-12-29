@@ -806,18 +806,69 @@ def requeued_at(t, events, now):
     return max(back) if back else now
 
 
-def _live_followup(task, by_id, core, visiting):
-    """A queue or claim wait is benign unless a dependency chain has stopped."""
+def _open_tip_tasks(db, queue):
+    """Task IDs covered by an open tip in `queue` (tasks, fixes, contained). Empty when the tips table does not exist."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tips'").fetchone():
+        return set()
+    cols = {r["name"] for r in db.execute("PRAGMA table_info(tips)")}
+    has_contained = "contained" in cols
+    out = set()
+    for tip in db.execute("SELECT * FROM tips WHERE queue=? AND state='open'", (queue,)):
+        for col in ("tasks", "fixes", *(["contained"] if has_contained else [])):
+            out.update(json.loads(tip[col] or "[]"))
+    return out
+
+
+_BLOCKER_DEP_RE = re.compile(r"^dependency (\S+) is (queued|ready|running|parked)$")
+_BLOCKER_MERGE_RE = re.compile(r"^merge dependency (\S+) is (queued|ready|running|parked|done); ")
+_BLOCKER_CODE_RE = re.compile(r"^code dependency (\S+) is done but its commits ")
+_BLOCKER_CLAIM_RE = re.compile(r"^claim .+ overlaps .+ held by (\S+)$")
+_BLOCKER_PREREVIEW_PENDING_RE = re.compile(r"^the pre-review check of (\S+) has not run yet$")
+_BLOCKER_PREREVIEW_RETRY_RE = re.compile(r"^(\S+) is back with its lane for its pre-review check's findings ")
+
+
+def _live_followup(task, by_id, core, db, held, open_tip_tasks, visiting, why=None):
+    """A queue or claim wait is benign unless a dependency chain has stopped. Uses Servbot's `core.blockers()` directly so
+    follow-ups waiting on a done task whose tip was dropped or never landed do not count as alive."""
     if task is None or task["id"] in visiting:
         return False
-    if task["state"] == "done":
-        return not (task["role"] == "review" and core.CHANGES_RE.search(task["note"] or ""))
     if task["state"] in ("running", "parked"):
         return True
     if task["state"] not in ("queued", "ready"):
         return False
-    deps = json.loads(task["deps"] or "[]") + json.loads(task["merged_deps"] or "[]")
-    return all(_live_followup(by_id.get(dep), by_id, core, visiting | {task["id"]}) for dep in deps)
+    why = core.blockers(db, task, held) if why is None else why
+    if not why:
+        return True
+    seen = visiting | {task["id"]}
+    for reason in why:
+        m = _BLOCKER_DEP_RE.match(reason)
+        if m:
+            if not _live_followup(by_id.get(m.group(1)), by_id, core, db, held, open_tip_tasks, seen):
+                return False
+            continue
+        m = _BLOCKER_MERGE_RE.match(reason)
+        if m:
+            dep_id, state = m.group(1), m.group(2)
+            if state == "done":
+                if dep_id not in open_tip_tasks:
+                    return False
+            elif not _live_followup(by_id.get(dep_id), by_id, core, db, held, open_tip_tasks, seen):
+                return False
+            continue
+        m = _BLOCKER_CODE_RE.match(reason)
+        if m:
+            if m.group(1) not in open_tip_tasks:
+                return False
+            continue
+        m = _BLOCKER_CLAIM_RE.match(reason)
+        if m:
+            if not _live_followup(by_id.get(m.group(1)), by_id, core, db, held, open_tip_tasks, seen):
+                return False
+            continue
+        if _BLOCKER_PREREVIEW_PENDING_RE.match(reason) or _BLOCKER_PREREVIEW_RETRY_RE.match(reason):
+            continue
+        return False
+    return True
 
 
 def servbot_runnable(db_path, queue, events_path=None, core=None, now=None, roles=("code",), waiting=None):
@@ -843,13 +894,15 @@ def servbot_runnable(db_path, queue, events_path=None, core=None, now=None, role
         rows = db.execute("SELECT * FROM tasks WHERE queue=?", (queue,)).fetchall()
         passed = {r["task"]: r["updated"] for r in db.execute("SELECT task, updated FROM prereview WHERE state='passed'")}
         held = core.holders(db, queue)
+        open_tip_tasks = _open_tip_tasks(db, queue) if waiting is not None else set()
         by_id = {r["id"]: r for r in rows}
         out = {}
         for t in rows:
             if t["role"] not in roles or t["state"] not in ("queued", "ready"):
                 continue
-            if core.blockers(db, t, held):
-                if waiting is not None and t["role"] == "code" and _live_followup(t, by_id, core, set()):
+            why = core.blockers(db, t, held)
+            if why:
+                if waiting is not None and t["role"] == "code" and _live_followup(t, by_id, core, db, held, open_tip_tasks, set(), why=why):
                     waiting.add(t["id"])
                 continue
             own = events.get(t["id"], ())
