@@ -835,13 +835,16 @@ def test_wingate_retro_two_polls_and_second_tip(parts_repo, scenario):
 
     am, shell = automerge_shell(root, run, tip1)
     tips = [shell.tip("t9"), dict(shell.tip("t9"), id="t10", lane="next", rev=tip2, created=2.)]
-    shell.ready_tips = lambda queue: tips
+    merged = set()
+    shell.ready_tips = lambda queue: [t for t in tips if t["id"] not in merged]
     shell.tip = lambda name: next(t for t in tips if t["id"] == name)
+    shell.mark_merged = lambda tip_id, sha: (merged.add(tip_id) or True, "")
 
     if scenario == "refused_submit":
         shell.env = dict(FAKE_REFUSE=OUTAGE, FAKE_EXIT="3", FAKE_DOWN="1")
         res1 = am.step(shell, "mml", "mergetip.sh")
         assert res1 and OUTAGE in am.load_held(root)["t9"]["why"]
+        restore_disc()
         shell.env = {}
         res2 = am.step(shell, "mml", "mergetip.sh")
         assert res2 and "merged next" in res2[0]
