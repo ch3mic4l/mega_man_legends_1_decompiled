@@ -85,32 +85,26 @@ options:
         from: cd:14+640
         test: tests/optionpairs_rows.py::run_and_shoot
         twin: SQUARE
-        with: [game.save_anywhere, game.skip_cutscenes]
+        with: [game.save_anywhere]
   game.save_anywhere:
     kind: changes play
     why: it adds the row Save to START and opens the game's save screen from there (src/pc/features/start_menu_save.c); a load is at the area's entrance
     used:
       start:
         from: cd:14+600
-        with: [game.skip_cutscenes]
         marks: START has one row more, and nobody chooses it here
         leaves:
           cd:26+90 txt: the first page of START is written from the option's own text with the row Save, so the place the game has read up to is another one
       field:
         from: cd:14+720
         test: tests/optionpairs_rows.py::save_anywhere
-        with: [game.run_and_shoot, game.skip_cutscenes]
+        with: [game.run_and_shoot]
       again:
         from: cd:9+790
         test: tests/optionpairs_rows.py::saved_anywhere
-        with: [game.skip_cutscenes]
   controls.scheme:
     kind: changes play
     why: with 2.0 the mouse and the right stick turn the player and aim (src/pc/features/aim/aim.h); the turn buttons no longer do
-    once:
-      game.skip_cutscenes=on:
-        fields: [ram]
-        why: the scheme takes the OK button once a pass, at its top, so OK is held for three seconds one pass later, and that pass of the scene is still drawn
     used:
       load:
         from: cd:11+1201
@@ -125,11 +119,10 @@ options:
       look:
         from: cd:14+600
         test: tests/optionpairs_rows.py::look_turns
-        with: [controls.mouse_sensitivity, controls.stick_sensitivity, controls.invert_stick, game.skip_cutscenes]
+        with: [controls.mouse_sensitivity, controls.stick_sensitivity, controls.invert_stick]
       ruin:
         from: cd:21+136
         test: tests/optionpairs_rows.py::heading_rounded
-        with: [game.skip_cutscenes]
   controls.mouse_sensitivity:
     kind: changes play
     why: how far a count of the mouse turns, with scheme 2.0 (src/pc/features/input/input.h)
@@ -141,7 +134,7 @@ options:
       look:
         from: cd:14+600
         test: tests/optionpairs_rows.py::look_turns
-        with: [controls.scheme, controls.stick_sensitivity, controls.invert_stick, game.skip_cutscenes]
+        with: [controls.scheme, controls.stick_sensitivity, controls.invert_stick]
   controls.stick_sensitivity:
     kind: changes play
     why: how fast the right stick turns, with scheme 2.0 (src/pc/features/input/input.h)
@@ -149,7 +142,7 @@ options:
       look:
         from: cd:14+700
         test: tests/optionpairs_rows.py::look_turns
-        with: [controls.scheme, controls.mouse_sensitivity, controls.invert_stick, game.skip_cutscenes]
+        with: [controls.scheme, controls.mouse_sensitivity, controls.invert_stick]
   controls.invert_stick:
     kind: changes play
     why: the right stick pushed up looks down, with scheme 2.0 (src/pc/features/input/input.h)
@@ -157,7 +150,7 @@ options:
       look:
         from: cd:14+750
         test: tests/optionpairs_rows.py::look_turns
-        with: [controls.scheme, controls.mouse_sensitivity, controls.stick_sensitivity, game.skip_cutscenes]
+        with: [controls.scheme, controls.mouse_sensitivity, controls.stick_sensitivity]
   graphics.display:
     kind: draws only
     why: it makes the window as large as the screen (src/pc/sdl/video.c); the game's picture and its pace stay the same
@@ -214,36 +207,13 @@ options:
           entry of graphics.upscaler says under `grows` where that is, and in a row where it is not the filter has to be seen
   game.skip_cutscenes:
     kind: changes play
-    why: START in a scene asks, and OK held for three seconds runs the scene to its end unseen (docs/pc-skip.md); without it START is the game's own skip
+    why: START in a scene asks, and OK held for three seconds runs the scene to its end unseen (docs/pc-skip.md); without it START is the game's own skip.
+      The opening of a new game is not one of them, START skips it with either setting (src/pc/features/skip/skip.c), so on every route from New Game
+      each pass has to be as without the option
     used:
-      start:
-        from: cd:12+140
+      arrival:
+        from: cd:11+80
         test: tests/optionpairs_rows.py::scene_skipped
-        with: [game.save_anywhere]
-      ruin:
-        from: cd:12+90
-        test: tests/optionpairs_rows.py::scene_skipped
-        with: [controls.scheme]
-      field:
-        from: cd:12+140
-        test: tests/optionpairs_rows.py::scene_skipped
-        with: [game.run_and_shoot, game.save_anywhere]
-      again:
-        from: cd:9+790
-        test: tests/optionpairs_rows.py::saved_after_scene
-        with: [game.save_anywhere]
-      look:
-        from: cd:12+140
-        test: tests/optionpairs_rows.py::scene_skipped
-        with: [controls.scheme, controls.mouse_sensitivity, controls.stick_sensitivity, controls.invert_stick]
-      talk:
-        from: cd:12+90
-        test: tests/optionpairs_rows.py::scene_skipped
-        with: [game.mash_text]
-      drops:
-        from: cd:12+140
-        test: tests/optionpairs_rows.py::scene_skipped
-        with: [game.long_drops]
   game.mash_text:
     kind: changes play
     why: a face button finishes a line of text or goes on to the next (src/pc/features/mash_text.c); what the text says and what is answered stay the same
@@ -251,7 +221,6 @@ options:
       talk:
         from: cd:15+8
         test: tests/optionpairs_rows.py::text_mashed
-        with: [game.skip_cutscenes]
   game.pause_background:
     kind: draws only
     why: in a player's window it stops the game's passes and the sound while another window has the focus, and lets the held buttons go
@@ -269,4 +238,3 @@ options:
       drops:
         from: cd:14+750
         test: tests/optionpairs_rows.py::drops_last
-        with: [game.skip_cutscenes]

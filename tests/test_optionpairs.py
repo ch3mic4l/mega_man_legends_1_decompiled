@@ -350,6 +350,22 @@ def test_a_routes_file_that_is_not_sure_stops(tmp_path, change):
         op.load_routes(path, tmp_path)
 
 
+@pytest.mark.parametrize("card,after,good", [("{press: q, saves: t, files: 1}", "", True), ("{press: q, saves: t}", "", False), ("{press: q, saves: t, files: 1, more: 1}", "", False),
+                                             ("q", "", False), ("null", "", False), ("{press: q, saves: t, files: 1}", ", after: b", False)])
+def test_a_route_may_bring_a_whole_card_of_its_own(tmp_path, card, after, good):
+    """Not half a card, and none on a route that goes on in the home of another one, whose card is there already."""
+    (tmp_path / "p.press").write_text("cd:1+1 START\n")
+    path = tmp_path / "r.yaml"
+    one = "press: p.press, frames: 9, marks: ['cd:1+1']"
+    path.write_text(f"version: 1\ncard: {{press: p, saves: s, files: 1}}\nwaits: {{}}\nroutes: {{b: {{{one}}}, a: {{{one}, card: {card}{after}}}}}")
+    if good:
+        routes = op.load_routes(path, tmp_path)[1]
+        assert routes["a"]["card"]["saves"] == "t" and "card" not in routes["b"]
+    else:
+        with pytest.raises(op.SetupError, match="r.yaml: a: card: "):
+            op.load_routes(path, tmp_path)
+
+
 @pytest.mark.parametrize("unequal,good", [
     ("{at: ['cd:1+1'], fields: [ram, player+0x9..0xA], why: x}", True), ("{at: ['cd:1+2'], fields: [ram], why: x}", False),
     ("{at: [], fields: [ram], why: x}", False), ("{at: ['cd:1+1'], fields: [], why: x}", False), ("{at: ['cd:1+1'], fields: [ram], why: ''}", False),
@@ -1119,6 +1135,24 @@ def test_dropped_sound_is_both_counts(tmp_path):
     assert one_run(tmp_path, "dropped").get({"g.a": "on"}, "r")["dropped"] == 7
 
 
+def test_a_route_starts_with_its_own_card_and_the_others_with_the_common_one(tmp_path, monkeypatch):
+    cards = {n: tmp_path / n for n in ("common", "own")}
+    for n, path in cards.items():
+        path.write_text(n)
+    routes = {"r": {}, "s": {}, "t": {"after": "s"}}
+    (tmp_path / "work").mkdir()
+    runner = op.Runner("program", "disc", cards["common"], routes, tmp_path / "work", 1, cards={"s": cards["own"]})
+    held = {}
+
+    def route_run(self, row, name, folder, settings, data, less=None):
+        held[name] = (data / "card1.mcd").read_text()
+        return {"found": [], "passes": []}
+    monkeypatch.setattr(op.Runner, "route_run", route_run)
+    for name in routes:
+        runner.get({}, name)
+    assert held == {"r": "common", "s": "own", "t": "own"}      # t goes on in the home of s
+
+
 def test_a_later_route_does_not_run_after_a_failure(tmp_path):
     runner = one_run(tmp_path, "exit", ("r", "s"))
     assert runner.get({"g.a": "on"}, "s")["found"] == ["GAP: not run, r before it failed"]
@@ -1454,28 +1488,6 @@ def test_what_differs_once_is_one_pass_of_one_field_beside_one_option(tmp_path, 
     assert "pass 2: ram 7 -> 9" in said(None, {"g.a": "on"}, a=ram(1))[0]       # alone it has no such pass
 
 
-def test_an_actor_may_stand_elsewhere_and_nothing_more(tmp_path):
-    marks, foes = ("cd:28+1400", "cd:32+300"), "f0:5:0:-5040:-1:336:1:1:1,f1:37:0:-4896:-1:1538:1:1:1"
-
-    def said(last=foes, first=foes, byte=()):
-        runs = []
-        for name, text, one, two in (("run", SKIPPED, first, last), ("off", "", foes, foes)):
-            (tmp_path / name).write_text(text)
-            game = bytearray(0x210)
-            for at, value in dict(byte).items() if name == "run" else ():
-                game[at] = value
-            passes = [{**STATE, "cd": m[3:5], "since": m[6:], "game": name, "foes": f} for m, f in zip(marks, (one, two))]
-            runs.append({"passes": passes, "log": tmp_path / name, "end": {"parts": {m: {"player": bytes(0x5F4), "game": bytes(game)} for m in marks}}})
-        case = Row(*runs)
-        case.route = {"marks": list(marks), "unequal": []}
-        return rows.scene_skipped(case)
-    assert said() == said(foes.replace("-4896", "-4371").replace("336", "656")) == said(byte={0x1E0: 1, 0x20F: 1}) == []
-    for a, b in ((":37:", ":38:"), (":1538:1:", ":1538:0:"), (",f1:37:0:-4896:-1:1538:1:1:1", ""), ("-1:336", "-9:336")):
-        assert said(foes.replace(a, b))[0].startswith("mark cd:32+300: foes ")
-    assert "mark cd:28+1400: 1 differ: foes" in said(first=foes.replace("-4896", "-4371"))[0]
-    assert said(byte={0x1DF: 1})[0].endswith("game+0x1DF 00 -> 01") and len(said(byte={0x1DF: 1})) == 2
-
-
 def test_what_an_entry_leaves_out_is_one_field_at_one_mark(tmp_path, monkeypatch):
     entry = {"r": use(marks="w", leaves={"cd:1+2 hp": "w"})}
     other = walk(80, 70)
@@ -1618,41 +1630,6 @@ def test_continue_from_that_save_is_at_the_entrance():
     assert case(want, want) == ["without the option the game is there too, so this route does not show it"]
 
 
-def test_a_save_after_a_skipped_scene_differs_in_its_time_only(tmp_path):
-    def held(name, change=(), sealed=True):
-        card = bytearray(card_of(tmp_path / name).read_bytes())
-        for at, value in dict(change).items():
-            card[0x4000 + at] ^= value
-        if sealed:
-            card[0x4000:0x4000 + savesum_check.IMAGE] = savesum_check.seal(bytes(card[0x4000:0x4000 + savesum_check.IMAGE]))
-        (tmp_path / name).write_bytes(card)
-        return tmp_path / name
-
-    def said(card, change=(), save=True, wav="w", files=3, n=3):
-        ends = []
-        for path, more, sound, count, passes in ((card, dict(change), wav, files, n), (held("off"), {}, "w", 3, 3)):
-            ends.append({"passes": [{**STATE, "ram": "1"}, *[{**STATE, **more}] * (passes - 1)], "card_path": path, "wav": sound, "files": count, "card": path.name})
-        case = Row(*ends)
-        case.row = {"game.skip_cutscenes": "on", **({"game.save_anywhere": "on"} if save else {})}
-        return rows.saved_after_scene(case)
-    times = {0x29: 1, 0x37: 1, 0x101: 1, 0x108: 1, 0x180: 1, 0x183: 1, 0x170: 1, 0x1F0C: 1, 0x1F13: 1, 0x1F14: 1, 0x1F27: 1}
-    good = held("on", times)
-    assert said(good) == [] and said(good, {"ram": "9"}) == []
-    for at in (0x27, 0x38, 0x100, 0x109, 0x17F + 5, 0x194, 0x1CC, 0x380, 0x1D40, 0x1EDF, 0x1F0B, 0x1F28):       # beside each span, and what a save is for
-        found = said(held("wrong", {**times, at: 1}))
-        assert len(found) == 1 and found[0].startswith(f"the save holds 0x{at:X} "), found
-    assert said(good, {"hp": "73"}) == ["pass 1: hp 80 -> 73"]
-    assert said(good, {"player": "0"})[0].startswith("pass 1: player")
-    assert said(good, wav="x") == ["the sound is another one"]
-    assert said(good, n=4) == ["4 passes, not 3"]
-    assert said(good, files=2) == ["2 saves on the card, 3 without the option"]
-    with pytest.raises(ValueError, match="sums are wrong"):
-        said(held("sum", {0x180: 1}, sealed=False))
-    # without a save not even the memory may be another one, nor the card
-    assert said(held("off2"), {"ram": "9"}, save=False)[0].startswith("pass 1: ram ")
-    assert said(held("off2"), save=False) == ["the memory card is another one"]
-
-
 # --- the tests of the controls, of Skip cutscene and of Mash through text, the same way ---------------------------------------------------------------
 
 HANDS = {"hands": "config/pc_options_look.hands"}
@@ -1723,34 +1700,57 @@ def test_the_scheme_in_a_fight_changes_only_how_the_heading_is_written():
     assert said(heading(parts={0x1A8: 3791})) == ["mark cd:21+1000: player+0x1A8 3782 -> 3791"] and said(heading(parts={0x1A6: 1})) == ["mark cd:21+1000: player+0x1A6 0 -> 1"]
 
 
-SKIPPED = "pc_game: skip: stage 00 scene 01 run fast: 2841 passes, 94.7 s of the game in 13.94 s\n"
+SKIPPED = "pc_game: skip: stage 03 scene 08 run fast: 395 passes, 13.2 s of the game in 0.74 s\n"        # its form and numbers: MJS 261229-010054-d2a2d5
+PEOPLE = "f3:5:0:-5040:-1:1500:1:1:1,f4:37:0:-4896:-1:1538:1:1:1"
 
 
-def skipped(tmp_path, change=(), fought=(), log=SKIPPED, off="", byte=(), marks=("cd:14+590 gmode=3", "cd:21+1000"), drop=0):
-    """Two marks: one before the fight, where all but the random numbers is the same, and one in it."""
+def skipped(tmp_path, change=(), log=SKIPPED, off="", jumps=("run", "off"), asked=True, early=()):
+    """START at cd:11+80, the scene, and a jump on the fourth pass after it; the run with the option has other random numbers and gets there later.
+    `change`: on the last pass before the jump; `early`: on a pass inside the scene."""
     runs = []
-    for name, text, one, two, data in (("run", log, {"rand_calls": "99", **dict(change)}, {"rand_calls": "99", "x": "9", **dict(fought)}, {0x111: 255, **dict(byte)}), ("off", off, {}, {}, {})):
+    for name, text, late in (("run", log, 5), ("off", off, 0)):
         (tmp_path / name).write_text(text)
-        player = bytearray(0x5F4)
-        for at, value in data.items():
-            player[at] = value
-        passes = [{**STATE, "cd": "14", "since": "590", "player": name, **one}, {**STATE, "cd": "21", "since": "1000", "player": name, **two}]
-        runs.append({"passes": passes[:2 - drop], "log": tmp_path / name, "end": {"parts": {"cd:14+590": {"player": bytes(player), "game": bytes(0x210)}}}})
-    case = Row(*runs)
-    case.route = {"marks": list(marks), "unequal": []}
-    return rows.scene_skipped(case)
+        mine = dict(change) if name == "run" else {}
+        passes = [{**STATE, "cd": "11", "since": "79", "foes": PEOPLE, "y": "9"}, *({**STATE, "cd": "11", "since": str(80 + i), "foes": PEOPLE} for i in range(4 + late))]
+        passes[-1].update({"rand_calls": str(late), "ram": name, "player": name, **mine})
+        passes[2].update(dict(early) if name == "run" else {})
+        passes += [{**passes[-1], "cd": "12", "since": "1", "y": "-9" if name in jumps else STATE["y"]}]
+        runs.append({"passes": passes if asked else [{**p, "since": "1"} for p in passes], "log": tmp_path / name})
+    return rows.scene_skipped(Row(*runs))
 
 
 def test_a_scene_run_to_its_end_leaves_the_same_state(tmp_path):
-    assert skipped(tmp_path) == []
+    assert skipped(tmp_path) == skipped(tmp_path, early={"flags": "1"}) == []
     assert skipped(tmp_path, log="")[0].startswith("skipped: []") and skipped(tmp_path, log=SKIPPED * 2)[0].startswith("skipped: ")
-    assert skipped(tmp_path, off=SKIPPED)[0].startswith("skipped: ") and skipped(tmp_path, log=SKIPPED.replace("scene 01", "scene 02"))[0].startswith("skipped: ")
-    assert skipped(tmp_path, {"flags": "1"}) == ["not as without it: mark cd:14+590: 1 differ: flags 00000000000000a3 -> 1"]
-    assert skipped(tmp_path, {"x": "9"}) == ["not as without it: mark cd:14+590: 1 differ: x 1055 -> 9"]
-    assert skipped(tmp_path, byte={0x112: 1}) == ["not as without it: mark cd:14+590: 1 differ: player+0x112 00 -> 01"]
-    assert skipped(tmp_path, fought={"flags": "1"}) == ["mark cd:21+1000: flags 00000000000000a3 -> 1"]
-    assert skipped(tmp_path, fought={"hp": "1"}) == ["mark cd:21+1000: hp 80 -> 1"]
-    assert skipped(tmp_path, drop=1) == ["GAP: the mark cd:21+1000 was not reached"]
+    for other in (("scene 08", "scene 01"), ("stage 03", "stage 00"), ("run fast", "skipped")):
+        assert skipped(tmp_path, log=SKIPPED.replace(*other))[0].startswith("skipped: ")
+    assert skipped(tmp_path, off=SKIPPED)[0].startswith("skipped: ")
+    for k in ("flags", "pieces", "stage", "area", "x", "z", "yaw", "hp", "gmode", "mode", "start", "msg", "ask", "title", "step", "chapter"):
+        assert skipped(tmp_path, {k: "77"}) == [f"when he can move again {k} is 77, not {STATE[k]}"]
+
+
+def test_he_has_to_jump_after_the_scene_with_and_without_the_option(tmp_path):
+    for jumps, how in ((("off",), "with"), (("run",), "without"), ((), "with")):
+        assert skipped(tmp_path, jumps=jumps)[0].startswith(f"GAP: {how} the option he never jumps after cd:11+80")
+    assert skipped(tmp_path, asked=False)[0].startswith("GAP: with the option he never jumps")
+
+
+def test_an_actor_may_stand_elsewhere_and_nothing_more(tmp_path):
+    assert skipped(tmp_path, {"foes": PEOPLE.replace("-4896", "-4371").replace("1500", "1656")}) == []
+    for a, b in ((":37:", ":38:"), (":1538:1:", ":1538:0:"), (",f4:37:0:-4896:-1:1538:1:1:1", ""), ("-1:1500", "-9:1500"), ("f3", "f5")):
+        assert skipped(tmp_path, {"foes": PEOPLE.replace(a, b)})[0].startswith("when he can move again the actors are "), a
+
+
+def test_the_arrival_route_asks_where_its_test_looks():
+    """The moment the test starts from is the press of START in the route's own file, the entry's `from` is the same, Cross is tapped before it, and OK
+    goes down after it and is held for more than the three seconds (90 passes) of docs/pc-skip.md."""
+    route, use = op.load_routes()[1]["arrival"], op.load_checks()["game.skip_cutscenes"]["used"]
+    presses = [line.split() for line in (ROOT / route["press"]).read_text().splitlines() if not line.startswith("#")]
+    hands = [line.split() for line in (ROOT / route["hands"]).read_text().splitlines() if not line.startswith("#")]
+    assert presses[-1][0] == rows.ASKED and presses[-1][1].startswith("START") and list(use) == ["arrival"] and use["arrival"]["from"] == rows.ASKED
+    (at, _, cross, _), (more, what, ok, held) = hands
+    before = int(at.removeprefix("cd:11+"))
+    assert before < 80 < before + int(more) and cross.startswith("K,") and (what, ok) == ("key", "O") and int(held) > 90
 
 
 def talk(ask, over=570, change=(), after=(), n=700):
@@ -1834,7 +1834,7 @@ def test_the_shortest_set(monkeypatch):
 REAL = "OPTIONPAIRS_REAL"
 NOWHERE = ("  controls.crosshair_size:\n    kind: draws only\n    why: how long the arms of that sight are (src/pc/features/aim/crosshair.h, pc_overlay_cross)\n"
            "    seen:\n")
-STAYS = "        test: tests/optionpairs_rows.py::text_mashed\n        with: [game.skip_cutscenes]\n"         # the end of Mash text's entry
+STAYS = "        test: tests/optionpairs_rows.py::text_mashed\n"         # the end of Mash text's entry
 PLANTED = {NOWHERE: "      door:\n        from: cd:11+90\n        why: planted\n",
            STAYS: "      drops:\n        from: cd:14+750\n        test: tests/optionpairs_rows.py::drops_last\n"}
 

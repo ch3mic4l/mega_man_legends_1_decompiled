@@ -105,6 +105,7 @@ HEARD = 64          # a sample louder than this (of 32768) in the second before 
 GAME_CLOCK = range(0xC, 0x10)       # Game_play_frames, which the recorder leaves out of the `game` hash too
 MOMENT = re.compile(r"cd:(\d+)\+(\d+)")
 HAND = re.compile(r"(?:cd:\d+)?\+\d+ (?:key \w+|tap \w+,\d+/\d+|click L|turn \d+|(?:look|stick) -?\d+,-?\d+|spray [0-9a-f]+,-?\d+) [1-9]\d*")     # a line of a route's `hands`
+CARD = {"press", "saves", "files"}      # how a memory card is made (make_card)
 MARK = re.compile(r"(cd:\d+\+\d+)((?: \w+=-?\w+)*)")
 # What a record holds, written down here and not taken from what arrives: the fields of a pass line in the recorder's order, each with its form
 # (the recorder's own, then those of pc_jev_state_text), and the bytes of the two records at a mark. Anything else is a GAP.
@@ -244,16 +245,18 @@ def split_mark(mark):
 
 
 def load_routes(path=ROUTES, root=ROOT):
-    """The routes in order: name, press file, presses, frames, marks, unequal [{at: [cd:N+K], fields: [...], why}], after, card_files."""
+    """The routes in order: name, press file, presses, frames, marks, unequal [{at: [cd:N+K], fields: [...], why}], after, card (its own one), card_files."""
     doc = load_yaml(path, ["card", "routes", "waits"])
     routes = {}
-    if set(doc["card"] or {}) != {"press", "saves", "files"}:
+    if set(doc["card"] or {}) != CARD:
         raise SetupError(f"{path}: card: want press, saves and files")
     for name, e in doc["routes"].items():
         if not {"press", "frames", "marks"} <= set(e):
             raise SetupError(f"{path}: {name}: want press, frames and marks")
-        if not set(e) <= {"what", "press", "hands", "frames", "marks", "unequal", "after", "card_files"}:
+        if not set(e) <= {"what", "press", "hands", "frames", "marks", "unequal", "after", "card", "card_files"}:
             raise SetupError(f"{path}: {name}: an unknown field")
+        if "card" in e and (not isinstance(e["card"], dict) or set(e["card"]) != CARD or e.get("after")):
+            raise SetupError(f"{path}: {name}: card: want press, saves and files, on a route that does not go on from another one's save")
         presses = pressscript.parse_script((root / e["press"]).read_text(), min_hold=1)
         moments = [p["spec"] for p in presses]
         if not all(MOMENT.fullmatch(m) for m in moments) or not all(MARK.fullmatch(m) for m in e["marks"]) or not e["marks"]:
@@ -799,7 +802,8 @@ def placed(runner, row, less, names, key, by, show):
 class Runner:
     """Runs of one program; a (row, first route) is run once and its later routes (`after`) follow in the same home."""
 
-    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset(), switches=None, keys=(), mutant=None, off=None):
+    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset(), switches=None, keys=(), mutant=None, off=None, cards=None):
+        self.cards = cards or {}    # {route: the card of its own it starts with}; every other route starts with `card`
         self.program, self.disc, self.card, self.routes, self.work, self.keep = program, disc, card, routes, work, keep
         self.off = off or {}        # {key: its off value}: written for every option a row does not set, or a player's defaults would be in force
         self.by_command, self.switches, self.keys, self.mutant = by_command, switches or {}, keys, mutant
@@ -837,7 +841,7 @@ class Runner:
         settings = config / "config-2.0.ini"
         settings.write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=70\n[mouse]\nsquare=left\n[keyboard]\ncross=K\nright=Right\nok=O\n[options]\n"
                             + "".join(f"{k}={v}\n" for k, v in sorted({**self.off, **row}.items()) if k not in self.by_command and k not in self.switches))
-        shutil.copyfile(self.card, data / "card1.mcd")
+        shutil.copyfile(self.cards.get(first, self.card), data / "card1.mcd")
         out = {}
         for name in [n for n in self.routes if self.group[n] == first and (not less or n == first)]:
             out[name] = self.route_run(row, name, folder, settings, data, less)
@@ -1367,12 +1371,12 @@ def shortest(runner, checks, waits, row, names, singles, ask):
 
 # --- the command ----------------------------------------------------------------------------------------------------------------------------------
 
-def make_card(program, recipe, disc, work):
-    """The memory card the routes start with, made by the game itself on the way from a new game: its file in the run folder."""
-    name = f"optionpairs-{work.name}.mcd"
+def make_card(program, recipe, disc, work, title="start"):
+    """A memory card that routes start with, made by the game itself on the way from a new game: its file in the run folder."""
+    name = f"optionpairs-{work.name}-{title}.mcd"
     made = ROOT / "build/pc/cards" / name
     made.parent.mkdir(parents=True, exist_ok=True)
-    env = {**os.environ, "OPTIONPAIRS_LOG": str(work / "card.rec"), "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy",
+    env = {**os.environ, "OPTIONPAIRS_LOG": str(work / f"card-{title}.rec"), "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy",
            "ASAN_OPTIONS": "detect_leaks=0"}
     p = subprocess.run([str(program), "--chd", str(disc), "--no-audio", "--no-card2", "--press-file", str(ROOT / recipe["press"]), "--save-card",
                         name, *shlex.split(recipe["saves"]), "--frames", "60000"], cwd=ROOT, env=env,
@@ -1382,7 +1386,7 @@ def make_card(program, recipe, disc, work):
         raise SetupError(f"making the card: sanitizer: {SANITIZER.search(p.stdout + p.stderr)[0]}")
     if p.returncode or saved != ["0"] * recipe["files"] or card_files(made) != recipe["files"]:
         raise SetupError(f"making the card: exit {p.returncode}: {(p.stdout + p.stderr).strip()[-500:]}")
-    return Path(shutil.move(made, work / "start.mcd"))
+    return Path(shutil.move(made, work / f"{title}.mcd"))
 
 
 def chosen(routes, wanted, quick):
@@ -1514,13 +1518,14 @@ def main(argv=None):
                 if k not in checks or not any(k == o[0] and v in o[1] for o in options):
                     raise SetupError(f"--only: {k}={v} is no value of an option with an entry in the checks file")
         card = make_card(program, recipe, a.disc, work)
+        cards = {n: make_card(program, routes[n]["card"], a.disc, work, n) for n in needed(routes, names) if "card" in routes[n]}
         print(f"optionpairs: the card is made ({time.monotonic() - began:.0f} s)", flush=True)
     except (SetupError, OSError, subprocess.SubprocessError, ValueError) as e:
         print(f"optionpairs: setup error: {e}", file=sys.stderr)
         return 2
     cpus = int(os.environ.get("MJS_CPUS") or len(os.sched_getaffinity(0)))
     runner = Runner(program, a.disc.resolve(), card, needed(routes, names), work, a.jobs or cpus, a.keep, a.sanitize, by_command, switches, {o[0] for o in options} | {k for k in left if re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", k)}, a.mutant,
-                    {k: d for k, _, d, _ in options})
+                    {k: d for k, _, d, _ in options}, cards)
     for name in sorted(names, key=lambda n: -sum(r["frames"] for m, r in runner.routes.items() if runner.group[m] == runner.group[n])):     # the longest first
         if not a.runs_only:
             runner.start({}, name, again=True)

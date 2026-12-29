@@ -105,29 +105,6 @@ def saved_anywhere(case):
     return out
 
 
-def times_and_seals():
-    """The bytes of a save's block that a longer way to the same place changes: the play time in its four places, and the sums over them. Each of the
-    game's sums starts from two rand() values (Save_image_seal)."""
-    spans = [(0x28, 0x10), (0x101, 8), (0x180, 4), (0x1F0C, 8)]     # the title's and the list's digits, the game's counter, 2.0's milliseconds
-    spans += [(4 * seed, 0x10) for _, seed, *_ in savesum_check.BLOCKS] + [(0x1EF0, 0x10), (0x1F14, 0x14)]
-    return {at + i for at, size in spans for i in range(size)}
-
-
-def saved_after_scene(case):
-    """Continue from a save made after the scene that was skipped: the scene's time is in it and nothing else is another one, so every pass is as without
-    the option but for the memory's hash, which holds the save's image. Without a save not even that."""
-    run, off = case.run, case.without
-    if run["files"] != off["files"]:
-        return [f"{run['files']} saves on the card, {off['files']} without the option"]
-    if "game.save_anywhere" not in case.row:
-        return op.every_pass(run, off)
-    a, b = (image(r["card_path"], SLOT) for r in (run, off))
-    wrong = [i for i in range(len(b)) if a[i] != b[i] and i not in times_and_seals()]
-    out = [f"the save holds 0x{i:X} {b[i]:02x} -> {a[i]:02x}" for i in wrong[:4]]
-    kept = [{"passes": [{**p, "ram": ""} for p in r["passes"]], "wav": r["wav"]} for r in (run, off)]
-    return out + op.every_pass(*kept)
-
-
 # --- the 2.0 controls -------------------------------------------------------------------------------------------------------------------------
 
 LOOKS = (590, 848)          # the passes of cd:14 in which the route `look` moves the mouse and the stick (config/pc_options_look.hands)
@@ -202,41 +179,31 @@ def heading_rounded(case):
 
 # --- Skip cutscene, Mash through text -------------------------------------------------------------------------------------------------------------
 
-LUCK = {"rand_calls": "the scene run to its end rolls its random numbers, the game's own skip leaves them out",
-        "player+0x111..0x111": "the count of his blinking after a hit: one below 0 once a scene has run on"}
-FOUGHT = {"cd:21+1000", "cd:24+300"}    # of the route `ruin`: a fight with other random numbers. Who wins and what the story keeps is the same
-AFTER = {"cd:28+1400", "cd:30+1290", "cd:32+300"}   # and the marks after it, where all is compared but what the fight and its random numbers left behind:
-LEFT_OVER = {**{f"{m} game+0x1E0..0x20F": "Sound_voice_distance: how far away each voice's last sound was, the fight's own here" for m in AFTER},
-             "cd:32+300 foes": "where the people of the town have walked to by rand(); who is there, and how they are, is compared below"}
-ENDS = ("flags", "pieces", "stage", "area", "hp", "gmode", "start", "msg", "ask", "title", "step")
+ASKED = "cd:11+80"      # config/pc_options_arrival.press: START in the scene; Cross is tapped before it and ever after (pc_options_arrival.hands)
+ENDS = ("flags", "pieces", *PLACE, "hp", "gmode", "mode", "start", "msg", "ask", "title", "step", "chapter")
 
 
 def who(foes):
-    """The actors of a state line without where they stand (x and z)."""
+    """The actors of a state line without where they stand (x and z): rand() walks them, and a scene run to its end rolls it more often."""
     return [[v for i, v in enumerate(f.split(":")) if i not in (3, 5)] for f in foes.split(",")]
 
 
 def scene_skipped(case):
-    """The scene of a new game is run to its end where the game's own skip leaves it out, and the game is in the same state after it."""
+    """The scene is run to its end where the game's own skip leaves it out, and the player is let go in the same state: he jumps at the first tap
+    that counts, and on the pass before it all but the clocks, the random numbers and the steps of the others is as without the option."""
     said = [re.findall(r"^pc_game: skip: (.*?): (\d+) passes", (op.ROOT / r["log"]).read_text(errors="replace"), re.M) for r in (case.run, case.without)]
-    if [what for what, _ in said[0]] != ["stage 00 scene 01 run fast"] or said[1]:
-        return [f"skipped: {said[0]}, without the option {said[1]}; want the first scene, once, run fast"]
-    waits = {**op.load_routes()[2], **LUCK, **LEFT_OVER}
-    marks = [m for m in case.route["marks"] if op.split_mark(m)[0] not in FOUGHT]
-    out = [f"not as without it: {f}" for f in op.at_marks(case.run, case.without, {**case.route, "marks": marks}, waits)]
-    for mark in [m for m in (op.split_mark(m)[0] for m in marks) if f"{m} foes" in LEFT_OVER]:
-        at = [op.index_of(r, mark) for r in (case.run, case.without)]
-        if None not in at:      # else at_marks has said so
-            a, b = case.run["passes"][at[0]]["foes"], case.without["passes"][at[1]]["foes"]
-            out += [f"mark {mark}: foes {b} -> {a}"] if who(a) != who(b) else []
-    for mark in FOUGHT & {op.split_mark(m)[0] for m in case.route["marks"]}:
-        at = [op.index_of(r, mark) for r in (case.run, case.without)]
-        if None in at:
-            out.append(f"GAP: the mark {mark} was not reached")
-            continue
-        a, b = case.run["passes"][at[0]], case.without["passes"][at[1]]
-        out += [f"mark {mark}: {k} {b[k]} -> {a[k]}" for k in ENDS if a[k] != b[k]]
-    return out
+    if [what for what, _ in said[0]] != ["stage 03 scene 08 run fast"] or said[1]:
+        return [f"skipped: {said[0]}, without the option {said[1]}; want scene 08 of stage 03, once, run fast"]
+    let_go = []
+    for run, how in ((case.run, "with"), (case.without, "without")):
+        p, first = run["passes"], op.index_of(run, ASKED)
+        jump = first and next((i for i in range(first, len(p)) if p[i]["y"] != p[first]["y"]), None)
+        if not jump:
+            return [f"GAP: {how} the option he never jumps after {ASKED}: nothing shows that the scene ended and he was let go"]
+        let_go.append(p[jump - 1])
+    a, b = let_go
+    out = [f"when he can move again {k} is {a[k]}, not {b[k]}" for k in ENDS if a[k] != b[k]]
+    return out + ([f"when he can move again the actors are {a['foes']}, not {b['foes']}"] if who(a["foes"]) != who(b["foes"]) else [])
 
 
 TALK, POINTS, ANSWERS = "cd:15+8", 556, 568     # config/pc_options_talk.hands: Cross tapped on and on; then Right; then Cross again

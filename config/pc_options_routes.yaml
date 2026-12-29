@@ -96,3 +96,14 @@ routes:
     hands: config/pc_options_drops.hands
     frames: 9000
     marks: ["cd:14+590 gmode=3 area=1", "cd:14+740 gmode=3 area=1", "cd:14+1080 gmode=3 area=1"]
+  arrival:
+    what: Continue at the entrance of the landing area, the scene that begins there (stage 03, scene 08), START in it and OK held, then he jumps
+    card:       # a save the game makes on the way from a new game, before anything of the story: with another start the scene does not run
+      press: config/pc_options_look.press
+      saves: --save-at cd:14+590 0 --save-stage 3 --save-entry 1 --save-pos -4584,-1,1431,1255
+      files: 1
+    press: config/pc_options_arrival.press
+    hands: config/pc_options_arrival.hands
+    frames: 2900
+    marks: ["cd:9+401 title=4", "cd:11+70 stage=3 area=1 gmode=3 y=-1", "cd:12+2 stage=3 area=1 gmode=3"]
+    card_files: 1
