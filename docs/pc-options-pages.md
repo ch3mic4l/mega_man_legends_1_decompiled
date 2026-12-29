@@ -35,12 +35,19 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
   a private copy of the window colours. Both keep the original tint and frame. Other message windows use the original pair.
 * **Keeping the values.** When the screen closes, or the program ends on it, `on close` options come into force and the changed rows are
   written to the config file; values given with `--option` for one run are not. A developer run keeps nothing.
+  A file that cannot be written at that moment (a full disk, a folder that takes no file) loses nothing: the save says that it failed
+  (`save_options` in `pc_main.c`, one line on stderr each time), the rows stay changed (`keep_changes`), and they are handed over again,
+  with what was changed since, at the next close of the screen and when the program ends (`pc_options_screen_end`, the program's `atexit`).
+  Only a file that still cannot be written when the program ends keeps the old values; the options stay in force for the run meanwhile.
 * **Display, Scaling and Filter** act on the window at once (`pc_video_set_fullscreen`, `pc_video_set_picture`). F11 changes the Display row
   too, but writes nothing to the config.
 
 Tests: `tests/test_options_menu.py` (the model over the real table), `tests/test_options_screen.py` (the running game, with and without the
 pages; needs the disc). Its twin test plays with random buttons from fixed seeds and never opens the screen: on every pass the game's memory and the
 picture on show must be the same with the pages and with `--no-options-pages`. `MML_TWIN_PASSES=16000` makes the runs longer.
+Its tests of a settings file that cannot be written shut the file's folder (mode 0555), open it at the line of stderr that names a
+refused save, and read from the probe's `kept` lines what the file held in the pass of each close of the screen; the repair taken out
+again in a copy of `options_screen.c` (`FAULTS`) must fail each of them. `tests/test_bindings_page.py` does the same for a key.
 
 `tests/test_options_live.py` is a player at the keyboard, the mouse and a gamepad of the running program (`tests/pc_options_live.c` has the script's
 words): it switches the options in these pages from the title and from START, reads the settings file, starts again, and checks that each
@@ -144,6 +151,8 @@ the row again.
   allows, a new run with the settings file those edits left is played by a player who has that file's inputs and no others.
 * **Saving.** After each change, each answered question and on leaving, `pc_bindings_save` writes the settings file (only when something
   changed). The screen closing under the page, or the program ending on it, closes the page first (`pc_options_menu_open`).
+  A save that failed (one line on stderr) leaves the change in force and unsaved; it is made again at the next change, when the page is
+  left, when the Options screen closes and when the program ends (`pc_bindings_page_keep`, called by `options_screen.c`).
 
 Tests: `tests/test_bindings_page.py` plays it with `tests/pc_options_live.c`, the player at the keyboard, the mouse and a gamepad (SDL events
 through the program's own event loop), on both menus: OK with a key and with a controller button of its own among the cases, a new input
