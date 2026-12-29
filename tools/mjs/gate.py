@@ -263,14 +263,18 @@ FUNCTEST_STEP = ("functest objects", f"{PY} tools/pc/functest_mjs.py --prepare-c
 # ordinary build (tools/pc/vk_compile.py). Only for a range that touches what it compiles; a tree that cannot be read: it runs.
 VK_STEP = ("vk compile", "make pc-vk-compile 2>&1 | tail -n 60")
 VK_TARGET = "pc-vk-compile"
+# m7-wingate20a: cross-compile and link the Windows PC port with MML_VK=1 (release pc_game.exe among the programs; runs nothing
+# on Windows; tools/pc/win/win_compile.py). Only when the range touches a Windows build input; left out with a note otherwise.
+WIN_STEP = ("windows build", "make pc-win-compile 2>&1 | tail -n 60")
+WIN_TARGET = "pc-win-compile"
 
 
-def has_vk_target(rev, show=None):
-    """True when REV's Makefile defines the pc-vk-compile target, or when Makefile cannot be read (fail closed:
+def has_make_target(rev, target, label, show=None):
+    """True when REV's Makefile defines TARGET, or when Makefile cannot be read (fail closed:
     an unreadable Makefile is no reason to leave the step out). Mirrors has_guard(rev) / has_mergeloss(rev)."""
     text = (show or (lambda r: git("show", f"{r}:Makefile", check=False)))(rev)
     if text is None:
-        print(f"gate: vk compile: cannot read {rev[:10]}'s Makefile; the step runs", file=sys.stderr)
+        print(f"gate: {label}: cannot read {rev[:10]}'s Makefile; the step runs", file=sys.stderr)
         return True
     unfolded = re.sub(r"\\\r?\n[ \t]*", " ", text)
     for raw in unfolded.splitlines():
@@ -283,13 +287,29 @@ def has_vk_target(rev, show=None):
         before = line[:colon]
         if "=" in before:
             continue
-        if VK_TARGET in before.split():
+        if target in before.split():
             return True
     return False
 
 
+def has_vk_target(rev, show=None):
+    return has_make_target(rev, VK_TARGET, "vk compile", show=show)
+
+
+def has_win_target(rev, show=None):
+    return has_make_target(rev, WIN_TARGET, "windows build", show=show)
+
+
 def vk_omitted_note(rev):
     return f"gate: note: vk compile left out ({rev[:10]}'s Makefile has no {VK_TARGET} target)"
+
+
+def win_omitted_note(rev):
+    return f"gate: note: windows build left out ({rev[:10]}'s Makefile has no {WIN_TARGET} target)"
+
+
+def win_not_needed_note():
+    return "gate: note: windows build left out (range touches no Windows build input)"
 # the kept kits the script names (`VAR=NAME ... make pc-vk-compile`) and the options of run.py that stage them
 KIT_OPTIONS = (("--vk-kit", re.compile(r"\bMML_VK_KIT_NAME=(tools-vkkit-[0-9a-f]{16}) ")),
                ("--fsr-kit", re.compile(r"\bMML_FSR_KIT_NAME=(tools-fsrkit-[0-9a-f]{16}) ")))
@@ -348,6 +368,24 @@ def vk_needed(files, base, rev, touched=None):
         return True
 
 
+def win_step(rev, kit=None):
+    """WIN_STEP for REV, naming the kept Vulkan kit when the store holds it (run_argv stages --vk-kit from it)."""
+    name = (kit or vk_kit)(rev)
+    return (WIN_STEP[0], (f"MML_VK_KIT_NAME={name} " if name else "") + WIN_STEP[1])
+
+
+def win_needed(files, base, rev, touched=None):
+    """True when the range's changed FILES can break the Windows build (win_compile.touched). Unsure fails closed (True)."""
+    sys.path.insert(0, str(ROOT / "tools" / "pc" / "win"))
+    import win_compile
+    try:
+        compared = rangebase.comparison_base(ROOT, base, rev) if base and any(map(win_compile.CANDIDATE.fullmatch, files)) else None
+        return bool((touched or win_compile.touched)(files, [r for r in dict.fromkeys((base, compared, rev)) if r], ROOT))
+    except (win_compile.Unsure, subprocess.CalledProcessError, RuntimeError) as e:
+        print(f"gate: windows build: cannot tell whether the range needs it ({e}); the step runs", file=sys.stderr)
+        return True
+
+
 def steps(kind, task, base, rev, files, tips, also, gone=(), side=None, notes=None):
     """[(check name, shell command)] for KIND at REV, quick checks first and the long suites last. FILES: the range's changed
     paths (deletions too); GONE: those deleted at REV (out of the pytest selection, still a mergetests trigger)."""
@@ -389,6 +427,19 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None, notes=No
             print(note, file=sys.stderr)
             if notes is not None:
                 notes.append(note)
+    if win_needed(files, base, rev):                                            # tip and final: cross-compile Windows (MML_VK=1)
+        if has_win_target(rev):
+            out.append(win_step(rev))
+        else:
+            note = win_omitted_note(rev)
+            print(note, file=sys.stderr)
+            if notes is not None:
+                notes.append(note)
+    else:
+        note = win_not_needed_note()
+        print(note, file=sys.stderr)
+        if notes is not None:
+            notes.append(note)
     if any(p.startswith(("config/", "tests/")) for p in files):
         # This bounds a hung lane check within the tip job. A timeout fails
         # make and therefore the gate, even with no earlier failed test.

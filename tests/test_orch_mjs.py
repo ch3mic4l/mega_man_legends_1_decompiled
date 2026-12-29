@@ -776,3 +776,123 @@ def test_collection_keys_and_partial_red(tmp_path, monkeypatch):
         jobs.status(partial, "job", "third", failure="^FAILED.*")
     assert not jobs.poll_file("third").exists()
     print("independent poll counters, damaged counter held, partial red held immediately")
+
+
+@pytest.mark.parametrize("scenario", [
+    "refused_submit",
+    "lost_reply",
+    "accepted_red",
+    "collection_timeout",
+    "lookup_fails_for_good",
+])
+def test_wingate_retro_two_polls_and_second_tip(parts_repo, scenario):
+    """m7-wingate20a retro rule: replay over two polls for a round with `windows build` (make pc-win-compile):
+    refused submit, lost reply, accepted red, collection timeout, and a lookup that fails for good.
+    The next poll keeps the job's identity, and a second tip still goes on."""
+    root, fake, tmp = parts_repo
+    # Wrap fake make so pc-win-compile can be observed and faulted without breaking other targets.
+    win_log = tmp / "win-compile-calls.log"
+    (fake / "make").write_text(
+        "#!/bin/sh -e\n"
+        f"if [ \"$1\" = pc-win-compile ]; then\n"
+        f"    echo \"$1\" >> {str(win_log)!r}\n"
+        f"    if [ \"${{FAIL_WIN_COMPILE:-0}}\" = 1 ]; then echo 'win-compile: FAIL (planted)'; exit 1; fi\n"
+        f"fi\n"
+        "if [ \"$1\" = all ]; then mkdir -p build/us; touch build/us/MML.cue; fi\n"
+    )
+    (fake / "make").chmod(0o755)
+
+    # First tip: touches src/pc/between.c -> triggers make pc-win-compile.
+    (root / "src/pc").mkdir(parents=True, exist_ok=True)
+    (root / "src/pc/between.c").write_text("int tell_v1(void) { return 0; }\n")
+    sh(root, "add", "src/pc/between.c")
+    sh(root, "commit", "-qm", "base pc file")
+
+    tip1 = parts_lane(root, "src/pc/between.c", "int tell_v2(void) { return 1; }\n")
+
+    # Second tip: docs-only -> skips make pc-win-compile.
+    sh(root, "checkout", "-qb", "next")
+    (root / "docs").mkdir(exist_ok=True)
+    (root / "docs/note.md").write_text("docs only\n")
+    sh(root, "add", "docs/note.md")
+    sh(root, "commit", "-qm", "docs tip")
+    tip2 = sh(root, "rev-parse", "HEAD")
+    sh(root, "checkout", "-q", "master")
+
+    if scenario == "lookup_fails_for_good":
+        # Corrupt win_compile.py on tip1 only so --needed fails with exit 2 (fails closed).
+        sh(root, "checkout", "-q", "lane")
+        (root / "tools/pc/win/win_compile.py").write_text("import sys; sys.stderr.write('corrupt lookup\\n'); sys.exit(2)\n")
+        sh(root, "add", "tools/pc/win/win_compile.py")
+        sh(root, "commit", "-qm", "broken win_compile lookup")
+        tip1 = sh(root, "rev-parse", "HEAD")
+        sh(root, "checkout", "-q", "master")
+
+    def run(script, *args, **env):
+        p = subprocess.run(["bash", "tools/orch/" + script, *args], cwd=root, text=True, capture_output=True,
+                           env=dict(os.environ, PATH=f"{fake}:{os.environ['PATH']}", **REAL_PYTEST, **env))
+        return p, []
+
+    am, shell = automerge_shell(root, run, tip1)
+    tips = [shell.tip("t9"), dict(shell.tip("t9"), id="t10", lane="next", rev=tip2, created=2.)]
+    shell.ready_tips = lambda queue: tips
+    shell.tip = lambda name: next(t for t in tips if t["id"] == name)
+
+    if scenario == "refused_submit":
+        shell.env = dict(FAKE_REFUSE=OUTAGE, FAKE_EXIT="3", FAKE_DOWN="1")
+        res1 = am.step(shell, "mml", "mergetip.sh")
+        assert res1 and OUTAGE in am.load_held(root)["t9"]["why"]
+        shell.env = {}
+        res2 = am.step(shell, "mml", "mergetip.sh")
+        assert res2 and "merged next" in res2[0]
+        assert sh(root, "rev-parse", "HEAD^2") == tip2
+        assert not win_log.exists()
+
+    elif scenario == "lost_reply":
+        shell.env = dict(FAKE_REPLY="empty")
+        assert am.step(shell, "mml", "mergetip.sh") is None
+        first_rec, = records()
+        shell.env = {}
+        res2 = am.step(shell, "mml", "mergetip.sh")
+        assert res2 and "merged lane" in res2[0]
+        same_rec, = records()
+        assert same_rec["id"] == first_rec["id"] and same_rec["key"] == first_rec["key"]
+        assert win_log.read_text().splitlines() == ["pc-win-compile"]
+        res3 = am.step(shell, "mml", "mergetip.sh")
+        assert res3 and "merged next" in res3[0]
+        assert sh(root, "rev-parse", "HEAD^2") == tip2
+
+    elif scenario == "accepted_red":
+        shell.env = dict(FAIL_WIN_COMPILE="1")
+        res1 = am.step(shell, "mml", "mergetip.sh")
+        assert res1 and "make pc-win-compile" in am.load_held(root)["t9"]["why"]
+        held_job = am.load_held(root)["t9"]["job"]
+        assert held_job == records()[0]["id"]
+        assert win_log.read_text().splitlines() == ["pc-win-compile"]
+        shell.env = {}
+        res2 = am.step(shell, "mml", "mergetip.sh")
+        assert res2 and "merged next" in res2[0]
+        assert sh(root, "rev-parse", "HEAD^2") == tip2
+
+    elif scenario == "collection_timeout":
+        shell.env = dict(FLAKY_READ="build-status", FAIL_READS="3")
+        assert am.step(shell, "mml", "mergetip.sh") is None
+        first_rec, = records()
+        shell.env = {}
+        res2 = am.step(shell, "mml", "mergetip.sh")
+        assert res2 and "merged lane" in res2[0]
+        same_rec, = records()
+        assert same_rec["id"] == first_rec["id"] and same_rec["key"] == first_rec["key"]
+        assert win_log.read_text().splitlines() == ["pc-win-compile"]
+        res3 = am.step(shell, "mml", "mergetip.sh")
+        assert res3 and "merged next" in res3[0]
+        assert sh(root, "rev-parse", "HEAD^2") == tip2
+
+    elif scenario == "lookup_fails_for_good":
+        shell.env = {}
+        res1 = am.step(shell, "mml", "mergetip.sh")
+        assert res1 and "windows build: cannot tell whether the merge needs it" in am.load_held(root)["t9"]["why"]
+        assert not win_log.exists()
+        res2 = am.step(shell, "mml", "mergetip.sh")
+        assert res2 and "merged next" in res2[0]
+        assert sh(root, "rev-parse", "HEAD^2") == tip2

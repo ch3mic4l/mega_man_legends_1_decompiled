@@ -347,9 +347,14 @@ pc:
 # pc-vk-compile (m7-gatevk20a; the gate's step `vk compile`): everything only the Vulkan build compiles, nothing run: the kit (as it is, a
 # kept one, or downloaded and built), MML_VK=1 pc_game, pc_gpuvkcmp and the shaders, and every C program of the Vulkan tests with its
 # test's own build function; then build/pc is the ordinary build again (tools/pc/vk_compile.py; VK_COMPILE_ARGS: --keep, --list).
-.PHONY: pc-vk-compile
+.PHONY: pc-vk-compile pc-win-compile
 pc-vk-compile:
 	$(PYTHON) tools/pc/vk_compile.py -j$(PC_JOBS) $(VK_COMPILE_ARGS)
+# pc-win-compile (m7-wingate20a; the gate's step `windows build` and the merge check): cross-compiles and links the Windows PC
+# port with MML_VK=1 (release pc_game.exe among the programs), verifies PE x86-64 format, system-only DLL imports and whole
+# images, checks that every read input is in the step's trigger list, and removes build/win afterwards (WIN_COMPILE_ARGS: --keep, --release-only).
+pc-win-compile:
+	$(PYTHON) tools/pc/win/win_compile.py -j$(PC_JOBS) $(WIN_COMPILE_ARGS)
 # pc-vk-gfxrows-test (m7-gfxrows20a): the rows Renderer and Resolution in the running game (tests/test_gfx_rows_live.py; needs the disc; VK_SWDRIVER=1 as
 # above; GFXROWS_ARGS: more arguments for pytest).
 .PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
