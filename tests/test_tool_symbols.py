@@ -153,7 +153,7 @@ NON_HARDCODED_SYMBOL_READERS = {
     "tools/pc/pc_check.py": "loads all symbols dynamically for PC portability lint",
     "tools/pc/ramhash_compare.py": "builds reverse address->name map dynamically",
     "tools/pc/redux_vram.py": "reads its own assembled guest stub ELF (PLAYER_SYMBOLS), not game ELF",
-    "tools/pc/stage_steps.py": "names the handlers and callers a run recorded, by address, from the symbol files and the program at run time",
+    "tools/pc/stage_steps.py": "names recorded addresses from all symbol files and host nm on pc_game; asks for no symbol of the game",
     "tools/pc/vk_fbcensus.py": "loads symbol files dynamically for reverse address naming",
     "tools/permute.py": "resolves CLI-supplied function name dynamically",
     "tools/progress.py": "reads all ELF symbols dynamically for progress census",

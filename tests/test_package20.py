@@ -429,6 +429,19 @@ for _side, _at in (('windows', ''), ('linux', 'new:')):
             f'{_new} {_ident} stops': (said(f'{_at}new-{_ident}', R, 'x'), {f'{_new}-{_ident}: the game runs'})})
 WRONG['new: both systems lose passes alike'] = (both(*[said(f'{at}new-{run}', '^pc_game: pass (1|2) .*$', 'x') for at in ('', 'new:') for run in ('first', 'second', 'plain')]),
                                                {'new: and they are all there'})
+WRONG['new: both systems swap two passes alike'] = (both(*[said(f'{at}new-{run}', r'^(pc_game: pass 1 [^\r\n]+\r?\n)(pc_game: pass 2 [^\r\n]+\r?\n)', r'\2\1')
+                                                           for at in ('', 'new:') for run in ('first', 'second', 'plain')]),
+                                                   {'new: and they are all there'})
+WRONG['new: both systems repeat a pass alike'] = (both(*[said(f'{at}new-{run}', r'^pc_game: pass 2 ', 'pc_game: pass 1 ')
+                                                         for at in ('', 'new:') for run in ('first', 'second', 'plain')]),
+                                                 {'new: and they are all there'})
+WRONG['new: both systems shift the pass numbers alike'] = (both(*[said(f'{at}new-{run}', r'^pc_game: pass 1 ', f'pc_game: pass {pk.FIRST + 2} ')
+                                                                  for at in ('', 'new:') for run in ('first', 'second', 'plain')]),
+                                                          {'new: and they are all there'})
+WRONG['new: both systems add an extra pass alike'] = (both(*[said(f'{at}new-{run}', rf'^(pc_game: pass {pk.FIRST + 1} [^\r\n]+)',
+                                                                  rf'\1\r\npc_game: pass {pk.FIRST + 2} ram=a{pk.FIRST + 2:015x} scale=2')
+                                                             for at in ('', 'new:') for run in ('first', 'second', 'plain')]),
+                                                     {'new: and they are all there'})
 WRONG['the Linux plan was not finished'] = (lambda win, lin: lin.new.update({'side.json': json.dumps({**json.loads(lin.new['side.json']), 'notes': ['x']}).encode()}),
                                             {'every step of the Linux plan was carried out'})
 

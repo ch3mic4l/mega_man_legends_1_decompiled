@@ -535,18 +535,34 @@ static void menu(bool cpu) {
     }
 }
 
+static void open_card(VkDev *dev, bool announce) {
+    char err[512]{};
+    /* Exit 2: no graphics card, so nothing was tested. A failed check is exit 1. */
+    if (vkdev_open(dev, VK_FORMAT_R8G8B8A8_UNORM, nullptr, err, sizeof(err))) {
+        std::fprintf(stderr, "pc_fsr_link_test: NO CARD: Vulkan does not start here: %s\n", err);
+        std::exit(2);
+    }
+    if (dev->props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU) {
+        std::fprintf(stderr, "pc_fsr_link_test: NO CARD: the Vulkan device here is a software driver, %s\n", dev->props.deviceName);
+        vkdev_close(dev);
+        std::exit(2);
+    }
+    if (announce)
+        std::fprintf(stderr, "pc_fsr_link_test: device %s\n", dev->props.deviceName); /* read by reactive_unit.sh */
+}
+
 int main(int argc, char **argv) {
     setbuf(stdout, nullptr);
     if (argc == 2 && (!strcmp(argv[1], "menu-cpu") || !strcmp(argv[1], "menu-gpu"))) {
         menu(!strcmp(argv[1], "menu-cpu"));
         return 0;
     }
+    /* Device-local memory on a real graphics card need not be host visible. */
+    clearTestMemory = false;
     if (argc != 1) {
         REQUIRE(argc == 6);
         VkDev dev{};
-        char err[512]{};
-        REQUIRE(!vkdev_open(&dev, VK_FORMAT_R8G8B8A8_UNORM, nullptr, err, sizeof(err)));
-        REQUIRE(dev.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU);
+        open_card(&dev, false);
         REQUIRE(!strcmp(argv[1], "23") || !strcmp(argv[1], "31"));
         REQUIRE(!strcmp(argv[5], "d") || !strcmp(argv[5], "h") || !strcmp(argv[5], "l"));
         auto v = *argv[1] == '2' ? UPSCALE_23 : UPSCALE_31;
@@ -584,11 +600,9 @@ int main(int argc, char **argv) {
     disconnected();
     for (int pass = 0; pass < 2; ++pass) {
         VkDev dev{}, other{};
-        char err[512] = {};
-        REQUIRE(!vkdev_open(&dev, VK_FORMAT_R8G8B8A8_UNORM, nullptr, err, sizeof(err)));
-        REQUIRE(dev.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU);
-        printf("CPU %s, after loss %d\n", dev.props.deviceName, pass);
-        REQUIRE(!vkdev_open(&other, VK_FORMAT_R8G8B8A8_UNORM, nullptr, err, sizeof(err)));
+        open_card(&dev, pass == 0);
+        printf("GPU %s, after loss %d\n", dev.props.deviceName, pass);
+        open_card(&other, false);
         if (pass) std::swap(dev, other);
         if (!pass) for (auto v : {UPSCALE_23, UPSCALE_31}) {
             calls.clear();

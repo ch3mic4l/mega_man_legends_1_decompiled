@@ -1247,6 +1247,8 @@ int main(int argc, char **argv) {
     }
     if (!silent) printf("%s %s\n", PC_APP_PREFIX, pc_version());
     if (version_only) return 0;
+    /* the first line is the version alone (tools/pc/beside10.py matches the whole of it); what was built in follows on a line of its own */
+    if (!silent) printf("renderers: original%s\n", pc_renderer_vulkan_built() ? ", vulkan" : "");
 #ifdef _WIN32
     /* Resolve before defaults or any output option is processed. Explicit --data-root overrides
      * the portable layout (the directory containing this executable); cwd is irrelevant. */

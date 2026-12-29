@@ -507,8 +507,9 @@ Ready in `C:\MML1\mml-winwindow1` on the Windows PC (written by `win_window.py`,
 
 ## Windows release zip (m7-winpack2)
 
-`make dist-windows DIST_VERSION=1.0` builds the launcher with the standalone
-MinGW configuration and writes `build/dist/mml-pc-1.0-windows-x86_64.zip`.
+`make dist-windows DIST_VERSION=2.0-test2` builds the launcher with the standalone
+MinGW configuration and writes `build/dist/mml-pc-2.0-test2-windows-x86_64.zip`.
+Run `make pc-vk-sdk` first. The target sets `MML_VK=1` through the build and relink, even after a plain `make win`, which still needs no Vulkan SDK. Both packaging and `dist.py --check` require the Vulkan marker in the 2.x executable. The program lists its renderers on `--version`.
 It ships the release program `build/win/release/pc_game.exe` (`-DPC_RELEASE`,
 no `PC_REPO_ROOT`, m7-relpath1fix1), not the developer `build/win/pc_game.exe`,
 and like `dist-linux` refuses an exe or zip member holding a build path (the

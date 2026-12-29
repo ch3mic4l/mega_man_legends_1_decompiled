@@ -26,7 +26,19 @@ ASIDE = (790, 285)              # nothing lies there: a button under the pointer
 START = (644, 632)              # the middle of Start: 5 letters' width of 17, beside Quit
 SECONDS = {'launcher': 40, 'browse': 20, 'read': 10, 'start': 10, 'close': 40}
 TITLE = re.compile(r'.+ - \S+ \([0-9a-f]{12}(\+dirty)?\)')
-SAID = 'cannot open config '
+SAID = (
+    'cannot open config ',
+    'cannot save config ',
+    'cannot write config ',
+    'cannot read config ',
+    'cannot resolve config ',
+    'cannot create player directory ',
+    'cannot use the folder of ',
+    'the player path is too long',
+    "the app's own folder for settings and memory cards is not known",
+    'player paths need absolute HOME',
+    'the player card path is too long',
+)
 VERIFIED = 'Mega Man Legends (USA) disc verified.'
 
 
@@ -273,7 +285,10 @@ def drive(run, proc, screen, back, path_of):
         got['stuck'] = f'{what}: {why}'
         if proc.poll() is None:
             shot('stuck')
-            got['said'] += texts(proc.pid, SAID)
+            for head in SAID:
+                for line in texts(proc.pid, head):
+                    if line not in got['said']:
+                        got['said'].append(line)
             if window:
                 screen.close_window(window[0])
     return got

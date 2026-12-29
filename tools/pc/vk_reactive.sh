@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # The mask for what has no motion data at the renderer's door (tests/vk_reactive.c), then its planted faults: each a wrong
 # copy of the renderer, of the mask's file or of a shader, which the same program must refuse at the named check.
-# Run after make pc-vk-sdk and a Vulkan build of libpcrt.a (docs/commands/pc.md).
+# Run after make pc-vk-sdk and a Vulkan build of libpcrt.a on a graphics card (`tools/mjs/run.py --gpu`; docs/commands/pc.md).
+# The driver is the machine's own; without a card, or with a software driver, tests/vk_reactive.c ends with 2 and so does this script.
 set -euo pipefail
 sdk=$(.venv/bin/python tools/pc/vk_sdk.py path)
-icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
-export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=1
 src=src/pc/gpu/vk
 # vk_compile.py (the gate's step `vk compile`) takes this function and gives it $sdk only.
 build_reactive() {
@@ -14,8 +13,16 @@ build_reactive() {
         tests/vk_reactive.c "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o "${out:-build/pc/pc_vkreactive}"
 }
 build_reactive
-rm -f build/reactive-right
-{ stdbuf -oL build/pc/pc_vkreactive && touch build/reactive-right; } &
+rm -f build/reactive-right build/reactive-right.log build/reactive-right.rc
+{
+    rc=0
+    stdbuf -oL build/pc/pc_vkreactive >build/reactive-right.log 2>&1 || rc=$?
+    echo "$rc" >build/reactive-right.rc
+    cat build/reactive-right.log
+    if [[ $rc == 0 ]] && [[ $(grep -c '^pc_vkreactive: device .' build/reactive-right.log) == 1 ]]; then
+        touch build/reactive-right
+    fi
+} &
 names=()
 # fault NAME EXPECTED FILE SED: FILE (under src/pc/gpu/vk) with SED applied, in a folder of its own whose headers come first.
 # The faults do not depend on each other: as many at a time as the job has processors; each leaves its verdict in its folder.
@@ -38,6 +45,17 @@ one_fault() {
     "$sdk/bin/glslang" -V --quiet --vn reactive_frag_spv -o "$dir/reactive_frag.spv.h" "$dir/reactive.frag"
     out=$dir/program build_reactive "-I$dir" "$dir/gpu_vk.c" "$dir/reactive.c"
     "$dir/program" >"$dir/log" 2>&1 || rc=$?
+    echo "$rc" >"$dir/rc"
+    if [[ $rc == 2 ]]; then
+        cat "$dir/log"
+        echo "vk_reactive.sh: planted fault '$name' was not tested: this test needs a graphics card (tools/mjs/run.py --gpu) and never draws in software" >&2
+        exit 2
+    fi
+    if [[ $(grep -c '^pc_vkreactive: device .' "$dir/log") != 1 ]]; then
+        cat "$dir/log"
+        echo "vk_reactive: the planted fault '$name' does not name the card it drew on" >&2
+        exit 1
+    fi
     if [[ $rc != 1 ]] || ! grep -q "^FAIL $expected" "$dir/log"; then
         tail -5 "$dir/log"
         echo "vk_reactive: the planted fault '$name' was not refused at '$expected' (exit $rc)" >&2
@@ -69,14 +87,21 @@ fault over    'cover'    prim.frag     's/float(max(change.r, max(change.g, chan
 fault fresh   'a step'   gpu_vk.c      's/^    if (fresh) r->kept = 0;//'
 fault always  'line'     gpu_vk.c      's/if (g.velocity.image \&\& vk_reactive_requested()) {/if (g.velocity.image) {/'
 wait
+nocard=0
+[[ $(cat build/reactive-right.rc 2>/dev/null || echo 1) == 2 ]] && nocard=1
 rc=0
 [[ -e build/reactive-right ]] || rc=1
 for name in "${names[@]}"; do
     cat "build/reactive-$name/verdict"
+    [[ $(cat "build/reactive-$name/rc" 2>/dev/null || echo 1) == 2 ]] && nocard=1
     [[ -e build/reactive-$name/refused ]] || rc=1
 done
+if (( nocard )); then
+    echo "vk_reactive.sh: not tested: this test needs a graphics card (tools/mjs/run.py --gpu) and never draws in software" >&2
+    exit 2
+fi
 if (( rc )); then
     echo "vk_reactive: FAIL (the right build failed, or a planted fault was not refused)" >&2
     exit 1
 fi
-echo "vk_reactive: ${#names[@]} planted faults refused"
+echo "vk_reactive: ${#names[@]} planted faults refused, on $(sed -n 's/^pc_vkreactive: device //p' build/reactive-right.log)"
