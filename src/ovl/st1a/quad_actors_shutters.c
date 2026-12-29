@@ -762,8 +762,10 @@ u32 *Effect_take_sprite_primitive(void);
 void MainGate_draw_timed_red_quad(StgRec *actor, StgRec *linked) {
     u32 age = ((u32)linked->f10 - 5) & 255;
     StgPos *position = &actor->f38;
-    u32 *packet = Effect_take_sprite_primitive();
+    u32 *packet;
 
+    PC_HOOK(key_part, 0);
+    packet = Effect_take_sprite_primitive();
     if (age < 16) {
         packet[1] = 0x2E000000 | age * 8;
     } else if (age > 32) {

@@ -586,6 +586,8 @@ void St19_sparks_step_draw(StgRec *rec) {
         vertex.vz = dial->z;
         vertex.vy = dial->y - (counters[2u * spark_index] << 2);
 
+        /* a spark whose counter went back to 0 is a new element (it would slide down 0x200 units), so its number changes */
+        PC_HOOK(key_part, spark_index + (counters[2u * spark_index] >= 0x40) * 16);
         pkt = Effect_take_sprite_primitive();
         {
             u32 brightness = shade & 0xFFu; /* 0x8010FDDC masks the colour byte. Removing the mask differs at one line (432/436 B). */

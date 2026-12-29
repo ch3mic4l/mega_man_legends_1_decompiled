@@ -41,6 +41,18 @@ SCENES = {
     # third item is the least number of passes its trace must hold.
     "shop": ("card-road-stage10", "the Junk Shop (two parts bought), the START screen (both equipped), the road", 30300),
     "save": ("support-save2", "the SUPPORT screen and the game's own save to file 2"),
+    # The four that hold N11's repaired places (docs/design-2.0/interpolation.md, "What was repaired"); st05's is in
+    # "landing", st10's and st11's in "shop".
+    "cityhall": ("card-cityhall-unforged-heal", "City Hall's plaza after the attack (stage 6): the flyers, the smoke", 53600),
+    "woods": ("card-forest-entrance-unforged", "the boss of the Cardon woods (stage 0a), then the way to the forest", 50600),
+    "cardon": ("card-cardon-chapter4", "the Cardon forest and its sub-gate (stages 0c and 0e)", 51400),
+    "lake": ("card-lake-chained-chapter7", "Lake Jyun, its sub-gate and what follows (stages 0b, 0d and 14)", 133900),
+    # These play the long earned chain first (about half an hour), so each is a job of its own or shares one with one other.
+    "airship": ("card-lake-earned-mb-city-gauge", "the fight in the air (stage 17)", 43400),
+    "uptown": ("card-lake-earned-mb-uptown-win", "the fight in the city's old town (stage 19)", 31900),
+    "street": ("card-lake-earned-mb-street2", "the ruined streets (stage 1d)", 27600),
+    "omega": ("card-lake-earned-mb-maingate-door-omega", "the Main Gate to the last door (stage 1a)", 29800),
+    "ending": ("seg_lake_earned_mb_maingate_omega_through", "the last boss and the ending (stages 1a and 1e)"),
 }
 
 # Frozen Kattelox root p95 and allowed change of part offset, in world
@@ -193,7 +205,7 @@ def build(name):
 
 def control(source):
     lines = source.splitlines(True)
-    hooks = [line for line in lines if b"PC_HOOK(key_" in line]
+    hooks = [line for line in lines if re.search(rb"PC_HOOK\(key_(?!name\b)", line)]
     if not hooks or any(not re.fullmatch(rb"\s*PC_HOOK\(key_\w+[^;]*\);(?: /\* PS1-layout \*/)?\s*", line)
                         for line in hooks):
         raise ValueError("missing or non-standalone key hook")
@@ -208,10 +220,13 @@ def binaries(scene=None):
         raise RuntimeError("requires assertions and fresh MJS build")
     # Other tasks can land above N8 while its gate runs. Keep their changes
     # identical in both twins and remove only the N8 game hooks for the control.
-    paths = [Path(p) for p in subprocess.check_output(
-        ["git", "grep", "-l", "-F", "PC_HOOK(key_", "--", "src/main", "src/ovl"],
-        text=True).splitlines()]
-    assert len(paths) == 13
+    # (git's own -P is not there in every build of git, so the pattern is Python's.)
+    paths = [p for p in map(Path, subprocess.check_output(
+        ["git", "grep", "-l", "-F", "PC_HOOK(key_", "--", "src/main", "src/ovl"], text=True).splitlines())
+        if re.search(rb"PC_HOOK\(key_(?!name\b)", p.read_bytes())]
+    # key_name is another feature's hook (the name of a keyboard key, collide_moji_hud.c), no part of the store's.
+    # The files that place elements (elements.PARTS) are among these; the others hold the store's other hooks.
+    assert {Path(p) for p in elements.PARTS} <= set(paths) and len(paths) - len(elements.PARTS) == 11, paths
     saved = {p: p.read_bytes() for p in {*paths, KEYS, *NOTES, *map(Path, elements.PARTS), Path(elements.DROP_FILE)}}
     try:
         build("off")

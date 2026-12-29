@@ -1626,6 +1626,7 @@ void Stg_sprite_drop_step(StgRec *record) {
             ((StgEffectMotionRec *)record)->shape_v = St1a_sprite_drop_alt_v[idx * 2];
         }
         record->f8C = 0x2C808080;
+        PC_HOOK(key_part, 0);
         Shadow_queue_at_ground(&record->pos, 0x30, 0x200, 0);
     }
     if ((record->f0B != 0) && (record->pos.y < 0)) {
@@ -2359,6 +2360,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     RotMatrix((SVECTOR *)((u8 *)record + 0x54), (MATRIX *)rotation_words); /* PS1-layout */
     MulMatrix(matrix, (MATRIX *)rotation_words);
     if (*(u8 *)record & 2) {
+        PC_HOOK(key_part, 0);
         Shadow_queue_at_ground((u8 *)record + 0xAC, 0x30, 0x200, record->f56); /* PS1-layout */
     }
 }

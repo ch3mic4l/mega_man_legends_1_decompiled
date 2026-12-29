@@ -295,9 +295,207 @@ whole stage. The tool prints main, inline, GTE and link counts in that order.
 
 Shell 05 has 1/1 (landing_shot.c Shl05_dispatch_and_register_shot, shadow),
 08 has 2/2 (trail below), 02–04, 06–07 and 09–0d have none.
-Open for test 6 are the live handler indices selected by data, which queued
-elements survive culling, slot reuse between samples and the actual fraction
-of vertices with usable previous positions. Static call counts cannot settle these.
+### Test 6: what still moves at 30, stage by stage
+
+Measured from the running game, not from the source census above: `tools/pc/stage_steps.py play` replays the recorded routes with
+60 FPS on, and `pc_game --steps-log` looks every primitive the game draws up in the very answers the in-between picture is made from.
+No renderer and no card is needed; a run that draws the in-between pictures gives the same numbers. 58 routes, all figures
+measured at `e33e1af2c7`; every stage 0 to 30 is reached. A stage is only as well covered as its routes: what they never meet (a foe that is not fought) is not in the table.
+
+- **With a place before**: of all corners that moved in the picture, those whose place in the pass before is known, so that they move at 60.
+- **Blended**: passes that have an in-between picture at all. The rest are cuts, menus and loading, where there is nothing between.
+- **Handlers**: different game handlers that stepped an object. **Slots reused**: another object in the same slot one pass later; the slot's
+  generation keeps the two apart, so none of them is joined.
+
+| Stage | Passes | Blended | Moved corners | With a place before | Handlers | Slots reused | What steps most (share of the stage's stepping picture) |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 0 Opening ruin | 117588 | 37.4 % | 30915483 | 99.71 % | 45 | 1808 | `Stg_init_or_step_object_f` 78 %, outside the drawers 21 % |
+| 1 Title | 200099 | 84.5 % | 7098338 | 98.74 % | 3 | 0 | outside the drawers 89 %, `St01_dispatch_title_picture` 11 % |
+| 2 Opening flight | 8998 | 96.8 % | 2842866 | 99.69 % | 13 | 114 | `Stg_glow_update` 52 %, `St02_step_sequence_actor_cd` 34 %, `Stg_animated_actor_frame_update` 8 % |
+| 3 Cardon Forest | 67293 | 94.9 % | 34431107 | 99.07 % | 29 | 2091 | `Stg_near_actor_run` 34 %, outside the drawers 23 %, `Stg_dispatch_tile_cube_state` 13 % |
+| 4 Apple Market | 63138 | 86.0 % | 25617776 | 95.88 % | 30 | 0 | `Stg_near_actor_run` 69 %, outside the drawers 16 %, `Stg_dispatch_tile_cube_state` 10 % |
+| 5 Downtown | 92884 | 92.8 % | 73864651 | 95.09 % | 56 | 1712 | `St05_step_attack_actor_shadow` 29 %, `Stg_update_actor_and_companion` 18 %, `Stg_dispatch_track_actor_state` 15 % |
+| 6 City Hall | 98430 | 69.0 % | 61331940 | 94.62 % | 58 | 405 | `St06_step_actor_with_variant_dispatch` 48 %, `St06_step_flyer_modes` 20 %, `St06_table_cue_actor_update` 11 % |
+| 7 Attract demo | 13135 | 90.6 % | 2276268 | 87.60 % | 15 | 90 | `St07_dispatch_scheduled_actor_alt` 89 %, `St07_dispatch_scheduled_actor` 10 % |
+| 8 Uptown | 36465 | 62.2 % | 29949509 | 98.42 % | 20 | 0 | `Stg_dispatch_track_actor_state` 37 %, `Stg_dispatch_subtype` 32 %, `Stg_dispatch_tile_cube_state` 15 % |
+| 9 Ruins | 7824 | 87.0 % | 5511174 | 98.11 % | 15 | 100 | `Stg_run_state_clear_f35C` 41 %, `St09_obj_squash_run_E5CC` 34 %, `Stg_kind_actor_step` 13 % |
+| 10 Clozer Woods | 100235 | 93.5 % | 166564709 | 91.38 % | 25 | 3387 | `St0a_woods_boss_obj_call` 90 % |
+| 11 Lake Jyun | 79181 | 98.0 % | 92490409 | 85.04 % | 43 | 2903 | `Stg_variant_dispatch` 37 %, `St0b_dispatch_matrix_effect` 23 %, `St0b_step_multipart_clear_damage` 11 % |
+| 12 South Cardon | 47876 | 43.8 % | 21255182 | 99.10 % | 17 | 42 | `Stg_dispatch_subtype` 53 %, `Stg_turning_actor_run` 21 %, `Stg_turn_z_variant_update` 18 % |
+| 13 Boat Shop | 73187 | 96.0 % | 23780856 | 97.64 % | 18 | 0 | `Stg_slot_emitter_run_variant` 43 %, `Stg_variant_dispatch` 31 %, `Stg_near_actor_run` 12 % |
+| 14 Cardon Ruins | 63680 | 98.3 % | 49294771 | 98.06 % | 28 | 199 | `Stg_obj_squash_run` 47 %, `Stg_dispatch_subtype` 12 %, `St0e_dispatch_spawned_child_actor_state` 12 % |
+| 15 City Hall | 549 | 78.5 % | 317089 | 98.08 % | 4 | 0 | `Stg_near_actor_run` 100 % |
+| 16 Yass Plateau | 1985 | 93.6 % | 2807710 | 98.87 % | 14 | 150 | `Stg_turning_actor_run` 92 %, outside the drawers 6 % |
+| 17 Clozer Woods | 1223 | 88.6 % | 2946350 | 99.85 % | 10 | 0 | `Stg_turning_actor_run` 100 % |
+| 18 Main Gate | 7059 | 87.8 % | 9342465 | 99.16 % | 8 | 0 | `St12_step_actor_model_matrix` 82 %, `Stg_walker_run` 16 % |
+| 19 Clozer Ruins | 60155 | 91.0 % | 36366388 | 91.27 % | 35 | 1302 | `Stg_obj_squash_run` 41 %, `St13_dispatch_actor_chaser` 36 %, `Stg_dispatch_subtype_b` 10 % |
+| 20 Lake Ruins | 200851 | 98.3 % | 101653892 | 93.99 % | 28 | 340 | `St14_dispatch_boss_combat` 42 %, `Stg_obj_squash_run` 28 %, `Stg_dispatch_subtype` 7 % |
+| 21 Epilogue | 5098 | 96.5 % | 727780 | 93.33 % | 7 | 0 | `Stg_init_and_run_object_b` 82 %, `Stg_init_and_run_object` 10 %, `Stg_init_and_run_object_d` 6 % |
+| 22 Flutter's flight | 3349 | 91.2 % | 733303 | 99.73 % | 9 | 131 | outside the drawers 46 %, `Stg_step_height_and_flight_phase` 36 %, `Stg_animated_actor_frame_update_a` 13 % |
+| 23 Air battle | 30087 | 98.1 % | 17323850 | 79.38 % | 53 | 293 | `St17_group_12_dispatch_f03_variant` 45 %, `St17_effect_rows_run` 20 %, `St17_step_entry_actor` 9 % |
+| 24 Flutter's takeoff | 9117 | 93.4 % | 1405575 | 99.90 % | 6 | 0 | `Stg_build_object_matrix` 99 % |
+| 25 Old City | 26161 | 90.9 % | 27897728 | 93.21 % | 29 | 70 | `St19_step_actor_with_attachment_flash` 49 %, `St19_step_actor_with_eight_brightness_updates` 29 %, `Stg_actor_phase_update` 8 % |
+| 26 Main Gate | 89192 | 96.1 % | 65025230 | 87.80 % | 59 | 4235 | `MainGate_step_kind_16_actor` 25 %, `St1a_dispatch_indexed_near_effect` 17 %, outside the drawers 10 % |
+| 27 Cardon Forest | 38349 | 73.5 % | 14205839 | 99.52 % | 26 | 0 | `Stg_dispatch_subtype` 47 %, `St1b_step_scene_cue_actor` 20 %, outside the drawers 16 % |
+| 28 Museum | 2179 | 92.6 % | 176113 | 96.72 % | 3 | 0 | `Stg_near_actor_run` 100 % |
+| 29 Sub-City | 90438 | 94.9 % | 113097771 | 91.30 % | 26 | 1885 | `Stg_gunner_run` 37 %, `Stg_linked_part_run` 21 %, `Stg_actor_variant_run` 17 % |
+| 30 Ending | 14061 | 99.2 % | 1312465 | 79.49 % | 15 | 0 | `St1e_dispatch_sprite_scroll` 97 % |
+
+**Live handlers seen.**
+
+| Stage | Live handlers (group/index, as the game's tables select them) |
+|---:|---|
+| 0 | 10/81, 20/00, 20/03, 20/0a, 20/19, 20/1d, 20/1f, 20/35, 40/02, 40/04, 40/05, 40/08, 60/06, 60/0a, 80/00, 80/02, 80/03, 80/04, 80/05, 80/06, 80/09, 80/80, 80/82, 80/83, 80/87, a0/00, a0/03, a0/04, a0/06, a0/09, c0/01, c0/03, c0/04, c0/21, e0/00, e0/01, e0/02, e0/03, e0/05, e0/06, e0/07, e0/08 |
+| 1 | 20/00, 20/0a, c0/20 |
+| 2 | 20/0a, 20/27, 40/05, 40/06, 40/07, 80/00, 80/01, 80/07, a0/00, a0/07, c0/04, c0/06, e0/0d |
+| 3 | 20/00, 20/05, 20/06, 20/09, 20/10, 20/11, 20/13, 20/24, 20/25, 20/26, 20/45, 20/4e, 60/0c, 60/0e, 60/11, 60/15, 80/00, 80/83, a0/00, a0/83, e0/0b, e0/38 |
+| 4 | 20/00, 20/05, 20/06, 20/09, 20/0d, 20/0f, 20/11, 20/13, 20/15, 20/16, 20/2a, 20/30, 20/39, 20/3a, 20/42, 20/45, 20/47, 20/49, 20/4c, 20/53, 60/2c, c0/16, e0/0b, e0/19, e0/1c |
+| 5 | 10/81, 10/8b, 20/00, 20/05, 20/07, 20/09, 20/0c, 20/10, 20/11, 20/13, 20/15, 20/1a, 20/1c, 20/22, 20/24, 20/28, 20/2a, 20/30, 20/32, 20/38, 20/39, 20/3a, 20/42, 20/4e, 40/00, 40/09, 60/01, 60/04, 60/06, 60/0d, 60/2e, 80/0b, 80/80, 80/82, 80/83, 80/84, 80/85, 80/87, a0/0b, a0/80, a0/83, a0/84, c0/04, e0/0b, e0/0e, e0/0f, e0/18, e0/19, e0/1d |
+| 6 | 10/81, 10/8b, 20/00, 20/05, 20/09, 20/0b, 20/0d, 20/0f, 20/10, 20/14, 20/16, 20/20, 20/22, 20/23, 20/24, 20/25, 20/26, 20/28, 20/2a, 20/2d, 20/2f, 20/30, 20/32, 20/3a, 20/3f, 20/42, 20/44, 20/4e, 40/0b, 40/0d, 60/04, 60/06, 60/0f, 60/10, 60/11, 60/29, 60/2d, 80/0c, 80/80, 80/82, 80/83, 80/87, a0/80, a0/83, c0/07, c0/08, e0/0a, e0/0b, e0/13, e0/1d |
+| 7 | 20/00, 20/0b, 20/28, 20/2b, 40/09, 40/0b, 80/08, 80/0d, c0/04, e0/14 |
+| 8 | 10/80, 20/09, 20/10, 20/13, 20/2d, 20/30, 20/3a, 20/42, 20/49, 20/4a, 20/4e, 20/50, 20/64, 60/04, 60/11, 60/2f, e0/0b, e0/18, e0/19, e0/1d |
+| 9 | 10/81, 20/03, 20/13, 20/19, 20/35, 60/06, 80/80, 80/82, 80/83, 80/87, c0/0e, c0/21, e0/00, e0/21, e0/2f |
+| 10 | 10/81, 20/00, 20/0b, 20/12, 20/33, 40/01, 40/0b, 60/01, 60/02, 60/03, 60/06, 60/2e, 80/00, 80/0f, 80/80, 80/82, 80/83, 80/85, a0/00, a0/80, a0/83, c0/0d, e0/12 |
+| 11 | 10/81, 20/11, 20/12, 20/1d, 20/2b, 20/2c, 20/31, 20/32, 40/09, 40/0b, 40/0c, 60/00, 60/01, 60/02, 60/06, 60/10, 60/12, 60/20, 80/05, 80/0b, 80/0f, 80/10, 80/11, 80/15, 80/19, 80/80, 80/82, 80/83, a0/0b, a0/10, a0/11, a0/80, a0/82, a0/83, c0/04, c0/09, c0/0c, e0/15 |
+| 12 | 10/81, 10/8b, 20/00, 20/13, 20/33, 20/3b, 60/01, 60/11, 60/2e, 80/05, 80/0f, 80/80, 80/82, 80/83, 80/85, 80/87, e0/15 |
+| 13 | 20/00, 20/09, 20/11, 20/13, 20/1d, 20/38, 20/3a, 20/42, 20/46, 40/05, 40/06, 40/0e, 60/12, 60/14, 80/15, c0/04, e0/19, e0/1c |
+| 14 | 10/81, 10/8b, 20/35, 20/37, 20/3e, 40/05, 60/1a, 60/1b, 60/1c, 60/1e, 60/2a, 80/11, 80/18, 80/80, 80/82, 80/87, a0/11, a0/82, c0/0e, c0/13, c0/21, e0/00, e0/08, e0/16, e0/17, e0/2c, e0/2f |
+| 15 | 20/09, 20/13, 20/44, 20/53 |
+| 16 | 20/33, 20/3b, 60/01, 60/2d, 60/2e, 80/0b, 80/0f, 80/80, 80/83, 80/85, e0/0b, e0/18, e0/19, e0/1c |
+| 17 | 20/11, 20/33, 60/01, 60/2e, 80/0f, 80/80, 80/85, c0/0e, e0/0b, e0/28 |
+| 18 | 20/10, 20/13, 20/4e, 20/62, 60/14, 80/05, e0/0b, e0/20 |
+| 19 | 10/80, 10/81, 10/88, 20/05, 20/11, 20/25, 20/35, 20/37, 20/43, 40/04, 40/11, 60/05, 60/06, 60/09, 60/13, 80/0f, 80/13, 80/80, 80/82, 80/83, 80/87, a0/13, a0/83, c0/04, c0/10, c0/11, c0/14, c0/18, c0/1c, c0/21, e0/00, e0/27, e0/2b, e0/2c, e0/2f |
+| 20 | 10/81, 20/03, 20/35, 20/37, 20/3d, 20/4b, 40/05, 40/15, 40/17, 60/09, 60/1a, 60/23, 60/28, 80/0f, 80/17, 80/18, 80/80, 80/82, 80/87, c0/04, c0/0e, c0/17, c0/21, e0/00, e0/16, e0/2c, e0/2d, e0/2f |
+| 21 | 20/00, 20/0a, 20/5f, 20/60, 40/09, 40/0b, c0/04 |
+| 22 | 20/0a, 20/27, 40/06, 80/06, a0/06, c0/04 |
+| 23 | 10/81, 20/00, 20/0a, 20/12, 20/27, 20/32, 20/4f, 20/66, 40/03, 40/06, 40/09, 40/0a, 40/0b, 40/0f, 40/12, 60/00, 60/01, 60/02, 60/07, 80/00, 80/12, 80/14, 80/16, 80/1a, 80/80, 80/82, 80/83, a0/00, a0/80, c0/04, c0/06, c0/0a, c0/1b |
+| 24 | 20/0a, 40/05, 40/06, 80/0e, c0/0b, e0/1b |
+| 25 | 10/81, 10/88, 20/00, 20/40, 20/41, 20/42, 20/63, 40/09, 40/0a, 40/0b, 60/00, 60/01, 60/02, 80/00, 80/05, 80/0f, 80/1b, 80/1f, 80/80, 80/82, 80/83, a0/0f, a0/80, a0/83, e0/0b |
+| 26 | 10/81, 20/03, 20/11, 20/30, 20/35, 20/3d, 20/43, 20/49, 20/57, 20/58, 20/5a, 20/5b, 20/5d, 40/05, 40/06, 40/09, 40/0b, 40/11, 40/13, 40/16, 60/01, 60/09, 60/1a, 60/30, 60/32, 60/33, 60/34, 60/35, 80/0f, 80/18, 80/1c, 80/1d, 80/1e, 80/20, 80/21, 80/80, 80/82, 80/83, 80/87, a0/1c, a0/1d, a0/21, a0/80, c0/04, c0/19, c0/21, e0/00, e0/26, e0/29, e0/2f, e0/31, e0/36, e0/37, e0/3a, e0/3b |
+| 27 | 20/05, 20/0a, 20/10, 20/11, 20/13, 20/14, 20/25, 20/2d, 20/49, 20/4e, 20/62, 40/05, 40/06, 60/11, 60/14, c0/10, c0/11, c0/14, c0/1c, e0/0b |
+| 28 | 20/13, 20/44, 20/4a |
+| 29 | 10/81, 10/88, 20/03, 20/0e, 20/35, 20/37, 20/48, 20/57, 20/59, 20/67, 40/14, 60/01, 60/09, 80/0f, 80/80, 80/82, 80/83, 80/87, a0/82, a0/83, c0/04, c0/1a, c0/21, e0/00, e0/34, e0/35 |
+| 30 | 20/09, 20/0a, 20/13, 20/17, 20/26, 20/27, 20/2d, 20/34, 20/38, 20/5c, 40/05, 40/06, 80/22, c0/06, e0/2a |
+
+**What steps, by what a player would notice.** Sorted by the picture it covers times how long; only what moves by itself. Standing scenery
+is not here: when only the camera moves it is redrawn for the in-between picture like everything else.
+
+Each row was looked at in the game's picture at the route and pass named (the original renderer, the thing's box drawn in). "No box" means that
+the recorder gave no place in that very pass: the words come from the picture and the function together. Share: of everything that steps, all stages together.
+
+| Share | Function | Stages | What the player sees | Cause | Looked at |
+|---:|---|---|---|---|---|
+| 21.4 % | `St0a_woods_boss_obj_call` | 10 | the boss of the Clozer Woods, the big yellow machine | no limit | `card-earned-woods-license` 7126 |
+| 6.7 % | `Stg_variant_dispatch` | 11, 13 | the boat on the lake and at the quay | no limit | `card-lake-chained-chapter7` 56611 |
+| 5.5 % | `St17_group_12_dispatch_f03_variant` | 23 | the enemy's huge green airship beside the deck, with the big round eye between its guns | no limit | `card-lake-earned-mb-city-gauge` 12390 |
+| 4.1 % | `Stg_obj_squash_run` | 9, 14, 19, 20, 26 | the ruins' doors while they open and close | no limit | `card-lake-chained-chapter7` 83863 |
+| 3.8 % | `St0b_dispatch_matrix_effect` | 11 | the light effect on the boat's deck | no limit | `card-lake-chained-chapter7` 57237 |
+| 3.1 % | `Stg_gunner_run` | 26, 29 | the green gunner robots | no limit | `card-lake-earned-mb-maingate-door-omega` 19315 |
+| 2.6 % | `St06_step_actor_with_variant_dispatch` | 6 | the pink, orange and purple machines that fly over the streets at City Hall and drop black bombs | no limit | `card-cityhall-unforged-heal` 12550 |
+| 2.5 % | `Stg_slot_emitter_run_variant` | 11, 13 | the spray at the boat's bow | no key | `card-lake-chained-chapter7` 56596 |
+| 2.4 % | `St17_effect_rows_run` | 23 | sparks and fire on the big airship | no key | `card-lake-earned-mb-city-gauge` 14856 |
+| 2.3 % | `St14_dispatch_boss_combat` | 20 | the boss of the Lake Ruins, tall, with spiked arms | no limit | `card-lake-earned-mb-boss-won` 10856 |
+| 2.1 % | `MainGate_step_kind_16_actor` | 26 | the clawed machine with the long spine | no limit | `seg_lake_earned_mb_maingate_omega_through` 22355 |
+| 2.1 % | `Stg_spark_class_run` | 10, 11, 23 | sparks and puffs of fire | no key | `card-lake-earned-mb-city-gauge` 13902 |
+| 1.9 % | `St0b_step_multipart_clear_damage` | 11 | the purple boss of the lake with the yellow eyes, as tall as the picture | no limit | `card-lake-earned-mb-ruins` 27095 |
+| 1.7 % | `Stg_actor_variant_run` | 14, 19, 20, 29 | robots of the ruins and the Sub-City | no limit | `card-lake-earned-mb-street3-out` 5136 |
+| 1.7 % | `St1e_dispatch_sprite_scroll` | 30 | the ending's names scrolling up the black screen | drawn straight to the screen | `seg_lake_earned_mb_maingate_omega_through` 58285 |
+| 1.7 % | `Stg_linked_part_run` | 29 | a part of the large dark machine beside the green gunners in the Sub-City (the box holds a gunner too) | no limit | `card-lake-earned-mb-street3-out` 5985 |
+| 1.6 % | `St13_dispatch_actor_chaser` | 19 | the group of foes with three life gauges in the Clozer Ruins | no limit | `card-lake-earned-mb-clozer-boss` 6562 |
+| 1.4 % | `St1a_dispatch_indexed_near_effect` | 26 | the glowing red and yellow ball of the last fight | no limit | `seg_lake_earned_mb_maingate_omega_through` 30650 |
+| 1.3 % | `Stg_near_actor_run` | 3, 4, 5, 6, 8, 13, 15, 18, 19, 25, 27, 28 | people of the town, here a man walking past | no limit | `card-lake-earned-mb-ruins` 5993 |
+| 1.3 % | `St19_step_actor_with_attachment_flash` | 25 | the big white robot of the Old City | no limit | `card-lake-earned-mb-uptown-win` 19166 |
+| 1.2 % | `St1d_actor_and_child_run` | 29 | a robot with a second one joined to it in the Sub-City, small and far away; near, at the left edge, not told apart | no limit | `card-lake-earned-mb-street3-out` 5166 |
+| 1.1 % | `Stg_dispatch_subtype` | 8, 12, 14, 20, 27 | the orange van driving | no limit | `card-earned-cardon-arrival-survey` 19365 |
+| 1.1 % | `St17_step_entry_actor` | 23 | the small yellow and red airship flying in (no box) | no limit | `card-lake-earned-mb-city-gauge` 5534 |
+| 1.1 % | `St06_step_flyer_modes` | 6 | the machine with the orange pilot before City Hall | no limit | `card-cityhall-unforged-heal` 28052 |
+| 1.1 % | `St05_step_attack_actor_shadow` | 5 | the giant red walking machine in Downtown | no limit | `card-attack-unforged-win` 28000 |
+| 1.1 % | `Stg_turning_actor_run` | 10, 12, 16, 17 | the big grey machine with the skull, close to the camera in the woods | no limit | `card-earned-woods-license` 5176 |
+| 1.0 % | `St07_dispatch_scheduled_actor_alt` | 7 | the green pirate in the scene | no limit | `card-lake-chained-chapter7` 124850 |
+| 0.9 % | `Backdrop_draw_layers`, `Moji_draw_window_background` | 1; 4, 6, 19, 20 | the sky of the title's town views when it jumps; a text window opening | jump; drawn straight to the screen | `card-attack-unforged-win` 2803 |
+| 0.8 % | `Stg_dispatch_track_actor_state` | 5, 6, 8 | the cars and trucks in the streets | no limit | `card-lake-earned-life-ruins-survey` 11617 |
+| 0.8 % | `St17_step_model_actor_and_register_near` | 23 | the airship ahead of the deck | no limit | `card-lake-earned-mb-clozer-air-first` 18041 |
+| 0.7 % | `St19_step_actor_with_eight_brightness_updates` | 25 | the second big robot of the Old City | no limit | `card-lake-earned-mb-uptown-win` 19149 |
+| 0.7 % | `Stg_update_actor_and_companion` | 5 | a big red machine rolling into the Downtown street | no limit | `card-attack-unforged-win` 7710 |
+| 0.6 % | `Stg_actor_variant_run_alt` | 29 | the tall pink machine in the Sub-City street | no limit | `card-lake-earned-mb-street3` 5286 |
+| 0.6 % | `St06_table_cue_actor_update` | 6 | an actor of the City Hall scenes, close up | no limit | `card-cityhall-unforged-heal` 31269 |
+| 0.6 % | `St0a_update_timed_scene_actor` | 10 | the green pirate in the woods' scene | no limit | `card-earned-woods-license` 5491 |
+| 0.5 % | `St1a_dispatch_velocity_trail` | 26 | the bright columns of light in the last fight | no limit | `seg_lake_earned_mb_maingate_omega_through` 30900 |
+| 0.5 % | `Stg_actor_phase_update` | 20, 25 | the brown block that stands up in the Lake Ruins | no limit | `card-lake-chained-chapter7` 107179 |
+| 0.5 % | `St17_dispatch_group_orbit_actor` | 23 | the flying machine of the air battle | no limit | `card-lake-earned-mb-city-gauge` 21154 |
+| 0.5 % | `Stg_dispatch_subtype_b` | 6, 19, 23, 25 | the floor he stands on in the ruins (a lift) | no limit | `card-lake-earned-mb-clozer-active-flutter` 9005 |
+| 0.5 % | `St1a_dispatch_carried_shot_effect` | 26 | a shot carried by the clawed machine | no limit | `seg_lake_earned_mb_maingate_omega_through` 22494 |
+| 0.5 % | `Effect_draw_radial_mesh` | 26 | the burst of light in the same fight | drawn straight to the screen | `seg_lake_earned_mb_maingate_omega_through` 22564 |
+| 0.5 % | `Stg_ground_obj_run` | 19, 26 | the small tower-shaped foe in the corridors of the Main Gate | no limit | `card-lake-earned-mb-maingate-omega-gauge` 6028 |
+
+Together that is about 87 % of what steps. No function below the table has more than 0.5 %; `stage_steps.py table` prints them all. Input
+at random (62 runs, two in every stage) found three more, which the routes hardly meet, all in stage 9: `St09_step_ground_offset_actor`,
+`Stg_actor_with_children_frame` and `St09_dispatch_leaper`, all without a limit. By cause, all stages together: no limit 87.7 %, no key 7.0 %,
+no record (lines, pieces drawn straight to the screen) 4.0 %, a jump over its limit 0.9 %, a part new in this pass 0.3 %.
+
+**Why.** By far the most is one cause: `continuous()` in `src/pc/features/interp/between.c` blends a model only when its kind is in a table
+of measured limits, and that table was measured on the opening and the boss of stage 0 alone. Every other kind of foe, door and boss HAS a
+key and a place in the pass before, and is still shown at its newest place (moved by the camera only). `stage_steps.py table` prints, for
+each kind without a limit, how far its parts moved from pass to pass (half, 95 %, 99 % of them, and the most): the figures a limit is made from.
+
+**What was repaired.** A shadow, trail, ring or quad whose place in the game code declared no part number (`PC_HOOK(key_part, n);`, as in N9).
+Primitives counted on the same routes, before and after:
+
+| Stage | Place | Kind | Stepped before | Of the repaired: smooth now | Still without a key |
+|---:|---|---|---:|---:|---:|
+| 2 | `St02_step_tumbling_arc_fx` | shadow | 49 | 98 | 0 |
+| 5 | `Stg_sprite_drop_step` | shadow | 253 | 253 | 0 |
+| 6 | `Stg_step_jittered_quad_effect` | effect sprite | 256033 | 302817 | 0 |
+| 6 | `Actor_step_pool_20` | shadow | 19781 | 27462 | 0 |
+| 6 | `Stg_update_flyer` | shadow | 1103 | 1123 | 0 |
+| 10 | `Stg_ring_rows_emit_expand` | effect sprite | 26256 | 24846 | 0 |
+| 10 | `Stg_ring_rows_emit_fade` | effect sprite | 33882 | 33933 | 0 |
+| 10 | `Stg_row_prims_emit` | effect sprite | 6072 | 6306 | 0 |
+| 10 | `St0a_update_scaled_model` | shadow | 297 | 1785 | 0 |
+| 10 | `St0a_woods_homing_object_obj_call` | shadow | 10680 | 12483 | 6 |
+| 10 | `Stg_sprite_drop_step` | shadow | 259 | 260 | 0 |
+| 11 | `St0b_draw_homing_trail_quads` | effect sprite | 16605 | 18108 | 5 |
+| 11 | `Stg_homing_shot_draw_quads` | effect sprite | 53565 | 62714 | 8 |
+| 11 | `Stg_object_step_then_fill_packet` | effect sprite | 28968 | 28973 | 24 |
+| 11 | `Stg_ring_rows_emit_expand` | effect sprite | 11422 | 10541 | 0 |
+| 11 | `Stg_ring_rows_emit_fade` | effect sprite | 4838 | 4866 | 0 |
+| 11 | `Stg_row_prims_emit` | effect sprite | 1124 | 1066 | 0 |
+| 12 | `Stg_sprite_drop_step` | shadow | 515 | 517 | 0 |
+| 14 | `Stg_hoverer_run` | shadow | 33145 | 52539 | 0 |
+| 16 | `Stg_sprite_drop_step` | shadow | 317 | 317 | 0 |
+| 17 | `Stg_sprite_drop_step` | shadow | 30 | 30 | 0 |
+| 20 | `Stg_hoverer_run` | shadow | 5527 | 9560 | 0 |
+| 23 | `St17_draw_interpolated_sparks` | effect sprite | 1014 | 4905 | 0 |
+| 23 | `St17_draw_sphere_quads` | effect sprite | 18121 | 19229 | 0 |
+| 23 | `Stg_homing_shot_draw_quads` | effect sprite | 1296 | 1453 | 0 |
+| 23 | `Stg_ring_rows_emit_expand` | effect sprite | 2654 | 2502 | 0 |
+| 23 | `Stg_ring_rows_emit_fade` | effect sprite | 4283 | 4293 | 0 |
+| 23 | `Stg_row_prims_emit` | effect sprite | 576 | 576 | 0 |
+| 25 | `St19_sparks_step_draw` | effect sprite | 25129 | 24786 | 0 |
+| 25 | `Stg_homing_shot_draw_quads` | effect sprite | 862 | 965 | 0 |
+| 25 | `Stg_ring_rows_emit_expand` | effect sprite | 7540 | 7053 | 0 |
+| 25 | `Stg_ring_rows_emit_fade` | effect sprite | 3924 | 3929 | 0 |
+| 25 | `Stg_row_prims_emit` | effect sprite | 1664 | 1678 | 0 |
+| 25 | `Stg_sprite_drop_step` | shadow | 255 | 255 | 0 |
+| 26 | `MainGate_draw_spark_quads` | effect sprite | 3843 | 8929 | 0 |
+| 26 | `St1a_draw_packet_row` | effect sprite | 3393 | 4455 | 0 |
+| 26 | `Stg_draw_radial_bands` | effect sprite | 11794 | 11103 | 0 |
+| 26 | `Stg_hoverer_run` | shadow | 8555 | 9140 | 0 |
+| 26 | `Stg_sprite_drop_step` | shadow | 1235 | 1252 | 0 |
+| 29 | `Stg_sprite_drop_step` | shadow | 6046 | 6047 | 0 |
+| 30 | `Ending_queue_fixed_shadow` | shadow | 1901 | 1948 | 0 |
+
+**Not repaired, each needs something new** (the recommendation in brackets):
+
+- Models of a kind without a limit (add a row per kind from the printed steps, one play test per kind of movement; the largest gain by far).
+- Sparks of `Stg_spark_class_run` and `St17_effect_rows_run` (stages 10, 11, 23): a spark's slot is used again by a new spark in the same
+  record, so its number alone would join two sparks (a birth mark beside the slot, set where the spark is started).
+- `Stg_draw_slot_*` of stages 11 and 13: the writer is not told which slot it draws (the slot's number handed over by its caller).
+- The shadow of the leaper of stages 9, 14 and 19 (`Stg_leaper_frame_update`): when it picks its next move the game steps it twice in one pass and
+  queues two shadows of one record, so it loses its key from then on (a rule for which of the two counts).
+- Lines (`Stg_fx_spark_line`, `Shl08_draw_trail`): the kind is off because no pair was ever seen right (declare parts, then prove it in a run).
+- Pieces drawn straight to the screen (`Effect_draw_radial_mesh`, the scrolling pictures of stage 30, the title's strip): they have no
+  place in the world to blend (their own corners from the pass before, as the sky has its own rule).
 
 ### The six files that load the GTE
 
@@ -763,7 +961,7 @@ The 4× column scales the same coordinates by four. These tests use no GPU or ga
   `src/pc/runtime/hooks.c`, `src/pc/game/frontend.c`, `src/pc/psyq/libgpu.c`, `src/pc/gpu/gpu_classic.c`,
   `src/pc/gte/gte.c`. Function comments were taken as the description of each function's fields; the cited lines were
   opened for the facts the design rests on (the frame loop, the pass's call order, the draw-side writes, the present).
-- **Still unmeasured:** the delay figures (N12), frequency of three-vblank passes and runtime coverage (test 6).
+- **Still unmeasured:** the delay figures (N12), frequency of three-vblank passes. (Runtime coverage: measured, "Test 6" above.)
 - The original study ran no build, emulator or capture. N11 above adds static source evidence only.
 
 ## Projection sites and exceptions for N8–N11
@@ -1186,10 +1384,12 @@ The owner is saved where the element is queued and used up where it is drawn:
   element is told by the place that queued it and the number the game's own
   code gives it there: the line before the call declares it
   (`PC_HOOK(key_part, n);`, `n` the game's part index or 0 for a place with
-  one element). Three places declare today: the pickup's sprite
-  (`src/main/stage_fx.c`) and the body shadow and the four part shadows of
+  one element). The places that declare today: the pickup's sprite
+  (`src/main/stage_fx.c`), the shadow of the tumbling thing in the opening
+  flight (`src/ovl/st02/flight_motion.c`), the body shadow and the four part shadows of
   the st05 landing actor (`src/ovl/st05/stage_objects.c`, parts 0 and 3, 6,
-  9, 12). Every place is listed in [element-sites.md](element-sites.md), which
+  9, 12), and the shadows, trails, rings and quads of stages 5, 6, 0a to 0c, 0e,
+  10, 11, 14, 17, 19, 1a, 1d and 1e that N11 names ("What was repaired"). Every place is listed in [element-sites.md](element-sites.md), which
   `tools/pc/elemcensus.py` makes from the game C and checks (a declaration not
   directly before its call, a constant number in a loop, a writer whose
   address is taken, an append outside the writers).
@@ -1292,7 +1492,7 @@ included (a run bound by N frames holds N+1 lines: the top of pass N+1 is
 logged before the bound ends it; exactly that count is required, or for the
 entry that ends at its save the stated least). The scene's line names what was judged; an entry that states no
 fact and no card is printed as not judged and the job ends red (none of the
-nine is such an entry). Two planted failures (`N9_SCENE_PLANT=1`, table
+eighteen is such an entry). Two planted failures (`N9_SCENE_PLANT=1`, table
 `SCENE_PLANTS`) leave out the entry's last presses in every binary alike and
 must be refused with equal chains: `start` without the two START presses
 (`gmode=3, expected 4`), `save` without the presses of the second save (the
@@ -1319,6 +1519,15 @@ written`).
 | `start` | `pause-return` | the START screen opened and closed |
 | `shop` | `card-road-stage10` | the Junk Shop, the START screen's equipping, the road (the entry ends at its save, below its frame count in passes: at least 30300) |
 | `save` | `support-save2` | the SUPPORT screen and the game's own save |
+| `cityhall` | `card-cityhall-unforged-heal` | N11's repaired places of stage 6 (ends at its save: at least 53600) |
+| `woods` | `card-forest-entrance-unforged` | N11's of stage 0a, the boss of the Cardon woods (ends at its save: at least 50600) |
+| `cardon` | `card-cardon-chapter4` | N11's of stages 0c and 0e (ends at its save: at least 51400) |
+| `lake` | `card-lake-chained-chapter7` | N11's of stages 0b and 14 (ends at its save: at least 133900) |
+| `airship` | `card-lake-earned-mb-city-gauge` | N11's of stage 17 (ends at its save: at least 43400) |
+| `uptown` | `card-lake-earned-mb-uptown-win` | N11's of stage 19 (ends at its save: at least 31900) |
+| `street` | `card-lake-earned-mb-street2` | N11's of stage 1d (ends at its save: at least 27600) |
+| `omega` | `card-lake-earned-mb-maingate-door-omega` | N11's of stage 1a (ends at its save: at least 29800) |
+| `ending` | `seg_lake_earned_mb_maingate_omega_through` | N11's of stages 1a and 1e, played to the end |
 
 Two plants run in a scene:
 

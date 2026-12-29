@@ -468,6 +468,7 @@ void St0a_update_scaled_model(ObjHdr *h) {
     *(u32 *)((u8 *)h + 0x34) = 0; /* PS1-layout */
     ScaleMatrix((MATRIX *)((u8 *)h + 0x18), &scale); /* PS1-layout */
     if (((StgRec *)h)->f03 == 0) {
+        PC_HOOK(key_part, 0);
         Shadow_queue_at_ground((u8 *)h + 0x38, 0x140, 0x200, 0); /* PS1-layout */
     }
 }

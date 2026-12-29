@@ -129,7 +129,7 @@ def test_the_census_block_of_pc_main_is_there_and_complete():
     # behind its back, and not twice)
     assert block.index("fbcensus_begin_dir(") < block.index("fbcensus_active()")
     assert block.count("gpu_select_install();") == 1
-    assert re.search(r"if \(frontend == NULL && \(fbcensus_active\(\) \|\| flicker_log != NULL \|\| between_draw \|\| between_trace \|\| pictures \|\|\s+pc_motion_wanted\(\)\)\) \{\s+"
+    assert re.search(r"if \(frontend == NULL && \(fbcensus_active\(\) \|\| flicker_log != NULL \|\| between_draw \|\| between_trace \|\| pictures \|\|\s+steps_log != NULL \|\| pc_motion_wanted\(\)\)\) \{\s+"
                      r"gpu_select_reset\(\);\s+gpu_select_install\(\);", block)
     assert "gpu_soft_reset" not in main and "gpu_soft_install" not in main and main.count("gpu_select_reset();") == 1
     assert "fbcensus_begin_dir(fbdir, fbcensus_leg, &fbctx, err, sizeof(err)) != 0" in block
@@ -189,6 +189,9 @@ SITES = {
     ("src/pc/features/glyphs.c", "gpu_select_watch"): (1, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_read_rect"): (3, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_write_rect"): (1, THROUGH),
+    ("src/pc/features/interp/steps.c", "gpu_soft_env"): (1, STATE),
+    ("src/pc/features/interp/steps.c", "gpu_soft_set_tap"): (2, STATE),
+    ("src/pc/features/interp/steps.c", "gpu_soft_stats"): (2, STATE),
     ("src/pc/features/key_names.c", "gpu_select_write_rect"): (1, THROUGH),
     ("src/pc/features/precise/lookup.c", "gpu_soft_set_observer"): (1, STATE),
     ("src/pc/features/renderer_opt.c", "vkback_built"): (3, STATE),
@@ -234,7 +237,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 52
+    assert sum(len(v) for v in found.values()) == 57
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL, HIDES), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -246,7 +249,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     rows, _ = table.split("\n\nThe four classes:", 1)
     assert rows.splitlines() == [f"| `{rel}` | `{name}` | {count} | {kind} |"
                                  for (rel, name), (count, kind) in SITES.items()]
-    assert len(SITES) == 32 and "32 rows, 52 calls" in plan
+    assert len(SITES) == 35 and "35 rows, 57 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):

@@ -19,8 +19,135 @@ PROVEN = {"billboard": "kattelox, death", "stage": "kattelox", "sprite": "kattel
 PARTS = {
     "src/main/stage_fx.c": [("packet = Effect_take_sprite_primitive();\n        packet[1] = 0x2C808080;",
                              "pickup sprite", "0")],
+    "src/ovl/st02/flight_motion.c": [("Shadow_queue_at_ground(&((St02TumbleFx *)fx)->pos, 0x1F4, 0x200, 0);",
+                                      "st02 tumbling thing's shadow", "0")],
     "src/ovl/st05/stage_objects.c": [("Shadow_queue_at_ground(&v, 0x12C, 0x200, 0);", "st05 attack actor body shadow", "0"),
-                                     ("Shadow_queue_at_ground(&v, 0xC8, 0x155, obj->f56);", "st05 attack actor part shadow", "i")],
+                                     ("Shadow_queue_at_ground(&v, 0xC8, 0x155, obj->f56);", "st05 attack actor part shadow", "i"),
+                                     ("Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);", "st05 dropped item's shadow", "0")],
+    "src/ovl/st06/charge_and_path_actors.c": [
+        ("Shadow_queue_at_ground((u8 *)h + 0x14, 0x100, 0x200, 0);", "st06 variant actor's shadow", "0"),
+    ],
+    "src/ovl/st06/flyers_and_routes.c": [
+        ("Shadow_queue_at_ground(&actor->pos, 0x80, 0x200, actor->f56);",
+         "st06 flyer's shadow", "0"),
+    ],
+    "src/ovl/st06/route_and_puff_fx.c": [
+        ("packet = Effect_take_sprite_primitive();\n            if (!(effect->f09 & 1)) {",
+         "st06 jittered quad", "point + (shade_index & 8) * 2"),
+    ],
+    "src/ovl/st06/timed_motion_actors.c": [
+        ("Shadow_queue_at_ground(&((StgRec *)h)->f180[0], 0xC0, 0x200, 0);",
+         "st06 timed actor's shadow", "0"),
+    ],
+    "src/ovl/st0a/boss_exit.c": [
+        ("Shadow_queue_at_ground((u8 *)h + 0x38, 0x140, 0x200, 0);", "st0a scaled model's shadow", "0"),
+    ],
+    "src/ovl/st0a/shots_and_particles.c": [
+        ("Shadow_queue_at_ground(&r->pos, 0x30, 0x200, 0);", "st0a dropped item's shadow", "0"),
+        ("packet = Effect_take_sprite_primitive();\n        index = count & 0xFF;",
+         "st0a homing orb's trail", "count"),
+        ("packet = Effect_take_sprite_primitive();\n            phase = r->fCC - St0a_ring_emission_rows[i][0];",
+         "st0a gathering ring", "i"),
+        ("packet = Effect_take_sprite_primitive();\n            if ((u32)r->fCC < (u32)St0a_ring_emission_rows[i][0]) {",
+         "st0a spreading ring", "i"),
+        ("Shadow_queue_at_ground(&tmp, 0x20, 0x200, 0);", "st0a homing thing's shadow", "0"),
+    ],
+    "src/ovl/st0b/effects_and_shots.c": [
+        ("packet = Effect_take_sprite_primitive();\n        packet[1] = 0x2E808080;",
+         "st0b homing shot", "count"),
+        ("packet = (u32 *)Effect_take_sprite_primitive();\n        index = count & 0xFF;",
+         "st0b homing orb's trail", "count"),
+        ("packet = Effect_take_sprite_primitive();\n            phase = r->fCC - St0b_ring_emission_rows[i][0];",
+         "st0b gathering ring", "i"),
+        ("packet = Effect_take_sprite_primitive();\n            if ((u32)r->fCC < (u32)St0b_ring_emission_rows[i][0]) {",
+         "st0b spreading ring", "i"),
+        ("packet = (u32 *)Effect_take_sprite_primitive();\n        packet[1] = 0x2E808080;",
+         "st0b homing trail", "count"),
+        ("packet = (u32 *)Effect_take_sprite_primitive();\n        packet[1] = *(u32 *)((u8 *)r + 0x18);",
+         "st0b rising sprite", "0"),
+    ],
+    "src/ovl/st0c/turning_and_leashed_actors.c": [
+        ("Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);", "st0c dropped item's shadow", "0"),
+    ],
+    "src/ovl/st0e/ruins_actors.c": [
+        ("Shadow_queue_at_ground((u8 *)rec + 0xAC, 0x30, 0x200, rec->f56);",
+         "st0e hoverer's shadow", "0"),
+    ],
+    "src/ovl/st10/walker_and_shots.c": [
+        ("Shadow_queue_at_ground(&((StgMove *)rec)->pos, 0x30, 0x200, 0);",
+         "st10 dropped item's shadow", "0"),
+    ],
+    "src/ovl/st11/npcs_and_shooters.c": [
+        ("Shadow_queue_at_ground(&obj->pos, 0x30, 0x200, 0);", "st11 dropped item's shadow", "0"),
+    ],
+    "src/ovl/st14/boss_and_lake_group.c": [
+        ("Shadow_queue_at_ground((u8 *)r + 0xAC /* PS1-layout */, 0x30, 0x200, (s16)r->f56);",
+         "st14 hoverer's shadow", "0"),
+    ],
+    "src/ovl/st17/part_motion_particles.c": [
+        ("packet = Effect_take_sprite_primitive();\n                /* PS1-layout: prim is",
+         "st17 timed spark", "index"),
+    ],
+    "src/ovl/st17/point_actors_shots.c": [
+        ("packet = (u32 *)Effect_take_sprite_primitive();\n        packet[1] = 0x2E808080;",
+         "st17 homing shot", "count"),
+        ("packet = Effect_take_sprite_primitive();\n        index = count & 0xFF;",
+         "st17 homing orb's trail", "count"),
+        ("packet = Effect_take_sprite_primitive();\n            phase = (u32)r->fCC - St17_ring_emission_rows[i].start;",
+         "st17 gathering ring", "i"),
+        ("packet = Effect_take_sprite_primitive();\n            if ((u32)r->fCC < (u32)St17_ring_emission_rows[i].start) {",
+         "st17 spreading ring", "i"),
+        ("packet = Effect_take_sprite_primitive();\n        packet[1] = (c << 16)",
+         "st17 sphere quad", "i"),
+    ],
+    "src/ovl/st19/proximity_actor_shots.c": [
+        ("packet = Effect_take_sprite_primitive();\n        packet[1] = 0x2E808080;",
+         "st19 homing shot", "count"),
+        ("Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);",
+         "st19 dropped item's shadow", "0"),
+        ("packet = (u32 *)Effect_take_sprite_primitive();\n        index = count & 0xFF;",
+         "st19 homing orb's trail", "count"),
+        ("packet = Effect_take_sprite_primitive();\n            phase = (u32)r->fCC - St19_ring_emission_rows[i].start;",
+         "st19 gathering ring", "i"),
+        ("packet = Effect_take_sprite_primitive();\n            if ((u32)r->fCC < (u32)St19_ring_emission_rows[i].start) {",
+         "st19 spreading ring", "i"),
+    ],
+    "src/ovl/st19/sparks_and_particles.c": [
+        ("pkt = Effect_take_sprite_primitive();",
+         "st19 pulsing spark", "spark_index + (counters[2u * spark_index] >= 0x40) * 16"),
+    ],
+    "src/ovl/st1a/boss_and_shots.c": [
+        ("Shadow_queue_at_ground(&record->pos, 0x30, 0x200, 0);",
+         "st1a dropped item's shadow", "0"),
+        ("Shadow_queue_at_ground((u8 *)record + 0xAC, 0x30, 0x200, record->f56);",
+         "st1a hoverer's shadow", "0"),
+    ],
+    "src/ovl/st1a/effects.c": [
+        ("packet = Effect_take_sprite_primitive();\n        /* Colour, then the texture corners",
+         "st1a panel of the row", "panelIndex"),
+        ("packet = Effect_take_sprite_primitive();\n            gs = (u32)v << 8;",
+         "st1a burst spark", "spark_index"),
+    ],
+    "src/ovl/st1a/foe_combat.c": [
+        ("packet = Effect_take_sprite_primitive();\n            age = work->age[slot]",
+         "st1a ring band", "band + slot * 24"),
+    ],
+    "src/ovl/st1a/ground_actors.c": [
+        ("Shadow_queue_at_ground(&draw_pos, 0x24, 0x200, 0);",
+         "st1a scripted actor's shadow", "0"),
+    ],
+    "src/ovl/st1a/quad_actors_shutters.c": [
+        ("packet = Effect_take_sprite_primitive();\n    if (age < 16) {",
+         "st1a red quad", "0"),
+    ],
+    "src/ovl/st1d/enemy_shots.c": [
+        ("Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);",
+         "st1d dropped item's shadow", "0"),
+    ],
+    "src/ovl/st1e/sprite_scroll_textures.c": [
+        ("Shadow_queue_at_ground(&((StgRec *)hdr)->f38, 0x32, 0x2AB, 0);",
+         "st1e fixed shadow", "0"),
+    ],
 }
 DECL = """void audit_step(const void *);
 void audit_part(const char *, int);
@@ -58,8 +185,8 @@ LIMITS = {
         ("shadow", "00/00"): 44, ("shadow", "20/03"): 48, ("shadow", "20/05"): 4, ("shadow", "20/11"): 0,
         ("shadow", "20/1f"): 4, ("shadow", "20/25"): 3, ("shadow", "20/35"): 0, ("shadow", "40/02"): 32,
         ("shadow", "40/04"): 16, ("shadow", "40/05"): 147, ("shadow", "40/08"): 2,
-        # No row for the shadows of kind e0/0d (60 in the run): their place (Shadow_queue_at_ground) declares no part,
-        # so they carry no key now (no_identity) and there is no pair to limit.
+        # its own step is 23 in x and 52 in z (src/ovl/st02/flight_motion.c, St02_step_tumbling_arc_fx)
+        ("shadow", "e0/0d"): 52,
         ("sprite", "80/87"): 68, ("stage", "80/87"): 69,
     },
     "death": {

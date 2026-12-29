@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""Which things still move at 30 while the game shows 60 pictures a second, stage by stage (docs/design-2.0/interpolation.md, "N11").
+
+  stage_steps.py play --out DIR [--entries ID...] [--mode answers|pictures] [--jobs N]
+        plays recorded routes of config/release_milestones.yaml (and the cards they start from) with 60 FPS on and pc_game --steps-log. Each
+        replay is judged by the release check's own rules. DIR/ID.json is one route's table with its names; no --entries: COVER, the
+        smallest set of routes that reaches every stage a route reaches. `pictures` draws the in-between pictures too (a build with
+        the Vulkan renderer, a card or a CPU driver); `answers` needs neither.
+  stage_steps.py table DIR... [--objects N]
+        adds the tables up: a line per stage, why whole passes were not blended, then what steps, by how much of the picture it
+        covers, what is never seen twice, and the steps of the kinds of model that have no limit yet. Every DIR must hold a table.
+  stage_steps.py same DIR DIR
+        whether two runs of the same routes (answers and pictures) have the same numbers.
+
+Exit status: 0; 1 a route failed, a DIR is missing, unreadable or without a table, a table is not whole or not of one revision, two runs differ; 2 usage or set-up.
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from bisect import bisect_right
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "tools/pc"), str(ROOT / "tools")]
+
+STAGES = 31
+# the routes of docs/pc-playthrough.md's stage table that together reach every stage with an entry there
+COVER = ("seg_lake_earned_mb_maingate_omega_through", "museum-open-earned", "card-clozer-chained-area0", "card-lake-earned-life-takeoff-survey",
+         "boss-kattelox", "death-continue-title", "area2-barrier")
+RESULTS = ("smooth", "camera", "still", "fresh", "jump", "no-limit", "part", "refused", "no-key", "no-record")
+STEPS = RESULTS[4:]
+STEP_SHARES = ("root50", "root95", "root99", "rootmost", "part50", "part95", "part99", "partmost")
+SITES = ("outside the drawers", "player", "air part", "jointed part", "placed part", "part without flags", "billboard", "stage model", "effect sprite",
+         "effect line", "effect square", "shadow")
+WHY = ("keyed", "no step owner", "no record", "unknown owner", "full", "no identity", "ambiguous", "kind withheld", "-")
+COMMANDS = ("", "polygon", "line", "rectangle", "backdrop")
+# what stands between a queue's writer and the game code that asked for the element
+QUEUES = re.compile(r"(?:.*_)?(?:pc_\w+|on_queued|caller|pend|Effect_take_\w+|Shadow_queue_\w+)(?:\.\w+)*")
+NUMBER = {"stage", "command", "site", "why", "caller", "primitives", "outside", "corners", "area", "passes", "first", "last"}
+
+
+class LogError(ValueError):
+    pass
+
+
+def fields(line):
+    out = {}
+    for word in line.split()[1:]:
+        key, eq, value = word.partition("=")
+        if not eq or key in out:
+            raise LogError(f"not a field: {word!r}")
+        out[key] = int(value) if key in NUMBER else float(value) if key == "own" else value
+    return out
+
+
+def read(text):
+    """The table of one --steps-log, or LogError when it is not whole."""
+    lines = text.splitlines()
+    if len(lines) < 3 or not re.fullmatch(r"steps 1 mode=(answers|pictures)", lines[0]):
+        raise LogError("not a --steps-log")
+    if lines[-1] != "end" or not text.endswith("\n"):
+        raise LogError("the table has no end: the program stopped early or lost a part of it")
+    m = re.fullmatch(r"heard=(\d+) commands=(\d+) lost=(\d+) banks=(\d+)", lines[-2])
+    if not m or m[1] != m[2] or m[3] != "0" or m[1] == "0":
+        raise LogError(f"commands were lost or none came: {lines[-2]}")
+    doc = {"mode": lines[0].split("=")[1], "commands": int(m[1]), "banks": int(m[4]), "stages": {}, "rows": [], "kinds": [], "handlers": [], "callers": {0: []}}
+    for line in lines[1:-2]:
+        kind = line.split(" ", 1)[0]
+        if kind == "stage":
+            head, _, cut = line.partition(" cut")
+            words = head.split()
+            s = {k: int(v, 16 if k == "areas" else 10) for k, v in (w.split("=") for w in words[2:])}
+            s["cut"] = {k: int(v) for k, v in (w.split("=") for w in cut.split())}
+            if s["pairs"] + sum(s["cut"].values()) != s["passes"] or s["usable"] > s["moved"]:
+                raise LogError(f"a stage's counts do not add up: {line}")
+            doc["stages"][int(words[1])] = s
+        elif kind == "row":
+            row = fields(line)
+            if row["result"] not in RESULTS:
+                raise LogError(f"unknown result: {line}")
+            doc["rows"].append(row)
+        elif kind == "kind":
+            doc["kinds"].append({k: v if k in ("group", "kind", "limit") else int(v) for k, v in fields(line).items()})
+        elif kind == "handler":
+            doc["handlers"].append(fields(line))
+        elif kind == "caller":
+            number, *at = line.split()[1:]
+            doc["callers"][int(number)] = [int(x, 16) for x in at]
+        else:
+            raise LogError(f"unknown line: {line}")
+    if any(r["stage"] not in doc["stages"] or r["caller"] not in doc["callers"] for r in doc["rows"]):
+        raise LogError("a row of no stage or no caller")
+    return doc
+
+
+class Names:
+    """Handlers by the game's symbol files, callers by the program's own symbols."""
+
+    def __init__(self, program=None, root=ROOT):
+        self.root, self.files, self.at, self.name, self.base = root, {}, [], [], 0
+        if program:
+            rows = set()
+            for line in subprocess.run(["nm", "--defined-only", str(program)], check=True, capture_output=True, text=True).stdout.splitlines():
+                at, kind, name = line.split()
+                if kind in "tT":
+                    rows.add((int(at, 16), name))
+                if name == "__executable_start":
+                    self.base = int(at, 16)
+            self.at, self.name = map(list, zip(*sorted(rows)))
+
+    def symbols(self, name):
+        if name not in self.files:
+            path = self.root / f"config/symbols.us.{name}.txt"
+            text = path.read_text() if path.is_file() else ""
+            self.files[name] = {int(at, 16): sym for sym, at in re.findall(r"^(\w+) = 0x([0-9A-Fa-f]{8});", text, re.M)}
+        return self.files[name]
+
+    def handler(self, stage, at):
+        at = int(at, 16)
+        return "" if not at else self.symbols("main").get(at) or self.symbols(f"ovl.st{stage:02x}").get(at) or f"func_{at:08X}"
+
+    def caller(self, frames):
+        """The first function of the calls that is the game's own code and not the queue's writer."""
+        for frame in frames:
+            i = bisect_right(self.at, frame - 1 + self.base) - 1
+            if i >= 0 and not QUEUES.fullmatch(self.name[i]):
+                return self.name[i]
+        return ""
+
+
+def named(doc, names):
+    """DOC with names in place of addresses; rows that then say the same thing are added up."""
+    rows = {}
+    for r in doc["rows"]:
+        row = {"stage": r["stage"], "result": r["result"], "command": COMMANDS[r["command"]], "site": SITES[r["site"]], "id": f"{r['group']}/{r['kind']}",
+               "handler": names.handler(r["stage"], r["handler"]), "caller": names.caller(doc["callers"][r["caller"]]), "why": WHY[r["why"]]}
+        key = tuple(row.values())
+        old = rows.setdefault(key, {**row, "primitives": 0, "outside": 0, "corners": 0, "area": 0, "own": -1.0, "passes": 0, "first": r["first"], "last": 0})
+        for k in ("primitives", "outside", "corners", "area"):
+            old[k] += r[k]
+        old["own"], old["passes"] = max(old["own"], r["own"]), max(old["passes"], r["passes"])
+        old["first"], old["last"] = min(old["first"], r["first"]), max(old["last"], r["last"])
+    handlers = [{"stage": int(h["stage"]), "id": f"{h['group']}/{h['kind']}", "handler": names.handler(int(h["stage"]), h["handler"]), "passes": h["passes"]}
+                for h in doc["handlers"]]
+    return {"mode": doc["mode"], "commands": doc["commands"], "banks": doc["banks"], "stages": {str(k): v for k, v in doc["stages"].items()},
+            "rows": list(rows.values()), "kinds": doc["kinds"], "handlers": handlers}
+
+
+def closure(entries, ids):
+    """The entries of IDS and those whose cards they start from, in the manifest's order."""
+    by_id = {e["id"]: e for e in entries}
+    want = set()
+    for name in ids:
+        if name not in by_id:
+            raise ValueError(f"no route of that name: {name}")
+        while name != "new_game" and name not in want:
+            want.add(name)
+            name = by_id[name].get("start", "new_game")
+    return [e for e in entries if e["id"] in want]
+
+
+def play(a):
+    import release_check as rc
+    out = a.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    doc, _ = rc.load(charged=True)
+    doc["milestones"] = closure(doc["milestones"], a.entries or COVER)
+    a.program = a.program.absolute()
+    a.cd_timing, a.stage_setup_charge, a.exe = "cpu", True, rc.story_card.MAIN_EXE
+    extra = ["--option", "graphics.frame_rate=60", "--option", "graphics.renderer=" + ("high" if a.mode == "pictures" else "original")]
+    command = rc.command
+    rc.command = lambda e, args, work, cards, **kw: [*command(e, args, work, cards, **kw), *extra, "--steps-log", str(work / f"{e['id']}.steps")]
+    made = []
+    status = rc.run_local(doc, a, made)
+    names, bad = Names(a.program), []
+    for e in doc["milestones"]:
+        log = made[0] / f"{e['id']}.steps"
+        try:
+            got = named(read(log.read_text()), names)
+            if got["mode"] != a.mode:
+                raise LogError(f"played as {got['mode']}, not {a.mode}")
+        except (OSError, LogError) as why:
+            bad.append(f"{e['id']}: {why}")
+            continue
+        (out / f"{e['id']}.json").write_text(json.dumps({"entry": e["id"], "revision": rc.revision(), "dirty": rc.dirty(), **got}, indent=0) + "\n")
+    for line in bad:
+        print("stage-steps: FAIL", line)
+    print(f"stage-steps: {len(doc['milestones']) - len(bad)} of {len(doc['milestones'])} tables, mode {a.mode}")
+    return 1 if status or bad else 0
+
+
+def tables(folders):
+    """The tables of all FOLDERS by route. Each folder must give at least one: a batch that never came is not a smaller sum."""
+    out, bad = {}, []
+    for folder in folders:
+        try:
+            paths = sorted(p for p in Path(folder).iterdir() if p.suffix == ".json")    # glob() is silent where iterdir() raises
+        except OSError as why:
+            bad.append(f"{folder}: {why.strerror}")
+            continue
+        if not paths:
+            bad.append(f"{folder}: no table there")
+        for path in paths:
+            try:
+                doc = json.loads(path.read_text())
+            except (OSError, ValueError) as why:
+                bad.append(f"{path}: {why}")
+                continue
+            if out.setdefault(doc["entry"], doc) is not doc:
+                bad.append(f"{path}: {doc['entry']} is there twice")
+    if bad:
+        raise LogError("; ".join(bad))
+    if len({doc["revision"] for doc in out.values()}) > 1:
+        raise LogError("tables of different revisions: " + ", ".join(f"{doc['entry']} {doc['revision']}" for doc in out.values()))
+    return out
+
+
+def add_up(docs):
+    """Per stage: the counts; per thing that steps: where, how often and how large."""
+    stages, things, seen_as = {}, {}, defaultdict(Counter)
+    for doc in docs.values():
+        for number, s in doc["stages"].items():
+            t = stages.setdefault(int(number), {"entries": 0, "areas": 0, "cut": Counter(), "results": Counter(), "alive": set(), **dict.fromkeys(
+                ("passes", "pairs", "moved", "usable", "reused"), 0)})
+            t["entries"] += 1
+            t["areas"] |= s["areas"]
+            t["cut"].update(s["cut"])
+            for k in ("passes", "pairs", "moved", "usable", "reused"):
+                t[k] += s[k]
+        for h in doc["handlers"]:
+            stages[h["stage"]]["alive"].add((h["id"], h["handler"]))
+        for r in doc["rows"]:
+            seen = r["primitives"] - r["outside"]
+            stages[r["stage"]]["results"][r["result"]] += seen
+            key = (r["stage"], r["site"], r["id"], r["handler"], r["caller"], r["why"], r["command"])
+            if seen:
+                seen_as[key][r["result"]] += seen
+            if r["result"] not in STEPS or not seen:
+                continue
+            t = things.setdefault(key, {"results": Counter(), "area": 0, "passes": defaultdict(int), "own": -1.0, "entry": doc["entry"], "first": r["first"], "most": 0})
+            t["results"][r["result"]] += seen
+            t["area"] += r["area"]
+            t["passes"][doc["entry"]] = max(t["passes"][doc["entry"]], r["passes"])
+            t["own"] = max(t["own"], r["own"])
+            if r["area"] > t["most"]:
+                t["most"], t["entry"], t["first"] = r["area"], doc["entry"], r["first"]
+    return stages, things, {k: v["fresh"] for k, v in seen_as.items() if set(v) == {"fresh"}}
+
+
+def limits(docs):
+    """The kinds of model that have no limit: over all routes, the parts and the largest of each share of their steps."""
+    out = {}
+    for doc in docs.values():
+        for k in doc["kinds"]:
+            if k["limit"] == "none":
+                t = out.setdefault(f"{k['group']}/{k['kind']}", {"stages": set(), "parts": 0, **dict.fromkeys(STEP_SHARES, 0)})
+                t["stages"].add(k["stage"])
+                t["parts"] += k["parts"]
+                for s in STEP_SHARES:
+                    t[s] = max(t[s], k[s])
+    return out
+
+
+def table(a):
+    docs = tables(a.folders)
+    stages, things, only_new = add_up(docs)
+    print(f"{len(docs)} routes, revision {next(iter(docs.values()))['revision']}")
+    print("".join(f"NOT OF A COMMIT: {d['entry']} ran with uncommitted {', '.join(d['dirty'])}\n" for d in docs.values() if d["dirty"]))
+    print("| Stage | Areas | Passes | Blended | Moved corners | With a place before | Handlers alive | Slots reused | Steps (primitives) |")
+    print("|---:|---|---:|---:|---:|---:|---:|---:|---|")
+    for n in range(STAGES):
+        s = stages.get(n)
+        if not s:
+            print(f"| {n} | - | 0 | not covered | | | | | |")
+            continue
+        areas = ", ".join(str(i) for i in range(64) if s["areas"] >> i & 1)
+        steps = ", ".join(f"{r} {s['results'][r]}" for r in STEPS if s["results"][r]) or "none"
+        share = f"{100 * s['usable'] / s['moved']:.2f} %" if s["moved"] else "none moved"
+        print(f"| {n} | {areas} | {s['passes']} | {100 * s['pairs'] / s['passes']:.1f} % | {s['moved']} | {share} | {len(s['alive'])} | {s['reused']} | {steps} |")
+    print("\nnot covered:", ", ".join(str(n) for n in range(STAGES) if n not in stages) or "none")
+    print("\n| Stage | Passes not blended (the whole picture steps) |\n|---:|---|")
+    for n in sorted(stages):
+        print(f"| {n} | {', '.join(f'{k} {v}' for k, v in stages[n]['cut'].most_common()) or 'none'} |")
+    print("\n| Stage | Object | Kind | Handler | Queued by | Why | Results | Passes (at least) | Share of what steps | Own step | Seen at |")
+    print("|---:|---|---|---|---|---|---|---:|---:|---:|---|")
+    ranked = sorted(things.items(), key=lambda kv: -kv[1]["area"])
+    whole = sum(t["area"] for t in things.values())     # of all of them, shown or not
+    for (stage, site, kind, handler, caller, why, command), t in ranked[:a.objects]:
+        passes = sum(t["passes"].values())      # each route's longest result: two results may share passes or not, the log does not say
+        own = f"{t['own']:.0f}" if t["own"] >= 0 else "?"
+        print(f"| {stage} | {site} ({command}) | {kind} | {handler or '-'} | {caller or '-'} | {why} | {', '.join(f'{k} {v}' for k, v in t['results'].items())} | "
+              f"{passes} | {100 * t['area'] / whole:.1f} % | {own} | {t['entry']} {t['first']} |")
+    print(f"\n{len(ranked)} things step, {min(len(ranked), a.objects)} shown")
+    print("\n| Stage | Never seen in two passes | Kind | Handler | Queued by | Why | Primitives |\n|---:|---|---|---|---|---|---:|")
+    for (stage, site, kind, handler, caller, why, command), n in sorted(only_new.items(), key=lambda kv: -kv[1]):
+        print(f"| {stage} | {site} ({command}) | {kind} | {handler or '-'} | {caller or '-'} | {why} | {n} |")
+    print("\n| Kind without a limit | Stages | Parts | Own step 50 / 95 / 99 % / most | Part's step 50 / 95 / 99 % / most |\n|---|---|---:|---|---|")
+    for kind, t in sorted(limits(docs).items(), key=lambda kv: -kv[1]["parts"]):
+        print(f"| {kind} | {', '.join(map(str, sorted(t['stages'])))} | {t['parts']} | {' / '.join(str(t[s]) for s in STEP_SHARES[:4])} | "
+              f"{' / '.join(str(t[s]) for s in STEP_SHARES[4:])} |")
+    return 0
+
+
+def same(a):
+    left, right = (tables([f]) for f in a.folders)
+    bad = [f"only one side has {n}" for n in sorted(set(left) ^ set(right))]
+    for name in sorted(set(left) & set(right)):
+        one, two = left[name], right[name]
+        if one["stages"] != two["stages"]:
+            bad += [f"{name}: stage {n}: {one['stages'].get(n)} | {two['stages'].get(n)}" for n in sorted(set(one["stages"]) | set(two["stages"]))
+                    if one["stages"].get(n) != two["stages"].get(n)]
+        rows = [Counter(json.dumps(r, sort_keys=True) for r in d["rows"] + d["kinds"] + d["handlers"]) for d in (one, two)]
+        bad += [f"{name}: {len(list((rows[i] - rows[1 - i]).elements()))} rows only in {a.folders[i]}, first {next(iter(rows[i] - rows[1 - i]))}"
+                for i in (0, 1) if rows[i] - rows[1 - i]]
+        print(f"{name}: {sum(s['pairs'] for s in one['stages'].values())} blended passes, {len(one['rows'])} rows, modes {one['mode']} and {two['mode']}")
+    print("\n".join(bad) if bad else "stage-steps: the same numbers")
+    return 1 if bad else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="what", required=True)
+    p = sub.add_parser("play")
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--entries", nargs="+")
+    p.add_argument("--mode", choices=("answers", "pictures"), default="answers")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--timeout", type=float, default=7200)
+    p.add_argument("--program", type=Path, default=ROOT / "build/pc/pc_game")
+    p.add_argument("--cue")
+    p.add_argument("--chd")
+    p.set_defaults(run=play)
+    p = sub.add_parser("table")
+    p.add_argument("folders", nargs="+", type=Path)
+    p.add_argument("--objects", type=int, default=60)
+    p.set_defaults(run=table)
+    p = sub.add_parser("same")
+    p.add_argument("folders", nargs=2, type=Path)
+    p.set_defaults(run=same)
+    a = ap.parse_args(argv)
+    try:
+        return a.run(a)
+    except LogError as why:
+        print(f"stage-steps: FAIL {why}")
+        return 1
+    except (OSError, ValueError, subprocess.SubprocessError) as why:
+        print(f"stage-steps: {why}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

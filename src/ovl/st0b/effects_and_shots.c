@@ -2882,6 +2882,7 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     for (count = 0; count < 4; count++) {
         u = St0b_homing_shot_quad_uvs[count].u;
         v = St0b_homing_shot_quad_uvs[count].v;
+        PC_HOOK(key_part, count);
         packet = Effect_take_sprite_primitive();
         packet[1] = 0x2E808080;
         packet[2] = obj->quad[count].xy0;
@@ -3326,6 +3327,7 @@ void Stg_row_prims_emit(u8 *obj) {
 
     count = 0;
     do {
+        PC_HOOK(key_part, count);
         packet = (u32 *)Effect_take_sprite_primitive();
         index = count & 0xFF;
         packet[1] = 0x2E80C080;
@@ -3358,13 +3360,15 @@ void Stg_ring_rows_emit_expand(StgRec *r, u16 unused_z, u8 unused_count) {
         s16 phase = r->fCC; /* s16: the asm keeps phase as a halfword (`sh`/`lhu` at sp+0x18, `sll`/`sra` 16); s32: 79 differing lines, 648 B */
 
         if (St0b_ring_emission_rows[i][0] < phase && phase < St0b_ring_emission_rows[i][0] + 16) {
-            u32 *packet = Effect_take_sprite_primitive();
+            u32 *packet;
             s32 red, green, blue;
             s16 height; /* s16 each (s32: height 46 differing lines, radial 72 (664 B), angle 57): radial's `sll`/`sra` 16 before the mult */
             s16 radial;
             s16 angle;
             SVECTOR point;
 
+            PC_HOOK(key_part, i);
+            packet = Effect_take_sprite_primitive();
             phase = r->fCC - St0b_ring_emission_rows[i][0];
             angle = (St0b_ring_emission_rows[i][2] + phase * 24) & 0xFFF;
             height = St0b_ring_emission_rows[i][3] - phase * (St0b_ring_emission_rows[i][3] / 16);
@@ -3409,13 +3413,15 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
 
     for (i = 0; i < 24; i++) {
         if ((u32)r->fCC < (u32)(St0b_ring_emission_rows[i][0] + 16)) {
-            u32 *packet = Effect_take_sprite_primitive();
+            u32 *packet;
             s32 red, green, blue;
             s16 height; /* s16: 45 differing lines as s32 (768 B) */
             s16 radial; /* s16: the asm's `sll`/`sra` 16 before the mult (s32: 49 differing lines, 760 B) */
             s16 angle; /* s16: the asm narrows it with `sll`/`sra` 16 at the join (s32: 34 differing lines, 756 B) */
             SVECTOR point;
 
+            PC_HOOK(key_part, i);
+            packet = Effect_take_sprite_primitive();
             if ((u32)r->fCC < (u32)St0b_ring_emission_rows[i][0]) {
                 red = 0x60;
                 green = 0xE0;
@@ -4814,6 +4820,7 @@ void St0b_draw_homing_trail_quads(StgRec *obj) {
         entry_index = count + 1;
         u = St0b_homing_trail_uvs[entry_index].u;
         v = St0b_homing_trail_uvs[entry_index].v;
+        PC_HOOK(key_part, count);
         packet = (u32 *)Effect_take_sprite_primitive();
         packet[1] = 0x2E808080;
         packet[2] = (*(StgQuadSources *)((u8 *)obj + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
@@ -5778,6 +5785,7 @@ void Stg_object_step_then_fill_packet(ObjHdr *h) {
 
     PS1_FN(StgRawFn, St0b_rising_sprite_effect_states[r->f08])((u8 *)r);
     if (r->f03 != 0) {
+        PC_HOOK(key_part, 0);
         packet = (u32 *)Effect_take_sprite_primitive();
         packet[1] = *(u32 *)((u8 *)r + 0x18); /* PS1-layout */
         packet[2] = (u32)r->f1C;

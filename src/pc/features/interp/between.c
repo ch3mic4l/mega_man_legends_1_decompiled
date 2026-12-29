@@ -82,6 +82,9 @@ static struct {
     GpuBetweenPolygon out[EDGES + 4 + FLATS];
 } filling;
 
+static const PcBetweenListener *listener;
+void pc_between_listen(const PcBetweenListener *l) { listener = l; }
+
 void pc_between_report(void) {
     fprintf(stderr, "between: completed=%llu moved-corners=%llu\n", completed, moved_corners);
     fprintf(stderr, "between: edge-polygons=%llu left-out=%llu gap-triangles=%llu flat-triangles=%llu flat-left-out=%llu\n",
@@ -188,8 +191,14 @@ static const Part *previous_part(const Part *p) {
     return NULL;
 }
 
+/* What `continuous` measured of a pair: for the recorder of steps (steps.c). */
+typedef struct {
+    bool limited;           /* the kind has a row */
+    double root, offset;    /* the largest component of the object's own step, and of the part's step against its object */
+} Taken;
+
 /* N8 measured kinds. Both bounds are inclusive, in world units. */
-static bool continuous(const Part *a, const Part *b) {
+static bool continuous(const Part *a, const Part *b, Taken *taken) {
     static const unsigned limits[][3] = {
         {0,216,192}, {0x2000,30,32}, {0x2003,256,160}, {0x2005,24,32}, {0x200a,256,32},
         {0x2011,0,16}, {0x201d,186,96}, {0x201f,0,8}, {0x2025,18,32}, {0x2027,0,0},
@@ -197,16 +206,19 @@ static bool continuous(const Part *a, const Part *b) {
         {0x4007,0,8}, {0x4008,6,144}, {0x600a,240,0}, {0x8080,0,0}, {0xe001,0,0},
         {0xe002,0,0}, {0xe003,0,0}, {0xe005,0,0}, {0xe007,0,0}, {0xe008,0,0}, {0xe00d,256,0}
     };
+    int x[] = {a->origin.x, a->origin.y, a->origin.z};
+    int y[] = {b->origin.x, b->origin.y, b->origin.z};
+    *taken = (Taken){0};
+    for (int j = 0; j < 3; ++j) {
+        int root = b->root[j] - a->root[j];
+        double step = ldexp(y[j], -(int)b->shift) - ldexp(x[j], -(int)a->shift);
+        taken->root = fmax(taken->root, fabs((double)root));
+        taken->offset = fmax(taken->offset, fabs(step - root));
+    }
     for (unsigned i = 0; i < sizeof limits / sizeof *limits; ++i) {
         if (limits[i][0] != a->group * 256 + a->key.kind) continue;
-        int x[] = {a->origin.x, a->origin.y, a->origin.z};
-        int y[] = {b->origin.x, b->origin.y, b->origin.z};
-        for (int j = 0; j < 3; ++j) {
-            int root = b->root[j] - a->root[j];
-            double step = ldexp(y[j], -(int)b->shift) - ldexp(x[j], -(int)a->shift);
-            if (fabs((double)root) > limits[i][1] || fabs(step - root) > limits[i][2]) return false;
-        }
-        return true;
+        taken->limited = true;
+        return taken->root <= limits[i][1] && taken->offset <= limits[i][2];
     }
     return false;
 }
@@ -260,7 +272,10 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
         }
         if (part->key.site >= PC_KEY_BILLBOARD) {
             if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return PC_MOTION_OBJECT_JUMP;
-        } else if (!continuous(q, part)) return PC_MOTION_OBJECT_JUMP;
+        } else {
+            Taken taken;
+            if (!continuous(q, part, &taken)) return PC_MOTION_OBJECT_JUMP;
+        }
         const PcSample *last = &old->sample[q - display->parts];
         const PcProjection *lens = &old->matrix[last->point.number - 1];
         if (!lens->normal || last->wrapped) return PC_MOTION_UNRESOLVED;
@@ -861,6 +876,56 @@ bool pc_between_replay(double t) {
     return true;
 }
 
+/* How many pixels a corner's own movement is, the camera's apart: from where it would have been in the pass before had its object
+ * stood still (`stand`) to where it was. A model's corner has no number of its own in its part, so the sample previous_part finds is
+ * any of the part's; where this one was comes from its place in the model and the part's transform of the pass before. */
+static double own_way(const PcHistory *now, const PcHistory *old, unsigned index, const PcSample *last) {
+    const Part *part = &building->parts[index];
+    const PcVertex *v = &now->sample[index].point;
+    PcInterpScreen was = {last->point.x, last->point.y, last->point.screen};
+
+    if (!fixed_quad(part->key.site)) {
+        const PcProjection *p = &now->matrix[v->number - 1], *lens = &old->matrix[last->point.number - 1];
+        PcInterpCamera before = old->camera, after = now->camera;
+        PcInterpVertex in = {.newest = {v->x, v->y, v->screen}, .keyed = true, .object = PC_INTERP_OK, .current = p->rt,
+                             .previous = pc_interp_key_previous(&part->key, NULL)};
+        before.h = lens->h;
+        after.h = p->h;
+        memcpy(before.offset, lens->offset, sizeof before.offset);
+        memcpy(after.offset, p->offset, sizeof after.offset);
+        memcpy(in.model, v->input, sizeof in.model);
+        memcpy(in.view, v->view, sizeof in.view);
+        PcInterpMotion m = pc_interp_resolve(&in, true, &before, &after, PC_INTERP_OK);
+        if (m.rule == PC_INTERP_NONE) return -1;
+        was = m.from;
+    }
+    const PcInterpScreen *from = &building->answers[index].motion.from;
+    return hypot(from->x - was.x, from->y - was.y);
+}
+
+static void tell(const PcHistory *now, const PcHistory *old, unsigned index, PcMotionClass why) {
+    const Part *part = &building->parts[index];
+    const PcInterpMotion *m = &building->answers[index].motion;
+    const Part *q = part->key.object ? previous_part(part) : NULL;
+    const PcSample *last = q ? &old->sample[q - display->parts] : NULL;
+    bool model = part->key.object && part->key.site < PC_KEY_BILLBOARD;
+    PcBetweenPoint p = {.why = why, .shown = m->rule != PC_INTERP_NONE, .own = -1};
+
+    p.moved = p.shown && m->from.screen != m->to.screen;
+    if (p.shown && last) p.own = own_way(now, old, index, last);
+    if (model && q) {
+        Taken taken;
+        (void)continuous(q, part, &taken);
+        p.unlimited = !taken.limited;
+        p.first = !index || memcmp(&part->key, &building->parts[index - 1].key, sizeof part->key) != 0;
+        p.group = part->group;
+        p.kind = part->key.kind;
+        p.root = taken.root;
+        p.offset = taken.offset;
+    }
+    listener->point(index, &p);
+}
+
 void pc_between_frame(PcInterpPass pass) {
     if (!frames) return;
     if (gpu_select_between_ready()) {
@@ -884,18 +949,21 @@ void pc_between_frame(PcInterpPass pass) {
     memset(&shot, 0, sizeof shot);
     const FrameListInfo *list = framelist_info(0);
     building->prior_list = list->number;
-    bool lists = list->state == FRAMELIST_WHOLE && list->replayable &&
-                 list->number == display->prior_list + 1 && now && !now->lost;
+    bool listless = listener && gpu_select_mode() == GPU_SELECT_SOFT;
+    bool lists = (listless || (list->state == FRAMELIST_WHOLE && list->replayable &&
+                 list->number == display->prior_list + 1)) && now && !now->lost;
     verdict = now ? pc_interp_eligible(old ? &old->pass : NULL, &pass) : PC_INTERP_FIRST;
     if (verdict == PC_INTERP_OK && (!lists || old->lost)) verdict = PC_INTERP_RESET;
     building->eligible = verdict == PC_INTERP_OK;
     building->count = now ? now->count : 0;
+    if (listener) listener->pass(verdict, &pass);
     if (building->eligible) clear_parts(old, list);
     if (building->eligible)
         for (unsigned i = 0; i < now->count; ++i) {
             PcMotionClass why = resolve(now, old, i);
             building->answers[i].why = why;
             if (building->parts[i].key.object && (why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP)) stand(now, old, i);
+            if (listener) tell(now, old, i, why);
         }
     if (building->eligible) {
         const PcHistory *const pass_of[2] = {old, now};
