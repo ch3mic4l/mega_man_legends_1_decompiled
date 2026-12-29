@@ -156,8 +156,8 @@ it depends on the review, or if it was created after the verdict and depends on 
 Follow-ups without one of these links are invisible to the check.
 
 When every host in `mjs hosts` is disabled, `mjs_outage` groups parked tasks, idle or starved coders,
-waiting ready tips and unhandled reviews. Overdue active merges still alert separately. An unreadable host
-list gives a GAP and leaves the ordinary alerts in place. An ancestor of `origin/mml1-1.0` counts as merged.
+waiting ready tips and unhandled reviews. Overdue active merges and lost wakes after jobs close still alert separately.
+An unreadable MJS query or a stopped daemon gives a GAP and leaves the ordinary alerts in place. An ancestor of `origin/mml1-1.0` counts as merged.
 
 The report emits a **new** alert as soon as it first sees the episode. While the alert stays active, `realert_minutes` in
 `config/flowreport.yaml` maps these keys to repeat intervals in positive whole minutes.

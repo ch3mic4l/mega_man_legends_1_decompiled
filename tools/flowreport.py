@@ -2829,6 +2829,10 @@ def parse_mjs_hosts(text):
     if not isinstance(text, str) or not text.strip():
         return None
     lines = text.splitlines()
+    # mjs prints this after the optional cache listing even when every
+    # configured host is disabled and the table itself looks complete.
+    if "(mjsd is not running)" in lines:
+        return None
     start = None
     for i, line in enumerate(lines):
         cols = line.split()
@@ -3167,7 +3171,8 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     alerts = [("servbot_unread", name, why) for name, why in unread.items()]
 
     load = d.get("mjs_load") or {}
-    outage = not load.get("slots_error") and (load.get("slots") or {}).get("all_disabled")
+    outage = (not load.get("slots_error") and not load.get("waits_error")
+              and (load.get("slots") or {}).get("all_disabled"))
     grouped = []
 
     def alert(key: AlertKey, subject, text, *, group=True):
@@ -3444,7 +3449,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                                                   th.get("starved_disposition_hours", DEFAULTS["starved_disposition_hours"]))
             alert(AlertKey.CODER_STARVED_MINUTES, c["pane"], f"{c['model']} coder free {how} and no ready {c['model']} task is queued for it "
                   f"(limit {th['coder_starved_minutes']}m): queue from .team/orch/backlog.md"
-                  f"{c.get('reason', '')}; {mjs_text}; {disposition}")
+                  f"{c.get('reason', '')}; {mjs_text}; {disposition}", group=not c.get("reason"))
     # ---- 4d. early warning (m7-flowalert1): every enabled coder of a model on a task, too little queued behind them -----------------
     last_tasks = None if "tasks" in unread or d.get("coders") is None or blockers_unread else type_last_tasks(d["coders"], tasks, by_id, d.get("runnable"))
     for model, x in (last_tasks or {}).items():

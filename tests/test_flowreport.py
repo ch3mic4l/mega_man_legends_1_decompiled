@@ -3379,6 +3379,8 @@ def test_starved_live_job_and_closed_job_lost_wake(state, finished, alert):
     if alert:
         assert "lost wake: parked task(s) p have closed jobs and have not resumed" in next(t for k, _, t in a if k == "coder_starved_minutes")
         assert f["starved_coders"][0]["idle"] == 11 * M
+        down = fr.parse_mjs_hosts(REAL_MJS_HOSTS.replace("online", "disabled"))
+        assert keys(run(dict(d, mjs_load={"slots": down}))[1]) == ["coder_starved_minutes"]
     # An unrelated open job cannot reserve this coder.
     jobs[0]["task"] = "another-task"
     assert starved(run(d)[1])
@@ -5706,12 +5708,23 @@ def test_disabled_hosts_episode(env, monkeypatch, capsys):
 
 @pytest.mark.parametrize("rc,hosts", [(1, REAL_MJS_HOSTS), (0, ""), (0, "HOST STATE RUNTIME SLOTS\n"),
                                       (0, "HOST STATE RUNTIME SLOTS\na disabled farm 0/1\n\nb online docker 0/1"),
+                                      (0, REAL_MJS_HOSTS.replace("online", "disabled") + "(mjsd is not running)\n"),
                                       (0, REAL_MJS_HOSTS.replace("online", "unknown")),
                                       (0, "HOST STATE RUNTIME SLOTS\na disabled farm 0/1\na disabled farm 0/1")])
 def test_host_gap_keeps_alerts(monkeypatch, rc, hosts):
     monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (rc, hosts, "") if cmd[1] == "hosts" else (0, "[]", ""))
     load = fr.collect_mjs_load()
     assert load["slots_error"]
+    f, alerts = run(data(mjs_load=load, coders=CODERS[:1]))
+    assert keys(alerts) == ["coder_starved_minutes"]
+    assert "GAP MJS:" in fr.render_md(f, alerts, NOW)
+
+
+def test_host_gap_keeps_alerts_on_failed_job_list(monkeypatch):
+    hosts = REAL_MJS_HOSTS.replace("online", "disabled")
+    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (0, hosts, "") if cmd[1] == "hosts" else (1, "", ""))
+    load = fr.collect_mjs_load()
+    assert load["waits_error"] == "exit 1"
     f, alerts = run(data(mjs_load=load, coders=CODERS[:1]))
     assert keys(alerts) == ["coder_starved_minutes"]
     assert "GAP MJS:" in fr.render_md(f, alerts, NOW)
