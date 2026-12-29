@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 # The controller imports the submit helper from the integration checkout. Keep it clean.
 sys.dont_write_bytecode = True
@@ -163,6 +164,9 @@ def poll_file(key):
     return folder / (hashlib.sha256(key.encode()).hexdigest() + '.polls')
 
 
+COLLECT_PAUSE = 3
+
+
 def collect(key, read):
     """Retry transport failures only. A worker verdict is never retryable."""
     for attempt in range(3):
@@ -184,6 +188,7 @@ def collect(key, read):
                 temp.write_text(str(int(count) + 1))
                 temp.replace(path)
                 raise AdmissionUnavailable(f'{reason}; retain key {key}') from error
+            time.sleep(COLLECT_PAUSE)
 
 
 def reject_red(error, failure):
@@ -221,6 +226,7 @@ def status(read, job, key, *, receipt=False, failure=None):
         raise ValueError('scheduler record does not match the submission')
     state = record.get('state')
     if state in ('queued', 'starting', 'running') and record.get('active') is True:
+        poll_file(key).unlink(missing_ok=True)
         unavailable(f'{job} still active; reattach using the same key', key, pending=True)
     if state not in ('done', 'failed', 'cancelled', 'lost') or record.get('active') is not False:
         raise ValueError('invalid scheduler state')

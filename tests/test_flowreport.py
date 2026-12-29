@@ -5712,6 +5712,95 @@ def test_followup_servbot_blockers(sbq, state, fix_state, tmp_path, monkeypatch)
     assert outstanding("free") == []
 
 
+@pytest.mark.parametrize("tip_state,dep_state,live", [
+    (None, "done", False),
+    ("dropped", "done", False),
+    ("superseded", "done", False),
+    ("open", "done", True),
+    ("merged", "done", True),
+    (None, "running", True),
+    (None, "parked", True),
+    (None, "failed", False),
+    (None, "cancelled", False),
+])
+def test_followup_merged_dep_tip_states(sbq, tip_state, dep_state, live, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, _git, base, commit = _real_git_repo(tmp_path / "gitrepo")
+    tip_rev = commit(base, "lane1", "dep.txt", "work", "dep work")
+    cfg = tmp_path / "servbot.yaml"
+    cfg.write_text(f"root: {repo}\ngit:\n  base: mml1-2.0\n  report_rev: 'Tested:\\s+([0-9a-f]{{40}})'\n")
+    sbq.db.execute("UPDATE queues SET config=? WHERE name='mml'", (str(cfg),))
+    sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
+            finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
+    sbq.add("dep", state=dep_state, role="code", finished=NOW - H if dep_state == "done" else None)
+    if tip_state is not None:
+        import servbot.tips as sb_tips
+        sb_tips.ensure(sbq.servbot)
+        sbq.db.execute(
+            "INSERT INTO tips (id, queue, lane, rev, title, tasks, fixes, state, contained, created) "
+            "VALUES ('t1', 'mml', 'lane1', ?, 'tip', ?, '[]', ?, '[]', ?)",
+            (tip_rev, json.dumps(["dep"]), tip_state, NOW - H),
+        )
+    sbq.add("codefix1-r1", state="queued", created=NOW - M, merged_deps='["dep"]')
+    d, _ = _collect_latency(tmp_path / "run", monkeypatch, [], sbq.tasks(), {}, queue="mml")
+    assert [r["id"] for r in d["unhandled_reviews"]] == ([] if live else ["r"])
+
+
+@pytest.mark.parametrize("tip_state,live", [
+    (None, False),
+    ("dropped", False),
+    ("open", True),
+    ("merged", True),
+])
+def test_followup_code_dep_not_on_base(sbq, tip_state, live, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, _git, base, commit = _real_git_repo(tmp_path / "gitrepo")
+    tip_rev = commit(base, "lane1", "dep.txt", "work", "dep work")
+    cfg = tmp_path / "servbot.yaml"
+    cfg.write_text(f"root: {repo}\ngit:\n  base: mml1-2.0\n  report_rev: 'Tested:\\s+([0-9a-f]{{40}})'\n")
+    sbq.db.execute("UPDATE queues SET config=? WHERE name='mml'", (str(cfg),))
+    sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
+            finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
+    sbq.add("dep", state="done", role="code", lane="lane1", finished=NOW - H)
+    if tip_state is not None:
+        import servbot.tips as sb_tips
+        sb_tips.ensure(sbq.servbot)
+        sbq.db.execute(
+            "INSERT INTO tips (id, queue, lane, rev, title, tasks, fixes, state, contained, created) "
+            "VALUES ('t1', 'mml', 'lane1', ?, 'tip', '[]', '[]', ?, ?, ?)",
+            (tip_rev, tip_state, json.dumps(["dep"]), NOW - H),
+        )
+    sbq.add("codefix1-r1", state="queued", created=NOW - M, deps=["dep"])
+    d, _ = _collect_latency(tmp_path / "run", monkeypatch, [], sbq.tasks(), {}, queue="mml")
+    assert [r["id"] for r in d["unhandled_reviews"]] == ([] if live else ["r"])
+
+
+@pytest.mark.parametrize("pr_state,live", [("pending", True), ("retry", True), ("failed", False), ("config", False)])
+def test_followup_prereview_hold_states(sbq, pr_state, live, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
+            finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
+    sbq.add("dep", state="done", role="code", finished=NOW - H)
+    sbq.db.execute("INSERT INTO prereview (task, state, tries, exit, updated) VALUES ('dep', ?, 1, 1, ?)", (pr_state, NOW - M))
+    sbq.add("codefix1-r1", state="queued", created=NOW - M, deps=["dep"])
+    d, _ = _collect_latency(tmp_path / "run", monkeypatch, [], sbq.tasks(), {}, queue="mml")
+    assert [r["id"] for r in d["unhandled_reviews"]] == ([] if live else ["r"])
+
+
+def test_followup_unknown_blocker_fails_closed(sbq, tmp_path, monkeypatch):
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
+            finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
+    sbq.add("codefix1-r1", state="queued", created=NOW - M)
+    core = fr.servbot_core()
+    real_blockers = core.blockers
+    monkeypatch.setattr(core, "blockers", lambda db, t, held=None: ["unexpected servbot hold"] if t["id"] == "codefix1-r1" else real_blockers(db, t, held))
+    d, _ = _collect_latency(tmp_path / "run", monkeypatch, [], sbq.tasks(), {}, queue="mml")
+    assert [r["id"] for r in d["unhandled_reviews"]] == ["r"]
+
+
 def test_followup_dispatch_snapshot(tmp_path, monkeypatch):
     r = review("r", "code-r1", "changes", NOW - H)[0]
     fix = dict(task("code-r2", state="queued"), created=NOW - M)

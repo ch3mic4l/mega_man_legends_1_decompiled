@@ -43,6 +43,7 @@ def receipt_runner(tmp_path, monkeypatch):
 
     monkeypatch.setattr(module, 'call', call)
     monkeypatch.setattr(module, 'probe', lambda: 0)
+    monkeypatch.setattr(module.time, 'sleep', lambda _s: None)
     # Submission now uses the shared timeout helper instead of module.call.
     # Keep these receipt controls entirely inside the synthetic scheduler.
     monkeypatch.setattr(module, 'submit',
@@ -736,20 +737,42 @@ def test_collection_budget(parts_repo, stage, fails):
     parts_setup(root, fake)
     tip = parts_lane(root, "include/value.h", "#define VALUE 1 /* edit */\n")
     reads = Path(os.environ["FAKE_ORCH_MJS"]) / "reads"
+    sleeps = tmp / "collect-sleeps.log"
+    site = tmp / "site-sleep"
+    site.mkdir(exist_ok=True)
+    (site / "sitecustomize.py").write_text(
+        f"import os, sys, time\n"
+        f"if os.path.basename(sys.argv[0]) == 'mjs_job.py':\n"
+        f"    _real_sleep = time.sleep\n"
+        f"    def _fake_sleep(s):\n"
+        f"        if sys._getframe(1).f_code.co_name == 'collect':\n"
+        f"            with open({str(sleeps)!r}, 'a') as f:\n"
+        f"                f.write(f'{{s}}\\n')\n"
+        f"            return\n"
+        f"        _real_sleep(s)\n"
+        f"    time.sleep = _fake_sleep\n"
+    )
+    pypath = os.pathsep.join(x for x in (str(site), os.environ.get("PYTHONPATH")) if x)
     for poll, expected in enumerate([0] if fails < 3 else [4, 4, 4, 1], 1):
-        result = mergetip(root, fake, tmp, tip, FLAKY_READ=stage, FAIL_READS=str(fails), **REAL_PYTEST)
+        result = mergetip(root, fake, tmp, tip, FLAKY_READ=stage, FAIL_READS=str(fails),
+                          PYTHONPATH=pypath, **REAL_PYTEST)
         print(stage, fails, poll, result.returncode, result.stdout)
         assert result.returncode == expected, result
         assert int(reads.read_text()) == min(3 * poll, fails + 1)
         if expected:
             assert f"collection error number {3 * poll}" in result.stdout
         assert len(records()) == (1 if expected and stage.startswith("build") else 2)
+    logged = [float(line) for line in sleeps.read_text().splitlines() if line.strip()]
+    want_sleeps = fails if fails < 3 else 8
+    assert len(logged) == want_sleeps and all(s == 3 for s in logged)
 
 
 def test_collection_keys_and_partial_red(tmp_path, monkeypatch):
     import mjs_job as jobs
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(jobs, "probe", lambda: 0)
+    sleeps = []
+    monkeypatch.setattr(jobs.time, "sleep", sleeps.append)
     calls = []
 
     def broken(*args):
@@ -760,6 +783,7 @@ def test_collection_keys_and_partial_red(tmp_path, monkeypatch):
         with pytest.raises(jobs.AdmissionUnavailable):
             jobs.status(broken, "job", key, failure="^FAILED")
     assert calls == ["status", "logs"] * 12
+    assert sleeps == [jobs.COLLECT_PAUSE] * 8
     with pytest.raises(ValueError, match="held after 3 deferred polls"):
         jobs.status(broken, "job", "first", failure="^FAILED")
     assert jobs.poll_file("other").read_text() == "1"
@@ -776,6 +800,52 @@ def test_collection_keys_and_partial_red(tmp_path, monkeypatch):
         jobs.status(partial, "job", "third", failure="^FAILED.*")
     assert not jobs.poll_file("third").exists()
     print("independent poll counters, damaged counter held, partial red held immediately")
+
+
+def test_active_status_clears_poll_counter_and_pauses_between_tries(tmp_path, monkeypatch):
+    import mjs_job as jobs
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(jobs, "probe", lambda: 0)
+    sleeps = []
+    monkeypatch.setattr(jobs.time, "sleep", sleeps.append)
+
+    def broken(*args):
+        raise subprocess.TimeoutExpired(args, 60)
+
+    def active_reader(state):
+        def _read(*args):
+            return json.dumps({"id": "job", "key": "k1", "state": state, "active": True})
+        return _read
+
+    # Alternate failed polls and answered active statuses across all active states:
+    # more than 3 failed polls in total, never held.
+    for state in ("queued", "starting", "running", "running", "queued"):
+        with pytest.raises(jobs.AdmissionUnavailable):
+            jobs.status(broken, "job", "k1")
+        assert jobs.poll_file("k1").read_text() == "1"
+        with pytest.raises(jobs.AdmissionUnavailable, match="still active"):
+            jobs.status(active_reader(state), "job", "k1")
+        assert not jobs.poll_file("k1").exists()
+    assert sleeps == [jobs.COLLECT_PAUSE] * 10
+
+    # An invalid or mismatched record does not clear an existing poll count and fails closed.
+    with pytest.raises(jobs.AdmissionUnavailable):
+        jobs.status(broken, "job", "k2")
+    assert jobs.poll_file("k2").read_text() == "1"
+    with pytest.raises(ValueError, match="invalid scheduler state"):
+        jobs.status(lambda *a: json.dumps({"id": "job", "key": "k2", "state": "running", "active": False}), "job", "k2")
+    assert jobs.poll_file("k2").read_text() == "1"
+    with pytest.raises(ValueError, match="does not match"):
+        jobs.status(lambda *a: json.dumps({"id": "job", "key": "other", "state": "running", "active": True}), "job", "k2")
+    assert jobs.poll_file("k2").read_text() == "1"
+
+    # A probe outage during collect stops immediately without sleeping.
+    outage_sleeps = []
+    monkeypatch.setattr(jobs.time, "sleep", outage_sleeps.append)
+    monkeypatch.setattr(jobs, "probe", lambda: 4)
+    with pytest.raises(jobs.AdmissionUnavailable):
+        jobs.collect("k3", lambda: (_ for _ in ()).throw(OSError("down")))
+    assert outage_sleeps == []
 
 
 @pytest.mark.parametrize("scenario", [
