@@ -445,8 +445,21 @@ def extract_anchors(text: str) -> set[str]:
     return anchors
 
 
+def _valid_title(title: str) -> bool:
+    """Return True if title matches CommonMark link title syntax ("...", '...', or (...))."""
+    if len(title) < 2:
+        return False
+    if title[0] == '"' and title[-1] == '"':
+        return True
+    if title[0] == "'" and title[-1] == "'":
+        return True
+    if title[0] == "(" and title[-1] == ")":
+        return True
+    return False
+
+
 def _parse_destination(raw: str) -> str | None:
-    """Parse a Markdown link destination (angle-bracketed or bare, with optional title)."""
+    """Parse a CommonMark link destination (angle-bracketed or bare, with optional quoted title)."""
     s = raw.strip()
     if not s:
         return None
@@ -454,10 +467,18 @@ def _parse_destination(raw: str) -> str | None:
         end = s.find(">")
         if end == -1:
             return None
-        return s[1:end].strip()
-    # Bare destination ends at first unescaped whitespace (followed by optional title)
+        dest = s[1:end].strip()
+        rest = s[end + 1:].strip()
+        if rest and not _valid_title(rest):
+            return None
+        return dest or None
+    # Bare destination: non-whitespace, optionally followed by whitespace + valid CommonMark title.
     parts = s.split(None, 1)
-    return parts[0] if parts else None
+    if not parts:
+        return None
+    if len(parts) == 2 and not _valid_title(parts[1].strip()):
+        return None
+    return parts[0]
 
 
 def extract_links(text: str) -> list[tuple[int, str]]:

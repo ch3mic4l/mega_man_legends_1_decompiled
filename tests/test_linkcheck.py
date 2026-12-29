@@ -353,3 +353,13 @@ def test_foreign_syntax_cat_file_batch_states(tmp_path, monkeypatch, raw_batch, 
     monkeypatch.setattr(lc, "_run_git", lambda root, args, **kw: raw_batch)
     with pytest.raises(lc.LinkCheckError, match=match):
         lc._read_rev_blobs(tmp_path, {"a.md": oid}, ["a.md"])
+
+
+def test_commonmark_destination_ignores_c_calls_and_accepts_titles():
+    md = (
+        "Call D_80132870[f08](rec, Scene_work, f4E0 cursor) here.\n"
+        "Real [link](target.md \"a title\") and [two](other.md 'single').\n"
+        "Angle [three](<space file.md> \"t\") and [bad](<a.md> unquoted).\n"
+    )
+    links = [dest for _, dest in lc.extract_links(md)]
+    assert links == ["target.md", "other.md", "space file.md"]
