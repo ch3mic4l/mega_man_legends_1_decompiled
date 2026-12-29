@@ -5934,7 +5934,8 @@ def test_queue_below_acceptance_holds_across_clears_parks_and_task_switches(env,
     """m7-flowmute20a #1: replay of 2026-12-29 live sequence for gemini-4-neon.
     A timed ACCEPTED disposition must hold across park/clear/reappear cycles and parked-coder list changes,
     while coder_starved_minutes, another model, a changed enabled count, and expiry still alert."""
-    neon = {"pane": "mml-coder4", "lane": "lane4", "model": "gemini-4-neon", "worktrees": ["/home/u/MML1-lane4"]}
+    neon = {"pane": "mml-coder4", "lane": "lane4", "model": "gemini-4-neon", "kind": "agy",
+            "worktrees": ["/home/u/MML1-lane4"], "never": "orchestrator"}
     opus = dict(CODERS[0])
     parked_other = dict(coder_task("mml-m7-limits60x20afix1-r1", state="parked", model="opus"), pane="mml-coder")
     parked_job = {"id": "j100", "task": "mml-m7-limits60x20afix1-r1", "state": "open", "created": NOW - H}
@@ -6055,7 +6056,7 @@ def test_task_pane_idle_skips_agy_background_task_footer():
     t = dict(coder_task("mml-m7-rel20dry-r1", state="running", model="gemini-4-neon", lane="lane4"), pane="mml-coder4")
     pane = {"pane_id": "%4", "name": "mml-coder4", "terminal_id": "t4", "state_change_seq": 1,
             "agent_status": "done", "visible": footer_running}
-    prev = {"mml-m7-rel20dry-r1": {"identity": ["%4", "t4", 1, t["started"], None], "since": NOW - 30 * M}}
+    prev = {"mml-m7-rel20dry-r1": {"identity": ["%4", "t4", 1, t["started"], None], "since": NOW - 31 * M}}
     _, alerts_wait = fr.compute(data(tasks=[t], idle_panes=[pane]), NOW, TH, previous_panes=prev)
     assert "task_pane_idle_minutes" not in keys(alerts_wait)
     pane_done = dict(pane, visible=footer_done)
