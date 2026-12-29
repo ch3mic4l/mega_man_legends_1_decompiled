@@ -8,6 +8,7 @@ import re
 import shlex
 import subprocess
 import sys
+import threading
 
 import pytest
 
@@ -37,7 +38,22 @@ def game(tmp_path_factory):
     return once(tmp_path_factory, "options-screen", build_probe) / "game"
 
 
-def build_probe(out):
+# The repair of m7-optsave20a taken out again, one part at a time (PLANTED): a copy of options_screen.c with the line changed is linked in place
+# of the real one, and the test of that part must fail by its own check.
+SCREEN = "src/pc/features/options/options_screen.c"
+FAULTS = {      # name: (the line as it is, the line with the fault)
+    # the program before the repair: the rows are forgotten whatever the save said
+    "a failed save forgets the rows": ("    if (s.dirty && s.save != NULL && s.save(s.changed) != 0) return;\n",
+                                       "    if (s.dirty && s.save != NULL) (void)s.save(s.changed);\n"),
+    # the rows wait, but nobody asks for them when the program ends with the screen shut
+    "the program's end saves nothing": ("        keep_changes();\n    }\n}\n", "    }\n}\n"),
+}
+
+
+def build_probe(out, fault=None):
+    """The game with the probe linked in. `fault`: a name of FAULTS; the changed copy of options_screen.c is an object of the link's own, named
+    before the archives, so the archive's copy is never taken."""
+    out.mkdir(parents=True, exist_ok=True)
     p = subprocess.run(["ninja", "-f", "build/pc/build.ninja", "-t", "commands", "build/pc/pc_game"], cwd=ROOT, capture_output=True,
                        text=True, timeout=60)
     assert p.returncode == 0, p.stderr
@@ -52,6 +68,17 @@ def build_probe(out):
     link = shlex.split(lines[-1].replace(pkg, sdl_libs()))
     link[link.index("-o") + 1] = str(out / "game")
     link.insert(link.index(front), str(out / "probe.o"))
+    if fault is not None:
+        old, new = FAULTS[fault]
+        text = (ROOT / SCREEN).read_text()
+        assert text.count(old) == 1, f"{SCREEN} has the line {old!r} {text.count(old)} times: the fault cannot be planted"
+        (out / "options_screen.c").write_text(text.replace(old, new))
+        cc = shlex.split(next(line for line in lines if SCREEN in shlex.split(line)))
+        cc[cc.index(SCREEN)] = str(out / "options_screen.c")
+        cc[cc.index("-o") + 1] = str(out / "fault.o")
+        cc[cc.index("-MF") + 1] = str(out / "fault.d")
+        build([*cc, f"-I{Path(SCREEN).parent}"])
+        link.insert(link.index(front), str(out / "fault.o"))
     build([*link, "-Wl,--wrap=pc_hook_pads_update"])
 
 
@@ -61,6 +88,11 @@ class Run:
         self.screens, self.pictures, self.under, self.styles = ([dict(part.split("=") for part in line.split()[1:]) for line in text.splitlines()
                                         if line.startswith(kind)] for kind in ("screen ", "picture ", "under ", "style "))
         self.end = {line.split()[0]: line.split()[1] for line in text.splitlines() if line.split(" ")[0] in ("game", "player", "ram")}
+        # the settings file in the pass of each close of the screen: (when it was last written, its changed [options] lines)
+        said = [line for line in text.splitlines() if line.startswith("kept ")]
+        closes = [re.fullmatch(r"kept pass=\d+ written=(\d+) file=(.*)", line) for line in said]
+        assert all(closes), f"a close at which the settings file could not be read: {[line[:80] for line, m in zip(said, closes) if not m]}"
+        self.kept = [(int(m[1]), changed_options(m[2].replace("|", "\n"))) for m in closes]
 
 
 def moment(press):
@@ -68,15 +100,26 @@ def moment(press):
     return kind, [int(n) for n in at.split("+")]
 
 
-def play(game, home, presses, *options, frames=4800, card="--no-card1", more={}, player=True):
+def changed_options(text):
+    """The [options] lines of a settings file's text that are not those every run starts with."""
+    assert "[options]" in text, f"a settings file without [options]: {text[:200]!r}"
+    return [line for line in text.split("[options]")[1].splitlines() if line and not line.startswith("#") and line not in original.CONFIG.splitlines()]
+
+
+def play(game, home, presses, *options, frames=4800, card="--no-card1", more={}, player=True, ready=None, heard=None):
     """One headless player run with a home folder of its own, whose settings are 1.0's, and `more` in its environment; returns what the probe printed.
-    player=False: the same run without --play (a developer's start: every row of the table is on its page)."""
+    player=False: the same run without --play (a developer's start: every row of the table is on its page).
+    ready(settings): called when the settings file is there, before the program starts. The run's `err` is what the program wrote to stderr.
+    heard(line, settings): called with each line of stderr at the moment the program writes it, the program still running."""
     settings = home / "config/mml-pc/config-2.0.ini"
     settings.parent.mkdir(parents=True)
     settings.write_text(original.CONFIG)
     script = home / "presses"
     script.write_text("\n".join(sorted(presses, key=moment)) + "\n")
-    env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), **more}
+    if ready is not None:
+        ready(settings)
+    env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "OPTIONS_SETTINGS": str(settings),
+           **more}
     if "--no-options-pages" in options:
         env["OPTIONS_REFERENCE"] = "1"
     else:
@@ -84,16 +127,34 @@ def play(game, home, presses, *options, frames=4800, card="--no-card1", more={},
     if "OPTIONS_SHOTS" in env:
         env["OPTIONS_SHOTS"] = str(Path(env["OPTIONS_SHOTS"]) / f"{home.parent.name}-{home.name}")
         os.makedirs(env["OPTIONS_SHOTS"], exist_ok=True)
-    p = subprocess.run([str(game), *(["--play", "--headless", "--no-launcher"] if player else []), "--chd", str(DISC), *card.split(), "--no-audio", "--press-file",
-                        str(script), "--frames", str(frames), *options], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
-    assert p.returncode == 0, (p.returncode, p.stdout[-1500:], p.stderr[-1500:])
-    return Run(p.stdout)
+    words = [str(game), *(["--play", "--headless", "--no-launcher"] if player else []), "--chd", str(DISC), *card.split(), "--no-audio", "--press-file",
+             str(script), "--frames", str(frames), *options]
+    if heard is None:
+        p = subprocess.run(words, cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+        code, out, err = p.returncode, p.stdout, p.stderr
+    else:
+        with open(home / "stdout", "w+") as kept, subprocess.Popen(words, cwd=ROOT, env=env, stdout=kept, stderr=subprocess.PIPE, text=True) as p:
+            late = threading.Timer(600, p.kill)     # a run that hangs ends as a failed one
+            late.start()
+            try:
+                lines = []
+                for line in p.stderr:
+                    lines.append(line)
+                    heard(line, settings)
+                code, err = p.wait(), "".join(lines)
+            finally:
+                late.cancel()
+            kept.seek(0)
+            out = kept.read()
+    assert code == 0, (code, out[-1500:], err[-1500:])
+    run = Run(out)
+    run.err = err
+    return run
 
 
 def options(home):
     """The [options] lines in the config file of a run's home that are not those it started with."""
-    path = home / "config/mml-pc/config-2.0.ini"
-    return [line for line in path.read_text().split("[options]")[1].splitlines() if line and not line.startswith("#") and line not in original.CONFIG.splitlines()]
+    return changed_options((home / "config/mml-pc/config-2.0.ini").read_text())
 
 
 @pytest.fixture(scope="module")
@@ -195,6 +256,170 @@ def test_a_changed_row_is_kept_in_the_config(title):
     assert options(base / "fast") == options(base / "quit") == ["game.fast_loading=on"]
     assert runs["quit"].screens[-1]["page"] == "3"
     assert runs["fast"].screens[-1]["shown"] == "0" and runs["fast"].screens[-1]["page"] == "0"
+
+
+# --- a settings file that cannot be written (m7-optsave20a) ---
+# The file is replaced by a new one of its folder, so a folder that takes no new file (mode 0555) refuses every save, and one that is
+# given its mode back takes the next. The program says each refused save on stderr at once; the folder is opened at the line a test names.
+
+REFUSED = "pc_game: the settings could not be saved: cannot save config "
+FAST, ANYWHERE = "game.fast_loading=on", "game.save_anywhere=on"
+ONCE = [*TITLE, *GAME_PAGE, *TO_FAST_LOADING, *LEAVE]                   # Fast loading on, the screen left
+AGAIN = [*ONCE, "cd:9+1160 CROSS", "cd:9+1500 START"]                   # then opened and left again with nothing changed
+# then opened again, Save anywhere (the Game page's third row) on, and left
+TWO_ROWS = [*ONCE, "cd:9+1160 CROSS", "cd:9+1200 L2,4", "cd:9+1220 DOWN,4", "cd:9+1240 DOWN,4", "cd:9+1260 RIGHT,4", "cd:9+1500 START"]
+# The title's file is read near pass 3417 when nothing skips the opening movie, so the second START (cd:9+1500) comes near pass 4917: play()'s
+# 4800 passes would end the run with the screen still open, and the "second close" would be the program's end.
+AGAIN_FRAMES = 5300
+
+
+def openings(run):
+    """How often the Options screen came up in a run."""
+    shown = [s["shown"] != "0" for s in run.screens]
+    return sum(1 for before, now in zip([False, *shown], shown) if now and not before)
+
+
+def shut(settings):
+    settings.parent.chmod(0o555)
+
+
+def unwritable(game, home, presses, opens_at, frames=4800):
+    """A run whose settings folder takes no new file until the program has said `opens_at` refused saves (0: never). Returns the run and the
+    number of refusals it said; the folder has its mode back afterwards, whatever happened."""
+    said = []
+
+    def heard(line, settings):
+        if line.startswith(REFUSED):
+            said.append(line)
+            if len(said) == opens_at:
+                settings.parent.chmod(0o755)
+    try:
+        run = play(game, home, presses, ready=shut, heard=heard, frames=frames)
+    finally:
+        if (home / "config/mml-pc").is_dir():
+            (home / "config/mml-pc").chmod(0o755)
+    assert run.err.count(REFUSED) == len(said)
+    return run, len(said)
+
+
+def check_saved_at_the_next_close(game, folder):
+    """Fast loading is switched on and the screen left: the save is refused, and the folder opened at that line. The screen is opened and
+    left again with nothing changed on it: the row is in the file in the pass of that second close, and nobody is asked again."""
+    run, refused = unwritable(game, folder / "opened", AGAIN, 1, AGAIN_FRAMES)
+    assert openings(run) == 2 and len(run.kept) == 2 and run.screens[-1]["shown"] == "0", ([s["shown"] for s in run.screens], run.kept)
+    assert run.kept[0][1] == [], f"the first save was not refused: {run.kept[0]}"
+    assert run.kept[1][1] == [FAST], f"the row of the failed save is not in the file after the next close of the screen: {run.kept[1][1]}"
+    assert refused == 1 and options(folder / "opened") == [FAST], (refused, options(folder / "opened"))
+    return run
+
+
+def check_asked_at_every_close_and_at_the_end(game, folder):
+    """The folder stays shut: the save is tried at the first close, at the second and at the program's end, and the file stays as it was."""
+    run, refused = unwritable(game, folder / "shut", AGAIN, 0, AGAIN_FRAMES)
+    assert openings(run) == 2 and [k[1] for k in run.kept] == [[], []] and run.screens[-1]["shown"] == "0", run.kept
+    assert refused == 3, f"a row whose save failed was handed over {refused} times, not at both closes and at the end:\n{run.err[-600:]}"
+    assert options(folder / "shut") == []
+    return run
+
+
+def check_saved_at_the_end(game, folder):
+    """The screen is left once and never opened again; the save of that close is refused, and the folder opened at that line. Nothing else is
+    pressed: the program's end is the only save left, and it puts the row in the file."""
+    run, refused = unwritable(game, folder / "freed", ONCE, 1)
+    assert openings(run) == 1 and len(run.kept) == 1 and run.kept[0][1] == [], run.kept
+    assert options(folder / "freed") == [FAST], f"the row of the failed save is not in the file after the program's end: {options(folder / 'freed')}"
+    assert refused == 1
+    return run
+
+
+def check_two_rows(game, folder):
+    """Fast loading on, the screen left: refused. Save anywhere on, the screen left: refused, and the folder opened at that second line. The
+    program's end saves both rows."""
+    run, refused = unwritable(game, folder / "two", TWO_ROWS, 2, AGAIN_FRAMES)
+    assert openings(run) == 2 and [k[1] for k in run.kept] == [[], []] and run.screens[-1]["shown"] == "0", run.kept
+    assert any(s["page"] == "3" and s["row"] == "22" for s in run.screens), "the second visit did not reach Save anywhere"
+    assert refused == 2, f"{refused} refused saves, not one at each close:\n{run.err[-600:]}"
+    assert options(folder / "two") == [FAST, ANYWHERE], f"the rows of two failed saves are not both in the file: {options(folder / 'two')}"
+    return run
+
+
+def test_a_row_whose_save_failed_is_saved_at_the_next_close(game, tmp_path):
+    run = check_saved_at_the_next_close(game, tmp_path)
+    shut_run = check_asked_at_every_close_and_at_the_end(game, tmp_path)
+    free = play(game, tmp_path / "free", AGAIN, frames=AGAIN_FRAMES)
+    # the same presses, the same game: a save that failed changes nothing the game sees
+    assert run.end == shut_run.end == free.end and run.screens == shut_run.screens == free.screens
+
+
+def test_a_row_whose_save_failed_at_the_close_is_saved_when_the_program_ends(game, tmp_path):
+    run = check_saved_at_the_end(game, tmp_path)
+    # with the folder shut to the end the same run tries twice, at the close and at its end, and the file stays as it was
+    shut_run, refused = unwritable(game, tmp_path / "shut", ONCE, 0)
+    assert refused == 2 and options(tmp_path / "shut") == [] and shut_run.kept[0][1] == [], shut_run.err[-600:]
+    assert run.end == shut_run.end and run.screens == shut_run.screens
+
+
+def test_two_rows_changed_over_two_failed_closes_are_both_saved(game, tmp_path):
+    run = check_two_rows(game, tmp_path)
+    free = play(game, tmp_path / "free", TWO_ROWS, frames=AGAIN_FRAMES)
+    assert REFUSED not in free.err and options(tmp_path / "free") == [FAST, ANYWHERE] and [k[1] for k in free.kept] == [[FAST], [FAST, ANYWHERE]]
+    assert run.end == free.end and run.screens == free.screens
+
+
+def test_a_save_that_works_is_made_once_at_the_close(game, tmp_path):
+    """As before the repair: the row is in the file in the pass of the close, and the file is not written again, neither at a second close
+    with nothing changed nor at the program's end."""
+    home = tmp_path / "free"
+    run = play(game, home, AGAIN, frames=AGAIN_FRAMES)
+    assert openings(run) == 2 and REFUSED not in run.err and [k[1] for k in run.kept] == [[FAST], [FAST]], (run.kept, run.err[-300:])
+    written = (home / "config/mml-pc/config-2.0.ini").stat().st_mtime_ns
+    assert run.kept[0][0] == run.kept[1][0] == written, f"the settings file was written again after the save of the first close: {run.kept} {written}"
+    once = play(game, tmp_path / "once", ONCE)
+    assert [k[1] for k in once.kept] == [[FAST]] and once.kept[0][0] == (tmp_path / "once/config/mml-pc/config-2.0.ini").stat().st_mtime_ns
+
+
+# PLANTED: (the fault, the check that must fail, the words it fails with)
+PLANTED = [("a failed save forgets the rows", check_saved_at_the_next_close, "is not in the file after the next close of the screen"),
+           ("a failed save forgets the rows", check_asked_at_every_close_and_at_the_end, "was handed over 1 times"),
+           ("a failed save forgets the rows", check_saved_at_the_end, "is not in the file after the program's end"),
+           ("a failed save forgets the rows", check_two_rows, "are not both in the file"),
+           ("the program's end saves nothing", check_saved_at_the_end, "is not in the file after the program's end"),
+           ("the program's end saves nothing", check_asked_at_every_close_and_at_the_end, "was handed over 2 times"),
+           ("the program's end saves nothing", check_two_rows, "are not both in the file")]
+
+
+@pytest.fixture(scope="module")
+def faulty(tmp_path_factory):
+    return {fault: once(tmp_path_factory, f"options-screen-fault{n}", lambda out, fault=fault: build_probe(out, fault)) / "game"
+            for n, fault in enumerate(FAULTS)}
+
+
+@pytest.mark.parametrize("fault,check,words", PLANTED, ids=[f"{fault} / {check.__name__}" for fault, check, _ in PLANTED])
+def test_the_repair_taken_out_is_found(faulty, tmp_path, fault, check, words):
+    with pytest.raises(AssertionError) as found:
+        check(faulty[fault], tmp_path)
+    said = str(found.value).splitlines()[0]
+    print(f"PLANTED {fault} / {check.__name__}: {said[:300]}")
+    assert words in said, said
+
+
+def test_every_part_of_the_repair_has_a_fault_and_every_fault_a_check():
+    assert {fault for fault, _, _ in PLANTED} == set(FAULTS)
+    assert {check for _, check, _ in PLANTED} == {check_saved_at_the_next_close, check_asked_at_every_close_and_at_the_end, check_saved_at_the_end, check_two_rows}
+
+
+def test_a_folder_that_takes_the_file_is_not_taken_for_a_shut_one(game, tmp_path):
+    """The helper's own fault: the folder is never shut, so nothing is refused, and each check of a failed save must say so."""
+    def never(settings):
+        pass
+    global shut
+    real, shut = shut, never
+    try:
+        for check in (check_saved_at_the_next_close, check_asked_at_every_close_and_at_the_end, check_saved_at_the_end, check_two_rows):
+            with pytest.raises(AssertionError):
+                check(game, tmp_path / check.__name__)
+    finally:
+        shut = real
 
 
 def test_fast_loading_set_on_the_title_works_from_the_next_load(game, tmp_path):

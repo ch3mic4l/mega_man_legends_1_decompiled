@@ -7,6 +7,7 @@ import random
 from pathlib import Path
 import re
 import subprocess
+import threading
 import sys
 import time
 
@@ -34,8 +35,9 @@ class Live:
         self.marks = {m[1]: dict(re.findall(r"(\w+)=(\[.*?\]|\S+)", m[2])) for m in re.finditer(r"^mark (\S+) (.*)$", text, re.M)}
 
 
-def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900, new=False, more=None):
-    """The player's program in a home folder of its own, which the next run may take over. Its settings start as 1.0's; `new`: there are none."""
+def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900, new=False, more=None, heard=None):
+    """The player's program in a home folder of its own, which the next run may take over. Its settings start as 1.0's; `new`: there are none.
+    heard(line): called with each line of stderr at the moment the program writes it, the program still running."""
     home.mkdir(parents=True, exist_ok=True)
     settings = home / "config/mml-pc/config-2.0.ini"
     if not new and not settings.exists():
@@ -46,10 +48,24 @@ def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900, ne
         shots.mkdir(parents=True, exist_ok=True)
         env["LIVE_SHOTS"] = str(shots)
     mode = [] if "--window" in options else ["--play"]
-    p = subprocess.run([str(game), *mode, "--no-launcher", "--chd", str(DISC), *([] if new or "--card1" in options else ["--no-card1"]), "--no-audio",
-                        "--trace-state", *options], cwd=ROOT,
-                       env=env, capture_output=True, text=True, timeout=timeout)
-    return Live(p.stdout, p.stderr, p.returncode)
+    words = [str(game), *mode, "--no-launcher", "--chd", str(DISC), *([] if new or "--card1" in options else ["--no-card1"]), "--no-audio",
+             "--trace-state", *options]
+    if heard is None:
+        p = subprocess.run(words, cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout)
+        return Live(p.stdout, p.stderr, p.returncode)
+    with open(home / "stdout", "w+") as kept, subprocess.Popen(words, cwd=ROOT, env=env, stdout=kept, stderr=subprocess.PIPE, text=True) as p:
+        late = threading.Timer(timeout, p.kill)     # a run that hangs ends as a failed one
+        late.start()
+        try:
+            lines = []
+            for line in p.stderr:
+                lines.append(line)
+                heard(line)
+            code = p.wait()
+        finally:
+            late.cancel()
+        kept.seek(0)
+        return Live(kept.read(), "".join(lines), code)
 
 
 def away(run):

@@ -1,6 +1,8 @@
 /* Linked into the real game by tests/test_options_screen.py, which wraps the pads_update hook. Prints a `screen` line whenever the game's screen,
  * the page or the cursor changes, a `picture` line with a sum of the game's own picture (without the overlay) on a page that has stood for a while,
  * an `under` line with the lightest grey the overlay covers there, a `style` line with the windows' colours, and at the exit the state the two runs of a comparison must share.
+ * OPTIONS_SETTINGS=FILE: a `kept` line in the pass in which the Options screen closed, after the program's own handler (which saves there): when
+ * the settings file was last written, and its lines as they are at that moment (`|` for a line's end); `unreadable` for a file that cannot be read.
  * OPTIONS_SHOTS=DIR keeps a picture of each page as the player sees it, with the overlay blended over it (game pictures: never commit them). */
 #include "display.h"
 #include "gpu_soft.h"
@@ -14,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #define SCALE 3
 #define START_STATE 4   /* Game_work[0] in the START menu */
@@ -166,15 +169,36 @@ static void reference(const u32 *words, u32 count, void *user) {
     gpu_soft_sink(words, count, user);
 }
 
+static void kept_line(void) {
+    const char *path = getenv("OPTIONS_SETTINGS");
+    struct stat st;
+    FILE *f;
+    int c;
+
+    if (path == NULL) return;
+    printf("kept pass=%u ", pc_hooks_frames_completed() + 1);
+    if (stat(path, &st) != 0 || (f = fopen(path, "rb")) == NULL) {
+        printf("unreadable\n");
+    } else {
+        printf("written=%lld%09ld file=", (long long)st.st_mtim.tv_sec, (long)st.st_mtim.tv_nsec);
+        while ((c = fgetc(f)) != EOF) putchar(c == '\n' ? '|' : c);
+        fclose(f);
+        putchar('\n');
+    }
+    fflush(stdout);
+}
+
 void __real_pc_hook_pads_update(void);
 void __wrap_pc_hook_pads_update(void) {
-    static int called, drawing, was[7] = {-1}, since;
+    static int called, drawing, was[7] = {-1}, since, up;
     int shown = (Moji_work[0].flags >> 31) != 0 && Moji_work[0].w48 == (s32)Pad_layout_message[0];
     int now[7] = {Game_work[0], Title_task_rec.b.state, (int)Start_menu_step[0], shown, 0, 0, 0};
     char name[96];
 
     if (called++ == 0) atexit(at_exit);
     __real_pc_hook_pads_update();
+    if (up && !pc_options_screen_up()) kept_line(); /* the handler closed the screen in this call */
+    up = pc_options_screen_up();
     if (!drawing && (Game_work[0] == START_STATE || Title_task_rec.b.state == TITLE_OPTIONS)) { /* a run without a window draws nothing by itself */
         gpu_soft_install();
         if (getenv("OPTIONS_REFERENCE")) gpu_set_prim_sink(reference, NULL);
