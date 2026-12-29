@@ -42,7 +42,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F121 | main/fog_chase:Actor_test_pool_room | 244 | fnlmain8 R1; P5/M6 |  |  |  | Excluded |
 | F158 | st06/flyers_and_routes:Stg_linked_slot_create | 276 | P13/M27 |  |  |  | Excluded |
 | F065 | main/stage_fx:Stage_effect_pickup_test | 296 | P5 |  |  |  | Excluded |
-| F169 | st09/ground_objects:Stg_actor_init | 300 | M34/P5: private full-word overlay on halfword/byte fields ([F169](hard-m7-fnlstage7.md#L43)) |  |  |  | Excluded |
+| F169 | st09/ground_objects:Stg_actor_init | 300 | M34/P5: private full-word overlay on halfword/byte fields ([F169](hard-m7-fnlstage7.md#stage-functional-pass-7)) |  |  |  | Excluded |
 | F209 | st14/interactive_and_patrol_actors:Stg_actor_init | 300 | M34 (computed word with literal zero) |  |  |  | Excluded |
 | F222 | st1a/ground_actors:Stg_actor_init | 300 | M34 (computed word with literal zero) |  |  |  | Excluded |
 | F144 | st05/vertical_scene_actors:Stg_run_turn_countdown | 304 | M1; D2 (countdown ruling) |  |  |  | Excluded |
@@ -50,7 +50,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F165 | st09/ground_attacker:St09_init_ground_offset_actor | 356 | P5/M34 |  |  |  | Excluded |
 | F236 | st1d/stage_entry_and_path_actor:Stg_entry_setup | 360 | RB3/M27/P5 |  |  |  | Excluded |
 | F182 | st0b/effects_and_shots:Stg_aim_state_start | 372 | M37 R2; 2026-11-29 retention ruling |  |  |  | Excluded |
-| F170 | st09/ground_objects:Stg_enemy_hit_step | 384 | BASE NON_MATCHING, 4 linked lines ([nearretry3](hard-m7-nearretry3.md#L7)); retain shared prototype and complete target vector |  |  |  | Deferred at orchestrator closeout |
+| F170 | st09/ground_objects:Stg_enemy_hit_step | 384 | BASE NON_MATCHING, 4 linked lines ([nearretry3](hard-m7-nearretry3.md#near-row-retries-lane7-2026-12-01)); retain shared prototype and complete target vector |  |  |  | Deferred at orchestrator closeout |
 | F239 | st1d/gunner_and_patrol:Stg_init_object_with_children | 404 | RB3/D7 |  |  |  | Excluded |
 | F132 | st00/ruin_objects:Stg_breakable_tip_over | 432 | D1 (rotation-only MATRIX); P5 |  |  |  | Excluded |
 | F155 | st05/timed_trial:St05_step_message_35 | 432 | P5/M6 |  |  |  | Excluded |
@@ -91,7 +91,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F205 | st13/objects_and_actors:Stg_enemy_hit_step | 384 | dualentry2 file reservation |  |  |  | Excluded |
 | F246 | shl_0d/segmented_beam:Shl_append_beam_segments | 776 | hard-m7-fnlstage11-variants.md ### separate-loop-endpoints (4 recorded lines) | 4 |  |  | Compiled, target verified, ready for MJS |
 | F148 | st05/stage_objects:Stg_landing_sequence_step | 792 | nearpass1 shared-height-helper | 4 |  |  | Compiled, target verified, ready for MJS |
-| F210 | st14/boss_and_lake_group:St14_step_walk_and_turn | 1076 | BASE NON_MATCHING, 4 linked lines ([fnlstage11 P129](hard-m7-fnlstage11.md#L19)); retain shared void prototype |  |  |  | Deferred at orchestrator closeout |
+| F210 | st14/boss_and_lake_group:St14_step_walk_and_turn | 1076 | BASE NON_MATCHING, 4 linked lines ([fnlstage11 P129](hard-m7-fnlstage11.md#stage-functional-pass-11)); retain shared void prototype |  |  |  | Deferred at orchestrator closeout |
 | F150 | st05/stage_objects:Stg_spawn_player_orbit_shot | 368 | D10/M1 |  |  |  | Excluded |
 | F149 | st05/stage_objects:St05_step_dash_to_point_face_player | 956 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F241 | st1d/key_door:Stg_spawn_pass_nodes | 1248 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |

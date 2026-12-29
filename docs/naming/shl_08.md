@@ -6,7 +6,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `shl_08 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_08 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The complete family membership is recorded in [the task log](../naming-log/main-80040000.md#m7-solsw92-r1). |
 | `shl_08 func_800D8854` | `Shl08_initialize_homing_shot` | func | Behaviour (m7-solsw92 r1): This function initializes an aimed shot with random spread, a matrix and four saved trail positions. |
 | `shl_08 func_800D8AE0` | `Shl08_update_homing_shot` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function updates shot history, steering toward stored target coordinates while homing is active. |
 | `shl_08 func_800D8E38` | `Shl08_register_collision` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function registers current and previous shot positions with extent 0x30. |

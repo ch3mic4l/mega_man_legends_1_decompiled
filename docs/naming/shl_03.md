@@ -6,7 +6,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `shl_03 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_03 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The complete family membership is recorded in [the task log](../naming-log/main-80040000.md#m7-solsw92-r1). |
 | `shl_03 func_800D8854` | `Shl03_initialize_shot` | func | Behaviour (m7-solsw92 r1): This function initializes an accelerating shot from the player aim and heading. |
 | `shl_03 func_800D8C6C` | `Shl03_spawn_impact` | func | Behaviour (m7-solsw92 r1, renamed when MATCHING in m7-retry20c r1): This function allocates an impact effect at the shot position when contact ends its flight. |
 | `shl_03 func_800D8D5C` | `Shl03_register_collision` | func | Behaviour (m7-solsw92 r1): This function registers the current and previous shot positions with the player-selected extent. |

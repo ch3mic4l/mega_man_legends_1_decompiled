@@ -1,6 +1,6 @@
 # m7-halfpair227: st1a `Stg_step_scaled_motion` (F227): the halfword-pair lead, tried: MATCHING
 
-TAILPLAN-Q2 (a), one attempt at the lead [hardhand5](hard-m7-hardhand5.md#L53) left: the fixed position typed as halfword pairs,
+TAILPLAN-Q2 (a), one attempt at the lead [hardhand5](hard-m7-hardhand5.md#left) left: the fixed position typed as halfword pairs,
 with a live 16-byte stack object. The lead is tried and the function matches (`86f2408431`, linked `tools/diff.py` MATCH; 704 B,
 frame 0x40). The halfword-pair half of the lead was right. The stack-object half was not: no 16-byte object is needed.
 

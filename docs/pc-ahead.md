@@ -97,7 +97,7 @@ live eligibility path to that development entry remains unverified.
 ```
 
 The chapter-6 Clozer input recipe and the bounded same-card PC/Redux route are in
-[the Jump Springs segment](pc-playthrough.md#clozer-jump-springs-test-m7-segroute10-r1).
+[the Jump Springs segment](playthrough/3-clozer.md#clozer-jump-springs-test-m7-segroute10-r1).
 
 ### Spring Set source (P-S39)
 
@@ -112,7 +112,7 @@ no input-earned development or active Jump Springs is claimed.
 
 ### Cardon way-up census (P-S40)
 
-[P-S40](pc-playthrough.md#p-s40-cardon-way-up-census-ramp-and-first-shoot-switch-m7-segroute40-r1)
+[P-S40](playthrough/1-forest-cardon.md#p-s40-cardon-way-up-census-ramp-and-first-shoot-switch-m7-segroute40-r1)
 covers the initial/watch-list mechanisms, door panels and collision stair
 families in areas 0–2. Two input legs retain HP 19 and activate the first
 area-1 shoot switch. The area-2 north stairs geometrically span -385 to
@@ -181,7 +181,7 @@ It cannot be described as equipment earned earlier in this Lake route.
 The `lake_boat_jump_nolife` preset (m7-pcplay31) is `lake_boat_jump` without the life item 0x523 (max life 80). Since m7-pcplay50 its Shining Laser is at levels 3/3/2/0, the highest Roll sells (RNG 3 is past the priced steps;
 [the measurement](pc-playthrough.md#special-weapon-development-and-enhancement-sources-and-zenny-m7-pcplay50)). Lane1's
 connected inputs still reach chapter 6 with it; the other items are needed by those inputs
-([the measurement](pc-playthrough.md#chapter-4--7-from-one-card-lane1s-connected-file-then-lane3s-takeoff-m7-pcplay31)).
+([the measurement](playthrough/2-lake.md#chapter-4--7-from-one-card-lane1s-connected-file-then-lane3s-takeoff-m7-pcplay31)).
 
 Release-check generated cards accept all six named presets above
 only on a generated card. After the successful own-game save, the validated

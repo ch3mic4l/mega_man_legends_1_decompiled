@@ -21,18 +21,18 @@ All ten logs were checked. Figures are differing lines / score. The imported lin
 
 | Log row | Function | Historical BASE | Imported linked | Evidence |
 | --- | --- | ---: | ---: | --- |
-| [stperm4 P163](hard-m7-stperm4.md#L19) | `St1a_init_carrier_attachment` | 12 / 200 | 13 / 205 | Imported start scored 0 with stack differences masked. |
-| [stperm4 P164](hard-m7-stperm4.md#L22) | `St1a_spawn_heading_effects_and_fade` | 20 / 254 | 25 / 279 | Imported start scored 0 with stack differences masked. |
-| [stperm3 P143](hard-m7-stperm3.md#L19) | `St18_play_four_frame_uv_anim_once` | 6 / 42 | 9 / 57 | Imported start scored 0 with stack differences masked. |
+| [stperm4 P163](hard-m7-stperm4.md#m7-stperm4-r1-stage-permuter-sweep) | `St1a_init_carrier_attachment` | 12 / 200 | 13 / 205 | Imported start scored 0 with stack differences masked. |
+| [stperm4 P164](hard-m7-stperm4.md#m7-stperm4-r1-stage-permuter-sweep) | `St1a_spawn_heading_effects_and_fade` | 20 / 254 | 25 / 279 | Imported start scored 0 with stack differences masked. |
+| [stperm3 P143](hard-m7-stperm3.md#inventory-and-eligibility) | `St18_play_four_frame_uv_anim_once` | 6 / 42 | 9 / 57 | Imported start scored 0 with stack differences masked. |
 
 ### Normal-unit linked matches in refused forms
 
 | Log row | Function | Historical BASE | Imported linked | Normal-unit result and form blocker |
 | --- | --- | ---: | ---: | --- |
-| [stperm4 P035](hard-m7-stperm4.md#L11) | `St05_step_ground_wave` | 1 / 5 | 1 / 5 | MATCH. Early flag address, raw view and residue copy. |
-| [stperm4 P118](hard-m7-stperm4.md#L13) | `Stg_ground_obj_run` | 5 / 25 | 5 / 25 | MATCH. Overlapping tail word stores and incompatible whole-position copy (P5). |
-| [stperm3 P181](hard-m7-stperm3.md#L17) | `Stg_init_object_with_children` | 1 / 5 | 1 / 5 | MATCH. Raw offset and incompatible StgPos lvalue (P5). The absolute jump operands represent the same `+0x14` hop. |
-| [mainperm2 pickup test](hard-m7-mainperm2.md#L33) | `Stage_effect_pickup_test` | 7 / 35 | 17 / 85 | MATCH. Existing bounds refusal (P5). |
+| [stperm4 P035](hard-m7-stperm4.md#m7-stperm4-r1-stage-permuter-sweep) | `St05_step_ground_wave` | 1 / 5 | 1 / 5 | MATCH. Early flag address, raw view and residue copy. |
+| [stperm4 P118](hard-m7-stperm4.md#m7-stperm4-r1-stage-permuter-sweep) | `Stg_ground_obj_run` | 5 / 25 | 5 / 25 | MATCH. Overlapping tail word stores and incompatible whole-position copy (P5). |
+| [stperm3 P181](hard-m7-stperm3.md#inventory-and-eligibility) | `Stg_init_object_with_children` | 1 / 5 | 1 / 5 | MATCH. Raw offset and incompatible StgPos lvalue (P5). The absolute jump operands represent the same `+0x14` hop. |
+| [mainperm2 pickup test](hard-m7-mainperm2.md#pool-dispositions) | `Stage_effect_pickup_test` | 7 / 35 | 17 / 85 | MATCH. Existing bounds refusal (P5). |
 
 P028, P165/P166, the three refused zero-hit rows in mainperm1, and `func_80031F84` in mainperm2 produced real candidates. P145 in stperm3 promoted after normal linked verification. `Table_copy_row8` in mainperm1 had a zero start and a linked BASE MATCH. The stperm8 references to P035/P118/P163/P164 cover the same four stperm4 runs.
 
@@ -60,14 +60,14 @@ Historical log corrections for the orchestrator:
 
 | File and line | Old wording | Replacement disposition |
 | --- | --- | --- |
-| [hard-m7-stperm4.md:11](hard-m7-stperm4.md#L11) | P035: imported start 0, linked 1 line | The body already matches linked in the normal unit and needs a legal form. The full-unit difference is placement drift. |
-| [hard-m7-stperm4.md:13](hard-m7-stperm4.md#L13) | P118: imported start 0, linked 5 lines | The body already matches linked in the normal unit and needs a legal form. The full-unit differences are placement drift. |
-| [hard-m7-stperm4.md:19](hard-m7-stperm4.md#L19) | P163: imported start 0, linked 13 lines | The historical start was zero because the scorer masked stack differences. Strict scoring starts at 170. |
-| [hard-m7-stperm4.md:22](hard-m7-stperm4.md#L22) | P164: imported start 0, linked 25 lines, no improved output | The historical start was zero because the scorer masked stack differences. Strict scoring starts at 234. |
-| [hard-m7-stperm4.md:105](hard-m7-stperm4.md#L105) | Four zero starts grouped as linked near misses needing full-unit scoring | P035/P118 are normal-unit linked matches needing legal forms. P163/P164 are masked stack starts addressed by strict scoring. P036 retains its separate context discrepancy. |
-| [hard-m7-stperm3.md:17](hard-m7-stperm3.md#L17) | P181: full-unit BASE misses an operand-order line | The body already matches linked in the normal unit and needs a legal form. The entire full-unit difference is an absolute jump operand changed by placement drift. |
-| [hard-m7-stperm3.md:19](hard-m7-stperm3.md#L19) | P143: farm best 0, start ignored stack differences | The historical score was zero at the masked start. Strict scoring starts at 42, and the later zero candidate needs a legal frame form. |
-| [hard-m7-stperm3.md:32](hard-m7-stperm3.md#L32) | P181/P143 grouped as early zero-score exits | P181's current body already matches linked in the normal unit. P143's historical start was zero because the scorer masked stack differences. |
+| [hard-m7-stperm4.md:11](hard-m7-stperm4.md#m7-stperm4-r1-stage-permuter-sweep) | P035: imported start 0, linked 1 line | The body already matches linked in the normal unit and needs a legal form. The full-unit difference is placement drift. |
+| [hard-m7-stperm4.md:13](hard-m7-stperm4.md#m7-stperm4-r1-stage-permuter-sweep) | P118: imported start 0, linked 5 lines | The body already matches linked in the normal unit and needs a legal form. The full-unit differences are placement drift. |
+| [hard-m7-stperm4.md:19](hard-m7-stperm4.md#m7-stperm4-r1-stage-permuter-sweep) | P163: imported start 0, linked 13 lines | The historical start was zero because the scorer masked stack differences. Strict scoring starts at 170. |
+| [hard-m7-stperm4.md:22](hard-m7-stperm4.md#m7-stperm4-r1-stage-permuter-sweep) | P164: imported start 0, linked 25 lines, no improved output | The historical start was zero because the scorer masked stack differences. Strict scoring starts at 234. |
+| [hard-m7-stperm4.md:105](hard-m7-stperm4.md#carried) | Four zero starts grouped as linked near misses needing full-unit scoring | P035/P118 are normal-unit linked matches needing legal forms. P163/P164 are masked stack starts addressed by strict scoring. P036 retains its separate context discrepancy. |
+| [hard-m7-stperm3.md:17](hard-m7-stperm3.md#inventory-and-eligibility) | P181: full-unit BASE misses an operand-order line | The body already matches linked in the normal unit and needs a legal form. The entire full-unit difference is an absolute jump operand changed by placement drift. |
+| [hard-m7-stperm3.md:19](hard-m7-stperm3.md#inventory-and-eligibility) | P143: farm best 0, start ignored stack differences | The historical score was zero at the masked start. Strict scoring starts at 42, and the later zero candidate needs a legal frame form. |
+| [hard-m7-stperm3.md:32](hard-m7-stperm3.md#farm-results-and-measurement-limits) | P181/P143 grouped as early zero-score exits | P181's current body already matches linked in the normal unit. P143's historical start was zero because the scorer masked stack differences. |
 
 ## Legal form retries (m7-legalform1 r1)
 

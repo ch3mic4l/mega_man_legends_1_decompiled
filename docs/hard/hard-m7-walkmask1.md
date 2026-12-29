@@ -2,8 +2,8 @@
 
 BASE `9aec08ca19` (Step 0 merge of mml1-1.0). Coder: Claude Fable 5.2, 2026-12-16/17. The experiment is tail-census lever 1
 (`docs/hard/tail-census.md`, "### 1. Order the mask and group end together"; m7-tailcensus1). Read first, not repeated:
-[the 22 prologue forms and 11 scope/order variants](hard-m7-fbmain1.md#L20), [the four searches](hard-m7-fbmain1.md#L80) (the
-bitmap-pointer reuse breaks the walk) and [the older shared limit](hard-m7-nearretry4.md#L13) (15 lines).
+[the 22 prologue forms and 11 scope/order variants](hard-m7-fbmain1.md#the-forms-measured-both-copies-every-value-the-same-verdict-for-f035-and-f036), [the four searches](hard-m7-fbmain1.md#permuter-step-3) (the
+bitmap-pointer reuse breaks the walk) and [the older shared limit](hard-m7-nearretry4.md#near-row-retries-d) (15 lines).
 "Lines" is the `tools/diff.py --nonmatching` count of the body linked in its unit, score after the slash. Every build, dump and
 comparison ran in MJS on off-branch scratch commits that hold every form behind one selector (`#define FBM N`, on both copies) and a
 scratch driver; nothing of that tree is on the branch.

@@ -6,7 +6,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st0c 0x8010B028` | `St0c_dispatch_sprite_fx` (was `func_8010B028`) | func | Applied by m7-stgfam5plus6 r1; [source proposal and behaviour](naming-log.md#m7-stgfam5plus6-r1-dispatch). Table `D_8010D808` (8010D808): `Stg_sprite_fx_init`, `Stg_sprite_fx_fade_grow`, `Stg_sprite_fx_brighten`, `Stg_sprite_fx_fade_shrink`, `Stg_sprite_fx_fade_spread`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
+| `st0c 0x8010B028` | `St0c_dispatch_sprite_fx` (was `func_8010B028`) | func | Applied by m7-stgfam5plus6 r1; [source proposal and behaviour](../naming-log/st1a.md#m7-stgfam5plus6-r1-dispatch). Table `D_8010D808` (8010D808): `Stg_sprite_fx_init`, `Stg_sprite_fx_fade_grow`, `Stg_sprite_fx_brighten`, `Stg_sprite_fx_fade_shrink`, `Stg_sprite_fx_fade_spread`. Applied identifier-only from the m7-stgfam5plus6 r1 individual proposal. |
 | `st0c 0x80100168` | `Stg_step_subgate_entry_scene` | func | Behaviour. `D_8010BE80` row 0; spawns the entrance scene actors, advances dialogue, and switches the camera once the player crosses the Z trigger. st0c is South Cardon / Cardon Forest Sub-Gate in `docs/stages.md`. |
 | `st0c 0x80100A40` | `Stg_finish_subgate_entry_scene` | func | Behaviour. `D_8010BE80` row 2, selected by the CD-skip path in row 0; sets the final view and lead actor state, releases player control and ends the scene. |
 | `st0c 0x80101E90` | same | func | kept for now, proposed `Stg_actor_shadow_step` |

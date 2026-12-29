@@ -30,7 +30,7 @@ uses the normal unit flags throughout [D1].
 
 ## F216 · st17/air_battle_timeline · Stg_spawn_linked_records
 
-[Previous clamp form](hard-m7-hardhand4.md#L36). The target needs 1096 B. The aim was to
+[Previous clamp form](hard-m7-hardhand4.md#st17-stg_spawn_linked_records-srcovlst17air_battle_timelinec-1096-b). The target needs 1096 B. The aim was to
 end the lifetime of the header's 1 when the copied kind replaces the local, leaving a fresh
 1 for the signed clamp.
 
@@ -169,7 +169,7 @@ The registered fixture stays in place.
 
 ## F139 · st03/area_spawns_and_forest_scenes · St03_step_area_2_scene_select
 
-[Earlier view and call experiment](hard-m7-fbxarg1.md#L40). The target needs 724 B. State 4
+[Earlier view and call experiment](hard-m7-fbxarg1.md#finding-l2-does-not-reproduce-asm-fact-2). The target needs 724 B. State 4
 saves slot 0, calls `Scene_start_transition(0x60)` and puts the word back. Can a statement
 boundary or a shared local let cc1 discard the slot address at the call?
 
@@ -199,7 +199,7 @@ Keep the original word save and restore, FUNCTIONAL.
 
 ## F094 · main/collide_moji_hud · Hud_draw_weapon_gauge
 
-[Earlier lookup experiments](hard-m7-fbmain2.md#L106). The target needs 520 B.
+[Earlier lookup experiments](hard-m7-fbmain2.md#f094-hud_draw_weapon_gauge-520-b-frame-0x38). The target needs 520 B.
 Keep the sibling frame pad and the signed selector. Use the real height branch to see
 whether cc1 will materialize the table address and unlimited marker before loading the selector.
 
