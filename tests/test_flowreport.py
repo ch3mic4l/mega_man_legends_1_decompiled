@@ -239,7 +239,7 @@ def test_review_changes_unhandled_threshold(minutes):
     r, _ = review("r", "code", "changes", NOW - minutes * M)
     overdue = fr.unhandled_reviews([r], [], NOW, TH["review_changes_unhandled"], TH["review_changes_max_age_hours"])
     _, alerts = run(data(tasks=[r], unhandled_reviews=overdue))
-    assert alerts == ([("review_changes_unhandled", "r", "review of code asked for changes 21.0m ago and has no unblocked follow-up "
+    assert alerts == ([("review_changes_unhandled", "r", "review of code asked for changes 21.0m ago and has no follow-up "
                        "(limit 20m). Put the review file name in the fix brief. Do not use --after r because Servbot blocks the fix.")]
                       if minutes > 20 else [])
 
@@ -5556,7 +5556,7 @@ def test_identical_review_header():
     assert fr.parse_review_range(line + "\nRange: 1234567..abcdef0")[0] == "ranges"
 
 
-@pytest.mark.parametrize("resolution,expected", [("resolution", 1), ("lost", 2)])
+@pytest.mark.parametrize("resolution,expected", [("resolution", 1), ("lost", 2), ("docs/claims.md", 1)])
 def test_explicit_shared_range(tmp_path, monkeypatch, resolution, expected):
     monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-2.0")
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
@@ -5640,7 +5640,8 @@ def test_frozen_origin_ancestry(tmp_path, monkeypatch, prefix):
     assert alerts() == ["approved_unmerged_hours"]
 
 
-@pytest.mark.parametrize("state", ["failed", "cancelled", "missing", "chain", "running", "changes"])
+@pytest.mark.parametrize("state", ["failed", "cancelled", "missing", "chain", "running", "changes",
+                                   "queued", "ready", "parked", "done", "claim", "mixed", "cycle", "merge"])
 @pytest.mark.parametrize("fix_state", ["queued", "ready"])
 def test_followup_servbot_blockers(sbq, state, fix_state, tmp_path, monkeypatch):
     monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
@@ -5648,17 +5649,33 @@ def test_followup_servbot_blockers(sbq, state, fix_state, tmp_path, monkeypatch)
             finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
     if state == "chain":
         sbq.add("dep", deps=["r"])
+    elif state == "cycle":
+        sbq.add("dep", deps=["codefix1-r1"])
+    elif state == "claim":
+        sbq.add("dep", state="running", claims=["tools/flowreport.py"])
+    elif state in ("mixed", "merge"):
+        sbq.add("dep", state="running")
     elif state != "missing":
         sbq.add("dep", state="done" if state == "changes" else state, role="review",
                 note="VERDICT: CHANGES REQUESTED" if state == "changes" else None)
     sbq.add("codefix1-r1", state=fix_state, created=NOW - M, deps=["dep"])
 
+    if state == "claim":
+        sbq.set("codefix1-r1", deps="[]", claims='["tools/flowreport.py"]')
+    elif state == "mixed":
+        sbq.set("codefix1-r1", deps='["dep", "r"]')
+    elif state == "merge":
+        sbq.set("codefix1-r1", merged_deps='["missing"]')
+
     def outstanding(label):
         d, _ = _collect_latency(tmp_path / label, monkeypatch, [], sbq.tasks()[::-1], {}, queue="mml")
         return [r["id"] for r in d["unhandled_reviews"]]
 
-    assert outstanding("held") == ["r"]
-    sbq.set("codefix1-r1", deps="[]")
+    live = state in ("queued", "ready", "running", "parked", "done", "claim")
+    assert outstanding("held") == ([] if live else ["r"])
+    if state == "running" or (state == "claim" and fix_state == "queued"):
+        assert "codefix1-r1" not in sbq.runnable()
+    sbq.set("codefix1-r1", deps="[]", merged_deps="[]", claims="[]")
     assert outstanding("free") == []
 
 
@@ -5738,5 +5755,47 @@ def test_host_gap_keeps_alerts_on_failed_job_list(monkeypatch):
 def test_followup_documentation():
     for path in ("config/flowreport.yaml", "tools/orch/README.md", "docs/commands/orch.md"):
         row = next(line for line in (ROOT / path).read_text().splitlines()
-                   if "no unblocked follow-up" in line)
-        assert "queued task held by a CHANGES review does not count" in row
+                   if "no follow-up (queue" in line)
+        assert "failed, cancelled, missing or CHANGES dependencies disqualify queued and ready fixes" in row
+
+
+@pytest.mark.parametrize("disabled", [True, False])
+@pytest.mark.parametrize("stall", ["review", "tip", "starved", "parked"])
+def test_outage_watchdog(env, monkeypatch, disabled, stall):
+    r = review("r", "code", "changes", NOW - H)[0]
+    d = {"review": data(tasks=[r], unhandled_reviews=[r]),
+         "tip": stalled_tip(),
+         "starved": data(coders=CODERS[:1], tasks=[done_on("mml-coder2", NOW - H)]),
+         "parked": data(tasks=[task("p", state="parked", started=NOW - 4 * H)])}[stall]
+    d["last_poll"] = NOW - 5 * H
+    hosts = REAL_MJS_HOSTS.replace("online", "disabled") if disabled else REAL_MJS_HOSTS
+    d["mjs_load"] = {"slots": fr.parse_mjs_hosts(hosts)}
+    env["state"]["data"] = d
+    actions = []
+    check = fr.orchwatch.check
+
+    def record(*args, **kwargs):
+        actions.append(check(*args, **kwargs))
+        return actions[-1]
+
+    monkeypatch.setattr(fr.orchwatch, "check", record)
+    for minutes in (0, 10, 20):
+        assert fr.main(at(env, NOW + minutes * M) + ["--notify-agent", "mml-orchestrator"]) in (0, 1)
+    assert actions == (["quiet"] * 3 if stall == "parked" else ["prompted", "notified", "waiting"])
+    assert [c[1] for c in watchdog_calls(env)] == ([] if stall == "parked" else ["agent", "notification"])
+
+
+def test_outage_join(env, capsys):
+    hosts = REAL_MJS_HOSTS.replace("online", "disabled")
+    reviews = [review(k, k + "-code", "changes", NOW - H)[0] for k in ("r", "r2")]
+    d = data(tasks=reviews, mjs_load={"slots": fr.parse_mjs_hosts(hosts)})
+    env["state"]["data"] = d
+    for minute, (members, expected) in enumerate([([0], 1), ([0, 1], 1), ([1, 0], 0),
+                                                  ([1], 0), ([0, 1], 1), ([0, 1], 0)]):
+        d["unhandled_reviews"] = [reviews[i] for i in members]
+        assert fr.main(at(env, NOW + minute * M)) == expected, minute
+        out = capsys.readouterr().out
+        assert out.count("ALERT ") == out.count("ALERT mjs_outage mjs:") == expected
+        if expected:
+            for i in members:
+                assert "review_changes_unhandled " + reviews[i]["id"] in out
