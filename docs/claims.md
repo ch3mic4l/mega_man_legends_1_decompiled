@@ -1395,7 +1395,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | card-units | m7-cardunits20a r1: tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh tools/pc/vk_depth.sh tools/pc/vk_velocity.sh tests/vk_reactive.c tests/vk_depth.c tests/vk_velocity.c tools/pc/reactive_upscale.cpp tools/pc/fsr_link_test.cpp tools/pc/fsr_faults.h `Makefile` docs/commands/pc.md tests/test_card_units.py tools/pc/win/package20.py tests/test_package20.py tools/pc/win/newstart20.py tools/pc/win/package20.ps1 tests/test_newstart20.py | released |
 | card-units | m7-cardmask20a r1: tests/vk_reactive.c tools/pc/reactive_upscale.cpp tools/pc/reactive_unit.sh tools/pc/vk_reactive.sh | released |
 | rel20-dry | m7-rel20dry r1: m7-rel20dry r1: docs/claims.md (own row), src/pc/win/posix_compat.h, tests/test_configure_win.py, tests/test_version20.py, tools/pc/version20.py, tools/pc/dist.py; local test: lane tip (orchestrator) | released |
-| win-gate | m7-wingate20a r1: tools/pc/win/win_compile.py, Makefile, tools/mjs/gate.py, tools/orch/mjs_checks.sh, tools/orch/mjs_job.py, tests/orch_mjs.py, tests/test_win_compile.py, tests/test_mjs_gate.py, tests/test_orch_mjs.py, docs/commands.md, docs/commands/pc.md, docs/mjs.md | live |
+| win-gate | m7-wingate20a r1: tools/pc/win/win_compile.py `Makefile` tools/mjs/gate.py tools/orch/mjs_checks.sh tools/orch/mjs_job.py tests/orch_mjs.py tests/test_win_compile.py tests/test_mjs_gate.py tests/test_orch_mjs.py docs/commands.md docs/commands/pc.md docs/mjs.md | live |
 
 ## Coordination point: `game_80037534.c`
 
