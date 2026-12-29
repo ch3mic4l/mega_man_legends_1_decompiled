@@ -403,11 +403,12 @@ static int usage(const char *why) {
 static PcUserConfig *kept_config;
 static const char *kept_config_path;
 
-/* the options pages closed: the rows changed there go into the file, those --option set for this run do not */
-static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
+/* the options pages closed: the rows changed there go into the file, those --option set for this run do not. 0: they are in the file, or
+ * this run keeps none; -1: the file could not be written, and the pages hand the same rows over again later (options_screen.h) */
+static int save_options(const unsigned char changed[PC_OPT_COUNT]) {
     char err[512];
 
-    if (kept_config == NULL) return;
+    if (kept_config == NULL) return 0;
     if (changed[PC_OPT_RENDERER]) pc_renderer_opt_chosen();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         if (changed[i]) kept_config->options[i] = pc_option_stored((PcOptionId)i);
@@ -417,7 +418,9 @@ static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
     if (changed[PC_OPT_FILTER]) kept_config->filter = (PcUserFilter)pc_option_stored(PC_OPT_FILTER);
     if (pc_user_config_save(kept_config_path, kept_config, err, sizeof(err)) != 0) {
         fprintf(stderr, "pc_game: the settings could not be saved: %s\n", err);
+        return -1;
     }
+    return 0;
 }
 
 static int trace_state;                  /* --trace-state */
@@ -2307,7 +2310,7 @@ int main(int argc, char **argv) {
     if (options_pages) {
         pc_options_screen_install(save_options); /* after the pad phase's handler, which it calls first */
         pc_options_screen_ok(options_ok);
-        atexit(pc_options_screen_close);
+        atexit(pc_options_screen_end);
     }
     if (fe_opts.window) pc_frontend_menu_install();
     skip_window = fe_opts.window;
