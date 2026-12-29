@@ -15,7 +15,8 @@ draws at and in the same window. FSR is never held against its own words.
              Off run's picture is another than it was 1, 2 or 4 pictures ago, it lies nearer to the present one than to those (stale).
   still      where a part of the window and the parts around it stand still in the Off run for STILL vertical blanks or more (the whole
              picture hardly ever does: somebody breathes), the library's settles: after ROUNDS rounds of the sample point the part does not
-             move by more than STILL_PART from one picture to the next. A cut begins a new history and so a new stretch.
+             move by more than STILL_PART from one picture to the next. A cut begins a new history and so a new stretch. One exception
+             (OWN_SWING): 2.3 shown at the size it is drawn at may move by 3, which it does without a mask of ours too.
   unseen     a cut while the whole picture stands still in the Off run may not be seen: until that picture changes, no part of the library's
              moves by more than STILL_PART from what it was before the cut. Every such cut is printed.
   text       pixels that stand still in the Off run while the picture around them moves, have detail, and have only such pixels next to
@@ -55,6 +56,10 @@ WINDOW = {1: (640, 480), 2: (960, 720), 3: (1280, 960), 4: (1280, 960)}
 # The limits, set before the first run on a card.
 NEAR, NEAR_PART, MOVED, STILL, STILL_PART, TEXT, SETTLE = 3.0, 40, 4.0, 12, 2, 1, 14
 ROUNDS, RING, HELD, BRIGHT = 2, 2, 12, 140
+# What 2.3 itself does to a standing picture shown at the size it is drawn at (its shortest round, 8 samples): with the mask left out one part of
+# the group "played" moves by 3 (MJS 261228-213500-8a90b7), with it five (261228-220556-8ddfde), of 7877. 3.1 keeps to STILL_PART, and so
+# does 2.3 at every other size.
+OWN_SWING = 3
 ROW = np.dtype([("vblank", "<u4"), ("made", "<u4"), ("w", "<u4"), ("h", "<u4"), ("wanted", "<i4"), ("serial", "<u4"), ("begun", "<u4"), ("reset", "<u4"),
                 ("hash", "<u8"), ("at", "<i8"), ("grid", "u1", (24, 32, 3))])
 FIRST_3D = (205, 220)       # passes of the group "played" in which the opening's first 3D picture comes up
@@ -158,8 +163,8 @@ def unseen(off, on):
     return out
 
 
-def still(off, on, settle):
-    """(stretches of a part, their vertical blanks, the most one moved after its first `settle`). A stretch ends where the library's pictures
+def still(off, on, settle, limit=STILL_PART):
+    """(stretches of a part, their vertical blanks, the most one moved after its first `settle`), refused over `limit`. A stretch ends where the library's pictures
     do, and at a cut."""
     ours = on["serial"] != 0
     cut = ours & (on["reset"] != 0)
@@ -181,7 +186,7 @@ def still(off, on, settle):
                     continue
                 half = a + settle
                 moved = int(step[half:b, y, x].max())
-                if moved > STILL_PART:
+                if moved > limit:
                     at = half + int(step[half:b, y, x].argmax())
                     wrong.append((f"still: the part {x},{y} of vblanks {off['vblank'][a]} to {off['vblank'][b - 1]} moves by {moved} after {half - a} of them, "
                                   f"at vblank {on['vblank'][at]}", int(off["vblank"][a]), int(on["vblank"][at]), moved))
@@ -283,7 +288,7 @@ class Play:
         folder = OUT / label / name
         folder.mkdir(parents=True, exist_ok=True)
         self.cycle = None if upscaler in ("off", "fsr1") else (quality, resolution)
-        self.name, self.resolution, self.off = f"{label} {name}", resolution, upscaler == "off"
+        self.name, self.resolution, self.off, self.upscaler = f"{label} {name}", resolution, upscaler == "off", upscaler
         self.kept = bool(keep)
         self.log, self.pictures = folder / "pictures.log", folder / "pictures.rgb"
         for old in (self.log, self.pictures):
@@ -330,6 +335,15 @@ def settling(on):
     return ROUNDS * cycle(on.rows, drawn(*on.cycle))
 
 
+def swing(upscaler, settle):
+    """How far a part of a standing picture may move after it settled."""
+    return OWN_SWING if upscaler == VERSIONS["23"] and settle == ROUNDS * 16 else STILL_PART
+
+
+def stands_still(off, on):
+    return still(off.rows, on.rows, settling(on), swing(on.upscaler, settling(on)))
+
+
 def twin(off, on):
     """The definition: the same input gives the same RAM on every pass, the same RAM chain and the same sound, whatever the upscaler does."""
     errors, lines = sp.judge_definition(getattr(off, "run", off), on.run)
@@ -367,7 +381,7 @@ def judge(off, on, keep=(), least=30, rule=text):
     ask(lambda: near(off.rows, on.rows, least), lambda r: f"{r[0]} out of the library with {int(((on.rows['reset'] != 0) & (on.rows['serial'] != 0)).sum())} on a cut, off by {r[1]:.2f} on average, "
         f"{r[2]:.2f} at most, {r[3]:.0f} in one part; {r[4]} questions for an old picture")
     ask(lambda: unseen(off.rows, on.rows), lambda r: f"{len(r)} cuts in a picture that stands, none seen {r}")
-    stands = ask(lambda: still(off.rows, on.rows, settling(on)), lambda r: f"{r[0]} standing stretches of a part ({r[1]} vblanks, moved by {r[2]} at most)")
+    stands = ask(lambda: stands_still(off, on), lambda r: f"{r[0]} standing stretches of a part ({r[1]} vblanks, moved by {r[2]} at most)")
     print(f"play    {on.name}: {len(on.rows)} pictures; " + "; ".join(said))
     for a, b in keep:
         mine = {int(x) for x in on.rows["vblank"][(on.rows["made"] >= a) & (on.rows["made"] <= b) & (on.rows["serial"] != 0)]}
@@ -442,7 +456,7 @@ def part_scales(versions, scales=(1, 2, 3, 4)):
     for scale in scales:
         off, got, route, last = part_group("played", versions, scale, size=WINDOW[scale])
         for on in got.values():
-            stands += (guard(f"still {on.name}", lambda on=on: still(off.rows, on.rows, settling(on))) or [0])[0]
+            stands += (guard(f"still {on.name}", lambda on=on: stands_still(off, on)) or [0])[0]
         if scale == 2 and got:
             planted(off, next(iter(got.values())), last)
     guard("still", lambda: require(stands > 0, "no standing picture in any run: the rule `still` was asked nothing"))

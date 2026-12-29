@@ -53,7 +53,7 @@ fault stale   '.*mask'   gpu_vk.c      's/^    reactive_keep(r, g.cmd, /    if (
 fault buffer  '.*mask'   reactive.frag 's/texelFetch(u_from\[0\], p + pc.place, 0)/texelFetch(u_from[0], p, 0)/'
 fault size    'a step .*mask' reactive.frag 's/ivec2 p = ivec2(gl_FragCoord.xy);/ivec2 p = ivec2(gl_FragCoord.xy) \/ 2 * 2;/'
 fault record  'by hand'  reactive.frag 's/int kind = min(int(v.a + 0.5), 3);/int kind = v.a > 0.5 ? 1 : 0;/'
-fault vector  'random'   reactive.frag 's/ivec2 q = p + ivec2(floor(v.xy + 0.5));/ivec2 q = p;/'
+fault vector  'edge in depth 1x mask'   reactive.frag 's/ivec2 q = p + ivec2(floor(v.xy + 0.5));/ivec2 q = p;/'
 fault around  'a step'   reactive.frag 's/for (int y = -1; y <= 1; y++)/for (int y = 0; y <= 0; y++)/'
 fault veil    'random'   reactive.frag 's/^        changed = max(changed, max(thin - veil, veil - thick));//'
 fault came    'a step'   reactive.frag 's/^        if (with == .*//'
