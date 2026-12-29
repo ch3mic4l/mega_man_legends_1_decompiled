@@ -827,7 +827,7 @@ def test_a_bad_batch_beside_a_good_one_is_named_and_nothing_comes_out(tmp_path, 
     assert got.returncode == 1 and not out.exists()
     line, = got.stdout.splitlines()     # and no other: no result. stderr is not counted: on the farm Python's process pool complains there
     # at exit about its own temporary folder ("Directory not empty: .../pymp-..."). A crash of the tool leaves stdout empty.
-    assert "stage-steps" not in got.stderr.replace("stage_steps", "")
+    assert "stage-steps" not in got.stderr
     assert line.startswith(f"stage-steps: FAIL {tmp_path / 'bad'}") and why in line
 
 
