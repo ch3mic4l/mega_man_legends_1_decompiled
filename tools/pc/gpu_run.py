@@ -193,15 +193,16 @@ def check_device(name, what, env=os.environ):
             raise CardError("not on the card: " + problems[0])
 
 
-def check_drawing(stderr, what, env=os.environ):
+def check_drawing(stderr, what, draws=True, env=os.environ):
     """The same for a test program that has to draw through Vulkan: every device its lines name. One that names none is refused, outside
-    a card run too: nobody could say where it drew."""
+    a card run too: nobody could say where it drew. `draws` False: its test says that this case starts no device, and one that does is refused."""
     lines = [line.rstrip() for line in stderr.splitlines()]
     found = [m[1] for m in (r.fullmatch(line) for line in lines for r in (DRAWING_RE, START_RE, END_RE, AGAIN_RE)) if m]
-    if not found:
+    if bool(found) != draws:
+        why = f"it starts {found[0]}, and was to start no device" if found else "it names no device"
         if CARD in env:
-            note(what, ["it names no device"], env)
-        raise CardError(f"{what}: it names no device")
+            note(what, [why], env)
+        raise CardError(f"{what}: {why}: {stderr[-600:]}")
     for name in dict.fromkeys(found):
         check_device(name, what, env)
 

@@ -7,10 +7,13 @@ import os
 import re
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import gpu_run  # noqa: E402
 LIB = ROOT / "build/pc/libpcrt.a"
 SOURCE = ROOT / "src/pc/gpu/vk/framelist.c"
 WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
@@ -93,10 +96,30 @@ def run(program, *case, check=True):
     if env.get("MML_CARD", "").startswith("NVIDIA "):
         env["LD_PRELOAD"] = ("libGLX_nvidia.so.0 " + env.get("LD_PRELOAD", "")).rstrip()
     p = subprocess.run([str(program), *case], env=env, capture_output=True, text=True, timeout=1500)
+    gpu_run.check_drawing(p.stderr, "framelist " + " ".join(case), case[0] != "soft")
     if check:
         assert p.returncode == 0 and f"framelist: PASS {case[0]}" in p.stdout, p.stdout + p.stderr
     return p
 
+
+@vulkan
+@pytest.mark.parametrize("plant,why", [("another card", "not NVIDIA no such card"), ("no name", "it names no device")])
+def test_a_run_whose_device_is_not_the_card_is_refused(program, tmp_path, monkeypatch, plant, why):
+    """The planted faults of run(): the same good run with another card asked for, and with its stderr, where it names its device, gone."""
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    if plant == "another card":
+        monkeypatch.setenv(gpu_run.CARD, "NVIDIA no such card")
+    else:
+        monkeypatch.setenv(gpu_run.CARD, os.environ.get(gpu_run.CARD, "NVIDIA no such card"))
+        quiet = tmp_path / "quiet"
+        quiet.write_text(f'#!/bin/sh\nexec {program} "$@" 2>/dev/null\n')
+        quiet.chmod(0o755)
+        program = quiet
+    with pytest.raises(gpu_run.CardError, match=why):
+        run(program, "entries", MODES[0])
+    code, line = gpu_run.verdict(ledger, 0)
+    assert code == 1 and "1 runs judged, 1 not on the card" in line and why in line
 
 
 def test_the_original_renderer_keeps_nothing(program):
