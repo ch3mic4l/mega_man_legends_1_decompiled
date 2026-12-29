@@ -743,9 +743,13 @@ def test_collection_budget(parts_repo, stage, fails):
     (site / "sitecustomize.py").write_text(
         f"import os, sys, time\n"
         f"if os.path.basename(sys.argv[0]) == 'mjs_job.py':\n"
+        f"    _real_sleep = time.sleep\n"
         f"    def _fake_sleep(s):\n"
-        f"        with open({str(sleeps)!r}, 'a') as f:\n"
-        f"            f.write(f'{{s}}\\n')\n"
+        f"        if sys._getframe(1).f_code.co_name == 'collect':\n"
+        f"            with open({str(sleeps)!r}, 'a') as f:\n"
+        f"                f.write(f'{{s}}\\n')\n"
+        f"            return\n"
+        f"        _real_sleep(s)\n"
         f"    time.sleep = _fake_sleep\n"
     )
     pypath = os.pathsep.join(x for x in (str(site), os.environ.get("PYTHONPATH")) if x)
