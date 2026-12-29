@@ -114,17 +114,22 @@ static void capture_body(u32 pass) {
         const void *data[] = {header,ps1ram,colour};
         size_t size[] = {sizeof(header),sizeof(ps1ram),2*w*h};
         const char *fault = getenv("P6_FAULT");
-        if (fault && pass == 2 && !writing) {
-            if (!strcmp(fault,"area")) header[2] ^= 1;
-            if (!strcmp(fault,"RAM")) ps1ram[0] ^= 1;
-            if (!strcmp(fault,"colour")) colour[0] ^= 1;
-        }
+        int plant = fault && !strcmp(fault,"check") && pass == 2;
         for (int i=0;i<3;++i) {
             if (writing) {
                 if (fwrite(data[i],1,size[i],stream)!=size[i]) abort();
-            } else if (fread(other,1,size[i],stream)!=size[i] || memcmp(data[i],other,size[i])) {
-                fprintf(stderr,"FAIL pass %u %s\n",pass,i==0?"area":i==1?"RAM":"colour");
-                exit(1);
+            } else {
+                const char *field = i==0?"area":i==1?"RAM":"colour";
+                if (fread(other,1,size[i],stream)!=size[i]) abort();
+                /* Judge the real input first, then a damaged copy. A planted
+                 * mismatch must leave the game running for the device report. */
+                for (int bad=0; bad<=plant; ++bad) {
+                    if (bad) other[0] ^= 1;
+                    if (memcmp(data[i],other,size[i])) {
+                        fprintf(stderr,"%sFAIL pass %u %s\n",bad?"planted: ":"",pass,field);
+                        if (!bad) exit(1);
+                    }
+                }
             }
         }
         if (pass == start+145) {
@@ -154,20 +159,30 @@ static void capture_body(u32 pass) {
         }
         if (!gpu_vk_read_velocity(n*a.x,n*a.y,vw,h,v)) abort();
         semi_veil(veil, n, (s32)a.x, (s32)a.y, (s32)a.w, (s32)a.h);
-        if (fault && pass == 2) {
-            if (!strcmp(fault,"class")) v[3] = 2.5f;
-            if (!strcmp(fault,"vector")) { v[0] = 1; v[3] = GPU_VK_MOTION_CUT; }
-            if (!strcmp(fault,"spare")) v[2] = 1;
+        size_t plants = fault && !strcmp(fault,"check") && pass == 2 ? 3 : 0;
+        float damaged[3][4];
+        const char *names[] = {"class", "vector", "spare"};
+        if (plants) {
+            for (size_t j=0; j<plants; ++j) memcpy(damaged[j],v,sizeof(damaged[j]));
+            damaged[0][3] = 2.5f;
+            damaged[1][0] = 1; damaged[1][3] = GPU_VK_MOTION_CUT;
+            damaged[2][2] = 1;
         }
-        for (size_t i = 0; i < (size_t)vw*h; ++i) {
-            const float *p = v + 4*i;
+        for (size_t j = 0; j < plants + (size_t)vw*h; ++j) {
+            size_t i = j < plants ? 0 : j - plants;
+            const float *p = j < plants ? damaged[j] : v + 4*i;
             unsigned c = (unsigned)p[3];
             /* what the picture promises of every pixel: a whole class, the spare 0, a finite vector, (0,0) unless known */
             if (!(p[3] >= 0) || c >= GPU_VK_MOTION_CLASSES || (float)c != p[3] || p[2] != 0 || !isfinite(p[0]) || !isfinite(p[1]) ||
                 (c != GPU_VK_MOTION_KNOWN && (p[0] != 0 || p[1] != 0))) {
+                if (j < plants) {
+                    fprintf(stderr,"planted: FAIL pass %u velocity pixel 0 %s\n",pass,names[j]);
+                    continue;
+                }
                 fprintf(stderr,"FAIL pass %u velocity pixel %zu: (%g,%g) spare %g class %g\n",pass,i,p[0],p[1],p[2],p[3]);
                 exit(1);
             }
+            if (j < plants) abort();
             count[c]++;
             if (hypot(p[0],p[1]) > longest) longest = hypot(p[0],p[1]);
             if (c == GPU_VK_MOTION_KNOWN && (fabsf(p[0]) >= 2*n || fabsf(p[1]) >= 2*n)) moving++;

@@ -62,3 +62,21 @@ def test_comparison(tmp_path):
         assert call(command, **env).returncode, bad
     path.write_text(line)
     assert call(command, **env).returncode == 0
+
+
+def test_velocity_requires_every_real_capture_fault_once_in_order(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    monkeypatch.syspath_prepend(str(ROOT / "tools/pc"))
+    import velocity_play
+
+    rows = """planted: FAIL pass 2 area
+planted: FAIL pass 2 RAM
+planted: FAIL pass 2 colour
+planted: FAIL pass 2 velocity pixel 0 class
+planted: FAIL pass 2 velocity pixel 0 vector
+planted: FAIL pass 2 velocity pixel 0 spare""".splitlines()
+    velocity_play.check_plants("\n".join(rows))
+    for bad in [[], rows[::-1], rows + rows[:1], rows + ["planted: FAIL pass 2 unknown"],
+                *(rows[:i] + rows[i+1:] for i in range(len(rows)))]:
+        with pytest.raises(ValueError, match="planted refusals"):
+            velocity_play.check_plants("\n".join(bad))
