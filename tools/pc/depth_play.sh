@@ -15,7 +15,7 @@ make pc-vk-game PC_JOBS=4
 # A second binary labels EVERY polygon by its GP0 opcode (a sprite-shaped one 64 higher),
 # independently of the corner recorder. No change to its geometry.
 cp build/pc/pc_game build/pc/normal
-sed -i '/if (g.depth.image && !have_exact && g.exact_n == nv)/i\    for (i=0;i<nv;++i) exact[i].depth=(float)(c + (t.flags \& FLAG_SPRITE ? 64 : 0)); t.first=v; t.depth_only=exact;' "$gpu"
+sed -i '/if (g.depth.image && !have_exact && g.exact_n == nv)/i\    for (i=0;i<nv;++i) { exact[i].depth=(float)(c + (t.flags \& FLAG_SPRITE ? 64 : 0)); } t.first=v; t.depth_only=exact;' "$gpu"
 sed -i 's/if (g.depth.image && !have_exact && g.exact_n == nv)/if (0)/' "$gpu"
 ninja -f build/pc/build.ninja -j4 build/pc/pc_game
 .venv/bin/python -u tools/pc/depth_play.py "$@"
