@@ -577,7 +577,7 @@ CHANGED_BACK = [*ONCE, "cd:9+1160 CROSS", "cd:9+1200 L2,4", "cd:9+1220 DOWN,4", 
 def test_a_row_changed_back_after_a_failed_save_has_nothing_left_to_save(game, tmp_path, opens_at):
     """Fast loading on, the screen left: refused. Opened again, Fast loading off, left: the row is as the file has it, so nothing is asked
     for, at that close or at the program's end, and the file stays the one the run began with (the open twin writes it twice)."""
-    free = play(game, tmp_path / "free", CHANGED_BACK, frames=AGAIN_FRAMES)
+    free = play(game, tmp_path / "first", CHANGED_BACK, frames=AGAIN_FRAMES)       # check_twin plays its own two in free/ and shut/
     assert [held for _, held in free.kept] == [[FAST], []] and free.kept[0][0] != free.kept[1][0], f"the presses do not switch Fast loading on and off: {free.kept}"
     refusals, saved, closes, ends_open = check_twin(game, tmp_path, "changed back", CHANGED_BACK, opens_at, AGAIN_FRAMES)
     assert (refusals, saved, closes, ends_open) == (1, False, 2, False)
