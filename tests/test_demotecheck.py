@@ -320,6 +320,9 @@ FAKE_DC = """import json, os, sys
 if os.environ.get("DC_TIMEOUT") and "--find-tip" in sys.argv:
     print("demotecheck: ERROR servbot tip ls --all timed out after 60 seconds")
     sys.exit(2)
+if "--find-tip" in sys.argv:
+    print("st05:func_80112346")
+    sys.exit(0)
 open(os.environ["DC_ARGV"], "w").write(json.dumps(sys.argv[1:]))
 rc = int(os.environ.get("DC_RC", "0"))
 if rc == 1:
@@ -486,6 +489,6 @@ def test_lookup_timeout_defers_before_submission_then_checks_parent(mt_repo, rc)
     assert not argv.exists() and sh(r, "git", "rev-parse", "HEAD") == head
     assert not list((r / ".team/orch/mjs-inputs").glob("*.json"))
     res = mergetip(r, fake, tip, argv, rc)
-    assert json.loads(argv.read_text())[:3] == [tip, "--against", head]
+    assert json.loads(argv.read_text()) == [tip, "--against", head, "--allow", "st05:func_80112346"]
     assert res.returncode == rc, res
     print("lookup timeout", rc, res.stdout.strip())

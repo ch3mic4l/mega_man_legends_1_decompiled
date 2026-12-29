@@ -42,6 +42,7 @@ def receipt_runner(tmp_path, monkeypatch):
         return subprocess.CompletedProcess(argv, 0, '')
 
     monkeypatch.setattr(module, 'call', call)
+    monkeypatch.setattr(module, 'probe', lambda: 0)
     # Submission now uses the shared timeout helper instead of module.call.
     # Keep these receipt controls entirely inside the synthetic scheduler.
     monkeypatch.setattr(module, 'submit',
@@ -650,7 +651,7 @@ def test_collection_outage(parts_repo, stage):
 
 
 @pytest.mark.parametrize("stage", ["build", "part"])
-@pytest.mark.parametrize("fault", ["once", "twice", "active", "red", "red-logs"])
+@pytest.mark.parametrize("fault", ["once", "twice", "active", "red", "red-logs", "red-status"])
 def test_cancel_and_red_precedence(parts_repo, stage, fault):
     root, fake, tmp = parts_repo
     if stage == "part":
@@ -658,8 +659,9 @@ def test_cancel_and_red_precedence(parts_repo, stage, fault):
     red = fault.startswith("red")
     tip = parts_lane(root, "include/value.h", "#define VALUE 2\n" if red else "#define VALUE 1 /* edit */\n")
     options = {"once": {}, "twice": {"FAKE_TWICE": "1"}, "active": {"FAKE_ACTIVE_RETRY": "1"},
-               "red": {"FAKE_RED": "1"}, "red-logs": {"FAKE_COLLECT": stage + "-logs"}}[fault]
-    if fault != "red-logs":
+               "red": {"FAKE_RED": "1"}, "red-logs": {"FAKE_COLLECT": stage + "-logs"},
+               "red-status": {"FAKE_COLLECT": stage + "-status"}}[fault]
+    if fault not in ("red-logs", "red-status"):
         options["FAKE_CANCEL"] = stage
     res = mergetip(root, fake, tmp, tip, **options, **REAL_PYTEST)
     jobs = [j for j in records() if j["key"].startswith("mml-mergetests-") == (stage == "part")]
@@ -672,6 +674,8 @@ def test_cancel_and_red_precedence(parts_repo, stage, fault):
         assert len(records()) == 2 + (stage == "part")
     if red or fault == "twice":
         assert res.returncode == 1 and "CHECK FAILED" in res.stdout
+        if fault == "red-status":
+            assert "status unavailable" in res.stdout
         if fault == "twice":
             assert "cancelled again" in res.stdout
     else:

@@ -140,7 +140,8 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
                 print(f"mergetests: {job} waiter exit {wait.returncode}", file=log)
         except OSError as error:
             print(f"mergetests: {job} waiter unavailable: {error}", file=log)
-        record = status(checked, job, key)
+        failure = r"^mergetests: (?:FAILED|SETUP FAILED|NO VERDICT)\b.*"
+        record = status(checked, job, key, failure=failure)
         try:
             text = checked("mjs", "logs", job)
         except (OSError, subprocess.SubprocessError) as error:
@@ -149,7 +150,7 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
             unavailable(error, key)
         print("\n".join(line for line in text.splitlines() if not line.startswith("mt-row ")), file=log, flush=True)
         if record["state"] == "cancelled":
-            if re.search(r"^(?:mergetests: (?:FAILED|NO VERDICT)|mt-complete )", text, re.M):
+            if re.search(failure + r"|^mt-complete ", text, re.M):
                 raise ValueError(f"{job} cancelled with worker verdict")
             if retry:
                 raise ValueError(f"{job} cancelled again after one retry; holding merge")

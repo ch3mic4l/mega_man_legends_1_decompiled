@@ -481,7 +481,8 @@ def test_manifest_transport_and_key(tmp_path, monkeypatch):
     assert len(set(keys)) == 3
 
 
-@pytest.mark.parametrize("verdict", ["", "mergetests: FAILED collection: broken", "mt-complete 2"])
+@pytest.mark.parametrize("verdict", ["", "mergetests: FAILED collection: broken", "mergetests: SETUP FAILED: no cap",
+                                     "mergetests: NO VERDICT vs BASE", "mt-complete 2"])
 def test_cancelled_part_through_dispatch(tmp_path, monkeypatch, verdict):
     """Real cancelled status shape for 261225-152752-dcb489. Retry only without a verdict."""
     monkeypatch.chdir(tmp_path)

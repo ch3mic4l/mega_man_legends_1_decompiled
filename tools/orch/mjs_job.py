@@ -154,10 +154,20 @@ def accepted(send, cmd, key, cwd):
     return submission_id(reply, key)
 
 
-def status(read, job, key, *, receipt=False):
+def status(read, job, key, *, receipt=False, failure=None):
     try:
         record = json.loads(read('mjs', 'status', job, '--json'))
     except (OSError, subprocess.SubprocessError, ValueError) as error:
+        # Status and logs can fail independently. A visible worker failure
+        # still holds. A log alone can never prove successful completion.
+        if failure:
+            try:
+                text = read('mjs', 'logs', job)
+            except (OSError, subprocess.SubprocessError) as logs:
+                unavailable(f'{error}; logs: {logs}', key)
+            red = re.search(failure, text, re.M)
+            if red:
+                raise ValueError(f'{job} {red[0]} (status unavailable: {error})') from error
         unavailable(error, key)
     if record is None and receipt:
         return None
@@ -257,6 +267,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             # The merge publisher is a fresh temporary worktree on each attempt.
             # Keep the submit cwd stable for MJS's keyed comparison. The absolute
             # runner path still selects the candidate checkout for publication.
+            job = ''
             job = accepted(submit, cmd, key, root)
             print(f'orch-mjs: {key} job {job}', file=log, flush=True)
             # The waiter is a notification only. Inspect the keyed state even if it died.
@@ -266,7 +277,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     print(f'orch-mjs: waiter exit {waiter.returncode}', file=log)
             except OSError as error:
                 print(f'orch-mjs: waiter unavailable: {error}', file=log)
-            record = status(read_status, job, key)
+            record = status(read_status, job, key, failure=rf'^orch-mjs {rev} (?:FAILED|ERROR|CONFLICT)\b.*')
             state = record['state']
             markers = []
             patch_failed = False
