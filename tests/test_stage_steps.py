@@ -569,9 +569,10 @@ def test_the_limit_from_rest_is_under_the_smallest_jump_of_all(tmp_path, monkeyp
     assert [x[0] for x in got[0]] == [7, 21]
 
 
-@pytest.mark.parametrize("before,step,refused", [(10, 21, 1), (11, 21, 0), (-21, 21, 1), (None, 21, 1), (0, 20, 0)])
+@pytest.mark.parametrize("before,step,refused", [(10, 21, 1), (11, 21, 0), (-21, 21, 2), (None, 21, 1), (0, 20, 0)])
 def test_a_step_beyond_the_limit_from_rest_must_go_on_from_the_pass_before(tmp_path, before, step, refused):
-    """As goes_on() in between.c has it: half of the larger one apart is still like it; a pass it was not drawn in is no step."""
+    """As goes_on() in between.c has it: half of the larger one apart is still like it; a pass it was not drawn in is no step.
+    The way back of 21 is refused as well: it is not like the 5 before it."""
     last = [5, before or 0, step] if before != 0 else [0, 0, step]
     path = tmp_path / "steps/one.npz"
     chosen(tmp_path, walk(last, gap=(101,) if before is None else ()))
