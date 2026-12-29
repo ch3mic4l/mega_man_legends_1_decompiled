@@ -316,7 +316,7 @@ EXPECTED_WHAT_COUNTS = (
     "without looking, and a changed picture, sound or game memory stay P1 or P2 as before.\n"
 )
 EXPECTED_MUST_RUN = (
-    "MUST RUN: Run required situations, faults and random twins unless the report cites an orchestrator waiver.\n"
+    "MUST RUN: Run required situations, faults and random twins; reading the code does not count without a waiver.\n"
 )
 EXPECTED_GUARD = "Checking tools use `tools/pc/compare_guard.py` for PASS or explain why in one report line.\n"
 EXPECTED_WHAT_TASK = "\n" + EXPECTED_WHAT_COUNTS + EXPECTED_MUST_RUN + EXPECTED_GUARD   # after the body's own newline
@@ -625,6 +625,7 @@ def test_must_run_line_in_the_coder_brief_only(tmp_path, case, spec):
     assert r.returncode == 0, r.stderr
     task, review = _read_pair(team)
     assert task.count(EXPECTED_MUST_RUN) == 1 and "MUST RUN" not in review
+    assert "reading the code does not count" in task
     assert task.index(EXPECTED_WHAT_COUNTS) < task.index(EXPECTED_MUST_RUN)
 
 
