@@ -1,5 +1,5 @@
 -- redux/rand_probe.lua
--- Driver of the BIOS random-generator measurement (docs/pc-port.md, "BIOS random generator"; tools/pc/redux_rand.py runs it). The guest is
+-- Driver of the BIOS random-generator measurement (docs/pc-port/bios-random-generator.md, "BIOS random generator"; tools/pc/redux_rand.py runs it). The guest is
 -- tools/pc/redux/rand_player.S: it runs a plan of BIOS A(2Fh) rand() / A(30h) srand(seed) calls and stores each call's v0.
 --   * Exec breakpoint on sync_point (the guest has just started, before its first BIOS call): copy the plan (pairs of words op, arg) to
 --     PLAN_BUF and set the mailbox step count;

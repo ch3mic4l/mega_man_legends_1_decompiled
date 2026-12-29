@@ -1,6 +1,6 @@
-/* R4: the PS1-address-to-native-function table (docs/pc-port.md, "R4 table"). The table is generated per build
+/* R4: the PS1-address-to-native-function table (docs/pc-port/closure.md, "R4 table"). The table is generated per build
  * (tools/pc/closure.py) and installed by the entry program; without one every lookup aborts, as it did before the table existed.
- * The overlays' tables (docs/pc-port.md, "Overlays") are a second, optional install: an address in a window is looked up in the table of
+ * The overlays' tables (docs/pc-port/closure.md, "Overlays") are a second, optional install: an address in a window is looked up in the table of
  * the overlay whose id is the word at the window's first address. */
 #include "ps1ptr.h"
 #include "r4.h"
@@ -56,7 +56,7 @@ static const Ps1OvlWindow *window_of(u32 addr) {
 
 /* the word at the window's first address: the id of the chunk whose bytes are resident there (0: nothing). It identifies the resident
  * bytes; it does not prove that a load completed or that the contents are current: [A] the game calls into a window only after the
- * load of the chunk there has finished (docs/pc-port.md, "Overlays"). */
+ * load of the chunk there has finished (docs/pc-port/closure.md, "Overlays"). */
 static u32 loaded_word(const Ps1OvlWindow *w) {
     return *PS1_P(const u32, w->base);
 }

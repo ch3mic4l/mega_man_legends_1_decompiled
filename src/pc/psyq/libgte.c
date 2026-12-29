@@ -1,4 +1,4 @@
-/* Psy-Q LIBGTE, natively (docs/pc-port.md, "libgte set-up and libsys"): the three set-up calls the game's start-up makes and the
+/* Psy-Q LIBGTE, natively (docs/pc-port/libgte-set-up-and-libsys.md, "libgte set-up and libsys"): the three set-up calls the game's start-up makes and the
  * sine and cosine table lookups. The set-up calls write the GTE control registers through the PC GTE's own register path
  * (include/gte.h -> src/pc/gte/); the lookups read the library's table in `ps1ram`, by its data symbol, the way the game's own
  * code does.
@@ -99,7 +99,7 @@ void SetGeomScreen(s32 h) {
     gte_ctc2(CREG_H, (u32)h);
 }
 
-/* ---- the matrix and light calls (docs/pc-port.md, "libgte set-up and libsys", tools/pc/redux_gtemat.py) ------------------------
+/* ---- the matrix and light calls (docs/pc-port/libgte-set-up-and-libsys.md, "libgte set-up and libsys", tools/pc/redux_gtemat.py) ------------------------
  * Each rule below was fitted to what the original library returned and left in the GTE registers for chosen inputs in PCSX-Redux
  * ([M]: tools/pc/gtemat_check.py compares this file with the recording, case by case, `make pc-gtemat`); the library's code was not
  * read. Pointers are host pointers (the game's C passes objects in ps1ram or its own); a matrix is a MATRIX, nine halfwords, the pad

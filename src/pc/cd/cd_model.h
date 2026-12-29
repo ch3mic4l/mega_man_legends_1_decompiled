@@ -1,7 +1,7 @@
 #ifndef PC_CD_MODEL_H
 #define PC_CD_MODEL_H
 
-/* The CD drive model's numbers, in one place (docs/pc-port.md, "CD layer").
+/* The CD drive model's numbers, in one place (docs/pc-port/cd-layer.md, "CD layer").
  *
  * [P] = from psx-spx ("CDROM Controller": the sector rates, the status byte, the command and response tables, the
  *       interrupt numbers).

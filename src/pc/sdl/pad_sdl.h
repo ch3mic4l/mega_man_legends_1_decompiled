@@ -5,7 +5,7 @@
 
 #include <SDL3/SDL.h>
 
-/* Keyboard and gamepad input for the pad core (docs/pc-port.md, "Clock and pad"): SDL3 events and gamepad state become the 16-bit
+/* Keyboard and gamepad input for the pad core (docs/pc-port/clock-and-pad.md, "Clock and pad"): SDL3 events and gamepad state become the 16-bit
  * button mask of src/pc/runtime/pad.h. The frontend owns the event loop: it calls SDL_PollEvent and hands every event to
  * pc_pad_sdl_handle_event; the core asks pc_pad_sdl_mask() at each vblank (pc_pad_sdl_init installs it as the pad source).
  * SDL must have been initialised with SDL_INIT_GAMEPAD (which brings in the events subsystem). Digital pad only (id 0x41):

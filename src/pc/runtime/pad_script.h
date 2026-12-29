@@ -7,7 +7,7 @@
 
 #include <stddef.h>
 
-/* Scripted pad input at game events (docs/pc-port.md, "Clock and pad", "Scripted input"):
+/* Scripted pad input at game events (docs/pc-port/clock-and-pad.md, "Clock and pad", "Scripted input"):
  * `pc_game --press MOMENT BUTTON[+BUTTON...][,HOLD]`. A press is named by the game's own moment (hooks.h: `pass:P` or `cd:N+K`), never by
  * a vblank number, so the PS1 side (redux/frame_probe.lua, `MML_FRAME_PRESS`) can press at the same event. The button is down from the
  * top of the frame loop that is the moment and up again at the top HOLD passes later (the mask is set at the top, the pad core hands it

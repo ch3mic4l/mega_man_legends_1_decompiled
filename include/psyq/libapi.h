@@ -16,7 +16,7 @@ void _96_init(void);
 
 /* Kernel thread switch (B0 call). A thread handle is 0xFF000000 plus the thread number (psx-spx, "BIOS Threads"): the BIOS
  * encoding, top byte 0xFF, thread number below. The game only ever passes the handle of thread 0 to ChangeTh; OpenTh and
- * CloseTh are the rest of the thread calls (the PC build's kernel HLE, src/pc/psyq/libkernel.c, defines them; docs/pc-port.md,
+ * CloseTh are the rest of the thread calls (the PC build's kernel HLE, src/pc/psyq/libkernel.c, defines them; docs/pc-port/kernel-and-events.md,
  * "Kernel and events"). An entry is a function (the PS1 code address, a plain function pointer on both builds: the PC build's
  * R4 conversion of an address read from data is not done here). */
 #define TH_HANDLE(n) ((0xFFu << 24) | (n))

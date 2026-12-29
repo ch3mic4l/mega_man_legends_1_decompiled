@@ -1,6 +1,6 @@
 # The targets of the 2.0 crosshair
 
-The 2.0 crosshair (`docs/pc-port.md`, "2.0 aim") also stops at what the shot would
+The 2.0 crosshair (`docs/pc-port/clock-and-pad.md`, "2.0 aim") also stops at what the shot would
 hit (`src/pc/features/aim/targets.c`). The game holds that in two lists that live for one pass and are
 empty again at frame top: the solid objects of `Contact_run_queue` and the hit
 spheres of `Nearobj_collide_pairs`. Two hooks in `Game_step_frame`

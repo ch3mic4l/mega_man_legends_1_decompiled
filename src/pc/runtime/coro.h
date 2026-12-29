@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 
-/* Coroutines for the kernel-thread HLE (docs/pc-port.md, "Kernel and events"). A coroutine is a native stack and the place a
+/* Coroutines for the kernel-thread HLE (docs/pc-port/kernel-and-events.md, "Kernel and events"). A coroutine is a native stack and the place a
  * function stopped on it; pc_coro_switch hands the one CPU from one coroutine to another, so exactly one runs at any time and
  * nothing is preempted. The game's threads are cooperative (a task runs until it calls ChangeTh back to the scheduler), which is
  * all this has to model.

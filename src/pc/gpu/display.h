@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 
-/* The display area of the software GPU's VRAM as a picture (docs/pc-port.md, "Video"): what GP1(05h) and GP1(08h) say is shown,
+/* The display area of the software GPU's VRAM as a picture (docs/pc-port/video.md, "Video"): what GP1(05h) and GP1(08h) say is shown,
  * as 8-bit RGB. No SDL3: the window (src/pc/sdl/video.c) and the PNG dump (png.c, framedump.c) both take this. */
 
 #define PC_DISPLAY_MAX_W 640

@@ -3,7 +3,7 @@
 
 #include "cd_image.h"
 
-/* Reading the disc through the libcd HLE the way the game does, and finding a file through ISO 9660 (docs/pc-port.md,
+/* Reading the disc through the libcd HLE the way the game does, and finding a file through ISO 9660 (docs/pc-port/cd-layer.md,
  * "CD layer"): the exit test's and the self-test's way into the drive model. The directory format is ECMA-119's. */
 
 #define PC_CD_ISO_SECTOR 2048

@@ -368,7 +368,7 @@ or MJS job was run; every number is a git or text count, or is quoted from a pro
   `docs/mjs.md` ("Merges and gates").
 - F02: `docs/commands/release.md` (the `make release-check` and `release_replay.py` rows);
   `tools/pc/win/release_replay.py` read in full; `tools/statecmp.py` (header); `src/pc/game/pc_main.c:836` to `:870`
-  (the hash options) and its three `take_checkpoint` sites; `src/pc/runtime/ramhash.h:27` to `:32`; `docs/pc-port.md`
+  (the hash options) and its three `take_checkpoint` sites; `src/pc/runtime/ramhash.h:27` to `:32`; `docs/pc-port/pc-game-start-up.md`
   ("`--ramhash FILE`"); `docs/pc-windows.md` row 8; `docs/playing.md:50`, `:122`
   to `:174`; the key census of `config/release_milestones.yaml` (373 entries) and `config/release_charged.yaml` (66);
   the recorded `release-check: PASS (373/373 ...; N s wall)` lines in `docs/` and the task reports;

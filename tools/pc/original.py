@@ -1,4 +1,4 @@
-"""1.0's way for a run with --play, which starts with control scheme 2.0, Fix flicker and eight game options on (docs/pc-port.md, "Option table").
+"""1.0's way for a run with --play, which starts with control scheme 2.0, Fix flicker and eight game options on (docs/pc-port/option-table.md, "Option table").
 A tool or test that replays recorded buttons or compares with the original names the old way itself, with these.
 
 "Fix flicker" is on for a player too (m7-padcross20a), and it alone changes pictures only. Its old way is not one value: it followed the

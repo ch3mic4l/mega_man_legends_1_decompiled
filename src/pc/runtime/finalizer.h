@@ -5,7 +5,7 @@
  * nothing, and the closure's stubs (missing.c) end the run with an abort on purpose: the card host layer registers its final write-back and its
  * notices here, and the stubs call pc_runtime_finalize() before the stop line. Normal control flow only (never from a signal handler).
  *
- * Signal finalizers (docs/pc-port.md, "Sound output (D9 S7)"): up to PC_SIGNAL_FINALIZERS functions that are async-signal-safe (system
+ * Signal finalizers (docs/pc-port/clock-and-pad.md, "Sound output (D9 S7)"): up to PC_SIGNAL_FINALIZERS functions that are async-signal-safe (system
  * calls such as pwrite on a saved descriptor, values from lock-free atomics; no stdio, no malloc, no lock). pc_runtime_signal_finalize()
  * runs them, in the order they were added; it is itself async-signal-safe and may run more than once. Callers: the card host's
  * termination handler, just before it re-raises the signal (card_host.c, die_of: SIGINT, SIGTERM, SIGHUP); ps1_fatal, just before its

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The GTE test vectors of the comparison with PCSX-Redux (docs/pc-port.md, "GTE", "Measured against PCSX-Redux").
+"""The GTE test vectors of the comparison with PCSX-Redux (docs/pc-port/gte.md, "GTE", "Measured against PCSX-Redux").
 
 A vector is a stream of operations, each `(insn, value)`: one MIPS instruction word of the kinds MTC2 / CTC2 / MFC2 / CFC2 /
 LWC2 / SWC2 / COP2 command (always with $t0 as the source register of a write, $t1 as the destination of a read, $a1 as the

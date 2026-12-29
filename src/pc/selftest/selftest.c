@@ -331,7 +331,7 @@ static void test_sdl(void) {
     SDL_Quit();
 }
 
-/* The overlay tables (docs/pc-port.md, "Overlays"): a synthetic main table and two windows. The stage window holds two overlays whose
+/* The overlay tables (docs/pc-port/closure.md, "Overlays"): a synthetic main table and two windows. The stage window holds two overlays whose
  * functions share an address, as the real ones do; which one answers is the id word in ps1ram at the window's first address. */
 static void main_fn(void) {}
 static void stage_a_fn0(void) {}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run `pc_functest`'s functions in parallel: `pc_functest --list`, then every function as its own `pc_functest --only F` process
-(docs/pc-port.md, "FUNCTIONAL equivalence tests"; docs/commands.md). `make pc-test` runs this in place of the serial full run.
+(docs/pc-port/functional-equivalence-tests.md, "FUNCTIONAL equivalence tests"; docs/commands.md). `make pc-test` runs this in place of the serial full run.
 
   .venv/bin/python tools/pc/functest_par.py [-j N] [--timeout S] [--list-timeout S] [--mem-gb G] [-v] [--times FILE] [--binary PATH]
                                             [--fail-on REGEX] [--deadline S] [--no-rerun] [--quick [--since REF] [--slow-over S]]

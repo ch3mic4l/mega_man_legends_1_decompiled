@@ -1,4 +1,4 @@
-/* CUE/BIN, PBP and CHD sectors (docs/pc-port.md, "CD layer"). The CUE reader follows psx-spx,
+/* CUE/BIN, PBP and CHD sectors (docs/pc-port/cd-layer.md, "CD layer"). The CUE reader follows psx-spx,
  * "CDROM File Formats" and "CDROM Sector Encoding". The CHD backend uses libchdr; CD track padding,
  * pregaps and audio byte order follow the CHD format in MAME's src/lib/util/cdrom.cpp. */
 #define _FILE_OFFSET_BITS 64

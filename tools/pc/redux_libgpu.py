@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the original libgpu in PCSX-Redux (docs/pc-port.md, "libgpu HLE"; M6 task 5, part 3b).
+"""Measure the original libgpu in PCSX-Redux (docs/pc-port/libgpu-hle.md, "libgpu HLE"; M6 task 5, part 3b).
 
     .venv/bin/python tools/pc/redux_libgpu.py [--exe main|logo ...] [--out build/pc/libgpu] [--only SUBSTRING ...]
                                               [--timeout 300] [--redux PATH] [--list]

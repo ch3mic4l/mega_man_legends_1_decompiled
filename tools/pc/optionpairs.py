@@ -720,13 +720,13 @@ def foreign(text, most=6):
 
 def fits(out_w, out_h):
     """The scale that Resolution = display stands for where a picture's place in the window is out_w x out_h: the smallest whole number of times
-    the game's picture that covers the place, the largest scale at most (docs/pc-port.md, "Options together")."""
+    the game's picture that covers the place, the largest scale at most (docs/pc-port/options-together.md, "Options together")."""
     return max(1, min(LARGEST, max(-(-out_w // PICTURE[0]), -(-out_h // PICTURE[1]))))
 
 
 def larger(s):
     """Is the place of this picture (an S line) in the window larger than the picture in both directions? What FSR 1 needs to draw at all
-    (docs/pc-port.md, "FSR 1")."""
+    (docs/pc-port/fsr-1.md, "FSR 1")."""
     return s["out_w"] > s["in_w"] and s["out_h"] > s["in_h"]
 
 

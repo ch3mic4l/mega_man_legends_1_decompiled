@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-/* The GTE (COP2) of the PC build: one register file and every command psx-spx documents (docs/pc-port.md, "GTE").
+/* The GTE (COP2) of the PC build: one register file and every command psx-spx documents (docs/pc-port/gte.md, "GTE").
  * Written from psx-spx only ("Geometry Transformation Engine (GTE)": GTE Overview, GTE Registers, GTE Saturation,
  * GTE Opcode Summary, GTE Coordinate / General Purpose / Color Calculation Commands, GTE Division Inaccuracy); no
  * other implementation was read (docs/legal.md).
@@ -54,7 +54,7 @@ void pc_gte_swc2(uint32_t n, void *addr);
 /* Execute one COP2 command word (bits 0-24 count; the 0100101b prefix in bits 25-31 is not looked at). A command
  * number psx-spx does not name leaves every register unchanged (psx-spx says only "modifies similar registers than
  * RTPS" of 00h; PCSX-Redux changes no register either, but raises a ReservedInstruction exception, which a register
- * file cannot; docs/pc-port.md, "GTE", "Measured against PCSX-Redux"). */
+ * file cannot; docs/pc-port/gte.md, "GTE", "Measured against PCSX-Redux"). */
 void pc_gte_cmd(uint32_t word);
 
 /* RTPT commands (command 30h, the three-vertex perspective transform) that pc_gte_cmd has run since the program started: a

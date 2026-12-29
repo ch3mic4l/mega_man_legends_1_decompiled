@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 
-/* The handlers of the game code's PC_HOOK sites (include/pc_hooks.h; docs/pc-port.md, "pc_game start-up"). */
+/* The handlers of the game code's PC_HOOK sites (include/pc_hooks.h; docs/pc-port/pc-game-start-up.md, "pc_game start-up"). */
 
 typedef void (*PcHookFn)(void);
 void pc_hooks_set_key_name(void (*fn)(void *, void *));
@@ -56,7 +56,7 @@ int pc_hooks_parse_frames(const char *text, u32 *out);
 /* The passes of the frame loop completed since pc_hooks_set_frame_limit (or since start-up): calls of PC_HOOK(frame) minus one, 0 before any. */
 u32 pc_hooks_frames_completed(void);
 
-/* The game's own moments (docs/pc-port.md, "Same-moment frames"): a moment is named by game events both the PS1 and the PC see, never by a
+/* The game's own moments (docs/pc-port/same-moment-frames.md, "Same-moment frames"): a moment is named by game events both the PS1 and the PC see, never by a
  * vblank number. The events are the two hooks: the top of a pass of the frame loop (PC_HOOK(frame)) and an entry of Cd_request_finish
  * (PC_HOOK(checkpoint)). A pass count is 1-based: top 1 is the first arrival at the loop top, before any wait of that pass. */
 typedef struct {

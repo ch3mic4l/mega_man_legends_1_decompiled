@@ -36,7 +36,7 @@ options:
       nothing back to the game
     grows:
       fsr1: FSR 1 only enlarges. A picture that is already as wide or as high as its place in the window (4x in the test's window of 960x500, or
-        in full screen on its screen of 1024x768) is drawn with the Filter setting, as without FSR 1 (docs/pc-port.md, "FSR 1")
+        in full screen on its screen of 1024x768) is drawn with the Filter setting, as without FSR 1 (docs/pc-port/fsr-1.md, "FSR 1")
   game.fast_loading:
     kind: changes time
     why: it takes the disc's and the loader's modelled time away, so loads end earlier; what is loaded and what the player does stay the same
@@ -208,7 +208,7 @@ options:
     why: it is how the finished picture is enlarged into the window (src/pc/sdl/video.c)
     hidden:
       linear:
-        graphics.upscaler=fsr1: FSR 1 draws the picture in place of this filter wherever it has something to enlarge (docs/pc-port.md, "FSR 1"); the
+        graphics.upscaler=fsr1: FSR 1 draws the picture in place of this filter wherever it has something to enlarge (docs/pc-port/fsr-1.md, "FSR 1"); the
           entry of graphics.upscaler says under `grows` where that is, and in a row where it is not the filter has to be seen
   game.skip_cutscenes:
     kind: changes play

@@ -1,6 +1,6 @@
 # FUNCTIONAL equivalence tests
 
-Moved out of `docs/pc-port.md` on 2026-11-08 (that file had reached the 512 KiB hygiene limit). References that read `docs/pc-port.md`, "FUNCTIONAL equivalence tests" mean this file.
+Moved out of `docs/pc-port.md` on 2026-11-08 (that file had reached the 512 KiB hygiene limit). References that read `docs/pc-port/functional-equivalence-tests.md`, "FUNCTIONAL equivalence tests" mean this file.
 
 A FUNCTIONAL function (`#ifdef NON_MATCHING` C, `docs/PLAN.md` REQ-5) is compiled by the PC build and by the PS1 non-matching build (`configure.py` passes `-DNON_MATCHING`: `make nonmatching`/`make nonmatching-check`); the default matching build selects the asm branch, so `make check` does not validate the FUNCTIONAL C, and nothing there ever runs it. `pc_functest`
 (`src/pc/functest/`, in `make pc-test`; `tests/test_configure_pc.py` covers its build edge) is the native test that does: it links the game's C the way

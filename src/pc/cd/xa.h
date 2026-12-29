@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-/* The XA-ADPCM decoder and its sink adapter (docs/pc-port.md, "CD layer", "XA"). Written from psx-spx ("CDROM XA Subheader, File,
+/* The XA-ADPCM decoder and its sink adapter (docs/pc-port/cd-layer.md, "CD layer", "XA"). Written from psx-spx ("CDROM XA Subheader, File,
  * Channel, Interleave" and "CDROM XA Audio ADPCM Compression"); tools/pc/xa_ref.py is the independent second reading the exit test
  * (`make pc-xa`) compares it with, sample for sample. Nothing here knows about SDL: it turns the drive's XA sectors into PCM and
  * hands the PCM to callbacks. */
@@ -70,13 +70,13 @@ void pc_xa_sink_install(PcXaSink *s);
 /* pc_cd_set_xa_sink(NULL, NULL): the drive's default sink again. */
 void pc_xa_sink_remove(void);
 
-/* ---- XA into the sound clock (D9 S6; docs/pc-port.md, "Sound clock (D9 S6)") ---- */
+/* ---- XA into the sound clock (D9 S6; docs/pc-port/clock-and-pad.md, "Sound clock (D9 S6)") ---- */
 
 /* The hardware's XA conversion to 44,100 Hz, from psx-spx, CDROM format chapter, "25-point Zigzag Interpolation":
  *   Output37800Hz(sample): ringbuf[p AND 1Fh]=sample, p=p+1, sixstep=sixstep-1; if sixstep=0: sixstep=6 and output
  *   ZigZagInterpolate(p,Table1) .. ZigZagInterpolate(p,Table7) (seven 44,100 Hz samples per six 37,800 Hz ones);
  *   ZigZagInterpolate(p,TableX): sum of (ringbuf[(p-i) AND 1Fh]*TableX[i])/8000h for i=1..29, MinMax(-8000h,+7FFFh).
- * Where psx-spx is silent (docs/pc-port.md, "Sound clock (D9 S6)", "XA into the sink"):
+ * Where psx-spx is silent (docs/pc-port/clock-and-pad.md, "Sound clock (D9 S6)", "XA into the sink"):
  * [A] one ring per output side (left, right); a mono sample goes into both rings, so mono gives left = right.
  * [A] 18,900 Hz: each input sample goes through Output37800Hz twice (psx-spx: "lower-pitch zigzag ... spread across about
  *     fifty 44100Hz samples"; it gives no 18,900 Hz table), so 6 input frames make 14 output frames.

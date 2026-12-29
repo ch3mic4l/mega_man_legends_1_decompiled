@@ -1,7 +1,7 @@
 #ifndef PS1OPS_H
 #define PS1OPS_H
 
-/* PS1 operations whose C meaning differs from the R3000's (docs/pc-port.md, "PS1 operations").
+/* PS1 operations whose C meaning differs from the R3000's (docs/pc-port/ps1-operations.md, "PS1 operations").
  *
  * PS1_SLLV(x, n): a left shift whose count comes from data (sllv/srlv use only the low 5 bits of the count). On the PS1
  * it is the plain `x << n` the game was written with, so cc1 emits the same sllv and `make check` is unchanged. On the

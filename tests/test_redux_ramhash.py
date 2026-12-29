@@ -791,7 +791,7 @@ def test_an_out_reached_through_a_linked_directory_is_refused(world, capsys):
     assert rc == 2 and "symbolic link" in err and fake.calls == [] and list((world["build"] / "pc" / "real").iterdir()) == []
 
 
-# --- the word masks (docs/pc-port.md, "Word masks") ---------------------------------------------------------------------------
+# --- the word masks (docs/pc-port/word-masks.md, "Word masks") ---------------------------------------------------------------------------
 
 import ramhash_mask as rm  # noqa: E402
 

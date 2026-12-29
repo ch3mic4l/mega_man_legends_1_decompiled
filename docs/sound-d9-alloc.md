@@ -1,6 +1,6 @@
 # D9: the libsnd voice allocator and pitch rules (S11, S13, S21)
 
-The jingle capture (`docs/pc-port.md`, "Game-over jingle (D9 S13)") left five rules open: A (voice stealing), B (the cascade A
+The jingle capture (`docs/pc-port/libsnd-libspu-stubs.md`, "Game-over jingle (D9 S13)") left five rules open: A (voice stealing), B (the cascade A
 starts), P and R (pitch), K (key off at the end). Task `m7-sndalloc2-r1` measured each one with synthetic sequences in PCSX-Redux
 (`tools/pc/redux_libsnd_fixtures.py --alloc / --adsr / --tone`) and changed the native libsnd (`src/pc/psyq/libsnd_seq.c`) to
 match; `m7-sndalloc2-r2` corrected the same-tick case of rule A. All five are resolved. Three points stay open [?]: whether a

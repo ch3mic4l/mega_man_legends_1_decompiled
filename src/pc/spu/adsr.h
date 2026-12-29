@@ -1,7 +1,7 @@
 #ifndef PC_SPU_ADSR_H
 #define PC_SPU_ADSR_H
 
-/* The ADSR envelope of one voice (adsr.c; docs/pc-port.md, "Software SPU (D9)"; D9 step S4). Internal to src/pc/spu/: voice.c
+/* The ADSR envelope of one voice (adsr.c; docs/pc-port/software-spu-d9.md, "Software SPU (D9)"; D9 step S4). Internal to src/pc/spu/: voice.c
  * holds one per voice and drives it; the outside world sees the level (ENVX) and the phase through pc_spu_voice_state. */
 
 #include "spu.h"
