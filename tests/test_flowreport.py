@@ -5725,6 +5725,12 @@ def test_followup_servbot_blockers(sbq, state, fix_state, tmp_path, monkeypatch)
 ])
 def test_followup_merged_dep_tip_states(sbq, tip_state, dep_state, live, tmp_path, monkeypatch):
     monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, _git, base, commit = _real_git_repo(tmp_path / "gitrepo")
+    tip_rev = commit(base, "lane1", "dep.txt", "work", "dep work")
+    cfg = tmp_path / "servbot.yaml"
+    cfg.write_text(f"root: {repo}\ngit:\n  base: mml1-2.0\n  report_rev: 'Tested:\\s+([0-9a-f]{{40}})'\n")
+    sbq.db.execute("UPDATE queues SET config=? WHERE name='mml'", (str(cfg),))
     sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
             finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
     sbq.add("dep", state=dep_state, role="code", finished=NOW - H if dep_state == "done" else None)
@@ -5733,8 +5739,8 @@ def test_followup_merged_dep_tip_states(sbq, tip_state, dep_state, live, tmp_pat
         sb_tips.ensure(sbq.servbot)
         sbq.db.execute(
             "INSERT INTO tips (id, queue, lane, rev, title, tasks, fixes, state, contained, created) "
-            "VALUES ('t1', 'mml', 'lane1', 'abc123', 'tip', ?, '[]', ?, '[]', ?)",
-            (json.dumps(["dep"]), tip_state, NOW - H),
+            "VALUES ('t1', 'mml', 'lane1', ?, 'tip', ?, '[]', ?, '[]', ?)",
+            (tip_rev, json.dumps(["dep"]), tip_state, NOW - H),
         )
     sbq.add("codefix1-r1", state="queued", created=NOW - M, merged_deps='["dep"]')
     d, _ = _collect_latency(tmp_path / "run", monkeypatch, [], sbq.tasks(), {}, queue="mml")
@@ -5749,8 +5755,11 @@ def test_followup_merged_dep_tip_states(sbq, tip_state, dep_state, live, tmp_pat
 ])
 def test_followup_code_dep_not_on_base(sbq, tip_state, live, tmp_path, monkeypatch):
     monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, _git, base, commit = _real_git_repo(tmp_path / "gitrepo")
+    tip_rev = commit(base, "lane1", "dep.txt", "work", "dep work")
     cfg = tmp_path / "servbot.yaml"
-    cfg.write_text(f"root: {tmp_path}\ngit:\n  base: mml1-2.0\n  report_rev: 'Tested:\\s+([0-9a-f]{{40}})'\n")
+    cfg.write_text(f"root: {repo}\ngit:\n  base: mml1-2.0\n  report_rev: 'Tested:\\s+([0-9a-f]{{40}})'\n")
     sbq.db.execute("UPDATE queues SET config=? WHERE name='mml'", (str(cfg),))
     sbq.add("r", state="done", role="review", of="code-r1", started=NOW - 2 * H,
             finished=NOW - H, note="VERDICT: CHANGES REQUESTED")
@@ -5760,8 +5769,8 @@ def test_followup_code_dep_not_on_base(sbq, tip_state, live, tmp_path, monkeypat
         sb_tips.ensure(sbq.servbot)
         sbq.db.execute(
             "INSERT INTO tips (id, queue, lane, rev, title, tasks, fixes, state, contained, created) "
-            "VALUES ('t1', 'mml', 'lane1', 'abc123', 'tip', '[]', '[]', ?, ?, ?)",
-            (tip_state, json.dumps(["dep"]), NOW - H),
+            "VALUES ('t1', 'mml', 'lane1', ?, 'tip', '[]', '[]', ?, ?, ?)",
+            (tip_rev, tip_state, json.dumps(["dep"]), NOW - H),
         )
     sbq.add("codefix1-r1", state="queued", created=NOW - M, deps=["dep"])
     d, _ = _collect_latency(tmp_path / "run", monkeypatch, [], sbq.tasks(), {}, queue="mml")
