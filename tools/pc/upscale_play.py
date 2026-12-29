@@ -56,6 +56,7 @@ WINDOW = {1: (640, 480), 2: (960, 720), 3: (1280, 960), 4: (1280, 960)}
 # The limits, set before the first run on a card.
 NEAR, NEAR_PART, MOVED, STILL, STILL_PART, TEXT, SETTLE = 3.0, 40, 4.0, 12, 2, 1, 14
 ROUNDS, RING, HELD, BRIGHT = 2, 2, 12, 140
+LETTERS = 4 * 16 * 16        # PS1 pixels a picture of typing brings, at most: four of the game's letters, 16 x 16 each
 # What 2.3 itself does to a standing picture shown at the size it is drawn at (its shortest round, 8 samples): with the mask left out one part of
 # the group "played" moves by 3 (MJS 261228-213500-8a90b7), with it five (261228-220556-8ddfde), of 7877. 3.1 keeps to STILL_PART, and so
 # does 2.3 at every other size.
@@ -236,7 +237,7 @@ def typed(off, on, least=300):
     r = h // 240
     require(h == 240 * r and w == 320 * r, f"typed: a picture of {w}x{h} is no whole multiple of the original")
     new = (a[1:] != a[:-1]).any(axis=3)                         # [k]: picture k + 1 is another there
-    pixels = most = 0
+    pixels = most = others = 0
     for k in range(HELD, n - HELD):
         now = a[k]
         cells = now.reshape(240, r, 320, r, 3)
@@ -244,11 +245,14 @@ def typed(off, on, least=300):
         mine = new[k - 1] & ~new[k - HELD:k - 1].any(axis=0) & ~new[k:k + HELD - 1].any(axis=0) & whole & (now.min(axis=2) >= BRIGHT)
         if not mine.any():
             continue
+        if int(mine.sum()) > LETTERS * r * r:       # more than letters came: the sky took a step, or another picture
+            others += 1
+            continue
         pixels += int(mine.sum())
         d = int(np.abs(a[k:k + HELD][:, mine].astype(np.int16) - b[k:k + HELD][:, mine]).max())
         most = max(most, d)
         require(d <= TEXT, f"typed: letters of {int(mine.sum())} pixels that come in picture {k} are off by up to {d}")
-    require(pixels >= least, f"typed: only {pixels} pixels of letters came")
+    require(pixels >= least, f"typed: only {pixels} pixels of letters came, {others} pictures with more than letters left out")
     return pixels, n, most
 
 

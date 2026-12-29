@@ -514,6 +514,33 @@ same digits every time: MJS 261227-102221-7117f8 had them for the seeds 0 to 59)
 | random 67 | 9.634 | 7.464 | 6.530 | 0.934 | 30 % |
 | random 70 | 55.518 | 24.589 | 19.025 | 5.564 | 15 % |
 
+That was the software driver. Drawing tests run on a graphics card since m7-cardmask20a, and `REMAINDERS` holds the figures of the card: NVIDIA
+GeForce RTX 2080, MJS 261228-214314-049848. The RTX 5080 is held to the same rows within the judge's noise. No rule and no limit changed. Why the
+rows differ from those of the software driver is known by elimination only: the same program, scenes and masks on another device.
+
+| Run (3.1.6), on the card | Front without a mask | With the mask in use | Whole picture marked | Ghost left (in use less whole) | Part of the ghost left |
+|---|---|---|---|---|---|
+| shadow | 41.811 | 14.842 | 12.285 | 2.557 | 9 % |
+| random 7 | 20.305 | 15.839 | 13.866 | 1.973 | 31 % |
+| random 12 | 13.247 | 11.125 | 10.196 | 0.929 | 30 % |
+| random 13 | 58.297 | 33.077 | 30.115 | 2.962 | 11 % |
+| random 15 | 62.041 | 28.335 | 21.238 | 7.097 | 17 % |
+| random 17 | 22.350 | 20.838 | 18.675 | 2.164 | 59 % |
+| random 18 | 57.402 | 28.652 | 25.739 | 2.913 | 9 % |
+| random 25 | 26.752 | 21.732 | 17.678 | 4.055 | 45 % |
+| random 27 | 25.610 | 22.711 | 18.279 | 4.432 | 60 % |
+| random 30 | 24.338 | 21.961 | 18.003 | 3.957 | 62 % |
+| random 37 | 20.186 | 19.412 | 17.570 | 1.841 | 70 % |
+| random 39 | 3.292 | 2.786 | 1.857 | 0.929 | 65 % |
+| random 47 | 43.936 | 27.129 | 19.090 | 8.039 | 32 % |
+| random 49 | 3.132 | 2.753 | 1.828 | 0.924 | 71 % |
+| random 50 | 27.192 | 22.800 | 18.474 | 4.326 | 50 % |
+| random 57 | 23.143 | 16.888 | 13.435 | 3.452 | 36 % |
+| random 60 | 27.892 | 24.411 | 19.517 | 4.894 | 58 % |
+| random 62 | 23.917 | 18.774 | 14.829 | 3.946 | 43 % |
+| random 67 | 9.570 | 7.438 | 6.503 | 0.934 | 30 % |
+| random 70 | 55.500 | 24.579 | 19.017 | 5.562 | 15 % |
+
 `reactive_unit.sh check` is red when
 - a run outside the list is refused by any rule (as before the list);
 - a listed run is refused by another rule than the front's: all rules are asked of it, not only the first that refuses, so a

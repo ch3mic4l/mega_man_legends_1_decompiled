@@ -223,6 +223,18 @@ def test_letters_typed_over_a_world_that_stands():
     edge[31][210, 251, 1] -= 2                               # one pixel of one letter, one picture, by 2
     with pytest.raises(ValueError, match="come in picture 30 are off by up to 2"):
         u.typed(pictures, edge)
+    sky = [p.copy() for p in pictures]                       # a bright sky that steps once is no letter, and hides none
+    for p in sky[33:]:
+        p[300:480, 100:600] = 200
+    other = [p.copy() for p in sky]
+    for p in other[33:]:
+        p[300:480, 100:600] = 190
+    assert u.typed(sky, other) == (6 * 20 * 40, 60, 0)
+    other[31][210, 251, 1] -= 2
+    with pytest.raises(ValueError, match="come in picture 30 are off by up to 2"):
+        u.typed(sky, other)
+    with pytest.raises(ValueError, match="only 0 pixels of letters came, 1 pictures with more than letters left out"):
+        u.typed([pictures[0]] * 33 + [sky[-1]] * 27, [pictures[0]] * 33 + [sky[-1]] * 27)
     with pytest.raises(ValueError, match="only 0 pixels of letters came"):
         u.typed([pictures[0]] * 60, [pictures[0]] * 60)
     with pytest.raises(ValueError, match="only 47 whole pictures"):

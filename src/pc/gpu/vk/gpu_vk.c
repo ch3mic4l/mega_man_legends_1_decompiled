@@ -648,7 +648,8 @@ static void stage_region(VkBufferImageCopy *c, Rect r, u32 offset) {
     c->imageExtent.depth = 1;
 }
 
-/* a 5-bit channel as the byte a UNORM8 target stores for c / 31 (round to nearest; never a tie: 31 is odd) */
+/* a 5-bit channel as the byte nearest to c / 31, for an upload (never a tie: 31 is odd). A target a shader writes c / 31 to may store
+ * either byte beside it: both cards store 164 for 20 / 31, the nearest is 165. */
 static u8 c5_to_8(u32 c5) {
     return (u8)((c5 * 510u + 31u) / 62u);
 }
