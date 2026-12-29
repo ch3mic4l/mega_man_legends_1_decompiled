@@ -1303,10 +1303,9 @@ pass (`play --parts`) of the 58 routes that together reach all 31 stages:
    takes that same step three times (its gait), or the kind often goes on at that very
    speed (one pace; "often": 1 % of its steady steps, within one unit). Steps of
    up to 4 units, or up to a quarter of the limit, are not looked at.
-   Then movement and jump overlap, and the kind gets NO row: all of it stays at 30.
-   One exception: a kind that already had a row before this table (`HAD` in the tool) keeps one, with the
-   limit just under its smallest jump. No jump is let in, and only what goes
-   faster than that is shown at 30. Taking the row away would have put the player's own figure back to 30.
+   Such a kind gets a fourth figure, the limit FROM REST, just under its smallest jump. A longer step is accepted, up to the
+   first limit, only when it is like the object's step in the very pass before (apart by at most half of the larger one, as in 1):
+   the jump comes from standing, the movement goes on. Its first pace beyond that figure is shown at 30, one pass.
 4. The turn is measured on the three axes of the part's matrix with the camera
    taken out: how far the end of an axis went, against its length. It ends at 1.41, a
    quarter round. The corners go straight from place to place, so a part half round
@@ -1320,28 +1319,27 @@ accepted ones: a pose that changes in one pass has every size. There the limit s
 to where a steady movement was seen; what is refused is shown at 30, in its
 newest pose, on an object that moves at 60.
 
-176 of the 182 kinds the routes draw have a row, in order of how many parts were drawn (tool output at `2f43b0bdcb`). "Goes on to" is the
-largest steady step, "next" the smallest refused one above it: between the two nothing was seen. The six kinds without a row are those in
-which a jump lies inside the movement; `00/00`, `20/03` and `e0/03` had a row before and keep one, just under their smallest jump, which is why
-their "goes on to" is larger than their limit.
+All 182 kinds the routes draw have a row, in order of how many parts were drawn (tool output at `d7f34e0c3e`). "Goes on to" is the
+largest steady step, "next" the smallest refused one above it: between the two nothing was seen. The nine kinds in
+which a jump lies inside the movement, and their limit from rest:
 
-| Kind | Jumps inside the movement | Smallest | Moving models faster than it | Result |
-|---|---:|---:|---:|---|
-| 00/00 | 2 | 55 | 390 of 361532 (0.1 %) | limit 54 |
-| 20/03 | 33 | 10 | 23520 of 186422 (12.6 %) | limit 9 |
-| 20/1c | 1 | 14 | 11770 of 11815 (99.6 %) | no row |
-| 20/20 | 1 | 23 | 251 of 11777 (2.1 %) | no row |
-| 20/43 | 3 | 21 | 110 of 2478 (4.4 %) | no row |
-| 20/4e | 6 | 8 | 3890 of 25835 (15.1 %) | no row |
-| 40/00 | 1 | 268 | 22 of 406 (5.4 %) | no row |
-| 60/34 | 17 | 38 | 5654 of 23542 (24.0 %) | no row |
-| e0/03 | 1 | 19 | 275 of 1186 (23.2 %) | limit 18 |
+| Kind | Jumps inside the movement | Smallest | Moving models faster than it | Limit from rest |
+|---|---:|---:|---:|---:|
+| 00/00 | 2 | 55 | 390 of 361532 (0.1 %) | 54 |
+| 20/03 | 33 | 10 | 23520 of 186422 (12.6 %) | 9 |
+| 20/1c | 1 | 14 | 11770 of 11815 (99.6 %) | 13 |
+| 20/20 | 1 | 23 | 251 of 11777 (2.1 %) | 22 |
+| 20/43 | 3 | 21 | 110 of 2478 (4.4 %) | 20 |
+| 20/4e | 6 | 8 | 3890 of 25835 (15.1 %) | 7 |
+| 40/00 | 1 | 268 | 22 of 406 (5.4 %) | 267 |
+| 60/34 | 17 | 38 | 5654 of 23542 (24.0 %) | 37 |
+| e0/03 | 1 | 19 | 275 of 1186 (23.2 %) | 18 |
 
-| Kind | Stages | Limits root, part, turn/100 | Root: goes on to | Root: next | Part: goes on to | Part: next | Turn: goes on to | Turn: next | Refused |
+| Kind | Stages | Limits root, part, turn/100, from rest | Root: goes on to | Root: next | Part: goes on to | Part: next | Turn: goes on to | Turn: next | Refused |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| 00/00 | 29 | 54, 89, 141 | 180 | 183 | 89 | 91 | 1.999 | 1.41 | 0.759 % |
+| 00/00 | 29 | 180, 89, 141, 54 | 180 | 183 | 89 | 91 | 1.999 | 1.41 | 0.729 % |
 | 20/00 | 13 | 72, 32, 141 | 72 | 191 | 32 | 33 | 1.73 | 1.411 | 0.106 % |
-| 20/03 | 5 | 9, 45, 141 | 72 | none seen | 45 | 46 | 1.967 | 1.418 | 5.264 % |
+| 20/03 | 5 | 72, 45, 141, 9 | 72 | none seen | 45 | 46 | 1.967 | 1.418 | 1.373 % |
 | e0/2f | 5 | 1, 1, 7 | 0 | none seen | 0 | none seen | 0.0627 | none seen | 0.000 % |
 | 40/01 | 1 | 31, 263, 141 | 31 | none seen | 263 | 325 | 1.75 | 1.632 | 0.069 % |
 | 20/37 | 4 | 46, 79, 141 | 46 | none seen | 79 | 80 | 1.927 | 1.417 | 0.022 % |
@@ -1372,8 +1370,8 @@ their "goes on to" is larger than their limit.
 | e0/0b | 10 | 1, 1, 2 | 0 | none seen | 0 | none seen | 1.572e-16 | none seen | 0.000 % |
 | e0/19 | 5 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.0003679 | none seen | 0.000 % |
 | 40/17 | 1 | 120, 244, 102 | 120 | none seen | 244 | 246 | 1.011 | 1.033 | 0.016 % |
-| 20/20 | 1 | **no row** | 64 | none seen | 98 | none seen | 0.9566 | 1.014 | 100.000 % |
-| 20/43 | 2 | **no row** | 56 | 61 | 62 | 64 | 1.002 | 1.014 | 100.000 % |
+| 20/20 | 1 | 64, 98, 96, 22 | 64 | none seen | 98 | none seen | 0.9566 | 1.014 | 0.078 % |
+| 20/43 | 2 | 56, 62, 101, 20 | 56 | 61 | 62 | 64 | 1.002 | 1.014 | 0.380 % |
 | 40/13 | 1 | 99, 62, 78 | 99 | 256 | 62 | 63.5 | 0.7768 | 0.8296 | 0.075 % |
 | 20/48 | 1 | 24, 20, 56 | 24 | none seen | 20 | 21 | 0.5596 | 0.5601 | 0.456 % |
 | 60/1a | 3 | 20, 1, 10 | 20 | 21 | 0 | none seen | 0.0932 | none seen | 0.006 % |
@@ -1395,11 +1393,11 @@ their "goes on to" is larger than their limit.
 | 20/23 | 1 | 39, 126, 72 | 39 | none seen | 126 | 145 | 0.7186 | 1.066 | 0.011 % |
 | 20/10 | 6 | 16, 2, 96 | 16 | none seen | 2 | 6 | 0.96 | none seen | 0.142 % |
 | 20/67 | 1 | 108, 104, 141 | 108 | none seen | 104 | 105 | 1.93 | 1.445 | 0.105 % |
-| 20/1c | 1 | **no row** | 38 | none seen | 83 | 113 | 0.5939 | 1.082 | 100.000 % |
+| 20/1c | 1 | 38, 83, 60, 13 | 38 | none seen | 83 | 113 | 0.5939 | 1.082 | 0.262 % |
 | e0/35 | 1 | 1, 1, 7 | 0 | none seen | 0 | none seen | 0.0627 | none seen | 0.000 % |
 | 20/44 | 2 | 1, 4, 22 | 0 | none seen | 4 | none seen | 0.2136 | none seen | 0.000 % |
 | 60/12 | 2 | 60, 1, 7 | 60 | 68 | 0 | none seen | 0.06172 | none seen | 0.004 % |
-| 20/4e | 6 | **no row** | 8 | 9 | 0 | none seen | 0.3467 | none seen | 100.000 % |
+| 20/4e | 6 | 8, 1, 35, 7 | 8 | 9 | 0 | none seen | 0.3467 | none seen | 12.587 % |
 | 20/45 | 2 | 1, 2, 28 | 0 | none seen | 2 | 3 | 0.2746 | none seen | 0.015 % |
 | 20/4b | 1 | 60, 56, 141 | 60 | 87 | 56 | 59 | 1.853 | 1.422 | 1.243 % |
 | 20/62 | 2 | 8, 6, 119 | 8 | none seen | 6 | 7 | 1.184 | 1.204 | 0.385 % |
@@ -1437,12 +1435,12 @@ their "goes on to" is larger than their limit.
 | 20/26 | 3 | 4, 8, 29 | 4 | none seen | 8 | 9 | 0.2846 | 0.3835 | 0.104 % |
 | 40/07 | 1 | 1, 8, 15 | 0 | none seen | 8 | none seen | 0.1473 | none seen | 0.000 % |
 | 40/0d | 1 | 63, 182, 78 | 63 | 2641 | 182 | 196 | 0.7755 | none seen | 0.000 % |
-| 40/00 | 1 | **no row** | 400 | none seen | 189 | 192 | 0.9659 | 1.084 | 100.000 % |
+| 40/00 | 1 | 400, 189, 97, 267 | 400 | none seen | 189 | 192 | 0.9659 | 1.084 | 0.528 % |
 | e0/16 | 2 | 1, 1, 6 | 0 | none seen | 0 | none seen | 0.0529 | 0.8753 | 0.025 % |
 | 20/0e | 1 | 30, 1, 11 | 30 | 848 | 0 | none seen | 0.1017 | none seen | 0.008 % |
 | 60/00 | 3 | 61, 1, 81 | 61 | none seen | 0 | none seen | 0.8082 | 1.051 | 0.169 % |
-| e0/03 | 1 | 18, 1, 58 | 73 | 200 | 0 | none seen | 0.5752 | 0.6347 | 1.035 % |
-| 60/34 | 1 | **no row** | 128 | 142 | 0 | none seen | 1.477 | 1.586 | 100.000 % |
+| e0/03 | 1 | 73, 1, 58, 18 | 73 | 200 | 0 | none seen | 0.5752 | 0.6347 | 0.123 % |
+| 60/34 | 1 | 128, 1, 141, 37 | 128 | 142 | 0 | none seen | 1.477 | 1.586 | 3.315 % |
 | 20/39 | 2 | 1, 1, 2 | 0 | none seen | 0 | none seen | 0.002961 | none seen | 0.000 % |
 | e0/36 | 1 | 1, 1, 4 | 0 | none seen | 0 | none seen | 0.03144 | 0.5 | 0.000 % |
 | 40/0e | 1 | 3, 5, 18 | 3 | none seen | 4.5 | 5.5 | 0.1702 | 0.2271 | 0.017 % |

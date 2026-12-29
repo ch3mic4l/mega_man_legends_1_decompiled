@@ -47,7 +47,7 @@ def test_a_run_on_another_device_is_refused(between, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
-                                  "root-limit", "root-over", "offset-limit", "offset-over", "turn-limit", "turn-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside",
+                                  "root-limit", "root-over", "steady-limit", "steady-over", "steady-like", "steady-unlike", "steady-back", "offset-limit", "offset-over", "turn-limit", "turn-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside",
                                   "stood-kind", "stood-jump", "stood-new", "stood-scale", "stood-carried", "own-way", "own-squash", "own-camera", "motion-first"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
@@ -134,7 +134,7 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     ("half", STARTS, STARTS.replace("= t", "= t*0 + 1"), "!memcmp(result,"),
     ("start", STARTS, STARTS.replace("= t", "= t*0 + 0.5"), "!memcmp(result,"),
     ("end", STARTS, STARTS.replace("= t", "= t*0 + 0.5"), "!memcmp(result,"),
-    ("jump", "!continuous(q, part, &taken)", "(!continuous(q, part, &taken) && 0)", "!memcmp(result,"),
+    ("jump", "if (!continuous(", "if (0 && !continuous(", "!memcmp(result,"),
     # the recorder of steps took any corner of the part for this one's place before: a standing door "moved" across its own width
     ("stood-kind", "        was = m.from;", "", "fabs(way[i] - want)"),
     ("own-squash", ".previous = pc_interp_key_previous(&part->key, NULL)};", ".previous = &p->rt};", "fabs(way[i] - want)"),
@@ -148,14 +148,21 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
     ("stood-jump", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_NEW_OBJECT", "!memcmp(result,"),
     ("stood-new", "why == PC_MOTION_NEW_OBJECT || why == PC_MOTION_OBJECT_JUMP", "why == PC_MOTION_OBJECT_JUMP", "!memcmp(result,"),
     ("stood-scale", "part->scale != (now->camera.shift & 31u)", "0", "!memcmp(result,"),
-    ("root-limit", "taken->root <=", "taken->root <", "!memcmp(result,"),
+    ("steady-limit", "taken->root <= limits[i][1]", "taken->root < limits[i][1]", "!memcmp(result,"),
+    ("root-limit", "taken->root <= limits[i][4]", "taken->root < limits[i][4]", "!memcmp(result,"),
+    # a step beyond the limit from rest that goes on from nothing, from a shorter one, or from one the other way
+    ("root-over", " || goes_on(a->root_step, taken->root_way)", " || true", "!memcmp(result,"),
+    ("steady-unlike", "2*apart <= most", "2*apart <= most + 2", "!memcmp(result,"),
+    ("steady-like", "2*apart <= most", "2*apart < most", "!memcmp(result,"),
+    ("steady-back", "abs(b[j] - a[j]) > apart) apart = abs(b[j] - a[j])", "abs(abs(b[j]) - abs(a[j])) > apart) apart = abs(abs(b[j]) - abs(a[j]))", "!memcmp(result,"),
+    ("steady-limit", "note_steps(now);", ";", "!memcmp(result,"),
     ("offset-over", "taken->offset <=", "taken->offset <= 1 +", "!memcmp(result,"),
     ("turn-limit", "taken->turn * 100 <=", "taken->turn * 101 <=", "!memcmp(result,"),
     ("turn-over", "taken->turn * 100 <=", "taken->turn * 99 <=", "!memcmp(result,"),
     # a refused pose goes along with an object that did not jump, and with that only
     ("offset-over", "if (taken.carried) stand(now, old, index, taken.root_way);", "", "!memcmp(result,"),
     ("stood-carried", "stand(now, old, index, taken.root_way)", "stand(now, old, index, (int[3]){0})", "!memcmp(result,"),
-    ("root-over", "taken->carried = taken->root <= limits[i][1];", "taken->carried = true;", "!memcmp(result,"),
+    ("steady-over", "taken->carried = taken->root <= limits[i][1] &&", "taken->carried = taken->root <= 2*limits[i][1] &&", "!memcmp(result,"),
     ("placed", "pass.camera_reset |= shot.reset;", "pass.camera_reset |= 0;", "!gpu_select_between_ready()"),
     ("extra", "list->number == display->prior_list + 1", "true", "!gpu_select_between_ready()"),
     # m7-fsrjoin20a: 60 FPS started beside the motion data, which the upscaler's shifted pictures need. Two lines keep it out

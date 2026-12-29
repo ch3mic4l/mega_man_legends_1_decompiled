@@ -33,6 +33,11 @@ static void told_step(const PcBetweenStep *p) { step = *p; steps++; }
 #define CASE(s) (!strcmp(scenario, s))
 /* The player goes 16 in the world, and its part takes a pose at its limit or one beyond: refused, it goes the 16 with the player. */
 #define POSED (CASE("offset-limit") || CASE("offset-over") || CASE("turn-limit") || CASE("turn-over") || CASE("stood-carried"))
+/* The player's row has a limit from rest: a longer step must be like the one of the pass before. That step and this one: */
+static const struct { const char *name; int before, step; } led[] = {
+    {"steady-limit", 180, 180}, {"steady-over", 181, 181}, {"steady-like", 85, 170}, {"steady-unlike", 84, 170}, {"steady-back", -100, 100}
+};
+static int led_before, led_step;
 /* MML_VK_DEPTH=1: the same scenes with the depth picture. It may change no
  * colour, live or private, and no private draw may touch the live depth. */
 static int depth_on;
@@ -81,6 +86,7 @@ static void build(unsigned bank) {
     short origin = left;
     if (bank && (CASE("root-limit") || CASE("root-over")))
         root = origin = 16 + 54 + CASE("root-over");
+    if (bank && led_step) root = origin = 16 + led_step;
     if (bank && POSED) root = origin = 32;
     if (bank && (CASE("offset-limit") || CASE("offset-over") || CASE("stood-carried")))
         origin = root + 89 + !CASE("offset-limit");
@@ -90,6 +96,7 @@ static void build(unsigned bank) {
         ctrl[1] = 4096u << 16;
         ctrl[2] = (u32)c;
     }
+    if (led_before) root = origin = 16 - led_before;
     memcpy(player + 20, &root, 2);
     memcpy(player + 936, &origin, 2);
     if (CASE("stood-scale")) g_scratch[0x74] = 1;      /* drawn at another scale than the camera's: its place in the world is not known */
@@ -1064,6 +1071,15 @@ int main(int argc, char **argv) {
         random_run(atoi(argv[3]), scale, result, bytes, prior_depth, live_depth);
         return 0;
     }
+    for (unsigned i = 0; i < sizeof led / sizeof *led; ++i)
+        if (CASE(led[i].name)) {
+            led_before = led[i].before;
+            build(0);
+            led_before = 0;
+            led_step = led[i].step;
+            flip(pass);
+            draw(0);
+        }
     build(0);
     flip(pass);
     draw(0);
@@ -1158,7 +1174,7 @@ int main(int argc, char **argv) {
         assert(!result[(size_t)12*scale*1024*scale + 52*scale]);
         return 0;
     }
-    if (CASE("half") || CASE("track") || CASE("reverse") || CASE("root-limit") || POSED ||
+    if (CASE("half") || CASE("track") || CASE("reverse") || CASE("root-limit") || CASE("steady-limit") || CASE("steady-like") || POSED ||
         CASE("stood-kind") || CASE("stood-jump") || CASE("stood-new")) {
         unsigned x = CASE("reverse") ? 16 : 48, to = CASE("offset-over") || CASE("turn-over") ? 40 : CASE("stood-carried") ? 24 : 32;
         for (unsigned y = 8*scale; y < 16*scale; ++y) {

@@ -679,10 +679,10 @@ def root_guard():
 
 
 def game_limits(source=None):
-    """The table of limits the game is built with: kind -> (root, part, turn in hundredths)."""
+    """The table of limits the game is built with: kind -> (root, part, turn in hundredths); a limit from rest is left out."""
     source = source or Path("src/pc/features/interp/between.c").read_text()
-    table = source.split("static const unsigned limits[][4] = {")[1].split("};")[0]
-    rows = re.findall(r"\{(0x[0-9a-f]+|0),(\d+),(\d+),(\d+)\}", table)
+    table = source.split("static const unsigned limits[][5] = {")[1].split("};")[0]
+    rows = re.findall(r"\{(0x[0-9a-f]+|0),(\d+),(\d+),(\d+)(?:,\d+)?\}", table)
     if len(rows) != table.count("{"):
         raise ValueError("a row of the table of limits is not read")
     return {f"{int(k, 0) >> 8:02x}/{int(k, 0) & 255:02x}": tuple(map(int, row)) for k, *row in rows}

@@ -532,4 +532,4 @@ def test_the_ten_largest_kinds_must_move_in_their_scenes():
         judge("airship", good, {k: v for k, v in rows.items() if k != "40/12"})
     judge("attack", b"", rows)          # a scene that names no kind
     with pytest.raises(ValueError, match="is not read"):
-        check["game_limits"]("static const unsigned limits[][4] = {{0x4012,1,2,3}, {0x4013,1,A,3}};")
+        check["game_limits"]("static const unsigned limits[][5] = {{0x4012,1,2,3}, {0x4013,1,A,3}};")
