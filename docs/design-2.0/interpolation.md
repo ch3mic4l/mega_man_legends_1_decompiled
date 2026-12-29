@@ -397,7 +397,10 @@ those passes. Boxes that lie over each other count each, so it is a measure to c
 
 All stages together, 13.1 % of what stepped before still steps (8,037 million box pixels before, 1,053 million after). By cause, before: no limit 87.8 %,
 no key 7.0 %, no record 4.0 %, over the limit 0.9 %, a new part 0.3 %. After: no key 53.3 %, no record 30.4 %, over the limit 14.5 %, a new part
-1.8 %, no limit 0. The box pixels refused by a limit went up, from 72 to 153 million, because models that had no row now have limits to be over.
+1.8 %, no limit 0. The box pixels over a limit or of a new part
+went up, from 98 to 172 million. That is the player (6 before, 80 after; all other kinds together 92 before and 92 after): a limb that turns by
+more than a quarter turn in one pass is refused now and goes along with the body. The table before had no limit for turning, and halfway along
+the straight line such a limb is drawn too short.
 Little changed in stages 1, 22 and 30, which had next to nothing without a limit: in stage 1 most of the rest is over a limit it had before, in stage 22
 it is of several causes, and in stage 30 the ending's scrolling picture has no record. Stage 23 still steps most
 among the played ones (11.64 %), for its effect rows and sparks.
