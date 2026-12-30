@@ -1412,6 +1412,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | doc-links | m7-links20a r1: tools/linkcheck.py, tests/test_linkcheck.py, tools/pc/wet_compare.py, docs/, README.md, CLAUDE.md, AGENTS.md, tools/orch/README.md, tools/swarm/README.md, tools/trace/README.md, config/servbot-templates/ | released (local test: lane tip (orchestrator)) |
 | doc-links | m7-links20afix1 r1: tools/linkcheck.py, tests/test_linkcheck.py, docs/, README.md, CLAUDE.md, AGENTS.md | released |
 | card-browse | m7-cardbrowse20a r1: src/pc/launcher/, src/pc/card/card_look.c, src/pc/card/card_look.h, src/pc/cardtest/, tools/pc/card_browse.py, tests/test_card_browse.py, docs/playing.md, docs/start-messages.md, docs/pc-card.md, docs/commands/pc.md, tools/pc/configure_pc.py; config/gate_pytest.tsv; docs/commands/release.md; src/pc/win/paths_test_win.c; tools/pc/win/configure_win.py; tests/test_original_callers.py | released |
+| card-browse | m7-cardbrowse20afix1 r1: src/pc/card/card_look.c, src/pc/card/card_look.h, src/pc/cardtest/host_test.c, src/pc/win/paths_test_win.c, tests/test_card_browse.py, docs/start-messages.md, docs/pc-card.md | live |
 
 ## Coordination point: `game_80037534.c`
 
