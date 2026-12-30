@@ -142,6 +142,26 @@ def test_browse_picks_a_card(tmp_path, nav, slot):
     assert tree(home) == before        # looking is all it did: no 2.0 card, no lock, the picked file as it was
 
 
+@pytest.mark.parametrize("nav", ["keyboard", "gamepad"])
+@pytest.mark.parametrize("slot", [1, 2])
+def test_focus_is_back_on_browse(tmp_path, nav, slot):
+    """With keys or a gamepad the focus is on Browse again when the list has closed: the confirm key alone, with no move before it,
+    opens the list again (now in the chosen card's folder), and the other card there is chosen. A focus left on the vanished list
+    would press nothing, and the walk would never find the second file."""
+    need(DEMO)
+    home, cards = home_of(tmp_path)
+    (cards / DUCK).write_bytes(card([US], duck=True))
+    (cards / "other.mcd").write_bytes(card())
+    before = tree(home)
+    steps, picks = pick(slot, DUCK)
+    said = launcher(home, steps + ",Press,CardFile,Quit", nav, picks + ("other.mcd",))
+    assert said["result"] == "Quit" and said["card%d" % slot] == str(cards / "other.mcd"), said
+    assert said["note%d" % slot].startswith("There is no Mega Man Legends save from the US version on this card."), said
+    assert tree(home) == before
+    with pytest.raises(AssertionError, match="Unknown MML_LAUNCHER_TEST script"):       # a mouse has no focus to press on: the word is refused, not skipped
+        launcher(home, steps + ",Press,CardFile,Quit", "mouse", picks + ("other.mcd",))
+
+
 # name in FOLDER, its bytes, the 2.0 file beside it (None: none), whether Start refuses it, words the line under the field must hold
 MADE = card([US])
 CASES = {

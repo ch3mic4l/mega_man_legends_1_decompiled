@@ -176,7 +176,7 @@ enum class Target {
     ScaleUp, Fullscreen, Filter, Fit, Monitor, Latency, Volume, Mute,
     Key, Pad, KeyDefault, ResetAll, Card1, Card2, Card2Path, Renderer, Software, Skip,
     Start, Quit, Escape, Close, QuitEvent, ReleaseDialog, CaptureKey, CaptureF11, CapturePad,
-    BrowseCard1, BrowseCard2, CardFile, BrowseUp, Count
+    BrowseCard1, BrowseCard2, CardFile, BrowseUp, Press, Count
 };
 
 // Demo scripts drive real ImGui mouse/key input over multiple frames. Widget rectangles are
@@ -237,7 +237,8 @@ public:
                          {"Cards", Target::Cards}, {"Advanced", Target::Advanced}, {"Browse", Target::Browse},
                          {"DiscFile", Target::DiscFile}, {"Card1", Target::Card1}, {"Card2", Target::Card2},
                          {"Card2Path", Target::Card2Path}, {"BrowseCard1", Target::BrowseCard1}, {"BrowseCard2", Target::BrowseCard2},
-                         {"CardFile", Target::CardFile}, {"BrowseUp", Target::BrowseUp}, {"Start", Target::Start}, {"Quit", Target::Quit}};
+                         {"CardFile", Target::CardFile}, {"BrowseUp", Target::BrowseUp}, {"Press", Target::Press}, {"Start", Target::Start},
+                         {"Quit", Target::Quit}};
             const std::string list = mode + 6;
             walk = true;
             for (size_t at = 0; at <= list.size();) {
@@ -258,6 +259,10 @@ public:
                 navigation = ImGuiKey_GamepadDpadDown;
                 smart = true;
             } else if (nav && *nav && std::strcmp(nav, "mouse") != 0)
+                invalid = true;
+            // Press: Enter or the lower face button on whatever holds the focus, with no move before it (where did the focus
+            // go?). A mouse has no focus to press on: such a walk is refused.
+            if (navigation == ImGuiKey_None && std::find(steps.begin(), steps.end(), Target::Press) != steps.end())
                 invalid = true;
             // the names the card list is asked for, one per CardFile step (a folder on the way, then the file), a line each
             if (const char *pick = SDL_getenv("MML_LAUNCHER_TEST_PICK"); pick && *pick) {
@@ -370,11 +375,13 @@ public:
                         tried.clear();
                         trace.clear();
                         ++step;
+                        if (step < steps.size() && steps[step] == Target::Press)
+                            rest = 3;    // the focus a closing list hands back is set at the next picture
                     }
                 } else if (rest > 0) {
                     --rest;
                 } else {
-                    if (point.focused) {
+                    if (point.focused || target == Target::Press) {
                         activating = true;
                         held = navigation == ImGuiKey_Tab ? ImGuiKey_Enter : ImGuiKey_GamepadFaceDown;
                     } else {
