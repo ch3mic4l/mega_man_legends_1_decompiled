@@ -23,7 +23,7 @@
 #define GRID_H 48
 
 static int fail(const char *what, HRESULT hr) {
-    fprintf(stderr, "screencap: %s (0x%08lx)\n", what, (unsigned long)hr);
+    fprintf(stderr, "screencap: %s (0x%08x)\n", what, (unsigned)hr);
     return 3;
 }
 
