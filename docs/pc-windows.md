@@ -607,3 +607,24 @@ Two runs, both of `tools/pc/win/vk_run.py`:
   passed (21 rows, two folders).
 - `--window`: the game with the real driver on the PC's own screen, first without the presenter (the control), then with it. Only this run
   shows the real driver, a real window's resize, minimise and full screen, and the picture itself.
+  Its pictures come from the display itself (m7-winfull20a, 2026-12-29): `pc_screencap.exe` (`src/pc/win/screen_capture_win.c`, Desktop
+  Duplication; `make win` builds it, no release holds it) writes the window's drawn area as a BMP, and `tools/pc/win/shot_judge.py` looks at
+  it: the game's picture fills its 4:3 place up to all four edges, everything beside it is black, it has more than 16 colours and it looks
+  like its reference (the title like the game's own `--dump-at` picture, a full screen and each later window like the window's picture taken
+  seconds before). Beside each full-screen picture a copy from the screen (`CopyFromScreen`, what the window manager last composed) is taken
+  and judged the same way; a wrong copy prints `wrong` and does not fail the run, a missing one does.
+- `--first-switch`: the first full screen only. F11 at the title, then the screen 1, 3, 5 and 8 s later, each time as a copy from the screen,
+  from the display, and as a copy again. A wrong picture from the display fails: a player would see it. A wrong copy beside a right display
+  picture is only the screenshot.
+
+**The small first full screen of 2026-12-29.** Twice that day (MJS 261229-190327-1198c4, 261229-194755-c9b4d2) the copy from the screen 5 s
+after the first F11 under Vulkan showed the old 640x480 window with its frame in the middle of a black 5120x1440 screen, and the test of
+then passed it (`ok (5120x1440, 52 colours)`). It did not come back: 9 first switches under Vulkan later that day were right in both
+captures, the same program and script as in the failing job among them (MJS 261229-212039-adb49a, 261229-210726-d035de). So whether the
+display itself was wrong those two times is **not known**. If it comes back, the run now fails (the judge refuses that picture by its
+top and bottom bands and by its reference) and `--first-switch` answers the question in one job: the display's picture beside the copies,
+and the game's own trace (`MML_WINDOW_TRACE=1`: the swapchain's size after F11, the results of acquiring and presenting, the window's events).
+
+**The renderer line (same task).** Windows' C runtime gives `stderr` a 4096-byte buffer when it is a file or a pipe, so
+`pc_game: video=... renderer=...` reached the log only when the game ended and the window run's `renderer` check failed after its 20 s.
+`pc_game` now takes the buffer away at the start of `main` (Windows only; elsewhere `stderr` never has one).
