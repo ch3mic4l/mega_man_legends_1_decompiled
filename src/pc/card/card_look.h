@@ -3,7 +3,9 @@
 
 /* A look at a memory card path before the game starts (the launcher's "Memory cards" page: a typed path and a picked file go through
  * this one function; docs/pc-card.md, "The launcher's look at a card"). Looking only: nothing is created, locked or written, and the
- * file is opened for reading alone. Plain C and stdio, the same on Linux and Windows.
+ * file is opened for reading alone. Plain C and stdio for the files' names, sizes and bytes, the same on Linux and Windows; whether
+ * the folders on the way and the files can be opened as the start opens them is asked of the card host itself
+ * (pc_cardhost_probe_player, card_host.h: it opens and closes, and makes nothing), not decided by a second copy of its rules here.
  *
  * The rules are the card host's (pc_cardhost_plan_player, card_host.c): the path names the player's card NAME; 2.0 plays on its own
  * copy NAME-2.0 beside it (card20_path), made once from NAME. What the host refuses for the file's own sake is refused here in a

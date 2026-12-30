@@ -2,6 +2,7 @@
  * start; this says the same verdict early, in a player's words. */
 #include "card_look.h"
 #include "card20.h"
+#include "card_host.h"
 #include "mcd.h"
 
 #include <errno.h>
@@ -122,6 +123,63 @@ static int us_saves(const unsigned char *img) {
 #define EXPORT "Export it as a raw 128 KB memory card (.mcd, 131,072 bytes) with a memory card manager, then choose that file."
 #define COPIES "2.0 copies it to \"%.200s\" beside it at the first start and leaves this file unchanged."
 
+/* A card the files allow (`out` holds the note) is then put to the card host's own opening of its folders and files
+ * (pc_cardhost_probe_player: it opens and closes, and makes nothing): what the host cannot open is refused here, in a player's words. */
+static void ask_host(const char *given, PcCardLook *out) {
+    char where[ROOM], err[512] = "";
+    const char *name;
+    int nothing, stop;
+
+    nothing = out->kind == PC_CARD_LOOK_NEW;                /* no file was found under the name */
+    stop = pc_cardhost_probe_player(given, where, sizeof(where), err, sizeof(err));
+    if (stop == PC_CARDHOST_PROBE_OK) return;
+    for (char *p = where; *p; p++)
+        if (*p == '\\') *p = '/';
+    name = base_name(where);
+    if (name[0] == 0) name = where;                         /* the top folder */
+    memset(out, 0, sizeof(*out));
+    switch (stop) {
+    case PC_CARDHOST_PROBE_FOLDER:
+        SAY(PC_CARD_LOOK_UNREADABLE,
+            "The folder \"%.200s\" on the way to this card cannot be opened for reading, so the game cannot use a card there: allow "
+            "reading that folder, or choose a card in another folder.", name);
+        break;
+    case PC_CARDHOST_PROBE_FOLDER_LINK:
+        SAY(PC_CARD_LOOK_NOT_FILE,
+            "\"%.200s\" on the way to this card is a link, not a real folder, and the game does not go through links to a card (a "
+            "link that leads nowhere is one too): choose the card in its real folder.", name);
+        break;
+    case PC_CARDHOST_PROBE_FILE_LINK:
+        if (nothing)
+            SAY(PC_CARD_LOOK_NOT_FILE, "\"%.200s\" is a link that leads nowhere, not a memory card file.", name);
+        else
+            SAY(PC_CARD_LOOK_NOT_FILE, "\"%.200s\" is a link, not a memory card file: choose the file it leads to.", name);
+        break;
+    case PC_CARDHOST_PROBE_FILE:
+        SAY(PC_CARD_LOOK_UNREADABLE,
+            "\"%.200s\" cannot be opened as a plain memory card file now (another program may have it open).", name);
+        break;
+    case PC_CARDHOST_PROBE_20_LINK:
+        SAY(PC_CARD_LOOK_BAD_20,
+            "\"%.200s\" beside this card should be 2.0's own card, but it is a link. 2.0 does not touch it: move it away, or choose "
+            "another card.", name);
+        break;
+    case PC_CARDHOST_PROBE_20:
+        SAY(PC_CARD_LOOK_BAD_20,
+            "2.0's own card \"%.200s\" beside this file cannot be opened as a plain memory card file now (another program may have it "
+            "open): close that program, move the file away, or choose another card.", name);
+        break;
+    default:                                                /* PC_CARDHOST_PROBE_NAME, and any answer this does not know: refused */
+#ifdef _WIN32
+        if (err[0] != 0 && strpbrk(err, "/\\") == NULL)     /* the Windows host's own sentence about a name, when it holds no path */
+            SAY(PC_CARD_LOOK_PATH, "This path cannot be used for a memory card: %.300s.", err);
+        else
+#endif
+            SAY(PC_CARD_LOOK_UNREADABLE, "The game cannot get to this card (no access to it or to a folder on the way).");
+        break;
+    }
+}
+
 void pc_card_look(const char *given, PcCardLook *out) {
     static unsigned char img[MCD_SIZE];                     /* one caller at a time: the launcher's own thread */
     char path[ROOM], dest[ROOM], up[ROOM];
@@ -235,10 +293,12 @@ void pc_card_look(const char *given, PcCardLook *out) {
                 "Neither file is overwritten.", dest_name, name);
         else
             SAY(PC_CARD_LOOK_KEPT, "2.0 keeps playing on its card \"%.200s\" here. Nothing is overwritten.", dest_name);
+        ask_host(given, out);
         return;
     }
     if (there == 1) {
         SAY(PC_CARD_LOOK_NEW, "There is no file \"%.200s\" yet: 2.0 starts a blank card, \"%.200s\".", name, dest_name);
+        ask_host(given, out);
         return;
     }
     if (size != (long long)MCD_SIZE) {
@@ -261,6 +321,7 @@ void pc_card_look(const char *given, PcCardLook *out) {
         SAY(PC_CARD_LOOK_UNFORMATTED,
             "This file has a memory card's size but is not a formatted card. It can be used: " COPIES
             " The game will offer to format the copy.", dest_name);
+        ask_host(given, out);
         return;
     }
     out->saves = us_saves(img);
@@ -270,4 +331,5 @@ void pc_card_look(const char *given, PcCardLook *out) {
     else
         SAY(PC_CARD_LOOK_SAVES, "This card holds %d Mega Man Legends save%s (US version). " COPIES, out->saves,
             out->saves == 1 ? "" : "s", dest_name);
+    ask_host(given, out);
 }

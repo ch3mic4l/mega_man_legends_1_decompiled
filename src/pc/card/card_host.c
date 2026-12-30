@@ -1070,6 +1070,58 @@ fail:
     return -1;
 }
 
+/* card_host.h. The same calls, in the same order, as pc_cardhost_plan_player and plan_inner make up to the pinning of the directory:
+ * resolve_name of the source, the 2.0 name, resolve_name of that, plan_dirs, open_dir_nofollow. The Host is a spare one, never a
+ * slot's; the descriptor is closed at once. */
+int pc_cardhost_probe_player(const char *source, char *where, size_t where_size, char *err, size_t size) {
+    static Host probe;
+    char path[PATH_ROOM], dest[PATH_ROOM], anc[PATH_ROOM];
+    int exists, fd, e;
+
+    if (where != NULL && where_size != 0) where[0] = 0;
+    if (!source || !*source || source[strlen(source) - 1] == '/') {
+        set_err(err, size, "expected a card file name");
+        return PC_CARDHOST_PROBE_NAME;
+    }
+    if (resolve_name(source, path, sizeof(path), &exists, anc, sizeof(anc), err, size)) return PC_CARDHOST_PROBE_NAME;
+    if (card20_path(source, dest, sizeof(dest)) || card20_path(path, dest, PATH_MAX)) {
+        set_err(err, size, "%s: overlong or already suffixed 2.0 card path", source);
+        return PC_CARDHOST_PROBE_NAME;
+    }
+    memset(&probe, 0, sizeof(probe));
+    probe.lock_fd = -1;
+    probe.dirfd = -1;
+    if (resolve_name(dest, probe.name, sizeof(probe.name), &exists, anc, sizeof(anc), err, size) ||
+        plan_dirs(&probe, exists, anc, err, size)) {
+        return PC_CARDHOST_PROBE_NAME;
+    }
+    fd = open_dir_nofollow(probe.anc);
+    if (fd >= 0) {
+        close(fd);
+        return PC_CARDHOST_PROBE_OK;
+    }
+    e = errno;
+    set_err(err, size, "%s: cannot open the directory %s: %s", probe.name, probe.anc, strerror(e));
+    /* which one: the same walk again, to each directory above it in turn (for the message only: the refusal is already decided) */
+    if (where != NULL && where_size != 0) {
+        size_t n = strlen(probe.anc);
+
+        snprintf(where, where_size, "%s", probe.anc);
+        for (size_t i = 1; i < n; i++) {
+            if (probe.anc[i] != '/') continue;
+            probe.anc[i] = 0;
+            fd = open_dir_nofollow(probe.anc);
+            if (fd < 0) {
+                snprintf(where, where_size, "%s", probe.anc);
+                break;
+            }
+            close(fd);
+            probe.anc[i] = '/';
+        }
+    }
+    return PC_CARDHOST_PROBE_FOLDER;
+}
+
 /* card_host.h */
 int pc_cardhost_blank(uint32_t slot) {
     return slot < PC_CARDHOST_SLOTS && hosts[slot].planned && !hosts[slot].used && !hosts[slot].scratch && !hosts[slot].exists && !hosts[slot].seeded;
