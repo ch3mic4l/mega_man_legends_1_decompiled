@@ -8,12 +8,11 @@
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
-#ifdef PC_LAUNCHER_TEST
-#include "imgui_internal.h"    // the focused item's place, for the scripted gamepad walk
-#endif
+#include "imgui_internal.h"    // FocusItem (the file list takes and returns the focus); the focused item's place, for the scripted gamepad walk
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <set>
 #include <climits>
 #include <array>
 #include <atomic>
@@ -368,6 +367,7 @@ public:
                     rest = smart ? 3 : 0;    // the focus a press moves is known some frames later: the next choice waits for it
                     if (activating) {
                         activating = false;
+                        tried.clear();
                         ++step;
                     }
                 } else if (rest > 0) {
@@ -428,13 +428,14 @@ public:
 #endif
         const auto min = ImGui::GetItemRectMin();
         const auto max = ImGui::GetItemRectMax();
-        points[static_cast<size_t>(target)] = {{(min.x + max.x) / 2, (min.y + max.y) / 2}, true, ImGui::IsItemFocused()};
+        points[static_cast<size_t>(target)] = {{(min.x + max.x) / 2, (min.y + max.y) / 2}, true, ImGui::IsItemFocused(), min.y, max.y};
     }
 
     struct Point {
         ImVec2 position;
         bool valid;
         bool focused;
+        float top, bottom;
     };
 
     bool expired() const { return frames >= limit; }
@@ -442,7 +443,11 @@ public:
     bool invalid = false;
 
     // Where a script stopped, for the message of one that ran out of frames.
-    std::string where() const { return "at step " + std::to_string(step + 1) + " of " + std::to_string(steps.size()); }
+    // For a gamepad walk also its last presses, each as key@place of the focus: the way it went is the first thing to know.
+    std::string where() const
+    {
+        return "at step " + std::to_string(step + 1) + " of " + std::to_string(steps.size()) + (trace.empty() ? "" : "; the last presses:" + trace);
+    }
 
     // The card list's entry of this name is the one the next CardFile step takes (every file, when no names were given).
     bool wants(const std::string &name, bool directory) const
@@ -457,27 +462,40 @@ public:
     }
 
 private:
-    // The d-pad press that leads from the focused item to the target: up or down until both are on one line, then sideways; the
-    // other axis when the last press did not move the focus. Down while nothing is focused or the target is out of view.
+    // The d-pad press that leads from the focused item to the target. A sideways press only reaches an item whose middle band
+    // (the 20% to 80% of its height that ImGui's scoring compares) overlaps the focused item's, so: sideways when the bands
+    // overlap, else up or down toward the target; then the other axis, then the two ways back. A press already made from this
+    // item in this step is not made again while another is left: a press that moved nothing, and two items on either side of the
+    // target's line, both end there. Down while nothing is focused or the target is out of view.
     ImGuiKey toward(const Point &point)
     {
-#ifdef PC_LAUNCHER_TEST
         const ImGuiContext &g = *ImGui::GetCurrentContext();
         if (!g.NavWindow || !g.NavId || !point.valid)
             return ImGuiKey_GamepadDpadDown;
         const ImRect focus = ImGui::WindowRectRelToAbs(g.NavWindow, g.NavWindow->NavRectRel[g.NavLayer]);
-        const ImGuiKey vertical = point.position.y < focus.GetCenter().y ? ImGuiKey_GamepadDpadUp : ImGuiKey_GamepadDpadDown;
-        const ImGuiKey sideways = point.position.x < focus.GetCenter().x ? ImGuiKey_GamepadDpadLeft : ImGuiKey_GamepadDpadRight;
-        ImGuiKey want = point.position.y >= focus.Min.y && point.position.y <= focus.Max.y ? sideways : vertical;
-        if (g.NavId == last_focus && want == last_key)
-            want = want == vertical ? sideways : vertical;
-        last_focus = g.NavId;
-        last_key = want;
+        const bool above = point.position.y < focus.GetCenter().y, left = point.position.x < focus.GetCenter().x;
+        const ImGuiKey vertical = above ? ImGuiKey_GamepadDpadUp : ImGuiKey_GamepadDpadDown;
+        const ImGuiKey back = above ? ImGuiKey_GamepadDpadDown : ImGuiKey_GamepadDpadUp;
+        const ImGuiKey sideways = left ? ImGuiKey_GamepadDpadLeft : ImGuiKey_GamepadDpadRight;
+        const ImGuiKey away = left ? ImGuiKey_GamepadDpadRight : ImGuiKey_GamepadDpadLeft;
+        const auto band = [](float top, float bottom, float at) { return top + (bottom - top) * at; };
+        const bool in_line = band(point.top, point.bottom, 0.2f) <= band(focus.Min.y, focus.Max.y, 0.8f) &&
+                             band(focus.Min.y, focus.Max.y, 0.2f) <= band(point.top, point.bottom, 0.8f);
+        const ImGuiKey order[] = {in_line ? sideways : vertical, in_line ? vertical : sideways, back, away};
+        ImGuiKey want = order[0];
+        for (const ImGuiKey key : order)
+            if (!tried.count({g.NavId, static_cast<int>(key)})) {
+                want = key;
+                break;
+            }
+        tried.insert({g.NavId, static_cast<int>(want)});
+        char line[96];
+        std::snprintf(line, sizeof(line), " %s@%.0f,%.0f", want == ImGuiKey_GamepadDpadUp ? "up" : want == ImGuiKey_GamepadDpadDown ? "down" :
+                      want == ImGuiKey_GamepadDpadLeft ? "left" : "right", focus.GetCenter().x, focus.GetCenter().y);
+        trace += line;
+        if (trace.size() > 400)
+            trace.erase(0, trace.find(' ', trace.size() - 400));
         return want;
-#else
-        (void)point;
-        return ImGuiKey_GamepadDpadDown;
-#endif
     }
 
     bool set_navigation_key(ImGuiIO &io, ImGuiKey key, bool down)
@@ -512,8 +530,8 @@ private:
     bool walk = false;      // a `steps:` walk
     int after = 0;          // frames since its last step, once a picture waits for them
     int rest = 0;
-    ImGuiID last_focus = 0;
-    ImGuiKey last_key = ImGuiKey_None;
+    std::set<std::pair<ImGuiID, int>> tried;    // the presses made in this step, each with the item it was made from
+    std::string trace;
     int limit = 240;        // frames a script may take
     std::vector<std::string> picks;
     size_t taken = 0;
@@ -633,6 +651,7 @@ public:
                 capture = -1;
                 said.clear();
                 browser.shown = false;    // a file list belongs to the page that opened it
+                refocus = Refocus::None;
             }
             script.track(static_cast<Target>(i));
         }
@@ -811,6 +830,7 @@ private:
     {
         browser.cards = pick != Pick::Disc;
         browser.open(browse_directory(field(pick), config_path));
+        refocus = Refocus::List;
     }
 
     // A chosen file goes into its field and is checked there, as a typed path is.
@@ -818,6 +838,8 @@ private:
     {
         if (pick == Pick::Disc) {
             set_disc(path);
+            if (!browser.shown)
+                refocus = Refocus::Field;
             return;
         }
         const int slot = pick == Pick::Card1 ? 0 : 1;
@@ -830,6 +852,7 @@ private:
         save_error.clear();
         card_message.clear();
         browser.shown = false;
+        refocus = Refocus::Field;
     }
 
     // The one look at a card's path (card_look.h), for a typed path and a chosen file alike. An empty field is the default card; a
@@ -884,6 +907,10 @@ private:
                                        filters, count, dialog->location.c_str(), false);
             }
         }
+        if (refocus == Refocus::Field && pick == which && !browser.shown) {
+            ImGui::FocusItem();    // the list is closed: keys and a gamepad go on from the button that opened it
+            refocus = Refocus::None;
+        }
         script.track(which == Pick::Disc ? Target::Browse : which == Pick::Card1 ? Target::BrowseCard1 : Target::BrowseCard2);
     }
 
@@ -931,14 +958,23 @@ private:
         text_wrapped(utf8(browser.directory).c_str());
         const auto parent = browser.directory.parent_path();
         ImGui::BeginDisabled(parent.empty() || parent == browser.directory);
-        if (ImGui::Button("Up"))
+        if (ImGui::Button("Up")) {
             browser.open(parent);
+            refocus = Refocus::List;
+        }
         script.track(Target::BrowseUp);
         ImGui::EndDisabled();
         ImGui::SameLine();
         if (ImGui::Button("Close")) {
             browser.shown = false;
+            refocus = Refocus::Field;
             return;
+        }
+        // The item that had the focus is gone when the list opens, changes folder or closes, and Tab does not leave an item that
+        // is no longer drawn: the focus goes to the list's first row (Close, when there is none), and back to Browse at the end.
+        if (refocus == Refocus::List && browser.entries.empty()) {
+            ImGui::FocusItem();
+            refocus = Refocus::None;
         }
 
         if (!browser.error.empty())
@@ -955,6 +991,10 @@ private:
             const auto pos = ImGui::GetCursorScreenPos();
             if (ImGui::Selectable("##file", false, 0, ImVec2(0, ImGui::GetTextLineHeight())))
                 selected = entry;
+            if (refocus == Refocus::List) {
+                ImGui::FocusItem();
+                refocus = Refocus::None;
+            }
             ImGui::GetWindowDrawList()->AddText(pos, ImGui::GetColorU32(ImGuiCol_Text), name.c_str());
             if (!browser.cards) {
                 if (!entry.directory)
@@ -967,8 +1007,10 @@ private:
         ImGui::EndChild();
         if (!selected.path.empty())
             script.took(utf8(selected.path.filename()));
-        if (selected.directory)
+        if (selected.directory) {
             browser.open(selected.path);
+            refocus = Refocus::List;
+        }
         else if (!selected.path.empty())
             take(utf8(selected.path).c_str());
     }
@@ -1246,6 +1288,7 @@ private:
     Browser browser;
     std::string message, disc_status, save_error;
     Pick pick = Pick::Disc;
+    enum class Refocus { None, List, Field } refocus = Refocus::None;    // where the focus goes at the next picture
     std::string card_note[2];    // what the look at each card's path says, under its field
     bool card_refused[2] = {};   // that card cannot be used: Start says so and stays
     std::string card_message;    // a chosen path that did not fit its field
