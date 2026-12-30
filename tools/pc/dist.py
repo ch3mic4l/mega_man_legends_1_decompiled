@@ -133,11 +133,12 @@ NOTICE_TEXTS_PLATFORM = {
 # in the source it stands for); every other section of NOTICE_TEXTS is always needed. The section and the text go together: one
 # without the other is refused, so a text that has changed in the source cannot switch the check off.
 VULKAN_MARK = b"no usable Vulkan device (%u found"
+FSR_MARKS = (b"mml_ffx_vkGetDeviceProcAddr", b"mml_ffx_mz_uncompress")
 NOTICES_BY_MARK = {
     "FidelityFX Super Resolution 1 (ported to C), MIT licence": b"Clean edges when the picture is enlarged. Works at once.",
     'Vulkan-Headers (Khronos Group), used under the MIT licence of its "Apache-2.0 OR MIT" choice': VULKAN_MARK,
-    "FidelityFX SDK (MIT-listed sources)": b"mml_ffx_vkGetDeviceProcAddr",
-    "miniz 3.0.2 (FidelityFX backend)": b"mml_ffx_mz_uncompress",
+    "FidelityFX SDK (MIT-listed sources)": FSR_MARKS[0],
+    "miniz 3.0.2 (FidelityFX backend)": FSR_MARKS[1],
 }
 EXECUTABLE = set(RELEASE_EXE.values())
 # What keeps game data and stray files out of a member we do ship (m7-distcap20a). Our PE file stores the program's zero-filled arrays,
@@ -721,8 +722,11 @@ def text_problems(platform, version, texts):
 
 
 def require_renderer(platform, version, program):
+    """A 2.x package has the Vulkan renderer and AMD's kit: without them Options and launcher would only show greyed rows."""
     if version.startswith("2.") and VULKAN_MARK not in program:
         raise Refusal(f"{version}: program lacks the Vulkan renderer. Run make pc-vk-sdk then make dist-{platform}")
+    if version.startswith("2.") and (lacks := [mark.decode() for mark in FSR_MARKS if mark not in program]):
+        raise Refusal(f"{version}: program lacks FSR 2.3 and 3.1 ({', '.join(lacks)}). Run make pc-fsr-sdk FSR_TARGET={platform} then make dist-{platform}")
 
 
 def check_archive(path, forbidden=None):

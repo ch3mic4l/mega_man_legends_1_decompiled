@@ -24,7 +24,7 @@ features:
   - option: game.long_drops
     text: Drops last longer is on by default. After landing, items can stay twice as long. They may disappear sooner to make room for other items or effects.
   - option: graphics.upscaler
-    text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges, and shows only where the window is larger than the drawn picture.
+    text: 'Upscaler, off unless you turn it on. FSR 1 enlarges the picture with smooth, sharpened edges. FSR 2.3 and 3.1 need High resolution and 30 FPS and build each picture from earlier ones: edges are smooth and lines stay calm while you move. Fine parts of a still picture can shimmer slightly.'
   - option: graphics.renderer
     text: A new renderer, called High resolution, that draws on the graphics card. Choose it on the Graphics page of the Options screen; it takes effect when the game is started again. If it cannot start, the game uses the original renderer and the page says why.
   - option: graphics.resolution

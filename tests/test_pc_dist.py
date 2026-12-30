@@ -1282,14 +1282,29 @@ def test_release_renderer(tmp_path, platform, version, monkeypatch, capsys):
         assert dist.main(["--check", str(archive)]) == 0
         return
     mark = b"no usable Vulkan device (%u found"
+    kit = b"mml_ffx_vkGetDeviceProcAddr\0mml_ffx_mz_uncompress"
     for extra in (b"", mark):
         files["README-FIRST.txt"] = readme(platform, version) + extra
         pack(archive, top, files, 1764547200)
         assert dist.main(["--check", str(archive)]) == 1
         assert f"make dist-{platform}" in capsys.readouterr().err
     files["README-FIRST.txt"] = readme(platform, version)
-    files[LIN if platform == "linux" else WIN] += mark
+    program = LIN if platform == "linux" else WIN
+    files[program] += mark + b"\0"
     files["THIRD_PARTY_NOTICES.txt"] = notice(platform, [VULKAN])
+    without = files[program]
+    for part, lacks in ((b"", "mml_ffx_vkGetDeviceProcAddr, mml_ffx_mz_uncompress"), (kit.split(b"\0")[0], "mml_ffx_mz_uncompress")):      # the renderer without the FSR kit
+        files[program] = without + part
+        pack(archive, top, files, 1764547200)
+        assert dist.main(["--check", str(archive)]) == 1
+        assert f"program lacks FSR 2.3 and 3.1 ({lacks}). Run make pc-fsr-sdk FSR_TARGET={platform} then make dist-{platform}" in capsys.readouterr().err
+    files[program] = without + kit
+    for left in ([VULKAN], [VULKAN, SDK], [VULKAN, SDK_MINIZ]):      # the kit without a licence text of its own
+        files["THIRD_PARTY_NOTICES.txt"] = notice(platform, left)
+        pack(archive, top, files, 1764547200)
+        assert dist.main(["--check", str(archive)]) == 1
+        assert "no notice for" in capsys.readouterr().err
+    files["THIRD_PARTY_NOTICES.txt"] = notice(platform, [VULKAN, SDK, SDK_MINIZ])
     monkeypatch.setenv("MML_VK", "0")
     pack(archive, top, files, 1764547200)
     assert dist.main(["--check", str(archive)]) == 0
