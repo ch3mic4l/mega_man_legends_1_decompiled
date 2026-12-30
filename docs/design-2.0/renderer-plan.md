@@ -765,7 +765,7 @@ matches but its mask bit differs. The full neighbouring value must pass and coun
 
 A texel or a colour is `floor(v + 1/2)` of a value v that is linear over the triangle (the four-tap filter: `floor(v)`). Steps of
 1/2 or 1/4 texel a pixel put whole rows of pixels exactly on the edge between two texels. A card interpolates in floating point, a hair to
-either side, so it took one texel here and the other there; the original always goes up (R9).
+either side, so it took one texel here and the other there; the original rounds a tie up (R9).
 
 **The rule** (`round_at` in prim.frag, which also builds the velocity, reactive and depth pictures). The vertex carries the three
 corners' u, v and colours as bytes. The card's value only gives a first whole number e. The distance from e to the true
@@ -780,6 +780,11 @@ times A has one. The plane equation adds terms of at most slope x length, slope 
 `2 A x error` is at most about k x 2^-24 x 2 x 2 x 255 x 8184 x 4088 = 2,000 k, k being the number of roundings, for the
 largest triangle and for the thinnest alike. Measured: at most 4,045 (scale 8, the RTX 5080 and the RTX 2080 alike), half a million times below 2^31. A falling value and a triangle drawn the other way round change signs only: A is made
 positive and the division rounds down on both sides of zero.
+
+**What still differs from the original.** R9 cuts its slopes and row starts to 16.16 fixed point. A slope of 1/3 is a little too small
+there, so a pixel that truly lies on a tie, or a hair above one, can come out a texel lower. The renderer takes the true value. Those pixels
+are what the tolerance ("Tolerance") is for; its limits did not change. Their number no longer depends on the card: `vk_shadow.py` counts
+61,340 on the RTX 5080 and on the RTX 2080.
 
 **Where the integers are not used.** Sprites have an exact rule of their own. Precise vertices off the whole pixels, and the upscaler's shifted
 drawing, draw other corners than the whole ones (MODE_OFF_GRID, set in gpu_vk.c and prim.vert): there the card's value is taken as it is. The
