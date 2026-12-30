@@ -2320,6 +2320,11 @@ static void test_card_look(void) {
     CHECK(file_is(at(card), other));
     write_file(at(card), other, 27);
     look_case("a 2.0 card beside a file of the wrong size", at(card), PC_CARD_LOOK_KEPT, d, at(card20), two, MCD_SIZE);
+    /* a 2.0 card that was read whole and is not formatted is kept too (the game offers to format it): the note, no refusal */
+    write_file(at(card20), raw, MCD_SIZE);
+    look_case("a 2.0 card that is not formatted", at(card), PC_CARD_LOOK_KEPT, d, at(card20), raw, MCD_SIZE);
+    pc_card_look(at(card), &look);
+    CHECK_EQ(look.saves, -1);
     /* a 2.0 name that holds no card */
     write_file(at(card), two, MCD_SIZE);
     write_file(at(card20), two, MCD_SIZE - 1);
