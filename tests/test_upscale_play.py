@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 import numpy as np
@@ -533,3 +534,126 @@ exit {status}
         else:
             with pytest.raises(ValueError, match="did not end at its frame bound: FAIL .exit status 3."):
                 play()
+
+
+# ---- which run a named remainder is for: part_group, part_scales, part_changes and Play as they are; only the game is a stand-in
+
+STANDS = (100, 340, 580)                # where the stand-in's picture begins to stand, for 200 vertical blanks each
+MORE = "still: more than the named remainder: "
+
+
+def game(monkeypatch, tmp_path, steps):
+    """A stand-in for the game: whatever it is started with, a run with FSR 2.3 or 3.1 leaves the same record, in which the parts of
+    `steps` {(x, y): (stretches, step)} jump by that much well after they settled. Returns the list that every Play is written to."""
+    plays = []
+
+    def run(_a, _program, _out, label, name, args, *_rest, **_window):
+        chosen = dict(x.split("=", 1) for x in args if x.startswith("graphics."))
+        words = os.environ["PLAY_PLAN"].split()
+        off, on = records(860)
+        for rows in (off, on):
+            rows["w"], rows["h"] = map(int, words[1].removeprefix("size:").split("x"))
+        for nth, a in enumerate(STANDS):
+            off["grid"][a:a + 200] = off["grid"][a]
+            on["grid"][a:a + 200] = off["grid"][a] + 1
+            for (x, y), (n, step) in steps.items():
+                if nth < n:
+                    was = int(on["grid"][a, y, x, 0])
+                    on["grid"][a + 180:a + 200, y, x] = was + step if was < 128 else was - step
+        Path(os.environ["PLAY_LOG"]).write_bytes((on if chosen["graphics.upscaler"] in u.VERSIONS.values() else off).tobytes())
+        text = "".join(f"play: pass={p} {w}\n" + "play: pass=9 the focus was gone and is back\n" * (w == "focus") for p, w in zip(words[::2], words[1::2]))
+        return types.SimpleNamespace(ok=True, msg="", text=text, name=f"{label} {name}", passes=[(k, "ram") for k in range(200)], trace_wrong=[], chain=[], sound=(200000, "wav"),
+                                    line=lambda: f"stand-in {label} {name}")
+
+    class Seen(u.Play):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            plays.append((self, kwargs))
+
+    for name in ("PLAY_PLAN", "PLAY_LOG", "PLAY_PICTURES", "PLAY_KEEP", "PLAY_FAULT", "P6_WEAPONS"):
+        monkeypatch.setenv(name, "")    # Play sets them for its game: they are taken back after the test
+    monkeypatch.setattr(u.sp, "Run", run)
+    monkeypatch.setattr(u, "Play", Seen)
+    monkeypatch.setattr(u, "OUT", tmp_path)
+    monkeypatch.setattr(u, "FAILURES", [])
+    monkeypatch.setattr(u, "TEXT_RULE", {})         # no whole pictures: the text is not what is asked here
+    monkeypatch.setattr(u, "route_of", lambda label, end=None: (([], [], [], 5, None), {}, 700))
+    return plays
+
+
+def group(route="save", version="23", **other):
+    """The run of a group, judged by part_group: (its name for the remainder, what was refused)."""
+    u.FAILURES.clear()
+    _, got, _, _ = u.part_group(route, [version], **other)
+    return got[version].place, list(u.FAILURES)
+
+
+def direct(**other):
+    """The same run with something part_group never gives it, started and judged as part_changes and part_faults do."""
+    u.FAILURES.clear()
+    way = u.route_of("save")[0]
+    off = u.Play("save", "off-2", way, upscaler="off", resolution=2)
+    on = u.Play("save", "23-2", way, upscaler="fsr2.3", resolution=2, **other)
+    u.guard(on.name, lambda: u.judge(off, on))
+    return on.place, list(u.FAILURES)
+
+
+HELD = ("save", "fsr2.3", 2)
+OTHERS = {      # one thing is another than in the run HELD: how it is run, and its own name for the remainder (None: it has none)
+    "a route without a name": (lambda: group(route="played"), ("played", "fsr2.3", 2)),
+    "a route with its own": (lambda: group(route="death"), ("death", "fsr2.3", 2)),
+    "version": (lambda: group(version="31"), ("save", "fsr3.1", 2)),
+    **{f"resolution {n}x": (lambda n=n: group(resolution=n), ("save", "fsr2.3", n)) for n in (1, 3, 4)},
+    **{f"quality {q}": (lambda q=q: group(quality=q), None) for q in ("native", "balanced", "performance", "ultra")},
+    "window 960x720": (lambda: group(size=(960, 720)), None),
+    "window 1280x960": (lambda: group(size=(1280, 960)), None),
+    "window one pixel wider": (lambda: group(size=(641, 480)), None),
+    "a plan": (lambda: direct(plan=[(1500, "graphics.upscaler=fsr2.3")]), None),
+    "a plan that only waits": (lambda: direct(plan=[(1470, "focus")]), None),
+    "a fault": (lambda: direct(fault="stale"), None),
+    "another program": (lambda: direct(program=u.SHIFTED), None),
+}
+
+
+def test_a_named_run_has_its_own_remainder(monkeypatch, tmp_path):
+    named = u.remainders()[HELD]
+    game(monkeypatch, tmp_path, named)
+    assert group() == (HELD, []) and direct() == (HELD, [])
+    game(monkeypatch, tmp_path, {**named, (12, 6): (1, 4)})         # 3 is named there
+    for run in (group, direct):
+        place, refused = run()
+        assert place == HELD and len(refused) == 1 and MORE + "1 parts: the part 12,6 moves in 1 stretches by 4 at most, 1 by 3 are named" in refused[0]
+
+
+@pytest.mark.parametrize("what", OTHERS)
+def test_no_other_run_uses_a_named_remainder(monkeypatch, tmp_path, what):
+    run, name = OTHERS[what]
+    held = u.remainders()
+    assert (name in held) == (what in ("a route with its own", "version"))      # the two others with a line of their own have that one only
+    for steps in (held[HELD], {(12, 6): (1, 3)}):                   # all that HELD may do, and the least of it
+        assert held[HELD][12, 6] == (1, 3) and (12, 6) not in held.get(name, {})
+        game(monkeypatch, tmp_path, steps)
+        place, refused = run()
+        assert place == name and len(refused) == 1, refused
+        assert "still: " in refused[0] and (MORE in refused[0]) == (name in held)
+        if len(steps) == 1:
+            assert " the part 12,6 of vblanks " in refused[0] and " moves by 3 after " in refused[0] and "; 1 such parts," in refused[0]
+    game(monkeypatch, tmp_path, {part: (len(STANDS), 2) for part in held[HELD]})        # the ordinary limit is still theirs
+    assert run() == (name, [])
+
+
+def test_the_scales_have_their_remainder_only_in_the_small_window(monkeypatch, tmp_path):
+    plays = game(monkeypatch, tmp_path, u.remainders()["played", "fsr2.3", 1])
+    u.part_scales(["23"], (1, 3))
+    assert [(on.name, on.place) for on, _ in plays if on.cycle] == [("played 23-1", ("played", "fsr2.3", 1)), ("played 23-3", None)]
+    assert len(u.FAILURES) == 2 and all(re.match(r"(still )?played 23-3: still: the part ", f) for f in u.FAILURES)       # part_group's and its own question
+
+
+def test_of_the_changes_only_the_run_without_one_has_a_remainder(monkeypatch, tmp_path):
+    plays = game(monkeypatch, tmp_path, u.remainders()["changes", "fsr2.3", 2])
+    u.part_changes(["23", "31"], randoms=1)
+    named = {on.name: on.place for on, _ in plays if on.place}
+    assert named == {"changes 23-ref": ("changes", "fsr2.3", 2), "changes 31-ref": ("changes", "fsr3.1", 2)}
+    assert sum(bool(given.get("plan")) for _, given in plays) >= 2 * (len(u.CHANGES) + 1 + 3)       # each change, a random plan, three failures
+    assert not [f for f in u.FAILURES if f.startswith("changes 23-ref: ")]
+    assert len([f for f in u.FAILURES if f.startswith("changes 31-ref: still: the part ")]) == 1
