@@ -859,7 +859,9 @@ def old_script(seed, live):
     rng, words, used, n = random.Random(seed), [], 0, 0
 
     def visit(n):
-        return ("play~Z menu~Return .60 Up Up Up Z ?options .30 2 .30 " + " ".join(["Down"] * rng.randint(5, 7)) + f" .20 =preview{n} !preview{n} "
+        # a text the walk before it opened is read with Right and the key (the opening's own words): the key alone takes a question's first
+        # answer, which asks again (four seeds of five stood there to the end of the run)
+        return ("play~Right,Z menu~Return .60 Up Up Up Z ?options .30 2 .30 " + " ".join(["Down"] * rng.randint(5, 7)) + f" .20 =preview{n} !preview{n} "
                 "S ?menu .30 play~Return .30")
     while used < 2000:
         kind = rng.random()
