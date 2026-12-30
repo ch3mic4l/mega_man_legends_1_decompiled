@@ -619,7 +619,7 @@ Two runs, both of `tools/pc/win/vk_run.py`:
 
 **The small first full screen of 2026-12-29.** Twice that day (MJS 261229-190327-1198c4, 261229-194755-c9b4d2) the copy from the screen 5 s
 after the first F11 under Vulkan showed the old 640x480 window with its frame in the middle of a black 5120x1440 screen, and the test of
-then passed it (`ok (5120x1440, 52 colours)`). It did not come back: 9 first switches under Vulkan later that day were right in both
+then passed it (`ok (5120x1440, 52 colours)`). It did not come back: 7 first switches under Vulkan later that day were right in both
 captures, the same program and script as in the failing job among them (MJS 261229-212039-adb49a, 261229-210726-d035de). So whether the
 display itself was wrong those two times is **not known**. If it comes back, the run now fails (the judge refuses that picture by its
 top and bottom bands and by its reference) and `--first-switch` answers the question in one job: the display's picture beside the copies,
