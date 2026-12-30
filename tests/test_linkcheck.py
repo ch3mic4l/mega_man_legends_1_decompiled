@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -363,3 +364,230 @@ def test_commonmark_destination_ignores_c_calls_and_accepts_titles():
     )
     links = [dest for _, dest in lc.extract_links(md)]
     assert links == ["target.md", "other.md", "space file.md"]
+
+
+# --- m7-links20afix1: tree mode asks the disk; links over a line end; indented code ----------------------
+
+TREE_FILES = {
+    "README.md": "# Home\n[file](target.txt) [dir](d/) [dir2](d) [doc](sub/b.md#b) [tool](run.sh#L1)\n",
+    "target.txt": "x\n",
+    "run.sh": "#!/bin/sh\n",
+    "d/x.txt": "x\n",
+    "d/y.txt": "y\n",
+    "sub/b.md": "# B\n",
+}
+
+
+def _findings(res: subprocess.CompletedProcess[str]) -> list[str]:
+    return [line for line in res.stdout.splitlines() if not line.startswith("linkcheck:")]
+
+
+def test_tree_mode_deleted_file_target_cli(tmp_path):
+    """Finding 1 (the reviewer's probe): a linked non-.md file deleted without staging = exit 1."""
+    repo = _init_repo(tmp_path, TREE_FILES)
+    res = _run_cli("--root", str(repo))
+    assert res.returncode == 0 and "0 dead link(s) in 2 file(s)" in res.stdout, res.stdout + res.stderr
+
+    (repo / "target.txt").unlink()
+    assert _git(repo, "status", "--porcelain") == "D target.txt"  # deleted, not staged
+    res = _run_cli("--root", str(repo))
+    assert res.returncode == 1
+    assert _findings(res) == ["NOFILE README.md:2: target.txt"]
+    # The revision mode keeps asking its Git tree: the file is in HEAD.
+    res = _run_cli("HEAD", "--root", str(repo))
+    assert res.returncode == 0 and _findings(res) == []
+    # The caller's own form: from the repository root, no --root.
+    res = _run_cli(cwd=repo)
+    assert res.returncode == 1 and _findings(res) == ["NOFILE README.md:2: target.txt"]
+
+    # A directory standing where the tracked file was is not that file.
+    (repo / "target.txt").mkdir()
+    res = _run_cli("--root", str(repo))
+    assert res.returncode == 1 and _findings(res) == ["NOFILE README.md:2: target.txt"]
+    (repo / "target.txt").rmdir()
+
+    # Back on disk: clean again (the finding came from the disk, nothing else).
+    (repo / "target.txt").write_text("x\n", encoding="utf-8")
+    assert _run_cli("--root", str(repo)).returncode == 0
+
+    # A linked .md target deleted on disk, the checked file named alone: a dead link, never clean.
+    (repo / "sub" / "b.md").unlink()
+    res = _run_cli("--root", str(repo), "--file", "README.md")
+    assert res.returncode == 1 and _findings(res) == ["NOFILE README.md:2: sub/b.md#b"]
+
+
+def test_tree_mode_deleted_directory_target_cli(tmp_path):
+    """Finding 1: a linked directory deleted without staging = exit 1; with one tracked file left it stays."""
+    repo = _init_repo(tmp_path, TREE_FILES)
+
+    # Nearest case that must still pass: one of its two tracked files is gone, the directory still holds one.
+    (repo / "d" / "x.txt").unlink()
+    res = _run_cli("--root", str(repo))
+    assert res.returncode == 0 and _findings(res) == [], res.stdout + res.stderr
+
+    # The directory is there but holds no tracked file any more (only a file Git does not know).
+    (repo / "d" / "y.txt").unlink()
+    (repo / "d" / "untracked.txt").write_text("u\n", encoding="utf-8")
+    res = _run_cli("--root", str(repo))
+    assert res.returncode == 1
+    assert _findings(res) == ["NOFILE README.md:2: d/", "NOFILE README.md:2: d"]
+
+    # The directory deleted whole, nothing staged.
+    shutil.rmtree(repo / "d")
+    assert _git(repo, "diff", "--cached", "--name-only") == ""
+    res = _run_cli("--root", str(repo))
+    assert res.returncode == 1
+    assert _findings(res) == ["NOFILE README.md:2: d/", "NOFILE README.md:2: d"]
+    res = _run_cli("HEAD", "--root", str(repo))
+    assert res.returncode == 0 and _findings(res) == []
+
+
+def test_tree_mode_symlink_and_submodule_targets(tmp_path):
+    repo = _init_repo(tmp_path, {"README.md": "# Home\n[l](link.txt) [s](mod) [in](mod/)\n", "real.txt": "x\n"})
+    os.symlink("real.txt", repo / "link.txt")
+    head = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{head},mod")
+    (repo / "mod").mkdir()
+    _git(repo, "add", "link.txt")
+    res = _run_cli("--root", str(repo))
+    # A tracked symbolic link is there as a link; a submodule is there as its directory.
+    assert res.returncode == 0 and _findings(res) == [], res.stdout + res.stderr
+    (repo / "mod").rmdir()
+    (repo / "link.txt").unlink()
+    res = _run_cli("--root", str(repo))
+    assert res.returncode == 1
+    assert _findings(res) == ["NOFILE README.md:2: link.txt", "NOFILE README.md:2: mod", "NOFILE README.md:2: mod/"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads through any mode")
+def test_tree_mode_disk_that_cannot_be_asked_fails_closed(tmp_path):
+    repo = _init_repo(tmp_path, TREE_FILES)
+    os.chmod(repo / "d", 0)
+    try:
+        res = _run_cli("--root", str(repo))
+        assert res.returncode == 2 and "cannot be looked at on disk" in res.stderr, res.stdout + res.stderr
+    finally:
+        os.chmod(repo / "d", stat.S_IRWXU)
+
+
+@pytest.mark.parametrize("raw, match", [
+    (b"100644 " + b"a" * 40 + b" 0\ta.md", "cut off"),
+    (b"a.md\x00", "record not understood"),
+    (b"100644 " + b"a" * 40 + b" 0 a.md\x00", "record not understood"),
+    (b"100644 " + b"a" * 39 + b" 0\ta.md\x00", "record not understood"),
+    (b"040000 " + b"a" * 40 + b" 0\ta.md\x00", "unexpected mode 040000"),
+    (b"100644 " + b"a" * 40 + b" 1\ta\x00" + b"160000 " + b"a" * 40 + b" 2\ta\x00", "two modes"),
+])
+def test_foreign_syntax_ls_files_records_refused(tmp_path, monkeypatch, raw, match):
+    monkeypatch.setattr(lc, "_run_git", lambda root, args, **kw: raw)
+    with pytest.raises(lc.LinkCheckError, match=match):
+        lc._list_tree_files(tmp_path)
+
+
+def test_foreign_syntax_ls_files_records_accepted(tmp_path, monkeypatch):
+    oid = b"b" * 40
+    raw = b"".join([
+        b"100644 " + oid + b" 0\ta b.md\x00",
+        b"100755 " + oid + b" 0\trun.sh\x00",
+        b"120000 " + oid + b" 0\tlink\x00",
+        b"160000 " + oid + b" 0\tmod\x00",
+        b"100644 " + oid + b" 1\tboth\x00",
+        b"100644 " + oid + b" 3\tboth\x00",
+        b"100644 " + b"c" * 64 + b" 0\tsha256.md\x00",
+    ])
+    monkeypatch.setattr(lc, "_run_git", lambda root, args, **kw: raw)
+    files, modes = lc._list_tree_files(tmp_path)
+    assert files == {"a b.md", "run.sh", "link", "mod", "both", "sha256.md"}
+    assert modes == {"a b.md": "100644", "run.sh": "100755", "link": "120000", "mod": "160000",
+                     "both": "100644", "sha256.md": "100644"}
+    monkeypatch.setattr(lc, "_run_git", lambda root, args, **kw: b"")
+    assert lc._list_tree_files(tmp_path) == (set(), {})
+
+
+MULTILINE_CASES = [
+    # (text, the dead links expected: fixed by hand from CommonMark 0.31.2, sections 6.3 and 4.7)
+    ("# Home\n[missing](\nmissing.md)\n", ["NOFILE README.md:2: missing.md"]),  # the reviewer's probe
+    ("# Home\ntext [mis\nsing](missing.md) more\n", ["NOFILE README.md:2: missing.md"]),
+    ("# Home\n\na\nb [missing](missing.md\n\"title\") c\n", ["NOFILE README.md:4: missing.md"]),
+    ("# Home\n[missing](\n  <missing.md>\n  'title'\n)\n", ["NOFILE README.md:2: missing.md"]),
+    ("# Home\n\n[ref]:\nmissing.md\n", ["NOFILE README.md:3: missing.md"]),
+    ("# Home\n\n[ref]:\n   missing.md 'title'\n\n[ok](ok.md)\n", ["NOFILE README.md:3: missing.md"]),
+    ("# Home\n- item [missing](\n  missing.md)\n", ["NOFILE README.md:2: missing.md"]),
+    ("# Home\n[![shot](missing.png)](ok.md)\n", ["NOFILE README.md:2: missing.png"]),
+    ("# Home\n[![shot](\nmissing.png)](\nmissing.md)\n", ["NOFILE README.md:2: missing.md", "NOFILE README.md:2: missing.png"]),
+    ("# Home\n[ref]: words [missing](missing.md) here\n", ["NOFILE README.md:2: missing.md"]),
+    # Not links (their targets are never looked for): a blank line inside, a line end between "]" and "(",
+    # "[" and "](" in two list items, two table rows or across a heading, words where a title must be.
+    ("# Home\n[missing](\n\nmissing.md)\n", []),
+    ("# Home\n[missing]\n(missing.md)\n", []),
+    ("# Home\n- arr[i\n- x](missing.md)\n", []),
+    ("# Home\n| a[i |\n| x](missing.md) |\n", []),
+    ("# Home\nv[i\n## x](missing.md)\n", []),
+    ("# Home\n[missing](missing.md\nwords here)\n", []),
+    ("# Home\n`[missing](`\n`missing.md)`\n", []),
+]
+
+
+@pytest.mark.parametrize("case", range(len(MULTILINE_CASES)))
+def test_link_over_a_line_end_cli(tmp_path, case):
+    """Finding 2: a link whose target stands on the next line is read; a planted missing target is found."""
+    text, expected = MULTILINE_CASES[case]
+    repo = _init_repo(tmp_path, {"README.md": text, "ok.md": "# OK\n"})
+    for args in (("--root", str(repo)), ("HEAD", "--root", str(repo))):
+        res = _run_cli(*args)
+        assert sorted(_findings(res)) == sorted(expected), (text, res.stdout, res.stderr)
+        assert res.returncode == (1 if expected else 0)
+    if expected:
+        # The same text with the target there: clean (the finding is about the target, not the form).
+        for name in ("missing.md", "missing.png"):
+            (repo / name).write_text("# M\n", encoding="utf-8")
+        _git(repo, "add", "-A")
+        res = _run_cli("--root", str(repo))
+        assert res.returncode == 0 and _findings(res) == [], (text, res.stdout, res.stderr)
+
+
+INDENTED_CASES = [
+    # Indented code (CommonMark 4.4): left out.
+    ("# Home\n    [code](missing.md)\n", []),  # the reviewer's probe
+    ("# Home\n\n    [code](missing.md)\n", []),
+    ("# Home\n\ntext\n\n\t[code](missing.md)\n", []),
+    ("# Home\n\ntext\n\n    first\n\n    [code](missing.md)\n      [more](missing2.md)\n", []),
+    ("Title\n=====\n    [code](missing.md)\n", []),
+    ("# Home\n```\nfenced\n```\n    [code](missing.md)\n", []),
+    ("# Home\n\n- item\n\ntext\n\n    [code](missing.md)\n", []),
+    ("# Home\n\n    <a id=\"x\"></a>\n\n[self](#x)\n", ["NOANCHOR README.md:5: #x"]),
+    # The nearest cases that must still be refused: three columns, a paragraph's continuation line,
+    # a list item's indented paragraph (the reviewer's question), text right after the code block.
+    ("# Home\n\n   [live](missing.md)\n", ["NOFILE README.md:3: missing.md"]),
+    ("# Home\n\ntext\n    [live](missing.md)\n", ["NOFILE README.md:4: missing.md"]),
+    ("# Home\n\n- item\n\n    [live](missing.md)\n", ["NOFILE README.md:5: missing.md"]),
+    ("# Home\n\n1. item\n\n   [live](missing.md)\n\n    still [live](missing2.md)\n",
+     ["NOFILE README.md:5: missing.md", "NOFILE README.md:7: missing2.md"]),
+    ("# Home\n\n- item\n  - inner\n\n      [live](missing.md)\n\n  [live](missing2.md)\n",
+     ["NOFILE README.md:6: missing.md", "NOFILE README.md:8: missing2.md"]),
+    ("# Home\n\n- item\n    [live](missing.md)\n", ["NOFILE README.md:4: missing.md"]),
+    ("# Home\n\n    code\n[live](missing.md)\n", ["NOFILE README.md:4: missing.md"]),
+    ("# Home\n\n    code\n\n[live](missing.md)\n", ["NOFILE README.md:5: missing.md"]),
+    ("# Home\n\n> quote\n>     [live](missing.md)\n", ["NOFILE README.md:4: missing.md"]),
+]
+
+
+@pytest.mark.parametrize("case", range(len(INDENTED_CASES)))
+def test_indented_code_left_out_list_items_checked_cli(tmp_path, case):
+    """Finding 3: indented code is left out; a link in a list item's indented paragraph is still checked."""
+    text, expected = INDENTED_CASES[case]
+    repo = _init_repo(tmp_path, {"README.md": text})
+    for args in (("--root", str(repo)), ("HEAD", "--root", str(repo))):
+        res = _run_cli(*args)
+        assert _findings(res) == expected, (text, res.stdout, res.stderr)
+        assert res.returncode == (1 if expected else 0)
+
+
+def test_live_lines_keep_every_line_of_a_real_list_document():
+    """Input copied from a real caller document (docs/lane-rules.md, the Coder rules list): no line is left out."""
+    text = (ROOT / "docs" / "lane-rules.md").read_text(encoding="utf-8")
+    start = text.index("## Coder rules")
+    part = text[start:text.index("### Sound experiments", start)]
+    assert part.count("\n  ") > 50  # the list items' continuation lines are there
+    kept = [line for _, line in lc._iter_live_lines(part)]
+    assert kept == part.splitlines()

@@ -3,7 +3,12 @@
 
 Checks that every relative link target exists as a tracked file or directory, and that every
 fragment (#anchor) into a Markdown file matches a GitHub-style heading slug or explicit HTML
-anchor (<a id>, <a name>, or id="..."). Fenced code blocks and inline code spans are ignored.
+anchor (<a id>, <a name>, or id="..."). Fenced code blocks, indented code blocks and inline code
+spans are ignored. A link may run over line ends inside one paragraph (CommonMark).
+
+Where a target is looked for: with REV, in that revision's Git tree; without REV (the working
+tree), on disk: a tracked file must be there as a file (a submodule as a directory), and a
+directory counts only while it holds at least one tracked file that is there on disk.
 
 Usage:
   .venv/bin/python tools/linkcheck.py [REV] [--root DIR] [--file PATH]... [--exclude PATH]...
@@ -16,10 +21,12 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import bisect
 import html
 import os
 import posixpath
 import re
+import stat
 import subprocess
 import sys
 import unicodedata
@@ -44,7 +51,14 @@ HTML_ANCHOR_RE = re.compile(
     re.IGNORECASE,
 )
 HTML_TAG_RE = re.compile(r"</?[a-zA-Z][^>]*>")
-REF_DEF_RE = re.compile(r"^ {0,3}\[([^\]]+)\]:[ \t]*(.+?)[ \t]*$")
+REF_DEF_RE = re.compile(r"^ {0,3}\[([^\]]+)\]:[ \t]*(.*?)[ \t]*$")
+LIST_MARKER_RE = re.compile(r"^( *)([-*+]|[0-9]{1,9}[.)])( +|$)")
+# A line that starts a block of its own (list item, ATX heading, table row, block quote): a link never runs into it.
+BLOCK_START_RE = re.compile(r"^[ \t]*(?:[-*+](?:[ \t]|$)|[0-9]{1,9}[.)](?:[ \t]|$)|#{1,6}(?:[ \t]|$)|\||>)")
+LS_FILES_RE = re.compile(r"([0-7]{6}) ([0-9a-f]{40,64}) ([0-3])\t(.+)", re.DOTALL)
+# The closed list of index entry modes: regular file, executable file, symbolic link, submodule (gitlink).
+FILE_MODES = ("100644", "100755", "120000")
+GITLINK_MODE = "160000"
 BATCH_HEADER_RE = re.compile(rb"^([0-9a-f]{40}) (blob|tree|commit|tag) ([0-9]+)$")
 LINE_ANCHOR_RE = re.compile(r"^L[0-9]+(?:-L[0-9]+)?$")
 ESCAPABLE_PUNCT = set(r"""!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~""")
@@ -114,17 +128,50 @@ def _normalize_rel_path(raw: str, flag: str) -> str:
     return norm
 
 
-def _list_tree_files(root: Path) -> tuple[set[str], set[str]]:
-    """Return (tracked_files, tracked_dirs) from `git ls-files -z`."""
-    out = _run_git(root, ["ls-files", "-z"])
+def _list_tree_files(root: Path) -> tuple[set[str], dict[str, str]]:
+    """Return (tracked_files, mode of each) from the index (`git ls-files -s -z`)."""
+    out = _run_git(root, ["ls-files", "-s", "-z"])
     if not out:
-        return set(), set()
+        return set(), {}
     if not out.endswith(b"\x00"):
-        raise LinkCheckError("git ls-files -z: output cut off (missing NUL terminator)")
+        raise LinkCheckError("git ls-files -s -z: output cut off (missing NUL terminator)")
     text = out[:-1].decode("utf-8", "surrogateescape")
-    files = set(text.split("\x00"))
-    files.discard("")
-    return files, _parent_dirs(files)
+    modes: dict[str, str] = {}
+    for record in text.split("\x00"):
+        m = LS_FILES_RE.fullmatch(record)
+        if not m:
+            raise LinkCheckError(f"git ls-files -s -z: record not understood: {record!r}")
+        mode, path = m.group(1), m.group(4)
+        if mode not in FILE_MODES and mode != GITLINK_MODE:
+            raise LinkCheckError(f"git ls-files -s -z: unexpected mode {mode} for {path!r}")
+        if modes.setdefault(path, mode) != mode:
+            # An unmerged path whose stages disagree on the kind: no single answer what must be on disk.
+            raise LinkCheckError(f"git ls-files -s -z: {path!r} has two modes ({modes[path]}, {mode})")
+    return set(modes), modes
+
+
+def _present_on_disk(root: Path, modes: dict[str, str]) -> tuple[set[str], set[str]]:
+    """Return (files, dirs) of the tracked paths that are really there in the working tree.
+
+    A tracked file counts when it is a regular file or a symbolic link on disk, a submodule when it
+    is a directory; a directory counts when at least one such path lies in it. Anything the disk
+    cannot be asked about (other than "not there") fails closed.
+    """
+    present: set[str] = set()
+    for path, mode in modes.items():
+        try:
+            st = os.lstat(os.path.join(str(root), path))
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        except OSError as exc:
+            raise LinkCheckError(f"{path}: cannot be looked at on disk ({exc})") from None
+        if mode == GITLINK_MODE:
+            ok = stat.S_ISDIR(st.st_mode)
+        else:
+            ok = stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode)
+        if ok:
+            present.add(path)
+    return present, _parent_dirs(present)
 
 
 def _list_rev_files(root: Path, sha: str) -> tuple[set[str], set[str], dict[str, str]]:
@@ -393,6 +440,55 @@ def _iter_non_fenced_lines(text: str):
                     fence_len = 0
 
 
+def _indent(line: str) -> int:
+    expanded = line.expandtabs(4)
+    return len(expanded) - len(expanded.lstrip(" "))
+
+
+def _iter_live_lines(text: str):
+    """Yield (line_no, line) for the lines outside fenced and indented code blocks.
+
+    An indented code block (CommonMark): a line indented four columns or more that does not continue
+    a paragraph (the line before it is blank, a heading, left out, or the start of the text) and that is not
+    inside a list. Inside a list such a line is taken as the item's own text and stays checked, also
+    where a renderer would show code: this function leaves out less than a renderer, never more.
+    A list runs from an item marker indented at most three columns until the first line after a
+    blank line that is indented less than the item's text and is no item itself.
+    """
+    list_offset: int | None = None  # the text column of the outermost open list item
+    prev_no = 0
+    prev_text = False  # the line before is a kept line with text (a paragraph this line may continue)
+    after_blank = False
+    for line_no, line in _iter_non_fenced_lines(text):
+        if line_no != prev_no + 1:
+            prev_text = False  # a fenced block lies between
+        prev_no = line_no
+        if not line.strip():
+            prev_text = False
+            after_blank = True
+            yield line_no, line
+            continue
+        expanded = line.expandtabs(4)
+        indent = _indent(line)
+        marker = LIST_MARKER_RE.match(expanded)
+        if marker:
+            gap = len(marker.group(3))
+            offset = indent + len(marker.group(2)) + (gap if 1 <= gap <= 4 else 1)
+        if list_offset is None:
+            if marker and indent <= 3:
+                list_offset = offset
+        elif marker and indent < list_offset:
+            list_offset = offset
+        elif after_blank and indent < list_offset:
+            list_offset = None
+        after_blank = False
+        if list_offset is None and indent >= 4 and not prev_text:
+            continue  # indented code; prev_text stays False, so the block's next lines are left out too
+        # A heading is no paragraph: an indented line right under it is code, not its continuation.
+        prev_text = not (ATX_HEADING_RE.match(line) or (prev_text and SETEXT_UNDERLINE_RE.match(line)))
+        yield line_no, line
+
+
 def extract_anchors(text: str) -> set[str]:
     """Return every GitHub heading slug and explicit HTML anchor in Markdown text."""
     anchors: set[str] = set()
@@ -413,7 +509,7 @@ def extract_anchors(text: str) -> set[str]:
             counts.setdefault(base, 1)
         anchors.add(slug)
 
-    for line_no, line in _iter_non_fenced_lines(text):
+    for line_no, line in _iter_live_lines(text):
         # Explicit HTML anchors (<a id="...">, <a name="...">, <h2 id="...">) outside inline code
         non_code = "".join(seg for is_code, seg in _split_code_spans(line) if not is_code)
         for m in HTML_ANCHOR_RE.finditer(non_code):
@@ -481,59 +577,106 @@ def _parse_destination(raw: str) -> str | None:
     return parts[0]
 
 
+def _scan_inline_links(segment: list[tuple[int, str]], links: list[tuple[int, str]]) -> None:
+    """Find the inline links and images of one run of paragraph lines; a link may cross its line ends."""
+    # Replace inline code spans with spaces of same length so brackets inside code are ignored
+    masked_lines = [
+        "".join(" " * len(seg) if is_code else seg for is_code, seg in _split_code_spans(line))
+        for _, line in segment
+    ]
+    starts: list[int] = []
+    pos = 0
+    for text_line in masked_lines:
+        starts.append(pos)
+        pos += len(text_line) + 1
+    masked = "\n".join(masked_lines)
+
+    def _line_of(offset: int) -> int:
+        return segment[bisect.bisect_right(starts, offset) - 1][0]
+
+    i = 0
+    n = len(masked)
+    while i < n:
+        if masked[i] == "\\" and i + 1 < n and masked[i + 1] in ESCAPABLE_PUNCT:
+            i += 2
+            continue
+        if masked[i] == "[":
+            # Find matching ]
+            depth = 1
+            j = i + 1
+            while j < n and depth > 0:
+                if masked[j] == "\\" and j + 1 < n:
+                    j += 2
+                    continue
+                if masked[j] == "[":
+                    depth += 1
+                elif masked[j] == "]":
+                    depth -= 1
+                j += 1
+            if depth == 0 and j < n and masked[j] == "(":
+                # Find matching ) allowing balanced parentheses
+                pdepth = 1
+                k = j + 1
+                while k < n and pdepth > 0:
+                    if masked[k] == "\\" and k + 1 < n:
+                        k += 2
+                        continue
+                    if masked[k] == "(":
+                        pdepth += 1
+                    elif masked[k] == ")":
+                        pdepth -= 1
+                    k += 1
+                if pdepth == 0:
+                    dest = _parse_destination(masked[j + 1:k - 1])
+                    if dest is not None:
+                        links.append((_line_of(i), dest))
+                    # Go on right behind this "[": an image or link inside the link text is read too.
+        i += 1
+
+
 def extract_links(text: str) -> list[tuple[int, str]]:
-    """Return [(line_no, destination)] for inline links/images and reference definitions outside code."""
+    """Return [(line_no, destination)] for inline links/images and reference definitions outside code.
+
+    line_no is the line the link starts on (its "["). A destination may stand on the line after its
+    "(" or after its "[label]:" (CommonMark allows one line end there).
+    """
     links: list[tuple[int, str]] = []
-    for line_no, line in _iter_non_fenced_lines(text):
-        # Reference link definition: [label]: dest "title"
+    lines = list(_iter_live_lines(text))
+    segment: list[tuple[int, str]] = []
+
+    def _flush() -> None:
+        if segment:
+            _scan_inline_links(segment, links)
+            segment.clear()
+
+    idx = 0
+    while idx < len(lines):
+        line_no, line = lines[idx]
+        if not line.strip():
+            _flush()
+            idx += 1
+            continue
+        # Reference link definition: [label]: dest "title", the destination on this line or the next
         rm = REF_DEF_RE.match(line)
         if rm:
-            dest = _parse_destination(rm.group(2))
+            rest = rm.group(2)
+            consumed = 1
+            if not rest and idx + 1 < len(lines) and lines[idx + 1][0] == line_no + 1:
+                rest = lines[idx + 1][1]
+                consumed = 2
+            dest = _parse_destination(rest)
             if dest is not None:
+                _flush()
                 links.append((line_no, dest))
-            continue
-
-        # Replace inline code spans with spaces of same length so brackets inside code are ignored
-        masked = "".join(" " * len(seg) if is_code else seg for is_code, seg in _split_code_spans(line))
-        i = 0
-        n = len(masked)
-        while i < n:
-            if masked[i] == "\\" and i + 1 < n and masked[i + 1] in ESCAPABLE_PUNCT:
-                i += 2
+                idx += consumed
                 continue
-            if masked[i] == "[":
-                # Find matching ]
-                depth = 1
-                j = i + 1
-                while j < n and depth > 0:
-                    if masked[j] == "\\" and j + 1 < n:
-                        j += 2
-                        continue
-                    if masked[j] == "[":
-                        depth += 1
-                    elif masked[j] == "]":
-                        depth -= 1
-                    j += 1
-                if depth == 0 and j < n and masked[j] == "(":
-                    # Find matching ) allowing balanced parentheses
-                    pdepth = 1
-                    k = j + 1
-                    while k < n and pdepth > 0:
-                        if masked[k] == "\\" and k + 1 < n:
-                            k += 2
-                            continue
-                        if masked[k] == "(":
-                            pdepth += 1
-                        elif masked[k] == ")":
-                            pdepth -= 1
-                        k += 1
-                    if pdepth == 0:
-                        dest = _parse_destination(masked[j + 1:k - 1])
-                        if dest is not None:
-                            links.append((line_no, dest))
-                        i = k
-                        continue
-            i += 1
+            # Not a definition after all (no destination, or words where a title must be): plain text below.
+        if segment and (segment[-1][0] != line_no - 1 or BLOCK_START_RE.match(line)):
+            _flush()
+        segment.append((line_no, line))
+        idx += 1
+    _flush()
+    links.sort(key=lambda item: item[0])
     return links
 
 
@@ -564,7 +707,8 @@ def check_links(
         source_id = f"rev:{sha}"
     else:
         sha = None
-        tracked_files, tracked_dirs = _list_tree_files(resolved_root)
+        tracked_files, modes = _list_tree_files(resolved_root)
+        tracked_dirs = set()
         source_id = f"tree:{resolved_root}"
 
     if not tracked_files:
@@ -586,6 +730,12 @@ def check_links(
 
     if not check_md:
         raise LinkCheckError("no .md files left to check after exclusions")
+
+    # Where a link target is looked for: the revision's own tree, or (working tree) the disk.
+    if sha is not None:
+        target_files, target_dirs = tracked_files, tracked_dirs
+    else:
+        target_files, target_dirs = _present_on_disk(resolved_root, modes)
 
     # Preload contents in rev mode in one git cat-file --batch call (for all .md files we may read)
     contents: dict[str, str] = {}
@@ -631,8 +781,8 @@ def check_links(
                 findings.append(Finding("NOFILE", md_file, line_no, dest))
                 continue
 
-            is_file = target in tracked_files
-            is_dir = target == "." or target.rstrip("/") in tracked_dirs
+            is_file = target in target_files
+            is_dir = target == "." or target.rstrip("/") in target_dirs
             if not is_file and not is_dir:
                 findings.append(Finding("NOFILE", md_file, line_no, dest))
                 continue
