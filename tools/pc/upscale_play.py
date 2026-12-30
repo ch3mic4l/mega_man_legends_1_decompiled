@@ -15,7 +15,9 @@ draws at and in the same window. FSR is never held against its own words.
              Off run's picture is another than it was 1, 2 or 4 pictures ago, it lies nearer to the present one than to those (stale).
   still      where a part of the window and the parts around it stand still in the Off run for STILL vertical blanks or more (the whole
              picture hardly ever does: somebody breathes), the library's settles: after ROUNDS rounds of the sample point the part does not
-             move by more than STILL_PART from one picture to the next. A cut begins a new history and so a new stretch.
+             move by more than STILL_PART from one picture to the next. A cut begins a new history and so a new stretch. A run named in
+             tools/pc/upscale_remainder.txt (route, version, Resolution) may move at the places written there, as often and by as much as was
+             measured: another place, one more stretch at a place or a larger step is refused.
   unseen     a cut while the whole picture stands still in the Off run may not be seen: until that picture changes, no part of the library's
              moves by more than STILL_PART from what it was before the cut. Every such cut is printed.
   text       pixels that stand still in the Off run while the picture around them moves, have detail, and have only such pixels next to
@@ -46,6 +48,7 @@ import velocity_play as v
 from velocity_play import game_run, reject, require, sp
 
 PC = v.PC
+REMAINDER = Path(__file__).with_name("upscale_remainder.txt")
 PROGRAM, SHIFTED, OUT = PC / "play_game", PC / "play_shifted", PC / "play"
 WRAPS = [*v.WRAPS, "pc_frame_rate_plan", "pc_upscale_begun", "upscale_open", "upscale_run", "pc_video_wait_focus", "pc_frame_rate_shown", "pc_frontend_start"]
 VERSIONS = {"23": "fsr2.3", "31": "fsr3.1"}
@@ -160,9 +163,9 @@ def unseen(off, on):
     return out
 
 
-def still(off, on, settle):
-    """(stretches of a part, their vertical blanks, the most one moved after its first `settle`), refused over STILL_PART. A stretch ends where the library's pictures
-    do, and at a cut."""
+def stretches(off, on, settle):
+    """[(x, y, first, end, settled, at, moved)]: every stretch of a part that is asked, as indices of the record: it stands from `first` to before
+    `end`, its library picture has to be calm from `settled` on, and moved most at `at`. A stretch ends where the library's pictures do, and at a cut."""
     ours = on["serial"] != 0
     cut = ours & (on["reset"] != 0)
     cut[1:] &= on["serial"][1:] != on["serial"][:-1]           # the first vertical blank of the picture with the cut
@@ -173,27 +176,72 @@ def still(off, on, settle):
     same[1:] = np.all([near_by[:, dy:24 + dy, dx:32 + dx] for dy in around for dx in around], axis=0)
     step = np.zeros((len(on), 24, 32), np.int16)
     step[1:] = np.abs(np.diff(on["grid"].astype(np.int16), axis=0)).max(axis=3)
-    found = vblanks = most = 0
-    wrong = []
+    out = []
     for y in range(24):
         for x in range(32):
             edges = np.flatnonzero(np.diff(np.concatenate([[0], same[:, y, x].astype(np.int8), [0]])))
             for a, b in zip(edges[::2], edges[1::2]):
-                if b - a < settle + STILL:
-                    continue
-                half = a + settle
-                moved = int(step[half:b, y, x].max())
-                if moved > STILL_PART:
-                    at = half + int(step[half:b, y, x].argmax())
-                    wrong.append((f"still: the part {x},{y} of vblanks {off['vblank'][a]} to {off['vblank'][b - 1]} moves by {moved} after {half - a} of them, "
-                                  f"at vblank {on['vblank'][at]}", int(off["vblank"][a]), int(on["vblank"][at]), moved))
-                found, vblanks, most = found + 1, vblanks + int(b - a), max(most, moved)
-    if wrong:
-        cuts = sorted({int(v) for v in on["vblank"][ours & (on["reset"] != 0)]})
-        wrong.sort(key=lambda one: -one[3])                 # the worst first: only the first twelve are printed
-        where = list(dict.fromkeys(one[1:] for one in wrong))
-        raise ValueError(f"{wrong[0][0]}; {len(wrong)} such parts, (from vblank, at vblank, by): {where[:12]}; the library's cuts at {cuts[:40]}")
-    return found, vblanks, most
+                if b - a >= settle + STILL:
+                    at = int(a) + settle + int(step[a + settle:b, y, x].argmax())
+                    out.append((x, y, int(a), int(b), int(a) + settle, at, int(step[at, y, x])))
+    return out
+
+
+def moving(asked):
+    """{(x, y): (how many stretches of the part move by more than STILL_PART, the most)}."""
+    out = {}
+    for x, y, *_, moved in asked:
+        if moved > STILL_PART:
+            n, most = out.get((x, y), (0, 0))
+            out[x, y] = n + 1, max(most, moved)
+    return out
+
+
+def remainder_line(place, places):
+    """A line of tools/pc/upscale_remainder.txt; a run prints its own in the same words."""
+    route, version, scale = place
+    return (f"{route} {version} {scale}x: {sum(n for n, _ in places.values())} parts by {max(m for _, m in places.values())}: "
+            + " ".join(f"{x},{y}:{n}:{most}" for (x, y), (n, most) in sorted(places.items())))
+
+
+def remainders(path=REMAINDER):
+    """{(route, version, scale): {(x, y): (stretches, the most)}} of the named remainder. Any line that is not exactly what remainder_line writes is an error."""
+    out = {}
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if not line or line.startswith("#"):
+            continue
+        m = re.fullmatch(r"([a-z0-9]+) (fsr2\.3|fsr3\.1) ([1-4])x: \d+ parts by \d+: ((?:\d+,\d+:\d+:\d+ ?)+)", line)
+        require(m, f"{path.name}:{number}: not a line of the remainder")
+        place = m[1], m[2], int(m[3])
+        words = [tuple(map(int, re.split("[,:]", w))) for w in m[4].split()]
+        places = {(x, y): (n, most) for x, y, n, most in words}
+        require(m[1] in v.GROUPS or m[1] == "changes", f"{path.name}:{number}: no route {m[1]}")
+        require(all(x < 32 and y < 24 and n and most > STILL_PART for x, y, n, most in words), f"{path.name}:{number}: a part outside the window, or one that does not move")
+        require(line == remainder_line(place, places), f"{path.name}:{number}: the parts are not as many, or not by as much, as the line says, or not in order")
+        require(place not in out, f"{path.name}:{number}: named twice")
+        out[place] = places
+    return out
+
+
+def still(off, on, settle, named=None):
+    """(stretches of a part, their vertical blanks, the most one moved after its first `settle`), refused over STILL_PART, or, with the `named`
+    places of this very run, over what is written there."""
+    asked = stretches(off, on, settle)
+    wrong = [s for s in asked if s[6] > STILL_PART]
+    over = []
+    for (x, y), (n, most) in moving(asked).items() if named else ():
+        may, by = named.get((x, y), (0, STILL_PART))
+        if n > may or most > by:
+            over.append(f"the part {x},{y} moves in {n} stretches by {most} at most, {may} by {by} are named")
+    if wrong and (over or not named):
+        cuts = sorted({int(v) for v in on["vblank"][(on["serial"] != 0) & (on["reset"] != 0)]})
+        wrong.sort(key=lambda one: -one[6])                 # the worst first: only the first twelve are printed
+        x, y, a, b, half, at, moved = wrong[0]
+        where = list(dict.fromkeys((int(off["vblank"][s[2]]), int(on["vblank"][s[5]]), s[6]) for s in wrong))
+        more = f"more than the named remainder: {len(over)} parts: {'; '.join(over[:12])}; " if named else ""
+        raise ValueError(f"still: {more}the part {x},{y} of vblanks {off['vblank'][a]} to {off['vblank'][b - 1]} moves by {moved} after {half - a} of them, "
+                         f"at vblank {on['vblank'][at]}; {len(wrong)} such parts, (from vblank, at vblank, by): {where[:12]}; the library's cuts at {cuts[:40]}")
+    return len(asked), sum(s[3] - s[2] for s in asked), max((s[6] for s in asked), default=0)
 
 
 def grown(mask, by):
@@ -297,6 +345,9 @@ class Play:
         self.cycle = None if upscaler in ("off", "fsr1") else (quality, resolution)
         self.name, self.resolution, self.off = f"{label} {name}", resolution, upscaler == "off"
         self.kept = bool(keep)
+        # what the named remainder calls this run; one with a change on the way, a fault, another quality or window has no name and so no remainder
+        plain_run = self.cycle and not plan and not fault and program == PROGRAM and quality == "quality" and size == (640, 480)
+        self.place = (label, upscaler, resolution) if plain_run else None
         self.log, self.pictures = folder / "pictures.log", folder / "pictures.rgb"
         for old in (self.log, self.pictures):
             old.unlink(missing_ok=True)
@@ -343,7 +394,30 @@ def settling(on):
 
 
 def stands_still(off, on):
-    return still(off.rows, on.rows, settling(on))
+    asked = stretches(off.rows, on.rows, settling(on))
+    named, places = remainders().get(on.place), moving(asked)
+    if places:
+        print(f"moving  {on.name}: " + (remainder_line(on.place, places) if on.place else f"{len(places)} parts, a run without a name"))
+    got = still(off.rows, on.rows, settling(on), named)
+    if named:
+        print(f"still   {on.name}: within its named remainder, {remainder_line(on.place, named).split(': ')[1]}")
+        planted_remainder(off, on, asked, named)
+    return got
+
+
+def planted_remainder(off, on, asked, named):
+    """Both sides of a named remainder on this run's own record: a part that is not named moves by 3; a named one by one more than is written."""
+    def spoil(stretch, by):
+        rows, (x, y, *_, at, _) = on.rows.copy(), stretch
+        was = int(rows["grid"][at - 1, y, x, 0])
+        rows["grid"][at, y, x, 0] = was + by if was < 128 else was - by
+        return rows
+    calm = next(s for s in asked if (s[0], s[1]) not in named)
+    reject(lambda: still(off.rows, spoil(calm, STILL_PART + 1), settling(on), named), f"named remainder: 1 parts: the part {calm[0]},{calm[1]} moves in 1 stretches")
+    worst = max((s for s in asked if (s[0], s[1]) in named), key=lambda s: s[6])
+    by = named[worst[0], worst[1]][1]
+    reject(lambda: still(off.rows, spoil(worst, by + 1), settling(on), named), f"named remainder: 1 parts: the part {worst[0]},{worst[1]} moves in")
+    print(f"planted: {on.name}: one more part ({calm[0]},{calm[1]}) and a larger step ({worst[0]},{worst[1]}: {by + 1} for {by}) refused")
 
 
 def twin(off, on):

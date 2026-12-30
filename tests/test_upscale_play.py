@@ -160,6 +160,55 @@ def test_a_standing_part_may_move_by_2_and_not_by_3():
         u.still(off, on, 24)
 
 
+def shaking(*parts):
+    """A standing corner whose named parts (x, y, step) jump once, well after they settled."""
+    off, on = records()
+    off["grid"][100:160, :6, :7], on["grid"][100:160, :6, :7] = 50, 51
+    for x, y, step in parts:
+        on["grid"][150:, y, x] = 51 + step
+    return off, on
+
+
+def test_a_named_remainder_takes_what_was_measured_and_no_more():
+    named = {(0, 0): (1, 3), (2, 1): (1, 5)}
+    for parts in ([(0, 0, 3), (2, 1, 5)], [(0, 0, 3), (2, 1, 4)], [(2, 1, 5)], []):      # as measured, and better
+        off, on = shaking(*parts)
+        assert u.still(off, on, 24, named)[2] == max((p[2] for p in parts), default=0)
+    for parts, says in (([(0, 0, 4), (2, 1, 5)], "the part 0,0 moves in 1 stretches by 4 at most, 1 by 3 are named"),       # a larger step, though not the largest of the run
+                        ([(0, 0, 3), (3, 3, 3)], "the part 3,3 moves in 1 stretches by 3 at most, 0 by 2 are named")):      # as many parts as named, one elsewhere
+        off, on = shaking(*parts)
+        with pytest.raises(ValueError, match="still: more than the named remainder: 1 parts: " + says):
+            u.still(off, on, 24, named)
+        with pytest.raises(ValueError, match="still: the part .* moves by"):        # without a name: over 2 is red
+            u.still(off, on, 24)
+
+
+def test_one_more_stretch_at_a_named_place_is_refused():
+    off, on = records(300)
+    for a in (100, 200):
+        off["grid"][a:a + 60, :6, :7], on["grid"][a:a + 60, :6, :7] = 50, 51
+        on["grid"][a + 50, 0, 0] = 54
+    assert u.moving(u.stretches(off, on, 24)) == {(0, 0): (2, 3)}
+    assert u.still(off, on, 24, {(0, 0): (2, 3)})[2] == 3
+    with pytest.raises(ValueError, match="the part 0,0 moves in 2 stretches by 3 at most, 1 by 3 are named"):
+        u.still(off, on, 24, {(0, 0): (1, 3)})
+
+
+def test_the_remainder_file_is_whole(tmp_path):
+    held = u.remainders()
+    assert all(route in u.v.GROUPS or route == "changes" for route, _, _ in held)
+    assert max((most for places in held.values() for _, most in places.values()), default=3) <= 10       # the ruling: single parts, by 3 to 10
+    good = "mines fsr2.3 2x: 3 parts by 5: 1,2:2:4 3,2:1:5"
+    path = tmp_path / "r.txt"
+    path.write_text(f"# why\n{good}\n")
+    assert u.remainders(path) == {("mines", "fsr2.3", 2): {(1, 2): (2, 4), (3, 2): (1, 5)}} and u.remainder_line(("mines", "fsr2.3", 2), u.remainders(path)["mines", "fsr2.3", 2]) == good
+    for bad in (good.replace("3 parts", "4 parts"), good.replace("by 5:", "by 6:"), good.replace("mines", "nowhere"), good.replace("2x", "2"), good.replace("fsr2.3", "fsr1"),
+                good + "\n" + good, good + " x", good.replace("3,2:1:5", "33,2:1:5"), good.replace("1,2:2:4", "1,2:2:2"), good.replace("1,2:2:4 3,2:1:5", "3,2:1:5 1,2:2:4"), "* 2x: any"):
+        path.write_text(bad + "\n")
+        with pytest.raises(ValueError, match="r.txt:"):
+            u.remainders(path)
+
+
 def test_a_cut_begins_a_stretch_anew():
     off, on = records()
     off["grid"][100:180, :6, :7], on["grid"][100:180, :6, :7] = 50, 51

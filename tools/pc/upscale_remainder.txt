@@ -1,0 +1,4 @@
+# What a standing picture still moves by with FSR 2.3 and 3.1 after it has settled: the named remainder of the rule `still` of
+# tools/pc/upscale_play.py, accepted for 2.0 (orchestrator, 2026-12-29 23:1x). No other route, version or Resolution may move by more than 2.
+# ROUTE VERSION RESOLUTION: N parts by STEP: X,Y:STRETCHES:STEP ... (part X,Y of 32 x 24 of the window), exactly as the run prints it
+# after `moving`. A part that is not here, one more stretch or a larger step is red; less is not. Never widen a line to get a green run.
