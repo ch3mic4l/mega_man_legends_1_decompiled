@@ -66,15 +66,21 @@ def capture_program(build):
 
 
 def pictures(shots_of, verdict=lambda run, name, found: not found):
-    """Judge the pictures in OUT, one line each, then leave them as PNG. True: one failed."""
+    """Judge the pictures in OUT, one line each, then leave them as PNG. True: one failed. All runs' pictures are named in one
+    list: a picture of the folder that belongs to none of them fails."""
     failed = False
+    shots, run_of = {}, {}
     for run in shot_judge.RUNS:
-        for name, found, note in shot_judge.judge(OUT, shots_of(run)):
-            short = name[len(run) + 1:] if name.startswith(run + '-') else name
-            ok = verdict(run, name, found)
-            failed = failed or not ok
-            said = '; '.join(found) if found else note
-            print(f"vkrun: {run}: {short} picture: {'ok' if not found else 'FAIL' if not ok else 'wrong'}{f' ({said})' if said else ''}")
+        for name, ref in shots_of(run).items():
+            shots[name] = ref
+            run_of[name] = run
+    for name, found, note in shot_judge.judge(OUT, shots):
+        run = run_of.get(name, 'run')
+        short = name[len(run) + 1:] if name.startswith(run + '-') else name
+        ok = verdict(run, name, found)
+        failed = failed or not ok
+        said = '; '.join(found) if found else note
+        print(f"vkrun: {run}: {short} picture: {'ok' if not found else 'FAIL' if not ok else 'wrong'}{f' ({said})' if said else ''}")
     shot_judge.to_png(OUT)
     return failed
 

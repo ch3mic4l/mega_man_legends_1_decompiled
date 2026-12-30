@@ -11,6 +11,7 @@ WIN = ROOT / 'tools/pc/win'
 sys.path.insert(0, str(WIN))
 import vk_run  # noqa: E402
 from win_outputs import words, written  # noqa: E402
+import test_shot_judge as shots  # noqa: E402
 
 DIR = r'C:\MML1\mml-test'
 GOOD = {'vkfail': ['vkfail: plain: ok no-device: ok', 'vkfail: PASS (1 starts, 0 failed)'],
@@ -30,20 +31,40 @@ def built(tmp_path, monkeypatch):
     (build / 'vktest').mkdir(parents=True)
     for name in ('pc_game.exe', 'pc_vkpresenttest.exe'):
         (build / name).write_bytes(b'MZ' + vk_run.VK_MARK)
+    (build / 'pc_screencap.exe').write_bytes(b'MZ')
     monkeypatch.setattr(vk_run.rr, 'BUILD', build)
     monkeypatch.setattr(vk_run, 'OUT', build / 'vkrun')
     return build
 
 
-def fake_step(monkeypatch, rc, log):
+def fake_step(monkeypatch, rc, log, change=None, probe=None):
+    """The Windows step: its log, and the zip a run brings back: every picture of both runs, right, but for `change` (a name: other
+    pixels, or None for no file). `probe`: the pictures of --first-switch instead, {name ending: pixels} over right ones."""
     seen = []
 
     def step(label, wdir, lines, **kw):
         seen.append((label, wdir, lines, kw))
         for path in kw.get('outputs', {}).values():
             if rc == 0:
+                folder = Path(path).parent / 'made'
+                folder.mkdir()
+                for run in vk_run.shot_judge.RUNS:
+                    if probe is None:
+                        shots.write_run(folder, run, {k: v for k, v in (change or {}).items() if k.startswith(run)})
+                    else:
+                        title = shots.game(1)
+                        shots.ppm(folder / f'{run}-title.ppm', title)
+                        for name in vk_run.shot_judge.expected_probe(run):
+                            pixels = shots.area(title, 640, 480) if name.endswith('window') else shots.area(title, *shots.SCREEN)
+                            for ending, other in probe.items():
+                                pixels = other if name.endswith(ending) else pixels
+                            shots.bmp(folder / f'{name}.bmp', pixels)
+                    (folder / f'{run}-err.txt').write_text('pc_game: joysticks=0\n')
                 with zipfile.ZipFile(path, 'w') as z:
-                    z.writestr('vulkan-title-window.png', b'picture')
+                    for file in sorted(folder.iterdir()):
+                        z.write(file, file.name)
+                        file.unlink()
+                folder.rmdir()
         return rc, log
     monkeypatch.setattr(vk_run.rr.win, 'step', step)
     return seen
@@ -80,8 +101,73 @@ def test_window_step(built, monkeypatch, capsys):
     # the script skips the opening scenes with START; both its runs draw with the original renderer (tests/test_original_callers.py)
     assert lines[0].endswith('"' + ' '.join(vk_run.original.options(renderer="original")) + '"') and lines[0].endswith('graphics.fix_flicker=off --renderer original"')
     assert lines[1] == 'echo vkrun-exit: %errorlevel%' and lines[2] == 'ver >nul'
-    assert [p.name for p in (built / 'vkrun').iterdir()] == ['vulkan-title-window.png']
-    assert 'all passed' in capsys.readouterr().out
+    assert set(kw['inputs']) == {'bin/pc_game.exe', 'bin/pc_screencap.exe', 'bin/vk_run.ps1', f'disks/{vk_run.rr.DISC.name}'}
+    # an earlier run's files are gone, the pictures are PNG for people, none is left as BMP
+    names = sorted(p.name for p in (built / 'vkrun').iterdir())
+    assert len(names) == 2 * (13 + 2) and 'vulkan-title-fullscreen.png' in names and 'old.png' not in names
+    assert not [n for n in names if n.endswith(('.bmp', '.zip'))]
+    said = capsys.readouterr().out
+    assert said.count(' picture: ok (') == 26 and 'FAIL' not in said and 'all passed' in said
+    assert 'vkrun: vulkan: title-fullscreen picture: ok (1280x360, 0.0 from vulkan-title-window)' in said
+
+
+def test_the_wrong_first_full_screen_fails_under_a_script_that_passed(built, monkeypatch, capsys):
+    """2026-12-29: the script said "title-fullscreen: ok (5120x1440, 52 colours)" and PASS for the old window in a black screen."""
+    fake_step(monkeypatch, 0, GOOD['vkrun'], change={'vulkan-title-fullscreen': shots.old_window(shots.game(1), *shots.SCREEN)})
+    assert vk_run.main(['--dir', DIR, '--window']) == 1
+    said = capsys.readouterr().out
+    assert 'vkrun: vulkan: title-fullscreen picture: FAIL (' in said and 'does not reach the top, bottom' in said
+    assert said.count(' picture: ok') == 25 and 'vk_run: failed' in said
+    assert (built / 'vkrun/vulkan-title-fullscreen.png').is_file()      # kept for whoever looks
+
+
+@pytest.mark.parametrize('name', ['control-room-restored', 'vulkan-menu-window-again'])
+def test_a_missing_picture_fails(built, monkeypatch, capsys, name):
+    fake_step(monkeypatch, 0, GOOD['vkrun'], change={name: None})
+    assert vk_run.main(['--dir', DIR, '--window']) == 1
+    assert f"{name.split('-', 1)[1]} picture: FAIL (no picture)" in capsys.readouterr().out
+
+
+def test_a_picture_of_no_run_fails(built, monkeypatch, capsys):
+    """Each run's pictures are expected once, in one list of both runs: the control's are not strangers to the Vulkan run's list,
+    and a picture that belongs to neither fails."""
+    fake_step(monkeypatch, 0, GOOD['vkrun'], change={'vulkan-stuck': shots.area(shots.game(1), 640, 480)})
+    assert vk_run.main(['--dir', DIR, '--window']) == 1
+    said = capsys.readouterr().out
+    assert said.count(' picture: ok') == 26 and said.count('FAIL') == 1
+    assert 'vkrun: run: vulkan-stuck picture: FAIL (a picture nobody expects)' in said
+
+
+def test_no_capture_program_is_a_setup_error(built, monkeypatch, capsys):
+    seen = fake_step(monkeypatch, 0, GOOD['vkrun'])
+    (built / 'pc_screencap.exe').unlink()
+    assert vk_run.main(['--dir', DIR, '--window']) == 2 and 'pc_screencap.exe is missing' in capsys.readouterr().err and seen == []
+
+
+def test_first_switch_says_which_capture_is_wrong(built, monkeypatch, capsys):
+    """A copy from the screen that shows the old window is said and does not fail; the display's picture decides."""
+    old = shots.old_window(shots.game(1), *shots.SCREEN)
+    seen = fake_step(monkeypatch, 0, GOOD['vkrun'], probe={'at1-copy1': old, 'at3-copy1': old})
+    assert vk_run.main(['--dir', DIR, '--first-switch']) == 0
+    assert seen[0][2][0].endswith('" -Probe') and seen[0][3]['desktop']
+    said = capsys.readouterr().out
+    assert said.count(' picture: wrong (') == 4 and said.count(' picture: ok') == 2 * 13 - 4 and 'FAIL' not in said
+    assert 'vkrun: vulkan: full-at1-copy1 picture: wrong (' in said and 'vkrun: vulkan: full-at1-display picture: ok (' in said
+
+
+def test_first_switch_fails_when_the_display_is_wrong(built, monkeypatch, capsys):
+    old = shots.old_window(shots.game(1), *shots.SCREEN)
+    fake_step(monkeypatch, 0, GOOD['vkrun'], probe={'at5-display': old})
+    assert vk_run.main(['--dir', DIR, '--first-switch']) == 1
+    assert capsys.readouterr().out.count(' picture: FAIL (') == 2
+
+
+def test_first_switch_needs_every_picture(built, monkeypatch, capsys):
+    fake_step(monkeypatch, 0, GOOD['vkrun'], probe={})
+    assert vk_run.main(['--dir', DIR, '--first-switch']) == 0
+    seen = fake_step(monkeypatch, 0, GOOD['vkrun'], change={})      # a whole window run's pictures are not the probe's
+    assert vk_run.main(['--dir', DIR, '--first-switch']) == 1
+    assert 'full-at8-copy2 picture: FAIL (no picture)' in capsys.readouterr().out and seen
 
 
 @pytest.mark.parametrize('mode,tag', [('--failures', 'vkfail'), ('--window', 'vkrun')])
@@ -121,7 +207,7 @@ def test_scheduler_and_folder_errors_are_setup_errors(built, monkeypatch, capsys
     assert vk_run.main(['--dir', r'C:\Users\me', '--failures']) == 2 and 'task folder' in capsys.readouterr().err
 
 
-@pytest.mark.parametrize('args', [[], ['--failures', '--window'], ['--window', '--seconds', '0'], ['--window', '--seconds', '6']])
+@pytest.mark.parametrize('args', [[], ['--failures', '--window'], ['--window', '--first-switch'], ['--window', '--seconds', '0'], ['--window', '--seconds', '6']])
 def test_usage(args):
     with pytest.raises(SystemExit) as err:
         vk_run.main(['--dir', DIR, *args])
@@ -161,6 +247,33 @@ def test_the_window_script_waits_for_lines_the_game_prints():
     assert '--dump-at cd:9+400 ' in text
     source = (ROOT / 'src/pc/game/pc_main.c').read_text() + (ROOT / 'src/pc/game/frontend.c').read_text()
     assert 'pc_game: dumped moment %s (' in source and 'pc_game: stage visit pass=%u stage=%d win=%u area=%d play=%d input=%d' in source
+
+
+def test_the_window_script_reads_the_capture_programs_line():
+    """vk_run.ps1 takes its pictures with pc_screencap.exe, never by a copy from the screen (only -Probe's Copy-Screen does that),
+    and its pattern fits the line the program prints."""
+    text = (WIN / 'vk_run.ps1').read_text()
+    source = (ROOT / 'src/pc/win/screen_capture_win.c').read_text()
+    pattern, = set(re.findall(r"-match '(\^screencap: [^']+)'", text))
+    assert 'printf("screencap: %dx%d colours=%u\\n", w, h, colours);' in source
+    assert re.search(pattern, 'screencap: 5120x1440 colours=217') and not re.search(pattern, 'screencap: no picture from the display in 2000 ms')
+    shoot = text.split('function Shoot(', 1)[1].split('\nfunction ', 1)[0]
+    assert '& $cap $file' in shoot and 'CopyFromScreen' not in shoot and '$code -ne 0' in shoot
+    assert text.count('CopyFromScreen(') == 1 and 'function Copy-Screen(' in text
+    assert "bin\\pc_screencap.exe'" in text
+
+
+def test_the_window_script_starts_the_game_itself():
+    """Start-Process keeps a short error output back until the program ends (m7-winfull20a, B): the renderer's line must be in the
+    file while the game runs, so the script starts the game with its own class, which writes each line at once."""
+    text = (WIN / 'vk_run.ps1').read_text()
+    code = '\n'.join(line for line in text.splitlines() if not line.lstrip().startswith(('#', '//')))
+    assert "$script:game = [Game]::Start((Join-Path $play 'pc_game.exe'), $arguments, $play, $log, $err)" in code
+    assert 'w.AutoFlush = true;' in code and 'FileShare.ReadWrite' in code
+    # the one Start-Process left is -Probe's demonstration of the fault
+    starts = [line for line in code.splitlines() if 'Start-Process' in line]
+    assert len(starts) == 1 and '$env:ComSpec' in starts[0]
+    assert "$said = Wait-Line $err '^pc_game: video=\\S+ renderer=\\S+ ' 20" in code
 
 
 def test_the_window_script_keeps_to_its_own_folders():

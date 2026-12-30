@@ -45,6 +45,31 @@ def test_every_program_links_the_build_s_own_syms():
         assert "build/win/syms.ld" in block, name
 
 
+def test_the_screen_capture_program_is_built():
+    """m7-winfull20a: pc_screencap.exe (vk_run.ps1's pictures) from its one source, with Direct3D 11 and DXGI, and no game code."""
+    text = ninja_text()
+    block = text.split("build build/win/pc_screencap.exe: link_screencap ", 1)[1].split("\nbuild ", 1)[0]
+    assert block.split() == ["build/win/obj/src/pc/win/screen_capture_win.o"]
+    rule = text.split("rule link_screencap\n", 1)[1].split("\nrule ", 1)[0]
+    assert "-municode" in rule and "-ld3d11 -ldxgi" in rule
+
+
+def test_no_file_is_built_by_two_rules():
+    """m7-winfull20a: the first Windows build with pc_screencap stopped at "multiple rules generate ...screen_capture_win.o": every
+    src/pc/win/*.c joins the runtime archive unless it is named as a program of its own. ninja refuses a second rule for one file."""
+    outputs = []
+    for line in ninja_text().splitlines():
+        if line.startswith("build "):
+            outputs += line[len("build "):].split(": ", 1)[0].replace(" | ", " ").split()
+    twice = sorted({o for o in outputs if outputs.count(o) > 1})
+    assert twice == [] and len(outputs) > 500
+    assert "build/win/obj/src/pc/win/screen_capture_win.o" in outputs
+    # and the program's source is in no archive
+    for lib in ("libpcrt", "libpcsdl", "libgame"):
+        block = ninja_text().split(f"build build/win/{lib}.a: ar ", 1)[1].split("\nbuild ", 1)[0]
+        assert "screen_capture_win" not in block, lib
+
+
 def test_a_missing_toolchain_names_the_installer(tmp_path, capsys):
     assert configure_win.main(["--mingw", str(tmp_path / "none")]) == 2
     assert "tools/pc/win/mingw_install.sh" in capsys.readouterr().err

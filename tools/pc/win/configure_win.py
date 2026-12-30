@@ -59,6 +59,8 @@ DEFAULT_REPO_ROOT = "/MML1/mml"
 WIN_DIR = "src/pc/win/"
 # runtime sources that have a Windows stand-in in src/pc/win/ (the Linux file is left out of the Windows archive)
 WIN_REPLACED = {"src/pc/card/card_host.c": "src/pc/win/card_host_win.c", "src/pc/game/jev_link.c": "src/pc/win/jev_link_win.c"}
+# programs of their own in src/pc/win/, each from its one source: never in the runtime archive (a second rule for the same object)
+WIN_PROGRAMS = {"src/pc/win/screen_capture_win.c"}
 # -mcmodel=small: MinGW's default (medium) reaches every extern through a `.refptr.NAME` COMDAT, which the overlay prefixing would split
 # per overlay; the image is far below 2 GiB, so direct RIP-relative references reach everything
 # The Psy-Q kernel call EnterCriticalSection (src/pc/psyq/libkernel.c) has a Win32 namesake that the static CRT and winpthreads call: the
@@ -89,7 +91,7 @@ def win_sources(root):
     src = dict(zip(names, cp.pc_sources(root)))
     win = sorted(p.relative_to(root).as_posix() for p in (root / WIN_DIR).glob("*.c"))
     replacing = set(WIN_REPLACED.values())
-    src["runtime"] = [r for r in src["runtime"] if r not in WIN_REPLACED] + [w for w in win if w not in replacing and not w.endswith("_test_win.c")] + \
+    src["runtime"] = [r for r in src["runtime"] if r not in WIN_REPLACED] + [w for w in win if w not in replacing and w not in WIN_PROGRAMS and not w.endswith("_test_win.c")] + \
         [w for r, w in WIN_REPLACED.items() if r in src["runtime"]]
     src["pcgame"] = [r if r not in WIN_REPLACED else WIN_REPLACED[r] for r in src["pcgame"]]
     return src
@@ -241,7 +243,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     progs.append(edge(f"{b}/pc_applaunch.exe", "link_applaunch", objects(["src/pc/win/app_launch_test_win.c"], lambda rel: rt_flags)))
     # m7-winfull20a: a part of the screen as the display gets it (vk_run.ps1 judges the window run's pictures from it)
     n.rule("link_screencap", command=f"{base} -municode -o $out $in -ld3d11 -ldxgi -ldxguid -luuid", description="LINK $out")
-    progs.append(edge(f"{b}/pc_screencap.exe", "link_screencap", objects(["src/pc/win/screen_capture_win.c"], lambda rel: rt_flags)))
+    progs.append(edge(f"{b}/pc_screencap.exe", "link_screencap", objects(sorted(WIN_PROGRAMS), lambda rel: rt_flags)))
     pcg_objs = objects(src["pcgame"], lambda rel: rt_flags + [root_define, sdl_inc, "-DPC_GAME_LAUNCHER"] + cp.title_flags(b, rel) + cp.version_include(b, rel), order_only=sdl_stamp[1])
     # the ImGui launcher (m7-winwindow1), as configure_pc's with_launcher block
     imgui = "tools/imgui"
