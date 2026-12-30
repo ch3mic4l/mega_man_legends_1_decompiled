@@ -1411,7 +1411,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-l | m7-neonsmall20l r1: tests/test_mergetests_base.py, tests/test_flowreport.py (m7-neonsmall20l) | released |
 | doc-links | m7-links20a r1: tools/linkcheck.py, tests/test_linkcheck.py, tools/pc/wet_compare.py, docs/, README.md, CLAUDE.md, AGENTS.md, tools/orch/README.md, tools/swarm/README.md, tools/trace/README.md, config/servbot-templates/ | released (local test: lane tip (orchestrator)) |
 | doc-links | m7-links20afix1 r1: tools/linkcheck.py, tests/test_linkcheck.py, docs/, README.md, CLAUDE.md, AGENTS.md | released |
-| save-label | m7-savelabel20a r1: m7-savelabel20a r1 (BASE `9b0447fd7d`): `docs/claims.md` (own row), `src/main/memcard_save.c` (PC_HOOK lines at the three label copies only), `include/pc_hooks.h`, `src/pc/features/start_menu_save.c`, `src/pc/features/start_menu_save.h`, `src/pc/game/pc_main.c` (one install line), `tests/save_label.c` (new), `tests/test_save_label.py` (new), `docs/playing.md`, `docs/design-2.0/save-timer.md` | live |
+| save-label | m7-savelabel20a r1: m7-savelabel20a r1 (BASE `9b0447fd7d`): `docs/claims.md` (own row), `src/main/memcard_save.c` (PC_HOOK lines at the three label copies only), `include/pc_hooks.h`, `src/pc/features/start_menu_save.c`, `src/pc/features/start_menu_save.h`, `src/pc/game/pc_main.c` (one install line), `tests/save_label.c` (new), `tests/test_save_label.py` (new), `docs/playing.md`, `docs/design-2.0/save-timer.md`; `tests/save_label_game.py` (new) | live |
 
 ## Coordination point: `game_80037534.c`
 
