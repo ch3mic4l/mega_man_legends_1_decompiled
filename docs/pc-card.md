@@ -523,7 +523,10 @@ everything again and makes, locks and writes nothing. On Linux these are `resolv
 own or one above) is refused at the field with the folder's name, though its files can be read. On Windows they are `normalize`,
 `pin_dirs`, `canonical_parent` and `load` of the 2.0 card (of the chosen file when there is no 2.0 card, as `seed_player` loads
 it), as a read-only copy's: a junction or symbolic link on the way, leading somewhere or nowhere, and a card that is itself a
-link are refused in a sentence that says so, never as "no file yet". The Windows host notes for these words which folder
+link are refused in a sentence that says so, never as "no file yet". A card or 2.0 card the look's own reading already
+refused there (the C library reads a link to nowhere as a file of 0 bytes, a link of another kind as one that cannot be read)
+is put to the same question for its words alone: the host's answer "a link" replaces the sentence, and the refusal stands
+either way. The Windows host notes for these words which folder
 `pin_one` stopped at and whether it or the file `load` refused was a link (`Host.stopped`, `Host.stopped_link`); nothing in the
 host reads the two. `pc_cardtest` has nine fixed rows of a shut folder with their readable controls and shuts the twin's folder
 in one case of eight; the Windows card test (`look_links`, `card_host_test_win.c`) makes real junctions, one of them to a folder
