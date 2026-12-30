@@ -24,7 +24,9 @@ A value that is as the default on the test's machine is named under `same` in it
 It then has to run as the default does, pictures too, and is printed as not covered where it differs. A drawing option that shows nothing beside one
 value of another option says so under `hidden` (`filter=linear` beside `upscaler=fsr1`): there the pictures have to be the same, everywhere else they may not.
 Upscaler quality has to show nothing where FSR 2.3 and 3.1 draw as large with every quality (Original and 2x; `idle_quality` works it out from the sizes) and something
-elsewhere: the rows of the pairs hold every quality beside 4x.
+elsewhere: the rows of the pairs hold every quality beside 4x. Resolution beside FSR 2.3 and 3.1 has to show nothing where they draw as large as at
+Original, which is 2x, their least (`idle_resolution`: 2x with every quality; 4x with Performance or Ultra performance; Display in the test's window, 3 times, with every
+quality but Native), and something elsewhere (4x with Native, Quality or Balanced).
 A drawing option may say under `seen` on which routes it is in the picture, and from which moment (the sight's colour, size and opacity on `look`, from the
 pass at which the hands first move the mouse): there the pictures have to be other ones than without it, and none before that moment. Under `pairs` it names
 the values that stand in the rows of several options (the sight's colour: `pink`, the last of the table; its opacity: `10`; Resolution: `4x`, the largest that

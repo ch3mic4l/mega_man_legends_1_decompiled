@@ -2493,6 +2493,48 @@ def test_the_quality_shows_only_where_it_draws_smaller():
                 assert len(found) == len(want) and all(w in f for w, f in zip(want, found)), (row, shows, found)
 
 
+FSR_WINDOW, FULL_WINDOW = (640, 480, 666, 500, 2), (640, 480, 1024, 768, 2)      # drawn at 2x straight from the renderer; 3 and 4 times 320x240
+
+
+@pytest.mark.parametrize("resolution,quality,places,idle", [
+    # by hand from the table of docs/design-2.0/upscalers-plan.md, "Live": idle is where the row's column says 640x480, as it does at Original
+    ("2x", None, [FSR_WINDOW], True), ("2x", "quality", [FSR_WINDOW], True), ("2x", "ultra", [FSR_WINDOW], True), ("3x", None, [FSR_WINDOW], False),
+    ("3x", "quality", [FSR_WINDOW], True), ("4x", None, [FSR_WINDOW], False), ("4x", "quality", [FSR_WINDOW], False), ("4x", "balanced", [FSR_WINDOW], False),
+    ("4x", "performance", [FSR_WINDOW], True), ("4x", "ultra", [FSR_WINDOW], True), ("6x", "performance", [FSR_WINDOW], False), ("6x", "ultra", [FSR_WINDOW], True),
+    ("8x", "ultra", [FSR_WINDOW], False),
+    # Display: the window decides, by the places of the pictures straight from the renderer (the start-up text from memory says nothing)
+    ("display", None, [FSR_WINDOW], False), ("display", "quality", [GROWS, FSR_WINDOW], True), ("display", "balanced", [FSR_WINDOW], True), ("display", "ultra", [FSR_WINDOW], True),
+    ("display", "balanced", [FULL_WINDOW], False), ("display", "ultra", [FULL_WINDOW], True), ("display", "balanced", [FSR_WINDOW, FULL_WINDOW], False),
+    ("display", "ultra", [GROWS], False), ("display", "ultra", [], False),
+    # a quality the tool does not know is no reason to show nothing
+    ("2x", "auto", [FSR_WINDOW], False)])
+@pytest.mark.parametrize("upscaler", ["fsr2.3", "fsr3.1", "off", "fsr1"])
+def test_the_resolution_shows_nothing_only_where_fsr_2_or_3_draw_no_larger(resolution, quality, places, idle, upscaler):
+    """MJS 261230-034556-63d2af: eight rows were called not shown where the tool's own sizes say that nothing can show. Both wrong ways planted; without
+    FSR 2.3 or 3.1 the Resolution always has to show something."""
+    off = {"graphics.upscaler_quality": "native", "graphics.resolution": "original", "graphics.renderer": "original", "graphics.upscaler": "off"}
+    row = {"graphics.renderer": "high", "graphics.upscaler": upscaler, "graphics.resolution": resolution, **({"graphics.upscaler_quality": quality} if quality else {})}
+    idle = idle and upscaler in ("fsr2.3", "fsr3.1")
+    assert bool(op.idle_resolution(row, off, sized(made(), *places)["end"]["shown"])) == idle
+    assert op.idle_resolution({k: v for k, v in row.items() if k != "graphics.resolution"}, off, []) is None
+
+    class Kept:
+        routes = ROUTES
+
+        def __init__(self, shows):
+            self.shows, self.off = shows, off
+
+        def get(self, some, name, again=False, less=None):
+            # each other option shows (the quality too: what is judged here is the Resolution)
+            return sized(made(pictures="-".join(sorted(k for k in some if k != "graphics.resolution" or self.shows)) or "p0"), *places)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(op, "wrong_with", lambda run: [])
+        for shows in (False, True):
+            found = [f for _, f in op.judge(Kept(shows), {k: {"kind": "draws only"} for k in off}, WAITS, row, ["r"], [], free) if not f.startswith("graphics.upscaler_quality=")]
+            want = None if shows != idle else f"graphics.resolution={resolution} has to show nothing beside graphics.upscaler={upscaler} " if idle else "so nothing shows that graphics.resolution ran"
+            assert len(found) == bool(want) and all(want in f for f in found), (shows, found)
+
+
 def test_the_real_entry_of_fsr_1_says_where_it_draws():
     checks = op.load_checks()
     assert list(checks["graphics.upscaler"]["grows"]) == ["fsr1"] and "graphics.upscaler=fsr1" in checks["graphics.filter"]["hidden"]["linear"]

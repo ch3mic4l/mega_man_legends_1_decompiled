@@ -24,7 +24,8 @@ hashes the pictures of the two kinds apart): where it is not, the value has to s
 were shown: what the program calls a picture of the game straight from the High resolution renderer at the row's Resolution, drawn as many times
 larger as Smooth edges says (the start-up text and black pictures may come from memory), or everything from memory without that renderer. With 60 FPS in the row some route has to show pictures
 between two passes of the game; no run of a row without it may show one. "Upscaler quality" has to show nothing where FSR 2.3 and 3.1 draw as large with every quality
-(`idle_quality`: Original and 2x), and something elsewhere. An entry's `seen` names the routes on
+(`idle_quality`: Original and 2x), and something elsewhere; Resolution beside them has to show nothing where they draw as large as at Original
+(`idle_resolution`: 2x with every quality, a larger one with a quality that brings it down to 2x). An entry's `seen` names the routes on
 which its pictures have to be other ones than without it, and the moment before which they may not; `pairs` the values that stand in the rows of several
 options (each value still runs alone; the others are printed as not covered beside other options), and under `beside` the values of another option beside
 which every value stands in a row all the same.
@@ -753,6 +754,20 @@ def idle_quality(row, off):
     return f"graphics.resolution={held['graphics.resolution']}"
 
 
+def idle_resolution(row, off, shown):
+    """Why Resolution has nothing to show in this row, or None: FSR 2.3 and 3.1 draw as large with it as at its off value (2x, their least), and what
+    they make of it is as large as the window either way. `shown`: the S lines of the row's runs; Resolution = display stands for a scale at each place
+    in the window that a picture straight from the renderer had. One place where it is drawn larger, or none known, and it has to show something."""
+    key, held = "graphics.resolution", {**off, **row}
+    if key not in row or held.get("graphics.upscaler") not in TEMPORAL or off.get(key) != "original" or drawn(held, 1) is None:
+        return None
+    number = re.fullmatch(r"([1-9])x", row[key])
+    scales = {int(number[1])} if number else {fits(s["out_w"], s["out_h"]) for s in shown if s["direct"]} if row[key] == "display" else set()
+    if not scales or any(drawn(held, scale) != drawn(held, 1) for scale in scales):
+        return None
+    return f"graphics.upscaler={held['graphics.upscaler']} graphics.upscaler_quality={held.get('graphics.upscaler_quality')}"
+
+
 def larger(s):
     """Is the place of this picture (an S line) in the window larger than the picture in both directions? What FSR 1 needs to draw at all
     (docs/pc-port/fsr-1.md, "FSR 1")."""
@@ -1341,6 +1356,10 @@ def judge(runner, checks, waits, row, names, singles, ask):
         if idle := idle_quality(row, runner.off) if key == "graphics.upscaler_quality" else None:
             if not same:
                 out.append(("all", f"{key}={row[key]} has to show nothing at {idle}, where every quality draws as large (idle_quality), and does"))
+            continue
+        if idle := idle_resolution(row, runner.off, [s for n in names for s in runner.get(row, n)["end"].get("shown") or []]) if key == "graphics.resolution" else None:
+            if not same:
+                out.append(("all", f"{key}={row[key]} has to show nothing beside {idle}, which draws as large at Original (idle_resolution), and does"))
             continue
         if needs_room(checks, f"{key}={row[key]}") or needs_room(checks, by):
             # a value that draws only where the picture grows in the window, or one that such a value hides: judged apart for the pictures
