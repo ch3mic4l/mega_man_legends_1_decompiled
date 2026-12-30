@@ -120,6 +120,7 @@ def main():
     parser.add_argument("--sheets", type=Path)
     parser.add_argument("--cue", default=sp.game_run.DEFAULT_CUE)
     parser.add_argument("--timeout", type=float, default=7200)
+    parser.set_defaults(game_arg=[])  # scale_play.probe forwards this to vk_shadow.probe
     a = parser.parse_args()
     if a.sheets and a.group != "shop":
         parser.error("--sheets requires shop")

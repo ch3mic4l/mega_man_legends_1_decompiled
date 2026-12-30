@@ -106,3 +106,23 @@ def test_the_replays_window_is_on_the_driver_its_launcher_asked_for(monkeypatch,
 def test_a_driver_that_is_no_name_is_no_window(driver):
     text = X11 + "gpu_select: renderer=vulkan (NVIDIA GeForce RTX 2080) frames=0 commands=1076 fallbacks=0\n"
     assert play.vk_window.problem(text, "x11") is None and "no video driver to expect" in play.vk_window.problem(text, driver)
+
+
+def test_death_cli_reaches_shadow_probe(monkeypatch):
+    """Exercise both probe layers with the real CLI namespace and death route."""
+    for key in ("MML_VK_TEST", "SDL_VIDEO_DRIVER", "SDL_AUDIO_DRIVER", "DISPLAY", "WAYLAND_DISPLAY"):
+        monkeypatch.setenv(key, "")
+    monkeypatch.setattr(sys, "argv", ["fsr_play.py", "death", "--scheme", "2.0"])
+    monkeypatch.setattr(play.sp.game_run, "disc_args", lambda cue, rest: [])
+    calls = []
+
+    def refuse_game(program, timeout, log, args):
+        calls.append(args)
+        return False, "pc-game: planted launch refusal"
+
+    monkeypatch.setattr(play.sp.game_run, "run", refuse_game)
+    with pytest.raises(play.sp.Problem, match="did not reach its moments .*planted launch refusal"):
+        play.main()
+    assert len(calls) == 1
+    assert calls[0].count("--dump-at") == 4
+    assert "--exit-after-dumps" in calls[0] and "--press-file" in calls[0]
