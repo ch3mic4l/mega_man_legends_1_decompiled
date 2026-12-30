@@ -339,6 +339,16 @@ int main(int argc, char **argv) {
         flag(0x625, 0);
         flag(0x626, 0);
         flag(0x640, 0);
+        /* Every stage, in an area no fight closes: the flights, the epilogue, the takeoff's forest and the ending have no Save. So of the stages
+         * whose name in the lists is a stand-in, only 0 can be saved in; 1 and 7, where START never opens, are not in the rule. */
+        for (int stage = 0; stage < 31; stage++) {
+            int none = stage == 2 || (stage >= 0x15 && stage <= 0x18) || stage == 0x1B || stage == 0x1E;
+            char name[40];
+            sprintf(name, "stage %02X %s Save", stage, none ? "without" : "with");
+            enter(stage, 3);
+            place(name);
+            assert(choose(8, 0, 0x1000, none) == 8 && !Game_work[0x81]);
+        }
         enter(0x1A, 15);
         assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
         assert(choose(8, 5, 0x1000, 1) == 8 && !Game_work[0x81]);

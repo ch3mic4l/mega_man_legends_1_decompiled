@@ -362,6 +362,8 @@ def servbot_states():
     proved in master (Evidence.review_landing: its reviewed revision on master, a master subject or later merge title naming
     its own attempt, or a merged tip holding it)."""
     import namepreflight  # noqa: E402 (only the sweep needs it; the hook's plain check stays import-free)
+    # The sweep looks for merged, so closed, tips by task, which only the slow `--all` listing answers (58 s for 1,400 tips on
+    # 2026-12-29; the limit is 300 s). A timeout raises: --archive then exits 2 and writes nothing (m7-tiplookup20a).
     tasks, tips = servbot_json("ls", "--all"), servbot_json("tip", "ls", "--all")
     ev = namepreflight.Evidence(".", integration_branch(), tasks, None, integration_branch(), integration_branch(), rule="23", tips=tips)
     byid = {t["id"]: t for t in ev.tasks}

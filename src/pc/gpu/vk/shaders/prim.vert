@@ -4,7 +4,6 @@
  * pixel's centre: moving every vertex by half a (scaled) pixel makes the two top-left fill rules cover the same pixels. */
 layout(push_constant) uniform Push {
     float scale;        /* N: the VRAM image is 1024 N x 512 N */
-    float uv_round;     /* added to u and v before the floor: 0.5 at N = 1 (the software renderer's rule), 0 above */
     int clip_x0;        /* the draw area's first and last column inside VRAM (prim.frag: the span rules) */
     int clip_x1;
     float view_lo;      /* the viewport: a square of PS1 coordinates [view_lo, view_lo + view_size) on both axes, which holds */
@@ -73,5 +72,10 @@ void main() {
     v_tri2 = a_tri2;
     v_uv01 = a_uv01;
     v_uv23 = a_uv23;
-    v_mode = a_mode.x | (a_mode.y << 8) | (a_mode.z << 16) | (a_mode.w << 24);
+    /* Bit 7: the corners drawn are not those of v_tri01 and v_tri2 (an exact place off the grid, or the upscaler's shift).
+     * The native pass always draws the whole ones. */
+    uint mode = a_mode.x & 127u;
+    if (pc.scale != 1.0 && ((a_mode.x & 128u) != 0u || (a_exact.z > 0.0 && pc.ink == 0 && (pc.jitter_x != 0.0 || pc.jitter_y != 0.0))))
+        mode |= 128u;
+    v_mode = mode | (a_mode.y << 8) | (a_mode.z << 16) | (a_mode.w << 24);
 }

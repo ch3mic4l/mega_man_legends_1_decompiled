@@ -96,6 +96,9 @@ void vkpresent_test_faults(u32 faults);
 /* 1: presenters opened from now on also copy what they show back to memory. They wait long for the window system and the device
  * (10 and 30 s, not 20 ms and 2 s, and no less after a picture left out), so that a loaded machine loses no picture. */
 void vkpresent_test_capture(int on);
+/* 1: from now on the presenter says on stderr each swapchain it makes (the size asked for, the surface's, the one made), each change
+ * in what asking for a picture and showing one give, and every sixtieth picture shown ("pc_game: window trace: ..."). For developers. */
+void vkpresent_trace(int on);
 /* From now on an image of the window is free, and a picture drawn, only after so many ns: a wait that is shorter ends as timed
  * out, at once, and a longer one goes on as always. 0, 0: no delay. */
 void vkpresent_test_slow(uint64_t image_ns, uint64_t gpu_ns);

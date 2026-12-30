@@ -16,7 +16,7 @@ set -u -o pipefail
 ROWS=${1:?usage: optionpairs_card.sh ROWS}
 MAKE=${OPTIONPAIRS_CARD_MAKE:-make}                 # the tests put a stand-in here
 CARD=(.venv/bin/python tools/pc/gpu_run.py --screen 1024x768 --window-manager)
-if [ -n "${OPTIONPAIRS_CARD_RUN:-}" ]; then CARD=($OPTIONPAIRS_CARD_RUN); fi
+if [ -n "${OPTIONPAIRS_CARD_RUN:-}" ]; then CARD=($OPTIONPAIRS_CARD_RUN); else bash tools/pc/card_play.sh --preflight || exit $?; fi
 # The limits of the steps 1a, 1b, 2. Measured on the slower card (RTX 2080, MJS 261226-133333-7483f2, over `door`): the memory card is made in
 # 82 s, a run without the renderer takes 20 to 28 s and one with it 87 to 153 s. 1a is the card and five runs one after the other (the row,
 # its two options alone, everything off twice): about 390 s. With 300 s the first job of this script was cut in 1a while a run still went
@@ -24,7 +24,7 @@ if [ -n "${OPTIONPAIRS_CARD_RUN:-}" ]; then CARD=($OPTIONPAIRS_CARD_RUN); fi
 LIMITS=(${OPTIONPAIRS_CARD_SECONDS:-600 420 1080})
 OWN='(graphics\.(renderer|resolution|smooth_edges|steady_models|upscaler_quality)=[a-z0-9]+|graphics\.upscaler=fsr[23]\.[0-9])'
 
-prepare() {     # NAME FILE COMMAND...: a step without the card, its output in FILE
+prepare() {     # NAME FILE COMMAND...: a step that judges no run, its output in FILE
     local name=$1 file=$2 status
     shift 2
     "$@" > "$file" 2>&1
@@ -49,8 +49,8 @@ step() {        # NAME SECONDS COMMAND...
 
 prepare BUILD build.txt "$MAKE" -j4
 prepare SDK sdk.txt "$MAKE" pc-vk-sdk pc-fsr-sdk
-# The list comes from the card: which FSR versions can be used is the card's own answer (pc_option_probe).
-prepare LIST list.txt "${CARD[@]}" -- "$MAKE" pc-options-test VK=1 OPTIONS_ARGS=--list
+# Which FSR versions can be used is the card's own answer (pc_option_probe).
+prepare LIST list.txt "$MAKE" pc-options-test VK=1 OPTIONS_ARGS=--list    # it only asks the program, on the card: gpu_run.py --asked-only
 alone=$(sed -n -E 's/^optionpairs: row [0-9]+: //p' list.txt | grep -E "^($OWN)( $OWN)*\$" | grep -E '(^| )graphics\.renderer=high( |$)' | tr ' ' ',' | tr '\n' ' ')
 count=$(echo $alone | wc -w)
 echo "ROWS $count: $alone"

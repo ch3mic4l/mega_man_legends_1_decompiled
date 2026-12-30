@@ -240,6 +240,22 @@ void vkpresent_test_capture(int on) {
     test_capture = on;
 }
 
+/* a developer's trace of the swapchain on stderr (MML_WINDOW_TRACE, src/pc/sdl/video.c): off for players */
+static int trace_on;
+static VkResult trace_acquire = VK_SUCCESS, trace_present = VK_SUCCESS;
+
+void vkpresent_trace(int on) {
+    trace_on = on;
+}
+
+/* one line when a call's result is not the one before: a window that stays covered must not fill the log */
+static void trace_result(const char *what, VkResult *last, VkResult r) {
+    if (trace_on && *last != r) {
+        fprintf(stderr, "pc_game: window trace: %s gives %d\n", what, (int)r);
+        *last = r;
+    }
+}
+
 void vkpresent_test_slow(uint64_t image_ns, uint64_t gpu_ns) {
     test_image_ns = image_ns;
     test_gpu_ns = gpu_ns;
@@ -620,6 +636,10 @@ static int make_chain(VkPresent *p, u32 w, u32 h) {
     }
     vkDestroySwapchainKHR(d, old, NULL);
     p->chain = chain;
+    if (trace_on) {
+        fprintf(stderr, "pc_game: window trace: swapchain %u asked %ux%u surface %ux%u made %ux%u result %d\n", p->chains + 1u, w, h,
+                caps.currentExtent.width, caps.currentExtent.height, p->extent.width, p->extent.height, (int)r);
+    }
     if (!ok(p, r, "vkCreateSwapchainKHR")) {
         return 0;
     }
@@ -1498,6 +1518,7 @@ int vkpresent_show(VkPresent *p) {
         return 0;
     }
     r = acquire(p, &image);
+    trace_result("asking for a picture of the window", &trace_acquire, r);
     if (r == VK_ERROR_OUT_OF_DATE_KHR) {    /* the window changed since vkpresent_draw */
         if (!make_chain(p, p->asked_w, p->asked_h)) {
             return -1;
@@ -1560,6 +1581,10 @@ int vkpresent_show(VkPresent *p) {
     r = vkQueuePresentKHR(p->dev.queue, &pi);
     if (fault(VKPRESENT_FAULT_PRESENT_OLD)) {
         r = VK_ERROR_OUT_OF_DATE_KHR;
+    }
+    trace_result("showing the picture", &trace_present, r);
+    if (trace_on && p->frames % 60u == 1u) {
+        fprintf(stderr, "pc_game: window trace: picture %u of swapchain %u shown at %ux%u\n", p->frames, p->chains, p->extent.width, p->extent.height);
     }
     if (r == VK_ERROR_OUT_OF_DATE_KHR) {
         p->stale = 1;       /* this picture may not have reached the window; the next one is 1/60 s away */
@@ -2201,6 +2226,10 @@ void vkpresent_test_faults(u32 faults) {      /* no presenter in this build: not
 }
 
 void vkpresent_test_capture(int on) {
+    (void)on;
+}
+
+void vkpresent_trace(int on) {
     (void)on;
 }
 

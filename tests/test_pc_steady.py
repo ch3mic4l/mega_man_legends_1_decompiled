@@ -2,7 +2,7 @@
 input: tests/pc_steady.c, one case per run (no game data, no window).
 
 An ordinary build runs the cases without a picture (corner, option, off) and their mutants. `make pc-vk-steady-test` builds the
-runtime with MML_VK=1 and runs everything on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU one); it sets MML_VK_TEST=1. The
+runtime with MML_VK=1 and runs everything on a Vulkan driver (MJS --gpu); it sets MML_VK_TEST=1. The
 game's own runs (the corners' path, the polygons per stage, the cracks, the twins, the cost) are tools/pc/steady_check.py's."""
 import os
 import re

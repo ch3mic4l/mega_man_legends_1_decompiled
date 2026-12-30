@@ -3,16 +3,18 @@ docs/design-2.0/precise-lookup.md; renderer-plan.md, row P2): tests/pc_precise.c
 data, no window).
 
 An ordinary build runs the cases of the original renderer (off, classes, stale, bounds, owned, twin soft, bench) and their mutants.
-`make pc-vk-select-test` builds the runtime with MML_VK=1 and runs everything on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU
-one); it sets MML_VK_TEST=1. The game-level twin runs and the per-stage counts are tools/pc/precise_check.py's."""
+`make pc-vk-select-test` builds the runtime with MML_VK=1 and runs everything on a Vulkan driver (MJS --gpu); it sets MML_VK_TEST=1. The game-level twin runs and the per-stage counts are tools/pc/precise_check.py's."""
 import os
 import re
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import gpu_run  # noqa: E402
 LIB = ROOT / "build/pc/libpcrt.a"
 LOOKUP = ROOT / "src/pc/features/precise/lookup.c"
 SELECT = ROOT / "src/pc/gpu/gpu_select.c"
@@ -132,12 +134,39 @@ def program(tmp_path_factory):
     return out
 
 
+NO_DEVICE = {"off", "classes", "stale", "bounds", "owned", "bench"}      # the cases that draw nothing through Vulkan
+
+
 def run(program, *case, check=True):
     env = {k: v for k, v in os.environ.items() if k != "MML_VK_DEVICE"}
+    # Repeated instance creation fails after unloading the NVIDIA ICD on the MJS cards.
+    if env.get("MML_CARD", "").startswith("NVIDIA "):
+        env["LD_PRELOAD"] = ("libGLX_nvidia.so.0 " + env.get("LD_PRELOAD", "")).rstrip()
     p = subprocess.run([str(program), *case], env=env, capture_output=True, text=True, timeout=1500)
+    gpu_run.check_drawing(p.stderr, "precise " + " ".join(case), case[0] not in NO_DEVICE and "soft" not in case)
     if check:
         assert p.returncode == 0 and f"precise: PASS {case[0]}" in p.stdout and "FAIL" not in p.stdout, p.stdout + p.stderr
     return p
+
+
+@vulkan
+@pytest.mark.parametrize("plant,why", [("another card", "not NVIDIA no such card"), ("no name", "it names no device")])
+def test_a_run_whose_device_is_not_the_card_is_refused(program, tmp_path, monkeypatch, plant, why):
+    """The planted faults of run(): the same good run with another card asked for, and with its stderr, where it names its device, gone."""
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    if plant == "another card":
+        monkeypatch.setenv(gpu_run.CARD, "NVIDIA no such card")
+    else:
+        monkeypatch.setenv(gpu_run.CARD, os.environ.get(gpu_run.CARD, "NVIDIA no such card"))
+        quiet = tmp_path / "quiet"
+        quiet.write_text(f'#!/bin/sh\nexec {program} "$@" 2>/dev/null\n')
+        quiet.chmod(0o755)
+        program = quiet
+    with pytest.raises(gpu_run.CardError, match=why):
+        run(program, "kept", "shadow")
+    code, line = gpu_run.verdict(ledger, 0)
+    assert code == 1 and "1 runs judged, 1 not on the card" in line and why in line
 
 
 def test_off_nothing_is_called_and_the_sink_is_the_software_gpus_own(program):

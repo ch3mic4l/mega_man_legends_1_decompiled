@@ -96,7 +96,7 @@ To measure again after a build, with the captures kept: `.venv/bin/python tools/
 
 ## Tests
 
-- `make pc-vk-smoothedges-test [VK_SWDRIVER=1]` (`tests/test_pc_smoothedges.py`, `tests/pc_smoothedges.c`), no game
+- `make pc-vk-smoothedges-test` (`tests/test_pc_smoothedges.py`, `tests/pc_smoothedges.c`), no game
   data: flat frames exact; every pixel against the mean worked out in double precision; pictures from memory; the
   limit; a device without room; a refused allocation at each allocation; 20 random orders of option, scale, renderer
   and window size with every Vulkan object counted. With FSR 1 on as well (`fsr`, `both`): the window equals, byte for byte, what

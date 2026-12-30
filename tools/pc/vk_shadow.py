@@ -7,8 +7,7 @@ docs/design-2.0/renderer-plan.md, "The sink switch"; task m7-vksink20a).
                                            [--moments FILE] [--game-arg=ARG ...]
                                            [--frame-list N [--list-over K]]
 
-Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
-do: `make pc-vk-shadow VK_SWDRIVER=1`). For every group of moments (the ones without a card in one run from power-on, each card's
+Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a graphics card (MJS --gpu, `make pc-vk-shadow`). For every group of moments (the ones without a card in one run from power-on, each card's
 in a run of its own after Continue, as `make pc-frame` runs them) pc_game first runs once without the switch up to the last moment
 (`--exit-after-dumps`), which gives the pass of the frame loop the group ends at, and then three times with the same scripted input and
 that frame bound (`--frames`: pc_game does not take `--exit-after-dumps` together with `--ramhash`):

@@ -3,11 +3,17 @@
 
   .venv/bin/python tools/pc/win/vk_run.py --dir 'C:\\MML1\\mml-<task>' --failures [--build DIR] [--rerun]
   .venv/bin/python tools/pc/win/vk_run.py --dir 'C:\\MML1\\mml-<task>' --window [--seconds 5] [--build DIR] [--rerun]
+  .venv/bin/python tools/pc/win/vk_run.py --dir 'C:\\MML1\\mml-<task>' --first-switch [--build DIR] [--rerun]
 
 Build first: `make pc-vk-sdk`, then `MML_VK=1 make win WIN_DIR=...` and, for --failures, `ninja -f build/win/build.ninja vktest`.
 --failures: every failure of the Vulkan start (tests/vk_failures.txt) with a stand-in loader, no screen needed (vk_failures.ps1).
 --window: the game on the PC's own screen, once without and once with the presenter (vk_run.ps1): it opens windows on the logged-on desktop
-for about ten minutes. Its pictures and logs land in build/win/vkrun/ (game pictures: never committed or published).
+for about ten minutes. Its pictures and logs land in build/win/vkrun/ (game pictures: never committed or published). The pictures are taken
+from the display itself (pc_screencap.exe) and judged here (shot_judge.py): one "vkrun: RUN: NAME picture: ok|FAIL" line each. Beside each
+full-screen picture a copy from the screen is taken (NAME-fullscreen-copy); a wrong one is said ("wrong") and does not fail, a missing one does.
+--first-switch: the first full screen only (m7-winfull20a): F11 at the title, then the screen 1, 3, 5 and 8 s later, each time as a copy
+from the screen (what the window manager composed), as the display has it, and as a copy again; one line per picture says whether it shows
+the game's picture as tall as the screen. It fails when a picture from the display is wrong: then a player sees it.
 --build: a folder with a build job's programs instead of build/win. Exit 0 pass, 1 a failed check, 2 a setup error.
 """
 import argparse
@@ -19,6 +25,7 @@ from pathlib import Path
 
 import run_remote as rr
 import original
+import shot_judge
 
 HERE = Path(__file__).resolve().parent
 OUT = rr.ROOT / 'build/win/vkrun'
@@ -52,8 +59,37 @@ def failures(wdir, build, rerun):
     return int(bool(rc) or not passed(log, 'vkfail'))
 
 
-def window(wdir, build, seconds, rerun):
-    inputs = {'bin/pc_game.exe': with_vulkan(build / 'pc_game.exe'), 'bin/vk_run.ps1': HERE / 'vk_run.ps1', f'disks/{rr.DISC.name}': rr.DISC}
+def capture_program(build):
+    path = build / 'pc_screencap.exe'
+    if not path.is_file():
+        raise ValueError(f'{path} is missing (make win builds it)')
+    return path
+
+
+def pictures(shots_of, forgiven=()):
+    """Judge the pictures in OUT, one line each, then leave them as PNG. True: one failed. All runs' pictures are named in one
+    list: a picture of the folder that belongs to none of them fails. A picture whose name ends in one of `forgiven` may show the
+    wrong thing ("wrong", no failure), but it must be there and readable."""
+    failed = False
+    shots, run_of = {}, {}
+    for run in shot_judge.RUNS:
+        for name, ref in shots_of(run).items():
+            shots[name] = ref
+            run_of[name] = run
+    for name, found, note in shot_judge.judge(OUT, shots):
+        run = run_of.get(name, 'run')
+        short = name[len(run) + 1:] if name.startswith(run + '-') else name
+        ok = not found or bool(note and forgiven and name.endswith(forgiven))     # no note: no picture was read
+        failed = failed or not ok
+        said = '; '.join(found) if found else note
+        print(f"vkrun: {run}: {short} picture: {'ok' if not found else 'FAIL' if not ok else 'wrong'}{f' ({said})' if said else ''}")
+    shot_judge.to_png(OUT)
+    return failed
+
+
+def window(wdir, build, seconds, rerun, probe=False):
+    inputs = {'bin/pc_game.exe': with_vulkan(build / 'pc_game.exe'), 'bin/pc_screencap.exe': capture_program(build),
+              'bin/vk_run.ps1': HERE / 'vk_run.ps1', f'disks/{rr.DISC.name}': rr.DISC}
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
     # 1.0's options: the script presses START through the opening scenes; after openskip20a the first opening (00/01) skips on one Start,
@@ -62,7 +98,8 @@ def window(wdir, build, seconds, rerun):
     # so Fix flicker is that renderer's, off, as before m7-padcross20a (which named On here by mistake).
     # The step's files come back only from a job that ended with 0, and the pictures matter most when a check failed: the script's own
     # exit code goes into the log, and the verdict is read from its last line.
-    lines = [POWERSHELL + rf'bin\vk_run.ps1 -Seconds {seconds} -Options "{" ".join(original.checked(original.options(renderer="original")))}"', 'echo vkrun-exit: %errorlevel%', 'ver >nul']
+    lines = [POWERSHELL + rf'bin\vk_run.ps1 -Seconds {seconds} -Options "{" ".join(original.checked(original.options(renderer="original")))}"' + (' -Probe' if probe else ''),
+             'echo vkrun-exit: %errorlevel%', 'ver >nul']
     rc, log = rr.win.step('vkrun', wdir, lines, home_only=True, desktop=True, inputs=inputs, outputs={'build/vkrun.zip': OUT / 'vkrun.zip'},
                           memory='2G', limit='30m', rerun=rerun)
     print('\n'.join(log))
@@ -71,8 +108,13 @@ def window(wdir, build, seconds, rerun):
     with zipfile.ZipFile(OUT / 'vkrun.zip') as z:
         z.extractall(OUT)
     (OUT / 'vkrun.zip').unlink()
+    if probe:
+        # A copy from the screen may be wrong, that is the question: it is said and does not fail. The display's picture must be right.
+        wrong = pictures(shot_judge.expected_probe, forgiven=('-copy1', '-copy2'))
+    else:
+        wrong = pictures(shot_judge.expected, forgiven=('-fullscreen' + shot_judge.COPY,))
     print(f'vk_run: pictures and logs in {OUT}')
-    return int(not passed(log, 'vkrun') or 'vkrun-exit: 0' not in log)
+    return int(wrong or not passed(log, 'vkrun') or 'vkrun-exit: 0' not in log)
 
 
 def main(argv=None):
@@ -81,6 +123,7 @@ def main(argv=None):
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument('--failures', action='store_true')
     mode.add_argument('--window', action='store_true')
+    mode.add_argument('--first-switch', action='store_true')
     ap.add_argument('--seconds', type=int, default=5, help='how long each picture stands (default 5, 1 to 5: the title itself stands only 18 s)')
     ap.add_argument('--build', type=Path, help='folder of the built programs (default build/win)')
     ap.add_argument('--rerun', action='store_true', help='submit a fresh Windows job')
@@ -90,7 +133,7 @@ def main(argv=None):
     try:
         wdir = rr.target(args)
         build = args.build or rr.BUILD
-        failed = failures(wdir, build, args.rerun) if args.failures else window(wdir, build, args.seconds, args.rerun)
+        failed = failures(wdir, build, args.rerun) if args.failures else window(wdir, build, args.seconds, args.rerun, probe=args.first_switch)
     except (OSError, ValueError, zipfile.BadZipFile, rr.win.SetupError) as exc:
         print(f'vk_run: {exc}', file=sys.stderr)
         return 2

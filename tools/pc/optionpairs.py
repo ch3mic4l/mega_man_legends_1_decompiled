@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
 
-  .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list] [--rules]
+  .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list] [--rules] [--high]
                                            [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names|room|plain|sharp|background|halfway] [--checks FILE]
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
@@ -40,7 +40,8 @@ The game program is the built one with a recorder linked in (optionpairs_observe
 but no waiting for real time and no sound device (so dropped device frames are not looked at). Everything lies under build/. --quick leaves the pairs out, and
 the routes that go on from another route's save (named as not covered); --sanitize takes the program of build/pc-san, and with
 --runs-only each row is run and not compared with other rows (a sanitizer looks for memory errors, not for pairs); --mutant switches on one of the wrong options of
-tests/data/optionpairs_mutant.c.
+tests/data/optionpairs_mutant.c. --high (make's VK=1) says that High resolution was asked for: a program that cannot start it, or greys it, stops the
+command; without it those values are printed as not covered.
 Exit 0 all hold, 1 a finding or a GAP (something the tool could not see), 2 it could not start.
 """
 import argparse
@@ -411,9 +412,10 @@ def slow(row, env=os.environ):
     return 1 if row.get("graphics.renderer") != HIGH else SLOW_CARD if gpu_run.CARD in env else SLOW
 
 
-def refusals(program, row, cache={}):  # noqa: B006
-    """{key: reason}: the values of `row` the program says have no effect. It is started without a disc, so it ends right after that."""
-    at = (str(program), tuple(sorted(row.items())))
+def refusals(program, row, high=False, cache={}):  # noqa: B006
+    """{key: reason}: the values of `row` the program says have no effect. It is started without a disc, so it ends right after that.
+    `high`: High resolution was asked for, so an answer given after Vulkan could not start is none: it greys what the row would have shown."""
+    at = (str(program), high, tuple(sorted(row.items())))
     if at not in cache:
         args = [str(program), *itertools.chain(*(("--option", f"{k}={v}") for k, v in sorted(row.items()))), "--chd", "no-disc.chd"]
         # OPTIONPAIRS_ASKED: the recorder tells the scale the size of the test's window, which a program without a disc never opens
@@ -421,6 +423,9 @@ def refusals(program, row, cache={}):  # noqa: B006
         drew = gpu_run.check_asked(p.stderr, args, f"optionpairs asks about {show(row)}")   # in a card run gpu_run.py sees this program too
         if drew:
             raise SetupError(f"asking the program about {show(row)}: {drew}")
+        cannot = next(filter(gpu_run.CANNOT_RE.fullmatch, p.stderr.splitlines()), None)
+        if high and cannot:
+            raise SetupError(f"High resolution was asked for (--high), and its rows cannot run: asked about {show(row)}, the program says: {cannot}")
         said = [line for line in p.stderr.splitlines() if line.startswith("pc_game: --option ")]
         found = [re.fullmatch(r"pc_game: --option (\S+) has no effect: (.+)", line) for line in said]
         if p.returncode != 2 or "--option:" in p.stderr or "no-disc.chd" not in p.stderr or not all(found) or any(m[1] not in row for m in found):
@@ -1453,6 +1458,7 @@ def main(argv=None):
     ap.add_argument("--runs-only", action="store_true", help="with --sanitize: run each row, compare it with no other row")
     ap.add_argument("--list", action="store_true", help="print the rows and what is not covered, run nothing")
     ap.add_argument("--rules", action="store_true", help="only the rules: every built row of option_table.c has its entry, no entry is for anything else; no program is needed")
+    ap.add_argument("--high", action="store_true", help="High resolution was asked for (make's VK=1): stop when the program cannot use it, instead of leaving its rows out")
     ap.add_argument("--jobs", type=int, default=0, help="runs at once (default: one a CPU)")
     ap.add_argument("--routes", nargs="+", help="only these routes")
     ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one, '': everything off. A player's defaults are the row --list marks \"(the defaults)\")")
@@ -1484,7 +1490,7 @@ def main(argv=None):
         work = Path(tempfile.mkdtemp(prefix="run-", dir=base))
         program = link(build, work, bool(a.mutant))
         switches = {k: e["switch"] for k, e in checks.items() if "switch" in e}
-        ask = lambda row: refusals(program, {k: v for k, v in row.items() if k not in switches})  # noqa: E731
+        ask = lambda row: refusals(program, {k: v for k, v in row.items() if k not in switches}, a.high)  # noqa: E731
         p = subprocess.run([str(program), "--list-options"], capture_output=True, text=True, timeout=60, env={**os.environ, "OPTIONPAIRS_OFF": "1"})
         if p.returncode:
             raise SetupError(f"--list-options: exit {p.returncode}")
@@ -1493,9 +1499,12 @@ def main(argv=None):
         options, player = baseline(options, off)
         for key, words in switches.items():
             values = next((v for k, v, d, _ in options if k == key for v in [set(v) - {d}]), None)
-            if values != set(words) or any(key not in refusals(program, {key: v}) for v in words):
+            if values != set(words) or any(key not in refusals(program, {key: v}, a.high) for v in words):
                 raise SetupError(f"{a.checks}: {key}: switch: it is for each value besides the default of an option the program greys; once its row is built, drop it")
         needs, greyed = usable(options, ask)
+        if a.high and ("graphics.renderer", HIGH) not in needs:
+            raise SetupError("High resolution was asked for (--high), and its rows cannot run: "
+                             + greyed.get(("graphics.renderer", HIGH), f"the program has no value graphics.renderer={HIGH}"))
         for (key, value), why in greyed.items():
             left[f"{key}={value}"] = why
         left.update(not_run)

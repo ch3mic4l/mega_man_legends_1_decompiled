@@ -65,6 +65,7 @@
 #define MODE_MASK_CHECK 8u
 #define MODE_PAIRS 16u
 #define MODE_SPAN 32u
+#define MODE_OFF_GRID 128u  /* the exact corners are not the whole-pixel ones */
 #define MODE_READS (MODE_SEMI | MODE_MASK_CHECK)    /* the shader reads the old pixel */
 
 /* the bits of a polygon's texture-page attribute that act on GP0(E1h) (gpu_soft.c) */
@@ -77,7 +78,7 @@ typedef struct {
     u16 page_x, page_y, clut_x, clut_y;
     s16 tri[6];         /* the triangle's three positions (x, y each), the same on its three vertices */
     u8 mode, window[3];
-    s16 corners[8];  /* UVs for integer-grid sampling across a sprite diagonal */
+    s16 corners[8];  /* a sprite: UVs for integer-grid sampling across its diagonal; else the three corners' u, v and colours (put_vertex) */
     float exact[4];     /* x, y in VRAM pixels with their fraction, the view depth, and 1 when they are to be used (gpu_vk_exact) */
 } Vertex;
 
@@ -88,7 +89,6 @@ typedef struct {
 
 typedef struct {
     float scale;
-    float uv_round;
     s32 clip_x0, clip_x1;       /* the draw area's first and last column */
     float view_lo, view_size;   /* the viewport's first PS1 coordinate and its length, the same on both axes (objects_make) */
     s32 ink;
@@ -460,7 +460,6 @@ static void draw_batch(u32 n) {
         push.jitter_x = n > 1 && velocity_live() ? g.jitter_x : 0;
         push.jitter_y = n > 1 && velocity_live() ? g.jitter_y : 0;
         push.scale = (float)n;
-        push.uv_round = n == 1 ? 0.5f : 0.0f;
         push.clip_x0 = a.x0;
         push.clip_x1 = a.x1 - 1;
         push.view_lo = (float)g.view_lo;
@@ -807,6 +806,13 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
             o->corners[2*i] = (s16)t->sprite[i].u;
             o->corners[2*i+1] = (s16)t->sprite[i].v;
         }
+    } else {        /* bytes: u, v of each corner, then r, g of each, then the three b (prim.frag, round_at) */
+        for (i = 0; i < 3; i++) {
+            o->corners[i] = (s16)((tri[i]->u & 255) | (tri[i]->v & 255) << 8);
+            o->corners[3 + i] = (s16)((tri[i]->r & 255) | (tri[i]->g & 255) << 8);
+        }
+        o->corners[6] = (s16)((tri[0]->b & 255) | (tri[1]->b & 255) << 8);
+        o->corners[7] = (s16)(tri[2]->b & 255);
     }
     /* E2 can change between primitives in one batch. Keep it with the vertex. */
     for (i = 0; i < 3; i++) {
@@ -819,6 +825,12 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
         o->exact[1] = e->y;
         o->exact[2] = e->depth;
         o->exact[3] = 1.0f;
+        for (i = 0; i < 3; i++) {
+            e = &t->exact[tri[i] - t->first];
+            if (e->x != (float)tri[i]->x || e->y != (float)tri[i]->y) {
+                o->mode |= MODE_OFF_GRID;
+            }
+        }
     } else {
         o->exact[0] = o->exact[1] = o->exact[3] = 0.0f;
         o->exact[2] = t->depth_only ? t->depth_only[v - t->first].depth : 0.0f;

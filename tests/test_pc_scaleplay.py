@@ -1,7 +1,7 @@
 """The Vulkan renderer's scale in play (docs/design-2.0/scale-play.md) on synthetic input: tests/pc_scaleplay.c through the sink
 switch, the game's window code and the Vulkan presenter on SDL's offscreen video driver.
 
-`make pc-vk-scaleplay-test` builds with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU one); it
+`make pc-vk-scaleplay-test` builds with MML_VK=1 and runs every case on a Vulkan driver (MJS --gpu); it
 sets MML_VK_TEST=1. Without it everything here is skipped: there is no scale without Vulkan. No display, no game data. In a
 card run (`tools/pc/gpu_run.py --window-manager`) the program's window is on the hidden screen instead. The
 game's own replays at each scale: tools/pc/scale_play.py."""

@@ -273,7 +273,7 @@ wins, and a keyed resubmit still reattaches (MJS leaves the priority out of its 
 ### GPU jobs
 
 Use `.venv/bin/python tools/mjs/run.py REV --gpu -d -c 4 -m 8G -t TIME --key K -- CMD` for a long drawing test, with CMD run through `tools/pc/gpu_run.py -- CMD` after the build.
-Short exact pixel tests stay on the pinned CPU driver (`VK_SWDRIVER=1`); which long command gains what: the table below.
+Every drawing check runs there, the short exact ones too: without a reserved card the targets stop with exit 2 before they build ([command card](command-card.md#vulkan-drawing-checks)). `VK_SWDRIVER=cpu`, outside a card job, is a diagnosis and no proof. What each long command took on either driver: the table below.
 One job for all cases of a revision: one GPU job runs at a time, at home only, and starts when the card has been quiet for two minutes.
 The user may switch the card off at any time: a cancelled job is no result, not a failure. Look, then resubmit by hand, never in a loop.
 A pass needs the last line `gpu-run: PASS`: every run was drawn and shown on the card, none on a CPU driver or the standard renderer, and no run was started that nobody judged.
@@ -282,11 +282,12 @@ Full screen there is 3840x2160: a run that is still showing pictures at its time
 How long the renderer itself works for a picture: `make pc-vk-passtime` (`tools/pc/pass_time.py`; [where the time goes](design-2.0/renderer-plan.md#where-the-time-of-a-picture-goes)).
 What a player's desktop would give: `gpu_run.py --desktop` (sway on the card, no monitor) with `pass_time.py --desktop`.
 The window tests (`tests/test_pc_vkpresent.py`, `tests/test_pc_scaleplay.py`, with `MML_VK_TEST=1`) run there too, with `gpu_run.py --window-manager`: resize, full screen, lost device and lost surface on the card (62 s and 628 s, RTX 5080). The `memory` case is skipped there: it needs the CPU driver's one memory type.
-The rows of the options together that hold the High resolution renderer (`make pc-options-test`, `docs/commands/pc.md`, "The 2.0 options together") are a GPU job too, from 2026-12-26 on (the user: no frames without a graphics card): after `make` and `make pc-vk-sdk`, `tools/pc/gpu_run.py --screen 1024x768 --window-manager -- make pc-options-test VK=1 "OPTIONS_ARGS=--jobs 4 --only ROW"`, without `VK_SWDRIVER`, one such step for each row, each with its own `timeout`, as many rows as fit into the job. `--screen WxH` is the hidden screen's size (3840x2160 without it): that test's screens are 1024x768 everywhere else. A pass of the game takes 33 to 45 ms there at every Resolution, 2x as 8x, against 7 ms without the renderer (RTX 2080, MJS 261226-072731-18e5f1): the screen's socket again, not the drawing. A step whose output goes to a file shows nothing when the job is cut: let each step print its lines as they come.
+The rows of the options together that hold the High resolution renderer (`make pc-options-test`, `docs/commands/pc.md`, "The 2.0 options together") are a GPU job too, from 2026-12-26 on (the user: no frames without a graphics card): after `make` and `make pc-vk-sdk`, `tools/pc/gpu_run.py --screen 1024x768 --window-manager -- make pc-options-test VK=1 "OPTIONS_ARGS=--jobs 4 --only ROW"` (the target starts that wrapper by itself where none is around it), one such step for each row, each with its own `timeout`, as many rows as fit into the job. `--screen WxH` is the hidden screen's size (3840x2160 without it): that test's screens are 1024x768 everywhere else. A pass of the game takes 33 to 45 ms there at every Resolution, 2x as 8x, against 7 ms without the renderer (RTX 2080, MJS 261226-072731-18e5f1): the screen's socket again, not the drawing. A step whose output goes to a file shows nothing when the job is cut: let each step print its lines as they come.
 
 Seconds of each long command, once on each driver, builds not counted (m7-gpujobs20a). The CPU driver ran on chris-compiler with 8 CPUs except where noted.
+They were measured before the user's decision that nothing is drawn without a graphics card: the column "Then" is the choice of that time. A drawing check runs on the card today, whatever it says.
 
-| Command | CPU driver | Card | Use |
+| Command | CPU driver | Card | Then |
 | --- | --- | --- | --- |
 | `scale_play.py --part chains` | 1,568 | 403 (RTX 2080) | card |
 | `scale_play.py --part twins` | 1,089 | 426 (RTX 2080) | card |
