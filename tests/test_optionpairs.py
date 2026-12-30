@@ -1318,7 +1318,7 @@ def test_the_pairs_are_worked_out_only_where_they_are_run_or_listed(tmp_path, mo
     calls = []
     for name, none in (("cover", ([], {})), ("beside_rows", [])):
         monkeypatch.setattr(op, name, lambda *a, _name=name, _none=none, **k: calls.append(_name) or _none)
-    code, said = command(tmp_path, monkeypatch, capsys, "", more, kinds=("draws only", "draws only"))
+    code, said = command(tmp_path, monkeypatch, capsys, "", more, kinds=("draws only", "changes time"))      # the stand-in's g.b moves the count of pictures
     assert code == 0 and calls == (["cover", "beside_rows"] if asked else []), said
     assert ("those for the other pairs not worked out (--only names the rows to run)" in said.out) != asked, said
     assert ("0 for the other pairs (seed" in said.out) == asked, said
