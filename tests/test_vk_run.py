@@ -213,3 +213,35 @@ def test_a_wrong_root_is_refused(here, old, new):
     assert text.count(old) == 1
     with pytest.raises(AssertionError, match='not under'):
         title_picture(text.replace(old, new), here)
+
+
+def renderer_wait(text):
+    """The pattern the script waits for in the game's error output before it judges the renderer line; that the judgement needs it."""
+    (pattern, limit), = re.findall(r"^        \$said = Wait-Line \$err '([^']+)' (\d+)$", text, re.M)
+    assert 5 <= int(limit) <= 30        # the title comes after about 115 s
+    order = [text.index(part) for part in ("Check 'window'", '$said = ', '$renderer = @(Read-Log $err', "Check 'renderer' ($said -and ")]
+    assert order == sorted(order)
+    return pattern
+
+
+@pytest.mark.parametrize('line', ['pc_game: video=windows renderer=vulkan (Intel(R) Iris(R) Xe Graphics)',       # MJS 261229-190327-1198c4, both runs
+                                  'pc_game: video=windows renderer=direct3d11 startup=default'])
+def test_the_renderer_is_judged_on_its_whole_name(line):
+    pattern = renderer_wait((WIN / 'vk_run.ps1').read_text())
+    name_ends = line.index(' ', line.index('renderer='))
+    # the log is read while it is written: "renderer=vul" would pass the control's "not vulkan"
+    assert [n for n in range(len(line) + 1) if re.search(pattern, line[:n])] == list(range(name_ends + 1, len(line) + 1))
+    assert not re.search(pattern, 'pc_game: joysticks=0')
+
+
+def test_the_renderer_lines_are_the_source_s():
+    source = (ROOT / 'src/pc/sdl/video.c').read_text()
+    assert '"pc_game: video=%s renderer=vulkan (%s)\\n"' in source and '"pc_game: video=%s renderer=%s startup=%s\\n"' in source
+
+
+def test_a_script_that_does_not_wait_is_refused():
+    text = (WIN / 'vk_run.ps1').read_text()
+    for old, new in ((re.search(r'^        \$said = .*\n', text, re.M).group(), ''), ('($said -and ', '(')):
+        assert text.count(old) == 1
+        with pytest.raises((AssertionError, ValueError)):
+            renderer_wait(text.replace(old, new))

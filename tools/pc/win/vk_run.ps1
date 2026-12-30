@@ -143,9 +143,11 @@ function Run-Game([string]$name, [bool]$vulkan) {
         for ($i = 0; $i -lt 60 -and $h -eq [IntPtr]::Zero -and -not $script:game.HasExited; $i++) { Start-Sleep -Milliseconds 500; $h = [Win]::Of([uint32]$script:game.Id) }
         Check 'window' ($h -ne [IntPtr]::Zero)
         if ($h -eq [IntPtr]::Zero) { return }
+        # the window is there before the line about it, and half a line may be there first: the space behind the renderer's name ends it
+        $said = Wait-Line $err '^pc_game: video=\S+ renderer=\S+ ' 20
         $renderer = @(Read-Log $err | Where-Object { $_ -match '^pc_game: video=' })
         $want = if ($vulkan) { '^pc_game: video=windows renderer=vulkan \(' } else { '^pc_game: video=windows renderer=(?!vulkan)' }
-        Check 'renderer' ($renderer.Count -ge 1 -and $renderer[0] -match $want) (Ascii "$renderer")
+        Check 'renderer' ($said -and $renderer.Count -ge 1 -and $renderer[0] -match $want) (Ascii "$renderer")
         [Win]::Top($h)
 
         # No state line tells the title: the game's own picture of it does, 400 passes after the ninth load. The opening film comes first (about 115 s).
