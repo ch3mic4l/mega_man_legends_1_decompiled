@@ -47,7 +47,7 @@ def read_bmp(path):
     data = Path(path).read_bytes()
     if len(data) < 54 or data[:2] != b'BM':
         raise Unreadable(f'{Path(path).name}: not a BMP file')
-    offset, size, width, height, planes, bits, compression = struct.unpack_from('<I4xIiiHHI', data, 10)
+    offset, size, width, height, planes, bits, compression = struct.unpack_from('<IIiiHHI', data, 10)
     if size < 40 or planes != 1 or bits != 24 or compression != 0 or width < 1 or height == 0:
         raise Unreadable(f'{Path(path).name}: not an uncompressed 24-bit BMP ({bits} bits, compression {compression}, {width}x{height})')
     rows, row = abs(height), (width * 3 + 3) & ~3

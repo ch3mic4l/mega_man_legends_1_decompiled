@@ -87,7 +87,10 @@ def test_the_programs_of_a_build_job(built, tmp_path, monkeypatch):
     args = ['--dir', DIR, '--window', '--build', str(other)]
     assert vk_run.main(args) == 2 and seen == []        # never the programs of build/win instead
     (other / 'pc_game.exe').write_bytes(b'MZ job' + vk_run.VK_MARK)
-    assert vk_run.main(args) == 0 and seen[0][3]['inputs']['bin/pc_game.exe'] == other / 'pc_game.exe'
+    assert vk_run.main(args) == 2 and seen == []        # nor the capture program of build/win
+    (other / 'pc_screencap.exe').write_bytes(b'MZ job')
+    assert vk_run.main(args) == 0 and seen[0][3]['inputs']['bin/pc_screencap.exe'] == other / 'pc_screencap.exe'
+    assert seen[0][3]['inputs']['bin/pc_game.exe'] == other / 'pc_game.exe'
 
 
 def test_window_step(built, monkeypatch, capsys):
@@ -271,7 +274,7 @@ def test_the_window_script_starts_the_game_itself():
     assert "$script:game = [Game]::Start((Join-Path $play 'pc_game.exe'), $arguments, $play, $log, $err)" in code
     assert 'w.AutoFlush = true;' in code and 'FileShare.ReadWrite' in code
     # the one Start-Process left is -Probe's demonstration of the fault
-    starts = [line for line in code.splitlines() if 'Start-Process' in line]
+    starts = [line for line in code.splitlines() if re.search(r'Start-Process\s+-', line) and 'Write-Output' not in line]
     assert len(starts) == 1 and '$env:ComSpec' in starts[0]
     assert "$said = Wait-Line $err '^pc_game: video=\\S+ renderer=\\S+ ' 20" in code
 
@@ -313,7 +316,9 @@ def test_the_title_picture_lies_under_the_data_root(here):
     text = (WIN / 'vk_run.ps1').read_text()
     args = title_picture(text, here)
     assert args[args.index('--data-root') + 1] == here and args[args.index('--chd') + 1] == here + r'\disks\MEGAMAN_LEGENDS.chd'
-    assert "Join-Path $play 'pc_game.exe'" in text and '-WorkingDirectory $play' in text
+    # the program lies in $play and starts there (the third argument of the script's own start is the working folder)
+    assert "[Game]::Start((Join-Path $play 'pc_game.exe'), $arguments, $play, $log, $err)" in text
+    assert 'p.StartInfo.Arguments = arguments; p.StartInfo.WorkingDirectory = folder;' in text
 
 
 @pytest.mark.parametrize('here,old,new', [
@@ -332,7 +337,7 @@ def renderer_wait(text):
     """The pattern the script waits for in the game's error output before it judges the renderer line; that the judgement needs it."""
     (pattern, limit), = re.findall(r"^        \$said = Wait-Line \$err '([^']+)' (\d+)$", text, re.M)
     assert 5 <= int(limit) <= 30        # the title comes after about 115 s
-    order = [text.index(part) for part in ("Check 'window'", '$said = ', '$renderer = @(Read-Log $err', "Check 'renderer' ($said -and ")]
+    order = [text.index(part) for part in ("Check 'window'", '$said = Wait-Line ', '$renderer = @(Read-Log $err', "Check 'renderer' ($said -and ")]
     assert order == sorted(order)
     return pattern
 
