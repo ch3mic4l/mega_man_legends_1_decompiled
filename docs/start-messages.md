@@ -98,21 +98,24 @@ beside it.
 
 | Text | Source | What it means for the player |
 | --- | --- | --- |
-| `This card holds N Mega Man Legends save(s) (US version). 2.0 copies it to "NAME-2.0" beside it at the first start and leaves this file unchanged.` | `card_look.c:220` | a card with saves the game will list |
-| `There is no Mega Man Legends save from the US version on this card. It can still be used: 2.0 copies it to ...` | `card_look.c:217` | an empty card, or one with other games' or another region's saves |
-| `This file has a memory card's size but is not a formatted card. It can be used: ... The game will offer to format the copy.` | `card_look.c:210` | 131,072 bytes that are no card |
-| `"NAME-2.0" is already beside this file: 2.0 keeps playing on that card and does not copy "NAME" again. Neither file is overwritten.` | `card_look.c:182` | today's 2.0 card is kept |
-| `2.0 keeps playing on its card "NAME-2.0" here. Nothing is overwritten.` | `card_look.c:186` | the same, the original file being gone |
-| `There is no file "NAME" yet: 2.0 starts a blank card, "NAME-2.0".` | `card_look.c:190` | a new name |
+| `This card holds N Mega Man Legends save(s) (US version). 2.0 copies it to "NAME-2.0" beside it at the first start and leaves this file unchanged.` | `card_look.c:271` | a card with saves the game will list |
+| `There is no Mega Man Legends save from the US version on this card. It can still be used: 2.0 copies it to ...` | `card_look.c:268` | an empty card, or one with other games' or another region's saves |
+| `This file has a memory card's size but is not a formatted card. It can be used: ... The game will offer to format the copy.` | `card_look.c:261` | 131,072 bytes that are no card |
+| `"NAME-2.0" is already beside this file: 2.0 keeps playing on that card and does not copy "NAME" again. Neither file is overwritten.` | `card_look.c:233` | today's 2.0 card is kept |
+| `2.0 keeps playing on its card "NAME-2.0" here. Nothing is overwritten.` | `card_look.c:237` | the same, the original file being gone |
+| `There is no file "NAME" yet: 2.0 starts a blank card, "NAME-2.0".` | `card_look.c:241` | a new name |
 | `Version 2.0 plays on its own copy of a card. At the first start it copies the file named here to NAME-2.0 beside it; the file itself is never changed.` | `launcher.cpp` (`draw_cards`) | the page's one sentence, always shown |
-| `This file is N bytes. A memory card image is exactly 131,072 bytes (128 KB): choose a raw card file (.mcd, .mcr).` | `card_look.c:200` | **refusal**: wrong size |
-| `This looks like a .gme file, not a raw memory card (it is N bytes). Export it as a raw 128 KB memory card (.mcd, 131,072 bytes) with a memory card manager, then choose that file.` (`.vmp`, `.psv`) | `card_look.c:198` | **refusal**: another format under a card's name |
-| `A .gme file is not a raw memory card and cannot be used as it is. Export it as a raw 128 KB memory card ...` (`.vmp`, `.psv`) | `card_look.c:141` | **refusal**: another format, by its name |
-| `"NAME" is one of 2.0's own card files (its name ends in -2.0). Choose the card without -2.0 in its name: 2.0 finds this file by itself and keeps playing on it.` | `card_look.c:133` | **refusal**: 2.0's own file |
-| `"NAME-2.0" beside this card should be 2.0's own card, but it is not a memory card image. 2.0 does not touch it: move it away, or choose another card.` | `card_look.c:173` | **refusal**: the 2.0 name holds a folder, a link or a file of another size |
-| `"NAME" is a folder, not a memory card file. Choose a file in it.`, `"NAME" on the way to this card is a file, not a folder.` | `card_look.c:165`, `:157` | **refusal** |
-| `"NAME" cannot be looked at (no access to it or to its folder).`, `"NAME" cannot be read.` | `card_look.c:169`, `:206` | **refusal** |
-| `This names a folder. Add the card file's name.`, `This path is too long.` | `card_look.c:106`, `:110`, `:131` | **refusal** |
+| `This file is N bytes. A memory card image is exactly 131,072 bytes (128 KB): choose a raw card file (.mcd, .mcr).` | `card_look.c:251` | **refusal**: wrong size |
+| `This looks like a .gme file, not a raw memory card (it is N bytes). Export it as a raw 128 KB memory card (.mcd, 131,072 bytes) with a memory card manager, then choose that file.` (`.vmp`, `.psv`) | `card_look.c:249` | **refusal**: another format under a card's name |
+| `A .gme file is not a raw memory card and cannot be used as it is. Export it as a raw 128 KB memory card ...` (`.vmp`, `.psv`) | `card_look.c:171` | **refusal**: another format, by its name |
+| `"NAME" is one of 2.0's own card files (its name ends in -2.0). Choose the card without -2.0 in its name: 2.0 finds this file by itself and keeps playing on it.` | `card_look.c:163` | **refusal**: 2.0's own file |
+| `"NAME-2.0" beside this card should be 2.0's own card, but it is not a memory card image. 2.0 does not touch it: move it away, or choose another card.` | `card_look.c:211` | **refusal**: the 2.0 name holds a folder, a link or a file of another size |
+| `2.0's own card "NAME-2.0" beside this file cannot be read, so the game cannot play on it: allow reading it, move it away, or choose another card.` | `card_look.c:220` | **refusal**: the 2.0 card is there, of a card's size, and cannot be opened or read whole (no permission, a read that stops short or fails); the start would refuse it (`the card file is not readable and writable`, `cannot read the card file`) |
+| `2.0's own card "NAME-2.0" beside this file is read-only, so the game cannot save on it: allow writing to it, move it away, or choose another card.` | `card_look.c:226` | **refusal**: the 2.0 card can be read but not written (its mode; on Windows its read-only mark); the start would refuse it the same way |
+| `"NAME" is a folder, not a memory card file. Choose a file in it.`, `"NAME" on the way to this card is a file, not a folder.` | `card_look.c:199`, `:187` | **refusal** |
+| `"NAME" is a link that leads nowhere, not a memory card file.`, `"NAME" on the way to this card is a link that leads nowhere.` | `card_look.c:203`, `:191` | **refusal**: a symbolic link without a target, as the card's name or as a folder on the way (the start: `a dangling symbolic link`) |
+| `"NAME" cannot be looked at (no access to it or to its folder).`, `"NAME" cannot be read.` | `card_look.c:207`, `:257` | **refusal** |
+| `This names a folder. Add the card file's name.`, `This path is too long.` | `card_look.c:136`, `:140`, `:161` | **refusal** |
 | `The selected path is too long.` | `launcher.cpp:825` | a chosen file's path does not fit the field; the field keeps what it had |
 
 What the look does not say, because it is true only at the moment of the start: the card is in use by another running game (its

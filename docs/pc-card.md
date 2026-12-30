@@ -510,6 +510,12 @@ saves `BASLUS-00603*`), in the host's order. The launcher's Memory cards page ca
 Browse, and again at Start (`check_card`, `launcher.cpp`). The host stays the judge. `pc_cardtest` (`test_card_look` in
 `host_test.c`) holds the two together: a table of every kind, and 900 random files (three fixed seeds: name, extension, size,
 content, what the 2.0 name holds) on which the look must refuse exactly what the host refuses, with neither changing the folder.
+A read, a stat or an open that fails on either file is a refusal, as it is for the host (m7-cardbrowse20afix1): a 2.0 card of the
+right size that cannot be opened, read whole or written (the host's `faccessat(R_OK | W_OK)` and `load_image`) is refused in a
+sentence that names it, and so is a link that leads nowhere at the card's name or on the way to it (the host's `resolve_name`).
+Only a 2.0 card that was read whole and is not formatted keeps its note. The table has a row for each, the twin makes a 2.0
+card without access, a read-only one and one that gets a byte shorter at the moment it is read (the test's hook
+`pc_card_look_set_read_hook`, between the look at a file's size and its read), and prints how many of each it met.
 What only the moment of the start can tell (a lock held by a running game, a folder that cannot be written, a hard-linked 2.0
 name, two cards on one file) the look leaves to the host. The texts: [start-messages.md](start-messages.md), "Under a card's field
 in the launcher".
