@@ -133,9 +133,18 @@ def good(text, side):
     return files
 
 
-def hash_file(last=11, word=1):
-    """A --ramhash file with the checkpoints 0 to LAST."""
-    return json.dumps({'schema': 1, 'checkpoints': [{'n': n, 'pages': [word]} for n in range(last + 1)]}).encode()
+def hash_file(last=11, word='1f116dc5', new=False, **other):
+    """A --ramhash file with the checkpoints 0 to LAST; the last two hold the five pages as MJS 261230-124710-59f57f wrote them on Windows,
+    1.0.3's or the NEW version's. OTHER: p<checkpoint>_<page>=value."""
+    points = [{'n': n, 'pages': [word] * 512} for n in range(last + 1)]
+    for point in points[10:]:
+        for page, old, listed in ((139, '0af92a6f', '56c5bd1b'), (441, '52f0f91d', '730571ef'), (442, 'b131ce7e', '982a83a4'),
+                                  (473, '1896c3f1', 'a4fcb96b'), (474, 'f96b69e3', 'fda75535')):
+            point['pages'][page] = listed if new else old
+    for key, value in other.items():
+        point, page = key[1:].split('_')
+        points[int(point)]['pages'][int(page)] = value
+    return json.dumps({'schema': 1, 'checkpoints': points}).encode()
 
 
 def new_ini(side):
@@ -151,7 +160,7 @@ def folder(name, side='windows'):
     old, new = card(1), card(2)
     nine, ten = ({'controls.mouse_sensitivity': n} for n in ('9', '10'))
     if name.startswith('u10-') and name.endswith('build'):
-        return {'u10-same.hash': hash_file()}
+        return {'u10-same.hash': hash_file(new=name == 'u10-new-build')}
     if name == 'u10-before':
         return {pk.INI10: ini_text(pk.SET10), pk.CARD10: old}
     if name.startswith('u10'):
@@ -290,7 +299,13 @@ WRONG = {
     '10 a setting lost': (left('u10-first', pk.INI20, option('volume', '100')), {'up10: every changed setting was taken over'}),
     '10 the disc lost': (left('u10-first', pk.INI20, option('disc', 'E.chd')), {'up10: the disc was taken over'}),
     '10 new stops': (ended('u10-play', why='limit', exit=-1), {'up10: the new version plays, with the disc from the 1.0.3 settings'}),
-    '10 other RAM': (left('u10-new-build', 'u10-same.hash', hash_file(word=2)), {'up10: behind the load the RAM is the one 1.0.3 has'}),
+    **{f'10 other RAM: {what}': (left('u10-new-build', 'u10-same.hash', data), {'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'})
+       for what, data in {'everywhere': hash_file(new=True, word='2f116dc5'), 'the list as in 1.0': hash_file(),
+                          'one listed page as in 1.0': hash_file(new=True, p11_442='b131ce7e'), 'a listed page with a third value': hash_file(new=True, p10_139='00000001'),
+                          'the page beside a listed one': hash_file(new=True, p11_440='00000001'), 'a listed page before the list': hash_file(new=True, p9_139='56c5bd1b'),
+                          'another header': hash_file(new=True).replace(b'"schema": 1', b'"schema": 2')}.items()},
+    '10 other RAM: 1.0.3 has a third value': (left('u10-old-build', 'u10-same.hash', hash_file(p11_474='00000001')),
+                                              {'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'}),
     '10 old save is stopped behind the save': (ended('u10-make', exit=-1, why='limit'), {'up10: 1.0.3 saved the game'}),
     '10 old comparison is stopped': (cut_off('u10-same-old', 'cd=11'), {'up10: 1.0.3 runs on to the saved area'}),
     '10 new comparison is stopped': (cut_off('u10-same-new', 'cd=11'), {'up10: the new version runs on to the saved area'}),
@@ -299,7 +314,7 @@ WRONG = {
     '10 both comparisons end early, alike': (both(*[f for x in ('old', 'new') for f in (
         said(f'u10-same-{x}', '^pc_game: ramhash: 12 .*$', 'x'), left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=7)))]),
         {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area'}),
-    '10 both files stop early, alike': (both(*[left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=10)) for x in ('old', 'new')]),
+    '10 both files stop early, alike': (both(*[left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=10, new=x == 'new')) for x in ('old', 'new')]),
                                         {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area'}),
     '10 not in play': (said('u10-play', 'pass=2300', 'pass=1900'), {'up10: the loaded game is in play'}),
     '10 the 1.0 card written': (left('u10-after', pk.CARD10, torn), {'up10: the 1.0 settings and card are untouched'}),

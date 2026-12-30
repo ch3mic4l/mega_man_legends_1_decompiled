@@ -155,6 +155,7 @@ ZENNY = '20'          # config/release_milestones.yaml, first-fights
 OPTIONS = ['pass:235 START,6'] + [f'cd:9+{t} {k},4' for t, k in ((400, 'START'), (700, 'DOWN'), (800, 'DOWN'), (900, 'CROSS'), (1200, 'R2'),
                                                                 (1300, 'DOWN'), (1360, 'RIGHT'), (1500, 'START'))]
 NEW_SCHEME = ['--option', 'controls.scheme=2.0']
+OLD_SCHEME = ['--option', 'controls.scheme=1.0']
 OPTIONS_END = 2100
 WANDER = [f'pass:{2340 + 60 * i} {k},30' for i, k in enumerate(('UP', 'L1', 'UP', 'SQUARE', 'RIGHT', 'UP', 'CROSS', 'L1', 'LEFT', 'SQUARE'))]
 
@@ -389,14 +390,15 @@ def case_two(p):
 
 
 def case_route(p):
-    """The longest recorded route with a new player's own defaults: no settings file, no card. It never leaves the first ruin."""
+    """The longest recorded route with no settings file and no card: a new player's own defaults but for the controls. The buttons were recorded
+    with the old scheme; with the new one they walk elsewhere, the player dies at pass 3245 and the rest is the title's demo."""
     exe = p.unpack('new', 'route/new')
     p.add('disc', to='route/disc/' + DISC, file=DISC)
     args = []
     for n, path in enumerate(sorted((ROOT / 'config/release_inputs').glob('jev58-*.press'))):
         p.text(f'route/{n}.press', path.read_text())
         args += ['--press-file', f'@route/{n}.press']
-    p.run(start('route', exe, 'route/home', p.route_frames, '--chd', '@route/disc/' + DISC, *args, limit=5400))
+    p.run(start('route', exe, 'route/home', p.route_frames, '--chd', '@route/disc/' + DISC, *args, *OLD_SCHEME, limit=5400))
 
 
 def case_far(p):
@@ -660,6 +662,37 @@ def hashed(c, name, side, ident, data):
            f"exit {side.exit(ident)}; {'all written' if done else 'last line: ' + (side.lines(ident) or ['nothing'])[-1]}; last checkpoint {last}")
 
 
+# A save made in the opening ruin is listed as "Ocean Tower" since edf3fe9c0b, where 1.0 lists an empty slot: the label's page and the drawing
+# lists' pages {page: (1.0.3, 2.0)} hold that name when the last two files are loaded. The candidate built without pc_save_label_install()
+# has 1.0.3's own values there (m7-fin20win), so the name is the whole difference.
+LISTED = {139: ('0af92a6f', '56c5bd1b'), 441: ('52f0f91d', '730571ef'), 442: ('b131ce7e', '982a83a4'), 473: ('1896c3f1', 'a4fcb96b'),
+          474: ('f96b69e3', 'fda75535')}
+
+
+def with_name(data):
+    """1.0.3's --ramhash file DATA as the new version has to write it: those five pages with the name in them, nothing else changed. None: unreadable."""
+    try:
+        got = json.loads(data)
+        for point in got['checkpoints']:
+            pages = point['pages']
+            if len(pages) == 512 and all(pages[n] == old for n, (old, _) in LISTED.items()):
+                for n, (_, new) in LISTED.items():
+                    pages[n] = new
+        return got
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def same_ram(c, name, new, old):
+    want = with_name(old)
+    try:
+        got = json.loads(new)
+        other = [(p['n'], n) for p, q in zip(got['checkpoints'], want['checkpoints']) for n, (x, y) in enumerate(zip(p['pages'], q['pages'])) if x != y]
+    except (ValueError, KeyError, TypeError):
+        got, other = None, 'a file cannot be read'
+    c.true(name, want is not None and got == want, f'other pages (checkpoint, page): {other}')
+
+
 def continued(lines):
     """Where Continue put the player: the saved values at the load, and the pose of the first pass in the area."""
     spawn, placed = world(lines, 'spawn'), world(lines, 'placed', after='spawn')
@@ -775,7 +808,7 @@ def judge_up10(c, win, lin):
     old_ram, new_ram = win.data('u10-old-build', 'u10-same.hash'), win.data('u10-new-build', 'u10-same.hash')
     hashed(c, 'up10: 1.0.3 runs on to the saved area', win, 'u10-same-old', old_ram)
     hashed(c, 'up10: the new version runs on to the saved area', win, 'u10-same-new', new_ram)
-    c.same('up10: behind the load the RAM is the one 1.0.3 has', new_ram, old_ram)
+    same_ram(c, 'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list', new_ram, old_ram)
     playing(c, 'up10: the loaded game is in play', lines)
     after = win.kept('u10-after')
     c.true('up10: the 1.0 settings and card are untouched', ini10 and card10 and after.get(INI10) == ini10 and after.get(CARD10) == card10,
