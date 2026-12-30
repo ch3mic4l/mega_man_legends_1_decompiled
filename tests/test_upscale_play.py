@@ -1,7 +1,11 @@
 """The judge of tools/pc/upscale_play.py on made-up records (no card, no game): every rule accepts what it should and refuses the nearest thing
 it should not, with its own reason."""
+import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -371,3 +375,112 @@ def test_the_sheet_labels_every_picture_and_leaves_nothing_out():
         u.label("ZOO", 640)
     with pytest.raises(ValueError, match="not of one size"):
         u.stitched([[("1", picture), ("2", picture[:50])]])
+
+
+# ---- the programs the check starts: one of them ends with another status, everything else is as in a good run
+
+SCRIPT = "tools/pc/upscale_play.sh"
+PREPARED = "261227-205519-a3438a"       # the finished `jitter_play.sh prepare` the card jobs of this check name
+# Every program the script starts, as a part of its command line. A lane's lines are those of a good lane, whatever its status.
+CHILDREN = ("vk_sdk.py kept-name", "fsr_kept.py kept-name", "make pc-vk-sdk", "fsr_kept.py restore", "make all", "make pc-vk-game",
+            "--link build/pc/play_shifted", "git checkout", "--link build/pc/play_game", "--out play-1", "--out play-2")
+STUB = """#!/bin/bash
+line="${0##*/} $*"
+echo "$line" >>"$STUB_LOG"
+case "$line" in
+    *kept-name*) echo stub-kit ;;
+    *gpu_run.py*) printf '%s\\n' 'upscale-play: PASS stub' 'gpu-run: PASS 1 runs judged, 0 not on the card' | grep -v "${STUB_LEFT_OUT:-^$}" ;;
+esac
+[[ -z $STUB_BAD || $line != *"$STUB_BAD"* ]] || exit 3
+"""
+
+
+def script_run(tmp_path, bad="", left_out="", change=None):
+    """The script as tools/mjs/run.py starts it in a card job, `bash tools/pc/upscale_play.sh PREPARED LANE ...`, with stubs for the programs
+    it starts: (the finished run, the command lines of the stubs). `bad`: that one exits 3; `left_out`: a line no lane prints."""
+    tree, jobs = tmp_path / "tree", tmp_path / "jobs"
+    for name in (SCRIPT, "tools/pc/jitter_sdk.sh", "src/pc/game/pc_main.c", "src/pc/gpu/vk/shaders/prim.vert"):
+        (tree / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / name, tree / name)
+    text = (tree / SCRIPT).read_text()
+    assert text.count("src=/mjs/jobs/") == 1
+    text = text.replace("src=/mjs/jobs/", f"src={jobs}/")
+    if change:
+        assert text.count(change[0]) == 1
+        text = text.replace(*change)
+    (tree / SCRIPT).write_text(text)
+    cards = jobs / PREPARED / "work/jitter-cards"
+    (cards / "cards").mkdir(parents=True)
+    (cards / "kits/stub-kit").mkdir(parents=True)
+    (cards / "generator").write_text("stub")
+    (cards / "ready").write_text(f"ready {PREPARED}\n")
+    for stub in (tree / ".venv/bin/python", tmp_path / "bin/make", tmp_path / "bin/git"):
+        stub.parent.mkdir(parents=True, exist_ok=True)
+        stub.write_text(STUB)
+        stub.chmod(0o755)
+    log = tmp_path / "children"
+    log.touch()
+    env = {**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "MJS_JOB_ID": "stub", "MJS_GPU": "1", "GAME_WORK": str(tmp_path / "work"),
+           "STUB_LOG": str(log), "STUB_BAD": bad, "STUB_LEFT_OUT": left_out}
+    run = subprocess.run(["bash", SCRIPT, PREPARED, "scales --versions 23", "faults"], cwd=tree, env=env, capture_output=True, text=True, timeout=60)
+    return run, log.read_text()
+
+
+def test_the_script_passes_when_every_program_it_starts_does(tmp_path):
+    run, started = script_run(tmp_path)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "upscale-lanes: PASS 2 lanes, 0 failed" in run.stdout
+    assert [c for c in CHILDREN if c not in started] == []
+
+
+@pytest.mark.parametrize("child", CHILDREN)
+def test_one_program_that_fails_makes_the_script_fail(tmp_path, child):
+    run, started = script_run(tmp_path, bad=child)
+    assert child in started
+    assert run.returncode != 0 and "upscale-lanes: PASS" not in run.stdout, run.stdout + run.stderr
+    if child.startswith("--out play-"):
+        n = child[-1]
+        assert f"==== lane {n}: exit 3" in run.stdout and "upscale-lanes: FAIL 2 lanes, 1 failed" in run.stdout
+
+
+@pytest.mark.parametrize("line", ["upscale-play: PASS", "gpu-run: PASS"])
+def test_a_lane_that_ends_with_status_0_without_its_line_fails(tmp_path, line):
+    run, _ = script_run(tmp_path, left_out=line)
+    assert run.returncode == 1 and "upscale-lanes: FAIL 2 lanes, 2 failed" in run.stdout
+
+
+def test_a_script_that_loses_a_lanes_status_would_be_seen(tmp_path):
+    run, _ = script_run(tmp_path, bad="--out play-2", change=('wait "${pids[k - 1]}" || status=$?', 'wait "${pids[k - 1]}" || true'))
+    assert run.returncode == 0 and "upscale-lanes: PASS 2 lanes" in run.stdout      # the planted fault: what the test above refuses
+
+
+@pytest.mark.parametrize("status", [0, 3])
+def test_a_game_that_ends_with_another_status_is_refused_whatever_it_left(tmp_path, monkeypatch, status):
+    """A real process in place of pc_game: its record, its lines and its last pass are a good run's; only the status differs."""
+    row = tmp_path / "row"
+    row.write_bytes(records()[1].tobytes())
+    game = tmp_path / "game"
+    game.write_text(f"""#!/bin/sh
+cp "{row}" "$PLAY_LOG"
+echo 'play: pass=1 size:640x480'
+echo 'pc_game: frames 5 reached'
+exit {status}
+""")
+    game.chmod(0o755)
+    cue = tmp_path / "stub.cue"
+    cue.touch()
+    build = ROOT / "build/pc"           # the runner writes under build/ only
+    build.mkdir(parents=True, exist_ok=True)
+    for name in ("PLAY_PLAN", "PLAY_LOG", "PLAY_PICTURES", "PLAY_KEEP", "PLAY_FAULT", "P6_WEAPONS"):
+        monkeypatch.setenv(name, "")    # Play sets them for its game: they are taken back after the test
+    monkeypatch.setattr(u.v, "A", type(u.v.A)(**{**vars(u.v.A), "cue": str(cue), "timeout": 60}))
+    with tempfile.TemporaryDirectory(prefix="upscale-play-test-", dir=build) as out:
+        monkeypatch.setattr(u, "OUT", Path(out))
+
+        def play():
+            return u.Play("stub", "game", ([], [], [], 5, None), upscaler="off", resolution=1, program=game)
+        if status == 0:
+            assert len(play().rows) == len(records()[1])
+        else:
+            with pytest.raises(ValueError, match="did not end at its frame bound: FAIL .exit status 3."):
+                play()
