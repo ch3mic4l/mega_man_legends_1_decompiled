@@ -1,5 +1,5 @@
 """The rows Renderer and Resolution in the running game, by a player at the keyboard (tests/pc_options_live.c): `make pc-vk-gfxrows-test`, which
-builds the game with the Vulkan renderer and sets MML_VK_TEST=1 (VK_SWDRIVER=1: the pinned CPU driver). Needs the disc.
+builds the game with the Vulkan renderer and sets MML_VK_TEST=1 (MJS --gpu). Needs the disc.
 
 GFXROWS_SHOTS=DIR keeps the pictures of the Graphics page (game pictures: never commit them). MML_GFXROWS_BASE=PROGRAM is a pc_game of an earlier
 revision: the default game is compared with it."""

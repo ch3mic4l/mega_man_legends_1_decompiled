@@ -1,4 +1,4 @@
-"""P4 on lavapipe. Run via depth_play.sh in a disposable game-data job."""
+"""P4 on the reserved card. Run via depth_play.sh in a disposable game-data job."""
 from collections import Counter
 import math
 import os
@@ -17,7 +17,7 @@ import scale_play as sp
 PC = Path("build/pc").resolve()
 NORMAL = PC / "normal"
 OUT = PC / "p4"
-A = SimpleNamespace(cue=game_run.DEFAULT_CUE, timeout=1800)
+A = SimpleNamespace(cue=game_run.DEFAULT_CUE, timeout=1800, game_arg=[])
 
 
 def require(ok, reason):
@@ -122,7 +122,8 @@ def play(label, ms, presses, opts, matrix):
                          args, ms, presses, opts, frames)
             print(run.line())
             require(run.ok, run.text[-1400:])
-            require(not sp.judge_vulkan(run, [n]), sp.judge_vulkan(run, [n]))
+            problems = sp.judge_vulkan(run, [n])
+            require(not problems, problems)
             pass_list(run.text, n, frames)
             if mode == "w":
                 ref = run
@@ -132,7 +133,7 @@ def play(label, ms, presses, opts, matrix):
                         bad = sp.Run(A, NORMAL, OUT, label, fault, args, ms, presses, opts, frames)
                         del os.environ["P4_FAULT"]
                         reason = "FAIL pass 2 " + fault
-                        require(not bad.ok and reason in bad.text, bad.text[-500:])
+                        require(bad.ok and re.findall(r"^FAIL .*", bad.text, re.M) == [reason], bad.text[-500:])
                         print("planted:", reason)
             else:
                 errors, lines = sp.judge_definition(ref, run)

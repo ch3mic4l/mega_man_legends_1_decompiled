@@ -1,8 +1,7 @@
 """The sink switch (src/pc/gpu/gpu_select.c) and the Renderer option (src/pc/features/renderer_opt.c): tests/pc_gpuselect.c, one
 case per run, on synthetic input (no game data, no window).
 
-`make pc-vk-select-test` builds the runtime with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU
-one); it sets MML_VK_TEST=1, and then a renderer that does not start is a failure. In an ordinary build the Vulkan cases are
+`make pc-vk-select-test` builds the runtime with MML_VK=1 and runs every case on a Vulkan driver (MJS --gpu); it sets MML_VK_TEST=1, and then a renderer that does not start is a failure. In an ordinary build the Vulkan cases are
 skipped and the ones that need none run: the default mode is the software GPU's own calls, and the Vulkan mode is refused."""
 import os
 import re
@@ -14,6 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import gpu_run  # noqa: E402
 import vk_shadow  # noqa: E402
 LIB = ROOT / "build/pc/libpcrt.a"
 WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
@@ -33,16 +33,86 @@ def program(tmp_path_factory):
 def build(out, sources=()):
     return subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-no-pie",
                            "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu",
+                           "-Wl,--wrap=vkback_read",    # case_folded2 plants a pixel in what the switch reads back
                            "tests/pc_gpuselect.c", *map(str, sources), str(LIB), "-lm", "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
 
 
-def run(program, *case, check=True, **extra):
+NO_DEVICE = {"soft", "args", "no-vulkan", "cannot", "listener-soft", "glyphs-soft", "rects"}      # the cases that draw nothing through Vulkan
+
+
+def run(program, *case, check=True, draws=None, **extra):
+    """`draws`: whether this run has to start a device; None: as its case does. Only a mutant that acts otherwise than its case says it."""
     env = {k: v for k, v in os.environ.items() if k != "MML_VK_DEVICE"}
     env.update(extra)
+    # Keep the ICD loaded across repeated vkCreateInstance calls in a single case.
+    if env.get(gpu_run.CARD, "").startswith("NVIDIA "):
+        env["LD_PRELOAD"] = ("libGLX_nvidia.so.0 " + env.get("LD_PRELOAD", "")).rstrip()
     p = subprocess.run([str(program), *case], env=env, capture_output=True, text=True, timeout=1500)
+    if gpu_run.CARD in env:
+        assert p.returncode >= 0, f"{case} died on signal {-p.returncode}: {p.stdout}{p.stderr}"
+    gpu_run.check_drawing(p.stderr, "gpuselect " + " ".join(case), case[0] not in NO_DEVICE if draws is None else draws)
     if check:
         assert p.returncode == 0 and f"gpuselect: PASS {case[0]}" in p.stdout, p.stdout + p.stderr
     return p
+
+
+@vulkan
+@pytest.mark.parametrize("plant,why", [("another card", "not NVIDIA no such card"), ("no name", "it names no device")])
+def test_a_run_whose_device_is_not_the_card_is_refused(program, tmp_path, monkeypatch, plant, why):
+    """The planted faults of run(): the same good run with another card asked for, and with its stderr, where it names its device, gone."""
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    if plant == "another card":
+        monkeypatch.setenv(gpu_run.CARD, "NVIDIA no such card")
+    else:
+        monkeypatch.setenv(gpu_run.CARD, os.environ.get(gpu_run.CARD, "NVIDIA no such card"))
+        quiet = tmp_path / "quiet"
+        quiet.write_text(f'#!/bin/sh\nexec {program} "$@" 2>/dev/null\n')
+        quiet.chmod(0o755)
+        program = quiet
+    with pytest.raises(gpu_run.CardError, match=why):
+        run(program, "vulkan")
+    code, line = gpu_run.verdict(ledger, 0)
+    assert code == 1 and "1 runs judged, 1 not on the card" in line and why in line
+
+
+@pytest.fixture(scope="module")
+def scale(tmp_path_factory):
+    """build(NAME, FLAGS...): tests/vk_scale.c as tools/pc/vk_scale.sh builds it."""
+    out = tmp_path_factory.mktemp("vkscale")
+
+    def build(name, *more):
+        sdk = subprocess.run([sys.executable, "tools/pc/vk_sdk.py", "path"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        p = subprocess.run(["cc", "-std=gnu17", "-O2", "-DVERSION_PC", "-DNON_MATCHING", "-DMML_VK", "-funsigned-char", "-fno-strict-aliasing", "-fwrapv", "-fno-pie", "-no-pie",
+                            "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/vk", "-Ibuild/pc/vk", "-isystem", sdk + "/include",
+                            "tests/vk_scale.c", *map(str, more), str(LIB), "-T", "src/pc/runtime/arena.ld", "-lm", "-o", str(out / name)], cwd=ROOT, capture_output=True, text=True)
+        assert p.returncode == 0, p.stderr
+        return out / name
+    return build
+
+
+def first_line(program, card):
+    """The program's first line, where it names its device; it is stopped then, or has stopped itself."""
+    with subprocess.Popen(["stdbuf", "-oL", str(program)], env={**os.environ, gpu_run.CARD: card}, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as p:
+        line = p.stdout.readline()
+        if line:
+            p.kill()
+        return line, p.stderr.read(), p.wait()
+
+
+@pytest.mark.skipif(not WITH_VULKAN or gpu_run.CARD not in os.environ, reason="on the card: make pc-vk-select-test")
+def test_the_scale_check_refuses_another_device(scale, tmp_path):
+    """The planted faults of the device's check in tests/vk_scale.c, main() (its caller: tools/pc/vk_scale.sh): another card asked for, a name that
+    only begins like the card's, none, and a device that says it is the processor; and the control, the card itself."""
+    card, program = os.environ[gpu_run.CARD], scale("pc_vkscale")
+    line, said, _ = first_line(program, card)
+    assert line.startswith(f"V9 N=1 {card} limit="), line + said
+    for other in ("no such card", card + " ", card[:-1], ""):
+        line, said, status = first_line(program, other)
+        assert (line, status) == ("", 1) and 'strcmp(getenv("MML_CARD"), gpu_vk_device_name()) == 0' in said, (other, line, said, status)
+    (tmp_path / "cpu.c").write_text("int __wrap_gpu_vk_device_is_cpu(void) { return 1; }\n")
+    line, said, status = first_line(scale("pc_vkscale_cpu", tmp_path / "cpu.c", "-Wl,--wrap=gpu_vk_device_is_cpu"), card)
+    assert (line, status) == ("", 1) and "!gpu_vk_device_is_cpu()" in said, (line, said, status)
 
 
 # the random streams of the `streams` case: SHARDS runs of STREAMS seeds each; the `cuts` case: CUT_SHARDS runs of CUT_STREAMS
@@ -275,6 +345,10 @@ GPU_MUTANTS = {
 }
 
 
+# the faults that the case `unseen` finds on the original renderer, its first one: it stops there, before it starts a device
+FOUND_ON_THE_ORIGINAL = {n for n, (rel, _, _) in GPU_MUTANTS.items() if rel == "gpu_soft.c"} | {"unseen-stays-on", "unseen-old-never"}
+
+
 @vulkan
 @pytest.mark.parametrize("name", GPU_MUTANTS)
 def test_the_rule_of_what_a_skip_leaves_out_is_needed_as_it_is(tmp_path, name):
@@ -289,7 +363,7 @@ def test_the_rule_of_what_a_skip_leaves_out_is_needed_as_it_is(tmp_path, name):
     sdk = configure_pc.vk_build(ROOT, {**os.environ, "MML_VK": "1"})["sdk"]
     p = build(tmp_path / "mutant", ["-DMML_VK", "-isystem", f"{sdk}/include", "-Ibuild/pc/vk", "-Isrc/pc/gpu/vk", "-iquote", ROOT / "src/pc/gpu/vk", source])
     assert p.returncode == 0, p.stderr
-    p = run(tmp_path / "mutant", "unseen", check=False)
+    p = run(tmp_path / "mutant", "unseen", check=False, draws=name not in FOUND_ON_THE_ORIGINAL)
     assert failed(p) and "unseen" in p.stdout, p.stdout + p.stderr
 
 
@@ -302,7 +376,7 @@ def test_a_skip_leaves_out_the_same_drawing_on_both_renderers(program):
 @vulkan
 @pytest.mark.parametrize("name", [n for n in SWITCH_MUTANTS if n.startswith("unseen-")])
 def test_a_fault_in_what_a_skip_leaves_out_is_found(switch_mutant, name):
-    p = run(switch_mutant(name), "unseen", check=False)
+    p = run(switch_mutant(name), "unseen", check=False, draws=name not in FOUND_ON_THE_ORIGINAL)
     assert failed(p), p.stdout + p.stderr
 
 
@@ -870,13 +944,13 @@ def test_a_folded_quad_is_judged_triangle_by_triangle(program, switch_mutant):
 
 @vulkan
 def test_a_folded_quad_whose_step_is_2_is_judged_triangle_by_triangle(program, switch_mutant):
-    """Sub-city 1's semi-transparent sliver (case `folded2`, u step 2): its differing pixels are near, none far, the run inside the
-    tolerance; the judge that gives pairs only to a quad whose steps are 1 calls the same run outside by far pixels of the 2Eh
+    """Sub-city 1's semi-transparent sliver (case `folded2`, u step 2): drawn alike by both; with one pixel planted that only a texel
+    for each triangle gives, that one differs and is near, none far, the run inside the tolerance; the judge that gives pairs only to a quad whose steps are 1 calls the same run outside by far pixels of the 2Eh
     row, and still passes the arena's quad (it is the rule before, not a judge without pairs)."""
     p = run(program, "folded2")
     assert vulkan_lines(p) == [], p.stderr
     differing = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: folded2: ")]
-    assert len(differing) == 1 and int(differing[0].split()[2]) > 0, p.stdout
+    assert differing == ["gpuselect: folded2: 0 differing as drawn, 1 with the planted pixel"], p.stdout
     row = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 2Eh ")]
     assert len(row) == 1 and " far=0 " in row[0] and " not_judged=0 " in row[0] and " differing=0 " not in row[0], p.stdout
     assert "gpu_select: shadow: inside the tolerance" in p.stdout, p.stdout
@@ -945,7 +1019,7 @@ def test_a_packet_listener_hears_every_packet_and_the_hold_refuses_vulkan(progra
 
 @pytest.mark.parametrize("name,line", [("packets-dropped", "the original renderer under a packet listener"), ("hold-not-kept", "recorder")])
 def test_the_listener_mutants_fail_without_a_driver(switch_mutant, name, line):
-    p = run(switch_mutant(name), "listener-soft", check=False)
+    p = run(switch_mutant(name), "listener-soft", check=False, draws=WITH_VULKAN and name == "hold-not-kept")     # without the hold, Vulkan starts
     assert failed(p) and line in p.stdout, p.stdout + p.stderr
 
 

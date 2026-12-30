@@ -7,8 +7,7 @@ m7-scaleplay20a). The synthetic half is tests/test_pc_scaleplay.py.
                                             [--moments FILE [--press-file FILE]]
                                             [--by-rows] [--program build/pc/pc_game] [--cue CUE] [--timeout SECONDS]
 
-Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
-do: `make pc-vk-scaleplay VK_SWDRIVER=1`). The moments and their groups are tools/pc/vk_shadow.py's (one run from power-on for
+Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a graphics card (MJS --gpu, `make pc-vk-scaleplay`). The moments and their groups are tools/pc/vk_shadow.py's (one run from power-on for
 the moments without a card, one per card after Continue); every run of a group has the same scripted input and the same frame
 bound, and `--trace-passes`: a hash of the whole of the game's RAM at the top of every pass of the frame loop.
 

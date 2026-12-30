@@ -282,6 +282,57 @@ def test_a_program_that_was_only_asked_is_no_run(tmp_path):
         assert cr.check_asked(first + "\n" + said + tail, ASK, "asks", {}) is None        # the CPU driver's test, and a program without the renderer
     assert cr.check_asked(answer, ASK, "asks", {}) is None and cr.check_asked(said, ASK, "asks", {}) is None
     assert "started was none" in cr.check_asked(said + last % CARD, ASK, "asks", {})      # a last line without a start
+    ledger.write_text("")                           # a card run whose program says no word of a device: its answers are not the card's
+    assert cr.check_asked(said, ASK, "asks", env) == "asked in a card run, but no line names a device"
+    assert cr.verdict(ledger, 0, [seen], asked_only=True)[0] == 1
+
+
+def test_a_test_program_has_to_name_the_device_it_draws_on(tmp_path):
+    ledger = tmp_path / "ledger"
+    env = {cr.CARD: CARD, cr.LEDGER: str(ledger)}
+    good, begun = f"drawing device: {CARD}\n", f"pc_game: renderer=vulkan ({CARD})\n"
+    for said, draws in ((good, True), (begun, True), (begun + good, True), ("", False), ("gpuselect: a word\n", False)):
+        cr.check_drawing(said, "t", draws, env)
+        cr.check_drawing(said, "t", draws, {})
+    assert cr.verdict(ledger, 0)[0] == 0
+    for said, draws, why in (("", True, "it names no device"), ("a drawing device: " + CARD, True, "it names no device"), ("drawing device: ", True, "it names no device"),
+                             (good, False, "was to start no device"), (begun, False, "was to start no device")):
+        for where in (env, {}):                     # outside a card run too
+            ledger.write_text("")
+            with pytest.raises(cr.CardError, match=why):
+                cr.check_drawing(said, "t", draws, where)
+            assert cr.verdict(ledger, 0)[0] == 1
+    for said in ("drawing device: another card\n", good + "drawing device: another card\n", good + "pc_game: renderer=vulkan (another card)\n", f"drawing device: {CARD} Ti\n"):
+        ledger.write_text("")
+        with pytest.raises(cr.CardError, match="not on the card: draws on "):
+            cr.check_drawing(said, "t", True, env)
+        assert cr.verdict(ledger, 0)[0] == 1        # one good device beside it does not help
+        cr.check_drawing(said, "t", True, {})       # no card run: any device
+
+
+def test_a_command_that_only_asks(tmp_path):
+    """--asked-only (the list of optionpairs.py): questions on the card alone pass, and only there. Each other ledger is one change away."""
+    ledger = tmp_path / "ledger"
+    env = {cr.CARD: CARD, cr.LEDGER: str(ledger)}
+    seen, answer = " ".join(ASK) + " ", "pc_game: renderer=vulkan (" + CARD + ")\npc_game: no-disc.chd: cannot open\n"
+    assert cr.check_asked(answer, ASK, "asks", env) is None
+    question = ledger.read_text()
+    run = json.dumps({"run": "a", "problems": [], "game": True}) + "\n"
+    assert cr.verdict(ledger, 0, [seen], asked_only=True) == (0, "gpu-run: PASS 1 questions asked on the card, nothing drawn")
+    assert cr.verdict(ledger, 0, [seen])[0] == 1                        # without the option: no run was judged
+    assert cr.verdict(ledger, 3, [seen], asked_only=True)[0] == 3       # the command's own status
+    game = "build/pc/pc_game --window --option graphics.renderer=high --play door.rec "
+    for text, started, says in ((question, [seen, game], "1 runs on the Vulkan renderer were started and 0 judged"),       # drew, and nobody looked
+                                (question + run, [seen, game], "1 runs judged"),        # drew, on the card: that is no question
+                                (question + run, [seen], "1 runs judged"),              # the same, too short for Starts to see
+                                ("", [], "0 questions asked"), ("", [seen], "0 questions asked"), (run, [game], "0 questions asked")):
+        ledger.write_text(text)
+        code, line = cr.verdict(ledger, 0, started, asked_only=True)
+        assert code == 1 and line.startswith("gpu-run: FAIL --asked-only wants questions alone: ") and says in line
+    ledger.write_text(question)
+    assert cr.check_asked(answer.replace(CARD, "llvmpipe (LLVM 20.1.2, 256 bits)"), ASK, "asks", env)
+    code, line = cr.verdict(ledger, 0, [seen], asked_only=True)
+    assert code == 1 and "asked on llvmpipe" in line
 
 
 def test_a_run_nobody_judged_is_seen(tmp_path):
@@ -354,8 +405,8 @@ def test_skip_compare_builds_the_renderer_it_is_asked_for(monkeypatch, args, bui
 
 
 @pytest.mark.parametrize("mode", ["--unseen", "--times", "--endings"])
-def test_skip_compares_own_window_runs_are_refused(monkeypatch, capsys, mode):
-    """On the card, and with --renderer; without either they begin."""
+def test_skip_compares_own_window_selection(monkeypatch, capsys, mode):
+    """Only unseen keeps its renderer throughout and checks the device on the card."""
     sys.path.insert(0, str(ROOT / "tools"))
     from pc import skip_compare
 
@@ -370,6 +421,10 @@ def test_skip_compares_own_window_runs_are_refused(monkeypatch, capsys, mode):
         skip_compare.main([mode, "--renderer", "vulkan"])
     assert "no --renderer" in capsys.readouterr().err
     monkeypatch.setenv(cr.CARD, CARD)
+    if mode == "--unseen":
+        with pytest.raises(InterruptedError):
+            skip_compare.main([mode])
+        return
     with pytest.raises(SystemExit):
         skip_compare.main([mode])
     assert "do not run on the card" in capsys.readouterr().err
@@ -618,3 +673,25 @@ def test_wrong_order_of_device_lines_is_refused():
     ]:
         problems = cr.judge("\n".join(lines), args, CARD)
         assert problems and any("out of order" in p for p in problems), (lines, problems)
+
+
+@pytest.mark.parametrize("shows", [CARD, CPU])
+def test_unseen_window_checks_presenter(monkeypatch, tmp_path, shows):
+    from types import SimpleNamespace
+    sys.path.insert(0, str(ROOT / "tools"))
+    from pc import skip_compare
+
+    monkeypatch.setenv(cr.CARD, CARD)
+    monkeypatch.setenv(cr.SCREEN, ":99")
+    monkeypatch.setenv(cr.LEDGER, str(tmp_path / "ledger"))
+
+    def run(cmd, **kwargs):
+        assert kwargs["env"]["DISPLAY"] == ":99"
+        assert kwargs["env"]["SDL_VIDEO_DRIVER"] == "x11"
+        return subprocess.CompletedProcess(cmd, 0, "QUIT flag=1\n", log(shows=shows))
+
+    monkeypatch.setattr(subprocess, "run", run)
+    result, _ = skip_compare.windowed({"frames": 10}, ["game", "--frames", "10"], SimpleNamespace(lens=False, timeout=1),
+                                      tmp_path, "00/02", "vulkan", "skip")
+    assert (result["QUIT"] == "1" if shows == CARD else "not on the card" in result)
+    assert bool(json.loads((tmp_path / "ledger").read_text())["problems"]) == (shows != CARD)
