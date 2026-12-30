@@ -300,6 +300,71 @@ def test_start_stays_on_a_20_card_without_access(tmp_path, case, slot):
     assert rc == 0, (rc, err[-800:])
 
 
+# m7-cardbrowse20afix2: the folder that loses the right to be read (write and search stay): the card's own, and the one above it
+SHUT = ("parent", "above")
+
+
+@pytest.mark.parametrize("slot", [1, 2])
+@pytest.mark.parametrize("case", SHUT)
+def test_start_stays_on_a_folder_without_read(tmp_path, case, slot):
+    """A good card and its 2.0 copy in a folder that this user can write to and search but not read (mode 0333), or below such a
+    folder: both files can still be read and written, yet the game's start cannot open the folder. The line under the field is a
+    refusal that names the folder, Start stays in the launcher and saves nothing, nothing in the folders changes, and the game itself,
+    given the same card, refuses it for that reason. Before and after, with the folder readable, the same card starts (the control)."""
+    if os.geteuid() == 0:
+        if REQUIRED:
+            pytest.fail("NOT RUN: the job runs as root, which a folder's mode does not stop")
+        pytest.skip("root opens a folder past its mode")
+    home, cards = with_disc(tmp_path)
+    inner = cards / "inner"
+    inner.mkdir()
+    chosen, copy = inner / "kept.mcd", inner / "kept-2.0.mcd"
+    chosen.write_bytes(MADE)
+    copy.write_bytes(card([US, "BASLUS-00603-DASH01"]))
+    shut = inner if case == "parent" else cards
+    settings = home / "config/mml-pc/config-2.0.ini"
+    steps = ("Cards,BrowseCard1,BrowseUp,CardFile,CardFile,CardFile" if slot == 1 else
+             "Cards,Card2,BrowseCard2,BrowseUp,CardFile,CardFile,CardFile")
+    picks = (FOLDER, "inner", "kept.mcd")
+    typed = None
+    if slot == 1:                                   # the path typed into the field of a launcher that knows no card yet
+        os.chmod(shut, 0o333)
+        try:
+            typed = launcher(home, "Cards,Card1,Quit", typed=str(chosen))
+        finally:
+            os.chmod(shut, 0o755)
+    # the control: the folder readable, the walk starts and the game takes the card
+    said = launcher(home, steps + ",Start", picks=picks, used="3")
+    assert said["result"] == "Start" and "keeps playing on that card" in said["note%d" % slot], said
+    rc, err = start_only(home, slot, chosen)
+    assert rc == 0, (rc, err[-800:])
+    before, files = settings.read_bytes(), tree(home)
+    stamp = (copy.stat().st_mtime_ns, chosen.stat().st_mtime_ns)
+    os.chmod(shut, 0o333)
+    try:
+        assert os.access(shut, os.W_OK | os.X_OK) and not os.access(shut, os.R_OK)
+        assert chosen.read_bytes() == MADE          # the files themselves are open to this user: only the folder is not
+        said = launcher(home, "Cards,Start,Quit", used="3")
+        rc, err = start_only(home, slot, chosen)
+        assert stat_mode(shut) == 0o333
+    finally:
+        os.chmod(shut, 0o755)
+    note = said["note%d" % slot]
+    words = 'refused: The folder "%s" on the way to this card cannot be opened for reading' % shut.name
+    assert said["result"] == "Quit", said
+    assert note.startswith(words), note
+    assert said["said"].startswith('Card %d: The folder "%s" on the way to this card cannot be opened' % (slot, shut.name)), said["said"]
+    assert typed is None or typed["note1"] == note, (typed, note)
+    assert str(home) not in note
+    assert settings.read_bytes() == before and tree(home) == files
+    assert (copy.stat().st_mtime_ns, chosen.stat().st_mtime_ns) == stamp
+    assert rc != 0 and "cannot open the directory" in err and "Permission denied" in err, (rc, err[-800:])
+    said = launcher(home, "Cards,Start", used="3")
+    assert said["result"] == "Start" and "keeps playing on that card" in said["note%d" % slot], said
+    rc, err = start_only(home, slot, chosen)
+    assert rc == 0, (rc, err[-800:])
+
+
 def stat_mode(path):
     return path.stat().st_mode & 0o777
 
