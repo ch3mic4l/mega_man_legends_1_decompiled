@@ -82,7 +82,7 @@ TABLE_USERS = {
     "tools/pc/win/package20.py": "the player's settings in up20, paths and two, separate from the original-renderer replays",
     "tests/long_drops_game.py": "a player's start with every other row the old way; it counts drops, no picture is compared",
     # new with m7-menutidy20a: its part `oldfile` writes CONFIG with game.play_timer on and off as a player's old settings file
-    "tests/menu_tidy_game.py": "an old settings file played through the Options screen and written back; no picture is compared",
+    "tests/menu_tidy_game.py": "an old settings file played through the Options screen and written back, and a scheme 1.0 player's file with the Crosshair row stored off against the same file without it; no picture is compared with the original's",
     "tests/steady_window_game.py": "--renderer vulkan beside CONFIG: Fix flicker on, as before (Vulkan) and as a player has it (test_the_window_run below)",
     "tests/test_bind_names.py": "the names on the bindings page, read from the game's text rows",
     "tests/test_bindings_page.py": "an old settings file that is read back; no picture is compared",
