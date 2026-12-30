@@ -1409,7 +1409,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-mute | m7-flowmute20a r1: tools/flowreport.py, tools/orch_wake.py, tests/test_flowreport.py, tests/test_orch_wake.py | released |
 | rel20-text | m7-rel20text r1: docs/playing.md, config/pc_version.yaml, docs/release-audit-2.0.md | released |
 | doc-links | m7-links20a r1: tools/linkcheck.py, tests/test_linkcheck.py, tools/pc/wet_compare.py, docs/, README.md, CLAUDE.md, AGENTS.md, tools/orch/README.md, tools/swarm/README.md, tools/trace/README.md, config/servbot-templates/ | released (local test: lane tip (orchestrator)) |
-| doc-links | m7-links20afix1 r1: tools/linkcheck.py, tests/test_linkcheck.py, docs/, README.md, CLAUDE.md, AGENTS.md | released |
+| doc-links | m7-links20afix1 r1: tools/linkcheck.py, tests/test_linkcheck.py, docs/, README.md, CLAUDE.md, AGENTS.md | live |
 
 ## Coordination point: `game_80037534.c`
 
