@@ -543,7 +543,9 @@ def servbot_tasks():
 
 def servbot_tips():
     """Every lane tip, closed ones too, read with `servbot tip ls --all --json` (m7-harden4 row 1, harden3 review P2 #3: a
-    merged tip is a landing even when no master subject names its task). The tests replace this function with a fake."""
+    merged tip is a landing even when no master subject names its task). The tests replace this function with a fake.
+    The open tips alone cannot answer that. The full listing took 58 s for 1,400 tips on 2026-12-29 (limit 300 s); a timeout is an
+    Error, which leaves the row LIVE and is cited, never an empty list (m7-tiplookup20a)."""
     return servbot_json("tip", "ls", "--all")
 
 
