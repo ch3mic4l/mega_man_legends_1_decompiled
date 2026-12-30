@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # V9 developer check. Run in a game-data job after make check.
 set -euo pipefail
+if [[ ${1:-} != --card-play-child ]]; then
+    exec bash tools/pc/card_play.sh bash "$0" --card-play-child "$@"
+fi
+shift
+bash tools/pc/card_play.sh --require-wrapper
 mkdir -p build
 apply_sed() {
     local label=$1 expr=$2 src=$3 dst=$4 sed_rc=0 rc=0
@@ -34,7 +39,8 @@ verify_mutate() {
 }
 verify_shader_fault() {
     test "$1" = 1 || { echo "shader_fault: unexpected exit $1" >&2; return 1; }
-    grep -F "scale 3: $2" build/mutation.log
+    grep -F "scale ${3:-3}: $2" build/mutation.log ||
+        { echo "shader_fault: not refused by scale ${3:-3}: $2, but by:" >&2; tail -n 3 build/mutation.log >&2; return 1; }
 }
 verify_capture_fault() {
     test "$1" = 1 || { echo "capture_fault: unexpected exit $1" >&2; return 1; }
@@ -105,12 +111,10 @@ run_sub build/sed-missing-fault.log build/sed-missing-fault.err sed_missing_rc \
 test "$sed_missing_rc" = 1
 grep -F "V9 fault sed-missing: sed failed (" build/sed-missing-fault.err
 echo "V9 sed missing-file guard caught"
-export PC_JOBS=4 LP_NUM_THREADS=4
+export PC_JOBS=4
 python=.venv/bin/python
 make pc-vk-sdk
-icd=$("$python" tools/pc/vk_sdk.py swdriver)
-export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-make pc-vk-test VK_SWDRIVER=1
+make pc-vk-test
 sdk=$("$python" tools/pc/vk_sdk.py path)
 build_scale() {
     cc -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie \
@@ -129,10 +133,11 @@ mutate() {
 if [[ ${1:-} != captures ]]; then
 build_scale
 build/pc/pc_vkscale
-mutate sprite 's/t.flags |= FLAG_SPRITE;/t.flags |= 0u;/' 'image[i] == native'
 mutate copyright 's/quad && sprite_quad(v)/quad \&\& sprite_quad(v) \&\& (g.scale == 1 || v[3].x-v[0].x != 256)/' 'image[i] == base[flip]'
 mutate scaled-copy '/vkCmdCopyImage(g.cmd, g.rt,/s/vkCmdCopyImage/if (g.scale == 1) vkCmdCopyImage/' 'scaled triangle mismatch N=3'
 mutate centre 's/if (!display && g.scale == 1)/if (!display)/' 'actual == coarse'
+# Exact corners that are dropped: whole ones give the right pixel for corners on whole pixels, so the count has to say it.
+mutate exact-dropped 's/int have_exact = g.exact_n == nv/int have_exact = 0 \&\& g.exact_n == nv/' '"drawn with exact corners"'
 mutate port 's/return vk_read_word(&g.port);/return vk_read_word(\&g.port) ^ 1;/' 'gpu_vk_gpuread() =='
 shader_fault() {
     local rc=0
@@ -142,10 +147,25 @@ shader_fault() {
     cp src/pc/gpu/vk/gpu_vk.c build/vk-mutant.c
     build_scale build/vk-mutant.c
     build/pc/pc_vkscale >build/mutation.log 2>&1 || rc=$?
-    verify_shader_fault "$rc" "$3"
+    verify_shader_fault "$rc" "$3" "${4:-3}"
     echo "V9 mutation $1 caught"
 }
+# The enlarged sprite by the card's own value. (Without FLAG_SPRITE the corners would hold what a polygon's do not: scale 1 breaks first.)
+shader_fault sprite 's/^    if (sprite) {$/    if (sprite \&\& nativePass) {/' 'image[i] == native[k]'
 shader_fault lone 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' 'image[i] == native[k]'
+# Ties: without the integers, with a tie sent down, and with the integers used where the corners drawn are others.
+shader_fault ties 's/if ((v_flags & 8u) != 0u || /if (true || /' 'got == want && "a tie goes up"' 1
+shader_fault tie-down 's/^    ivec3 over = \(.*\);$/    ivec3 over = \1 - (area < 0 ? -1 : 1);/' 'got == want && "a tie goes up"' 1
+shader_fault tie-left 's/at\.x--;//' 'got == want && "a tie goes up"' 1
+shader_fault tie-filter 's/if ((v_flags & 8u) != 0u || /&half_ == 0 || /' 'got == want && "a tie goes up"'
+shader_fault tie-grid 's/ || (v_mode \& MODE_OFF_GRID) != 0u//' 'got == want && "off the grid"'
+# The size of the card's own error, which round_at stands on.
+apply_sed probe 's|^    if (pc.ink == 0) {|    uint part = v_tex.z >> 4, all32 = floatBitsToUint(part < 2u ? v_uv.x : v_col.r), w = all32 >> (16u * (part \& 1u));\n    if (pc.ink == 0) { o_color = vec4(vec3(uvec3(w, w >> 5, w >> 10) \& 31u) / 31.0, float((w >> 15) \& 1u)); return; }\n&|' \
+    src/pc/gpu/vk/shaders/prim.frag build/probe.frag
+"$sdk/bin/glslang" -V --quiet --vn prim_frag_spv -o build/prim_frag.spv.h build/probe.frag
+cp src/pc/gpu/vk/gpu_vk.c build/vk-mutant.c
+build_scale build/vk-mutant.c -DTIE_PROBE
+build/pc/pc_vkscale
 shader_fault palette '/^        uint t = lookup(uv);/a\        if (!nativePass && sprite && ((v_flags >> 4) & 3u) < 2u) discard;' 'image[i] == base[k]'
 # Verify build, shader compile, exit-code, and diagnostic grep guards fail closed.
 run_build_err() {
@@ -162,9 +182,9 @@ test "$glslang_err_rc" -ne 0
 grep -F "V9_GLSL_ERR" build/glslang-err-fault.log build/glslang-err-fault.err
 echo "V9 glslang error guard caught"
 run_sub build/grep-miss-fault.log build/grep-miss-fault.err grep_miss_rc \
-    mutate grep-miss 's/t.flags |= FLAG_SPRITE;/t.flags |= 0u;/' '__no_such_vk_scale_diag__'
+    mutate grep-miss 's/quad && sprite_quad(v)/quad \&\& sprite_quad(v) \&\& (g.scale == 1 || v[3].x-v[0].x != 256)/' '__no_such_vk_scale_diag__'
 test "$grep_miss_rc" -ne 0
-grep -Fq "image[i] == native" build/grep-miss-fault.log
+grep -Fq "image[i] == base[flip]" build/grep-miss-fault.log
 ! grep -Fq "V9 mutation grep-miss caught" build/grep-miss-fault.log
 echo "V9 diagnostic grep guard caught"
 run_sub build/shader-grep-fault.log build/shader-grep-fault.err shader_grep_rc \
@@ -209,11 +229,6 @@ capture options pass:2140 "${menu[@]}" --press pass:1980 UP,6 --press pass:2020 
 scenes=(build/pc/vkcmp/scenes.bin build/{title,stage,street,talk,items,parts,options,map,shop}.scn)
 if [[ ${1:-} == captures ]]; then exit 0; fi
 build/pc/pc_vkscale "${scenes[@]}"
-if compgen -G '/dev/dri/renderD*' >/dev/null || [[ -e /dev/nvidia0 ]]; then
-    env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES build/pc/pc_vkscale "${scenes[@]}"
-else
-    echo "V9 no GPU device exposed"
-fi
 # Damage only the enlarged display after native equality was established.
 capture_fault() {
     local rc=0

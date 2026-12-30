@@ -1,6 +1,6 @@
 """The Vulkan presenter (src/pc/gpu/vk/present.c, src/pc/sdl/video_vk.c) through the game's window code on SDL's offscreen driver.
 
-`make pc-vk-present-test` builds with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU one); it sets
+`make pc-vk-present-test` builds with MML_VK=1 and runs every case on a Vulkan driver (MJS --gpu); it sets
 MML_VK_TEST=1, and then a presenter that does not start is a failure. In an ordinary build the Vulkan cases are skipped and the
 two that need none run: the switch off, and the switch on in a build without Vulkan. No display, no game data.
 In a card run (`tools/pc/gpu_run.py --window-manager`) the program runs on the hidden screen instead; the stand-in driver knows no real

@@ -72,12 +72,14 @@ def test_start_menu_save(tmp_path):
                     (" && Sce_flag_test(0x626)", "last phase not begun\nsave: "),
                     ("stage == 6 && area == 2 && ", "another City Hall area\nsave: "),
                     ("6 && area == 2 && ", "area 2 of another stage\nsave: "),
-                    (" && !Sce_flag_test(0x640)", "raid won\nsave: ")]:
+                    (" && !Sce_flag_test(0x640)", "raid won\nsave: "),
+                    *((f"case {n}: ", f"stage {int(n, 0):02X} without Save\nsave: ") for n in ("2", "0x15", "0x16", "0x17", "0x18", "0x1B")),
+                    ("case 0x1B: case 0x1E:", "stage 1E without Save\nsave: ")]:
                 source = feature.read_text()
                 assert source.count(store) == 1
                 mutant = tmp_path / feature.name
                 missing_quit = store.startswith("quit_row")
-                replacement = ""
+                replacement = "case 0x1B:" if store.endswith("case 0x1E:") else ""
                 if store == "stage == 6 && area == 2 && ":
                     replacement = "stage == 6 && "
                 elif store == "6 && area == 2 && ":

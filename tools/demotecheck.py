@@ -33,7 +33,8 @@ Named means: a brief line that starts (after list marks, `>`, `*` and spaces) wi
 `Demoted`; case-sensitive) and holds the function's name: bare (any unit) or `unit:name` (that unit only); the base or the tip name of a
 renamed function. The format: `docs/lane-rules-functions.md`, "Naming a demotion in a brief". Briefs: `--brief PATH`; `--task ID` (its
 `brief` from `servbot show ID --json`); `--tip-id tNNN` (every task and fix of that tip, `servbot tip show`); `--find-tip` (the tip whose
-revision is TIP, open or closed, from `servbot tip ls --all --json`). A brief that cannot be read is said on stderr and names nothing.
+revision is TIP: the newest open one, from `servbot tip ls --json`; only when none is open the newest closed one, from the slow
+`servbot tip ls --all --json`). A lookup that fails or times out is an error (exit 2), never "no tip". A brief that cannot be read is said on stderr and names nothing.
 
 Servbot is asked for the briefs only when a demotion is found. Exit: 0 no unnamed demotion, 1 at least one, 2 an error (a revision,
 its unit config, the preprocessor, servbot). Test:
@@ -110,9 +111,9 @@ def is_named(named, unit, names):
     return any((None, n) in named or (unit, n) in named for n in names)
 
 
-def servbot_json(*args):
+def servbot_json(*args, timeout=60):
     try:
-        r = subprocess.run(["servbot", *args, "--json"], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(["servbot", *args, "--json"], capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError) as e:
         raise Error(f"servbot {' '.join(args)}: {e}")
     # A missing task supplies no allowances. Keep looking at the other
@@ -138,9 +139,24 @@ def tip_tasks(tip):
     return list(tip.get("tasks") or []) + list(tip.get("fixes") or [])
 
 
+def list_tips(queue, *every):
+    """The queue's open tips, or with `--all` the closed ones too. That listing took 58 s for 1,400 tips on 2026-12-29 (Servbot works
+    out every closed tip's reviews) and grows with each tip: 300 s, the limit the other readers of it have."""
+    args = ("tip", "ls", *every, "--queue", queue)
+    tips = servbot_json(*args, timeout=300 if every else 60)
+    if not isinstance(tips, list) or any(not isinstance(t, dict) or not isinstance(t.get("rev"), str) for t in tips):
+        raise Error(f"servbot {' '.join(args)}: not a list of tips")
+    return tips
+
+
 def find_tip(sha, queue):
-    tips = [t for t in servbot_json("tip", "ls", "--all", "--queue", queue) if t.get("rev") == sha]
-    return sorted(tips, key=lambda t: t.get("created") or 0)[-1] if tips else None
+    """The newest open tip of revision `sha`, else the newest closed one, else None. A merge is of an open tip, so its own briefs decide,
+    also when a newer tip of the same revision was dropped or superseded (m7-tiplookup20a; before, that closed one's briefs did)."""
+    for every in ((), ("--all",)):
+        tips = [t for t in list_tips(queue, *every) if t["rev"] == sha]
+        if tips:
+            return sorted(tips, key=lambda t: t.get("created") or 0)[-1]
+    return None
 
 
 # --- tiers at a revision ---------------------------------------------------------------------------------------------------------

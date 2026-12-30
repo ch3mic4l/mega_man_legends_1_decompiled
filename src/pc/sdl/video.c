@@ -67,6 +67,7 @@ struct PcVideo {
 };
 
 static void (*scale_step)(int delta);   /* pc_video_scale_keys */
+static bool window_trace;               /* MML_WINDOW_TRACE=1: a developer's trace of the window and its swapchain on stderr */
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 
@@ -207,6 +208,12 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
         set_err(err, err_size, "the window scale %d is not in 1..8", scale);
         return NULL;
     }
+    {
+        const char *trace = getenv("MML_WINDOW_TRACE");
+
+        window_trace = trace != NULL && strcmp(trace, "1") == 0;
+        vkpresent_trace(window_trace);
+    }
     v = calloc(1, sizeof(*v));
     if (v == NULL) {
         set_err(err, err_size, "out of memory");
@@ -340,12 +347,28 @@ u16 pc_video_question_buttons(PcVideo *v) {
     return held;
 }
 
+/* MML_WINDOW_TRACE=1, for developers: every event of the window with the window's size and flags after it */
+static void trace_event(const PcVideo *v, const SDL_Event *ev) {
+    int w = 0, h = 0, pw = 0, ph = 0;
+
+    if (ev->type < SDL_EVENT_WINDOW_FIRST || ev->type > SDL_EVENT_WINDOW_LAST || ev->type == SDL_EVENT_WINDOW_MOUSE_ENTER ||
+        ev->type == SDL_EVENT_WINDOW_MOUSE_LEAVE) {
+        return;
+    }
+    SDL_GetWindowSize(v->window, &w, &h);
+    SDL_GetWindowSizeInPixels(v->window, &pw, &ph);
+    fprintf(stderr, "pc_game: window trace: event 0x%x (%d, %d) at %llu ms: window %dx%d, %dx%d pixels, flags 0x%llx\n", (unsigned)ev->type,
+            (int)ev->window.data1, (int)ev->window.data2, (unsigned long long)SDL_GetTicks(), w, h, pw, ph,
+            (unsigned long long)SDL_GetWindowFlags(v->window));
+}
+
 int pc_video_pump(PcVideo *v) {
     bool pause = pc_option(PC_OPT_PAUSE_BACKGROUND);
     SDL_Event ev;
 
     SDL_UpdateGamepads();
     while (SDL_PollEvent(&ev)) {
+        if (window_trace) trace_event(v, &ev);
         if (ev.type == SDL_EVENT_WINDOW_MINIMIZED) v->minimized = true;
         if (ev.type == SDL_EVENT_WINDOW_RESTORED) v->minimized = false;
         if (ev.type == SDL_EVENT_WINDOW_EXPOSED || ev.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
@@ -377,6 +400,7 @@ int pc_video_pump(PcVideo *v) {
         } else if ((ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_KEY_UP) && ev.key.scancode == SDL_SCANCODE_F11) {
             if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat) {
                 char err[256];
+                if (window_trace) fprintf(stderr, "pc_game: window trace: F11 at %llu ms\n", (unsigned long long)SDL_GetTicks());
                 if (pc_video_set_fullscreen(v, !pc_video_fullscreen(v), err, sizeof(err)) != 0) {
                     fprintf(stderr, "pc_game: %s\n", err);
                 }

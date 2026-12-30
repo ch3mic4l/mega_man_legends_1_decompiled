@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A test command on the real graphics card, inside a `tools/mjs/run.py --gpu` job (docs/mjs.md, "GPU jobs"; m7-gpujobs20a).
 
-    .venv/bin/python tools/pc/gpu_run.py [--selftest] [--window-manager | --desktop] [--screen WxH] [-- CMD ARG ...]
+    .venv/bin/python tools/pc/gpu_run.py [--selftest] [--window-manager | --desktop] [--screen WxH] [--asked-only] [-- CMD ARG ...]
 
 It starts a hidden screen (Xvfb: a real X11 window and swapchain, so the shipped presenter is what runs),
 names the card by `nvidia-smi` and runs CMD. Every run of the game CMD starts (game_run.run, skip_compare.py) is judged by the game's
@@ -19,6 +19,9 @@ display (tools/pc/optionpairs.py) asks for that size, so that full screen and Re
 `--desktop` gives the game a real desktop's way to show a picture instead: sway, a Wayland compositor that draws on the same card with no
 monitor (3840x2160). Xvfb copies every picture through the processor, so a speed seen there is Xvfb's; here the picture stays on the card.
 sway is not in the image: Ubuntu's own packages are fetched into the job's folder (apt checks their signatures), nothing is installed.
+
+`--asked-only` is for a CMD that starts the game only to ask it something (`optionpairs.py --list`): it passes when at least one question was
+asked, every one of them started the card's driver and no other, and nothing was drawn. Without it such a CMD fails, for it judged no run.
 
 `--selftest` (needs pc_game, the disc and `vk_sdk.py swdriver`): one good run and two planted ones that must be refused: the window
 on llvmpipe, and a window without a Vulkan surface (the standard renderer).
@@ -57,6 +60,7 @@ PERF_RE = re.compile(r"pc_game: perf video=\S+ renderer=vulkan vsync=0 target=\d
 SDL_RE = re.compile(r"pc_game: video=\S+ renderer=(\S+) startup=\S+")
 AGAIN_RE = re.compile(r"pc_game: Vulkan: .+; started again on (.+)")
 END_RE = re.compile(r"gpu_select: renderer=(?:vulkan|shadow) \((.+)\) frames=(\d+) commands=(\d+) fallbacks=(\d+)")
+DRAWING_RE = re.compile(r"drawing device: (.+)")      # the test programs of tests/, once they draw through Vulkan
 LEFT_RE = re.compile(r"Vulkan (?:cannot start|stopped)|using the (?:standard|original) renderer")
 PROGRAM_RE = re.compile(r"renderer=(?:vulkan|shadow|original) \((.+?)\)(?: startup=\S+| frames=\d.*)?")
 CPU_RE = re.compile(r"llvmpipe|lavapipe|swiftshader|softpipe", re.I)
@@ -172,6 +176,7 @@ def check_asked(stderr, args, what, env=os.environ):
     if ends and ends != starts:
         problems.append(f"asked only, but the device's last line names {', '.join(ends)}, and started was {', '.join(starts) or 'none'}")
     if CARD in env:
+        problems += [] if starts or cannot else ["asked in a card run, but no line names a device"]
         problems += [f"asked on {d}, not {env[CARD]}" for d in starts if d != env[CARD]]
         problems += [f"asked in a card run, but {line[9:160]}" for line in cannot]
         with open(env[LEDGER], "a") as f:
@@ -186,6 +191,20 @@ def check_device(name, what, env=os.environ):
         note(what, problems, env)
         if problems:
             raise CardError("not on the card: " + problems[0])
+
+
+def check_drawing(stderr, what, draws=True, env=os.environ):
+    """The same for a test program that has to draw through Vulkan: every device its lines name. One that names none is refused, outside
+    a card run too: nobody could say where it drew. `draws` False: its test says that this case starts no device, and one that does is refused."""
+    lines = [line.rstrip() for line in stderr.splitlines()]
+    found = [m[1] for m in (r.fullmatch(line) for line in lines for r in (DRAWING_RE, START_RE, END_RE, AGAIN_RE)) if m]
+    if bool(found) != draws:
+        why = f"it starts {found[0]}, and was to start no device" if found else "it names no device"
+        if CARD in env:
+            note(what, [why], env)
+        raise CardError(f"{what}: {why}: {stderr[-600:]}")
+    for name in dict.fromkeys(found):
+        check_device(name, what, env)
 
 
 def check_program(stderr, what, env=os.environ):
@@ -436,8 +455,9 @@ class Starts(threading.Thread):
             self.look()
 
 
-def verdict(ledger, rc, started=()):
-    """(exit status, the last line) from CMD's exit status, the ledger and the runs Starts saw; a ledger that cannot be read is no pass."""
+def verdict(ledger, rc, started=(), asked_only=False):
+    """(exit status, the last line) from CMD's exit status, the ledger and the runs Starts saw; a ledger that cannot be read is no pass.
+    `asked_only`: CMD was to ask questions and draw nothing (--asked-only)."""
     try:
         rows = [json.loads(line) for line in Path(ledger).read_text().splitlines()]
         bad = [r for r in rows if r["problems"]]
@@ -454,6 +474,10 @@ def verdict(ledger, rc, started=()):
         said += f"; {len(started)} runs on the Vulkan renderer were started and {games} judged, so {len(started) - games} may have been drawn anywhere"
     if rc != 0:
         return (rc if 0 < rc < 256 else 1), f"gpu-run: FAIL the command ended with status {rc}; {said}"
+    if asked_only and not rows and not started and asked:        # a question with a wrong answer is one of `rows`
+        return 0, f"gpu-run: PASS {len(asked)} questions asked on the card, nothing drawn"
+    if asked_only:
+        return 1, f"gpu-run: FAIL --asked-only wants questions alone: {len(asked)} questions asked on the card; {said}"
     if bad or not rows or len(started) > games:
         return 1, f"gpu-run: FAIL {said}"
     return 0, f"gpu-run: PASS {said}"
@@ -506,6 +530,7 @@ def main(argv=None):
     screens.add_argument("--window-manager", action="store_true")
     screens.add_argument("--desktop", action="store_true")
     ap.add_argument("--screen", default="3840x2160", metavar="WxH", help="the hidden screen's size")
+    ap.add_argument("--asked-only", action="store_true", help="CMD only asks the game questions and draws nothing")
     a = ap.parse_args(argv[:split])
     command = argv[split + 1:]
     if not re.fullmatch(r"[1-9]\d{2,4}x[1-9]\d{2,4}", a.screen):
@@ -560,7 +585,7 @@ def main(argv=None):
                 if compositor is not None and compositor.poll() is not None:
                     print(f"gpu-run: FAIL the desktop ended (status {compositor.returncode})")
                     return 1
-                code, line = verdict(folder / "ledger", rc, list(starts.seen.values()))
+                code, line = verdict(folder / "ledger", rc, list(starts.seen.values()), a.asked_only)
                 print(line)
                 return code
     except Stopped as e:

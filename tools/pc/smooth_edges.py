@@ -738,6 +738,7 @@ def main(argv=None):
     s.add_argument("--sheets", default="")
     s.add_argument("--jobs", type=int, default=4)
     s = sub.add_parser("states")
+    s.set_defaults(game_arg=[])  # scale_play.probe forwards this to vk_shadow.probe
     s.add_argument("--program", default="build/pc/pc_game")
     s.add_argument("--cue", default=sp.game_run.DEFAULT_CUE)
     s.add_argument("--moments", default=str(sp.rf.MOMENTS_FILE))

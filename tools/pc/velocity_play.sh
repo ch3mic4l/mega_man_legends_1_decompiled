@@ -4,6 +4,11 @@
 # taken back out) and the tip. Then tools/pc/velocity_play.py with the other arguments. With `weapons` or `special` among them each game is
 # linked once more with tests/velocity_weapons_probe.c (base_weapons, tip_weapons).
 set -euo pipefail
+if [[ ${1:-} != --card-play-child ]]; then
+    exec bash tools/pc/card_play.sh bash "$0" --card-play-child "$@"
+fi
+shift
+bash tools/pc/card_play.sh --require-wrapper
 : "${MJS_JOB_ID:?}"
 base=$1
 shift
@@ -13,10 +18,6 @@ patch_file=build/pc/tip.patch
 git diff "$base" HEAD -- src include tools/pc/configure_pc.py > "$patch_file"
 test -s "$patch_file"
 make pc-vk-sdk PC_JOBS=4
-if [[ -z ${MML_CARD:-} ]]; then
-    icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
-    export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=4
-fi
 gpu=src/pc/gpu/vk/gpu_vk.c
 instrument() {
     sed -i '/pc_steady_models_pass(ev->pass/a\    { extern void capture_pass(u32); capture_pass(ev->pass); }' src/pc/game/pc_main.c

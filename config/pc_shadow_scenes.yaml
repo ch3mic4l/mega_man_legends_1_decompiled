@@ -1,6 +1,6 @@
 # The scenes of the real game the side-by-side check of the 2.0 renderer runs at every frame (m7-shadowscope20a;
 # docs/design-2.0/renderer-plan.md, "Scenes for the side-by-side check"). Read by tools/pc/vk_shadow.py:
-#     make pc-vk-shadow VK_SWDRIVER=1 VK_SHADOW_ARGS="--moments config/pc_shadow_scenes.yaml --every 1 --only button-text --only cardon-line --only lake-copy --only lake-line --only museum-dither"
+#     make pc-vk-shadow VK_SHADOW_ARGS="--moments config/pc_shadow_scenes.yaml --every 1 --only button-text --only cardon-line --only lake-copy --only lake-line --only museum-dither"
 # The form is config/pc_frame_moments.yaml's (moments, press, cards) with `shadow_kinds:`; `make pc-frame` does not read this
 # file (no moment here was compared with the emulator).
 # How the scenes were picked: the class census (tools/pc/vk_classcensus.py) over the 373 entries of config/release_milestones.yaml

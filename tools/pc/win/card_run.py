@@ -68,7 +68,8 @@ def main():
     common = original.checked(['--play', *original.options(renderer='original', cd_timing=True), '--headless', '--no-card2', '--no-audio', '--cd-timing', 'cpu', '--trace-state'])
     save = ['--frames', '87284', '--press-file', 'config/pc_play_attack.press', '--save-at', 'pass:87281', '0', '--save-card', name]
     cont = ['--frames', '6000', '--press-file', 'config/pc_play_attack_card.press', '--card1', 'build/pc/cards/' + name]
-    prefix = f'cd /d {wdir} && set SDL_VIDEO_DRIVER=dummy&& set SDL_AUDIO_DRIVER=dummy&& bin\\pc_game.exe '
+    # the program lies in bin/ and would take that for its data root (pc_main.c); --save-card's build/pc/cards/ is the task folder's
+    prefix = f'cd /d {wdir} && set SDL_VIDEO_DRIVER=dummy&& set SDL_AUDIO_DRIVER=dummy&& bin\\pc_game.exe --data-root {wdir} '
     card = 'build/pc/cards/' + name
     inputs = {'bin/pc_game.exe': rr.BUILD / 'pc_game.exe', 'disks/' + rr.DISC.name: rr.DISC,
               'config/pc_play_attack.press': rr.ROOT / 'config/pc_play_attack.press'}
