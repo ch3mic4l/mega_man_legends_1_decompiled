@@ -10,8 +10,9 @@ import zlib
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools/pc/win'))
+sys.path[:0] = [str(ROOT / 'tools/pc/win'), str(ROOT / 'tools/pc')]
 import newstart20 as ns  # noqa: E402
+import version20  # noqa: E402
 
 LAUNCHER = (ROOT / 'src/pc/launcher/launcher.cpp').read_text()
 SCRIPT = (ROOT / 'tools/pc/win/package20.ps1').read_text(encoding='ascii')
@@ -35,6 +36,17 @@ def test_windows_uses_the_same_places_and_words():
     assert f'$said = @({ps_said})' in SCRIPT
     assert 'foreach ($h in $said)' in SCRIPT and 'Said $s $h' in SCRIPT
     assert '; '.join(f'{k} = {v}' for k, v in ns.SECONDS.items()) in SCRIPT
+
+
+@pytest.mark.parametrize('version', ['2.0', '2.0.1', '2.0-test5.3'])
+def test_the_launchers_title_is_told_from_the_games(version):
+    assert 'std::string(PC_APP_PREFIX " ") + pc_version()' in LAUNCHER
+    windows = re.search(r"\$title = '\^(.*?)\$'", SCRIPT)[1]
+    assert windows == ns.TITLE.pattern
+    for commit in ('0123456789ab', '0123456789ab+dirty'):
+        assert ns.TITLE.fullmatch(f'{version20.prefix(version)} {version} ({commit})')
+    for other in (version20.title(version), f'{version20.prefix(version)} {version}', f'{version20.prefix(version)} (0123456789ab)'):
+        assert not ns.TITLE.fullmatch(other)
 
 
 def test_said_prefixes_match_game_config_and_folder_errors():
@@ -123,10 +135,10 @@ class Screen:
             return []
         if self.bad == 'replaced' and self.looks < 1:           # SDL makes the window anew for its renderer
             self.looks += 1
-            return [(6, 'Mega Man Legends 2.0 test build - 2.0-test9 (0123456789ab)', (5, 6, 800, 660))]
+            return [(6, 'Mega Man Legends 2.0 (0123456789ab)', (5, 6, 800, 660))]
         if self.game:
-            return [(8, 'Mega Man Legends 2.0 test build', (0, 0, 640, 480))]
-        return [(7, 'Mega Man Legends 2.0 test build - 2.0-test9 (0123456789ab)', (5, 6, 800, 700 if self.bad == 'size' else 660))]
+            return [(8, 'Mega Man Legends 2.0', (0, 0, 640, 480))]
+        return [(7, 'Mega Man Legends 2.0 (0123456789ab)', (5, 6, 800, 700 if self.bad == 'size' else 660))]
 
     def picture(self, window, size):
         line = {True: bytes([*ns.BUTTON[::-1], 0]), False: bytes([*PAGE[::-1], 0])}

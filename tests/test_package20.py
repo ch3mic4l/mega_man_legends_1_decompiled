@@ -42,7 +42,7 @@ VALUES = 'life=80 zenny=20 flags=ab items=cd'
 
 
 ROOTS = {'windows': 'C:\\MML1\\mml-test\\p20', 'linux': '/tmp/x/p20'}
-TITLE = 'Mega Man Legends 2.0 test build - 2.0-test9 (0123456789ab)'
+TITLE = 'Mega Man Legends 2.0 (0123456789ab)'
 
 
 def trace_of(frames, letter='a', scale=1):
@@ -98,7 +98,7 @@ REFUSED = {
     'paths-moved-profile': 'pc_game: setup error: --card1: H: this is a link to another folder, not a folder, or too deep. Choose a memory card in '
                            'the launcher whose folders are all real ones',
     'paths-too-long': "pc_game: setup error: data root: the path of the game's folder is too long. Move the folder to a shorter place, such as C:\\Games",
-    'paths-no-disc': 'pc_game: setup error: the disc image: CHD: C:\\p20\\gone\\D.chd: file not found',
+    'paths-no-disc': 'pc_game: C:\\p20\\gone\\D.chd: file not found. Choose it again.',
     'two-second': 'pc_game: setup error: --card1: card1-2.0.mcd: the card is already in use. Close the other copy of the game first',
     'two-import': 'pc_game: setup error: --card1: card1.mcd: the 1.0 card is in use. Close version 1.0 of the game first'}
 REFUSED['paths-click'] = REFUSED['paths-moved-profile'] + '\n\nPress Enter to close this window.'
@@ -133,9 +133,18 @@ def good(text, side):
     return files
 
 
-def hash_file(last=11, word=1):
-    """A --ramhash file with the checkpoints 0 to LAST."""
-    return json.dumps({'schema': 1, 'checkpoints': [{'n': n, 'pages': [word]} for n in range(last + 1)]}).encode()
+def hash_file(last=11, word='1f116dc5', new=False, **other):
+    """A --ramhash file with the checkpoints 0 to LAST; the last two hold the five pages as MJS 261230-124710-59f57f wrote them on Windows,
+    1.0.3's or the NEW version's. OTHER: p<checkpoint>_<page>=value."""
+    points = [{'n': n, 'pages': [word] * 512} for n in range(last + 1)]
+    for point in points[10:]:
+        for page, old, listed in ((139, '0af92a6f', '56c5bd1b'), (441, '52f0f91d', '730571ef'), (442, 'b131ce7e', '982a83a4'),
+                                  (473, '1896c3f1', 'a4fcb96b'), (474, 'f96b69e3', 'fda75535')):
+            point['pages'][page] = listed if new else old
+    for key, value in other.items():
+        point, page = key[1:].split('_')
+        points[int(point)]['pages'][int(page)] = value
+    return json.dumps({'schema': 1, 'checkpoints': points}).encode()
 
 
 def new_ini(side):
@@ -151,7 +160,7 @@ def folder(name, side='windows'):
     old, new = card(1), card(2)
     nine, ten = ({'controls.mouse_sensitivity': n} for n in ('9', '10'))
     if name.startswith('u10-') and name.endswith('build'):
-        return {'u10-same.hash': hash_file()}
+        return {'u10-same.hash': hash_file(new=name == 'u10-new-build')}
     if name == 'u10-before':
         return {pk.INI10: ini_text(pk.SET10), pk.CARD10: old}
     if name.startswith('u10'):
@@ -290,7 +299,13 @@ WRONG = {
     '10 a setting lost': (left('u10-first', pk.INI20, option('volume', '100')), {'up10: every changed setting was taken over'}),
     '10 the disc lost': (left('u10-first', pk.INI20, option('disc', 'E.chd')), {'up10: the disc was taken over'}),
     '10 new stops': (ended('u10-play', why='limit', exit=-1), {'up10: the new version plays, with the disc from the 1.0.3 settings'}),
-    '10 other RAM': (left('u10-new-build', 'u10-same.hash', hash_file(word=2)), {'up10: behind the load the RAM is the one 1.0.3 has'}),
+    **{f'10 other RAM: {what}': (left('u10-new-build', 'u10-same.hash', data), {'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'})
+       for what, data in {'everywhere': hash_file(new=True, word='2f116dc5'), 'the list as in 1.0': hash_file(),
+                          'one listed page as in 1.0': hash_file(new=True, p11_442='b131ce7e'), 'a listed page with a third value': hash_file(new=True, p10_139='00000001'),
+                          'the page beside a listed one': hash_file(new=True, p11_440='00000001'), 'a listed page before the list': hash_file(new=True, p9_139='56c5bd1b'),
+                          'another header': hash_file(new=True).replace(b'"schema": 1', b'"schema": 2')}.items()},
+    '10 other RAM: 1.0.3 has a third value': (left('u10-old-build', 'u10-same.hash', hash_file(p11_474='00000001')),
+                                              {'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'}),
     '10 old save is stopped behind the save': (ended('u10-make', exit=-1, why='limit'), {'up10: 1.0.3 saved the game'}),
     '10 old comparison is stopped': (cut_off('u10-same-old', 'cd=11'), {'up10: 1.0.3 runs on to the saved area'}),
     '10 new comparison is stopped': (cut_off('u10-same-new', 'cd=11'), {'up10: the new version runs on to the saved area'}),
@@ -299,7 +314,7 @@ WRONG = {
     '10 both comparisons end early, alike': (both(*[f for x in ('old', 'new') for f in (
         said(f'u10-same-{x}', '^pc_game: ramhash: 12 .*$', 'x'), left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=7)))]),
         {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area'}),
-    '10 both files stop early, alike': (both(*[left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=10)) for x in ('old', 'new')]),
+    '10 both files stop early, alike': (both(*[left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=10, new=x == 'new')) for x in ('old', 'new')]),
                                         {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area'}),
     '10 not in play': (said('u10-play', 'pass=2300', 'pass=1900'), {'up10: the loaded game is in play'}),
     '10 the 1.0 card written': (left('u10-after', pk.CARD10, torn), {'up10: the 1.0 settings and card are untouched'}),
@@ -348,6 +363,7 @@ WRONG = {
                                         {'paths-moved-profile: ends with a message that says what to do'}),
     'path too long, silent': (said('paths-too-long', 'Move the folder', 'x'), {'paths-too-long: ends with a message that says what to do'}),
     'path no disc, silent': (said('paths-no-disc', 'file not found', 'x'), {'paths-no-disc: ends with a message that says what to do'}),
+    'path no disc, no way out named': (said('paths-no-disc', ' Choose it again.', ''), {'paths-no-disc: ends with a message that says what to do'}),
     'path the window closed at once': (ended('paths-click', held=False), {'paths-click: after a double click the message stays until Enter'}),
     'path the window says nothing': (said('paths-click', 'link to another', 'x'), {'paths-click: after a double click the message stays until Enter'}),
     'path the window never closes': (ended('paths-click', why='limit'), {'paths-click: after a double click the message stays until Enter'}),
@@ -400,7 +416,7 @@ for _side, _at in (('windows', ''), ('linux', 'new:')):
         f'{_new} the empty file is not there': (in_folder(f'{_at}new-file-before', {}), {f'{_new}-file: only the empty settings file is there before it'}),
         f'{_new} Start is refused': (ended(f'{_at}new-first', stuck='start: the launcher stays', did=[['launcher', 1], ['browse', 1]],
                                            said=['cannot open config C:/x/config-2.0.ini: No error']), {f'{_new}: a disc is chosen and Start is pressed'}),
-        f'{_new} a window without a version': (ended(f'{_at}new-first', title='Mega Man Legends 2.0 test build'), {f'{_new}: a disc is chosen and Start is pressed'}),
+        f'{_new} a window without a version': (ended(f'{_at}new-first', title='Mega Man Legends 2.0'), {f'{_new}: a disc is chosen and Start is pressed'}),
         f'{_new} the settings are not written': (in_folder(f'{_at}new-first', {}), {f'{_new}: the settings file has the disc'}),
         f'{_new} the settings hold another disc': (in_folder(f'{_at}new-first', {_ini: _elsewhere}), {f'{_new}: the settings file has the disc'}),
         f'{_new} the comparison stops': (said(f'{_at}new-plain', R, 'x'), {f'{_new}: the comparison run without a launcher'}),

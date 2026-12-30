@@ -25,7 +25,7 @@ BROWSE_X, BROWSE_TOP = 221, 275  # inside the left edge of Browse, left of its l
 ASIDE = (790, 285)              # nothing lies there: a button under the pointer has another colour
 START = (644, 632)              # the middle of Start: 5 letters' width of 17, beside Quit
 SECONDS = {'launcher': 40, 'browse': 20, 'read': 10, 'start': 10, 'close': 40}
-TITLE = re.compile(r'.+ - \S+ \([0-9a-f]{12}(\+dirty)?\)')
+TITLE = re.compile(r'.+ 2\.\S+ \([0-9a-f]{12}(\+dirty)?\)')      # version20.py: prefix, version, commit; the game's title has no commit
 SAID = (
     'cannot open config ',
     'cannot save config ',

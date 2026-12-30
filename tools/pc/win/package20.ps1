@@ -177,7 +177,7 @@ function Until([int]$seconds, $s, [string]$what, $look) {
 }
 function Said($s, [string]$head) { @([New20]::Said($s.p.Id, $head)) }
 function Person-Run($r) {
-    $size = '800x660'; $verified = 'Mega Man Legends (USA) disc verified.'; $title = '^.+ - \S+ \([0-9a-f]{12}(\+dirty)?\)$'
+    $size = '800x660'; $verified = 'Mega Man Legends (USA) disc verified.'; $title = '^.+ 2\.\S+ \([0-9a-f]{12}(\+dirty)?\)$'
     $said = @('cannot open config ', 'cannot save config ', 'cannot write config ', 'cannot read config ', 'cannot resolve config ', 'cannot create player directory ', 'cannot use the folder of ', 'the player path is too long', 'the app''s own folder for settings and memory cards is not known', 'player paths need absolute HOME', 'the player card path is too long')
     $seconds = @{ launcher = 40; browse = 20; read = 10; start = 10; close = 40 }
     $kept = @{}
