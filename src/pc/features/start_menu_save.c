@@ -11,6 +11,7 @@
 #include "mojislot.h"
 #include "scene.h"
 #include "startscr.h"
+#include "stage_id.h"
 #include "stgreq.h"
 #include <stdio.h>
 #include <string.h>
@@ -140,6 +141,21 @@ static u8 *letters(u8 *out, const char *text) {
     for (; *text; ++text)
         *out++ = *text == ' ' ? 0x4F : *text == '.' ? 0x5E : *text == '\n' ? 0x86 : *text >= 'a' ? *text - 'a' + 0x30 + (*text >= 'o') : *text - 'A' + 0x15;
     return out;
+}
+
+static int names_places;
+void pc_save_label_install(void) {
+    names_places = 1;
+}
+
+/* The original has no save point in the opening ruin: that stage's own label is the text of an empty slot. Name the place in what is
+ * drawn, never in the file. No other stage with a stand-in label ("STAGE1", ...) can be saved in: reason() refuses 2, 0x15 to 0x18 and
+ * 0x1E, and START never opens in 1 and 7, the title and the attract demo. */
+void pc_hook_save_label(int used, const unsigned char *record, unsigned char *label) {
+    /* A file that was made but never written has no header: it stays an empty slot, as in the original. */
+    if (names_places && used && record[0] == 'S' && record[1] == 'C' &&
+        record[0x100] == STAGE_OPENING_RUIN) /* PS1-layout: SaveSlotRecord.location_label */
+        letters(label, "Ocean Tower"); /* the rest of the row is blank already */
 }
 
 extern u8 Save_selected_slot;

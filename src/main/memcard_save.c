@@ -1188,6 +1188,7 @@ s32 Card_load_slots(ScreenWork *w) {
                 for (j = 0; j < 13; j++) {
                     PS1_P(u8, Save_slot_label_buffers[i])[j] = Save_location_labels[((SaveSlotRecord *)rec)->location_label][j];
                 }
+                PC_HOOK(save_label, 1, rec, PS1_P(u8, Save_slot_label_buffers[i]));
                 for (j = 0; j < 8; j++) {
                     PS1_P(u8, Save_slot_time_buffers[i])[j] = (rec + j)[0x101];
                 }
@@ -1436,6 +1437,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 for (j = 0; j < 13; j++) {
                     PS1_P(u8, Save_slot_label_buffers[5])[j] = Save_location_labels[((SaveSlotRecord *)rec)->location_label][j];
                 }
+                PC_HOOK(save_label, ((SaveSlotRecord *)rec)->read_status == 0, rec, PS1_P(u8, Save_slot_label_buffers[5]));
                 for (j = 0; j < 8; j++) {
                     PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
                 }
@@ -1504,6 +1506,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 for (j = 0; j < 13; j++) {
                     PS1_P(u8, Save_slot_label_buffers[5])[j] = Save_location_labels[((SaveSlotRecord *)rec)->location_label][j];
                 }
+                PC_HOOK(save_label, 1, rec, PS1_P(u8, Save_slot_label_buffers[5]));
                 for (j = 0; j < 8; j++) {
                     PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
                 }
