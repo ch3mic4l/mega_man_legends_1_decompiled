@@ -46,12 +46,18 @@ def test_every_program_links_the_build_s_own_syms():
 
 
 def test_the_screen_capture_program_is_built():
-    """m7-winfull20a: pc_screencap.exe (vk_run.ps1's pictures) from its one source, with Direct3D 11 and DXGI, and no game code."""
+    """m7-winfull20a: pc_screencap.exe (vk_run.ps1's pictures) from its one source and no game code. It imports neither d3d11.dll nor
+    dxgi.dll (the tip gate's Windows build refused them: "imports non-system DLL(s): d3d11.dll, dxgi.dll"); it opens both at run time."""
     text = ninja_text()
     block = text.split("build build/win/pc_screencap.exe: link_screencap ", 1)[1].split("\nbuild ", 1)[0]
     assert block.split() == ["build/win/obj/src/pc/win/screen_capture_win.o"]
     rule = text.split("rule link_screencap\n", 1)[1].split("\nrule ", 1)[0]
-    assert "-municode" in rule and "-ld3d11 -ldxgi" in rule
+    assert "-municode" in rule and "-ldxguid" in rule and "-ld3d11" not in rule and "-ldxgi " not in rule
+    source = (ROOT / "src/pc/win/screen_capture_win.c").read_text()
+    assert 'system_function(L"dxgi.dll", "CreateDXGIFactory1")' in source and 'system_function(L"d3d11.dll", "D3D11CreateDevice")' in source
+    assert "LOAD_LIBRARY_SEARCH_SYSTEM32" in source
+    # no direct call is left that the linker would turn into an import
+    assert not re.search(r"(?<![\w\"])(CreateDXGIFactory1|D3D11CreateDevice)\(", source)
 
 
 def test_no_file_is_built_by_two_rules():

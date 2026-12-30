@@ -305,6 +305,7 @@ def vk_window(trap, tmp_path, monkeypatch):
     import vk_run
     monkeypatch.setattr(vk_run, "with_vulkan", lambda path: path)
     monkeypatch.setattr(vk_run, "OUT", tmp_path / "vkrun")
+    (tmp_path / "pc_screencap.exe").write_bytes(b"MZ")       # the window run's capture program (m7-winfull20a): it must be built
     line = caught(vk_run.window, DIR, tmp_path, 3, False)[0]
     script = (ROOT / "tools/pc/win/vk_run.ps1").read_text()
     # the script puts $Options into its one command line of the game, which has --play and no renderer word of its own
