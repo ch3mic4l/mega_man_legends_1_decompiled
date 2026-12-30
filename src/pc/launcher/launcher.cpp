@@ -3,10 +3,14 @@
 #include "../features/options/bindings_launcher.h"
 #include "../features/version/version.h"
 #include "../path.h"
+#include "../card/card_look.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
+#ifdef PC_LAUNCHER_TEST
+#include "imgui_internal.h"    // the focused item's place, for the scripted gamepad walk
+#endif
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -47,14 +51,34 @@ bool fits_disc_field(const char *path)
     return std::strlen(path) < sizeof(PcUserConfig::disc);
 }
 
-bool is_disc(const fs::path &path)
+std::string lower_extension(const fs::path &path)
 {
     std::string ext = path.extension().string();
     for (char &ch : ext) {
         if (ch >= 'A' && ch <= 'Z')
             ch += 'a' - 'A';
     }
+    return ext;
+}
+
+bool is_disc(const fs::path &path)
+{
+    const std::string ext = lower_extension(path);
     return ext == ".pbp" || ext == ".chd" || ext == ".cue";
+}
+
+// What the card list shows: every .mcd; the other names emulators give a raw card (.mcr, .mc, .bin) when the file has a card's
+// 131,072 bytes (the card host takes a raw image under any name; a disc's .bin is not listed); and the foreign formats, so that
+// choosing one says what to do with it instead of the file seeming to be missing.
+bool is_card(const fs::directory_entry &entry)
+{
+    const std::string ext = lower_extension(entry.path());
+    if (ext == ".mcd" || ext == ".gme" || ext == ".vmp" || ext == ".psv")
+        return true;
+    if (ext != ".mcr" && ext != ".mc" && ext != ".bin")
+        return false;
+    std::error_code ec;
+    return entry.file_size(ec) == 131072 && !ec;
 }
 
 // A drive without a folder: shown for repair, never opened.
@@ -67,14 +91,15 @@ bool no_folder(const char *path)
     return pc_user_path_no_folder(path) != 0;
 }
 
-fs::path browse_directory(const PcUserConfig &config, const char *config_path)
+// Where a file list opens: the folder of the field's present file, else the settings folder.
+fs::path browse_directory(const char *current, const char *config_path)
 {
     std::error_code ec;
     auto base = config_path && *config_path ? fs::path(config_path).parent_path() : fs::path();
     if (base.empty())
         base = fs::current_path(ec);
-    if (config.disc[0] && !no_folder(config.disc)) {
-        auto parent = (base / config.disc).parent_path();
+    if (current[0] && !no_folder(current)) {
+        auto parent = (base / current).parent_path();
         if (fs::is_directory(parent, ec))
             return fs::absolute(parent, ec).lexically_normal();
     }
@@ -94,6 +119,7 @@ struct Browser {
     std::vector<Entry> entries;
     std::string error;
     bool shown = false;
+    bool cards = false;    // lists memory cards, not disc images
 
     void open(const fs::path &path)
     {
@@ -105,7 +131,7 @@ struct Browser {
             std::error_code stat_error;
             if (it->is_directory(stat_error))
                 entries.push_back({it->path(), true});
-            else if (is_disc(it->path()) && it->is_regular_file(stat_error))
+            else if ((cards ? is_card(*it) : is_disc(it->path())) && it->is_regular_file(stat_error))
                 entries.push_back({it->path(), false});
         }
         error = ec ? ec.message() : "";
@@ -150,7 +176,8 @@ enum class Target {
     Disc, Display, Audio, Controls, Cards, Advanced, Browse, DiscFile,
     ScaleUp, Fullscreen, Filter, Fit, Monitor, Latency, Volume, Mute,
     Key, Pad, KeyDefault, ResetAll, Card1, Card2, Card2Path, Renderer, Software, Skip,
-    Start, Quit, Escape, Close, QuitEvent, ReleaseDialog, CaptureKey, CaptureF11, CapturePad, Count
+    Start, Quit, Escape, Close, QuitEvent, ReleaseDialog, CaptureKey, CaptureF11, CapturePad,
+    BrowseCard1, BrowseCard2, CardFile, BrowseUp, Count
 };
 
 // Demo scripts drive real ImGui mouse/key input over multiple frames. Widget rectangles are
@@ -201,6 +228,49 @@ public:
         else if (std::strcmp(mode, "keyboard") == 0 || std::strcmp(mode, "gamepad") == 0) {
             steps = {Target::Display, Target::Start};
             navigation = std::strcmp(mode, "keyboard") == 0 ? ImGuiKey_Tab : ImGuiKey_GamepadDpadDown;
+        } else if (std::strncmp(mode, "steps:", 6) == 0) {
+            // "steps:Cards,BrowseCard1,CardFile,Start": any walk through the window, by mouse or, with MML_LAUNCHER_TEST_NAV=keyboard
+            // or gamepad, with Tab and Enter or the d-pad and the lower face button. An unknown word or way is refused.
+            static constexpr struct {
+                const char *name;
+                Target target;
+            } names[] = {{"Disc", Target::Disc}, {"Display", Target::Display}, {"Audio", Target::Audio}, {"Controls", Target::Controls},
+                         {"Cards", Target::Cards}, {"Advanced", Target::Advanced}, {"Browse", Target::Browse},
+                         {"DiscFile", Target::DiscFile}, {"Card1", Target::Card1}, {"Card2", Target::Card2},
+                         {"Card2Path", Target::Card2Path}, {"BrowseCard1", Target::BrowseCard1}, {"BrowseCard2", Target::BrowseCard2},
+                         {"CardFile", Target::CardFile}, {"BrowseUp", Target::BrowseUp}, {"Start", Target::Start}, {"Quit", Target::Quit}};
+            const std::string list = mode + 6;
+            for (size_t at = 0; at <= list.size();) {
+                const size_t end = std::min(list.find(',', at), list.size());
+                const std::string word = list.substr(at, end - at);
+                const auto found = std::find_if(std::begin(names), std::end(names), [&word](const auto &row) { return word == row.name; });
+                if (found == std::end(names)) {
+                    invalid = true;
+                    break;
+                }
+                steps.push_back(found->target);
+                at = end + 1;
+            }
+            const char *nav = SDL_getenv("MML_LAUNCHER_TEST_NAV");
+            if (nav && std::strcmp(nav, "keyboard") == 0)
+                navigation = ImGuiKey_Tab;
+            else if (nav && std::strcmp(nav, "gamepad") == 0) {
+                navigation = ImGuiKey_GamepadDpadDown;
+                smart = true;
+            } else if (nav && *nav && std::strcmp(nav, "mouse") != 0)
+                invalid = true;
+            // the names the card list is asked for, one per CardFile step (a folder on the way, then the file), a line each
+            if (const char *pick = SDL_getenv("MML_LAUNCHER_TEST_PICK"); pick && *pick) {
+                const std::string all = pick;
+                for (size_t at = 0; at <= all.size();) {
+                    const size_t end = std::min(all.find('\n', at), all.size());
+                    picks.push_back(all.substr(at, end - at));
+                    at = end + 1;
+                }
+            }
+            if (const char *text = SDL_getenv("MML_LAUNCHER_TEST_TYPE"); text && *text)
+                typed = text;
+            limit = 1500;
         } else
             invalid = true;
 #endif
@@ -285,17 +355,22 @@ public:
                     if (!set_navigation_key(io, held, false))
                         return false;
                     held = ImGuiKey_None;
+                    rest = smart ? 3 : 0;    // the focus a press moves is known some frames later: the next choice waits for it
                     if (activating) {
                         activating = false;
                         ++step;
                     }
+                } else if (rest > 0) {
+                    --rest;
                 } else {
                     if (point.focused) {
                         activating = true;
                         held = navigation == ImGuiKey_Tab ? ImGuiKey_Enter : ImGuiKey_GamepadFaceDown;
                     } else {
                         held = navigation;
-                        if (navigation == ImGuiKey_GamepadDpadDown && target == Target::Start && frames % 12 >= 8)
+                        if (smart)
+                            held = toward(point);
+                        else if (navigation == ImGuiKey_GamepadDpadDown && target == Target::Start && frames % 12 >= 8)
                             held = ImGuiKey_GamepadDpadRight;
                     }
                     if (!set_navigation_key(io, held, true))
@@ -323,7 +398,7 @@ public:
                         io.AddKeyEvent(ImGuiMod_Ctrl, down);
                         io.AddKeyEvent(ImGuiKey_A, down);
                     }
-                    io.AddInputCharactersUTF8(target == Target::Card1 ? "first.mcd" : "second.mcd");
+                    io.AddInputCharactersUTF8(!typed.empty() ? typed.c_str() : target == Target::Card1 ? "first.mcd" : "second.mcd");
                 }
                 phase = 0;
                 ++step;
@@ -346,11 +421,55 @@ public:
         points[static_cast<size_t>(target)] = {{(min.x + max.x) / 2, (min.y + max.y) / 2}, true, ImGui::IsItemFocused()};
     }
 
-    bool expired() const { return frames >= 240; }
+    struct Point {
+        ImVec2 position;
+        bool valid;
+        bool focused;
+    };
+
+    bool expired() const { return frames >= limit; }
     bool active() const { return !steps.empty(); }
     bool invalid = false;
 
+    // Where a script stopped, for the message of one that ran out of frames.
+    std::string where() const { return "at step " + std::to_string(step + 1) + " of " + std::to_string(steps.size()); }
+
+    // The card list's entry of this name is the one the next CardFile step takes (every file, when no names were given).
+    bool wants(const std::string &name, bool directory) const
+    {
+        return picks.empty() ? !directory : taken < picks.size() && picks[taken] == name;
+    }
+
+    void took(const std::string &name)
+    {
+        if (taken < picks.size() && picks[taken] == name)
+            ++taken;
+    }
+
 private:
+    // The d-pad press that leads from the focused item to the target: up or down until both are on one line, then sideways; the
+    // other axis when the last press did not move the focus. Down while nothing is focused or the target is out of view.
+    ImGuiKey toward(const Point &point)
+    {
+#ifdef PC_LAUNCHER_TEST
+        const ImGuiContext &g = *ImGui::GetCurrentContext();
+        if (!g.NavWindow || !g.NavId || !point.valid)
+            return ImGuiKey_GamepadDpadDown;
+        const ImRect focus = ImGui::WindowRectRelToAbs(g.NavWindow, g.NavWindow->NavRectRel[g.NavLayer]);
+        const ImGuiKey vertical = point.position.y < focus.GetCenter().y ? ImGuiKey_GamepadDpadUp : ImGuiKey_GamepadDpadDown;
+        const ImGuiKey sideways = point.position.x < focus.GetCenter().x ? ImGuiKey_GamepadDpadLeft : ImGuiKey_GamepadDpadRight;
+        ImGuiKey want = point.position.y >= focus.Min.y && point.position.y <= focus.Max.y ? sideways : vertical;
+        if (g.NavId == last_focus && want == last_key)
+            want = want == vertical ? sideways : vertical;
+        last_focus = g.NavId;
+        last_key = want;
+        return want;
+#else
+        (void)point;
+        return ImGuiKey_GamepadDpadDown;
+#endif
+    }
+
     bool set_navigation_key(ImGuiIO &io, ImGuiKey key, bool down)
     {
         switch (key) {
@@ -358,6 +477,10 @@ private:
             return SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_DPAD_DOWN, down);
         case ImGuiKey_GamepadDpadRight:
             return SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, down);
+        case ImGuiKey_GamepadDpadUp:
+            return SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_DPAD_UP, down);
+        case ImGuiKey_GamepadDpadLeft:
+            return SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_DPAD_LEFT, down);
         case ImGuiKey_GamepadFaceDown:
             return SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_SOUTH, down);
         default:
@@ -365,12 +488,6 @@ private:
             return true;
         }
     }
-
-    struct Point {
-        ImVec2 position;
-        bool valid;
-        bool focused;
-    };
 
     std::array<Point, static_cast<size_t>(Target::Count)> points{};
     std::vector<Target> steps;
@@ -381,6 +498,14 @@ private:
     bool seen = false;      // click holds the target's place of the frame before
     ImGuiKey navigation = ImGuiKey_None, held = ImGuiKey_None;
     bool activating = false;
+    bool smart = false;     // the gamepad walk finds its own way (toward)
+    int rest = 0;
+    ImGuiID last_focus = 0;
+    ImGuiKey last_key = ImGuiKey_None;
+    int limit = 240;        // frames a script may take
+    std::vector<std::string> picks;
+    size_t taken = 0;
+    std::string typed;
     SDL_JoystickID joystick_id = 0;
     SDL_Joystick *joystick = nullptr;
 };
@@ -398,6 +523,8 @@ public:
         : config(config), config_path(config_path), cards(cards), notice(notice)
     {
         check_disc();
+        check_card(0);
+        check_card(1);
         pc_bindings_open(&config);
     }
 
@@ -443,11 +570,11 @@ public:
         if (dialog) {
             const auto result = dialog->result.load(std::memory_order_acquire);
             if (result == DialogResult::Selected)
-                set_disc(dialog->path);
+                take(dialog->path);
             else if (result == DialogResult::Unavailable)
-                browser.open(browse_directory(config, config_path));
+                open_browser();
             else if (result == DialogResult::PathTooLong)
-                message = "The selected path is too long.";
+                (pick == Pick::Disc ? message : card_message) = "The selected path is too long.";
             if (result != DialogResult::Waiting)
                 dialog.reset();
         }
@@ -493,6 +620,7 @@ public:
                 page = static_cast<Page>(i);
                 capture = -1;
                 said.clear();
+                browser.shown = false;    // a file list belongs to the page that opened it
             }
             script.track(static_cast<Target>(i));
         }
@@ -504,7 +632,7 @@ public:
         case Page::Display: draw_display(script); break;
         case Page::Audio: draw_audio(script); break;
         case Page::Controls: draw_controls(script); break;
-        case Page::Cards: draw_cards(script); break;
+        case Page::Cards: draw_cards(window, script); break;
         case Page::Advanced: draw_advanced(script); break;
         }
 #ifdef PC_LAUNCHER_TEST
@@ -526,6 +654,10 @@ public:
 #ifdef PC_LAUNCHER_TEST
         SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_DISC_STATUS",
                                    (std::string(page == Page::Disc ? "disc page: " : "another page: ") + disc_status).c_str(), true);
+        // what the Memory cards page says under each field ("refused: " before a card that cannot be used), and under both
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_NOTE1", shown_note(0).c_str(), true);
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_NOTE2", shown_note(1).c_str(), true);
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_CARD_MESSAGE", card_message.c_str(), true);
 #endif
         // A long refusal can leave too little space to reach Browse in the settings pane.
         if (long_refusal)
@@ -533,7 +665,7 @@ public:
         float button_width = unit * 5;
         if (refusal && page == Page::Disc) {
             ImGui::BeginDisabled(dialog != nullptr);
-            draw_browse(window, script);
+            draw_browse(window, script, Pick::Disc);
             ImGui::EndDisabled();
             ImGui::SameLine();
             const float remaining = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x;
@@ -572,6 +704,16 @@ public:
                     save_error = error;
                     page = Page::Cards;
                     return running;
+                }
+                // A card file can change while the window is open: looked at again, as the disc is.
+                for (int slot = 0; slot < 2; ++slot) {
+                    check_card(slot);
+                    if (uses_card(slot) && card_refused[slot]) {
+                        save_error = std::string(slot ? "Card 2: " : "Card 1: ") + card_note[slot];
+                        page = Page::Cards;
+                        browser.shown = false;
+                        return running;
+                    }
                 }
                 if (config_path &&
                     ((config.card1[0] && !no_folder(config.card1) && pc_user_disc_path(config_path, config.card1, saved.card1, sizeof(saved.card1)) != 0) ||
@@ -648,20 +790,78 @@ private:
         browser.shown = false;
     }
 
-    void draw_browse(SDL_Window *window, Script &script)
+    enum class Pick { Disc, Card1, Card2 };    // the field a file is being chosen for
+
+    const char *field(Pick which) const { return which == Pick::Disc ? config.disc : which == Pick::Card1 ? config.card1 : config.card2_path; }
+
+    // The built-in file list, for the field being chosen.
+    void open_browser()
     {
-        if (ImGui::Button("Browse")) {
-            message.clear();
-            const auto directory = browse_directory(config, config_path);
+        browser.cards = pick != Pick::Disc;
+        browser.open(browse_directory(field(pick), config_path));
+    }
+
+    // A chosen file goes into its field and is checked there, as a typed path is.
+    void take(const char *path)
+    {
+        if (pick == Pick::Disc) {
+            set_disc(path);
+            return;
+        }
+        const int slot = pick == Pick::Card1 ? 0 : 1;
+        if (std::strlen(path) >= sizeof(config.card1)) {
+            card_message = "The selected path is too long.";
+            return;
+        }
+        std::strcpy(slot == 0 ? config.card1 : config.card2_path, path);
+        check_card(slot);
+        save_error.clear();
+        card_message.clear();
+        browser.shown = false;
+    }
+
+    // The one look at a card's path (card_look.h), for a typed path and a chosen file alike. An empty field is the default card; a
+    // path without a folder has its own line (card_status). A path beside the settings file is looked at where Start will put it.
+    void check_card(int slot)
+    {
+        const char *path = slot == 0 ? config.card1 : config.card2_path;
+        card_note[slot].clear();
+        card_refused[slot] = false;
+        if (!path[0] || no_folder(path))
+            return;
+        char resolved[sizeof(config.card1)];
+        if (config_path && pc_user_disc_path(config_path, path, resolved, sizeof(resolved)) == 0)
+            path = resolved;
+        PcCardLook look;
+        pc_card_look(path, &look);
+        card_note[slot] = look.text;
+        card_refused[slot] = pc_card_look_refused(&look) != 0;
+    }
+
+#ifdef PC_LAUNCHER_TEST
+    std::string shown_note(int slot) const { return (card_refused[slot] ? "refused: " : "") + card_note[slot]; }
+#endif
+
+    void draw_browse(SDL_Window *window, Script &script, Pick which)
+    {
+        static constexpr const char *labels[] = {"Browse", "Browse##card1", "Browse##card2"};
+        if (ImGui::Button(labels[static_cast<int>(which)])) {
+            pick = which;
+            (which == Pick::Disc ? message : card_message).clear();
+            const auto directory = browse_directory(field(which), config_path);
 #ifdef PC_LAUNCHER_TEST
             const char *fallback = SDL_getenv("MML_LAUNCHER_FALLBACK");
 #else
             const char *fallback = nullptr;
 #endif
             if (fallback && std::strcmp(fallback, "1") == 0) {
-                browser.open(directory);
+                open_browser();
             } else {
-                static constexpr SDL_DialogFileFilter filters[] = {{"Disc images", "chd;cue;pbp"}, {"CHD", "chd"}, {"CUE", "cue"}, {"PBP", "pbp"}};
+                static constexpr SDL_DialogFileFilter disc_filters[] = {{"Disc images", "chd;cue;pbp"}, {"CHD", "chd"}, {"CUE", "cue"}, {"PBP", "pbp"}};
+                // the foreign formats too: choosing one says what to do with it
+                static constexpr SDL_DialogFileFilter card_filters[] = {{"Memory cards", "mcd;mcr;mc;bin;gme;vmp;psv"}, {"All files", "*"}};
+                const SDL_DialogFileFilter *filters = which == Pick::Disc ? disc_filters : card_filters;
+                const int count = static_cast<int>(which == Pick::Disc ? std::size(disc_filters) : std::size(card_filters));
                 dialog = std::make_shared<Dialog>(directory);
 #ifdef PC_LAUNCHER_TEST
                 const char *mode = SDL_getenv("MML_LAUNCHER_TEST");
@@ -669,10 +869,10 @@ private:
                               std::strcmp(mode, "pending-dialog-quit") != 0))
 #endif
                 SDL_ShowOpenFileDialog(receive_dialog, new std::shared_ptr<Dialog>(dialog), window,
-                                       filters, static_cast<int>(std::size(filters)), dialog->location.c_str(), false);
+                                       filters, count, dialog->location.c_str(), false);
             }
         }
-        script.track(Target::Browse);
+        script.track(which == Pick::Disc ? Target::Browse : which == Pick::Card1 ? Target::BrowseCard1 : Target::BrowseCard2);
     }
 
     void draw_disc(SDL_Window *window, Script &script, bool refusal)
@@ -688,7 +888,7 @@ private:
 #endif
         ImGui::BeginDisabled(dialog != nullptr);
         if (!refusal)
-            draw_browse(window, script);
+            draw_browse(window, script, Pick::Disc);
         if (!browser.shown && config.recent[0][0]) {
             if (ImGui::BeginCombo("Recent discs", "Choose a recent image")) {
                 for (const auto &recent : config.recent) {
@@ -709,7 +909,7 @@ private:
             ImGui::TextUnformatted("Waiting for the system file picker...");
         if (!message.empty())
             text_wrapped(message.c_str());
-        if (browser.shown)
+        if (browser.shown && !browser.cards)
             draw_browser(script);
     }
 
@@ -721,6 +921,7 @@ private:
         ImGui::BeginDisabled(parent.empty() || parent == browser.directory);
         if (ImGui::Button("Up"))
             browser.open(parent);
+        script.track(Target::BrowseUp);
         ImGui::EndDisabled();
         ImGui::SameLine();
         if (ImGui::Button("Close")) {
@@ -731,10 +932,11 @@ private:
         if (!browser.error.empty())
             text_wrapped(browser.error.c_str());
         else if (browser.entries.empty())
-            ImGui::TextUnformatted("No folders or disc images here.");
+            ImGui::TextUnformatted(browser.cards ? "No folders or memory cards here." : "No folders or disc images here.");
 
         Browser::Entry selected{};
-        ImGui::BeginChild("Files", ImVec2(0, 0), ImGuiChildFlags_Borders);
+        // One walk with keys or a gamepad through the buttons and the list (the page's own children are flattened the same way).
+        ImGui::BeginChild("Files", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened);
         for (const auto &entry : browser.entries) {
             const auto name = utf8(entry.path.filename()) + (entry.directory ? "/" : "");
             ImGui::PushID(utf8(entry.path).c_str());
@@ -742,15 +944,21 @@ private:
             if (ImGui::Selectable("##file", false, 0, ImVec2(0, ImGui::GetTextLineHeight())))
                 selected = entry;
             ImGui::GetWindowDrawList()->AddText(pos, ImGui::GetColorU32(ImGuiCol_Text), name.c_str());
-            if (!entry.directory)
-                script.track(Target::DiscFile);
+            if (!browser.cards) {
+                if (!entry.directory)
+                    script.track(Target::DiscFile);
+            } else if (script.wants(utf8(entry.path.filename()), entry.directory)) {
+                script.track(Target::CardFile);
+            }
             ImGui::PopID();
         }
         ImGui::EndChild();
+        if (!selected.path.empty())
+            script.took(utf8(selected.path.filename()));
         if (selected.directory)
             browser.open(selected.path);
         else if (!selected.path.empty())
-            set_disc(utf8(selected.path).c_str());
+            take(utf8(selected.path).c_str());
     }
 
     void draw_display(Script &script)
@@ -933,18 +1141,48 @@ private:
 #endif
     }
 
-    void draw_cards(Script &script)
+    // A card's path, Browse beside it, and under them what the look at that path says (check_card).
+    void card_row(SDL_Window *window, Script &script, int slot)
     {
-        ImGui::InputTextWithHint("Card 1", "Default player card", config.card1, sizeof(config.card1));
-        script.track(Target::Card1);
-        card_status(config.card1);
+        char *path = slot == 0 ? config.card1 : config.card2_path;
+        const char *label = slot == 0 ? "Card 1" : "Card 2";
+        const auto &style = ImGui::GetStyle();
+        const float browse = ImGui::CalcTextSize("Browse").x + 2 * style.FramePadding.x;
+        const float width = ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(label).x - style.ItemInnerSpacing.x -
+                            style.ItemSpacing.x - browse;
+        ImGui::SetNextItemWidth(std::max(ImGui::GetFontSize() * 6, width));
+        if (ImGui::InputTextWithHint(label, "Default player card", path, sizeof(config.card1)))
+            check_card(slot);
+        script.track(slot == 0 ? Target::Card1 : Target::Card2Path);
+        ImGui::SameLine();
+        draw_browse(window, script, slot == 0 ? Pick::Card1 : Pick::Card2);
+        card_status(path);
+        if (!card_note[slot].empty())
+            text_wrapped(card_note[slot].c_str());
+    }
+
+    void draw_cards(SDL_Window *window, Script &script)
+    {
+        if (browser.shown && browser.cards) {
+            // the list has the page while it is open: under both fields and their lines it would have no row left to click
+            ImGui::Text("Choose the file for card %d.", pick == Pick::Card2 ? 2 : 1);
+            draw_browser(script);
+            return;
+        }
+        text_wrapped("Version 2.0 plays on its own copy of a card. At the first start it copies the file named here to NAME-2.0 "
+                     "beside it; the file itself is never changed.");
+        ImGui::BeginDisabled(dialog != nullptr);
+        card_row(window, script, 0);
         checkbox("Enable card 2", config.card2);
         script.track(Target::Card2);
         ImGui::BeginDisabled(!config.card2);
-        ImGui::InputTextWithHint("Card 2", "Default player card", config.card2_path, sizeof(config.card2_path));
-        script.track(Target::Card2Path);
+        card_row(window, script, 1);
         ImGui::EndDisabled();
-        card_status(config.card2_path);
+        ImGui::EndDisabled();
+        if (dialog)
+            ImGui::TextUnformatted("Waiting for the system file picker...");
+        if (!card_message.empty())
+            text_wrapped(card_message.c_str());
     }
 
     void draw_advanced(Script &script)
@@ -995,6 +1233,10 @@ private:
     Page page = Page::Disc;
     Browser browser;
     std::string message, disc_status, save_error;
+    Pick pick = Pick::Disc;
+    std::string card_note[2];    // what the look at each card's path says, under its field
+    bool card_refused[2] = {};   // that card cannot be used: Start says so and stays
+    std::string card_message;    // a chosen path that did not fit its field
     const std::string notice;    // the start's line about the settings (pc_launcher_notice)
     bool unsaved_said = false;
     bool disc_valid = false, capture_pad = false;
@@ -1303,7 +1545,7 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
         if (result != Shell::running)
             return result;
         if (script.expired())
-            return fail("Launcher test script reached its frame limit", nullptr);
+            return fail("Launcher test script reached its frame limit", script.where().c_str());
         if (!vsync && !script.active())
             SDL_Delay(16);
     }
