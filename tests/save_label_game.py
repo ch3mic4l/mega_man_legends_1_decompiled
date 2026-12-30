@@ -54,8 +54,8 @@ static void watch_labels(void) {
     }
 }
 """
-# The Quit question's answer: right to Yes, then OK.
-YES = """if (++question_pictures == 10) { say("mark", "question"); key(SDL_SCANCODE_D, true); }
+# The Quit question's answer: let go of the OK that opened it (the script stands still from there), right to Yes, then OK.
+YES = """if (++question_pictures == 10) { say("mark", "question"); release(); key(SDL_SCANCODE_D, true); }
         else if (question_pictures == 14) key(SDL_SCANCODE_D, false);
         else if (question_pictures == 18) key(SDL_SCANCODE_SPACE, true);
         else if (question_pictures == 20000) exit(7);
