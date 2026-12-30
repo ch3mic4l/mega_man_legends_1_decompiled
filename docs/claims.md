@@ -1409,7 +1409,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-mute | m7-flowmute20a r1: tools/flowreport.py, tools/orch_wake.py, tests/test_flowreport.py, tests/test_orch_wake.py | released |
 | rel20-text | m7-rel20text r1: docs/playing.md, config/pc_version.yaml, docs/release-audit-2.0.md | released |
 | neon-small-l | m7-neonsmall20l r1: tests/test_mergetests_base.py, tests/test_flowreport.py (m7-neonsmall20l) | released |
-| desk-window | m7-winroot20a r1: tools/pc/win/win_window.py tools/pc/win/vk_run.ps1 tools/pc/win/card_run.py tests/test_win_window.py tests/test_vk_run.py tests/test_run_remote.py tests/win_outputs.py tests/test_original_callers.py docs/pc-windows.md docs/commands/release.md docs/claims.md | live |
+| desk-window | m7-winroot20a r1: tools/pc/win/win_window.py tools/pc/win/vk_run.ps1 tools/pc/win/card_run.py tests/test_win_window.py tests/test_vk_run.py tests/test_run_remote.py tests/win_outputs.py tests/test_original_callers.py docs/pc-windows.md docs/commands/release.md docs/claims.md | released |
 
 ## Coordination point: `game_80037534.c`
 
