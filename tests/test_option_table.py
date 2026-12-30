@@ -156,13 +156,14 @@ def shown(run, *steps, build="shipped"):
     return {key: flag == "1" for key, flag in rows}
 
 
-@pytest.mark.parametrize("build", ["shipped", "all"])
+@pytest.mark.parametrize("build", ["shipped", "all", "before"])
 @pytest.mark.parametrize("steps", [("start",), ("player", "start"), ("player", "set", "game.play_timer=off", "start"), ("set", "game.play_timer=on", "start")])
 def test_play_timer_stands_on_no_page_and_every_other_row_does(run, build, steps):
     """The Game page has seven rows; the timer's is on none, for a player and in a developer run, whatever it is set to. The rows a build leaves out
-    are the only others a player's pages leave out (a developer run greys them), so the new flag hides this one row and nothing else."""
+    are the only others a player's pages leave out (a developer run greys them), so the new flag hides this one row and nothing else. Since FSR 2.3
+    and 3.1 joined the picture every build has Upscaler quality; only `before`, a program whose picture path takes no upscaler, leaves it out."""
     got = shown(run, *steps, build=build)
-    left_out = {"game.play_timer"} | ({"graphics.upscaler_quality"} if build == "shipped" and steps[0] == "player" else set())
+    left_out = {"game.play_timer"} | ({"graphics.upscaler_quality"} if build == "before" and steps[0] == "player" else set())
     assert {key for key, there in got.items() if not there} == left_out
     assert [key for key in ROWS if key.startswith("game.") and got[key]] == [
         "game.run_and_shoot", "game.fast_loading", "game.save_anywhere", "game.skip_cutscenes", "game.mash_text", "game.long_drops", "game.pause_background"]
