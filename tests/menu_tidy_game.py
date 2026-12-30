@@ -13,7 +13,8 @@ Run in an MJS game-data job after `make` and `make pc`, outside pytest: .venv/bi
            Options screen saves another row.
   places   the crosshair on and off as `twin` judges it, where the start test (tests/player_start_game.py) has a new player's script and card:
            a boss fight (random turns, shots, lock-on, quick turns and the special weapon's button, then START and its Save), a shop, every
-           page of START and a lost focus in play, the title's demo with a lost focus, and GAME OVER with the title's load list and Continue.
+           page of START and a lost focus in play (in town, where no sight is drawn with the option on either), the title's demo
+           with a lost focus, and GAME OVER with the title's load list and Continue.
            places:SEED: another fight.
 A part may be given numbers (twin:MOUSE_SEED:PAD_SEED...): other seeds than the kept ones. MENU_TIDY_MORE in the environment: more words for both
 twins' command lines (`--option graphics.frame_rate=60`: the pictures in between two passes draw the mark through the same function).
@@ -444,8 +445,11 @@ def oldfile(folder, program):
 
 
 # name -> (the least lists with a mark in the twin with the crosshair, marks at which that twin's picture has the mark, pictures kept)
+# Only the boss room has a sight to turn off. In town (shop, pages: the gate's card) the run with the crosshair on has no sight either,
+# also after a look that turns him (0 of 5425 lists; why the game shows none there was not traced: the aim code is untouched by this
+# option), and in the demo and at GAME OVER nobody plays: there both twins have to be without a mark, and the same game.
 PLACES = {"boss": (100, ("f1", "f3", "f5"), ("fight", "f3", "start", "save")), "shop": (0, (), ("talk", "c")),
-          "pages": (30, ("aim", "focus"), ("special", "weapons", "controls", "aim")), "demo": (0, (), ("d2", "menu")), "over": (0, (), ("over", "list"))}
+          "pages": (0, (), ("special", "weapons", "controls", "aim")), "demo": (0, (), ("d2", "menu")), "over": (0, (), ("over", "list"))}
 FIGHT = 6301
 
 

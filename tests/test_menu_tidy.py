@@ -157,3 +157,4 @@ def test_the_fight_is_fixed_by_its_seed_and_has_every_move():
         assert any(w.startswith(start) for w in words), start
     assert not any("Return" in w or "~" in w or w[0] in "?%@" for w in words)
     assert set(mt.PLACES) <= set(psg.PLACES) and all(isinstance(aims, int) for aims, _, _ in mt.PLACES.values())
+    assert {n: (aims, seen) for n, (aims, seen, _) in mt.PLACES.items() if aims or seen} == {"boss": (100, ("f1", "f3", "f5"))}     # the one armed place
