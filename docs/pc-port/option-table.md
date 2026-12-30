@@ -13,6 +13,10 @@ pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no s
   `graphics.fix_flicker` defaults to On for players with either renderer (FLICKER-Q1). Developer runs keep Off
   with Original and On with High resolution. A saved choice always takes precedence.
   (The user, 2026-12-25; m7-padcross20a; GPU-Q3 for the developer run; decided in `pc_option_default` alone.) `original.options(renderer="original"|"vulkan")` names the developer run's for a tool with `--play`, together with `--renderer` itself (the caller cannot name one and forget the other; a required keyword), and `original.checked(command)` refuses a command that lacks either or pairs them otherwise; `tests/test_original_callers.py` reads every caller's real command and counts the callers by search (m7-padcross20afix1: the Vulkan replay of `backdrop_play.py` had lost Fix flicker, and `win/vk_run.py`, whose two runs both draw with the original renderer, had gained it). The config file gets a key only when the value is changed, to 1.0's way too.
+* **A row of no page.** `unlisted` (today `game.play_timer`, which shows the real play time on the ending's clear-time screen) keeps a key valid in
+  `[options]` and with `--option` while no page shows it (`pc_option_shown` is 0 for it in every run); `--list-options` gives `not on screen` as its page.
+* **Menu order.** The ids are in the pages' order but for the newest, `PC_OPT_CROSSHAIR`, which is the last id (the others keep their numbers) and
+  stands directly above Crosshair color: the pages take their rows from `pc_option_in_menu(index)`.
 * **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
   has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept.
 * **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;

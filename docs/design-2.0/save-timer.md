@@ -350,6 +350,10 @@ two, E2 or E3 (SAVE-Q2).
    are **on by default for players** (off in developer runs; `src/pc/features/options/option_table.c:123-126`). The play
    time shows **in the START menu only** (and in the save and load lists, and at the end), never during normal play
    (`src/pc/features/timer_display.c:45`).
+10. **2026-12-29 the timer leaves the menus.** The game's menus show its own time, so ours is shown in no menu: not in START, not in the
+    save and load lists (L1 above is withdrawn). Counting, the 2.0 save's record and the import of an old save are unchanged. The ending's
+    clear-time screen keeps its line `Real time` (E1). `Play timer` is no row of the Options screen; the key `game.play_timer` stays valid
+    in the config file and with `--option`, and off hides the ending's line (`src/pc/features/timer_display.c`).
 10. **2026-12-24 Escape and Quit game.** Escape never closes the game; `Quit game` is an entry in the START menu
     (`src/pc/features/start_menu_save.c:254`).
 

@@ -256,8 +256,8 @@ The Graphics page also has Display (window or full screen), Scaling and Filter, 
 In the config file an option is one `key=value` line under `[options]`. A config file copied from 1.0 has no
 such section and works unchanged: your own keys and buttons come along, and the options start with the defaults below.
 
-**On first start**, you can aim with the mouse or right stick (control scheme 2.0). Fix flicker is on, and so are all options on the Game page:
-Run and shoot, Fast loading, Save anywhere, Pause in background, Play timer, Skip cutscenes, Mash through text and Drops last longer.
+**On first start**, you can aim with the mouse or right stick (control scheme 2.0), with a crosshair. Fix flicker is on, and so are all options on the Game page:
+Run and shoot, Fast loading, Save anywhere, Pause in background, Skip cutscenes, Mash through text and Drops last longer.
 To switch from 2.0 (mouse and stick aim) to 1.0 (original), open Options, then Controls. The change takes effect when you leave Options.
 Choose the other settings separately: Fix flicker is on the Graphics page, the rest are on the Game page.
 The game saves your choices in the config file and keeps them, even if a later version changes the defaults.
@@ -268,6 +268,7 @@ The game saves your choices in the config file and keeps them, even if a later v
 | `controls.mouse_sensitivity` | 1–10 | 5 | Each step is 20% of your base mouse speed in 2.0. |
 | `controls.stick_sensitivity` | 1–10 | 5 | Each step is 20% of your base right stick speed in 2.0. |
 | `controls.invert_stick` | `off` / `on` | `off` | Reverse your configured vertical stick direction in 2.0. |
+| `controls.crosshair` | `off` / `on` | `on` | Show the crosshair in 2.0. Off hides it everywhere; aiming, shots and lock-on work the same. Color, size and opacity are greyed while it is off. |
 | `controls.crosshair_color` | white / red / orange / yellow / green / cyan / blue / pink | white | Choose the ink color. The outline stays black. |
 | `controls.crosshair_size` | 1..10 | 4 | Change the size of the crosshair. |
 | `controls.crosshair_opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | Set the opacity of both the cross and its outline in percent. |
@@ -282,7 +283,7 @@ The game saves your choices in the config file and keeps them, even if a later v
 | `game.run_and_shoot` | `off` / `on` | `on` | Fire the buster while you walk and turn as usual. Special weapons and the kick still stop you. Takes effect when you leave the Options screen. |
 | `game.fast_loading` | `off` / `on` | `on` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
 | `game.save_anywhere` | `off` / `on` | `on` | Adds Save to the START menu, outside boss fights, locked rooms, the robot attack on Downtown and the last fight of the raid on City Hall. Continue starts at the entrance you used. A save that 2.0-test5 or 2.0-test5.1 made in the middle of a fight is repaired when you continue: the attack on Downtown, the City Hall raid and the fight in Uptown start again, and the fight in the Woods counts as won, also if you have saved again somewhere else since (go to City Hall; the two scenes right after that fight are not shown). Takes effect when you leave the Options screen. |
-| `game.play_timer` | `off` / `on` | `on` | Show the time you have played (real time, loads excluded) at bottom right in the START menu; nothing is shown while you play. It counts in START too. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
+| `game.play_timer` | `off` / `on` | `on` | Not on the Options screen: a line for the config file or `--option`. Your real play time (loads excluded) is always counted and kept in your saves. On shows it as “Real time” beside the game’s own time on the clear-time screen at the end; off hides that line. The menus and the save and load lists show the game’s own time only. “Imported” means timing began with the original save’s game clock. |
 | `game.skip_cutscenes` | `off` / `on` | `on` | Press Start once to skip the opening after New Game. In other cutscenes press Start, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. Most scenes run quickly behind a black screen, even on repeat viewings. Long scenes can take several seconds. Outside the opening, only repeats tested to leave the same game state use the game’s own shortcut. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
 | `game.mash_text` | `off` / `on` | `on` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
 | `game.long_drops` | `off` / `on` | `on` | After landing, drops can last twice as long (about 10 seconds plus 2 seconds of blinking). They can disappear sooner to make room for other items or effects. |
@@ -317,7 +318,7 @@ binding. Escape and F11 are reserved. Escape cancels a binding wait.
 2.0 is the default; choose 1.0 (original) under Options, Controls. The table below shows the keys of both. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on. On a controller hold R2.
-The crosshair marks where a shot goes. With the mouse it is there whenever you can shoot. With a controller it shows while you aim (the right stick, the aim stance on R2, or a shot) and for a second after, and not while you only walk.
+The crosshair marks where a shot goes. With the mouse it is there whenever you can shoot. With a controller it shows while you aim (the right stick, the aim stance on R2, or a shot) and for a second after, and not while you only walk. To play without it, set Crosshair to Off under Options, Controls: nothing else changes.
 While you hold lock-on, Mega Man stands still, turns to the nearest target and your shots go at it. When you let go, he keeps facing that way.
 With the mouse, your shots then return to the height you set with the mouse.
 On a controller, pressing R2 or L2 levels your aim. If the target disappears while you still hold lock-on, shots go straight ahead
