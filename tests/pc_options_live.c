@@ -46,6 +46,9 @@
  *                 then everything is let go and a `rand` line says how many passes it was
  * A mark's `seen` is the buttons the game's own pad record has now; `leak` those it had in any pass with the Key bindings page up (`subn` passes);
  * `late` those it had after the page closed from a button held without a break since then.
+ * A mark's `sets` is how many lists of things to draw over the picture the window was handed since the run's start, `clocks` in how many of them the
+ * play time's line stood, `sights` in how many an aiming mark, `full` how many were too long to judge; `sight` the marks of the last one, and
+ * `crosshair` the Crosshair row as in force/as stored.
  * A mark's `drawn` is everything the Options layer draws, `x;y;width;text|` in the game's pixels, a picture as `#`; `high` has the height
  * of each of them in the same order (a line's letters are 12 high). `keys` is last: while the text boxes and START show key names, the three
  * forms of each of the eight buttons' (parted by \037, a button's ended by \002), in the font's order: Circle, Triangle, Cross, Square, L1, L2, R1, R2.
@@ -120,6 +123,8 @@ static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
 static char shot[64], overlay[2048], drawn[8192], high[1024], key_forms[1024];
+static unsigned overlay_sets, overlay_clocks, overlay_sights, overlay_full; /* since the run's start (__wrap_pc_video_set_overlay) */
+static int sight_now;
 static const PcOverlayFont *font_shown; /* of the Options layer's text in the list shown last */
 static int answer_question, question_pictures;
 static PcInputScreen owner;
@@ -361,13 +366,14 @@ static void say(const char *kind, const char *name) {
         }
     }
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d title_sub=%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s stored=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d ops=%010llx leaves=%02x card=%08x overlay=[%s] drawn=[%s] high=[%s] keys=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d ops=%010llx leaves=%02x card=%08x crosshair=%d/%d sets=%u clocks=%u sights=%u sight=%d full=%u overlay=[%s] drawn=[%s] high=[%s] keys=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state, Title_task_rec.b.sub, (s8)D_80098AB4[0],
            Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, stored, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), pad_seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2],
            pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
            pc_render_scale_now(), pc_option(PC_OPT_SMOOTH_EDGES), (unsigned)gpu_select_shrink(),
-           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, text_ops(), text_leaves(), (unsigned)Card_screen_state[0], overlay, drawn, high, key_forms);
+           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, text_ops(), text_leaves(), (unsigned)Card_screen_state[0],
+           pc_option(PC_OPT_CROSSHAIR), pc_option_stored(PC_OPT_CROSSHAIR), overlay_sets, overlay_clocks, overlay_sights, sight_now, overlay_full, overlay, drawn, high, key_forms);
     fflush(stdout);
 }
 
@@ -1231,12 +1237,25 @@ PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *co
 void __real_pc_video_set_overlay(PcVideo *v, const PcOverlay *o);
 void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
     size_t n = 0, m = 0;
-    int i;
+    int i, clock;
 
     overlay[0] = high[0] = '\0';
     for (i = 0; o != NULL && i < o->count && n < sizeof(overlay) - 1; i++) {
         if (o->item[i].look.text[0] != '\0') n += (size_t)snprintf(overlay + n, sizeof(overlay) - n, "%s|", o->item[i].look.text);
     }
+    /* every list handed to the window since the run's start: how many there were, in how many the play time's line stood ("... time HH:MM:SS") and
+     * in how many an aiming mark; `sight_now` the marks of this one. A list too long to judge is counted apart, never as an empty one */
+    overlay_sets++;
+    sight_now = 0;
+    for (i = 0, clock = 0; o != NULL && i < o->count; i++) {
+        const char *time = strstr(o->item[i].look.text, " time ");
+
+        if (o->item[i].look.kind == PC_OVERLAY_CROSS) sight_now++;
+        if (o->item[i].look.kind == PC_OVERLAY_TEXT && time != NULL && strspn(time + 6, "0123456789:") >= 8) clock = 1;
+    }
+    overlay_clocks += clock;
+    overlay_sights += sight_now != 0;
+    if (o != NULL && o->count >= PC_OVERLAY_MAX_ITEMS) overlay_full++;
     for (n = 0, i = 0, drawn[0] = '\0'; o != NULL && i < o->count && n < sizeof(drawn) - 1; i++) {
         const PcOverlayLook *look = &o->item[i].look;
         int is_text = look->kind == PC_OVERLAY_TEXT;

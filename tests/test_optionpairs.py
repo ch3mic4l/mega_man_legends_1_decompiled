@@ -131,7 +131,7 @@ A_ROW, B_ROW = '    [PC_OPT_A] = {.key = "g.a", .label = "A",\n        TOGGLE, .
 
 
 def test_the_rows_of_the_file_may_stand_in_another_order_than_the_ids():
-    """As the real file has them since Pause in background (the row on the Game page, the id the last): each row names its id. What is read is the
+    """As the real file has them since Pause in background and Crosshair (the row on its page, the id the last): each row names its id. What is read is the
     same and in the ids' order, which is that of --list-options; and the real file is such a file, or this test would have nothing real behind it."""
     assert A_ROW + B_ROW in SOURCE
     moved = SOURCE.replace(A_ROW + B_ROW, B_ROW + A_ROW)
@@ -141,7 +141,7 @@ def test_the_rows_of_the_file_may_stand_in_another_order_than_the_ids():
     header, source = op.OPTION_HEADER.read_text(), op.OPTION_TABLE.read_text()
     ids = re.findall(r"^    (PC_OPT_\w+),$", header, re.M)
     in_file = re.findall(r"^    \[(PC_OPT_\w+)\] = ", source, re.M)
-    assert sorted(ids) == sorted(in_file) and len(set(ids)) == len(ids) > 20 and ids != in_file and ids[-1] == "PC_OPT_PAUSE_BACKGROUND"
+    assert sorted(ids) == sorted(in_file) and len(set(ids)) == len(ids) > 20 and ids != in_file and ids[-1] == "PC_OPT_CROSSHAIR"
     keys = dict(re.findall(r'^    \[(PC_OPT_\w+)\] = \{\.key = "([^"]+)"', source, re.M))
     assert [k for k in (keys[i] for i in ids) if k in op.built(source, header)] == list(op.built(source, header))
 

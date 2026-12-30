@@ -20,6 +20,8 @@ PROGRAM = ROOT / "build/pc/pc_game"
 CHD = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
 NOT_BUILT = "Not included in this build"
 SCHEME, RENDERER = "Needs control scheme 2.0", "Needs the High resolution renderer"
+UNLISTED = "not on screen"      # the page cell of a row no page shows
+CROSSHAIR_OFF = "Crosshair is off"
 
 # The table as the user agreed it: key -> (values, a player's default, a developer run's, page, label, when it applies). A new row states both
 # defaults, a changed one is changed here too. The developer run's is 1.0's behaviour: the kept replays and comparisons depend on it.
@@ -47,14 +49,17 @@ ROWS = {
     "game.run_and_shoot": ("off|on", "on", "off", "Game", "Run and shoot", "on close"),
     "game.fast_loading": ("off|on", "on", "off", "Game", "Fast loading", "next load"),
     "game.save_anywhere": ("off|on", "on", "off", "Game", "Save anywhere", "on close"),
-    "game.play_timer": ("off|on", "on", "off", "Game", "Play timer", "now"),
+    "game.play_timer": ("off|on", "on", "off", UNLISTED, "Play timer", "now"),        # a valid key that stands on no page (the user, 2026-12-29)
     "game.skip_cutscenes": ("off|on", "on", "off", "Game", "Skip cutscenes", "now"),
     "game.mash_text": ("off|on", "on", "off", "Game", "Mash through text", "now"),
     "game.long_drops": ("off|on", "on", "off", "Game", "Drops last longer", "now"),
     "game.pause_background": ("off|on", "on", "off", "Game", "Pause in background", "now"),
+    # the newest id is the last; on the Controls page the row stands above Crosshair color (pc_option_in_menu). On in a developer run too: 1.0 has no mark to turn off
+    "controls.crosshair": ("off|on", "on", "on", "Controls", "Crosshair", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
-LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
+MARK = ("controls.crosshair_color", "controls.crosshair_size", "controls.crosshair_opacity")      # greyed while the Crosshair row is Off
+LOOK = ("controls.crosshair", "controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
 HIGH = ("graphics.resolution", "graphics.smooth_edges", "graphics.frame_rate", "graphics.steady_models")        # in the build, and usable while the High resolution renderer runs
 IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.fix_flicker",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
@@ -107,7 +112,8 @@ def test_the_table_is_the_agreed_one(run):
     for key, row in ROWS.items():
         assert len(row) == 6, f"{key}: state a player's and a developer run's default"
         assert got[key] == (*row[:2], *row[3:], SCHEME if key in LOOK else RENDERER if key in HIGH else "-" if key in IN_USE else NOT_BUILT)
-        assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[3].lower()
+        assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and row[3] in (key.split(".")[0].capitalize(), UNLISTED)
+    assert [key for key, row in ROWS.items() if row[3] == UNLISTED] == ["game.play_timer"]
 
 
 @pytest.mark.parametrize("build", ["shipped", "all"])
@@ -141,6 +147,85 @@ def test_the_default_of_every_row_for_a_player_and_for_a_developer(run, build):
         for (key, row), line in zip(ROWS.items(), run(*steps, *gets, build=build), strict=True):
             if key != "controls.bindings":      # an action has no value
                 assert re.match(r"(\d+)/(\d+) ", line).groups() == (str(index(key, row[column])),) * 2, (key, steps, line)
+
+
+def shown(run, *steps, build="shipped"):
+    """{key: is the row on a page of the Options screen}, as the pages themselves ask (options_menu.c row_at: pc_option_shown)."""
+    rows = [line.split() for line in run(*steps, "shown", build=build)]
+    assert [key for key, _ in rows] == list(ROWS) and all(flag in ("0", "1") for _, flag in rows), rows      # every row answers, none twice
+    return {key: flag == "1" for key, flag in rows}
+
+
+@pytest.mark.parametrize("build", ["shipped", "all"])
+@pytest.mark.parametrize("steps", [("start",), ("player", "start"), ("player", "set", "game.play_timer=off", "start"), ("set", "game.play_timer=on", "start")])
+def test_play_timer_stands_on_no_page_and_every_other_row_does(run, build, steps):
+    """The Game page has seven rows; the timer's is on none, for a player and in a developer run, whatever it is set to. The rows a build leaves out
+    are the only others a player's pages leave out (a developer run greys them), so the new flag hides this one row and nothing else."""
+    got = shown(run, *steps, build=build)
+    left_out = {"game.play_timer"} | ({"graphics.upscaler_quality"} if build == "shipped" and steps[0] == "player" else set())
+    assert {key for key, there in got.items() if not there} == left_out
+    assert [key for key in ROWS if key.startswith("game.") and got[key]] == [
+        "game.run_and_shoot", "game.fast_loading", "game.save_anywhere", "game.skip_cutscenes", "game.mash_text", "game.long_drops", "game.pause_background"]
+
+
+def menu_order():
+    """The rows as the pages order them: the ids' order, but Crosshair, the newest id, directly above Crosshair color."""
+    want = [key for key in ROWS if key != "controls.crosshair"]
+    want.insert(want.index("controls.crosshair_color"), "controls.crosshair")
+    return want
+
+
+def test_the_pages_order_is_the_ids_with_crosshair_above_its_three_rows(run):
+    """Every row once, in the ids' order, but the newest id: Crosshair stands directly above Crosshair color, so on the Controls page."""
+    want = menu_order()
+    assert run("order") == want and sorted(want) == sorted(ROWS) and list(ROWS)[-1] == "controls.crosshair"
+    controls = [key for key in want if key.startswith("controls.")]
+    assert controls[controls.index("controls.crosshair"):][:4] == ["controls.crosshair", *MARK] and controls.index("controls.crosshair") == 4
+
+
+def test_an_old_settings_file_keeps_its_play_timer(run, tmp_path):
+    """game.play_timer in a file written before the row left the page: read without a warning, in force, and still there, word for word, after the
+    pages save another row; --option takes it as before; and a key that never was is still refused (the nearest thing that must not pass)."""
+    for value, number in (("off", "0"), ("on", "1")):
+        path = tmp_path / f"{value}.ini"
+        text = f"# mine\n[game]\nscale=2\n# Options\n[options]\ngame.play_timer={value}\ngame.mash_text=off\n"
+        path.write_text(text)
+        got, warnings = config(run, path, err=True)
+        assert not warnings and got["game.play_timer"] == number
+        assert run("player", "import", path, "start", "get", "game.play_timer") == [f"{number}/{number} -"]
+        run("player", "import", path, "start", "save", path, "controls.crosshair=off")
+        after = path.read_text().splitlines()
+        assert [line for line in after if line != "controls.crosshair=off"] == text.splitlines() and after.count("controls.crosshair=off") == 1
+        assert config(run, path)["game.play_timer"] == number
+    assert run("player", "start", "get", "game.play_timer", "set", "game.play_timer=off", "get", "game.play_timer") == ["1/1 -", "0/0 -"]
+    assert run("start", "get", "game.play_timer") == ["0/0 -"]     # a developer run's, as before
+    assert run("set", "game.play_time=off") == ["error: --option: no option of that name (see --list-options): game.play_time=off"]
+    path = tmp_path / "wrong.ini"
+    path.write_text("[options]\ngame.play_time=off\ngame.play_timer=maybe\n")
+    got, warnings = config(run, path, err=True)
+    assert got["game.play_timer"] == "-1" and [re.search(r":(\d+): invalid (\S+);", w).groups() for w in warnings] == [("2", "game.play_time"), ("3", "game.play_timer")]
+
+
+def test_crosshair_off_greys_its_three_rows_and_only_with_scheme_2(run):
+    """Off is in force at once and greys Color, Size and Opacity with its own reason; with the 1.0 controls the row is greyed like the color row
+    (it reads On, and the three rows keep the scheme's reason, never the new one); nothing else is greyed by it."""
+    marks = [step for key in MARK for step in ("get", key)]
+    off = ("set", "controls.crosshair=off")
+    assert run("player", "start", "get", "controls.crosshair", *marks) == ["1/1 -", "0/0 -", "4/4 -", "9/9 -"]
+    chosen = ("set", "controls.crosshair_color=pink", "set", "controls.crosshair_size=9", "set", "controls.crosshair_opacity=10")
+    assert run("player", "start", *chosen, *marks, *off, "get", "controls.crosshair", *marks, "set", "controls.crosshair=on", *marks) == [
+        "7/7 -", "9/9 -", "0/0 -", "0/0 -", f"0/7 {CROSSHAIR_OFF}", f"4/9 {CROSSHAIR_OFF}", f"9/0 {CROSSHAIR_OFF}", "7/7 -", "9/9 -", "0/0 -"]
+    assert run("player", "start", *off, "row", "controls.crosshair", *(s for key in MARK for s in ("row", key))) == ["-", *[CROSSHAIR_OFF] * 3]
+    assert run("player", "watch", "controls.crosshair", "start", *off, *off, "set", "controls.crosshair=on") == ["changed 1 0", "changed 0 1"]     # at once
+    old = ("set", "controls.scheme=1.0")
+    assert run("player", *old, "start", "get", "controls.crosshair", *marks) == [f"1/1 {SCHEME}", f"0/0 {SCHEME}", f"4/4 {SCHEME}", f"9/9 {SCHEME}"]
+    assert run("player", *old, *off, "start", "get", "controls.crosshair", *marks) == [f"1/0 {SCHEME}", f"0/0 {SCHEME}", f"4/4 {SCHEME}", f"9/9 {SCHEME}"]
+    assert run("start", "get", "controls.crosshair", *off, "get", "controls.crosshair") == [f"1/1 {SCHEME}", f"1/0 {SCHEME}"]       # a developer run: scheme 1.0
+    assert run("set", "controls.scheme=2.0", "start", "get", "controls.crosshair", *marks) == ["1/1 -", "0/0 -", "4/4 -", "9/9 -"]   # and its scheme 2.0 has the mark
+    others = [key for key in ROWS if key not in MARK and key != "controls.crosshair" and key != "controls.bindings"]
+    gets = [step for key in others for step in ("get", key)]
+    assert run("player", "start", *gets) == run("player", "start", *off, *gets)
+    assert run("player", "start", *off, "help", "controls.crosshair_color", "help", "controls.crosshair") == [CROSSHAIR_OFF, "Shows the aiming mark. Works at once."]
 
 
 def test_a_player_finds_the_rows_of_scheme_2_usable(run):
@@ -444,7 +529,7 @@ def test_an_old_config_loads_unchanged(run, tmp_path):
     got, warnings = config(run, path, err=True)
     assert not warnings
     assert {k: v for k, v in got.items() if v != "0"} == {"controls.mouse_sensitivity": "5", "controls.stick_sensitivity": "5",
-                                                          "controls.crosshair_size": "4", "controls.crosshair_opacity": "9",
+                                                          "controls.crosshair": "1", "controls.crosshair_size": "4", "controls.crosshair_opacity": "9",
                                                           "controls.button_pictures": "-1", **dict.fromkeys(PLAYER_ON, "-1")}
     run("save", path, "controls.invert_stick=off")
     assert path.read_text() == text

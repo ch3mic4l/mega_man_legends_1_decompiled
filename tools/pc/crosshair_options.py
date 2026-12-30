@@ -91,8 +91,8 @@ def twin(left, right):
 
 
 def wide(game, folder, shots):
-    script = ("title~Return .30 Down Down Z ?options .30 2 .20 Down Down Down Down Right .10 =grey !grey "
-              "Up Up Up Up Right .10 S ?title .30 Space ?options .30 2 .20 S S S S D D D .10 =yellow !wide .5")
+    script = ("title~Return .30 Down Down Z ?options .30 2 .20 Down Down Down Down Down Right .10 =grey !grey "
+              "Up Up Up Up Up Right .10 S ?title .30 Space ?options .30 2 .20 S S S S S D D D .10 =yellow !wide .5")      # Crosshair color is the sixth row
     result = play(game, folder / "wide", script, "--scale", "1", "--option", "graphics.scaling=stretch", shots=shots)
     if result.code or list(result.marks) != ["grey", "yellow", "end"]:
         raise ValueError(result.text[-1000:] + result.errors[-500:])
@@ -129,7 +129,7 @@ def run(case):
             script += f"%controls.crosshair_color={color} %controls.crosshair_size={size} %controls.crosshair_opacity={alpha} .2 ={name} !{name} "
         script += moves
         if not day:
-            script += "menu~Return .25 W W W .12 Space ?options .40 2 .20 S S S S D .10 =color !options S D .10 =size S A .10 =alpha !opacity .5"
+            script += "menu~Return .25 W W W .12 Space ?options .40 2 .20 S S S S S D .10 =color !options S D .10 =size S A .10 =alpha !opacity .5"
         out = shots if styled else folder / "default"
         result = play(game, folder / str(styled), script, *args, shots=out)
         if result.code:

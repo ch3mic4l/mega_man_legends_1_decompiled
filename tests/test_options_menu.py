@@ -6,10 +6,10 @@ import textwrap
 
 import pytest
 
-from test_option_table import ROWS, IN_USE, LOOK, HIGH, ROOT
+from test_option_table import ROWS, IN_USE, LOOK, HIGH, ROOT, UNLISTED, CROSSHAIR_OFF, MARK, menu_order
 
 PAGES = ["Controls", "Graphics", "Game"]
-KEYS = {n + 1: [key for key, row in ROWS.items() if row[3] == page] for n, page in enumerate(PAGES)}
+KEYS = {n + 1: [key for key in menu_order() if key.split(".")[0] == page.lower() and ROWS[key][3] != UNLISTED] for n, page in enumerate(PAGES)}       # top to bottom
 LINES = 9  # of 12 pixels in the list window, 108 pixels high (the game's own; `layout` in tests/pc_options_menu.c)
 
 
@@ -63,7 +63,7 @@ def test_a_held_direction_repeats_like_the_games(programs):
 
 
 @pytest.mark.parametrize("build", ["shipped", "all"])
-@pytest.mark.parametrize("key", list(ROWS))
+@pytest.mark.parametrize("key", [key for key in ROWS if ROWS[key][3] != UNLISTED])
 def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key):
     page = PAGES.index(ROWS[key][3]) + 1
     there = [*["r2"] * page, *["down"] * KEYS[page].index(key)]
@@ -95,9 +95,9 @@ def test_every_page_fits_its_windows(programs, build, page):
     for n, key in enumerate(KEYS[page]):
         items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
         # Graphics has 8 window and heading items, 2 scroll boxes, 9 label/value pairs,
-        # 3 extra toggle values, a cursor and up to 2 help lines. Game has the same 8, 8 labels each with
-        # its two values (off, on), a cursor and up to 2 help lines.
-        assert len(items) <= {1: 40, 2: 34, 3: 8 + 8 * 3 + 1 + 2}[page]
+        # 3 extra toggle values, a cursor and up to 2 help lines. Game has the same 8, 7 labels each with
+        # its two values (off, on), a cursor and up to 2 help lines. Controls has ten rows since Crosshair, so it moves on like Graphics.
+        assert len(items) <= {1: 42, 2: 34, 3: 8 + 7 * 3 + 1 + 2}[page]
         assert [i[0] for i in items[:3]] == ["1", "1", "1"]             # the three windows, then what lies in them
         texts = [i[6] for i in items if i[0] == "0"]
         assert texts[0] == "Options" and texts[1:3] == [PAGES[page - 1], f"{page + 1}/4"]
@@ -119,7 +119,7 @@ def test_every_page_fits_its_windows(programs, build, page):
             assert any(top - .1 <= y and y + h <= top + height + .1 for top, height in ((32, 12), (62, 108), (188, 24))), items
         cursor = [i for i in items if i[6] == "cursor"]
         label = [i for i in items if i[6] == ROWS[key][4]]
-        if key.startswith("controls.crosshair_"):
+        if key.startswith("controls.crosshair"):
             hints = [i for i in items if i[0] == "0" and float(i[2]) >= 188]
             assert [i[6] for i in hints] == ["Needs control scheme 2.0"]
             assert all(float(i[1]) + float(i[3]) < 244 for i in hints)
@@ -301,15 +301,56 @@ def test_the_place_keeps_clear_of_the_heading(programs, page):
     assert len(place) == 4 and all(float(x) + float(w) <= 130 or float(x) >= 186 for _, x, _, w, *_ in place), place
 
 
+def test_the_play_timer_is_a_row_of_no_page(programs):
+    """Seven rows on the Game page, Play timer not among them, whoever runs the program and whatever the option says."""
+    assert len(KEYS[3]) == 7 and "game.play_timer" not in KEYS[3] and "controls.crosshair" in KEYS[1] and len(KEYS[1]) == 10
+    for steps in ([], ["player"], ["set:game.play_timer=on"], ["player", "set:game.play_timer=off"]):
+        for build in ("shipped", "all"):
+            seen = [s[1] for s in states(run(programs, *steps, "r2", "r2", "r2", *["down"] * 8, build=build))[2:]]
+            assert seen == [*KEYS[3], KEYS[3][0], KEYS[3][1]], (steps, build, seen)
+            for n in range(7):
+                texts = [i.split(" ", 6)[6] for i in of(run(programs, *steps, "r2", "r2", "r2", *["down"] * n, "draw", build=build), "item")]
+                assert not [t for t in texts if "timer" in t.lower() or "play time" in t.lower()], (steps, n, texts)
+
+
+def test_crosshair_off_greys_its_three_rows_and_takes_the_mark_from_the_sample(programs):
+    """Scheme 2.0: with Crosshair off the three rows are dark, cannot be changed and say why; the sample keeps its two fields and has no mark.
+    The Crosshair row itself stays bright and brings the mark back at once. Under scheme 1.0 all four say the scheme, as before."""
+    at = KEYS[1].index("controls.crosshair")
+    assert KEYS[1][at:at + 4] == ["controls.crosshair", *MARK]
+    for off in (False, True):
+        ready = ["set:controls.scheme=2.0", *(["set:controls.crosshair=off"] if off else [])]
+        for n, key in enumerate(KEYS[1][at:at + 4]):
+            lines = run(programs, *ready, "r2", *["down"] * (at + n), "left", "right", "draw")
+            items = [i.split(" ", 6) for i in of(lines, "item")]
+            label, = [i for i in items if i[6] == ROWS[key][4]]
+            hints = [i[6] for i in items if i[0] == "0" and float(i[2]) >= 188]
+            marks = [i for i in items if i[0] == "5"]
+            if key == "controls.crosshair":         # left, right: off, on
+                assert label[5] == "255" and of(lines, "changed") == ([key] if off else [key, key]) and len(marks) == 1 and CROSSHAIR_OFF not in hints, (off, items)
+            else:
+                assert (label[5], hints == [CROSSHAIR_OFF], len(marks), bool(of(lines, "changed"))) == (("128", True, 0, False) if off else ("255", False, 1, True)), (off, key, items)
+            assert len([i for i in items if i[0] == "2" and float(i[2]) >= 188]) == 2       # the sample's dark and bright fields
+    lines = run(programs, "set:controls.scheme=2.0", "r2", *["down"] * at, "left", "draw")      # switched off on the page: at once
+    assert not [i for i in of(lines, "item") if i.startswith("5 ")] and of(lines, "changed") == ["controls.crosshair"]
+    lines = run(programs, "set:controls.scheme=2.0", "r2", *["down"] * at, "left", "down", "draw")
+    assert CROSSHAIR_OFF in [i.split(" ", 6)[6] for i in of(lines, "item")]
+    for key in ["controls.crosshair", *MARK]:      # scheme 1.0: the scheme's reason, whatever Crosshair says
+        for ready in ([], ["set:controls.crosshair=off"]):
+            items = [i.split(" ", 6) for i in of(run(programs, "set:controls.scheme=1.0", *ready, "r2", *["down"] * KEYS[1].index(key), "draw"), "item")]
+            assert [i[6] for i in items if i[0] == "0" and float(i[2]) >= 188] == ["Needs control scheme 2.0"], (key, ready)
+            assert not [i for i in items if i[0] == "5"]        # no mark under 1.0, as before
+
+
 def test_sample_only_on_crosshair_rows(programs):
-    for index in range(9):
+    for index in range(10):
         lines = run(programs, "set:controls.scheme=2.0", "set:controls.crosshair_size=10",
                     "set:controls.crosshair_opacity=50", "r2", *(["down"] * index), "draw")
         items = [i.split(" ", 6) for i in of(lines, "item")]
         assert "50%" in [i[6] for i in items]
         patch = [(i[0], *map(float, i[1:5]), i[5]) for i in items if i[0] != "0" and float(i[2]) >= 188]
         assert patch == ([("2", 244, 188, 24, 24, "32"), ("2", 268, 188, 24, 24, "224"),
-                          ("5", 256.5, 188.5, 23, 23, "255")] if index in (4, 5, 6) else [])
+                          ("5", 256.5, 188.5, 23, 23, "255")] if index in (4, 5, 6, 7) else [])
 
 
 @pytest.mark.parametrize("height", [240, 300, 480, 720, 1080, 1200, 1440, 2160])

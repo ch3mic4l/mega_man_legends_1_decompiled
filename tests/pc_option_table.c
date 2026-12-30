@@ -78,6 +78,10 @@ int main(int argc, char **argv) {
                 printf("%s kind=%d fallback=%d player=%d off=%d built=%d setting=%s read=%d\n", o->key, o->kind, o->fallback, o->player, o->off, o->built,
                        o->setting != NULL ? o->setting : "-", pc_option((PcOptionId)r));
             }
+        } else if (strcmp(step, "order") == 0) { /* the rows as the pages order them */
+            for (int r = 0; r < PC_OPT_COUNT; r++) printf("%s\n", pc_option_row(pc_option_in_menu(r))->key);
+        } else if (strcmp(step, "shown") == 0) { /* is the row on a page of the Options screen, as the pages ask */
+            for (int r = 0; r < PC_OPT_COUNT; r++) printf("%s %d\n", pc_option_row((PcOptionId)r)->key, pc_option_shown((PcOptionId)r));
         } else if (strcmp(step, "start") == 0) {
             pc_option_start();
         } else if (strcmp(step, "player") == 0) {
