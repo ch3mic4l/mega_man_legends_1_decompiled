@@ -2185,7 +2185,7 @@ static void look_case(const char *what, const char *path, PcCardLookKind kind, c
     CHECK(look.text[0] != 0 && strstr(look.text, WORK) == NULL);    /* a player's words, no path of ours */
     CHECK_EQ(count_entries(dir), entries);
     if (keep != NULL) {
-        CHECK(file_size(keep) == (long)n && read_file(keep, got, n) == 0 && memcmp(got, bytes, n) == 0);
+        CHECK(file_size(keep) >= 0 && (size_t)file_size(keep) == n && read_file(keep, got, n) == 0 && memcmp(got, bytes, n) == 0);
     }
 }
 
