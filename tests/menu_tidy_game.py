@@ -149,6 +149,16 @@ def twin_faults(on, off, previews=(), passes=1500, aims=100, scheme="2.0"):
     except ValueError as e:
         return [f"{e}: nothing was compared"]
     out = []
+    # The marks are lines of their own, each with its pass: the twin lines of either run have to reach the last of them. Without this bound
+    # two runs that both lost the same end would be compared up to where they stop, and pass.
+    for mode, run, data in (("with the crosshair", on, a), ("without", off, b)):
+        try:
+            last = max((int(m["pass"]) for m in run.marks.values()), default=None)
+        except (KeyError, ValueError):
+            out.append(f"a mark of the run {mode} has no pass: where its twin lines have to end is not known")
+            continue
+        if last is not None and len(data) < last:
+            out.append(f"the twin lines {mode} end at pass {len(data)}, before the last mark's pass {last}: the end of the run was not compared")
     if len(a) < passes or len(a) != len(b):
         out.append(f"{len(a)} passes with the crosshair and {len(b)} without, want the same number and at least {passes}")
     first = next((x for x, y in zip(a, b) if x != y), None)

@@ -129,6 +129,31 @@ def test_the_page_judge_names_what_is_missing_what_is_there_and_what_lies_outsid
     assert mt.page_faults({}, [])[0].startswith("the page's drawing cannot be read")
 
 
+def test_both_twins_have_to_reach_the_last_marks_pass():
+    """Finding 1 of the review of m7-menutidy20afix1: two runs that lost the same end were compared up to where they stopped, and passed. The
+    marks are lines of their own with their pass, so the last of them says where the twin lines have to reach, in each run."""
+    lines, on, off = pair()
+    on, off = changed(on, "end", **{"pass": 1600}), changed(off, "end", **{"pass": 1600})
+    assert mt.twin_faults(run(on, lines), run(off, lines), ["preview1"]) == []                      # as a real run ends: the last line is the last mark's pass
+    short = "the twin lines {} end at pass 1599, before the last mark's pass 1600: the end of the run was not compared"
+    unequal = "1600 passes with the crosshair and 1599 without, want the same number and at least 1500"
+    assert mt.twin_faults(run(on, lines[:-1]), run(off, lines[:-1]), ["preview1"]) == [short.format("with the crosshair"), short.format("without")]
+    assert mt.twin_faults(run(on, lines), run(off, lines[:-1]), ["preview1"]) == [short.format("without"), unequal]
+    assert mt.twin_faults(run(on, lines[:-1]), run(off, lines), ["preview1"]) == [short.format("with the crosshair"), unequal.replace("1600 passes with the crosshair and 1599", "1599 passes with the crosshair and 1600")]
+    # the nearest cases that are whole: a run whose last mark is a pass earlier, with a line fewer; and lines after the last mark
+    early = [changed(side, "end", **{"pass": 1599}) for side in (on, off)]
+    assert mt.twin_faults(run(early[0], lines[:-1]), run(early[1], lines[:-1]), ["preview1"]) == []
+    assert mt.twin_faults(run(early[0], lines), run(early[1], lines), ["preview1"]) == []
+    # the bound is the LAST mark's, whichever line of the run it stands in
+    late = changed(off, "begin", **{"pass": 1601})
+    assert mt.twin_faults(run(on, lines), run(late, lines), ["preview1"])[0] == "the twin lines without end at pass 1600, before the last mark's pass 1601: the end of the run was not compared"
+    # a mark whose pass cannot be read gives no bound: that is said, never taken as reached
+    assert mt.twin_faults(run(on, lines), run(changed(off, "end", **{"pass": "x"}), lines), ["preview1"])[0] == "a mark of the run without has no pass: where its twin lines have to end is not known"
+    text = re.sub(r" pass=1600\b", "", run(on, lines).text)
+    assert " pass=" not in text.splitlines()[-1] and text.count(" pass=") == 2
+    assert mt.twin_faults(Live(text, "", 0), run(off, lines), ["preview1"])[0] == "a mark of the run with the crosshair has no pass: where its twin lines have to end is not known"
+
+
 @pytest.mark.parametrize("make,seeds", [(mt.mouse_script, mt.MOUSE_SEEDS), (mt.pad_script, mt.PAD_SEEDS)])
 def test_the_random_scripts_are_fixed_by_their_seeds_and_never_change_a_row(make, seeds):
     """The same seed gives the same script; two seeds differ; each visits the Controls page, where it only moves the cursor (a press to the side
