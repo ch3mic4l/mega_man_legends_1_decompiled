@@ -650,10 +650,11 @@ def test_find_tip_differs_from_the_newest_of_all_only_for_a_closed_newer_tip(mon
 
 @pytest.mark.parametrize("how,code", [({}, 0), ({"all": "fail"}, 0), ({"open": "fail"}, 4), ({"open": "null"}, 4)])
 def test_mergetip_with_the_real_lookup(mt_repo, tmp_path, how, code):
-    """mergetip.sh runs the real lookup (only the tier check is the fake): an open tip needs no `--all`; a failed lookup merges nothing."""
+    """mergetip.sh runs the real lookup (only the tier check is the fake): an open tip needs no `--all`; a failed lookup merges nothing
+    and its reason is in the log. The lookup runs under this test's Python: the scratch repo's `.venv/bin/python` link has no packages."""
     r, fake, _, argv = mt_repo
     (r / "tools/demotecheck.py").write_text(
-        f"import os, sys\nif '--find-tip' in sys.argv:\n    os.execv(sys.executable, [sys.executable, {str(ROOT / 'tools/demotecheck.py')!r}, "
+        f"import os, sys\nif '--find-tip' in sys.argv:\n    os.execv({sys.executable!r}, [{sys.executable!r}, {str(ROOT / 'tools/demotecheck.py')!r}, "
         "*sys.argv[1:], '--repo', os.getcwd()])\n" + FAKE_DC)
     sh(r, "git", "add", ".")
     sh(r, "git", "commit", "-qm", "real lookup")
@@ -670,6 +671,7 @@ def test_mergetip_with_the_real_lookup(mt_repo, tmp_path, how, code):
     res = mergetip(r, f"{folder}:{fake}", tip, argv, 0)
     assert res.returncode == code, res
     if code:
+        assert "demotecheck: ERROR servbot tip ls --queue mml: " in (r / ".team/orch/mergetip.log").read_text()
         assert "brief lookup unavailable" in res.stdout and not argv.exists() and sh(r, "git", "rev-parse", "HEAD") == head
     else:
         assert json.loads(argv.read_text()) == [tip, "--against", head, "--allow", "for_t1"]
