@@ -712,7 +712,8 @@ int test_launcher()
 // A player's start up to the launcher's answer, with the calls pc_main.c makes in that order: the settings are opened (never a
 // refusal: settings_open.h), what that has to say goes to stderr and to the launcher, and the launcher runs SCRIPT (an MML_LAUNCHER_TEST
 // script; Browse uses the built-in file list). The folders come from HOME / XDG_CONFIG_HOME as in the game. One `key=value` line per
-// fact on stdout, for tools/pc/start_cases.py. With a FILE the launcher's first picture is saved there instead (BMP).
+// fact on stdout, for tools/pc/start_cases.py. With a FILE the launcher's first picture is saved there instead (BMP); for a
+// `steps:` walk, the picture of the page as the walk left it.
 int player_start(const char *script, const char *screenshot)
 {
     PcUserPaths paths;
@@ -720,7 +721,7 @@ int player_start(const char *script, const char *screenshot)
     static char err[PC_USER_PATH_MAX + 512], notice[2 * PC_USER_PATH_MAX + 512];
     int imported = 0;
     const char *keys[] = {"MML_LAUNCHER_TEST_UNSAVED", "MML_LAUNCHER_TEST_NOTICE", "MML_LAUNCHER_TEST_DISC_STATUS", "MML_LAUNCHER_TEST_START",
-                          "MML_LAUNCHER_TEST_SAID"};
+                          "MML_LAUNCHER_TEST_SAID", "MML_LAUNCHER_TEST_NOTE1", "MML_LAUNCHER_TEST_NOTE2", "MML_LAUNCHER_TEST_CARD_MESSAGE"};
     for (const char *key : keys)
         if (!set_environment(key, ""))
             return 1;
@@ -739,8 +740,16 @@ int player_start(const char *script, const char *screenshot)
         pc_launcher_notice(notice);
     }
     std::printf("loaded_disc=%s\nloaded_volume=%d\n", config.disc, config.volume);
-    const int result = pc_launcher_run(&config, paths.config, 1, err, sizeof(err));
+    // the cards the start takes from the settings (pc_main.c: card 1 always, card 2 too unless the command line names it): 1, or
+    // MML_LAUNCHER_TEST_USED=3 for both
+    const char *used = SDL_getenv("MML_LAUNCHER_TEST_USED");
+    const int result = pc_launcher_run(&config, paths.config, used && !std::strcmp(used, "3") ? 3 : 1, err, sizeof(err));
     const char *shown = SDL_getenv("MML_LAUNCHER_TEST_NOTICE"), *said = SDL_getenv("MML_LAUNCHER_TEST_UNSAVED");
+    // the Memory cards page: both fields as the window left them, and the line under each ("refused: " before a card that cannot be used)
+    const char *note1 = SDL_getenv("MML_LAUNCHER_TEST_NOTE1"), *note2 = SDL_getenv("MML_LAUNCHER_TEST_NOTE2");
+    const char *card_message = SDL_getenv("MML_LAUNCHER_TEST_CARD_MESSAGE");
+    std::printf("card1=%s\ncard2=%s\ncard2_on=%d\nnote1=%s\nnote2=%s\ncard_message=%s\n", config.card1, config.card2_path, config.card2,
+                note1 ? note1 : "", note2 ? note2 : "", card_message ? card_message : "");
     std::printf("shown=%s\nunsaved=%s\n", shown ? shown : "", said ? said : "");
     const char *status = SDL_getenv("MML_LAUNCHER_TEST_DISC_STATUS");
     const char *start = SDL_getenv("MML_LAUNCHER_TEST_START"), *under = SDL_getenv("MML_LAUNCHER_TEST_SAID");

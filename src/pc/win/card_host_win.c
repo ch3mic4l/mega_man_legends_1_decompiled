@@ -29,6 +29,8 @@ typedef struct {
     char legacy[3][ROOM];
     uint8_t img[MCD_SIZE];
     uint32_t generation, writes, discarded;
+    int stopped_link;      /* for pc_cardhost_probe_player's words only: what pin_one or load last refused was a link ... */
+    char stopped[ROOM];    /* ... and the folder pin_one refused; nothing in the host reads either */
 } Host;
 static Host hosts[PC_CARDHOST_SLOTS];
 typedef void StepHook(int);
@@ -125,13 +127,17 @@ static int in_pinned(const Host *h, HANDLE f, const char *path) {
 static int pin_one(Host *h, const char *dir, DWORD access, char *err, size_t size) {
     HANDLE d = CreateFileA(dir, FILE_READ_ATTRIBUTES | access, FILE_SHARE_READ | FILE_SHARE_WRITE,
                           NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
-    BY_HANDLE_FILE_INFORMATION info;
+    BY_HANDLE_FILE_INFORMATION info = {0};
     if (d == INVALID_HANDLE_VALUE) {
         if (GetLastError() == ERROR_ACCESS_DENIED && !access && pc_win_app_container()) return 1;
+        DWORD e = GetLastError();
+        h->stopped_link = 0; snprintf(h->stopped, sizeof(h->stopped), "%s", dir);
+        SetLastError(e);
         return winerror(err, size, dir);
     }
     if (!GetFileInformationByHandle(d, &info) || !(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
         (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) || h->npins == PINS) {
+        h->stopped_link = (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0; snprintf(h->stopped, sizeof(h->stopped), "%s", dir);
         CloseHandle(d);
         return error(err, size, "%s: this is a link to another folder, not a folder, or too deep. Choose a memory card in the launcher "
                      "whose folders are all real ones", dir);
@@ -232,13 +238,14 @@ static int load(Host *h, int recheck, char *err, size_t size) {
         }
         return winerror(err, size, h->path);
     }
-    BY_HANDLE_FILE_INFORMATION info; DWORD got;
+    BY_HANDLE_FILE_INFORMATION info = {0}; DWORD got;
     int ok = in_pinned(h, f, h->path) && GetFileInformationByHandle(f, &info) && !(info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) &&
              (h->scratch || info.nNumberOfLinks == 1) && info.nFileSizeHigh == 0 && info.nFileSizeLow == MCD_SIZE;
     if (ok && recheck) ok = h->exists && same_id(&h->identity, &info);
     if (ok && h->fresh) ok = 0;
     if (ok) ok = ReadFile(f, h->img, MCD_SIZE, &got, NULL) && got == MCD_SIZE;
     CloseHandle(f);
+    h->stopped_link = !ok && (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
     if (!ok) return error(err, size, "%s: card must be an unchanged plain raw 131072-byte image (no reparse point or hard link)", h->path);
     h->identity = info; h->exists = 1;
     return 0;
@@ -401,6 +408,41 @@ int pc_cardhost_plan_player(uint32_t slot, const char *source, int scratch, char
         return -1;
     }
     return 0;
+}
+
+/* card_host.h. The host's own steps, on a spare Host that is no slot's: normalize, pin_dirs and canonical_parent as pc_cardhost_plan
+ * runs them for the 2.0 card, then load() of the 2.0 card and, when there is none, of the chosen file as seed_player loads it. The
+ * spare Host is a read-only copy's (`scratch`): the folders are opened to look only, the files to read only, so a folder or card
+ * that merely cannot be written is left to the start. Every handle is closed (drop) before this returns. */
+int pc_cardhost_probe_player(const char *source, char *where, size_t where_size, char *err, size_t size) {
+    static Host probe;
+    char path[ROOM], dest[ROOM], none[1];
+    int rc = PC_CARDHOST_PROBE_OK;
+    if (!where || !where_size) { where = none; where_size = 1; }
+    where[0] = 0;
+    if (normalize(source, path, err, size)) return PC_CARDHOST_PROBE_NAME;
+    if (card20_path(path, dest, ROOM)) { error(err, size, "invalid, already suffixed or overlong 2.0 card path"); return PC_CARDHOST_PROBE_NAME; }
+    memset(&probe, 0, sizeof(probe));
+    probe.scratch = 1;
+    snprintf(probe.path, sizeof(probe.path), "%s", dest);
+    if (strlen(probe.path) + 6 >= sizeof(probe.path)) { error(err, size, "card path is too long"); return PC_CARDHOST_PROBE_NAME; }
+    if (pin_dirs(&probe, 0, err, size)) {
+        rc = !probe.stopped[0] ? PC_CARDHOST_PROBE_NAME : probe.stopped_link ? PC_CARDHOST_PROBE_FOLDER_LINK : PC_CARDHOST_PROBE_FOLDER;
+        snprintf(where, where_size, "%s", probe.stopped);
+    } else if (canonical_parent(&probe, err, size) || strlen(probe.path) + 6 >= sizeof(probe.path)) {
+        rc = PC_CARDHOST_PROBE_NAME;
+    } else if (load(&probe, 0, err, size)) {
+        rc = probe.stopped_link ? PC_CARDHOST_PROBE_20_LINK : PC_CARDHOST_PROBE_20;
+        snprintf(where, where_size, "%s", probe.path);
+    } else if (!probe.exists) {
+        strcpy(strrchr(probe.path, '/') + 1, strrchr(path, '/') + 1);       /* the chosen file's name in the same folder: seed_player's legacy[0] */
+        if (load(&probe, 0, err, size)) {
+            rc = probe.stopped_link ? PC_CARDHOST_PROBE_FILE_LINK : PC_CARDHOST_PROBE_FILE;
+            snprintf(where, where_size, "%s", probe.path);
+        }
+    }
+    drop(&probe);
+    return rc;
 }
 
 /* card_host.h */

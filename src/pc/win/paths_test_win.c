@@ -14,6 +14,10 @@ static BOOL told_information(HANDLE h, BY_HANDLE_FILE_INFORMATION *info) {
 #include "../game/user_config.h"
 #include "../game/user_paths.h"
 #include "../features/settings/settings_open.h"
+#include "../card/card_host.h"
+#include "../card/card_look.h"
+#include "../card/mcd.h"
+#include "../card/pc_card.h"
 #include <errno.h>
 #include <pthread.h>
 #include <string.h>
@@ -458,6 +462,82 @@ int main(void) {
         CHECK(pc_win_fullpath(leaf, normal, sizeof(normal)) == 0 && strcmp(normal, leaf) == 0);
         f = fopen(leaf, "rb"); CHECK(f != NULL); if (f) fclose(f);
         CHECK(unlink(leaf) == 0);
+        {
+            /* m7-cardbrowse20a: a card under the name an emulator gives a per-game card (TITLE_1.mcd: spaces, round brackets), in a
+             * folder with square brackets below the folder of two scripts. The launcher's look (card_look.h) and the card host must
+             * agree on it with '/' and with '\\' in the path; the first start makes NAME-2.0 beside it and leaves the file as it is;
+             * with NAME-2.0 there the look says it is kept. Invented card bytes only. */
+            static uint8_t card[MCD_SIZE], got[MCD_SIZE];
+            static const WCHAR wide20[] = L"build\\\u0141\u00F3d\u017A \u65E5\u672C\\[PS1] memcards\\Mega Man Legends (USA)_1-2.0.mcd";
+            char sub[PATH_MAX], cpath[PATH_MAX], back[PATH_MAX], pattern[PATH_MAX], cerr[512] = "";
+            WIN32_FIND_DATAA found;
+            WIN32_FILE_ATTRIBUTE_DATA info20;
+            PcCardLook look, look2;
+            uint32_t first = 0;
+            HANDLE h;
+            snprintf(sub, sizeof(sub), "%s/[PS1] memcards", dir);
+            snprintf(cpath, sizeof(cpath), "%s/Mega Man Legends (USA)_1.mcd", sub);
+            snprintf(back, sizeof(back), "%s", cpath);
+            for (char *p = back; *p; p++) if (*p == '/') *p = '\\';
+            mcd_make_fresh(card);
+            CHECK(mcd_create(card, "BASLUS-00603-DASH00", 1, &first) == MCD_OK);
+            CHECK(mkdir(sub, 0700) == 0);
+            f = fopen(cpath, "wb"); CHECK(f != NULL); if (f) { CHECK(fwrite(card, 1, MCD_SIZE, f) == MCD_SIZE); fclose(f); }
+            pc_card_look(cpath, &look);
+            pc_card_look(back, &look2);
+            if (look.kind != PC_CARD_LOOK_SAVES || look2.kind != PC_CARD_LOOK_SAVES) printf("pc-winpaths: look: %d \"%s\" / %d \"%s\"\n", (int)look.kind, look.text, (int)look2.kind, look2.text);
+            CHECK(look.kind == PC_CARD_LOOK_SAVES && look.saves == 1 && strstr(look.text, "\"Mega Man Legends (USA)_1-2.0.mcd\"") != NULL);
+            CHECK(look2.kind == look.kind && look2.saves == 1 && strcmp(look2.text, look.text) == 0);
+            CHECK(GetFileAttributesW(wide20) == INVALID_FILE_ATTRIBUTES);                 /* looking made nothing */
+            /* one byte short: the look and the host both refuse it, and nothing is made */
+            f = fopen(cpath, "wb"); CHECK(f != NULL); if (f) { fwrite(card, 1, MCD_SIZE - 1, f); fclose(f); }
+            pc_card_look(back, &look2);
+            CHECK(look2.kind == PC_CARD_LOOK_SIZE && strstr(look2.text, "131071 bytes") != NULL);
+            CHECK(pc_cardhost_plan_player(0, back, 0, cerr, sizeof(cerr)) == -1);
+            pc_cardhost_close_all(); pc_card_reset();
+            CHECK(GetFileAttributesW(wide20) == INVALID_FILE_ATTRIBUTES);
+            f = fopen(cpath, "wb"); CHECK(f != NULL); if (f) { fwrite(card, 1, MCD_SIZE, f); fclose(f); }
+            /* the start, by the path with backslashes as a Windows file list gives it */
+            CHECK(pc_cardhost_plan_player(0, back, 0, cerr, sizeof(cerr)) == 0);
+            CHECK(pc_cardhost_commit(cerr, sizeof(cerr)) == 0);
+            if (cerr[0]) printf("pc-winpaths: card host: %s\n", cerr);
+            pc_cardhost_flush();
+            pc_cardhost_close_all(); pc_card_reset();
+            CHECK(GetFileAttributesExW(wide20, GetFileExInfoStandard, &info20) && info20.nFileSizeHigh == 0 && info20.nFileSizeLow == MCD_SIZE);
+            memset(got, 0, sizeof(got));
+            f = fopen(cpath, "rb"); CHECK(f != NULL); if (f) { CHECK(fread(got, 1, MCD_SIZE, f) == MCD_SIZE && fgetc(f) == EOF); fclose(f); }
+            CHECK(memcmp(got, card, MCD_SIZE) == 0);                                      /* the chosen file: every byte as it was */
+            pc_card_look(cpath, &look);
+            CHECK(look.kind == PC_CARD_LOOK_KEPT && look.saves == 1 && strstr(look.text, "keeps playing on that card") != NULL);
+            printf("pc-winpaths: emulator card name: the look and the host agree, NAME-2.0 made, the file unchanged (%s)\n", look.text);
+            /* m7-cardbrowse20afix1: NAME-2.0 marked read-only. The host cannot open it to save on it, and the look refuses it by its
+             * name; with the mark off it is kept again. */
+            CHECK(SetFileAttributesW(wide20, FILE_ATTRIBUTE_READONLY));
+            pc_card_look(back, &look2);
+            if (look2.kind != PC_CARD_LOOK_BAD_20) printf("pc-winpaths: look, read-only 2.0 card: %d \"%s\"\n", (int)look2.kind, look2.text);
+            CHECK(look2.kind == PC_CARD_LOOK_BAD_20 && strstr(look2.text, "\"Mega Man Legends (USA)_1-2.0.mcd\" beside this file is read-only") != NULL);
+            CHECK(pc_cardhost_plan_player(0, back, 0, cerr, sizeof(cerr)) == -1);
+            pc_cardhost_close_all(); pc_card_reset();
+            CHECK(SetFileAttributesW(wide20, FILE_ATTRIBUTE_NORMAL));
+            pc_card_look(back, &look2);
+            CHECK(look2.kind == PC_CARD_LOOK_KEPT && look2.saves == 1);
+            CHECK(pc_cardhost_plan_player(0, back, 0, cerr, sizeof(cerr)) == 0);
+            pc_cardhost_close_all(); pc_card_reset();
+            printf("pc-winpaths: a read-only NAME-2.0: the look and the host both refuse it; writable again, both take it\n");
+            snprintf(pattern, sizeof(pattern), "%s/*", sub);
+            h = FindFirstFileA(pattern, &found);
+            if (h != INVALID_HANDLE_VALUE) {
+                do {
+                    char one[PATH_MAX];
+                    if (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+                    snprintf(one, sizeof(one), "%s/%s", sub, found.cFileName);
+                    SetFileAttributesA(one, FILE_ATTRIBUTE_NORMAL);
+                    CHECK(unlink(one) == 0);
+                } while (FindNextFileA(h, &found));
+                FindClose(h);
+            }
+            CHECK(_rmdir(sub) == 0);
+        }
         CHECK(_rmdir(dir) == 0);
     }
     {

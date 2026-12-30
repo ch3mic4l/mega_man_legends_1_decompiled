@@ -501,3 +501,51 @@ checked then, how a save stays in the pinned folder, and what a card's identity 
 See [Windows memory cards](pc-windows.md#windows-memory-cards-m7-wincard1) for
 commands, real save/Continue comparison and the separate rows 8/10 output-alias
 integration requirement; this port does not close that common confinement gap.
+
+### The launcher's look at a card, and cards from an emulator (m7-cardbrowse20a)
+
+`pc_card_look` (`src/pc/card/card_look.[ch]`) answers, for one path, what `pc_cardhost_plan_player` will do with it at the start,
+in a player's words: it only reads (the file's kind and size, the 2.0 name beside it, the card's directory for the US game's
+saves `BASLUS-00603*`), in the host's order. The launcher's Memory cards page calls it for a typed path, for a file chosen with
+Browse, and again at Start (`check_card`, `launcher.cpp`). The host stays the judge. `pc_cardtest` (`test_card_look` in
+`host_test.c`) holds the two together: a table of every kind, and 900 random files (three fixed seeds: name, extension, size,
+content, what the 2.0 name holds) on which the look must refuse exactly what the host refuses, with neither changing the folder.
+A read, a stat or an open that fails on either file is a refusal, as it is for the host (m7-cardbrowse20afix1): a 2.0 card of the
+right size that cannot be opened, read whole or written (the host's `faccessat(R_OK | W_OK)` and `load_image`) is refused in a
+sentence that names it, and so is a link that leads nowhere at the card's name or on the way to it (the host's `resolve_name`).
+Only a 2.0 card that was read whole and is not formatted keeps its note. The table has a row for each, the twin makes a 2.0
+card without access, a read-only one and one that gets a byte shorter at the moment it is read (the test's hook
+`pc_card_look_set_read_hook`, between the look at a file's size and its read), and prints how many of each it met.
+The look does not copy the host's rules about what can be opened (m7-cardbrowse20afix2): a card the files allow is put to
+`pc_cardhost_probe_player` (`card_host.h`), which runs the host's own opening steps on a spare `Host` that is no slot's, closes
+everything again and makes, locks and writes nothing. On Linux these are `resolve_name` of the chosen name and of the 2.0 name,
+`plan_dirs` and `open_dir_nofollow`, the walk that opens every folder on the way for reading: a folder of mode 0333 (the card's
+own or one above) is refused at the field with the folder's name, though its files can be read. On Windows they are `normalize`,
+`pin_dirs`, `canonical_parent` and `load` of the 2.0 card (of the chosen file when there is no 2.0 card, as `seed_player` loads
+it), as a read-only copy's: a junction or symbolic link on the way, leading somewhere or nowhere, and a card that is itself a
+link are refused in a sentence that says so, never as "no file yet". A card or 2.0 card the look's own reading already
+refused there (the C library reads a link to nowhere as a file of 0 bytes, a link of another kind as one that cannot be read)
+is put to the same question for its words alone: the host's answer "a link" replaces the sentence, and the refusal stands
+either way. The Windows host notes for these words which folder
+`pin_one` stopped at and whether it or the file `load` refused was a link (`Host.stopped`, `Host.stopped_link`); nothing in the
+host reads the two. `pc_cardtest` has nine fixed rows of a shut folder with their readable controls and shuts the twin's folder
+in one case of eight; the Windows card test (`look_links`, `card_host_test_win.c`) makes real junctions, one of them to a folder
+that is gone, and a file with a link's tag.
+What only the moment of the start can tell (a lock held by a running game, a folder that cannot be written, a hard-linked 2.0
+name, two cards on one file) the look leaves to the host. The texts: [start-messages.md](start-messages.md), "Under a card's field
+in the launcher".
+
+Facts about DuckStation's cards, read from its public source (`src/core/memory_card_image.cpp`, `src/core/system.cpp`,
+`src/core/settings.cpp`; no code taken) and not from a run of the emulator:
+
+- A card is a raw image of 131,072 bytes, 16 blocks of 8,192 bytes, 128-byte frames; a file of any other size is not loaded.
+- A fresh card: every byte 0xFF first; frame 0 `MC` with the XOR checksum in byte 127; directory frames 1 to 15 with 0xA0 in
+  byte 0, 0xFFFF in bytes 8 and 9 and the checksum; frames 16 to 35 (the broken-sector list) with 0xFFFFFFFF in bytes 0 to 3,
+  0xFFFF in bytes 8 and 9 and the checksum; frames 36 to 62 zero; frame 63 a copy of frame 0. The data blocks stay 0xFF.
+- Names, in the folder `memcards` of its data folder: `shared_card_N.mcd` for a shared card, and for a card per game
+  `SERIAL_N.mcd` or `TITLE_N.mcd` (`SLUS-00603_1.mcd`, `Mega Man Legends (USA)_1.mcd`), N the slot from 1. A title can hold
+  spaces, brackets and letters outside ASCII.
+
+`tests/test_card_browse.py` builds cards to that layout under those names, in a folder whose name has a space, brackets and
+letters of two scripts, with a save made by this build's own game, and takes one through Browse, the start and the game's
+Continue. A card written by DuckStation itself was not tried (the emulator is not installed where the tests run).

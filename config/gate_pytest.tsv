@@ -10,6 +10,7 @@ tests/test_branchclash.py	farm	passes in a game-free git-archive copy, no skips	
 tests/test_build_arc.py	local	skips 1 of 22 tests without game data or build/ (here 0): run `make extract`	0.5
 tests/test_build_redux_patches.py	farm	passes in a game-free git-archive copy, no skips	2.1
 tests/test_buildpath.py	local	needs the disc image cue (make disc)	6.8
+tests/test_card_browse.py	local	needs build/pc programs (pc_launcher_demo; pc_game and the disc for the walk to Continue)	-
 tests/test_card_image_check.py	local	skips 14 of 51 tests without game data or build/ (here 1): build/pc/pc_cardtest is not built	5.2
 tests/test_cd_check.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_chd_input.py	local	needs tools/libchdr (submodule, not in git archive)	18.3

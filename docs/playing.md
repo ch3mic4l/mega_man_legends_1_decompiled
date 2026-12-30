@@ -74,7 +74,10 @@ the page area scrolls.
   `None` when there is no default. An input another button has is swapped with it, and the page
   says so. Reset restores the default for one binding. Reset all restores the whole layout.
 - **Memory cards** sets card 1's path and optionally enables card 2 with its own path.
-  Relative paths are resolved beside the config file.
+  Relative paths are resolved beside the config file. **Browse** beside each field lists the
+  card files of a folder (`.mcd`, and `.mcr`, `.mc` or `.bin` of a card's size), as on the disc page.
+  Under the field the launcher says what the game will do with that file: see
+  [Bring a save from an emulator](#bring-a-save-from-an-emulator).
 - **Advanced → Renderer** selects the SDL driver (default `auto`). The game's **Graphics → Renderer** selects Original or High resolution on restart. Advanced also lets you skip the launcher on later starts and choose an **Upscaler** (Off or FSR 1; choices that cannot be used show their reason).
 
 Use Tab and Enter or the gamepad's directional pad and confirm button to navigate. For a
@@ -184,6 +187,35 @@ options off. On first use it copies the whole original card, marking imported sa
 blank if the original is missing (and says so in its text output). It leaves the original unchanged. If import fails, close
 other instances and check the original file and available space before retrying.
 Scratch mode never saves changes. Developer defaults remain under `mml-port/cards/`.
+
+### Bring a save from an emulator
+
+A save made with the US disc in an emulator can be played on. The card must be a raw memory card image: one file of exactly
+131,072 bytes (128 KB), which is what most emulators write (`.mcd`, `.mcr`).
+
+1. Close the emulator, so that its card file is complete.
+2. In the launcher open **Memory cards** and press **Browse** beside Card 1. Go to the emulator's card folder and choose the card.
+   DuckStation, for example, keeps its cards in the folder `memcards` of its data folder, as `shared_card_1.mcd` or, with a card
+   per game, as `Mega Man Legends (USA)_1.mcd`.
+3. Read the line under the field. `This card holds 1 Mega Man Legends save (US version).` is what you want to see. A card without
+   such a save can be used too, as an empty one; the line says so.
+4. Press Start and choose Continue on the title screen.
+
+Version 2.0 never writes to the card you chose. At the first start it copies it to a file of its own beside it, with `-2.0` in the
+name (`Mega Man Legends (USA)_1-2.0.mcd`), and saves there from then on; the emulator keeps its card as it was. The copy is made
+once. If the `-2.0` file is already there, 2.0 keeps playing on it and does not copy again, and the launcher says so
+(`... is already beside this file: 2.0 keeps playing on that card ...`): saves made in the emulator after the first copy do not
+arrive. To bring them over, first move your `-2.0` card away (it holds your 2.0 saves), then start again.
+
+What cannot be used, and what the launcher says at the field:
+
+- A file that is not 131,072 bytes: it says the file's size. Choose the raw card file.
+- A `.gme`, `.vmp` or `.psv` file (other tools' and consoles' save formats): export the card as a raw 128 KB memory card
+  (`.mcd`) with a memory card manager, then choose that file.
+- A file whose name ends in `-2.0`: that is 2.0's own card. Choose the card without `-2.0` in its name.
+- A save of another region's disc is not listed by the game: only the US version's saves are.
+
+A path typed into the field is checked the same way as a chosen one.
 
 For example:
 

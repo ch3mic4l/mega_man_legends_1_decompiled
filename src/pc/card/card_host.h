@@ -61,6 +61,26 @@ int pc_cardhost_plan(uint32_t slot, const char *path, int scratch, char *err, si
 /* A separate 2.0 sibling, seeded once from the read-only 1.0 path. */
 int pc_cardhost_plan_player(uint32_t slot, const char *source, int scratch, char *err, size_t size);
 
+/* The launcher's question before the start (card_look.c): would pc_cardhost_plan_player get to the card `source` names? This runs the
+ * host's own steps that open things on the way there, and no other rule: on Linux the name resolution and the walk that opens the
+ * card's folder (or the deepest one that exists) one component at a time; on Windows the pinning of every folder and the inspection
+ * of the 2.0 card, or of the chosen file when there is no 2.0 card yet. Everything opened is closed again before it returns: no slot
+ * is planned, nothing is made, locked, written or kept. What is true only at the moment of the start (a folder that takes no new
+ * file, a held lock, a second name of the 2.0 card) is not asked here.
+ * Returns PC_CARDHOST_PROBE_OK or the first thing that stops the host; `where` gets the full name of the folder or file it stopped
+ * at ("" when there is none to name), `err` the host's own message. */
+enum {
+    PC_CARDHOST_PROBE_OK,
+    PC_CARDHOST_PROBE_NAME,         /* the name itself cannot be used or resolved */
+    PC_CARDHOST_PROBE_FOLDER,       /* a folder on the way cannot be opened */
+    PC_CARDHOST_PROBE_FOLDER_LINK,  /* Windows: a folder on the way is a link (a junction, a symbolic link), which the host never crosses */
+    PC_CARDHOST_PROBE_FILE_LINK,    /* Windows: the chosen file is a link */
+    PC_CARDHOST_PROBE_FILE,         /* Windows: the chosen file cannot be opened as a plain card file */
+    PC_CARDHOST_PROBE_20_LINK,      /* Windows: the 2.0 card is a link */
+    PC_CARDHOST_PROBE_20            /* Windows: the 2.0 card cannot be opened as a plain card file */
+};
+int pc_cardhost_probe_player(const char *source, char *where, size_t where_size, char *err, size_t size);
+
 /* The card planned for `slot` has no file and no import source: pc_cardhost_commit makes a blank one. */
 int pc_cardhost_blank(uint32_t slot);
 

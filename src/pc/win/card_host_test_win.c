@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "card_host.h"
+#include "card_look.h"
 #include "card20.h"
 #include "pc_card.h"
 #include "../game/user_config.h"
@@ -181,6 +182,60 @@ static void safety(const char *dir) {
           RemoveDirectoryA(in(dir, "real/folder.mcd")));
     for (unsigned i = 0; i < sizeof(files) / sizeof(*files); i++) DeleteFileA(in(dir, files[i]));
     CHECK(RemoveDirectoryA(in(dir, "real"))); /* empty: no file was made beside or below it */
+}
+
+/* m7-cardbrowse20afix2: the launcher's look (card_look.h) asks the host's own opening (pc_cardhost_probe_player), so a link on the way
+ * to a card, or as the card, is refused at the field as pc_cardhost_plan_player refuses it at the start, and a link that leads nowhere
+ * is not called "no file yet". One row: the look's kind and words, the host's verdict, and that neither made a file. Real objects:
+ * junctions (also one whose folder is gone) and a file with a tag of our own; a symbolic link to no file where this account may make one. */
+static int look_row(const char *what, const char *path, int kind, const char *word, int host_takes) {
+    PcCardLook look;
+    pc_card_look(path, &look);
+    int rc = pc_cardhost_plan_player(0, path, 0, error_text, sizeof(error_text));
+    reset();
+    /* kind -1: any kind that takes the card */
+    int ok = (kind == -1 ? !pc_card_look_refused(&look) : (int)look.kind == kind) && strstr(look.text, word) != NULL && (rc == 0) == host_takes && (rc == 0) == !pc_card_look_refused(&look) &&
+             (host_takes || strstr(look.text, "There is no file") == NULL);
+    printf("win-cardhost: look, %s: kind %d \"%s\"; the host %s%s\n", what, (int)look.kind, look.text, rc == 0 ? "takes it" : "refuses it: ",
+           rc == 0 ? "" : error_text);
+    return ok;
+}
+static int look_gaps;
+static void look_links(const char *dir) {
+    char keep[MAX_PATH * 2], gone[MAX_PATH * 2];
+    snprintf(keep, sizeof(keep), "%s", in(dir, "real/card.mcd"));
+    snprintf(gone, sizeof(gone), "%s", in(dir, "target"));
+    reset();
+    CHECK(CreateDirectoryA(in(dir, "real"), NULL) && CreateDirectoryA(gone, NULL) && write_img(keep, changed) == 0);
+    CHECK(write_img(in(dir, "real/two.mcd"), changed) == 0 && make_file_link(in(dir, "real/two-2.0.mcd")) == 0 && make_file_link(in(dir, "real/link.mcd")) == 0);
+    CHECK(make_junction(in(dir, "real"), in(dir, "jump")) == 0 && make_junction(gone, in(dir, "gone")) == 0 && RemoveDirectoryA(gone));
+    CHECK(GetFileAttributesA(gone) == INVALID_FILE_ATTRIBUTES);                           /* the junction "gone" leads nowhere now */
+    /* the controls: a plain card in a plain folder, and no file yet in it */
+    CHECK(look_row("a plain card", keep, -1, "", 1));
+    CHECK(look_row("no file yet", in(dir, "real/new.mcd"), PC_CARD_LOOK_NEW, "There is no file", 1));
+    CHECK(look_row("no file yet, in a folder still to be made", in(dir, "real/sub/new.mcd"), PC_CARD_LOOK_NEW, "There is no file", 1));
+    /* a folder on the way that is a link: one that leads nowhere (the card's folder, and two above the card), and one that leads to a folder */
+    CHECK(look_row("a junction that leads nowhere", in(dir, "gone/card.mcd"), PC_CARD_LOOK_NOT_FILE, "\"gone\" on the way to this card is a link", 0));
+    CHECK(look_row("a junction that leads nowhere, higher up", in(dir, "gone/sub/card.mcd"), PC_CARD_LOOK_NOT_FILE, "\"gone\" on the way to this card is a link", 0));
+    CHECK(look_row("a junction to the card's folder", in(dir, "jump/card.mcd"), PC_CARD_LOOK_NOT_FILE, "\"jump\" on the way to this card is a link", 0));
+    /* the card itself, and the 2.0 card beside a good one, is a link (a tag of our own: see make_file_link) */
+    CHECK(look_row("the card is a link", in(dir, "real/link.mcd"), PC_CARD_LOOK_NOT_FILE, "\"link.mcd\" is a link, not a memory card file", 0));
+    CHECK(look_row("the 2.0 card is a link", in(dir, "real/two.mcd"), PC_CARD_LOOK_BAD_20, "\"two-2.0.mcd\" beside this card should be 2.0's own card, but it is a link", 0));
+    /* the card is a symbolic link to no file: only where the account may make one */
+    if (CreateSymbolicLinkA(in(dir, "real/nowhere.mcd"), "not there.mcd", 2 /* SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE */)) {
+        CHECK(look_row("a symbolic link that leads nowhere", in(dir, "real/nowhere.mcd"), PC_CARD_LOOK_NOT_FILE, "\"nowhere.mcd\" is a link", 0));
+        CHECK(DeleteFileA(in(dir, "real/nowhere.mcd")));
+    } else {
+        look_gaps++;
+        printf("win-cardhost: MJS GAP: this account may not make a symbolic link (Windows error %lu): the card that is a symbolic link to no file was not made\n", GetLastError());
+    }
+    /* looking made nothing: no 2.0 card, no lock, no folder */
+    CHECK(!exists(in(dir, "real/card-2.0.mcd")) && !exists(in(dir, "real/card.mcd.lock")) && !exists(in(dir, "real/new-2.0.mcd")) && !exists(in(dir, "real/sub")));
+    CHECK(is_img(keep, changed) && is_img(in(dir, "real/two.mcd"), changed));
+    CHECK(RemoveDirectoryA(in(dir, "jump")) && RemoveDirectoryA(in(dir, "gone")));
+    CHECK(DeleteFileA(keep) && DeleteFileA(in(dir, "real/two.mcd")) && DeleteFileA(in(dir, "real/two-2.0.mcd")) && DeleteFileA(in(dir, "real/link.mcd")));
+    CHECK(RemoveDirectoryA(in(dir, "real")));                                               /* empty */
+    printf("win-cardhost: look and links: 8 rows, %d not made (MJS GAP)\n", look_gaps);
 }
 
 /* Folders that answer "access denied", made with a rule for everybody; app_container is set by hand. closed/up and the junction closed/alias
@@ -643,6 +698,7 @@ void card_host_tests(int *count, int *failed) {
     CHECK(pc_cardhost_plan_new(0, original, "build/win-cardtest", "..", error_text, sizeof(error_text)) == -1);
     DeleteFileA("card.mcd"); DeleteFileA("card.mcd.lock"); DeleteFileA("card.mcd.tmp"); DeleteFileA("other.mcd");
     CHECK(CreateDirectoryA("safety", NULL)); safety("safety"); CHECK(RemoveDirectoryA("safety"));
+    if (!app) { CHECK(CreateDirectoryA("looklinks", NULL)); look_links("looklinks"); CHECK(RemoveDirectoryA("looklinks")); }
     if (app) {
         CHECK(closed_to_us("Q:/")); /* the list above ran below closed folders */
         CHECK(open_card("C:/Windows/card.mcd", 0) == -1); reset();
