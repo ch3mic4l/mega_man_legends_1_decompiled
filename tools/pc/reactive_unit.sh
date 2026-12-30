@@ -3,7 +3,7 @@
 #   reactive_unit.sh mask              tests/vk_reactive.c and its planted faults
 #   reactive_unit.sh link              tools/pc/fsr_link_test.cpp with its refusals
 #   reactive_unit.sh measure|edges|check     tools/pc/reactive_upscale.cpp; check: also the list of known remainders, its count
-#                                      and its four planted faults
+#                                      and its five planted faults
 #   reactive_unit.sh remade            the replay's remaking of a mask (reactive_upscale.cpp, `remade`) and its planted fault
 set -euo pipefail
 : "${MJS_JOB_ID:?}"
@@ -115,8 +115,8 @@ fi
 # logs and held to the number written here, and the list's four rules, each with its planted fault: another mask in the place of
 # the one in use (REACTIVE_FAULT), in one run, which must end red with exactly that rule's line.
 known=$(cat build/reactive/*.log | grep -c ' mask  *right: known remainder: the ghost at its front stays, ' || true)
-echo "reactive_unit: check: $known runs passed as known remainders, 20 written down"
-[[ $known == 20 ]] || { echo "reactive_unit: FAIL check: $known known remainders, 20 expected" >&2; rc=1; }
+echo "reactive_unit: check: $known runs passed as known remainders, 21 written down"
+[[ $known == 21 ]] || { echo "reactive_unit: FAIL check: $known known remainders, 21 expected" >&2; rc=1; }
 planted() {     # planted NAME FAULT RUN LINE [LINE THAT MUST NOT BE THERE]
     local log="build/reactive/planted-$1.log" prc=0
     REACTIVE_FAULT=$2 build/pc/pc_reactive_upscale check "$3" >"$log" 2>&1 || prc=$?
@@ -144,5 +144,6 @@ planted 'a run outside the list turns red' empty 'glow 3.1' 'the ghost on it sta
 planted 'a listed run turns green' wide 'shadow 3.1' "$stale" "$worse" && faults=$((faults+1)) || rc=1
 planted 'a listed ghost worse than written' last 'shadow 3.1' "$worse" "$lower" && faults=$((faults+1)) || rc=1
 planted 'the mask lowers nothing' empty 'shadow 3.1' "$lower" && faults=$((faults+1)) || rc=1
-echo "reactive_unit: check: $faults of 4 planted faults of the known remainders refused, on $card"
+planted 'the run at the limit worse than written' last 'bar 3.1' "$worse" && faults=$((faults+1)) || rc=1
+echo "reactive_unit: check: $faults of 5 planted faults of the known remainders refused, on $card"
 exit $rc

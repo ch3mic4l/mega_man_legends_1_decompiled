@@ -546,6 +546,15 @@ rows differ from those of the software driver is known by elimination only: the 
 | random 62 | 23.917 | 18.774 | 14.829 | 3.946 | 43 % |
 | random 67 | 9.570 | 7.438 | 6.503 | 0.934 | 30 % |
 | random 70 | 55.500 | 24.579 | 19.017 | 5.562 | 15 % |
+| bar | 19.024 | 5.205 | 2.702 | 2.503 | 15 % |
+
+**The twenty-first run, `bar` (orchestrator's ruling 2026-12-29, m7-fsrlive20a; OPEN, for after 2.0).** Its row was measured on the RTX 5080
+at `b5f77f40a8` (MJS 261229-160211-dc71d8). 2.503 of 255 is left at the front of a bar without motion data that runs over a standing wall; 2.5 is
+allowed and stays allowed. Before the mask knew textures finer than the picture it was 2.482 on the same card (261228-201909-209065), and without
+that one rule it is again (261229-164535-5bfbfc): the wall's pixels beside the bar lose a mark they never needed, and that mark also covered a
+little of the bar's front. The rule keeps standing lettering and grass from flickering, so it stays. The figure lies nearer to the limit
+than the judge's own noise, so another card may pass it; the row (`at_limit`) is stale only when its front is better than written by more than that
+noise. Worse than written by more than the noise is red as in every row.
 
 `reactive_unit.sh check` is red when
 - a run outside the list is refused by any rule (as before the list);
@@ -556,11 +565,12 @@ rows differ from those of the software driver is known by elimination only: the 
 - a listed front is worse than its written figure by more than the judge's own noise (0.5 % of the figure and 0.01, the measure
   by which the judge calls two figures the same since the first round);
 - the mask does not lower a listed front against no mask by more than that noise;
-- the number of runs that passed as known remainders is not twenty.
+- the number of runs that passed as known remainders is not twenty-one.
 Each of the first four rules about the list has a planted fault in that command, another mask put in the place of the one in
 use in one run (`REACTIVE_FAULT`): an empty mask in `glow` (outside the list, red at "the ghost on it stays"), the mask as wide
 as the change in the shadow (green at its front: the list would be stale), the last picture's mask in the shadow (worse than
-written, though it lowers the ghost) and an empty mask in the shadow (lowers nothing). Each must end red with exactly its
+written, though it lowers the ghost) and an empty mask in the shadow (lowers nothing). A fifth fault, the last picture's mask in the `bar`,
+holds the row at the limit to "worse than written". Each must end red with exactly its
 rule's line. The rules themselves are also held from both sides on numbers written out by hand (`rules_hold`).
 At `d616ac7489` (MJS 261227-151123-6730e4, the whole `reactive_unit.sh check`, green): every one of the twenty printed its written
 front to the last digit, `reactive_unit: check: 20 runs passed as known remainders, 20 written down`, and
