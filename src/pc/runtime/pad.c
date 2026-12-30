@@ -1,4 +1,4 @@
-/* The controller ports (docs/pc-port.md, "Clock and pad"; the contract is in pad.h). */
+/* The controller ports (docs/pc-port/clock-and-pad.md, "Clock and pad"; the contract is in pad.h). */
 #include "pad.h"
 
 #include "runtime.h"

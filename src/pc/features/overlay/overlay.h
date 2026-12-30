@@ -6,7 +6,7 @@
 
 #include <stddef.h>
 
-/* The overlay layer (docs/pc-port.md, "Overlay layer"): text, message windows, boxes, ring segments and pictures drawn over the finished
+/* The overlay layer (docs/pc-port/video.md, "Overlay layer"): text, message windows, boxes, ring segments and pictures drawn over the finished
  * game picture at the window's own resolution. It only reads the game's memory and the VRAM of the renderer that draws (the font), and
  * never writes them.
  *

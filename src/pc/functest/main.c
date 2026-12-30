@@ -160,7 +160,7 @@ void functest_st19_Stg_select_script_pair(void);
 void functest_st17_Stg_select_script_pair(void);
 void functest_st1e_Stg_spawn_radial_effect_38(void);
 void functest_st05_Stg_run_periodic_spawn(void);
-/* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
+/* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port/functional-equivalence-tests.md, "FUNCTIONAL equivalence
  * tests"). The program links the game's C (`libgame.a`, the overlays' `libpcovl.a`, the closure's `libpcstubs.a`, `libpcrt.a`) and
  * `syms.ld` the way `pc_game` does, no SDL3, with this `main`: a test calls the real compiled function of the PC build (`NON_MATCHING` C)
  * on synthetic data it writes into `ps1ram`. Prints one summary line `pc-functest: PASS (N checks)` / `FAIL (...)`; exit 0 / 1.

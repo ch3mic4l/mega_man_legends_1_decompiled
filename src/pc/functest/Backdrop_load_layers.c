@@ -19,7 +19,7 @@
  * on a shadow image (also used alone for the cases where the source overlaps the records). Neither calls the C. Synthetic data in `ps1ram` at the
  * data symbols' offsets (the records end exactly where the sine table of the next function begins; the margins catch a store past the last record).
  *
- * The one place the PC build is not the asm: the word at +0x34 holds a PS1 address made by `PS1_A`, which always answers in the KSEG0 form (docs/pc-port.md,
+ * The one place the PC build is not the asm: the word at +0x34 holds a PS1 address made by `PS1_A`, which always answers in the KSEG0 form (docs/pc-port/address-translation.md,
  * "the way back is always KSEG0"), while the asm adds 0x20 to whatever address the table held, KSEG1 included. A source reached through a KSEG1 table word is
  * therefore expected with the KSEG0 form of that word in both expectations; every other byte is the asm's. */
 #include "functest.h"

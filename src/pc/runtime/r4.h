@@ -3,7 +3,7 @@
 
 #include "common.h"
 
-/* The function table behind pc_ps1_fn / pc_ps1_fn_addr (risk R4; docs/pc-port.md, "R4 table"). tools/pc/closure.py generates the one
+/* The function table behind pc_ps1_fn / pc_ps1_fn_addr (risk R4; docs/pc-port/closure.md, "R4 table"). tools/pc/closure.py generates the one
  * for main (`pc_r4_main`, build/pc/closure/r4_main.c): every game function of main.elf, its PS1 address and the native function that
  * answers for it (the C definition or the `pc_missing_func` stub), sorted by address. The entry program installs it once; a program
  * that installs none keeps the default: pc_ps1_fn aborts with the address. The overlays' tables (one `Ps1FnTable` per overlay, generated
@@ -31,7 +31,7 @@ typedef struct {
 /* Installs `table` (NULL removes it). The table must outlive the program's use of it; it is not copied. */
 void pc_r4_install(const Ps1FnTable *table);
 
-/* Overlays (docs/pc-port.md, "Overlays"). All 44 are linked into the program, their symbols prefixed `<id>__` so that the names the windows
+/* Overlays (docs/pc-port/closure.md, "Overlays"). All 44 are linked into the program, their symbols prefixed `<id>__` so that the names the windows
  * share cannot clash; no code is loaded into a window (the chunk's bytes are copied into ps1ram as data, code included). Which overlay an
  * address in a window belongs to is the id of the chunk loaded there: the u32 at the window's first address (a chunk's first word is its
  * id, include/memmap.h PS1_STAGE_WINDOW; SUPPORT's is an address inside its own window, its only occupant), read from ps1ram at the call.

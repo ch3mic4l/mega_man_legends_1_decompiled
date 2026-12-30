@@ -384,7 +384,7 @@ greyed with its reason where saving is refused (SAVE-Q7).
 `Drops last longer` (the user, 2026-12-24) is, like every other row of this page, on for a player who has not chosen (`--play`, the
 launcher, no arguments) and off in a developer run, so that a developer run stays the unchanged game: the row's `player` cell in
 `option_table.c` says so, and `--list-options` prints a player's default. Switched while a drop lies, it counts for each step that drop
-has not yet reached (its second wait, its blink): [pc-port.md](../pc-port.md), "Drops last longer".
+has not yet reached (its second wait, its blink): [pc-port.md](../pc-port/extern-object-bounds-and-decl-vs-decl-alias-hazards-m7-pcbounds1-r1-m7-pcbounds1fix-r1.md), "Drops last longer".
 
 ## Recommendation
 

@@ -1,4 +1,4 @@
-"""The PS1 forms of include/gte.h (docs/pc-port.md, "GTE"; docs/PLAN.md section 2.6): every macro, compiled through the
+"""The PS1 forms of include/gte.h (docs/pc-port/gte.md, "GTE"; docs/PLAN.md section 2.6): every macro, compiled through the
 project's real PS1 pipeline (`configure.cc_stages`: cpp, cc1 2.7.2, maspsx, as) at each distinct compiler setting
 (main -G32, overlays and LOGO -G0), must produce exactly the instruction word(s) it names and nothing else; the
 `M2CTX` / `PERMUTER` forms must contain no asm and parse in m2c's pycparser; the PC form must compile under host gcc.

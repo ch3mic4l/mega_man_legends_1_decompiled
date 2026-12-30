@@ -7,7 +7,7 @@
 #include <limits.h>
 #include <stddef.h>
 
-/* A PNG of the display area written to a confined path (docs/pc-port.md, "Video"; the rules of src/pc/runtime/outpath.h: under
+/* A PNG of the display area written to a confined path (docs/pc-port/video.md, "Video"; the rules of src/pc/runtime/outpath.h: under
  * <repository root>/build, no symbolic link, no truncating a link or a hard-linked file). A destination is looked at when it is made
  * (a problem is a setup error before the game starts: it must be absent or a plain file with one link) and again when it is written
  * (twice: before the temporary file is made and just before the rename), and must still be the same file. Nothing but the destination

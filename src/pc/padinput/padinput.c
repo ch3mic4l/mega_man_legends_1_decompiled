@@ -1,4 +1,4 @@
-/* M6 exit test 5 (docs/pc-port.md, "Clock and pad"): SDL3 keyboard and gamepad input reaches the pad buffers. Headless: SDL's dummy video
+/* M6 exit test 5 (docs/pc-port/clock-and-pad.md, "Clock and pad"): SDL3 keyboard and gamepad input reaches the pad buffers. Headless: SDL's dummy video
  * driver, synthetic key events through SDL_PushEvent, and a virtual gamepad (SDL_AttachVirtualJoystick) whose buttons and axes this
  * program sets. After each step the clock moves to the next vblank and port 1's four bytes are compared with the psx-spx table (hand-derived:
  * 0 = pressed). Run by `make pc-test`; no window is ever opened, no game data is read. A real controller or keyboard is the user's [U]

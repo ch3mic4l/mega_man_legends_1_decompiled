@@ -1,4 +1,4 @@
-/* Test of the software SPU core (`make pc-test`, `make pc-san-test`; docs/pc-port.md, "Software SPU (D9)"; D9 step S3). No
+/* Test of the software SPU core (`make pc-test`, `make pc-san-test`; docs/pc-port/software-spu-d9.md, "Software SPU (D9)"; D9 step S3). No
  * SDL3, no game data: every ADPCM block is built here by hand. The expected samples are hand-worked from psx-spx "SPU" (the
  * numbers are in the comments) or come from ref_decode below, a second decoder written independently of src/pc/spu/adpcm.c
  * (divisions with an explicit floor in place of shifts, its own filter table). The Gaussian table entries the voice checks name

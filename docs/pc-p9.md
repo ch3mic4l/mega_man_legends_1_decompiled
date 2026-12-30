@@ -618,7 +618,7 @@ cards, presses and Redux references as in inphase5):
 | `make pc-frame` | 17 moments, 17 match; `scene2-flutter` not reached (no CD finish after 11 in 180 s) | **18 moments, 18 match** |
 | `make release-check` | `seg_lake_waves` FAIL (stage 0 at 26000, expected 11; only that entry and its card rerun) | 93 of 94: that entry, the same fact |
 
-**A2 pass 82** is the acknowledged CD-edge deviation (the ruling above; `docs/pc-port.md`,
+**A2 pass 82** is the acknowledged CD-edge deviation (the ruling above; `docs/pc-port/boot-rung-ram-comparison.md`,
 "Acknowledged deviations of the default"): the drive's sectors fall on whole ticks,
 and BASE matched that pass by 38 cycles. No other row got worse. `pc-frame` and
 `pc-ramhash` need no acknowledgement: both pass.

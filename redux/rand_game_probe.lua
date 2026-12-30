@@ -1,5 +1,5 @@
 -- redux/rand_game_probe.lua
--- Passive probe: the values the game's own rand() calls (BIOS A(2Fh)) return on its way through the boot smoke (docs/pc-port.md, "BIOS random
+-- Passive probe: the values the game's own rand() calls (BIOS A(2Fh)) return on its way through the boot smoke (docs/pc-port/bios-random-generator.md, "BIOS random
 -- generator"; tools/pc/redux_rand.py --game runs it). Loaded by redux/boot_smoke.lua through MML_SMOKE_PROBE. It does not drive the game and writes
 -- nothing to the guest. An Exec breakpoint on `rand` (main's 16-byte BIOS call wrapper) logs each call's caller, and an Exec breakpoint on every
 -- return site (`jal rand` + 8, in main and the overlays: a list the runner builds from the ELFs) logs v0. Facts only: addresses and values.

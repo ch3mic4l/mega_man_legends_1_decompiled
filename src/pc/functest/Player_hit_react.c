@@ -186,7 +186,7 @@ static u32 sra(u32 x, int n) {
 
 extern s32 D_80092B64[12]; /* libgte's arctangent words: catan reads them, they are zero in the test's RAM until filled */
 
-/* the arctangent argument Bearing_between_svec passes to the library's catan (the real psyq_catan runs, docs/pc-port.md "libgte set-up and libsys"): counted at the model's
+/* the arctangent argument Bearing_between_svec passes to the library's catan (the real psyq_catan runs, docs/pc-port/libgte-set-up-and-libsys.md "libgte set-up and libsys"): counted at the model's
  * call of Bearing_between_svec from the same two vectors, so that the scenes are known to reach a nonzero argument */
 static unsigned catan_calls, catan_nonzero;
 static void count_catan(u32 a, u32 b) {

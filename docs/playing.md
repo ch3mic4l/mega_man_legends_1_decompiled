@@ -15,7 +15,7 @@ Run the built program with no arguments, using its absolute path if you are outs
 The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
 your settings and open the game. Escape opens START in play and backs out one step in that menu. It also leaves the map, and goes back one step on the save screen, in the Support Car and in a shop's list. At a question it does what Triangle does: where the game lets you back out it takes the last answer (No), elsewhere nothing. Choose Quit game, then Yes to leave. At the title use Escape or Select for the same question. Escape backs out of Options and Continue. No keeps playing. Closing the window quits immediately. F11 toggles
 desktop fullscreen. The taskbar and window switcher list the launcher and the game as
-**Mega Man Legends**, with a blue `MML` icon (a source build's program is `build/pc/pc_game`; in the
+**Mega Man Legends 2.0**, with a blue `MML` icon (a source build's program is `build/pc/pc_game`; in the
 release archive it is called `Mega Man Legends`). GNOME's dock
 and app grid (and other desktops on Wayland) take the name and icon from a desktop entry instead;
 see "Dock name and icon" below.
@@ -75,7 +75,7 @@ the page area scrolls.
   says so. Reset restores the default for one binding. Reset all restores the whole layout.
 - **Memory cards** sets card 1's path and optionally enables card 2 with its own path.
   Relative paths are resolved beside the config file.
-- **Advanced → Renderer** selects the SDL driver (default `auto`). The game's **Graphics → Renderer** selects Original or High resolution on restart. Advanced also lets you skip the launcher on later starts.
+- **Advanced → Renderer** selects the SDL driver (default `auto`). The game's **Graphics → Renderer** selects Original or High resolution on restart. Advanced also lets you skip the launcher on later starts and choose an **Upscaler** (Off or FSR 1; choices that cannot be used show their reason).
 
 Use Tab and Enter or the gamepad's directional pad and confirm button to navigate. For a
 native file picker, close the picker first to return to the launcher. Quit, Escape and the
@@ -147,7 +147,8 @@ the launcher's Start button. A link to a good settings file somewhere else is re
 file is not the game's own to change (it is a link to a damaged or missing file, it is version 1.0's settings under a second name
 or through a link, it is a folder or cannot be read, or it is damaged and cannot be moved aside), the game changes nothing on the
 disk, plays with what it could read or the defaults, saves no settings that time and says so. A good settings file in a folder that
-cannot be written is read as usual; when the game later tries to save a setting, it says that it could not.
+cannot be written is read as usual; when the game later tries to save a setting, it says that it could not, keeps the change for the
+session, and tries again when you next close Options and when the game exits.
 If the disc was moved or deleted, the launcher opens on its disc page: choose it again.
 Every such message: [start-messages.md](start-messages.md).
 
@@ -295,7 +296,8 @@ game.fast_loading=off
 ```
 
 `pc_game --list-options` prints every option with its values, its default for a player and any restrictions.
-In a test build, options marked "Not included in this build" do nothing yet.
+Unavailable option values (marked "Not included in this build" or greyed out with a reason) cannot be chosen in the
+Options screen; on the command line they are accepted and have no effect.
 For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
 exist stops the program with a message.
 

@@ -18,7 +18,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `shl_06 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The complete family membership is recorded in [the task log](naming-log.md#m7-solsw92-r1). |
+| `shl_06 func_800D8804` | `Stg_dispatch_and_queue_contact` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function runs the shell state selected by f08, then queues its contact target and clears f7C. The complete family membership is recorded in [the task log](../naming-log/main-80040000.md#m7-solsw92-r1). |
 | `shl_06 func_800D8854` | `Shl06_initialize_spread_shots` | func | applied by m7-fnname2 r1 (its own row) while FUNCTIONAL. Behaviour (m7-solsw92 r1 proposal): This function aims the original shot, then attempts two extra shots and up to two additional pairs. Its existing assembly-derived fixture is retained. |
 | `shl_06 func_800D8C2C` | `Shl06_spawn_impact` | func | Behaviour (m7-solsw92 r1): This function allocates an impact effect at the shot position when contact ends flight. |
 | `shl_06 func_800D8D28` | `Shl06_register_collision` | func | Behaviour (m7-solsw92 r1): This function registers the current and previous shot positions with extent 0x20. |

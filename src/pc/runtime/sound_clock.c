@@ -1,4 +1,4 @@
-/* The sound side of the virtual clock (docs/pc-port.md, "Sound clock (D9 S6)"; the contract is in sound_clock.h). */
+/* The sound side of the virtual clock (docs/pc-port/clock-and-pad.md, "Sound clock (D9 S6)"; the contract is in sound_clock.h). */
 #include "sound_clock.h"
 
 #include "cd_drive.h"

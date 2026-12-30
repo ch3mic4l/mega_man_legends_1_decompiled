@@ -1,6 +1,6 @@
 -- redux/kernel_probe.lua
 -- Passive probe of the BIOS kernel calls the game makes on its way to the title, the New Game menu and the first stage inside
--- PCSX-Redux (docs/pc-port.md, "Kernel and events"; tools/pc/redux_kernel.py runs it). It does not drive the game:
+-- PCSX-Redux (docs/pc-port/kernel-and-events.md, "Kernel and events"; tools/pc/redux_kernel.py runs it). It does not drive the game:
 -- redux/boot_smoke.lua does (title -> New Game menu -> first stage -> N live frames) and loads this file at its end when
 -- MML_SMOKE_PROBE names it. It records facts only (addresses, arguments, return values, register values, counts; never other memory
 -- contents) in the file named by MML_KERNEL_LOG, appended as the run goes and flushed every vsync, so a run stopped from outside
@@ -71,7 +71,7 @@ local MAIN_GP = assert(SYMS.Main_gp, "MML_KERNEL_SYMS has no Main_gp")
 local GAME_STAGE = assert(SYMS.Game_stage, "MML_KERNEL_SYMS has no Game_stage")
 local LIB = assert(SYMS.Lib, "MML_KERNEL_SYMS has no Lib")
 local MAIN_LO, MAIN_HI = assert(SYMS.Main_lo), assert(SYMS.Main_hi)
-local PCB_PTR, TCB_PTR, TCB_SIZE = 0x108, 0x110, 0xC0       -- the kernel's own words (docs/pc-port.md, "Kernel and events")
+local PCB_PTR, TCB_PTR, TCB_SIZE = 0x108, 0x110, 0xC0       -- the kernel's own words (docs/pc-port/kernel-and-events.md, "Kernel and events")
 local PENDING_CAP = 64
 local POISON_VALUES = {}      -- 0x5A5A0000 + register number: no value InitGeom could leave by accident
 for i = 24, 30 do POISON_VALUES[i] = 0x5A5A0000 + i end

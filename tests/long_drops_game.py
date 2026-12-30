@@ -1,4 +1,4 @@
-"""2.0 "Drops last longer" in the real game (docs/pc-port.md, "Drops last longer"). Run inside an MJS game job, from the checkout:
+"""2.0 "Drops last longer" in the real game (docs/pc-port/extern-object-bounds-and-decl-vs-decl-alias-hazards-m7-pcbounds1-r1-m7-pcbounds1fix-r1.md, "Drops last longer"). Run inside an MJS game job, from the checkout:
 
     build/tip_game   pc_game of the revision under test
     build/base_game  pc_game of BASE (src/ and include/ of the integration branch the task started from), the control

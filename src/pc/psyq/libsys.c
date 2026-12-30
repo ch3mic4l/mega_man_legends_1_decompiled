@@ -1,5 +1,5 @@
 /* The Psy-Q start-up, cache and memory-card set-up calls the PC build answers with a recorded contract and no behaviour
- * (docs/pc-port.md, "libgte set-up and libsys"). Each is a call whose effect on the PS1 is on the machine itself (the instruction
+ * (docs/pc-port/libgte-set-up-and-libsys.md, "libgte set-up and libsys"). Each is a call whose effect on the PS1 is on the machine itself (the instruction
  * cache, the constructor list, the card driver's hardware), none of which the PC has, and whose result the game ignores. The sources
  * are the way the game calls them and what the calls did in PCSX-Redux (the M7 study, .team/m7-design-r1-report.md C.1-C.3; counts
  * and values only). The memory-card calls are src/pc/psyq/libcard.c. */

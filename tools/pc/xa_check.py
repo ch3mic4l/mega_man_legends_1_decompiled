@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """M6 exit test 4: an XA file decoded by the C decoder equals the Python reference, sample for sample; plus a WAV for the human listen
-(docs/pc-port.md, "CD layer", "XA"; `make pc-xa`; needs `make extract` and `make`, nothing else).
+(docs/pc-port/cd-layer.md, "CD layer", "XA"; `make pc-xa`; needs `make extract` and `make`, nothing else).
 
     .venv/bin/python tools/pc/xa_check.py [--cue FILE ...] [--name XA1812E.XA] [--program build/pc/pc_xacheck] [--out build/pc/xa]
                                           [--no-build]

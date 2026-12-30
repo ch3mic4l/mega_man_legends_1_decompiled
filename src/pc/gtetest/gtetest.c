@@ -1,9 +1,9 @@
 /* Test of the PC GTE (`make pc-test`): the register file, every register-access quirk, the FLAG rules, the division
- * and every command psx-spx documents, on hand-derived cases (docs/pc-port.md, "GTE"). No SDL3, no game code.
+ * and every command psx-spx documents, on hand-derived cases (docs/pc-port/gte.md, "GTE"). No SDL3, no game code.
  *
  * Every expected value is worked out by hand in the comment above its check (the arithmetic of psx-spx's formula on
  * small numbers), never read off a run of the code. The comparison with PCSX-Redux is `make pc-gte` (M6 task 8,
- * part 2). Where psx-spx is silent, the case says [A] (a part 1 assumption, docs/pc-port.md, "GTE": each is now decided
+ * part 2). Where psx-spx is silent, the case says [A] (a part 1 assumption, docs/pc-port/gte.md, "GTE": each is now decided
  * there) or [M] (measured on PCSX-Redux).
  *
  * The cases go through include/gte.h's macros (the PC form: calls into src/pc/gte/) wherever a command is executed,
@@ -120,7 +120,7 @@ static void test_sign_extension(void) {
     EQ(D(SZ3), 0x0000FFFF);
     SETD(SZ1, 0x8000);                          /* not sign-extended */
     EQ(D(SZ1), 0x00008000);
-    /* OTZ: psx-spx marks it "R" ("OTZ=Result, R"), but PCSX-Redux accepts MTC2 to it (measured by pc-gte, docs/pc-port.md "GTE",
+    /* OTZ: psx-spx marks it "R" ("OTZ=Result, R"), but PCSX-Redux accepts MTC2 to it (measured by pc-gte, docs/pc-port/gte.md "GTE",
      * "Measured against PCSX-Redux"): the low 16 bits, zero-extended like the SZ registers. */
     SETD(OTZ, 0x12345678);
     EQ(D(OTZ), 0x00005678);
@@ -1297,7 +1297,7 @@ static void test_gpf_gpl(void) {
 
 /* ---- command words ------------------------------------------------------------------------------------------- */
 
-/* Behaviours measured on PCSX-Redux where psx-spx is silent (docs/pc-port.md "GTE", "Measured against PCSX-Redux"). Every
+/* Behaviours measured on PCSX-Redux where psx-spx is silent (docs/pc-port/gte.md "GTE", "Measured against PCSX-Redux"). Every
  * expected value is derived by hand below. */
 static void test_measured(void) {
     /* (1) the 44-bit overflow is checked after each addition, and the running value wraps to 44 bits. MVMVA sf = 0, cv = TR:
@@ -1381,7 +1381,7 @@ static void test_unnamed_commands(void) {
      * 00h, which it describes only as "modifies similar registers than RTPS..." without a formula. That is too vague to
      * implement: DEPARTURE from the (vague) text, every such number, 00h included, is a no-op that leaves every
      * register unchanged, FLAG included (it is not reset). Measured: PCSX-Redux changes no register either but raises a
-     * ReservedInstruction exception (docs/pc-port.md, "GTE"). This test pins the no-op, it is not a conformance check of 00h. */
+     * ReservedInstruction exception (docs/pc-port/gte.md, "GTE"). This test pins the no-op, it is not a conformance check of 00h. */
     static const unsigned named[] = {0x01, 0x06, 0x0C, 0x10, 0x11, 0x12, 0x13, 0x14, 0x16, 0x1B, 0x1C, 0x1E, 0x20,
                                      0x28, 0x29, 0x2A, 0x2D, 0x2E, 0x30, 0x3D, 0x3E, 0x3F};
     int unknown = 0, changed = 0;

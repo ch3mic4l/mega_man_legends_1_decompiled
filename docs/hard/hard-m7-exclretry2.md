@@ -13,12 +13,12 @@ for every row.
 
 | Function | Census source | Form | Result |
 |---|---|---|---|
-| st05 `func_8010BBFC` | [union1, named stores](hard-m7-union1.md#L57) | Flat kind-0/sub-5 motion fields and a `StgPosArr` at +0x374, existing pair macros, and an aggregate copy of the actual `StgPos32Arr` at +0x1C | Linked MATCH, 272 B. Rebuilding the fix from four separate generic fields in an intermediate trial cost 15 differing lines, score 1108, 276/272 B. |
-| st05 `func_8011DE74` | [heldmatch1](hard-m7-heldmatch1.md#L23) | Direct kind-9 fields at +0x520 and +0x524 | The earlier linked trial missed by three lines. The retry by-name comparison was 6 lines, score 180, 348/352 B. |
-| st05 `func_8011DE74` | [heldmatch1](hard-m7-heldmatch1.md#L23) | Same fields with an F1 boundary around the draw-enable clear | Linked MATCH, 352 B. The boundary keeps the clear in the original schedule. The FAKEMATCH marker records the 2026-11-18 ruling. |
-| st05 `func_8011ADB4` | [matchsweep2](hard-m7-matchsweep2.md#L39) | Real 14-vector brightness array, retaining the held raw work block | By-name MATCH, 492 B. A partial replacement that also types the hit array, chase extent and +0x448/+0x44A clear differs by 7 lines, score 55, 492/492 B. |
-| st05 `func_8011CE1C` | [heldmatch1](hard-m7-heldmatch1.md#L19) | Kind-0/sub-0 parent fields at +0x442 and +0xC4, retaining the held child stores | By-name 12 lines, score 60, 368/368 B. |
-| st05 `func_8011CE1C` | [heldmatch1](hard-m7-heldmatch1.md#L19) | Same parent, true child arrays and direct shifted assignments, tested as named fields and as indexed elements. Also tried unsigned multiplication by 65536. | Each 31 lines, score 1275, 340/368 B by name. |
+| st05 `func_8010BBFC` | [union1, named stores](hard-m7-union1.md#s1-and-s2-declared-type-union-linked) | Flat kind-0/sub-5 motion fields and a `StgPosArr` at +0x374, existing pair macros, and an aggregate copy of the actual `StgPos32Arr` at +0x1C | Linked MATCH, 272 B. Rebuilding the fix from four separate generic fields in an intermediate trial cost 15 differing lines, score 1108, 276/272 B. |
+| st05 `func_8011DE74` | [heldmatch1](hard-m7-heldmatch1.md#held-body-results) | Direct kind-9 fields at +0x520 and +0x524 | The earlier linked trial missed by three lines. The retry by-name comparison was 6 lines, score 180, 348/352 B. |
+| st05 `func_8011DE74` | [heldmatch1](hard-m7-heldmatch1.md#held-body-results) | Same fields with an F1 boundary around the draw-enable clear | Linked MATCH, 352 B. The boundary keeps the clear in the original schedule. The FAKEMATCH marker records the 2026-11-18 ruling. |
+| st05 `func_8011ADB4` | [matchsweep2](hard-m7-matchsweep2.md#pair-macro-rewrites-that-stay-functional) | Real 14-vector brightness array, retaining the held raw work block | By-name MATCH, 492 B. A partial replacement that also types the hit array, chase extent and +0x448/+0x44A clear differs by 7 lines, score 55, 492/492 B. |
+| st05 `func_8011CE1C` | [heldmatch1](hard-m7-heldmatch1.md#held-body-results) | Kind-0/sub-0 parent fields at +0x442 and +0xC4, retaining the held child stores | By-name 12 lines, score 60, 368/368 B. |
+| st05 `func_8011CE1C` | [heldmatch1](hard-m7-heldmatch1.md#held-body-results) | Same parent, true child arrays and direct shifted assignments, tested as named fields and as indexed elements. Also tried unsigned multiplication by 65536. | Each 31 lines, score 1275, 340/368 B by name. |
 
 ## Record extent and fixture paths
 

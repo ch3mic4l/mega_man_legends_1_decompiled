@@ -38,7 +38,7 @@ options:
       `make pc-options-test VK=1` both are greyed and named as not covered. They are not under `grows`, they show also where nothing is enlarged
     grows:
       fsr1: FSR 1 only enlarges. A picture that is already as wide or as high as its place in the window (4x in the test's window of 960x500, or
-        in full screen on its screen of 1024x768) is drawn with the Filter setting, as without FSR 1 (docs/pc-port.md, "FSR 1")
+        in full screen on its screen of 1024x768) is drawn with the Filter setting, as without FSR 1 (docs/pc-port/fsr-1.md, "FSR 1")
   graphics.upscaler_quality:
     kind: draws only
     why: it says how much smaller than Resolution FSR 2.3 and 3.1 have the picture drawn (option_table.c, pc_option_drawn_scale; features/render_scale.c);
@@ -215,7 +215,7 @@ options:
     why: it is how the finished picture is enlarged into the window (src/pc/sdl/video.c)
     hidden:
       linear:
-        graphics.upscaler=fsr1: FSR 1 draws the picture in place of this filter wherever it has something to enlarge (docs/pc-port.md, "FSR 1"); the
+        graphics.upscaler=fsr1: FSR 1 draws the picture in place of this filter wherever it has something to enlarge (docs/pc-port/fsr-1.md, "FSR 1"); the
           entry of graphics.upscaler says under `grows` where that is, and in a row where it is not the filter has to be seen. FSR 2.3 and
           3.1 do not hide it - flat pages (menus, the title) are shown as drawn, with this filter
   game.skip_cutscenes:

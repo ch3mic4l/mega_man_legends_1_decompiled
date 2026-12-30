@@ -51,11 +51,11 @@ Host `gcc -m64` compiles
     closure's stubs and R4 table. `tools/pc/closure.py` (the `closure` rule) reads `libgame.a`, `libpcrt.a` and the matching ELF
     and writes `<build>/closure/{stubs.c,r4_main.c,closure.json}` (rewritten only when their content changes: `restat`); both
     C files are compiled into `libpcstubs.a`, which the game link lists last, in one `--start-group` with the other two archives
-    (docs/pc-port.md, "Closure"). It links `libpcsdl.a` and the static SDL3 too (the window and the pad input; `--window` is the
-    only thing that starts SDL's video: docs/pc-port.md, "Video");
+    (docs/pc-port/closure.md, "Closure"). It links `libpcsdl.a` and the static SDL3 too (the window and the pad input; `--window` is the
+    only thing that starts SDL's video: docs/pc-port/video.md, "Video");
   * the FUNCTIONAL equivalence test program `src/pc/functest/` (`pc_functest`: the real compiled FUNCTIONAL game functions on synthetic PS1-layout
     data in `ps1ram`, no game data; linked like `pc_game` with `libpcrt.a`, `libgame.a`, `libpcovl.a`, `libpcstubs.a` in one group,
-    `syms.ld` and `arena.ld` under `--gc-sections`, no SDL3; docs/pc-port.md, "FUNCTIONAL equivalence tests");
+    `syms.ld` and `arena.ld` under `--gc-sections`, no SDL3; docs/pc-port/functional-equivalence-tests.md, "FUNCTIONAL equivalence tests");
   * the memory-card test program `src/pc/cardtest/` (`pc_cardtest`: the image core `src/pc/card/mcd.c`, which lives in `libpcrt.a`, on formula images;
     its `--replay` mode is `tests/test_mcd_ref.py`'s C side), linked with `libpcrt.a` and `arena.ld` (the card HLE, `src/pc/psyq/libcard.c`, reads `ps1ram` for `_card_clear` and drives the kernel's event table): no SDL3, no game code, no game data;
   * the video test program `src/pc/videotest/` (the display area as RGB, the PNG writer and the confined frame output on synthetic

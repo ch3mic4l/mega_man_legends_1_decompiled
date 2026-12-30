@@ -1,4 +1,4 @@
-/* The SPU ADSR envelope (docs/pc-port.md, "Software SPU (D9)"; D9 step S4), from psx-spx alone: "SPU Volume and ADSR
+/* The SPU ADSR envelope (docs/pc-port/software-spu-d9.md, "Software SPU (D9)"; D9 step S4), from psx-spx alone: "SPU Volume and ADSR
  * Generator" (the ADSR1/ADSR2 bit fields, "Sustain Level: Level=(N+1)*800h", the envelope operation pseudocode, "Exponential
  * Increase is a fake", the all-ones rate that never steps, "release ends at 0"), "Voice Flags" (KON "initializes ADSR Volume
  * to zero", KOFF "Start Release") and "Flag Bits" (code 1 "Force Release and set ADSR Level to Zero"). No other

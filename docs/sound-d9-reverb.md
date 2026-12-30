@@ -249,7 +249,7 @@ PULSE_SERVER=unix:/run/user/1000/pulse/native parec -d alsa_output.usb-Logitech_
 PULSE_SERVER=unix:/run/user/1000/pulse/native .venv/bin/python tools/pc/r4_play.py --part bgm --state build/pc/r4-state/pre-bgm.state --frames 5400 -bios bin/pcsx-redux/Scph7001.bin --log build/pc/r4-state/playback-bgm.log
 ```
 
-R4c is **to be compared by S23**, beside `build/pc/listen/stage1-bgm.wav` (`docs/pc-port.md`, "Listening list (D9 S23)").
+R4c is **to be compared by S23**, beside `build/pc/listen/stage1-bgm.wav` (`docs/pc-port/libsnd-libspu-stubs.md`, "Listening list (D9 S23)").
 `libsnd_bgm.py` checks R5's event trace for S21; it does not compare R4c's monitored WAV. The 90-second playback verifies key-ons
 and reaches past the expected first loop; its passive key-on samples alone do not prove an exact rewind tick.
 
@@ -733,7 +733,7 @@ only, so the second call of the game's pair (both 0x40) leaves the level unchang
 
 **R-Q4 (2026-11-28):** S20 uses [continuous CPU-clocked Redux with patch 0007](#r4a-continuous-live-reference-m7-r4live1)
 because it agrees with the console's terminal ENDX and ENVX reads (R-Q3 disc v3).
-**R-Q6 (user, 2026-11-29):** S20 is closed as an acknowledged deviation against the Redux emulator. The 1.0 audio sign-off is the [user’s S23 listening check](pc-port.md#listening-list-d9-s23).
+**R-Q6 (user, 2026-11-29):** S20 is closed as an acknowledged deviation against the Redux emulator. The 1.0 audio sign-off is the [user’s S23 listening check](pc-port/libsnd-libspu-stubs.md#listening-list-d9-s23).
 The [cadence comparison](#s20-reference-cadence-m7-s20scale1) measured 151/166 archived and 149/166 fresh RMS
 channel-windows within ±1 dB, with 21/21 bands per channel within ±3 dB in both captures. The opening KON
 store-phase residual is 12 samples (0.27 ms), and the fresh Redux capture has two extra left-channel misses from
@@ -2295,7 +2295,7 @@ voice figure. The comparison still fails because two listed voice
 differences no longer occur, first at play 1 tick 7705. No score or fixture
 expectation was changed.
 
-Set `P` to the full press list in [Game-over jingle](pc-port.md#game-over-jingle-d9-s13),
+Set `P` to the full press list in [Game-over jingle](pc-port/libsnd-libspu-stubs.md#game-over-jingle-d9-s13),
 `R` to the absolute path of the store-tap Redux executable from `make redux`,
 and `TMPDIR` to the assigned scratch directory. Prepare the pre-jingle
 state with the [R4a save command](#r4a-jingle-s20-state-14580). With
@@ -2442,7 +2442,7 @@ per vblank, longer than native's period. The user ruled on 2026-11-11
 that game vblank stays at 150 ticks. An earlier scratch build changed
 game vblank to 149.978 ticks, moved Clozer's CD finishes into alignment
 with Redux for finishes 1–11, and moved the first `rand_calls` difference
-to pass 8312. [Clozer measurements and acknowledged deviations](pc-port.md#boot-rung-ram-comparison).
+to pass 8312. [Clozer measurements and acknowledged deviations](pc-port/boot-rung-ram-comparison.md#boot-rung-ram-comparison).
 
 The trial clamps a negative offset to the dispatch boundary. Reanchoring
 at a fresh play and clamping can hide timing errors across longer scores
@@ -2503,4 +2503,4 @@ visible after the cadence correction.
 **R-Q6 (user, 2026-11-29)** closes S20 as an acknowledged deviation measured against the Redux emulator.
 The results above apply to those captures. The comparison retains its window, floor, tolerances and diagnostic verdict.
 The user’s S23 listening check is the 1.0 audio sign-off. Further S20 investigation is optional after 1.0.
-[S23 listening list](pc-port.md#listening-list-d9-s23).
+[S23 listening list](pc-port/libsnd-libspu-stubs.md#listening-list-d9-s23).

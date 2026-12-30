@@ -416,7 +416,7 @@ Used unsigned word arithmetic for the homing position updates and squared sound 
 ## m7-stgsingle1 r1
 
 Named 81 single-copy stage functions covering 90,768 bytes at their original extents.
-Each applied name and proposal has evidence in [naming.md](naming.md#names).
+Each applied name and proposal has evidence in [naming.md](../naming.md#names).
 
 - Ranked the address-named MATCHING and FAKEMATCH functions by original extent and left cross-overlay families to lane6.
 - Preserved body forms. The proposal rows record the extent, form, scheduling-device and branch-overlap findings that kept those address names in use.
@@ -425,20 +425,20 @@ Each applied name and proposal has evidence in [naming.md](naming.md#names).
 ## m7-mainname7 r1
 
 Named 57 finished main functions (11,964 B) and 16 data symbols. Clarified comments or locals in 32 more functions.
-The evidence for each applied name is in [Names](naming.md#names). The task report records proposals held for active lanes,
+The evidence for each applied name is in [Names](../naming.md#names). The task report records proposals held for active lanes,
 unconfirmed roles or existing forms that changed the linked bytes. See `.team/m7-mainname7-r1-report.md` for the tested revision.
 
 ## m7-mainname8 r1
 
 Named 44 finished main functions (6,016 B) and 15 data symbols. Clarified comments or local identifiers in 21 more functions.
-The [Names table](naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
+The [Names table](../naming.md#names) records linked callers, dispatch entries, and the body or field evidence. The task report
 records deferred names and the relevant lane sections or existing source forms. See `.team/m7-mainname8-r1-report.md`
 for the applied names, proposals and tested revision.
 
 ## m7-mainname9 r1
 
 Named 29 finished main functions (5,732 linked bytes) and nine data symbols. Clarified comments or local identifiers in 57 more functions.
-The [Names table](naming.md#names) records the linked callers, dispatch entries and field evidence. The report at
+The [Names table](../naming.md#names) records the linked callers, dispatch entries and field evidence. The report at
 `.team/m7-mainname9-r1-report.md` records the deferred proposals, lane sections, review range and checks.
 
 ## m7-stgsingle7 r1
@@ -450,13 +450,13 @@ The lane report records all 90 prior proposals, linked trials, and candidates he
 ## m7-mainname10 r1
 
 Named 38 finished main functions (3,648 linked bytes) and 12 data symbols. Clarified comments or local identifiers in 11 more functions.
-The [Names table](naming.md#names) records the evidence for these names. The applied names, deferred proposals and checks are in
+The [Names table](../naming.md#names) records the evidence for these names. The applied names, deferred proposals and checks are in
 `.team/m7-mainname10-r1-report.md`.
 
 ## m7-mainname11 r1
 
 Named two finished main functions (848 linked bytes) and four homing projectile tables (60 bytes).
-Clarified comments or local identifiers in 16 more functions (4,476 linked bytes). The [Names table](naming.md#names)
+Clarified comments or local identifiers in 16 more functions (4,476 linked bytes). The [Names table](../naming.md#names)
 records the dispatch entries, linked callers and field evidence. The task report at `.team/m7-mainname11-r1-report.md`
 records deferred proposals, claimed files and checks on the review tip.
 

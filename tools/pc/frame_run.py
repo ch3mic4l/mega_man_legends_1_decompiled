@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The PC side of the same-moment frame comparison, run and compared (`make pc-frame`; docs/pc-port.md, "Same-moment frames"; M7 task 17).
+"""The PC side of the same-moment frame comparison, run and compared (`make pc-frame`; docs/pc-port/same-moment-frames.md, "Same-moment frames"; M7 task 17).
 
     .venv/bin/python tools/pc/frame_run.py [--program build/pc/pc_game] [--cue disks/us/MML.cue] [--timeout 180] [--out build/pc/frame]
                                            [--moments config/pc_frame_moments.yaml] [--only NAME ...]

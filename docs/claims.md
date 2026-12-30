@@ -1389,6 +1389,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-small | m7-flowsmall20a r1: tools/flowreport.py tests/test_flowreport.py config/flowreport.yaml tools/orch/README.md docs/commands/orch.md | released |
 | flow-small | m7-flowsmall20afix1 r1: tools/flowreport.py tests/test_flowreport.py tools/orch/README.md docs/commands/orch.md config/flowreport.yaml | released |
 | flow-crash | m7-flowcrash20a r1: tools/flowreport.py tests/test_flowreport.py | released |
+| pcport-chapters | m7-pcportdo20a r1: docs/ tools/ tests/ src/ include/ config/ redux/ Makefile configure.py README.md; `Makefile` | released |
+| pcport-split | m7-pcportsplit20a r1: m7-pcportsplit20a r1 (mml-m7-pcportsplit20a-r1, 2026-12-22, BASE 2ae99a5566): tools/docsplit.py (new), tests/test_docsplit.py (new), docs/commands/functions.md, docs/commands.md, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
+| pcport-split | m7-pcportsplit20afix1 r1: m7-pcportsplit20afix1 r1 (mml-m7-pcportsplit20afix1-r1, 2026-12-23, BASE 9cc8b8b16f): tools/docsplit.py, tests/test_docsplit.py, docs/commands/functions.md, docs/claims.md (own row) | released |
+| pcport-chapters | m7-pcportdo20afix1 r1: docs/ tools/ tests/ src/ include/ config/ redux/ Makefile configure.py README.md; `Makefile` | released |
 | neon-small-j | m7-neonsmall20j r1: tools/pc/compare_guard.py, tools/pc/cd_check.py, tools/orch/mkbrief.py, tools/pc/win/run_remote.py, docs/commands/orch.md, docs/commands/release.md, tests/test_compare_guard.py, tests/test_cd_check.py, tests/test_mkbrief.py, tests/test_run_remote.py, tests/test_flowreport.py | released |
 | refused-hold | m7-refusedhold20a r1: tools/orch_automerge.py tools/orch/mergetip.sh tools/orch/mjs_job.py tests/test_orch_mjs.py tests/orch_mjs.py tests/test_orch_automerge.py; tests/test_demotecheck.py | released |
 | refused-hold | m7-refusedhold20afix1 r1: tools/orch/mjs_job.py tools/orch/merge_dispatch.py tools/orch/mergetip.sh tools/orch_automerge.py tests/orch_mjs.py tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_merge_dispatch.py; tests/test_merge_parts.py tests/test_vk_compile.py | released |
@@ -1402,6 +1406,13 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | options-save | m7-optsave20afix1 r1: m7-optsave20afix1 r1 (mml-m7-optsave20afix1-r1, 2026-12-29, BASE `0bf6e1a4c0`, fix round of m7-optsave20a: the twins of a refused save compared on every pass): `docs/claims.md` (own row), `tests/test_options_screen.py`, `tests/pc_options_screen.c`, `docs/pc-options-pages.md`; local test: lane tip (orchestrator) | released |
 | limits-60 | m7-limits60x20afix1 r1: m7-limits60x20afix1 r1 (mml-m7-limits60x20afix1-r1, 2026-12-29, BASE `49e921fc33`, range from `66a6621d79`): `docs/claims.md` (own row), `tools/pc/stage_steps.py`, `tests/test_stage_steps.py`, `docs/commands/pc.md` (own row), `docs/design-2.0/interpolation.md` (The limits: the routes behind the rows) | released |
 | fsr-live | m7-fsrlive20afix1 r1: m7-fsrlive20afix1 r1: the named remainder of a standing picture, FSR 2.3 and 3.1 in the packages, the pairs with the kit, the merge of mml1-2.0 at 9b0447fd7d (BASE `e6cd99797c`): `docs/claims.md` (own row), `Makefile`, `tools/pc/`, `tests/`, `docs/`, `src/pc/features/options/option_checks.yaml`, `config/pc_options_routes.yaml` | live |
+| win-gate | m7-wingate20a r1: tools/pc/win/win_compile.py `Makefile` tools/mjs/gate.py tools/orch/mjs_checks.sh tools/orch/mjs_job.py tests/orch_mjs.py tests/test_win_compile.py tests/test_mjs_gate.py tests/test_orch_mjs.py tests/test_orch_gate_rev.py tests/test_orch_mergetests.py tests/test_vk_compile.py docs/commands.md docs/commands/pc.md docs/mjs.md | released |
+| win-gate | m7-wingatejoin20a r1: tests/test_orch_mjs.py tests/test_orch_automerge.py tests/test_flowreport.py tests/orch_mjs.py tools/orch/mjs_job.py tools/orch/mjs_checks.sh tools/orch_automerge.py tools/flowreport.py docs/release-audit-2.0.md docs/claims.md | released |
+| flow-mute | m7-flowmute20a r1: tools/flowreport.py, tools/orch_wake.py, tests/test_flowreport.py, tests/test_orch_wake.py | released |
+| rel20-text | m7-rel20text r1: docs/playing.md, config/pc_version.yaml, docs/release-audit-2.0.md | released |
+| neon-small-l | m7-neonsmall20l r1: tests/test_mergetests_base.py, tests/test_flowreport.py (m7-neonsmall20l) | released |
+| doc-links | m7-links20a r1: tools/linkcheck.py, tests/test_linkcheck.py, tools/pc/wet_compare.py, docs/, README.md, CLAUDE.md, AGENTS.md, tools/orch/README.md, tools/swarm/README.md, tools/trace/README.md, config/servbot-templates/ | released (local test: lane tip (orchestrator)) |
+| doc-links | m7-links20afix1 r1: tools/linkcheck.py, tests/test_linkcheck.py, docs/, README.md, CLAUDE.md, AGENTS.md | released |
 
 ## Coordination point: `game_80037534.c`
 

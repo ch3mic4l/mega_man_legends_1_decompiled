@@ -181,7 +181,7 @@
 /* The BIOS kernel's variables the game reads through KUSEG (`lw rX, 0x108($zero)`, so offsets into ps1ram, not KSEG0 addresses): the
  * word at 0x108 points to the process control block (word 0 of it: the current thread's TCB), the word at 0x110 to the table of thread
  * control blocks (the game steps through it 0xC0 bytes at a time). The native port keeps its own copy of the block at
- * PS1_KERNEL_BLOCK (docs/pc-port.md, "Kernel and events"): the PCB, then the TCB table. C code reads the words through their KSEG0
+ * PS1_KERNEL_BLOCK (docs/pc-port/kernel-and-events.md, "Kernel and events"): the PCB, then the TCB table. C code reads the words through their KSEG0
  * alias, MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_TCB): ps1_to_host takes only KSEG0/KSEG1 and the scratchpad. */
 #define PS1_KVAR_PCB 0x108
 #define PS1_KVAR_TCB 0x110

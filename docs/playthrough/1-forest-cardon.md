@@ -603,7 +603,7 @@ initial source for this card. Roll's SUPPORT/SUPPORT2 entry 0x33 clears
 0x5ec and 0x56c and grants Jump Springs 0x521; it consumes Spring Set,
 so it cannot supply the missing initial item. Its live menu/eligibility
 route remains unverified. See the derived command offsets in
-[the equipment survey](pc-ahead.md).
+[the equipment survey](../pc-ahead.md).
 No forged Springs are used in the retained leg.
 
 Keys 1–3, pickup 0x1e, door/scene 0x19, finish 0x528 and pending chapter 4
@@ -1236,7 +1236,7 @@ Farm testing belongs to the orchestrator on the lane tip.
 
 ## P-S57 — exact Woods defeat condition and inherited loadout
 
-[P-S57 setter, carrier conditions, bounded search and ancestry evidence](pc-playthrough-segroute57.md).
+[P-S57 setter, carrier conditions, bounded search and ancestry evidence](../pc-playthrough-segroute57.md).
 Woods `0x604` remains unearned: 1055 input-only carrier trials observe no
 delivery or boss damage (corrected maximum sampled carrier accumulation 0/30). The exact setter is the stage10 boss death
 handler `func_8010E254`, state3, after the carrier-delivery damage path.

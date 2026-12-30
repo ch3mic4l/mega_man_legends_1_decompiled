@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two boot-rung RAM page-hash files (docs/pc-port.md, "Boot-rung RAM comparison"; M7 study task 2).
+"""Compare two boot-rung RAM page-hash files (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison"; M7 study task 2).
 
     .venv/bin/python tools/pc/ramhash_compare.py REDUX.json PC.json [--excluded config/pc_ram_excluded.yaml] [--common]
 
@@ -30,7 +30,7 @@ differs but whose lines all match is reported as inconsistent: the two files do 
 is as before.
 Last line `ramhash-compare: N checkpoints, M match, K differ`. Only addresses, counts and hashes are printed.
 
-Word masks (`words:` of the same file; tools/pc/ramhash_mask.py, docs/pc-port.md "Word masks"): both sides hashed their RAM with the listed
+Word masks (`words:` of the same file; tools/pc/ramhash_mask.py, docs/pc-port/word-masks.md "Word masks"): both sides hashed their RAM with the listed
 words masked (a scratch copy; Redux's RAM and the PC's are never written). This tool resolves the list (symbols from `--elf`, the psyq-only
 set from `--objects`), and requires every file, the line files included, to record the SHA-1 of exactly that mask (`mask` in the JSON; no
 `mask` = hashed unmasked, which only fits an empty `words:`): anything else is a setup error, since hashes made with different masks are not

@@ -1,5 +1,5 @@
 /* PS1 RAM image, scratchpad, and the address translation of docs/PLAN.md 2.7 (decision D10).
- * The rules are in docs/pc-port.md, "Address translation". */
+ * The rules are in docs/pc-port/address-translation.md, "Address translation". */
 #include "finalizer.h"
 #include "ps1ptr.h"
 #include "runtime.h"

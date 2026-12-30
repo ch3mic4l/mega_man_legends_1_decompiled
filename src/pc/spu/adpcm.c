@@ -1,4 +1,4 @@
-/* The SPU-ADPCM decoder (docs/pc-port.md, "Software SPU (D9)"), from psx-spx alone: "SPU ADPCM Samples" (the 16-byte block,
+/* The SPU-ADPCM decoder (docs/pc-port/software-spu-d9.md, "Software SPU (D9)"), from psx-spx alone: "SPU ADPCM Samples" (the 16-byte block,
  * the flag bits; "Shift/Filter (reportedly same as for CD-XA)") and "CDROM XA Audio ADPCM Compression" (decode_28_nibbles,
  * "Pos/neg Tables", the reserved shifts "13..15=Reserved/Same as 9"). No other implementation was read. Where psx-spx is silent
  * the choice is marked [A] and listed in the doc. */

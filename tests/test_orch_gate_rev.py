@@ -30,6 +30,8 @@ fi
 # vk_compile.py --needed BASE TIP...: 10 = this merge does not need the step `make pc-vk-compile` (m7-gatevk20a), as the real
 # tool answers for these fixtures (a.txt, b.txt); VK_NEEDED gives another answer
 [ "{name}" = python ] && [ "$1" = tools/pc/vk_compile.py ] && [ "$2" = --needed ] && exit "${{VK_NEEDED:-10}}"
+# win_compile.py --needed BASE TIP...: 10 = this merge does not need the step `make pc-win-compile` (m7-wingate20a); WIN_NEEDED gives another answer
+[ "{name}" = python ] && [ "$1" = tools/pc/win/win_compile.py ] && [ "$2" = --needed ] && exit "${{WIN_NEEDED:-10}}"
 # mjs_job.py refuses a green merge log that never says how many test files ran
 [ "{name}" = python ] && [ "$1" = tools/orch/mergetests.py ] && echo "mergetests: no test to run (stub)"
 exit 0
@@ -209,10 +211,12 @@ def test_mergetip_merges_the_commit_the_branch_named_when_it_started(repo):
     assert sh(r, "rev-parse", "lane9") != tip
     assert sh(r, "rev-parse", "HEAD^2") == tip
     assert sh(r, "log", "-1", "--format=%s") == f"Merge lane9 at {tip}: the work"
-    assert cmds[-5:-2] == ["make check", "make pc-check", "make pc"]
+    assert cmds[-6:-3] == ["make check", "make pc-check", "make pc"]
     base = sh(r, "rev-parse", "HEAD^1")
-    assert cmds[-2] == f"python tools/pc/vk_compile.py --needed {base} {tip}"        # asked, answered no: no step (m7-gatevk20a)
+    assert cmds[-3] == f"python tools/pc/vk_compile.py --needed {base} {tip}"        # asked, answered no: no step (m7-gatevk20a)
     assert "make pc-vk-compile" not in cmds
+    assert cmds[-2] == f"python tools/pc/win/win_compile.py --needed {base} {tip}"   # asked, answered no: no step (m7-wingate20a)
+    assert "make pc-win-compile" not in cmds
     assert cmds[-1].startswith("python tools/orch/mergetests.py --base ")           # then the pytest files the merge touches (m7-mergetests1)
     assert "(make check + pc-check + pc + mergetests; push at the next full gate)" in p.stdout
 
@@ -236,8 +240,36 @@ def test_mergetip_runs_the_vulkan_compile_step_when_the_merge_needs_it(repo):
     assert p.returncode == 0, p.stdout + p.stderr
     at = cmds.index(f"python tools/pc/vk_compile.py --needed {base} {tip}")
     assert cmds[at - 1] == "make pc" and cmds[at + 1] == "make pc-vk-compile"
+    assert cmds[at + 2] == f"python tools/pc/win/win_compile.py --needed {base} {tip}"
+    assert cmds[at + 3].startswith("python tools/orch/mergetests.py --base ")
+    assert sh(r, "rev-parse", "HEAD^2") == tip
+
+
+def test_mergetip_runs_the_windows_build_step_when_the_merge_needs_it(repo):
+    """m7-wingate20a: the merge check asks win_compile.py --needed with the merge's base and tip; on yes (exit 0) the step
+    `make pc-win-compile` runs after the Vulkan check and before the pytest selection."""
+    r, run = repo
+    base, tip = sh(r, "rev-parse", "HEAD"), lane_commit(r)
+    p, cmds = run("mergetip.sh", "lane9", "lane9", "the work", WIN_NEEDED="0")
+    assert p.returncode == 0, p.stdout + p.stderr
+    at = cmds.index(f"python tools/pc/win/win_compile.py --needed {base} {tip}")
+    assert cmds[at - 1] == f"python tools/pc/vk_compile.py --needed {base} {tip}"
+    assert cmds[at + 1] == "make pc-win-compile"
     assert cmds[at + 2].startswith("python tools/orch/mergetests.py --base ")
     assert sh(r, "rev-parse", "HEAD^2") == tip
+
+
+@pytest.mark.parametrize("answer", ["1", "2", "11"])
+def test_mergetip_does_not_merge_when_it_cannot_tell_whether_the_windows_step_is_needed(repo, answer):
+    """Any answer other than 0 (needed) and 10 (not needed) is a red check: nothing lands, the step is never skipped."""
+    r, run = repo
+    head = sh(r, "rev-parse", "HEAD")
+    lane_commit(r)
+    p, cmds = run("mergetip.sh", "lane9", "lane9", "the work", WIN_NEEDED=answer)
+    assert p.returncode != 0
+    assert sh(r, "rev-parse", "HEAD") == head
+    assert "make pc-win-compile" not in cmds
+    assert f"windows build: cannot tell whether the merge needs it (exit {answer})" in (r / ".team/orch/mergetip.log").read_text()
 
 
 @pytest.mark.parametrize("answer", ["1", "2", "11"])

@@ -7,7 +7,7 @@
  * declarations for the string functions, so a hand declaration cannot disagree with them (host gcc rejects a conflicting prototype of a
  * builtin).
  * `rand` is not libc's on the PC: the Psy-Q one is the BIOS call A(2Fh), a 32-bit generator the game's stage behaviour depends on
- * (docs/pc-port.md, "BIOS random generator"). The game keeps calling `rand`; under VERSION_PC the call is the native name psyq_rand,
+ * (docs/pc-port/bios-random-generator.md, "BIOS random generator"). The game keeps calling `rand`; under VERSION_PC the call is the native name psyq_rand,
  * which no host library exports, and tools/pc/closure.py knows it as the library function's alias (the `ccos` pattern of libgte.h).
  * Written for this project from observed usage (docs/legal.md); only what the C code calls is declared. */
 #ifdef VERSION_PC

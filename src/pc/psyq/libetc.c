@@ -1,4 +1,4 @@
-/* Psy-Q LIBETC, natively (docs/pc-port.md, "Clock and pad"): the vertical blank counter, VSync and the interrupt-callback calls the
+/* Psy-Q LIBETC, natively (docs/pc-port/clock-and-pad.md, "Clock and pad"): the vertical blank counter, VSync and the interrupt-callback calls the
  * game makes, over the virtual clock (src/pc/runtime/clock.c). The sources are psx-spx (the video timing) and the way the game
  * calls these functions (the inventory in the doc); every value neither gives is marked [A] and listed in the doc.
  *

@@ -75,7 +75,7 @@ help:
 	@echo "make pc-game   build build/pc/pc_game and run it under a timeout on the disc image (tools/pc/game_run.py: it loads ROCK_NEO.EXE from disks/us/MML.cue);"
 	@echo "               prints where it stopped (a pc_missing_func/pc_missing_lib stub; any other end is a failure; no image: skipped, exit 2);"
 	@echo "               DUMP=\"300 600\" also writes the display area at those vblanks as build/pc/frames/vblank<N>.png (PNG, game output: stays under build/);"
-	@echo "               pc_game --window (by hand, never automated) opens the SDL3 window: docs/pc-port.md, \"Video\""
+	@echo "               pc_game --window (by hand, never automated) opens the SDL3 window: docs/pc-port/video.md, \"Video\""
 	@echo "               needs make, make tools and make extract first; not part of make, make check or ci_local.sh"
 	@echo "make pc-frame     pc_game --dump-at moments compared with Redux's display area at the same game moment (tools/pc/redux_frame.py, needs make redux)"
 	@echo "make pc-launcher-demo  build the SDL3/ImGui launcher demo; make pc-launcher-test runs its headless smoke test"
@@ -347,9 +347,14 @@ pc:
 # pc-vk-compile (m7-gatevk20a; the gate's step `vk compile`): everything only the Vulkan build compiles, nothing run: the kit (as it is, a
 # kept one, or downloaded and built), MML_VK=1 pc_game, pc_gpuvkcmp and the shaders, and every C program of the Vulkan tests with its
 # test's own build function; then build/pc is the ordinary build again (tools/pc/vk_compile.py; VK_COMPILE_ARGS: --keep, --list).
-.PHONY: pc-vk-compile
+.PHONY: pc-vk-compile pc-win-compile
 pc-vk-compile:
 	$(PYTHON) tools/pc/vk_compile.py -j$(PC_JOBS) $(VK_COMPILE_ARGS)
+# pc-win-compile (m7-wingate20a; the gate's step `windows build` and the merge check): cross-compiles and links the Windows PC
+# port with MML_VK=1 (release pc_game.exe among the programs), verifies PE x86-64 format, system-only DLL imports and whole
+# images, checks that every read input is in the step's trigger list, and removes build/win afterwards (WIN_COMPILE_ARGS: --keep, --release-only).
+pc-win-compile:
+	$(PYTHON) tools/pc/win/win_compile.py -j$(PC_JOBS) $(WIN_COMPILE_ARGS)
 # pc-vk-gfxrows-test (m7-gfxrows20a): the rows Renderer and Resolution in the running game (tests/test_gfx_rows_live.py; needs the disc; VK_SWDRIVER=1 as
 # above; GFXROWS_ARGS: more arguments for pytest).
 .PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
@@ -543,24 +548,24 @@ dist-windows:
 release-check: pc-launcher-test
 	$(PYTHON) tools/pc/release_check.py $(RELEASE_ARGS)
 
-# the game program (docs/pc-port.md, "Closure"): builds build/pc/pc_game (it links the static SDL3, so the SDL3 build comes first, minutes the first time, though SDL video is initialised only with --window) and runs it under a timeout; while main is mostly asm it ends at
+# the game program (docs/pc-port/closure.md, "Closure"): builds build/pc/pc_game (it links the static SDL3, so the SDL3 build comes first, minutes the first time, though SDL video is initialised only with --window) and runs it under a timeout; while main is mostly asm it ends at
 # a closure stub, `pc_missing_func: <name> ...` or `pc_missing_lib: <name> ...`, which is printed (any other end is a failure); never part of make or make check
 # DUMP="300 600": also write the display area at those vblanks as build/pc/frames/vblank<N>.png (tools/pc/game_run.py --dump)
-# PRESS="cd:9+400 START": a scripted pad press at a game moment (game_run.py --press; docs/pc-port.md, "Scripted input"); TRACE=1: --trace-state;
+# PRESS="cd:9+400 START": a scripted pad press at a game moment (game_run.py --press; docs/pc-port/clock-and-pad.md, "Scripted input"); TRACE=1: --trace-state;
 # FRAMES=N: the frame bound (game_run.py --frames; a scripted run with none gets the bound that reaches its press, see "Scripted input")
 pc-game:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
 	$(PYTHON) tools/pc/game_run.py $(if $(DUMP),--dump $(DUMP)) $(if $(PRESS),--press $(PRESS)) $(if $(TRACE),--trace-state) $(if $(FRAMES),--frames $(FRAMES))
 
-# the boot-rung RAM comparison's PC side (docs/pc-port.md, "Boot-rung RAM comparison"): pc_game --ramhash build/pc/ramhash/pc.json, compared
+# the boot-rung RAM comparison's PC side (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison"): pc_game --ramhash build/pc/ramhash/pc.json, compared
 # with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py writes it; needs make redux) over the checkpoints both reached
 pc-ramhash:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_game
 	$(PYTHON) tools/pc/ramhash_run.py
 
-# the same-moment frame comparison (docs/pc-port.md, "Same-moment frames"): tools/pc/redux_frame.py (Redux, no input; needs make redux and make disc)
+# the same-moment frame comparison (docs/pc-port/same-moment-frames.md, "Same-moment frames"): tools/pc/redux_frame.py (Redux, no input; needs make redux and make disc)
 # writes build/pc/frame/redux.json when absent or older than config/pc_frame_moments.yaml (REDUX=1 forces it), then pc_game --dump-at is run
 # and compared (tools/pc/frame_run.py); a moment the PC does not reach yet is PENDING. A moment with `card:` runs from a card the PC makes
 # (tools/pc/frame_card.py, cached under build/pc/frame/cards/); `redux_frame.py --current` asks for a new reference when that card changed
@@ -619,7 +624,7 @@ pc-test-quick-farm: pc
 	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) --quick --local-in-window
 	build/pc/pc_cardtest
 
-# the ASan+UBSan tree (docs/pc-port.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,
+# the ASan+UBSan tree (docs/pc-port/sanitizers.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,
 # make check or tools/ci_local.sh's default run (its --pc step runs pc-san-test)
 pc-san:
 	$(PYTHON) tools/pc/configure_pc.py --sanitize
@@ -633,7 +638,7 @@ pc-san-test: pc-san
 pc-san-test-farm: pc-san
 	$(PYTHON) tools/pc/san_test.py --functest-farm --functest-local-in-window
 
-# the 2.0 options together (docs/pc-port.md, "Options together"): each alone, then every pair of their values, over scripted routes of the real game;
+# the 2.0 options together (docs/pc-port/options-together.md, "Options together"): each alone, then every pair of their values, over scripted routes of the real game;
 # needs the disc image; QUICK=1: each alone only; SAN=1: the sanitized program; VK=1: the program with the Vulkan renderer, as the packages have it
 # (needs make pc-vk-sdk; VK_SWDRIVER=1: on the pinned CPU driver), so that the rows of Renderer, Resolution, Smooth edges and Steady models run; OPTIONS_ARGS: more arguments; PLANTED=1: in place of the rows, the
 # wrong options and entries that the test has to find in the real game (tests/test_optionpairs.py). First step: the rules of the entries, before the build. Never part of make check or pc-test
@@ -651,21 +656,21 @@ pc-vram:
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/pc_gpusoft
 	$(PYTHON) tools/pc/redux_vram.py
 
-# the PC GTE against PCSX-Redux's, vector by vector (docs/pc-port.md, "GTE", "Measured against PCSX-Redux"): needs make redux; the runner
+# the PC GTE against PCSX-Redux's, vector by vector (docs/pc-port/gte.md, "GTE", "Measured against PCSX-Redux"): needs make redux; the runner
 # itself rebuilds pc_gtetest (no SDL3; nice, -j16) before judging; never part of make, make check, make pc-test or tools/ci_local.sh
 pc-gte:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/redux_gte.py
 
 # M6 exit test 3: ROCK_NEO.EXE read by LBA from the disc image through the CD HLE, SHA-1 checked, text loaded into ps1ram, two main data
-# symbols read through syms.ld (docs/pc-port.md, "CD layer"): needs make extract and make (and make disc for the second image); builds
+# symbols read through syms.ld (docs/pc-port/cd-layer.md, "CD layer"): needs make extract and make (and make disc for the second image); builds
 # only pc_cdcheck (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh
 pc-cd:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/cd_check.py
 
 # M6 exit test 4: every (file, channel) of XA1812E.XA decoded through the CD layer by the C decoder equals tools/pc/xa_ref.py's PCM, sample for
-# sample, on disks/us/MML.cue (and build/us/MML.cue), plus a WAV per stream under build/pc/xa/ for the listen (docs/pc-port.md, "CD layer", "XA"):
+# sample, on disks/us/MML.cue (and build/us/MML.cue), plus a WAV per stream under build/pc/xa/ for the listen (docs/pc-port/cd-layer.md, "CD layer", "XA"):
 # needs make extract and make; builds only pc_xacheck (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh
 pc-xa:
 	$(PYTHON) tools/pc/configure_pc.py
@@ -677,14 +682,14 @@ pc-data:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/data_check.py
 
-# the library's real sine/cosine table (docs/pc-port.md, "libgte set-up and libsys"): rsin and rcos on 36,876 inputs, with ROCK_NEO.EXE's text in ps1ram,
+# the library's real sine/cosine table (docs/pc-port/libgte-set-up-and-libsys.md, "libgte set-up and libsys"): rsin and rcos on 36,876 inputs, with ROCK_NEO.EXE's text in ps1ram,
 # against a reference read from the extracted EXE's table at run time; needs make extract and make; builds only pc_libgtetest (no SDL3); never
 # part of make, make check, make pc-test
 pc-gtelib:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/gtelib_check.py
 
-# the libsnd/libspu stubs against the original library's recorded returns (docs/pc-port.md, "libsnd/libspu stubs"): replays the game's calls from
+# the libsnd/libspu stubs against the original library's recorded returns (docs/pc-port/libsnd-libspu-stubs.md, "libsnd/libspu stubs"): replays the game's calls from
 # build/pc/libsnd/libsnd.json (tools/pc/redux_libsnd.py writes it; needs make redux) through pc_sndtest --replay, then the bank replay (D9 S12,
 # information only: the real sequencer on the extracted disc's VABs and score against the recorded key masks; skipped with a reason when they
 # cannot be rebuilt); then D9 S21's R5 (tools/pc/libsnd_bgm.py: build/pc/libsnd-bgm/libsnd.json replayed, and the live pc_game run of

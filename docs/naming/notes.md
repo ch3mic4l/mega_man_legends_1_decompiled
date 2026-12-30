@@ -91,7 +91,7 @@ The stop behind the SUPPORT screen's "Leave" (docs/pc-card-t9.md T9v). FUNCTIONA
 
 `func_801DB43C` (MATCHING, m7-card-t9v) keeps its name: it scans the records of `D_801DBE90` (up to three scene flags each plus a reward number), clears the flags of every record whose flags are all set, sets the flag `reward + 0x2F4` and plays the sound 0x8A (0x8B when none fired); what the flags and the rewards stand for is not settled, so `func_801DB2AC` ("OK" of Item Development, its only caller) keeps its name too.
 
-`func_8002FA10` (MATCHING, m7-card-t9w) kept its name until [m7-mainname23 r1](naming-log.md#m7-mainname23-r1) named it `Table_lookup_entry_support` (after its callee `Table_lookup_entry` and the table constant; the entries stay unidentified): it is `func_8002F9C4`'s sibling, the entry lookup `func_8002FA38` over the table at 0x801F2000 (`ENTRY_TABLE_SUPPORT`, tentative; its caller found so far is the SUPPORT overlay's weapon-list set-up), and what the table's entries are is not identified.
+`func_8002FA10` (MATCHING, m7-card-t9w) kept its name until [m7-mainname23 r1](../naming-log/main-80010000.md#m7-mainname23-r1) named it `Table_lookup_entry_support` (after its callee `Table_lookup_entry` and the table constant; the entries stay unidentified): it is `func_8002F9C4`'s sibling, the entry lookup `func_8002FA38` over the table at 0x801F2000 (`ENTRY_TABLE_SUPPORT`, tentative; its caller found so far is the SUPPORT overlay's weapon-list set-up), and what the table's entries are is not identified.
 
 `st05:func_80104774` (MATCHING, m7-card-t9w) keeps its name: handler 4 of the table `D_80130638` (the four slots the title controller sets up), a sixteen-step scripted scene of the player (flags 0x60A..0x60D, the texts 8, 0xB, 0xD and 0x17); which scene of the game that is was not seen on screen, so no name. Locals: `rec` (the handler record, step and countdown), `pl` (the player's record).
 
@@ -373,44 +373,44 @@ Five functions of `camera.c` converted by m7-card-t9zr got their comments and re
 Three functions of `model_tables.c` converted by m7-card-t9zs got their comments and readable parameters and locals ("The naming pass" above): `func_80030934` (`obj`, `tgt`, `speed`, `cap`), `func_80030968` (`obj`, `tgt`, `speed`, `cap`, `lead`) and `func_800309E0` (`from`, `to`, `vel`, `steps`, `speed`, `cap`, `lead`; locals `d` the offset, `v` the velocity, `dist`, `flat`). The parameters are words in the prototypes (the overlays declare `s32`, xdeclcheck) and are narrowed to halfwords in the prologue, as the original does.
 
 
-See [historical naming note 4](naming-log.md#historical-naming-note-4) in the naming log.
+See [historical naming note 4](../naming-log/main-80040000.md#historical-naming-note-4) in the naming log.
 
-See [historical naming note 5](naming-log.md#historical-naming-note-5) in the naming log.
+See [historical naming note 5](../naming-log/main-80040000.md#historical-naming-note-5) in the naming log.
 
-See [historical naming note 6](naming-log.md#historical-naming-note-6) in the naming log.
+See [historical naming note 6](../naming-log/main-80040000.md#historical-naming-note-6) in the naming log.
 
 ### The T9zt conversions (m7-card-t9zt r1, 2026-10-21): names kept
 
-See [historical naming note 7](naming-log.md#historical-naming-note-7) in the naming log.
+See [historical naming note 7](../naming-log/main-80040000.md#historical-naming-note-7) in the naming log.
 
 ### The T9zu conversions (m7-card-t9zu r1, 2026-10-21): names kept
 
 `main:func_80055BB0` is opcode 0xA8 of the message command table `D_8008A91C` ((0x8008ABBC − 0x8008A91C) / 4 = 0xA8, between `Moji_cmd_A7_screen_fx` and `Moji_cmd_A9_clear_bit16`); what the command is for in a script is not known (it calls the draw handler indexed by +0x7C when flag 0x4000000 is set), so the `Moji_cmd_A8_` name waits. `main:func_80053158` takes `(rec, o)`: `rec` the player record of `Actor_frame_update`, `o` the record whose word +0xC0 it holds (moved along with it); the name waits for the second record's identity. `st05:func_8012CD7C` (a spark step with `life`), `func_80103744` (steps the byte f08 of the object at f24 and clears its f09), `func_801103D8` (the sibling of `func_80110850`) and `func_8011061C` (a counter-driven mode handler): names kept, the roles are read off the field offsets only. The `D_80131344` handlers' third parameter is `StgCnt *` (the counter group at +0x348) and the second the scene record `StgRec *`.
 
-See [historical naming note 8](naming-log.md#historical-naming-note-8) in the naming log.
+See [historical naming note 8](../naming-log/main-80040000.md#historical-naming-note-8) in the naming log.
 
-See [historical naming note 9](naming-log.md#historical-naming-note-9) in the naming log.
+See [historical naming note 9](../naming-log/main-80040000.md#historical-naming-note-9) in the naming log.
 
 ### The m7-swfix9 conversions (r1, 2026-10-21): names kept
 
-See [historical naming note 10](naming-log.md#historical-naming-note-10) in the naming log.
+See [historical naming note 10](../naming-log/main-80040000.md#historical-naming-note-10) in the naming log.
 
 
 `main:func_8001DDC0` (`load_stream.c`, converted by m7-swfix9 after the eleventh D1 amendment) got its comment and the parameter name `arg0` stays (the caller is not read): it stores a byte pair in the gp-window halfword `D_80098198` (low byte) and the byte `D_80098199`
 and returns the halfword. **Not renamed**: what the pair is (and the stream `func_8001DD88` reads it from through `D_80098B60`) is not known; the globals keep `D_`.
 
-See [historical naming note 11](naming-log.md#historical-naming-note-11) in the naming log.
+See [historical naming note 11](../naming-log/main-80040000.md#historical-naming-note-11) in the naming log.
 
 Three functions converted by m7-userpath61 (nothing is renamed; the names are proposals): `st00 0x80115CA4` (the countdown step after `func_80115C4C`: at 0 it calls `func_8001B2F0(0xF)` and `func_80031A4C` (the call the dying state also makes), at 0x10 it copies the word +0x2C into the IDX node of the record +0x44; propose `Stg_countdown_step` once the actor is identified), `main 0x8001FA94` and `0x8001FBC4` (per-stage table setters of `stage_sounds.c` that pick halfwords of the stage's object table from the Game_work byte +0x52 and scene flags 0x630 / 0x1C / 0x1B; with `func_8001F828`, `func_8001FB24`, `func_8001FB54`.. propose `Stage_set_table_*` once the table is named). No Capcom name is attested for any of them.
 
 ### The m7-swfix10 conversions (r1, 2026-10-21): names kept
 
-See [historical naming note 12](naming-log.md#historical-naming-note-12) in the naming log.
+See [historical naming note 12](../naming-log/main-80040000.md#historical-naming-note-12) in the naming log.
 
 
 ### The m7-swfix11 conversions (r1, 2026-10-22): names kept
 
-See [historical naming note 13](naming-log.md#historical-naming-note-13) in the naming log.
+See [historical naming note 13](../naming-log/main-80040000.md#historical-naming-note-13) in the naming log.
 
 
 ### The T9zv conversions (m7-card-t9zv r1, 2026-10-21; review fixes in m7-card-t9zw)
@@ -419,19 +419,19 @@ Six st05 functions (`func_8010B8B0`, `func_8010B9E4`, `func_8011070C`, `func_801
 
 ### The m7-sweep63 conversions (r1, 2026-10-22): names kept
 
-See [historical naming note 14](naming-log.md#historical-naming-note-14) in the naming log.
+See [historical naming note 14](../naming-log/main-80040000.md#historical-naming-note-14) in the naming log.
 
 ### The m7-sweep64 conversions (r1, 2026-10-22): names kept
 
-See [historical naming note 15](naming-log.md#historical-naming-note-15) in the naming log.
+See [historical naming note 15](../naming-log/main-80040000.md#historical-naming-note-15) in the naming log.
 
 ### The m7-swfix13 conversions (r1, 2026-10-22): names kept
 
-See [historical naming note 16](naming-log.md#historical-naming-note-16) in the naming log.
+See [historical naming note 16](../naming-log/main-80040000.md#historical-naming-note-16) in the naming log.
 
 ### The m7-swfix14 conversions (r1, 2026-10-22): names kept
 
-See [historical naming note 17](naming-log.md#historical-naming-note-17) in the naming log.
+See [historical naming note 17](../naming-log/main-80040000.md#historical-naming-note-17) in the naming log.
 
 T9zy (m7-card-t9zy): `st03:func_8010263C` (MATCHING, 1,920 B) has a header comment and the local names `actor` (the one pointer local the original reloads per record: one local for all records, a local per record gets `v1` where the original has `a2`) and `look` (the target vector it hands to `Camera_move_start`: four words since the r3 review P1, the fourth set by `PS1_RESIDUE`); it keeps its `func_` name (the title controller's second scene handler; no honest name yet). `st03:func_8011006C` (MATCHING, 188 B, the stage object's per-frame step through the table `D_801171F0`) has its header comment and the parameter `obj`; `func_8011027C` (an empty table entry) is now `void (StgRec *)` for the table.
 
@@ -439,18 +439,18 @@ T9zy (m7-card-t9zy, r3 review P3): `main:Camera_move_start` (was `func_80039FFC`
 
 T9zy (m7-card-t9zy): `main:func_8002F884` (MATCHING, 164 B, the pool handler `func_8002F420` passes a record and an offset to) has a header comment (it adds the 2D offset `v` to the record's halfword pairs at +0x14/+0x18 and +0x2C/+0x30 and, shifted to 16.16, to the words at +0x1C/+0x24 and +0x34/+0x3C) and keeps the parameters `rec` and `v`; it keeps its `func_` name (no attested name, the record type is not yet known).
 
-See [historical naming note 18](naming-log.md#historical-naming-note-18) in the naming log.
+See [historical naming note 18](../naming-log/main-80040000.md#historical-naming-note-18) in the naming log.
 
 T9zy (m7-card-t9zy, r3 review P3): `main:Camera_start_player` (was `func_80039E50`, MATCHING since retry36d, `6468cc0b7`, with the functest `src/pc/functest/Camera_start_player.c`) has a header comment (the camera's start on the player) and the locals `cur` (the camera's current yaw, masked to 0xFFF) and `yaw` (the goal yaw: the player's turn plus half a turn). Retry36d matched it using the typed `CameraWork` record.
 
 
 ### The m7-sweep65 conversions (r1, 2026-10-22): names kept
 
-See [historical naming note 19](naming-log.md#historical-naming-note-19) in the naming log.
+See [historical naming note 19](../naming-log/main-80040000.md#historical-naming-note-19) in the naming log.
 
 ### The m7-sweep66 conversions (r3, 2026-10-22): names kept, locals renamed
 
-See [historical naming note 20](naming-log.md#historical-naming-note-20) in the naming log.
+See [historical naming note 20](../naming-log/main-80040000.md#historical-naming-note-20) in the naming log.
 
 Locals and parameters (no table row needed): the animation start `a` -> `obj` (the stage object, the `StgRec *` of the dispatch type, viewed as `StgAnim`), `c` -> `cur` (the current script entry, read for its duration), `d` -> `first` (the script's first entry, read for its frame index); in the four set-ups `off` -> `rect_off` (the byte offset 8 * entry into the rectangle table, reused for the entry's word once the corners are read: a matching form, said in a comment on the declaration). `x`, `y`, `w`, `h`, `entry`, `rec`, `extra`, `rect`, `pl` were role names already.
 
@@ -473,7 +473,7 @@ Six functions converted by m7-sweep67 got their header comments and readable loc
 
 ### T9zz (m7-card-t9zz)
 
-See [historical naming note 21](naming-log.md#historical-naming-note-21) in the naming log.
+See [historical naming note 21](../naming-log/main-80040000.md#historical-naming-note-21) in the naming log.
 
 
 At the merge into master (2026-10-23) `st0c:func_80100C18` kept m7-sweep67's conversion (`Stg_entry_setup`, the family's form); T9zz's duplicate conversion of it was dropped.
@@ -568,7 +568,7 @@ Main functions that became MATCHING in m7-swfix19 (the codegen notes are at each
 
 
 `func_8001FB24` keeps its name. It sets entries 5–8 of the attract-demo sound list for stage 0x07 to 0x67 or 0x66 according to Game_work +0x52.
-The neighbouring helpers `func_8001FA94` and `func_8001FB54` write the per-stage lists for City Hall (0x06) and Uptown (0x08). Each list starts with its bank ID and follows with entry sound IDs. These helpers remain proposals because of the stage and object callback dispatch types. [m7-mainname4 r1](naming-log.md#m7-mainname4-r1)
+The neighbouring helpers `func_8001FA94` and `func_8001FB54` write the per-stage lists for City Hall (0x06) and Uptown (0x08). Each list starts with its bank ID and follows with entry sound IDs. These helpers remain proposals because of the stage and object callback dispatch types. [m7-mainname4 r1](../naming-log/main-80080000.md#m7-mainname4-r1)
 `func_8001326C` (MATCHING later in the task) keeps its name too: a handler of the state table `D_80080894` that `func_800131FC` runs; which
 state it is has not been traced. Its parameter `arg0` -> `state` (the task's state byte, stepped at the end).
 Locals: `Fade_task` `c` -> `fade`, `Moji_cmd_A4_wait_frames` `arg0` -> `slot` (as its siblings); `Load_screen_task`'s new local is `steps`.
@@ -761,13 +761,13 @@ The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical 
 
 ### m7-farmhits17 (2026-10-26): names kept
 
-See [historical naming note 22](naming-log.md#historical-naming-note-22) in the naming log.
+See [historical naming note 22](../naming-log/main-80040000.md#historical-naming-note-22) in the naming log.
 
 ### The names4 stage-object families (m7-names4 r1, 2026-10-27): names kept
 Three families of three handlers each, two identical copies in each of 18 overlays (st03-st06, st08, st0a-st0d, st0f-st13, st19, st1a-st1c; 36 functions per family, MATCHING). They are the sub-states of a stage object's "turn to face the player" routine, selected through a per-overlay handler table by the sub-record counter `sub.cnt`. The second copy of each pair sits 0x3E8 bytes after the first and belongs to another table; which objects they drive was not seen, and the two copies in an overlay cannot share one name, so the names stay `func_` and the comment above each function says what is known. **Named in m7-stgname3 r1** (see "m7-stgname3 r1: stage families named"): the copies are entries of the state tables of near-actor modes 4 and 5, so each takes its table's name (`Stg_near_mode4_face_begin` / `_track` / `_end`, `Stg_near_mode5_face_begin` / `_track` / `_end`). Parameter `arg0` -> `obj`; locals (`sub`, `pl`, `delta`) were already named.
 
 The historical names4 wrapper, dispatcher and countdown notes are in
-[naming-log.md](naming-log.md#archived-names4-wrapper-and-dispatcher-notes).
+[naming-log.md](../naming-log/main-80010000.md#archived-names4-wrapper-and-dispatcher-notes).
 
 ### The farmhits22 conversion (m7-farmhits22 r1, 2026-10-27): name kept
 `support 0x801DB800` became C (MATCHING) and got its comment (the naming pass, "The naming pass" above). **It is not renamed**: the effect of its step-0 calls (`func_80017C30(0x17)`, `func_8001D854(0x10)`) and of `func_80016D64` / `func_80019C20` is not read, so a `Subsys_verb_noun` would be a guess. Its step byte `D_801DC20B` and the table `D_801DC138` keep their names (shared with the other Roll-menu steps).
@@ -972,11 +972,11 @@ add rows of the table above here.
 
 
 ### m7-stgfn1 r1: stage FUNCTIONAL functions named
-The naming pass on the stage overlays' FUNCTIONAL functions still called `func_` (largest first, families first): 104 functions, 62 names, 61,228 B of asm. Per-task notes: [naming-log](naming-log.md#m7-stgfn1-r1).
+The naming pass on the stage overlays' FUNCTIONAL functions still called `func_` (largest first, families first): 104 functions, 62 names, 61,228 B of asm. Per-task notes: [naming-log](../naming-log/st14.md#m7-stgfn1-r1).
 
 
 ### m7-stgfn2 r1: stage FUNCTIONAL functions named
-The naming pass on the stage overlays' remaining FUNCTIONAL functions still called `func_` (largest first, families first), and stgfn1's section skips once free. Per-task notes: [naming-log](naming-log.md#m7-stgfn2-r1).
+The naming pass on the stage overlays' remaining FUNCTIONAL functions still called `func_` (largest first, families first), and stgfn1's section skips once free. Per-task notes: [naming-log](../naming-log/st13.md#m7-stgfn2-r1).
 
 ### m7-stgpair1 r1: stage families of 2 or 3 copies named
 
@@ -1137,7 +1137,7 @@ Proposed and applied by m7-stgapply29 r1 under ruling 23 (live claims only). Eac
 Each family has one reviewed name on its named copies; an unnamed `func_` copy with the same masked body over its full extent
 (`tools/families.py --extent`, every masked symbol a main symbol equal to the named copy's, or a local symbol of the same family or a
 local data/jump-table label) takes that name through `tools/rename.py`'s family form, one `[sym]` commit per family. The copy keeps its
-own behaviour comment (its addresses are its own unit's) and gains a line naming the family. [m7-extfam1 r1](naming-log.md#m7-extfam1-r1)
+own behaviour comment (its addresses are its own unit's) and gains a line naming the family. [m7-extfam1 r1](../naming-log/st09.md#m7-extfam1-r1)
 
 ### m7-stgapply31 r1: new names for 2- and 3-copy stage families (ruling 23, live claims only)
 

@@ -1,4 +1,4 @@
-/* The recorder of tools/pc/optionpairs.py, linked into the unchanged game program (docs/pc-port.md, "Options together"). At every top of the
+/* The recorder of tools/pc/optionpairs.py, linked into the unchanged game program (docs/pc-port/options-together.md, "Options together"). At every top of the
  * frame loop it writes one line with the hashes of the game's memory and the state line; it reads and never writes (the names of keys in a message are judged apart, below). Three things differ from
  * a player's run, the same in every run of the tool: the window does not wait for real time, the play timer counts the game's own clock, and the
  * window is not 4:3 (a player can pull it so), or Scaling would show nothing. OPTIONPAIRS_HANDS is a route's file of what the player does at the

@@ -3,7 +3,7 @@
 
 #include "common.h"
 
-/* The ordering-table walker of the native port (docs/pc-port.md, "Ordering tables"). Not game-facing: the Psy-Q HLE
+/* The ordering-table walker of the native port (docs/pc-port/ordering-tables.md, "Ordering tables"). Not game-facing: the Psy-Q HLE
  * (src/pc/psyq/libgpu.c) calls it from DrawOTag, and the rasterizer installs itself as the sink. */
 
 /* Receives one primitive: `words` points at the `count` (1..255) words that follow its tag, inside the arena (the

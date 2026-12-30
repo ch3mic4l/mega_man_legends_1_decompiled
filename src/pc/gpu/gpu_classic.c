@@ -1,4 +1,4 @@
-/* The ordering-table walker (docs/pc-port.md, "Ordering tables"). */
+/* The ordering-table walker (docs/pc-port/ordering-tables.md, "Ordering tables"). */
 #include "gpu_classic.h"
 #include "psyq/libgpu.h"
 #include "ps1ptr.h"

@@ -1,4 +1,4 @@
-/* The BIOS kernel calls the game makes (docs/pc-port.md, "Kernel and events"): threads (OpenTh, ChangeTh, CloseTh) as coroutines
+/* The BIOS kernel calls the game makes (docs/pc-port/kernel-and-events.md, "Kernel and events"): threads (OpenTh, ChangeTh, CloseTh) as coroutines
  * (src/pc/runtime/coro.h), critical sections (EnterCriticalSection, ExitCriticalSection) as counters, and the event table (OpenEvent,
  * EnableEvent, DisableEvent, CloseEvent, TestEvent, DeliverEvent). Sources: the way the game calls them (the M7 study,
  * .team/m7-design-r1-report.md, A and B: counts and values measured in PCSX-Redux, nothing copied from it) and psx-spx for the handle
@@ -293,7 +293,7 @@ void UnDeliverEvent(u32 desc, u32 spec) {
     pc_kernel_undeliver_internal(desc, spec);
 }
 
-/* [M] The BIOS random generator (docs/pc-port.md, "BIOS random generator"). psx-spx ("BIOS Misc Functions"): rand advances the generator as
+/* [M] The BIOS random generator (docs/pc-port/bios-random-generator.md, "BIOS random generator"). psx-spx ("BIOS Misc Functions"): rand advances the generator as
  * x = x * 41C64E6Dh + 3039h and returns the 15 bit value (x / 10000h) AND 7FFFh; srand changes the current 32 bit value. Measured against PCSX-Redux
  * running this checkout's Scph7001.bin (SCPH-7001 US; tools/pc/redux_rand.py, black box: the results of the calls only): 14 cases, 64 + 11 x 40
  * + 16 + 1 rand results, every one equal to this formula. psx-spx is silent about the value the generator holds when a program starts; that BIOS

@@ -9,7 +9,7 @@ BASE `df7cc0dfafed79c4527e842190a5c4cfd339ae0b` after the Step 0 master fast-for
 | C | FUNCTIONAL | 132 | 124,924 |
 | D | FUNCTIONAL | 4 | 4,444 |
 
-The original pool had no A option. The sole B, `Shl09_spawn_forward_effect`, reached FAKEMATCH in master merge `18fc58e72a` before BASE, as recorded in the [original outcome](hard-m7-fnltriage1.md#measured-retry-outcome). The current pass examined three C rows against the newer D17 aggregate analysis (`6907e50d8e`). The live Servbot tasks, their briefs, and the lane claim tables showed no overlap with these three functions or this log. Zero promotions or demotions.
+The original pool had no A option. The sole B, `Shl09_spawn_forward_effect`, reached FAKEMATCH in master merge `18fc58e72a` before BASE, as recorded in the [original outcome](hard-m7-fnltriage1.md#measured-retry-outcome-after-the-inventory-commit). The current pass examined three C rows against the newer D17 aggregate analysis (`6907e50d8e`). The live Servbot tasks, their briefs, and the lane claim tables showed no overlap with these three functions or this log. Zero promotions or demotions.
 
 ## Measured retries
 

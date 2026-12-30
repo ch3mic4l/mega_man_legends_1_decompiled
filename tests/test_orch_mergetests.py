@@ -1609,7 +1609,8 @@ def jobs_and_calls(calls):
     return list(jobs.values())
 
 
-FULL_BUILD = ["ninja -j8", "ninja -j8 expected", "make check", "make pc-check", "make pc"]
+# m7-wingate20a: parts_setup edits include/value.h (a Windows build input), so mergetip runs make pc-win-compile in the build job.
+FULL_BUILD = ["ninja -j8", "ninja -j8 expected", "make check", "make pc-check", "make pc", "make pc-win-compile"]
 PART_BUILD = ["ninja -j8", "ninja -j8 expected", "ninja -j8 disc gprobe", "make pc"]
 REAL_PYTEST = dict(MERGETESTS_WORKERS="8", MERGETESTS_PYTEST=f"{sys.executable} -m pytest")
 

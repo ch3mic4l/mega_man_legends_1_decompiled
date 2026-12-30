@@ -104,7 +104,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
 - **Touches:** `src/pc/sdl/pad_sdl.c`, `src/pc/game/user_config.c`, the in-game options page (its menu is not this study's
   subject); the launcher keeps only its existing rebinding. No game code.
 - **Size:** 4 to 5 coder-days with tests (scripted host-input tests of the action layer).
-- **Built (m7-input20a, 2026-12-21):** `src/pc/features/input/`; how it works: `docs/pc-port.md`, "The 2.0 actions" (used by
+- **Built (m7-input20a, 2026-12-21):** `src/pc/features/input/`; how it works: `docs/pc-port/clock-and-pad.md`, "The 2.0 actions" (used by
   aim, run-and-shoot, glyphs, skip and the options/bindings pages).
 
 ### Option A: pad emulation only (no new hooks in game code)
@@ -191,7 +191,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
     the 2.0 pitch to +0x108 at that site too; (c) whether the aim camera accepts a pitch that changes by a large step
     in one pass (`Camera_set_aim_pitch` was read only at its start).
 - **Built (m7-aim20a, 2026-12-21):** hooks 1, 1b, 2 and 3 and a fifth, `player_placed` (the stage set-up reset of the 2.0 pitch), in
-  `src/pc/features/aim/`; how it works and what was not measured: `docs/pc-port.md`, "2.0 aim". Open item (a) is the function test
+  `src/pc/features/aim/`; how it works and what was not measured: `docs/pc-port/clock-and-pad.md`, "2.0 aim". Open item (a) is the function test
   `Pc_aim_hooks`; (b) and (c) stay open. Hooks 2 and 3 return a value, so their lines stand inside `#ifdef VERSION_PC`. Crosshair
   drawing (`src/pc/features/aim/crosshair.c`, with color, size and opacity rows in Options) and hook 4 (run-and-shoot,
   `src/pc/features/run_shoot.c`, m7-runshoot20a) are built too.

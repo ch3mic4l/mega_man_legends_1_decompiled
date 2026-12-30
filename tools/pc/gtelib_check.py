@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The real-table check of `rsin`/`rcos` (docs/pc-port.md, "libgte set-up and libsys"; `make pc-gtelib`; needs `make extract` and `make`).
+"""The real-table check of `rsin`/`rcos` (docs/pc-port/libgte-set-up-and-libsys.md, "libgte set-up and libsys"; `make pc-gtelib`; needs `make extract` and `make`).
 
     .venv/bin/python tools/pc/gtelib_check.py [--program build/pc/pc_libgtetest] [--out build/pc/gtelib] [--no-build]
 

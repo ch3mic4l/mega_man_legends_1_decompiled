@@ -109,7 +109,7 @@ def saved_anywhere(case):
 
 LOOKS = (590, 848)          # the passes of cd:14 in which the route `look` moves the mouse and the stick (config/pc_options_look.hands)
 HALF, TURN = 5, 4096        # a sensitivity of 100 %; a whole turn in the game's units
-STICK, DEAD = 72, 8000      # a pass at full deflection turns 72 units; the stick's dead zone (docs/pc-port.md, "The 2.0 actions")
+STICK, DEAD = 72, 8000      # a pass at full deflection turns 72 units; the stick's dead zone (docs/pc-port/clock-and-pad.md, "The 2.0 actions")
 PITCH = 0x200               # how far up and down the game aims
 
 

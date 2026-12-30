@@ -311,7 +311,7 @@ temp-directory allowance. The scene blob, the symbol addresses and the result pa
 
 ## libgpu probe (`tools/pc/redux_libgpu.py`)
 
-`tools/pc/redux_libgpu.py` measures the original libgpu in PCSX-Redux for the HLE (`docs/pc-port.md`, "libgpu HLE", "Measured
+`tools/pc/redux_libgpu.py` measures the original libgpu in PCSX-Redux for the HLE (`docs/pc-port/libgpu-hle.md`, "libgpu HLE", "Measured
 record"). Same launch discipline as the others: one headless process (`nice -n 10 pcsx-redux -no-ui -lua_stdout -interpreter
 -debugger -exe <built EXE> -run -dofile redux/libgpu_probe.lua`) in its own process group, a scratch directory under
 `build/pc/libgpu-work`, a timeout, SIGINT to the group, never `pkill`. It boots the built `ROCK_NEO.EXE` or `SLUS_006.03` (the
@@ -334,7 +334,7 @@ EXE; needs `make redux` and `make`; not part of `make`, `make check` or `tools/c
 
 ## libcd probe (`tools/pc/redux_libcd.py`)
 
-`tools/pc/redux_libcd.py` measures the original libcd in PCSX-Redux for the CD model (`docs/pc-port.md`, "CD layer", "Measured record"). Same launch discipline as the libgpu
+`tools/pc/redux_libcd.py` measures the original libcd in PCSX-Redux for the CD model (`docs/pc-port/cd-layer.md`, "CD layer", "Measured record"). Same launch discipline as the libgpu
 probe: one headless process (`nice -n 10 pcsx-redux -no-ui -lua_stdout -interpreter -softgpu -debugger -memcard1/-memcard2 <scratch> -iso <cue> -exe <built EXE> -run
 -dofile redux/libcd_probe.lua`) in its own process group, a scratch directory under `build/pc/libcd-work`, a timeout (default 900 s), SIGINT to the group, never `pkill`. The
 **disc image is in the drive** (`-iso`, default `build/us/MML.cue`, only read): the library's reads need a real disc. It boots the built `ROCK_NEO.EXE` or `SLUS_006.03`
@@ -402,7 +402,7 @@ phases.
 
 ## libsnd probe (`tools/pc/redux_libsnd.py`)
 
-`tools/pc/redux_libsnd.py` measures the sound-library calls the game makes (`docs/pc-port.md`, "libsnd/libspu stubs"). Like the OT map
+`tools/pc/redux_libsnd.py` measures the sound-library calls the game makes (`docs/pc-port/libsnd-libspu-stubs.md`, "libsnd/libspu stubs"). Like the OT map
 probe it runs `redux/boot_smoke.lua` (title, New Game menu, first stage, `--frames` live frames, default 450, ~50 s) with
 `MML_SMOKE_PROBE` set to `redux/libsnd_probe.lua`; the probe is passive (Exec and Read breakpoints, no memory or register write) and gets
 its addresses from a generated `libsnd_syms.lua` (`MML_LIBSND_SYMS`: the 24 functions, the return site `jal + 8` of every call to them in
@@ -427,8 +427,8 @@ truncation; Redux's stdout goes to a file in the private scratch directory, neve
 
 ## Kernel-call probe (`tools/pc/redux_kernel.py`)
 
-`tools/pc/redux_kernel.py` measures the BIOS kernel calls the game makes and three facts the HLE of `docs/pc-port.md`, "Kernel and events" and
-"libgte set-up and libsys" assumed (M7 task 3, study `.team/m7-design-r1-report.md` A.1, C.3, C.5 item 2). Like the libsnd probe it runs
+`tools/pc/redux_kernel.py` measures the BIOS kernel calls the game makes and three facts the HLE of `docs/pc-port/kernel-and-events.md`, "Kernel and events" and
+`docs/pc-port/libgte-set-up-and-libsys.md`, "libgte set-up and libsys" assumed (M7 task 3, study `.team/m7-design-r1-report.md` A.1, C.3, C.5 item 2). Like the libsnd probe it runs
 `redux/boot_smoke.lua` (title, New Game menu, first stage, `--frames` live frames, default 450, ~60 s) with `MML_SMOKE_PROBE` set to
 `redux/kernel_probe.lua`; the probe is passive (Exec and Write breakpoints, register reads; one opt-in register write, below)
 and gets its addresses from a generated Lua chunk (`MML_KERNEL_SYMS`), the log path from `MML_KERNEL_LOG` and the page-hash code from
@@ -472,7 +472,7 @@ terminating signal. Facts only (names, addresses, values, counts). Not part of `
 
 ## BIOS random generator probe (`tools/pc/redux_rand.py`)
 
-`tools/pc/redux_rand.py` measures BIOS A(2Fh) `rand` and A(30h) `srand` for the PC's generator (`docs/pc-port.md`, "BIOS random generator"; task psxrand r1). Own guest `tools/pc/redux/rand_player.S`
+`tools/pc/redux_rand.py` measures BIOS A(2Fh) `rand` and A(30h) `srand` for the PC's generator (`docs/pc-port/bios-random-generator.md`, "BIOS random generator"; task psxrand r1). Own guest `tools/pc/redux/rand_player.S`
 (wrapped as a PS-X EXE like `gpu_player.S`, loaded with `-exe`), `redux/rand_probe.lua` (writes the plan in at the guest's `sync_point`, reads one result word per step at `finished_spin`),
 headless as `redux_vram.py` (`-no-ui -interpreter -softgpu`, own process group, `nice -n 10`, a scratch directory under `build/pc/rand-work`, timeout); `--runs` runs must agree. Everything it
 writes is under `build/pc/rand/`, every file a fixed name (`redux.rand`: the plan and the results, numbers only; `redux.log`: Redux's stdout of the last run; `pc.plan`/`pc.result`: the replay's files; `game.log` and `game-redux.log` of `--game`), so no output path is user-chosen and there is no `--log`. `--out` is checked as the other tools' (under `build/`, no symlink in it or its ancestors); an input (the Redux binary, `--bios`, `--cue`, the ELFs, `--replay`) that resolves (`realpath`, plus device/inode against the entries of `--out`) into `--out` or the scratch directory is exit 2 before anything is created or started. Only the fresh `mkdtemp` child of `build/pc/rand-work` is removed. `--game` runs the boot smoke with the passive `redux/rand_game_probe.lua` (an
@@ -484,7 +484,7 @@ found). `--delay N` spins N iterations before the first `rand` (the start value 
 
 ## libgte matrix probe (`tools/pc/redux_gtemat.py`, `make pc-gtemat`)
 
-`tools/pc/redux_gtemat.py` measures the libgte matrix and light calls (`docs/pc-port.md`, "libgte set-up and libsys"). It is an **active**
+`tools/pc/redux_gtemat.py` measures the libgte matrix and light calls (`docs/pc-port/libgte-set-up-and-libsys.md`, "libgte set-up and libsys"). It is an **active**
 probe in the style of the libgpu one: Redux boots the built `ROCK_NEO.EXE` (`-exe`, `-interpreter -softgpu`, `nice -n 10`, own process
 group, timeout), its crt0 runs, and at `main`'s entry (`Game_run_frame_loop`) `redux/gtemat_probe.lua` copies the stub `tools/pc/redux/gtemat_stub.S`
 (assembled under `build/`, load address 0x801E0000) into RAM and points `pc` at it. The stub runs one **library function** per step: the Lua
@@ -510,7 +510,7 @@ output without following a link and refuses a file with several links (`pc_out_o
 ## Function coverage probe (`tools/pc/redux_fncov.py`)
 
 `tools/pc/redux_fncov.py` measures which functions the game enters on its way to the title screen, the New Game menu and the first
-stage (`docs/pc-port.md`, "Function coverage"). Like the OT map probe it runs `redux/boot_smoke.lua` (the same boot, liveness and
+stage (`docs/pc-port/function-coverage.md`, "Function coverage"). Like the OT map probe it runs `redux/boot_smoke.lua` (the same boot, liveness and
 failure rules) with `MML_SMOKE_PROBE` set, here to `redux/fncov_probe.lua`, which is passive (Exec breakpoints, reads of RAM and
 registers, no writes) and gets its address list from `MML_FNCOV_LIST`, `Game_stage` and ROCK_NEO's gp (`_gp`) from a generated
 `fncov_syms.lua` (`MML_FNCOV_SYMS`), and writes `MML_FNCOV_LOG`.
@@ -541,7 +541,7 @@ registers, no writes) and gets its address list from `MML_FNCOV_LIST`, `Game_sta
 
 ## RAM hash probe (`tools/pc/redux_ramhash.py`)
 
-`tools/pc/redux_ramhash.py` takes the Redux side of the boot-rung RAM comparison (`docs/pc-port.md`, "Boot-rung RAM comparison"). Like the
+`tools/pc/redux_ramhash.py` takes the Redux side of the boot-rung RAM comparison (`docs/pc-port/boot-rung-ram-comparison.md`, "Boot-rung RAM comparison"). Like the
 OT map and function-coverage probes it runs `redux/boot_smoke.lua` with `MML_SMOKE_PROBE` set, here to `redux/ramhash_probe.lua`,
 which is passive (Exec breakpoints, reads of RAM and registers, no writes). Its addresses come from a generated `ramhash_syms.lua`
 (`MML_RAMHASH_SYMS`: `Game_stage`, `Main_entry` = `Game_run_frame_loop`, `Cd_request_finish`, `Main_gp` = the ELF's `_gp`), the hash module from
@@ -564,7 +564,7 @@ which is passive (Exec breakpoints, reads of RAM and registers, no writes). Its 
 ## GTE vector comparison (`make pc-gte`, `tools/pc/redux_gte.py`)
 
 `tools/pc/redux_gte.py` runs the vectors of `tools/pc/gte_vectors.py` on PCSX-Redux's GTE and on `src/pc/gte/` and compares every
-register of every vector (`docs/pc-port.md`, "GTE", "Measured against PCSX-Redux"). Same launch discipline as the VRAM comparison:
+register of every vector (`docs/pc-port/gte.md`, "GTE", "Measured against PCSX-Redux"). Same launch discipline as the VRAM comparison:
 one headless process (`nice -n 10 pcsx-redux -no-ui -lua_stdout -interpreter -softgpu -debugger -memcard1/-memcard2 <scratch> -exe
 <player> -run -dofile redux/gte_vectors.lua`) in its own process group, a scratch directory under `build/pc/gte-work`, a wall-clock
 timeout (default 900 s), SIGINT to the group, never `pkill`; everything it writes (`--out`, `--log`, the scratch) must be under the
@@ -983,7 +983,7 @@ The last one is a real difference between the backends, the first the Jev player
 at the end of a corridor. At pass 5205 `stun` goes 0 -> 1 on both (the player is hit and knocked back, hp unchanged) and the yaw becomes **3704 on Redux and 3960
 on the PC** (3832 -/+ 128): the same hit knocks the player back the other way, and everything after follows (26 of the 71 lines to 5230 differ, then the walk
 goes on apart). It is the first `stun` of the run. **Cause (m7-jevdiv r1): not a bug of the hit code.** The turn is `rand() & 0x100` - 0x80 in `Player_hit_react`; the two backends draw the same `rand()` sequence but the
-PC is one pass late at the stage's last CD finish (`cd` 14 at pass 4482 on Redux, 4483 on the PC, the known finish lag of `docs/pc-port.md`, "Boot-rung RAM comparison", Timing), so Redux has made the 14 draws of one more
+PC is one pass late at the stage's last CD finish (`cd` 14 at pass 4482 on Redux, 4483 on the PC, the known finish lag of `docs/pc-port/boot-rung-ram-comparison.md`, "Boot-rung RAM comparison", Timing), so Redux has made the 14 draws of one more
 actor-update pass when the hit comes (draw 2,181, bit 0x100 clear, against the PC's draw 2,167, bit set). Skipping 14 draws in a scratch build makes the strict replay comparison `SAME to pass 5230` over the 71-line window 5160-5230 (unpatched: the same window agrees only to pass 5204); the longer patched run (step 6) agrees in x/y/z/yaw/hp/gmode/stun/lock/fire to the player's death at
 ~6000 and on to ~6480, with `txt` (58 sampled passes from 4560) and `cd` (three samples) still differing and the finish transition differing before 4500; after the death the game-over scene differs (Redux steps on at pass 6481 with no START in the script, the PC's `SsIsEos` never ends). The text is in `docs/pc-port.md` (the same heading). To see it: `replay SCRIPT --backend pc|redux
 --from-pass 5160 --end-pass 5230 --step 1` on both, and a probe on the `rand` return sites (`redux/rand_game_probe.lua` chained after `jev_probe.lua` for Redux, a breakpoint on `psyq_rand` for the PC) for the draw order.
@@ -1015,9 +1015,9 @@ changes nothing more on this run. The replay against a Redux log of passes 4400-
 `cd` 13), `txt` from 4550 (the text lag), `ask` from 5096, and finishes 15-20 one to five passes late on the PC (Redux 4549-4550, 4611-4612, <=4712, <=4774,
 <=4848, <=4950; PC 4551, 4614, 4714, 4778, 4853, 4955). Finish 15 was probed (passes 4520-4556): a `Cd_state_read_range` XA read whose Setmode, Setfilter, Setloc,
 ReadS and finish all fall in Redux's pass 4549 (status 0x20 at once), where the PC's first ReadS response carries the Seek bit and the finish comes a pass later:
-the kept psx-spx deviation of `docs/pc-port.md`, "Same-moment frames". Finishes 16-20: the m7-cdlag2 paragraph below. **What the fix needs:** the CPU time of the game code itself, which no `src/pc/` code sees: the byte loop is plain C with no
+the kept psx-spx deviation of `docs/pc-port/same-moment-frames.md`, "Same-moment frames". Finishes 16-20: the m7-cdlag2 paragraph below. **What the fix needs:** the CPU time of the game code itself, which no `src/pc/` code sees: the byte loop is plain C with no
 library call in or after it before the ring flag is read again. So the charge needs a `PC_HOOK` in `Cd_state_read_chunks`'s PC body (FUNCTIONAL, so PS1 codegen is untouched),
-which this task's brief (`src/pc/` only) did not allow, and a per-routine CPU cost is a new timing-model choice (the user's: `docs/pc-port.md`, "Boot-rung RAM
+which this task's brief (`src/pc/` only) did not allow, and a per-routine CPU cost is a new timing-model choice (the user's: `docs/pc-port/boot-rung-ram-comparison.md`, "Boot-rung RAM
 comparison", Timing).
 
 **Why finishes 15-20 are late, and what a timing model needs (m7-cdlag2 r1, 2026-11-11; measured, nothing changed).** Same script and method as

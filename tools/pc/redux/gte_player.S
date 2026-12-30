@@ -1,4 +1,4 @@
-# GTE vector player for the comparison with PCSX-Redux (docs/pc-port.md, "GTE", "Measured against PCSX-Redux").
+# GTE vector player for the comparison with PCSX-Redux (docs/pc-port/gte.md, "GTE", "Measured against PCSX-Redux").
 # Our own code: no SDK, no game code. It executes a stream of COP2-side instructions chosen by tools/pc/gte_vectors.py and
 # stores what each one returned. It knows nothing about vectors, registers or commands: every operation is one MIPS
 # instruction word of the kinds MTC2 / CTC2 / MFC2 / CFC2 / LWC2 / SWC2 / COP2 command, plus one value.
@@ -18,7 +18,7 @@
 #         OUT_BUF[i] = result
 #     mailbox.done += 1; mailbox.marker = 0x600DF00D
 #
-# A command number PCSX-Redux does not implement fires a ReservedInstruction exception (measured, docs/pc-port.md, "GTE"). The
+# A command number PCSX-Redux does not implement fires a ReservedInstruction exception (measured, docs/pc-port/gte.md, "GTE"). The
 # guest installs its own handler at the general exception vector (0x80000080): count it, step over the faulting instruction
 # (EPC + 4, the `jr` of the slot) and return. An exception in any other kind of operation is an error (mailbox +38h).
 #

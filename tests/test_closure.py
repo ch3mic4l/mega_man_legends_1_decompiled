@@ -1258,7 +1258,7 @@ def test_an_integer_ccos_call_reaches_the_missing_lib_handler_not_libm(tmp_path)
 
 
 # the BIOS random generator: the host's libc exports `rand` too (another generator), so include/psyq/libc.h maps the game's `rand` to
-# psyq_rand under VERSION_PC (docs/pc-port.md, "BIOS random generator")
+# psyq_rand under VERSION_PC (docs/pc-port/bios-random-generator.md, "BIOS random generator")
 RAND_CALLER = """
 int psyq_rand(void);
 int c_roll(void) { return psyq_rand() % 6; }

@@ -1162,7 +1162,7 @@ and end state is in the milestone table above; `tools/pc/release_check.py` is un
 ### Clozer Jump Springs test (m7-segroute10-r1)
 
 This continues the stage-10 / chapter-6 Clozer survey with the named **forged test** preset
-[`--equipment jump-springs`](pc-ahead.md#the---equipment-jump-springs-recipe-forged-m7-segroute10).
+[`--equipment jump-springs`](../pc-ahead.md#the---equipment-jump-springs-recipe-forged-m7-segroute10).
 It owns flag `0x521` and enables saved Player_work `+0x16B` bit 0. It preserves other selector bits and equipment;
 no live Spring Set acquisition, Roll development, key, boss or completed exit is credited. Stage 10 is decimal
 (st0a); the intended door-1 destination st13 is hexadecimal (stage 19 decimal).
@@ -1354,7 +1354,7 @@ Reproduce with `tools/pc/jev_play.py replay FILE --backend pc --card1 CARD --cd-
 
 ## P-S51 — chapter 7 NPC, Flutter and chained Clozer area 5
 
-[P-S51 recording and code conditions](pc-playthrough-segroute51.md) supersede
+[P-S51 recording and code conditions](../pc-playthrough-segroute51.md) supersede
 P-S48's bounded missed-NPC survey above. The chained route now earns0x1F0
 and Roll's0x604, flies to Clozer and copies `card-clozer-chained-area0`.
 The previous bounded endpoint command and hash are historical; the current
@@ -1367,7 +1367,7 @@ with its exact missing transition recorded in P-S51.
 
 ## P-S52 — Clozer keys joined onto the chain
 
-[P-S52 inputs, first differences and provenance](pc-playthrough-segroute52.md)
+[P-S52 inputs, first differences and provenance](../pc-playthrough-segroute52.md)
 join key535 and then key534 through ordinary copied saves. Jump Springs are
 owned and enabled. The current handoff for lane6 is
 `card-clozer-chained-keys535-534`, area5 ground `(285,-1,1350)`, both keys
@@ -1379,7 +1379,7 @@ P-S52 also replaces City Hall's forged start with `card-attack-unforged-win`: th
 
 ## P-S53 — earned Woods loadout and the chained Clozer continuation
 
-[P-S53 inputs, loadout, first differences and comparison evidence](pc-playthrough-segroute53.md).
+[P-S53 inputs, loadout, first differences and comparison evidence](../pc-playthrough-segroute53.md).
 `card-road-stage10` now copies the earned attack-win → raid → Data-heal chain,
 buys/equips Power Raiser beta and Turbo Charger beta by inputs, and saves after
 the Yass/road approach. Buster damage32, maximumHP80 and mines24 are measured.
@@ -1389,7 +1389,7 @@ producer and its upstream forged loadout remain disclosed; full PS1 acceptance
 is open.
 
 P-S53 also supersedes the P37/P38 recipe-based Clozer acceptance above:
-[the chained generator, boss, console and air results](pc-playthrough-segroute53.md#clozer-on-the-chained-keys)
+[the chained generator, boss, console and air results](../pc-playthrough-segroute53.md#clozer-on-the-chained-keys)
 replaced the active chained use of the Lake recipe and console/Flutter position forges. P-S56 restores the separate recipe IDs for decomp. The raised
 boss entrance remains a position-only join. The chained buster clears two
 air combat phases, with the final phase and chapter8 still open; the old
@@ -1398,7 +1398,7 @@ laser-win/city/heal assertions were retired at P-S53 and are restored separately
 
 ## P-S56 — chained buster air victory and chapter-8 heal card
 
-[P-S56 inputs, combat analysis, cards and comparison limits](pc-playthrough-segroute56.md).
+[P-S56 inputs, combat analysis, cards and comparison limits](../pc-playthrough-segroute56.md).
 The final air actor falls by buster inputs; `0x607` is observed before the
 chapter transfer and `0x2A` afterward. `card-ch8-chained` copies the ordinary
 stage27/area8 arrival at38205, HP46/max96. The direct continuation buys
@@ -1412,7 +1412,7 @@ air/chapter8 PS1 acceptance remains open.
 
 ## P-S57 — exact Woods defeat condition and inherited loadout
 
-[P-S57 setter, carrier conditions, bounded search and ancestry evidence](pc-playthrough-segroute57.md).
+[P-S57 setter, carrier conditions, bounded search and ancestry evidence](../pc-playthrough-segroute57.md).
 Woods `0x604` remains unearned: 965 input-only carrier trials observe no
 delivery or boss damage (maximum sampled carrier accumulation 16/30). The exact setter is the stage10 boss death
 handler `func_8010E254`, state3, after the carrier-delivery damage path.

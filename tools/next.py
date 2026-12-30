@@ -69,7 +69,7 @@ Options:
   --rung NAME     only the functions the game enters up to that rung of the function-coverage run (`tools/pc/redux_fncov.py
                   --json`, default file build/pc/fncov/default.json, `--fncov FILE`; rungs are cumulative: `title` includes `boot`).
                   The ranking is the same, only the candidate set shrinks, so the decomp lane works the PC's ladder
-                  (docs/pc-port.md, "Closure"). Main only: the JSON lists names, not which overlay a name belongs to
+                  (docs/pc-port/closure.md, "Closure"). Main only: the JSON lists names, not which overlay a name belongs to
                   (overlay names repeat), so an overlay segment is refused
   --roadmap FILE  another roadmap config (default config/roadmap.us.yaml)
   --no-dupes, --refresh-dupes

@@ -1,4 +1,4 @@
-/* The sanitizer tree's negative controls (`make pc-san-test`; docs/pc-port.md, "Sanitizers"). An ASan+UBSan build that finds nothing proves
+/* The sanitizer tree's negative controls (`make pc-san-test`; docs/pc-port/sanitizers.md, "Sanitizers"). An ASan+UBSan build that finds nothing proves
  * nothing unless the sanitizers are live in it: tools/pc/san_test.py runs this program once per control and needs every one to fail the
  * way it names, and `none` to pass. Built only in the sanitizer tree (build/pc-san/pc_santest); no game data.
  *
