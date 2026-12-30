@@ -501,3 +501,30 @@ checked then, how a save stays in the pinned folder, and what a card's identity 
 See [Windows memory cards](pc-windows.md#windows-memory-cards-m7-wincard1) for
 commands, real save/Continue comparison and the separate rows 8/10 output-alias
 integration requirement; this port does not close that common confinement gap.
+
+### The launcher's look at a card, and cards from an emulator (m7-cardbrowse20a)
+
+`pc_card_look` (`src/pc/card/card_look.[ch]`) answers, for one path, what `pc_cardhost_plan_player` will do with it at the start,
+in a player's words: it only reads (the file's kind and size, the 2.0 name beside it, the card's directory for the US game's
+saves `BASLUS-00603*`), in the host's order. The launcher's Memory cards page calls it for a typed path, for a file chosen with
+Browse, and again at Start (`check_card`, `launcher.cpp`). The host stays the judge. `pc_cardtest` (`test_card_look` in
+`host_test.c`) holds the two together: a table of every kind, and 900 random files (three fixed seeds: name, extension, size,
+content, what the 2.0 name holds) on which the look must refuse exactly what the host refuses, with neither changing the folder.
+What only the moment of the start can tell (a lock held by a running game, a folder that cannot be written, a hard-linked 2.0
+name, two cards on one file) the look leaves to the host. The texts: [start-messages.md](start-messages.md), "Under a card's field
+in the launcher".
+
+Facts about DuckStation's cards, read from its public source (`src/core/memory_card_image.cpp`, `src/core/system.cpp`,
+`src/core/settings.cpp`; no code taken) and not from a run of the emulator:
+
+- A card is a raw image of 131,072 bytes, 16 blocks of 8,192 bytes, 128-byte frames; a file of any other size is not loaded.
+- A fresh card: every byte 0xFF first; frame 0 `MC` with the XOR checksum in byte 127; directory frames 1 to 15 with 0xA0 in
+  byte 0, 0xFFFF in bytes 8 and 9 and the checksum; frames 16 to 35 (the broken-sector list) with 0xFFFFFFFF in bytes 0 to 3,
+  0xFFFF in bytes 8 and 9 and the checksum; frames 36 to 62 zero; frame 63 a copy of frame 0. The data blocks stay 0xFF.
+- Names, in the folder `memcards` of its data folder: `shared_card_N.mcd` for a shared card, and for a card per game
+  `SERIAL_N.mcd` or `TITLE_N.mcd` (`SLUS-00603_1.mcd`, `Mega Man Legends (USA)_1.mcd`), N the slot from 1. A title can hold
+  spaces, brackets and letters outside ASCII.
+
+`tests/test_card_browse.py` builds cards to that layout under those names, in a folder whose name has a space, brackets and
+letters of two scripts, with a save made by this build's own game, and takes one through Browse, the start and the game's
+Continue. A card written by DuckStation itself was not tried (the emulator is not installed where the tests run).
