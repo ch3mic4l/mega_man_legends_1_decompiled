@@ -66,6 +66,8 @@ void pc_hook_save_pad(void *slot);
 void pc_hook_save_spawn(const void *request);
 void pc_hook_save_modal(void);
 void pc_hook_save_pack(unsigned char *image);
+/* After the card screens copied a slot's place name to its 13-glyph buffer. used: the record comes from a save file. */
+void pc_hook_save_label(int used, const unsigned char *record, unsigned char *label);
 
 extern int pc_precise_enabled;
 void pc_precise_copy(const void *dst, const void *src);

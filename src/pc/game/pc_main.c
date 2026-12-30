@@ -2027,6 +2027,7 @@ int main(int argc, char **argv) {
     if (player) pc_bindings_start(&user_config, user_paths.config); /* after the options: the mouse's defaults follow the control scheme */
     pc_glyph_install(glyph_switch);
     pc_key_names_install();
+    pc_save_label_install();
     if (player) {
         kept_config = &user_config;
         kept_config_path = user_paths.config;
