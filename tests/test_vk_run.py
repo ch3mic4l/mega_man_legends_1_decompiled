@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WIN = ROOT / 'tools/pc/win'
 sys.path.insert(0, str(WIN))
 import vk_run  # noqa: E402
+from win_outputs import words, written  # noqa: E402
 
 DIR = r'C:\MML1\mml-test'
 GOOD = {'vkfail': ['vkfail: plain: ok no-device: ok', 'vkfail: PASS (1 starts, 0 failed)'],
@@ -167,3 +168,48 @@ def test_the_window_script_keeps_to_its_own_folders():
     for name in ('XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'HOME'):
         assert f'$env:{name} = ' in text
     assert 'APPDATA' not in text and 'USERPROFILE' not in text
+
+
+def script_command(text, here):
+    """vk_run.ps1's command line for the program with the task folder HERE, its strings filled in as PowerShell does, and the folder of its pictures."""
+    line, = re.findall(r'^    \$arguments = "(.*)"$', text, re.M)
+    out_name, = re.findall(r"^\$out = Join-Path \$here '([^']+)'$", text, re.M)
+    out = here + '\\' + out_name
+    line, joins = re.subn(r'\$\(Join-Path \$out "\$name-title\.ppm"\)', lambda m: out + r'\control-title.ppm', line)
+    assert joins == 1
+    for name, value in (('Options', '--renderer original'), ('here', here), ('Disc', here + r'\disks\MEGAMAN_LEGENDS.chd')):
+        line = line.replace('$' + name, value)
+    line = line.replace('`"', '"')
+    assert '$' not in line and '`' not in line, line
+    return line, out
+
+
+def title_picture(text, here):
+    """Where the program writes the script's one output file; AssertionError where it refuses it. It lies in a folder of its own, $play."""
+    line, out = script_command(text, here)
+    file, = written(here, [rf'"{here}\vkrun x y\pc_game.exe" {line}'])
+    assert str(file) == out + r'\control-title.ppm'
+    return words(line)
+
+
+HERES = [DIR, r'C:\MML1\mml a task', r'C:\Users\A B\mml']     # the tool itself takes the first only; the script is right for a space too
+
+
+@pytest.mark.parametrize('here', HERES)
+def test_the_title_picture_lies_under_the_data_root(here):
+    text = (WIN / 'vk_run.ps1').read_text()
+    args = title_picture(text, here)
+    assert args[args.index('--data-root') + 1] == here and args[args.index('--chd') + 1] == here + r'\disks\MEGAMAN_LEGENDS.chd'
+    assert "Join-Path $play 'pc_game.exe'" in text and '-WorkingDirectory $play' in text
+
+
+@pytest.mark.parametrize('here,old,new', [
+    (DIR, ' --data-root `"$here`"', ''),                                    # the fault of 12-29: the root is $play
+    (DIR, ' --data-root `"$here`"', r' --data-root `"$here\bin`"'),
+    (HERES[1], ' --data-root `"$here`"', ' --data-root $here'),             # no quotes, and a space in the name
+    (DIR, r"'build\vkrun'", "'vkrun'")])                                    # pictures outside build/
+def test_a_wrong_root_is_refused(here, old, new):
+    text = (WIN / 'vk_run.ps1').read_text()
+    assert text.count(old) == 1
+    with pytest.raises(AssertionError, match='not under'):
+        title_picture(text.replace(old, new), here)

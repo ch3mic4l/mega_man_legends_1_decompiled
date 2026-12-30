@@ -481,10 +481,13 @@ Measured on 2026-12-01 (`win_window.py --no-build --dir C:\MML1\mml-winwindow1`,
 | pad | `pc_game: joysticks=0` (none plugged in); a pad prints `joystick ID "name" gamepad=1` and `gamepad ID "name" opened=1` (also when plugged in later) |
 | launcher (`--launcher`) | `window title="Mega Man Legends" class=SDL_app size=816x699 visible=True` in session 1; stopped by the script |
 
-`pc_game.exe`'s compile-time `PC_REPO_ROOT` (`configure_win.py --repo-root`, default `/mml` = `C:\mml`) must be the folder it runs in:
-output files (`--ramhash`, `--dump-frame`) resolve against it, so a build with the default root run with `--dir C:\MML1\x` writes its
-outputs into `C:\mml\build`. Until the data-root task (list row 5), configure each folder's build with its own root
-(`--repo-root /MML1/mml-winwindow1`). The player config goes to `%HOME%\.config\mml-pc`; the runs set `HOME` to the folder's `home\`.
+Output files (`--ramhash`, `--dump-frame`, `--dump-at`, `--save-card`) must lie under `build\` of the data root: the folder of `pc_game.exe`,
+or `--data-root`. The tools stage the program in `bin\` (`vk_run.ps1`: in a folder of its own) and fetch from the task folder's `build\`, so
+they pass `--data-root` with the task folder. The player config goes to `%HOME%\.config\mml-pc`; the runs set `HOME` to the folder's `home\`.
+
+`win_window.py` compares each picture with one of the Linux `build/pc/pc_game`, which must be built in the same checkout: a developer build
+refuses output paths outside its own. A side without a picture is `MISSING on Windows` or `MISSING on Linux`, with the Linux program's own
+error line below; `DIFFER` means that both pictures are there. Both are failures.
 
 ## Your first look on Windows
 

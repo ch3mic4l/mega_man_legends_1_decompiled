@@ -239,6 +239,7 @@ def card(trap, tmp_path, monkeypatch):
 
 def window_windows(trap, tmp_path, monkeypatch):
     import win_window
+    monkeypatch.setattr(win_window, "OUT", tmp_path)        # run_game() removes an earlier run's pictures first
     return [caught(win_window.run_game, DIR, 1300, [300, 1200], {})[-1].split()]
 
 
@@ -248,6 +249,7 @@ def window_linux(trap, tmp_path, monkeypatch):
     (tmp_path / "build/pc").mkdir(parents=True)
     (tmp_path / "build/pc/pc_game").write_text("")
     monkeypatch.setattr(win_window, "ROOT", tmp_path)
+    monkeypatch.setattr(win_window, "OUT", tmp_path)
     monkeypatch.setattr(mjs_win, "step", lambda *a, **kw: (0, ["pc_game: video=windows renderer=software", "pc_game: audio=wasapi"]))
     return [caught(win_window.run_game, DIR, 1300, [300, 1200], {})]
 

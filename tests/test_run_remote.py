@@ -12,6 +12,7 @@ import card_run
 import mjs_win as win
 import release_replay as replay
 import run_remote as rr
+from win_outputs import astray, without_root
 
 DIR = r'C:\MML1\mml-test'
 
@@ -103,6 +104,10 @@ def test_game_modes(tmp_path, monkeypatch, mode, labels):
         assert folder == DIR and rr.DISC in inputs.values() and '--frames 600' in commands[-1]
         assert ' '.join(rr.original.options(renderer='original')) in commands[-1]
         assert ('--data-root' in commands[-1]) == (label in ('game', 'explicit'))
+        # every fetched file is where the program writes it; with the other root none is
+        assert astray(folder, commands, outputs) == []
+        other = without_root(commands) if label in ('game', 'explicit') else [*commands[:-1], commands[-1] + f' --data-root {DIR}']
+        assert astray(folder, other, outputs) == list(outputs) != []
         if label == 'release':
             assert commands[-1].startswith(r'release\pc_game.exe') and '--dump-frame 300' in commands[-1]
         for path in outputs.values():
@@ -134,6 +139,8 @@ def test_card_and_replay(tmp_path, monkeypatch):
     press = tmp_path / 'one.press'
     assert replay.play(['--play', '--chd', 'disc.chd', '--press-file', str(press)]) == 0
     assert calls[1][0] == 'replay' and r'bin\pc_game.exe --data-root' in calls[1][1][-1]
+    assert astray(DIR, calls[1][1], calls[1][2]['outputs']) == []
+    assert astray(DIR, without_root(calls[1][1]), calls[1][2]['outputs']) == ['build/' + tmp_path.name + '-one.hash']
     assert press in calls[1][2]['inputs'].values() and press.with_suffix('.hash') in calls[1][2]['outputs'].values()
 
 
@@ -169,9 +176,11 @@ def test_card_route(monkeypatch, tmp_path, fault, message):
         assert folder == DIR and kw == {'home_only': True, 'rerun': False, 'memory': '2G', 'limit': '30m'}
         labels.append(label)
         cardpath = 'build/pc/cards/' + name
+        assert astray(folder, commands, outputs) == [] and f' --data-root {DIR} ' in commands[0]
         if label == 'win-save':
             assert rr.DISC in inputs.values()
             assert '--save-at pass:87281 0 --save-card ' + name in commands[0]
+            assert astray(folder, without_root(commands), outputs) == [cardpath]     # it would lie in bin/build/pc/cards/
             outputs[cardpath].write_bytes(data)
         else:
             assert '--card1 ' + cardpath in commands[0]
@@ -306,7 +315,8 @@ def test_zip_proof(tmp_path, monkeypatch, capsys, hashes, readme, expected):
         assert fr'disks\us\{rr.DISC.name}' in text and r'".\Mega Man Legends.exe" --play --headless --frames 2 --card1-scratch' in text
         assert r'if not exist "zipproof\mml-pc-1.0-windows-x86_64\Mega Man Legends.exe" exit /b 1' in text
         assert '--frames 300 --ramhash build/zip.hash' in text and commands[-1] == f'cd /d "{DIR}"'
-        assert list(outputs) == [f'zipproof/{top}/build/zip.hash']
+        assert list(outputs) == [f'zipproof/{top}/build/zip.hash'] and astray(folder, commands, outputs) == []
+        assert astray(folder, [c for c in commands if not c.startswith('cd /d zipproof')], outputs) == list(outputs)
         for path in outputs.values():
             path.write_bytes(hashes[1])
         return 0, ['pc_game: frames 2 reached'] if readme else []
