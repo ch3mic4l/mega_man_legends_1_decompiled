@@ -150,6 +150,10 @@ def test_a_standing_part_may_move_by_2_and_not_by_3():
     on["grid"][150, 0, 0] = 48                              # the nearest that is refused
     with pytest.raises(ValueError, match="moves by 3 after 24 of them, at vblank 151"):
         u.still(off, on, 24)
+    on["grid"][140:154, 1, 1] = np.where(np.arange(14) % 2, 51, 48)[:, None]
+    on["grid"][155, 2, 3] = 44                              # the last part asked is the worst: named first, however many others there are
+    with pytest.raises(ValueError, match=r"the part 3,2 of .* moves by 7 after .* 3 such parts, .*: \[\(102, 156, 7\), "):
+        u.still(off, on, 24)
 
 
 def test_a_cut_begins_a_stretch_anew():

@@ -190,7 +190,8 @@ def still(off, on, settle):
                 found, vblanks, most = found + 1, vblanks + int(b - a), max(most, moved)
     if wrong:
         cuts = sorted({int(v) for v in on["vblank"][ours & (on["reset"] != 0)]})
-        where = sorted({(a, at, moved) for _, a, at, moved in wrong})
+        wrong.sort(key=lambda one: -one[3])                 # the worst first: only the first twelve are printed
+        where = list(dict.fromkeys(one[1:] for one in wrong))
         raise ValueError(f"{wrong[0][0]}; {len(wrong)} such parts, (from vblank, at vblank, by): {where[:12]}; the library's cuts at {cuts[:40]}")
     return found, vblanks, most
 
