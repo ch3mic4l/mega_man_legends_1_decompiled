@@ -207,7 +207,10 @@ def menus(folder, program):
 EPILOGUE = 21       # the stage of the epilogue (src/ovl/st15), whose last cue draws the clear-time screen (epilogue.c, PC_HOOK(clear_time_screen))
 ROUTE = "seg_heal_stage8_ending"    # the release check's own route from sub-city 1's exit through the last fight, the ending and the epilogue to the title
 ROOT = Path(__file__).resolve().parents[1]
-MARKS = (70000, 79600, 100)         # the route is in the epilogue by pass 71576 and at the title by 76664 (its checks in config/release_milestones.yaml)
+# The route is in the epilogue by pass 71576 and at the title by 76664 (its checks in config/release_milestones.yaml) and ends at 79686. A mark
+# costs three passes besides its wait, so mark N stands at about 70103 + 103 N: 90 marks end near 79270, inside the route. (96 did not fit:
+# the last two were never reached, and a mark that is asked for and missing is a finding.)
+MARKS = (70000, 79000, 100)
 
 
 def ending(folder, program, first=MARKS[0], last=MARKS[1], step=MARKS[2]):
@@ -235,7 +238,7 @@ def ending(folder, program, first=MARKS[0], last=MARKS[1], step=MARKS[2]):
     with ThreadPoolExecutor(2) as pool:
         on, off = pool.map(one, ("on", "off"))
     shown = [name for name, m in on.marks.items() if REAL.search(m.get("overlay", ""))]
-    print(f"== ending ({ROUTE}, {entries[ROUTE]['frames']} passes, marks every {step} passes from {first + step}): the line at {len(shown)} marks, {shown[:1]} to {shown[-1:]}: "
+    print(f"== ending ({ROUTE}, {entries[ROUTE]['frames']} passes, {len(names)} marks, one about every {step + 3} passes from {first + step}): the line at {len(shown)} marks, {shown[:1]} to {shown[-1:]}: "
           f"{[REAL.search(on.marks[n]['overlay'])[1] for n in (shown[:1] + shown[-1:])]}")
     print("   stage/main at the marks, option on: " + " ".join(f"{n}:{m['stage']}/{m['main']}/{m.get('clocks')}" for n, m in on.marks.items()))
     print(f"   lists/with a time/with a mark/too long: on {counted(on)}, off {counted(off)}")
