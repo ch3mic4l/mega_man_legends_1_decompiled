@@ -193,9 +193,8 @@ static int look_row(const char *what, const char *path, int kind, const char *wo
     pc_card_look(path, &look);
     int rc = pc_cardhost_plan_player(0, path, 0, error_text, sizeof(error_text));
     reset();
-    /* kind -1: any kind that takes the card; -2: any refusal (which of the look's own reads meets a file link first is the C library's
-     * business: the row's line prints the sentence) */
-    int ok = (kind == -1 ? !pc_card_look_refused(&look) : kind == -2 ? pc_card_look_refused(&look) : (int)look.kind == kind) && strstr(look.text, word) != NULL && (rc == 0) == host_takes && (rc == 0) == !pc_card_look_refused(&look) &&
+    /* kind -1: any kind that takes the card */
+    int ok = (kind == -1 ? !pc_card_look_refused(&look) : (int)look.kind == kind) && strstr(look.text, word) != NULL && (rc == 0) == host_takes && (rc == 0) == !pc_card_look_refused(&look) &&
              (host_takes || strstr(look.text, "There is no file") == NULL);
     printf("win-cardhost: look, %s: kind %d \"%s\"; the host %s%s\n", what, (int)look.kind, look.text, rc == 0 ? "takes it" : "refuses it: ",
            rc == 0 ? "" : error_text);
@@ -220,11 +219,11 @@ static void look_links(const char *dir) {
     CHECK(look_row("a junction that leads nowhere, higher up", in(dir, "gone/sub/card.mcd"), PC_CARD_LOOK_NOT_FILE, "\"gone\" on the way to this card is a link", 0));
     CHECK(look_row("a junction to the card's folder", in(dir, "jump/card.mcd"), PC_CARD_LOOK_NOT_FILE, "\"jump\" on the way to this card is a link", 0));
     /* the card itself, and the 2.0 card beside a good one, is a link (a tag of our own: see make_file_link) */
-    CHECK(look_row("the card is a link", in(dir, "real/link.mcd"), -2, "\"link.mcd\"", 0));
-    CHECK(look_row("the 2.0 card is a link", in(dir, "real/two.mcd"), PC_CARD_LOOK_BAD_20, "\"two-2.0.mcd\" beside this", 0));
+    CHECK(look_row("the card is a link", in(dir, "real/link.mcd"), PC_CARD_LOOK_NOT_FILE, "\"link.mcd\" is a link, not a memory card file", 0));
+    CHECK(look_row("the 2.0 card is a link", in(dir, "real/two.mcd"), PC_CARD_LOOK_BAD_20, "\"two-2.0.mcd\" beside this card should be 2.0's own card, but it is a link", 0));
     /* the card is a symbolic link to no file: only where the account may make one */
     if (CreateSymbolicLinkA(in(dir, "real/nowhere.mcd"), "not there.mcd", 2 /* SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE */)) {
-        CHECK(look_row("a symbolic link that leads nowhere", in(dir, "real/nowhere.mcd"), -2, "", 0));
+        CHECK(look_row("a symbolic link that leads nowhere", in(dir, "real/nowhere.mcd"), PC_CARD_LOOK_NOT_FILE, "\"nowhere.mcd\" is a link", 0));
         CHECK(DeleteFileA(in(dir, "real/nowhere.mcd")));
     } else {
         look_gaps++;
