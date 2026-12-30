@@ -8,13 +8,14 @@ version: 2.0-test5.3
 features:
   - text: Open an unencrypted single-disc PBP image of the US game directly from the launcher.
   - text: Its own memory cards. When you first use each card, 2.0 can copy the corresponding 1.0 card and mark its saves as imported. This can happen later for card 2. Your 1.0 saves stay unchanged.
+  - text: Browse for memory cards in the launcher to bring in a raw 128 KB emulator card (such as from DuckStation). 2.0 copies it once beside it and never changes the chosen file.
   - text: Its own settings file. If you have no 2.0 settings, the game can copy your 1.0 settings. Changes here leave 1.0 alone.
   - option: game.fast_loading
     text: Fast loading, on unless you turn it off. The game waits less for the disc than the console did.
   - option: game.save_anywhere
-    text: 'Save anywhere, on unless you turn it off: save from the START menu outside boss fights, locked rooms, the robot attack on Downtown and the last fight of the raid on City Hall. When you continue, you start at the entrance you used.'
+    text: 'Save anywhere, on unless you turn it off: save from the START menu outside boss fights, locked rooms, the robot attack on Downtown and the last fight of the raid on City Hall. Continue starts at the entrance you used; a first-ruin save is listed as Ocean Tower.'
   - option: game.play_timer
-    text: Your real play time is counted and kept in your saves, with loading time excluded, and shown on the clear-time screen at the end. The menus show the game's own time.
+    text: Your real play time is counted and kept in your saves, with loading time excluded, and shown by default on the clear-time screen at the end (no row in Options). The menus and save/load lists show the game's own time.
   - option: game.skip_cutscenes
     text: 'Skip cutscenes, on unless you turn it off: press Start once to skip the opening, or press Start in other cutscenes and hold OK for three seconds. A prompt shows the button or key to hold and a ring that fills.'
   - option: game.mash_text
@@ -57,7 +58,7 @@ features:
   - option: controls.invert_stick
     text: Reverse vertical aim on the right stick in 2.0.
   - option: controls.crosshair
-    text: Turn the crosshair off or on in 2.0. Aiming, shots and lock-on stay the same.
+    text: 'Crosshair, on by default in 2.0: turn it off or on. Aiming, shots and lock-on stay the same.'
   - option: controls.crosshair_color
     text: Choose the ink color. The outline stays black.
   - option: controls.crosshair_size
