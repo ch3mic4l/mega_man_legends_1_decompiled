@@ -858,7 +858,8 @@ def old_script(seed, live):
     while n < 2:
         n += 1
         words.append(visit(n))
-    return live.NEW_GAME + "free~Z play~Right,Z .90 play~Right,Z .20 =begin "       # the first free pass lies before the opening's load: wait for the one after it + " ".join(words) + " - .20 =end"
+    # the first free pass lies before the opening's load: the mark waits for the one after it
+    return live.NEW_GAME + "free~Z play~Right,Z .90 play~Right,Z .20 =begin " + " ".join(words) + " - .20 =end"
 
 
 def rest_jobs(psg, live):
