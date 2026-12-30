@@ -273,15 +273,16 @@ static void streams(void) {
 /* Ties (docs/design-2.0/renderer-plan.md, "Ties"). The expected value is worked out here from the corners in 64-bit
  * integers: no code of either renderer, no float. The texture's word at (u, v) is u + 256 v, so a pixel says which texel it took. */
 enum { TIE_W = 320, TIE_H = 240, TIE_SHAPES = 24 };
-enum { TIE_TEXTURE, TIE_COLOUR, TIE_PAIRS, TIE_WHOLE, TIE_OFF_GRID, TIE_KINDS };
+/* TIE_CUT: triangles that reach past the picture on every side. TIE_FILTER: the four-tap filter, whose corner is floor(value). */
+enum { TIE_TEXTURE, TIE_COLOUR, TIE_PAIRS, TIE_CUT, TIE_FILTER, TIE_WHOLE, TIE_OFF_GRID, TIE_KINDS };
 static u16 tie_got[TIE_W * 8 * TIE_H * 8];
 
-/* floor(value + 1/2) at (x, y) of the scaled grid; `how`: 1 on a tie, else 0 */
-static int tie_value(Point *v, const int *a, int x, int y, int *how) {
+/* floor(value + half/2) at (x, y) of the scaled grid; `how`: 1 on a tie, else 0 */
+static int tie_value(Point *v, const int *a, int half, int x, int y, int *how) {
     int64_t w0 = edge(v[1], v[2], x, y), w1 = edge(v[2], v[0], x, y), w2 = edge(v[0], v[1], x, y);
     int64_t den = w0 + w1 + w2, num = w0 * a[0] + w1 * a[1] + w2 * a[2];
     if (den < 0) den = -den, num = -num;
-    int64_t top = 2 * num + den, q = top / (2 * den);
+    int64_t top = 2 * num + half * den, q = top / (2 * den);
     if (q * 2 * den > top) q--;
     *how = q * 2 * den == top;
     return (int)q;
@@ -313,25 +314,28 @@ static void tie_shape(u32 i, int right, int bottom, Point *v, int *us, int *vs, 
 }
 
 static void ties(void) {
-    static u16 page[256 * 256];
+    static u16 page[256 * 256], holes[256 * 256];
     u16 flat = 0x4210;      /* 16 in each channel: times a colour c, over 128, is c */
     u32 before = seed, up = 0, down = 0, drawn[TIE_KINDS] = {0}, near_edge = 0;
-    for (u32 i = 0; i < 256 * 256; i++) page[i] = (u16)i;
+    /* every other texel of `holes` is transparent, the rest one colour: a pixel says which corner the filter took */
+    for (u32 i = 0; i < 256 * 256; i++) page[i] = (u16)i, holes[i] = ((i ^ i >> 8) & 1) ? 0 : 0x7fff;
     for (u32 kind = 0; kind < TIE_KINDS; kind++) {
-        if (kind >= TIE_WHOLE && n == 1) continue;      /* exact corners are drawn above scale 1 only */
+        if (kind >= TIE_FILTER && n == 1) continue;     /* the filter and exact corners act above scale 1 only */
         for (u32 i = 0; i < TIE_SHAPES; i++) {
             Point v[3], big[3];
             int us[3], vs[3], bs[3];
             double px[3], py[3];
             GpuVkCorner at[3];
-            tie_shape(i, TIE_W, TIE_H, v, us, vs, bs);
+            int cut = kind == TIE_CUT, left = cut ? TIE_W / 2 : 0, top = cut ? TIE_H / 2 : 0;
+            tie_shape(i, TIE_W << cut, TIE_H << cut, v, us, vs, bs);
+            if (cut && !(i & 1) && i < 16) for (u32 k = 0; k < 3; k++) v[k].x += left - 12, v[k].y += top - 12;
             if (!edge(v[0], v[1], v[2].x, v[2].y)) continue;
             start();
-            CHECK(gpu_vk_write_vram(512, 0, 256, 256, page));
+            CHECK(gpu_vk_write_vram(512, 0, 256, 256, kind == TIE_FILTER ? holes : page));
             CHECK(gpu_vk_write_vram(800, 0, 1, 1, &flat));
             for (u32 k = 0; k < 3; k++) {
                 int off = kind == TIE_OFF_GRID;
-                big[k] = (Point){v[k].x * (int)n, v[k].y * (int)n};
+                big[k] = (Point){(v[k].x - left) * (int)n, (v[k].y - top) * (int)n};
                 px[k] = v[k].x + (off ? (int)(random_word() % 15 - 7) / 16.0 : 0);
                 py[k] = v[k].y + (off ? (int)(random_word() % 15 - 7) / 16.0 : 0);
                 at[k] = (GpuVkCorner){(float)px[k], (float)py[k], 0, 0};
@@ -347,7 +351,11 @@ static void ties(void) {
             } else {
                 u32 draw[] = {0x25000000, XY(v[0].x, v[0].y), (u32)(us[0] | vs[0] << 8), XY(v[1].x, v[1].y),
                               0x01080000u | (u32)(us[1] | vs[1] << 8), XY(v[2].x, v[2].y), (u32)(us[2] | vs[2] << 8)};
+                u32 offset = 0xe5000000 | ((u32)-left & 2047) | ((u32)-top & 2047) << 11;
+                gpu_vk_gp0(&offset, 1);
+                gpu_vk_filter_3d(kind == TIE_FILTER);
                 SEND(draw);
+                gpu_vk_filter_3d(0);
             }
             CHECK(gpu_vk_read_display(0, 0, TIE_W * n, TIE_H * n, tie_got));
             double a = (px[1]-px[0])*(py[2]-py[0]) - (py[1]-py[0])*(px[2]-px[0]), margin[2];
@@ -387,8 +395,10 @@ static void ties(void) {
                     }
                     if (first < 0) first = x;
                     int cx = kind == TIE_PAIRS && n == 1 ? first + ((x - first) & ~1) : x;      /* R10 */
-                    int u = tie_value(big, us, cx, y, &tu), t = tie_value(big, vs, cx, y, &tv), b = tie_value(big, bs, cx, y, &tb);
+                    int half = kind != TIE_FILTER;
+                    int u = tie_value(big, us, half, cx, y, &tu), t = tie_value(big, vs, half, cx, y, &tv), b = tie_value(big, bs, half, cx, y, &tb);
                     u16 want = kind == TIE_COLOUR || kind == TIE_PAIRS ? (u16)(u >> 3 | t >> 3 << 5 | b >> 3 << 10) : (u16)(u | t << 8);
+                    if (kind == TIE_FILTER) want = holes[(u & 255) | (t & 255) << 8];
                     if (got != want) {
                         fprintf(stderr, "V9 tie N=%u kind=%u shape=%u x=%d y=%d got=%04x expected=%04x tie=%d%d%d\n",
                                 n, kind, i, x, y, got, want, tu, tv, tb);
@@ -405,8 +415,8 @@ static void ties(void) {
     }
     seed = before;      /* the tests after this one draw the same shapes at every scale */
     CHECK(up > 100 && down > 100);
-    printf("V9 N=%u ties: %u rising, %u falling, %u in any triangle; pixels %u texture, %u colour, %u pairs, %u whole exact, %u off the grid\n",
-           n, up, down, near_edge, drawn[0], drawn[1], drawn[2], drawn[3], drawn[4]);
+    printf("V9 N=%u ties: %u rising, %u falling, %u in any triangle; pixels %u texture, %u colour, %u pairs, %u cut, %u filter, %u whole exact, %u off the grid\n",
+           n, up, down, near_edge, drawn[0], drawn[1], drawn[2], drawn[3], drawn[4], drawn[5], drawn[6]);
 }
 
 #ifdef TIE_PROBE

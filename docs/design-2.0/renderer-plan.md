@@ -773,8 +773,8 @@ texel that is not on a tie.
 **Why 32 bits are enough.** The sum is right modulo 2^32, so only its true size counts: `|over| < 2 A (|error of v| + 1)`. The second part is
 at most 2 x 33.5 million (1023 x 511 at scale 8). The error of v grows with the slope, and a sliver's slope has no useful bound; but slope
 times A has one. The plane equation adds terms of at most slope x length, slope <= 255 L / A, each a few units of 2^-24 off, so
-`2 A x error` is at most about k x 2^-24 x 2 x 2 x 255 x 8184 x 4088 = 2,000 k, k being the number of roundings: a million times below 2^31
-for the largest triangle and for the thinnest alike. A falling value and a triangle drawn the other way round change signs only: A is made
+`2 A x error` is at most about k x 2^-24 x 2 x 2 x 255 x 8184 x 4088 = 2,000 k, k being the number of roundings, for the
+largest triangle and for the thinnest alike. Measured: at most 4,045 (scale 8, the RTX 5080 and the RTX 2080 alike), half a million times below 2^31. A falling value and a triangle drawn the other way round change signs only: A is made
 positive and the division rounds down on both sides of zero.
 
 **Where the integers are not used.** Sprites have an exact rule of their own. Precise vertices off the whole pixels, and the upscaler's shifted
@@ -782,7 +782,8 @@ drawing, draw other corners than the whole ones (MODE_OFF_GRID, set in gpu_vk.c 
 original has no such pixel to be equal to. Precise vertices that lie on whole pixels use the integers.
 
 `tools/pc/vk_scale.sh` measures the error on the card at the scales 1 to 8 (a shader that writes v's bits; largest triangle, slivers) and
-fails when `2 A x error` passes a quarter of 2^31; `ties` in tests/vk_scale.c compares every pixel with 64-bit integers.
+fails when `2 A x error` passes a quarter of 2^31; `ties` in tests/vk_scale.c compares every pixel with 64-bit integers: nearest, filtered and
+Gouraud, at any slope, also where the picture cuts the triangle.
 
 ### Why textured Gouraud polygons differed (V1)
 
