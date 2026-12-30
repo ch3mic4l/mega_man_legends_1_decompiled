@@ -13,7 +13,7 @@ TARGETS += ["gfxrows-test", "smoothedges", "scaleplay", "skip", "shadow", "test"
 
 
 def call(command, **extra):
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("MML_CARD", "MJS_GPU", "VK_SWDRIVER", "MAKEFLAGS", "MAKEOVERRIDES"))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("MML_CARD", "MJS_GPU", "VK_SWDRIVER", "MAKEFLAGS", "MAKEOVERRIDES", "MAKELEVEL", "MFLAGS"))}      # MAKELEVEL: under another make (mergetests-range) it prints "Entering directory" first
     return subprocess.run(command, env={**env, **extra}, cwd=ROOT, text=True, capture_output=True, timeout=20)
 
 
@@ -46,8 +46,11 @@ def test_the_wrapper_gets_its_own_options(tmp_path):
     assert start("--screen", "1024x768", "--asked-only", "echo", "x", MML_CARD="Card", MML_CARD_LEDGER="ledger") == "x"      # inside a group
 
 
-def test_the_options_target_starts_the_wrapper():
-    """The recipe as make would run it: the wrapper around the test, `--asked-only` for the list alone, High resolution asked for; nothing of it without VK."""
+@pytest.mark.parametrize("level", ["", "1"])
+def test_the_options_target_starts_the_wrapper(level, monkeypatch):
+    """The recipe as make would run it: the wrapper around the test, `--asked-only` for the list alone, High resolution asked for; nothing of it without VK.
+    The same when this suite itself was started by make (level 1), as `make mergetests-range` does."""
+    monkeypatch.setenv("MAKELEVEL", level) if level else monkeypatch.delenv("MAKELEVEL", raising=False)
     def recipe(*more):
         p = call(["make", "-n", "pc-options-test", *more])
         assert p.returncode == 0, p
