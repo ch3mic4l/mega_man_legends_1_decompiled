@@ -712,7 +712,8 @@ int test_launcher()
 // A player's start up to the launcher's answer, with the calls pc_main.c makes in that order: the settings are opened (never a
 // refusal: settings_open.h), what that has to say goes to stderr and to the launcher, and the launcher runs SCRIPT (an MML_LAUNCHER_TEST
 // script; Browse uses the built-in file list). The folders come from HOME / XDG_CONFIG_HOME as in the game. One `key=value` line per
-// fact on stdout, for tools/pc/start_cases.py. With a FILE the launcher's first picture is saved there instead (BMP).
+// fact on stdout, for tools/pc/start_cases.py. With a FILE the launcher's first picture is saved there instead (BMP); for a
+// `steps:` walk, the picture of the page as the walk left it.
 int player_start(const char *script, const char *screenshot)
 {
     PcUserPaths paths;

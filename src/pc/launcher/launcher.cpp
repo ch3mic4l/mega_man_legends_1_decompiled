@@ -240,6 +240,7 @@ public:
                          {"Card2Path", Target::Card2Path}, {"BrowseCard1", Target::BrowseCard1}, {"BrowseCard2", Target::BrowseCard2},
                          {"CardFile", Target::CardFile}, {"BrowseUp", Target::BrowseUp}, {"Start", Target::Start}, {"Quit", Target::Quit}};
             const std::string list = mode + 6;
+            walk = true;
             for (size_t at = 0; at <= list.size();) {
                 const size_t end = std::min(list.find(',', at), list.size());
                 const std::string word = list.substr(at, end - at);
@@ -302,6 +303,15 @@ public:
     }
 
     bool has_virtual_gamepad() const { return joystick != nullptr; }
+
+    // When the picture of a test run is taken: the first frame, or, for a `steps:` walk, the fifth frame after its last step (the page
+    // as the walk left it). A walk that cannot arrive still ends at its frame limit.
+    bool picture_due()
+    {
+        if (!walk)
+            return true;
+        return step >= steps.size() && ++after >= 5;
+    }
 
     void send_sdl(SDL_Window *window, Target target)
     {
@@ -499,6 +509,8 @@ private:
     ImGuiKey navigation = ImGuiKey_None, held = ImGuiKey_None;
     bool activating = false;
     bool smart = false;     // the gamepad walk finds its own way (toward)
+    bool walk = false;      // a `steps:` walk
+    int after = 0;          // frames since its last step, once a picture waits for them
     int rest = 0;
     ImGuiID last_focus = 0;
     ImGuiKey last_key = ImGuiKey_None;
@@ -1529,7 +1541,7 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, unsigned card
         if (!SDL_RenderClear(session.renderer))
             return fail("Clear launcher view", SDL_GetError());
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), session.renderer);
-        if (screenshot && *screenshot) {
+        if (screenshot && *screenshot && script.picture_due()) {
             SDL_Surface *pixels = SDL_RenderReadPixels(session.renderer, nullptr);
             if (!pixels)
                 return fail("Capture launcher view", SDL_GetError());
