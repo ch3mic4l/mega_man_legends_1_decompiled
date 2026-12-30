@@ -139,6 +139,8 @@ static struct {
     VkDeviceMemory mbuf_mem;
     VkVelocityVertex *mmap;
     VkReactive reactive;        /* the mask for what has no motion data (reactive.h), when asked for */
+    VkWorldPage world[2];       /* what FSR 2.3 and 3.1 read of each display page, while `live` */
+    int live;                   /* these objects were made for them (gpu_vk_inputs) */
     int batch_semi;             /* a waiting vertex is a semi-transparent primitive's */
     VkDescriptorPool dpool;
     VkDescriptorSet dset;
@@ -223,6 +225,8 @@ enum LayerState { UNSAFE, WORLD, INK };
 static struct {
     Alternate world, ink;
     enum LayerState page[2];
+    int solid[2];       /* the page holds 3D since its clear */
+    int behind;         /* the primitive in hand lies behind all 3D of its page: none was drawn since the clear */
     int enabled, drawing, polygon, subtract;
     VkPipeline compose[2];
 } layers;
@@ -230,6 +234,17 @@ static struct {
 static void exchange(Alternate *, VkImage *, VkFramebuffer *, VkImageLayout *);
 static void layer_primitive(Rect box, int screen);
 static void layer_write(Rect box, int clear);
+
+/* Not in `g` or `layers`: it outlives the objects, which are made again to follow it. */
+static int inputs_wanted;
+
+void gpu_vk_inputs(int on) { inputs_wanted = on != 0; }
+/* nor these: a count that started again would name an old picture */
+static u32 page_clears[2], page_touched[2];
+
+u32 gpu_vk_page_clears(int page) { return page_clears[page & 1]; }
+u32 gpu_vk_page_touched(int page) { return page_touched[page & 1]; }
+int gpu_vk_inputs_made(void) { return g.ready && !g.failed && g.live; }
 
 void gpu_vk_layers(int enabled) {
     if (layers.enabled != enabled) {
@@ -633,7 +648,8 @@ static void stage_region(VkBufferImageCopy *c, Rect r, u32 offset) {
     c->imageExtent.depth = 1;
 }
 
-/* a 5-bit channel as the byte a UNORM8 target stores for c / 31 (round to nearest; never a tie: 31 is odd) */
+/* a 5-bit channel as the byte nearest to c / 31, for an upload (never a tie: 31 is odd). A target a shader writes c / 31 to may store
+ * either byte beside it: both cards store 164 for 20 / 31, the nearest is 165. */
 static u8 c5_to_8(u32 c5) {
     return (u8)((c5 * 510u + 31u) / 62u);
 }
@@ -824,6 +840,7 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
 
         m->dx = m->dy = m->spare = 0.0f;
         m->cls = (float)(t->motion_class ? t->motion_class : GPU_VK_MOTION_NO_RECORD);
+        if (layers.behind && m->cls == (float)GPU_VK_MOTION_NO_RECORD) m->cls += 0.25f;     /* velocity.h, "a" */
         if (t->motion != NULL && t->motion_class == GPU_VK_MOTION_KNOWN) {
             m->dx = t->motion[v - t->first].dx;
             m->dy = t->motion[v - t->first].dy;
@@ -891,6 +908,7 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
         int feedback = (t->flags & FLAG_TEXTURED) && t->page_x < 320 && ((t->flags >> FLAG_DEPTH_SHIFT) & 3u) == 2;
         layer_primitive(box, feedback || layers.polygon == -2 ? -1 : layers.polygon >= 0 && !t->exact && !t->depth_only);
     }
+    layers.behind = layers.enabled && !between.active && box.x0 < 320 && !layers.solid[box.y0 / 256];
     if (reads && n == 4) {
         int64_t s0 = side_of(&v[1], &v[2], &v[0]), s3 = side_of(&v[1], &v[2], &v[3]);
 
@@ -1717,16 +1735,18 @@ int gpu_vk_reactive(u32 x, u32 y, u32 w, u32 h, const struct VkReactiveTable *ta
         submit_wait();
         if (g.failed) return 0;
         reactive_drop(r, g.dev.device);
-        if (!ok(reactive_make(r, &g.dev, (VkExtent2D){w, h}, g.rt_view, g.velocity.view, &g.allocated), "the mask's pictures")) return 0;
+        if (!ok(reactive_make(r, &g.dev, (VkExtent2D){w, h}, g.rt_view, g.velocity.view, g.depth.view, &g.allocated), "the mask's pictures")) return 0;
     }
     if (fresh) r->kept = 0;
     if (!transfer_begin()) return 0;
     prepare_images(SAMPLE, 0, 0, 0);
     depth_sample(&g.velocity, g.cmd);
+    if (g.depth.image) depth_sample(&g.depth, g.cmd);
     reactive_build(r, g.cmd, x, y, table);
     prepare_images(SOURCE, 0, 0, 0);
     depth_source(&g.velocity, g.cmd);
-    reactive_keep(r, g.cmd, g.rt, g.velocity.image, x, y);
+    if (g.depth.image) depth_source(&g.depth, g.cmd);
+    reactive_keep(r, g.cmd, g.rt, g.velocity.image, g.depth.image, x, y);
     g.stats.reactive_draws++;
     g.bound = 0;
     submit_wait();
@@ -2201,7 +2221,7 @@ static int make_pipeline(void) {
             return 0;
         }
     }
-    if (g.velocity.image && vk_reactive_requested()) {      /* adds up in the third channel only, a solid fragment empties it */
+    if (g.velocity.image && (inputs_wanted || vk_reactive_requested())) {      /* adds up in the third channel only, a solid fragment empties it */
         memset(&ba, 0, sizeof(ba));
         ba.colorWriteMask = VK_COLOR_COMPONENT_B_BIT;
         ba.blendEnable = VK_TRUE;
@@ -2372,8 +2392,23 @@ static void layer_write(Rect r, int clear) {
     for (int i = 0; i < 2; ++i) {
         int top = i * 256;
         if (r.x0 >= 320 || r.y1 <= top || r.y0 >= top + 240) continue;
+        layers.solid[i] = 0;
+        page_touched[i]++;
         layers.page[i] = clear && !r.x0 && r.x1 >= 320 && r.y0 <= top && r.y1 >= top + 240 ? WORLD : UNSAFE;
+        page_clears[i] += layers.page[i] == WORLD;
     }
+}
+
+/* the page's world as it is drawn now, for the upscaler: colour, depth and motion of the same moment */
+static int world_keep(int i) {
+    const VkExtent2D size = {320 * g.scale, 240 * g.scale};
+
+    if (!transfer_begin()) return 0;
+    prepare_images(SOURCE, 0, 0, 0);
+    depth_source(&g.depth, g.cmd);
+    depth_source(&g.velocity, g.cmd);
+    world_take(&g.world[i], g.cmd, size, g.rt, g.depth.image, g.velocity.image, (u32)i * 256u * g.scale);
+    return 1;
 }
 
 /* Freeze just this page before its first screen primitive, and start a
@@ -2383,6 +2418,7 @@ static int layer_start(int i) {
     VkClearAttachment clear = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT};
     VkClearRect area = {.layerCount = 1};
 
+    if (g.live && !world_keep(i)) return 0;
     if (!transfer_begin() || !make_alternate(&layers.world, g.scale) || !make_alternate(&layers.ink, g.scale)) return 0;
     set_layers(&copy.srcSubresource);
     set_layers(&copy.dstSubresource);
@@ -2410,9 +2446,12 @@ static void layer_primitive(Rect box, int screen) {
     if (layers.enabled && !between.active && box.x0 < 320) {
         int i = box.y0 / 256;
         enum LayerState *page = &layers.page[i];
+
+        page_touched[i]++;
         if (box.y1 > i * 256 + 240 || screen < 0) {
             layer_write(box, 0);
         } else if (!screen) {
+            layers.solid[i] = 1;
             if (*page == INK) *page = WORLD;
         } else {
             if (*page == WORLD) *page = layer_start(i) ? INK : UNSAFE;
@@ -2430,6 +2469,40 @@ int gpu_vk_layers_at(u32 x, u32 y, u32 w, u32 h, VkImageView *world, VkImageView
         layers.page[y / 256] != INK || between.active || g.wr_active || g.failed) return 0;
     *world = layers.world.view;
     *ink = layers.ink.view;
+    return 1;
+}
+
+/* The world of the display page at (0, y) and the masks for it (gpu_vk_share.h). */
+int gpu_vk_world_at(u32 x, u32 y, u32 w, u32 h) {
+    return g.ready && !g.failed && g.live && !x && (y == 0 || y == 256) && w == 320 && h == 240 && layers.enabled &&
+           layers.page[y / 256] != UNSAFE && layers.solid[y / 256] && !between.active && !g.velocity_aside && !g.wr_active;
+}
+
+int gpu_vk_world(u32 x, u32 y, u32 w, u32 h, const VkReactiveTable *table, int fresh, VkWorldInputs *out) {
+    VkReactive *r = &g.reactive;
+    const int i = (int)(y / 256 & 1u);
+    VkWorldPage *p = &g.world[i];
+
+    memset(out, 0, sizeof(*out));
+    if (!gpu_vk_world_at(x, y, w, h)) return 0;
+    if (layers.page[i] == WORLD && !world_keep(i)) return 0;    /* no text on it: the page as it stands is the world */
+    submit_wait();      /* the set below is free */
+    if (g.failed) return 0;
+    if (fresh) r->kept = 0;
+    reactive_from(r, g.dev.device, p->colour.view, p->velocity.view, p->depth.view);
+    if (!transfer_begin()) return 0;
+    reactive_build(r, g.cmd, 0, 0, table);
+    world_was(p, r, g.cmd);
+    g.stats.reactive_draws++;
+    g.bound = 0;
+    submit_wait();
+    if (g.failed) return 0;
+    out->colour = p->colour.view;
+    out->ink = layers.page[i] == INK ? layers.ink.view : VK_NULL_HANDLE;
+    out->depth = p->depth.image;
+    out->motion = p->motion.image;
+    out->mask[0] = r->image[0].image;
+    out->mask[1] = r->image[1].image;
     return 1;
 }
 
@@ -2630,6 +2703,7 @@ static void objects_drop(void) {
         vkDestroyDescriptorPool(d, g.dpool, NULL);
         depth_drop(&g.depth, d);
         depth_drop(&g.velocity, d);
+        for (int i = 0; i < 2; ++i) world_drop(&g.world[i], d);
         reactive_drop(&g.reactive, d);
         vkDestroyPipeline(d, g.reactive.cover, NULL);
         vkDestroyShaderModule(d, g.reactive.cover_fs, NULL);
@@ -2684,6 +2758,7 @@ static void objects_drop(void) {
     g.mbuf_mem = VK_NULL_HANDLE;
     g.mmap = NULL;
     memset(&g.reactive, 0, sizeof(g.reactive));
+    g.live = 0;
     g.batch_semi = 0;
     g.motion_n = 0;
     /* what was kept about the objects goes with them: the next images start UNDEFINED, the next command buffer unbound */
@@ -2709,7 +2784,7 @@ static void destroy_all(void) {
  * g.error (what was made is still there: objects_drop). */
 static int make_depth(u32 scale) {
     VkDepthPicture *p = &g.depth;
-    if (!vk_depth_requested()) return 1;
+    if (!inputs_wanted && !vk_depth_requested()) return 1;
     p->size.width = VRAM_W * scale;
     p->size.height = VRAM_H * scale;
     return make_image(p->size.width, p->size.height, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
@@ -2722,7 +2797,7 @@ static int make_depth(u32 scale) {
 /* Only when asked for (velocity.h): else no image, no buffer, no shader module and no draw. */
 static int make_velocity(u32 scale, void **map) {
     VkDepthPicture *p = &g.velocity;
-    if (!vk_velocity_requested()) return 1;
+    if (!inputs_wanted && !vk_velocity_requested()) return 1;
     p->size.width = VRAM_W * scale;
     p->size.height = VRAM_H * scale;
     return make_image(p->size.width, p->size.height, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
@@ -2732,6 +2807,19 @@ static int make_velocity(u32 scale, void **map) {
                        &g.mbuf_mem, map)
         && make_shader(velocity_prim_vert_spv, sizeof(velocity_prim_vert_spv), &p->vs)
         && make_shader(velocity_prim_frag_spv, sizeof(velocity_prim_frag_spv), &p->fs);
+}
+
+/* Made with the rest, so that a card without the room gets a smaller scale and not a failure in the middle of a picture. */
+static int make_world(u32 scale) {
+    const VkExtent2D size = {320 * scale, 240 * scale};
+
+    if (!inputs_wanted) return 1;
+    for (int i = 0; i < 2; ++i) {
+        if (!ok(world_make(&g.world[i], &g.dev, size, &g.allocated), "the upscaler's input pictures")) return 0;
+    }
+    if (!ok(reactive_make(&g.reactive, &g.dev, size, g.world[0].colour.view, g.world[0].velocity.view, g.world[0].depth.view, &g.allocated), "the mask's pictures")) return 0;
+    g.live = 1;
+    return 1;
 }
 
 static int objects_make(u32 scale) {
@@ -2789,7 +2877,7 @@ static int objects_make(u32 scale) {
         && ok(vkCreateSampler(g.dev.device, &sc, NULL, &g.sampler), "vkCreateSampler") && make_pass(0) && make_depth(scale)
         && make_velocity(scale, &mmap)
         && make_shader(prim_vert_spv, sizeof(prim_vert_spv), &g.vs) && make_shader(prim_frag_spv, sizeof(prim_frag_spv), &g.fs)
-        && make_pipeline() && make_commands()) {
+        && make_pipeline() && make_world(scale) && make_commands()) {
         g.vmap = vmap;
         g.smap = smap;
         g.mmap = mmap;
@@ -2907,6 +2995,10 @@ static int rebuild(const VkDev *onto, int move, u32 scale, u32 shrink, char *err
             }
         }
         objects_drop();
+        if (n == 1 && inputs_wanted) {      /* no room for them at any size: the picture goes on without (the upscaler's side asks) */
+            inputs_wanted = 0;
+            n = scale + 1;
+        }
         if (shrink > 1) {       /* no room for the larger picture: next the size it is shown at, without it */
             n = n / shrink + 1;
             shrink = 1;
@@ -2928,7 +3020,7 @@ int gpu_vk_set_picture(u32 shown, u32 shrink, char *err, size_t err_size) {
         snprintf(err, err_size, "the VRAM scale must be 1..%u, not %u x %u", (unsigned)GPU_VK_MAX_SCALE, (unsigned)shown, (unsigned)shrink);
         return -1;
     }
-    if (g.ready && !g.failed && shown * shrink == g.scale) {
+    if (g.ready && !g.failed && shown * shrink == g.scale && g.live == inputs_wanted) {
         g.shrink = shrink;      /* the images have that size: only what the presenter makes of them changes */
         return 0;
     }

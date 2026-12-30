@@ -16,9 +16,9 @@ LINES = 9  # of 12 pixels in the list window, 108 pixels high (the game's own; `
 @pytest.fixture(scope="module")
 def programs(tmp_path_factory):
     out = tmp_path_factory.mktemp("optionsmenu")
-    for name, later in (("shipped", 0), ("all", 1)):
+    for name, later, joined in (("shipped", 0, 1), ("all", 1, 1), ("before", 0, 0)):      # before: a program whose picture path takes no upscaler
         p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", f"-DPC_OPTION_LATER={later}",
-                            f"-DPC_FSR_JOINED={later}", "-Iinclude", "-Isrc/pc/runtime", "tests/pc_options_menu.c", "src/pc/features/options/options_menu.c",
+                            f"-DPC_FSR_JOINED={joined}", "-Iinclude", "-Isrc/pc/runtime", "tests/pc_options_menu.c", "src/pc/features/options/options_menu.c",
                             "src/pc/features/options/option_table.c", "src/pc/features/smooth_edges.c", "src/pc/features/overlay/overlay.c",
                             "src/pc/features/overlay/overlay_font.c", "-lm", "-o", str(out / name)], cwd=ROOT, capture_output=True, text=True)
         assert p.returncode == 0, p.stderr
@@ -67,16 +67,14 @@ def test_a_held_direction_repeats_like_the_games(programs):
 def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key):
     page = PAGES.index(ROWS[key][3]) + 1
     there = [*["r2"] * page, *["down"] * KEYS[page].index(key)]
-    ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"] if build == "all" else ["set:controls.scheme=2.0", "set:graphics.renderer=high"]
+    ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"]
     if key in ("controls.scheme", "graphics.renderer", "graphics.upscaler"):
         ready = [r for r in ready if key not in r]
-    if key == "graphics.upscaler_quality" and build == "all":
+    if key == "graphics.upscaler_quality":
         ready.append("set:graphics.upscaler=fsr2.3")
     values = ROWS[key][0]
     names = [str(n) for n in range(1, 11)] if ".." in values else [] if values == "-" else values.split("|")
     usable = bool(names) and (build == "all" or key in IN_USE)
-    if key == "graphics.upscaler" and build == "shipped":
-        names = ["off", "fsr1"]
     right = run(programs, *ready, *there, *["left"] * 12, *["right"] * 12, build=build)
     seen = [s[2] for s in states(right)][len(there):]
     if not usable:
@@ -126,51 +124,53 @@ def test_every_page_fits_its_windows(programs, build, page):
             assert [i[6] for i in hints] == ["Needs control scheme 2.0"]
             assert all(float(i[1]) + float(i[3]) < 244 for i in hints)
         assert len(cursor) == 1 and cursor[0][2] == label[0][2]
-        assert label[0][5] == ("128" if build == "shipped" and (key not in IN_USE or key in LOOK + HIGH) else "255") or build == "all"
+        assert label[0][5] == ("128" if build == "shipped" and (key not in IN_USE or key in (*LOOK, *HIGH, "graphics.upscaler_quality")) else "255") or build == "all"
     assert seen == {ROWS[k][4] for k in KEYS[page]}                      # no row that the cursor cannot bring into the window
 
 
 def test_a_greyed_row_says_why(programs):
-    later = next(n for n, key in enumerate(KEYS[2]) if key not in IN_USE)       # the first Graphics row that is in no build yet
-    assert KEYS[2][later] == "graphics.upscaler_quality" and all(key in IN_USE for key in KEYS[1])      # Controls has none left, Renderer is in use
+    later = KEYS[2].index("graphics.upscaler_quality")
+    assert all(key in IN_USE for key in KEYS[1] + KEYS[2])      # every row's feature is in the build
     for steps, reason in ((["r2", *["down"] * later], "Not included in this build"), (["down"], "Needs control scheme 2.0"), ([], None), (["up"], None)):
-        texts = [i.split(" ", 6)[6] for i in of(run(programs, "r2", *steps, "draw"), "item")]
+        texts = [i.split(" ", 6)[6] for i in of(run(programs, "r2", *steps, "draw", build="before"), "item")]
         assert [t for t in texts if t.startswith(("Not included", "Needs"))] == ([reason] if reason else []), steps
 
 
-HIDDEN = ["graphics.upscaler_quality"]      # the row no build has yet; the renderer's rows are in every table since gfx-rows
+HIDDEN = []      # rows of the table whose feature is in no build yet: none since fsrlive20a
+NOT_JOINED = ["graphics.upscaler_quality"]      # what the build "before" leaves out
 NO_RENDERER = ["graphics.renderer", "graphics.resolution", "graphics.smooth_edges", "graphics.frame_rate", "graphics.steady_models"]      # and gone in a program built without it
 
 
-@pytest.mark.parametrize("build", ["shipped", "all"])
+@pytest.mark.parametrize("build", ["shipped", "all", "before"])
 @pytest.mark.parametrize("page", [1, 2, 3])
 def test_a_player_never_meets_a_row_whose_feature_is_not_in_the_build(programs, build, page):
     """The cursor goes once round the page. A row a player can wake (control scheme 2.0) stays, greyed and with its reason: for the player who
     chose scheme 1.0. A new player has scheme 2.0 (scheme-default), so none of their rows says it."""
-    want = [key for key in KEYS[page] if build == "all" or key not in HIDDEN]
+    hidden = NOT_JOINED if build == "before" else HIDDEN
+    want = [key for key in KEYS[page] if key not in hidden]
     seen = states(run(programs, "player", *["r2"] * page, *["down"] * len(want), "up", build=build))[page - 1:]
     assert [s[1] for s in seen] == [*want, want[0], want[-1]]
     for n, key in enumerate(want):
         texts = [i.split(" ", 6)[6] for i in of(run(programs, "player", *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
         assert not [t for t in texts if t.startswith("Not included")], key
-        if build == "shipped":
-            assert not {ROWS[k][4] for k in HIDDEN} & set(texts), key
+        if build != "all":
+            assert not {ROWS[k][4] for k in hidden} & set(texts), key
             assert "Needs control scheme 2.0" not in texts, key
             old = [i.split(" ", 6)[6] for i in of(run(programs, "player", "set:controls.scheme=1.0", *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
             assert ("Needs control scheme 2.0" in old) == (key in LOOK), key
-            assert not [t for t in old if t.startswith("Not included")] and not {ROWS[k][4] for k in HIDDEN} & set(old), key
+            assert not [t for t in old if t.startswith("Not included")] and not {ROWS[k][4] for k in hidden} & set(old), key
 
 
 def test_a_player_never_meets_the_renderers_rows_in_a_program_built_without_it(programs):
     """`norenderer`: the Renderer row's check says "Not included in this build" for every value, as renderer_opt.c does without Vulkan."""
     def page(*steps):
         want = [key for key in KEYS[2] if key not in (HIDDEN + NO_RENDERER if "norenderer" in steps else HIDDEN)]
-        seen = [s[1] for s in states(run(programs, "player", *steps, "r2", "r2", *["down"] * 20))[1:]]
+        seen = [s[1] for s in states(run(programs, "player", *steps, "r2", "r2", *["down"] * 2 * len(KEYS[2])))[1:]]
         texts = {t for n in range(len(want)) for t in
                  (i.split(" ", 6)[6] for i in of(run(programs, "player", *steps, "r2", "r2", *["down"] * n, "draw"), "item"))}
         return want, seen[:len(want)], seen[len(want):2 * len(want)], texts
     want, first, again, texts = page("norenderer")
-    assert first == again == want and len(want) == len(KEYS[2]) - 6 and not {t for t in texts if t.startswith("Not included")}
+    assert first == again == want and len(want) == len(KEYS[2]) - 5 and not {t for t in texts if t.startswith("Not included")}
     assert not {ROWS[k][4] for k in NO_RENDERER} & texts and "Upscaler" in texts
     want, first, again, texts = page()
     assert first == again == want and set(NO_RENDERER) < set(want) and {ROWS[k][4] for k in NO_RENDERER} < texts
@@ -182,15 +182,34 @@ def test_a_player_never_meets_the_renderers_rows_in_a_program_built_without_it(p
 
 def test_a_player_sees_unavailable_versions_but_cannot_choose_them(programs):
     there = [*["r2"] * 2, *["down"] * [k for k in KEYS[2] if k not in HIDDEN].index("graphics.upscaler")]
-    walk = lambda *steps, **how: [s[2] for s in states(run(programs, "player", *steps, **how))][-6:]
+    walk = lambda *steps, build="before": [s[2] for s in states(run(programs, "player", *steps, build=build))][-6:]
     for renderer, why in (("original", "Needs the High resolution renderer"), ("high", "Not included in this build")):
-        page = run(programs, "player", "set:graphics.renderer="+renderer, *there, "draw")
+        page = run(programs, "player", "set:graphics.renderer="+renderer, *there, "draw", build="before")
         assert [i.split(" ", 6)[5:] for i in of(page, "item") if "FSR " in i] == [
             ["128", "FSR 2.3/3.1: "+why]]
     assert walk(*there, *["right"] * 3, *["cross"] * 3) == ["fsr1", "fsr1", "fsr1", "off", "fsr1", "off"]
     assert walk("set:graphics.upscaler=fsr3.1", *there, *["right"] * 4, "left", "left") == ["fsr3.1"] * 4 + ["fsr1", "off"]      # chosen in another build
     there = [*["r2"] * 2, *["down"] * KEYS[2].index("graphics.upscaler")]
-    assert walk("set:graphics.renderer=high", *there, *["right"] * 3, *["cross"] * 3, build="all") == ["fsr1", "fsr2.3", "fsr3.1", "off", "fsr1", "fsr2.3"]
+    for build in ("all", "shipped"):
+        assert walk("set:graphics.renderer=high", *there, *["right"] * 3, *["cross"] * 3, build=build) == ["fsr1", "fsr2.3", "fsr3.1", "off", "fsr1", "fsr2.3"]
+
+
+def test_sixty_and_the_temporal_versions_in_the_menu(programs):
+    """Neither can be chosen over the other, by a direction or by Cross, and the help window says why in the game's font."""
+    high = "set:graphics.renderer=high"
+    at = lambda key: ["r2", "r2", *["down"] * KEYS[2].index(key)]
+    def page(*steps):
+        lines = run(programs, "player", high, *steps, "draw")
+        return [s[2] for s in states(lines)], [i.split(" ", 6)[6] for i in of(lines, "item") if i.startswith("0 ") and float(i.split(" ")[2]) >= 187.9]
+    for version in ("fsr2.3", "fsr3.1"):
+        seen, help_text = page(f"set:graphics.upscaler={version}", *at("graphics.frame_rate"), "right", "right", "cross", "cross", "left")
+        assert seen[-5:] == ["30"] * 5 and help_text[-1] == "FSR 2.3 and 3.1 work at 30 FPS"
+        seen, help_text = page("set:graphics.frame_rate=60", f"set:graphics.upscaler={version}", *at("graphics.upscaler"))
+        assert seen[-1] == version and help_text[-1] == "FSR 2.3/3.1: Works at 30 FPS"
+    seen, help_text = page("set:graphics.frame_rate=60", *at("graphics.upscaler"), *["right"] * 3, *["cross"] * 2)
+    assert seen[-5:] == ["fsr1", "fsr1", "fsr1", "off", "fsr1"] and help_text[-1] == "FSR 2.3/3.1: Works at 30 FPS"
+    seen, help_text = page("set:graphics.upscaler=fsr1", *at("graphics.frame_rate"), "right", "left", "cross", "cross")
+    assert seen[-4:] == ["60", "30", "60", "30"] and not any("work at 30" in t for t in help_text)
 
 
 def test_key_bindings_is_a_row_in_use_that_waits_for_its_page(programs):
@@ -225,17 +244,19 @@ def test_every_help_text_fits_its_two_lines():
     ("fsr3.1", "Enlarges the picture with clean edges. Works at once."),
 ])
 @pytest.mark.parametrize("build,mode,reason", [
-    ("shipped", "probe:-1", "FSR 2.3/3.1: Needs depth and motion data"),
-    ("shipped", "", "FSR 2.3/3.1: Not included in this build"),
-    ("shipped", "norenderer", "FSR 2.3/3.1: Not included in this build"),
-    ("shipped", "probe:0", "FSR 2.3: unsupported GPU, 3.1: needs depth/motion"),
-    ("shipped", "probe:1", "FSR 2.3: needs depth/motion, 3.1: unsupported GPU"),
+    ("before", "probe:-1", "FSR 2.3/3.1: Needs depth and motion data"),
+    ("before", "", "FSR 2.3/3.1: Not included in this build"),
+    ("before", "norenderer", "FSR 2.3/3.1: Not included in this build"),
+    ("before", "probe:0", "FSR 2.3: unsupported GPU, 3.1: needs depth/motion"),
+    ("before", "probe:1", "FSR 2.3: needs depth/motion, 3.1: unsupported GPU"),
     ("all", "probe:1", "FSR 3.1: Not supported by this graphics card"),
     ("all", "probe:0", "FSR 2.3: Not supported by this graphics card"),
+    ("shipped", "probe:1", "FSR 3.1: Not supported by this graphics card"),
+    ("shipped", "probe:0", "FSR 2.3: Not supported by this graphics card"),
 ])
 def test_upscaler_help(programs, build, mode, reason, value, help_text):
     hidden = NO_RENDERER if mode == "norenderer" else []
-    rows = [k for k in KEYS[2] if k not in hidden]
+    rows = [k for k in KEYS[2] if k not in hidden and (build != "before" or k not in NOT_JOINED)]
     steps = [mode] if mode else []
     lines = run(programs, "player", *steps, "set:graphics.renderer=high", "set:graphics.upscaler=" + value,
                 "r2", "r2", *["down"] * rows.index("graphics.upscaler"), "draw", build=build)

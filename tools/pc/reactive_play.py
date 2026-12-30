@@ -376,9 +376,12 @@ def one_group(name):
 
 
 # Which replayed stretches the replay asks its shift rule in (reactive_upscale.cpp, shift_rule: pixels at rest with a known vector
-# are its ground). Written down from the card run MJS 261227-114513-c11afa, not taken from the replay: the boss's stretches have
-# 176,678 and 32,539 such pixels a pass, the scripted scene's none. A stretch that answers otherwise fails its group.
-GROUND = {("scene", "effect"): "no ground", ("scene", "figure"): "no ground", ("boss", "effect"): "asked", ("boss", "figure"): "asked"}
+# are its ground). Written down from card runs, not taken from the replay: the boss's effect stretch has 377,310 such pixels a
+# pass, the scripted scene's stretches none (MJS 261229-170213-183e05). A stretch that answers otherwise fails its group.
+# The boss's figure stretch is the one with the most changing pixels that have NO vector. It was the passes 5563..5598 (MJS
+# 261227-114513-c11afa, "asked"); every changing pixel there has a vector now (none left: MJS 261229-200612-188260), so the
+# choice falls on 4503..4538, the scripted entrance, where no pixel has a record: "no ground", as in the scene group.
+GROUND = {("scene", "effect"): "no ground", ("scene", "figure"): "no ground", ("boss", "effect"): "asked", ("boss", "figure"): "no ground"}
 SHIFT_LINE = re.compile(r"^(\w+)-(effect|figure) +(2\.3|3\.1) shift: (.+)$", re.M)
 
 

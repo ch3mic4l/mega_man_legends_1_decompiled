@@ -104,11 +104,11 @@ def test_the_fields_and_lengths_are_the_captures_and_the_replays():
 
 
 def shift_lines(label, **other):
-    """The replay's `shift:` lines of a group as the card run printed them (MJS 261227-114513-c11afa: the boss's stretches have
-    pixels at rest with a known vector, the scripted scene's none); other: "figure_31"="..." replaces one, None leaves it out."""
-    answer = "asked" if label == "boss" else "no ground"
+    """The replay's `shift:` lines of a group as the card run printed them (MJS 261229-170213-183e05: only the boss's effect stretch
+    has pixels at rest with a known vector); other: "figure_31"="..." replaces one, None leaves it out."""
     lines = []
     for what in ("effect", "figure"):
+        answer = "asked" if (label, what) == ("boss", "effect") else "no ground"
         for version in ("2.3", "3.1"):
             word = other.get(f"{what}_{version.replace('.', '')}", answer)
             if word is not None:
@@ -131,7 +131,8 @@ def test_the_verdict_needs_every_group_and_a_replay_of_each_kind():
 
 
 @pytest.mark.parametrize("label,other,why", [
-    ("boss", {"figure_31": "no ground"}, "expected"),       # a stretch that had ground lost it: the rule would no longer be asked
+    ("boss", {"effect_31": "no ground"}, "expected"),       # a stretch that had ground lost it: the rule would no longer be asked
+    ("boss", {"figure_31": "asked"}, "expected"),           # the entrance has no pixel with a vector; as it was before 12-28
     ("scene", {"effect_23": "asked"}, "expected"),          # the scripted scene has no pixel with a vector
     ("boss", {"effect_23": None}, "expected"),              # a version's line is missing
     ("scene", {"figure_31": "no ground\nscene-figure 3.1 shift: no ground"}, "two shift lines"),

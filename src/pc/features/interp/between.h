@@ -12,6 +12,8 @@ bool pc_between_enable(double t);
 /* The same answers without the private picture: nothing is copied or drawn again at a flip (the velocity picture's switch,
  * motion.h). True also when pc_between_enable was called before. */
 bool pc_between_answers(void);
+/* Gives them back, at a frame top. Nothing while the private picture is on. */
+void pc_between_answers_off(void);
 
 /* The window's in-between pictures (frame_rate.h), on and off at any frame top. With them on,
  * pc_between_verdict after pc_between_pass says whether the pass about to be walked and the one
@@ -55,7 +57,7 @@ typedef struct {
     void (*step)(const PcBetweenStep *step);        /* NULL: not wanted */
 } PcBetweenListener;
 void pc_between_listen(const PcBetweenListener *listener);
-bool pc_between_camera_reset(void);
+bool pc_between_camera_reset(void);     /* the pass that ends placed the camera; ask before pc_between_pass */
 void pc_between_report(void);
 bool pc_between_trace(unsigned pass);
 bool pc_between_capture(FILE *out, unsigned pass);

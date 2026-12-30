@@ -60,6 +60,14 @@ void gpu_select_layers(int enabled) { (void)enabled; }
 void gpu_select_draw_exact(GpuSelectExactFn fn, void *user) { (void)fn, (void)user; }
 void gpu_select_on_history_reset(GpuHistoryReset forget) { (void)forget; }
 void gpu_select_reset_history(void) {}
+void gpu_select_restart_lists(void) {}
+int gpu_select_inputs_made(void) { return 0; }
+
+/* FSR 2.3 and 3.1 (features/upscale/live.c): the drawn scale by the table's own rule, over a device that runs both */
+int pc_upscale_edge(void) { return 0; }
+int pc_upscale_scale(int to) {
+    return mode == GPU_SELECT_VULKAN && pc_option(PC_OPT_UPSCALER) >= 2 ? pc_option_drawn_scale(pc_option(PC_OPT_UPSCALER_QUALITY), to) : to;
+}
 void vkback_exact_counts(u32 out[3]) { memset(out, 0, 3 * sizeof(*out)); }
 
 void gpu_select_on_mode(GpuModeChanged changed) {

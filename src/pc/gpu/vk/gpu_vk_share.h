@@ -7,6 +7,7 @@
 #ifdef MML_VK
 
 #include "vk_device.h"
+#include "reactive.h"        /* VkReactiveTable */
 
 /* 1 while the renderer runs and has not failed */
 int gpu_vk_running(void);
@@ -36,6 +37,20 @@ int gpu_vk_between_picture(u32 step, VkImageView *view, u32 *scale, u32 *made);
 
 /* Ask immediately after gpu_vk_picture. Views share its lifetime and layout. */
 int gpu_vk_layers_at(u32 x, u32 y, u32 w, u32 h, VkImageView *world, VkImageView *ink);
+
+/* What FSR 2.3 and 3.1 read of one picture (gpu_vk_inputs), all at the drawing scale and in shader-read layout until the renderer
+ * is called again. `colour` holds c / 31 as the drawing image does; `ink` is the whole VRAM's, NULL without text on the world. */
+typedef struct {
+    VkImageView colour, ink;
+    VkImage depth, motion;
+    VkImage mask[2];
+} VkWorldInputs;
+
+/* Once per picture, after gpu_vk_picture, for the display area at (x, y). `fresh`: nothing of the picture before counts. 0, with
+ * nothing in `out`: this page is no 3D world with at most text over it (a film, a 2D screen, a page written to), or the
+ * inputs are not made. */
+int gpu_vk_world_at(u32 x, u32 y, u32 w, u32 h);    /* that answer alone */
+int gpu_vk_world(u32 x, u32 y, u32 w, u32 h, const VkReactiveTable *table, int fresh, VkWorldInputs *out);
 
 #endif /* MML_VK */
 #endif /* PC_GPU_VK_SHARE_H */

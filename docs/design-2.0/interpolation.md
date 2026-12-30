@@ -1187,8 +1187,8 @@ fixed places by `tests/test_interp_resolve.py`, `tests/test_interp_history.py` a
 **Changed while playing.** The corner records the pictures in between move by have several users (`PcPreciseUser`,
 `precise/lookup.h`), and each gives back only its own part: until 2026-12-27 the upscaler's text layers, which rest at 60,
 switched them off for all, and after 30 to 60 with FSR 1 on the 3D stood still in every picture in between. Changing the
-upscaler, the resolution or Steady models still clears the records of the pass in hand (`gpu_select_reset_history`), so a
-pass or two after a change have no picture in between. `tools/pc/frame_rate_options.py` holds runs with changed rows
+resolution or Steady models still clears the records of the pass in hand (`gpu_select_reset_history`), and changing the upscaler
+the kept lists alone (`gpu_select_restart_lists`), so a pass or two after a change have no picture in between. `tools/pc/frame_rate_options.py` holds runs with changed rows
 against runs that had the last choice from the start.
 
 **Special weapons at 60.** `tools/pc/frame_rate_weapons.py` gives him each weapon the equip menu can (`Start_down_menu_step`:

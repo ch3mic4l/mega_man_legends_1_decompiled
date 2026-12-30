@@ -6,7 +6,7 @@
 #include <string.h>
 
 #include "gpu_vk.h"
-#ifdef MML_FSR
+#ifdef MML_VK
 #include "gpu_vk_share.h"
 #endif
 
@@ -35,6 +35,12 @@ void vkback_between_extra(int on) { gpu_vk_between_extra(on); }
 int vkback_between_end(void) { return !injected && gpu_vk_between_end(); }
 int vkback_between_pixels(u32 *out) { return !injected && gpu_vk_between_pixels(out); }
 int vkback_depth_aside(int on) { return !injected && gpu_vk_depth_aside(on); }
+void vkback_inputs(int on) { gpu_vk_inputs(on); }
+int vkback_inputs_made(void) { return !injected && gpu_vk_inputs_made(); }
+u32 vkback_generation(void) { return gpu_vk_generation(); }
+u32 vkback_page_clears(int page) { return gpu_vk_page_clears(page); }
+int vkback_page_world(int page) { return gpu_vk_world_at(0, page ? 256 : 0, 320, 240); }
+void vkback_unshifted(void) { (void)gpu_vk_jitter(0, 0); }
 #else
 void vkback_layers(int enabled) { (void)enabled; }
 void vkback_projected(int any) { (void)any; }
@@ -47,6 +53,12 @@ void vkback_between_extra(int on) { (void)on; }
 int vkback_between_end(void) { return 0; }
 int vkback_between_pixels(u32 *out) { (void)out; return 0; }
 int vkback_depth_aside(int on) { (void)on; return 0; }
+void vkback_inputs(int on) { (void)on; }
+int vkback_inputs_made(void) { return 0; }
+u32 vkback_generation(void) { return 0; }
+u32 vkback_page_clears(int page) { (void)page; return 0; }
+int vkback_page_world(int page) { (void)page; return 0; }
+void vkback_unshifted(void) {}
 #endif
 
 int vkback_picture_pixels(u32 *pixels, int write) {

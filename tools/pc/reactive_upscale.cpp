@@ -566,7 +566,7 @@ static const char *refusal(const Errors &none, const Errors &twin, const Errors 
 // The judge's own noise: two figures nearer than this are the same figure (`near`, `as_none`).
 static double noise(double x, double y) { return .005*std::max(x, y) + .01; }
 
-// The known remainder of the 3.1 mask in use (`narrow` 2, reactive.h): in these twenty runs the rule of the front refuses it.
+// The known remainder of the 3.1 mask in use (`narrow` 2, reactive.h): in these runs the rule of the front refuses it.
 // The mask stays as it is (orchestrator's ruling 2026-12-27, m7-reactive20afix2: the scripted scene of the game decided, .891 of
 // the rest without a mask, inside the unchanged 1 % limit; no third repair), and the rules are not loosened: each run is written
 // down with the error at its front (of 255) without a mask, with the mask in use and with the whole picture marked, as MJS
@@ -581,7 +581,13 @@ static double noise(double x, double y) { return .005*std::max(x, y) + .01; }
 //   - its front is worse than written by more than the judge's noise,
 //   - the mask does not lower the front against no mask by more than that noise.
 // A run outside the list is held to `refusal` as before.
-struct Remainder { const char *run; double none, front, full; };
+// `bar 3.1` is the twenty-first (orchestrator's ruling 2026-12-29, m7-fsrlive20a; OPEN, for after 2.0): 2.503 of 255 is left at its
+// front, FRONT_MOST is 2.5 and stays. MJS 261229-160211-dc71d8 on the RTX 5080 at b5f77f40a8; 2.482 at 8755947048
+// (261228-201909-209065, the same card). Cause: the mask's rule for a texture finer than the picture (reactive.h), without it 2.482
+// again (261229-164535-5bfbfc): the wall's pixels beside the bar lose a mark that also covered a little of the bar's front.
+// `at_limit`: such a figure lies nearer to the limit than the judge's noise, so another card may pass it. That row is stale only when
+// its front is better than written by more than the noise; every other rule holds for it as for the rest.
+struct Remainder { const char *run; double none, front, full; bool at_limit = false; };
 constexpr Remainder REMAINDERS[] = {
     {"shadow 3.1",    41.810543, 14.841919, 12.285164},
     {"random 7 3.1",  20.305422, 15.838809, 13.865874},
@@ -603,6 +609,7 @@ constexpr Remainder REMAINDERS[] = {
     {"random 62 3.1", 23.917023, 18.774395, 14.828822},
     {"random 67 3.1",  9.569849,  7.437821,  6.503460},
     {"random 70 3.1", 55.500306, 24.579044, 19.016973},
+    {"bar 3.1",       19.024,     5.205,     2.702, true},
 };
 constexpr const char *STALE_GREEN = "a known remainder that the rule of the front passes: the list is stale",
                      *STALE_SCENE = "a known remainder whose scene without a mask or with the whole one is not the one written down: the list is stale",
@@ -625,7 +632,7 @@ static std::vector<const char *> mask_wrong(const Remainder *known, const Errors
         else out.push_back(why);
     }
     if (std::abs(none.front - known->none) > noise(none.front, known->none) || std::abs(full.front - known->full) > noise(full.front, known->full)) out.push_back(STALE_SCENE);
-    if (!red) out.push_back(STALE_GREEN);
+    if (!red && !(known->at_limit && e.front >= known->front - noise(e.front, known->front))) out.push_back(STALE_GREEN);
     if (e.front > known->front + noise(e.front, known->front)) out.push_back(WORSE);
     if (e.front >= none.front - noise(e.front, none.front)) out.push_back(NOT_LOWER);
     return out;
@@ -698,7 +705,7 @@ static void rules_hold() {
     // lets 2.5 of that ghost of 10 stay; the noise of 13 is .075, of 20 .11.
     {
         using Reasons = std::vector<const char *>;
-        const Remainder k = {"by hand", 20, 13, 10}, high = {"by hand", 20, 19.95, 10};
+        const Remainder k = {"by hand", 20, 13, 10}, high = {"by hand", 20, 19.95, 10}, edge = {"by hand", 20, 12.51, 10, true}, plain = {"by hand", 20, 12.51, 10};
         const auto told = [&](const Remainder *known, const Errors &n, const Errors &e, const Reasons &want) {
             const Reasons got = mask_wrong(known, n, twin, full, e, 0);
             REQUIRE(got.size() == want.size());
@@ -709,6 +716,10 @@ static void rules_hold() {
         told(&k, none, of(10, 10, 13.07), {}), told(&k, none, of(10, 10, 13.09), {WORSE});
         told(&high, none, of(10, 10, 19.88), {}), told(&high, none, of(10, 10, 19.9), {NOT_LOWER});
         told(&k, none, of(10, 10, 20), {WORSE, NOT_LOWER});
+        // written .01 over the limit of 12.5, the noise .073: passed by less than that only where the row says so, never by more
+        told(&edge, none, of(10, 10, 12.51), {}), told(&edge, none, of(10, 10, 12.45), {}), told(&edge, none, of(10, 10, 12.43), {STALE_GREEN});
+        told(&plain, none, of(10, 10, 12.51), {}), told(&plain, none, of(10, 10, 12.45), {STALE_GREEN});
+        told(&edge, none, of(10, 10, 12.58), {}), told(&edge, none, of(10, 10, 12.6), {WORSE}), told(&edge, none, of(10, 17.1, 12.45), {behind});
         // a ghost elsewhere does not hide behind the front's: `refusal` alone stops at the front
         REQUIRE(refusal(none, twin, full, of(10, 17.1, 13), 0) == front);
         told(&k, none, of(10, 17.1, 13), {behind}), told(&k, none, of(10, 16.9, 13), {});

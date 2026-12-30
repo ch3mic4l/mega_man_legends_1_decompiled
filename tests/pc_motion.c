@@ -40,6 +40,8 @@ typedef struct {
     int at2[2];
     int swap;
     int reset;          /* the game placed the camera outright: a cut */
+    int twist;          /* the object is turned a hair where it stands */
+    int strange;        /* the player's record names a kind without a measured limit */
     int wrapped;        /* the tile's model coordinates do not hold its world place: 1 all four corners, 2 the last only */
 } Scene;
 
@@ -191,18 +193,23 @@ static void part(Quad *q, const Scene *s, const Scene *old, const Scene *older, 
     int tr[3] = {at[0] + s->cam[0], at[1] + s->cam[1], 0};
     short root[3] = {(short)at[0], (short)at[1], 0};
     u32 ctrl[32];
-    pack_matrix(ctrl, one, tr);
+    int r[3][3];
+    memcpy(r, one, sizeof r);
+    if (s->twist) r[0][0] = 4095;
+    pack_matrix(ctrl, r, tr);
+    player[1] = s->strange ? 0xC0 : 0;     /* group 0xC0: no row in the table of limits; with one, "strange-step" goes red */
     memcpy(player + 20, root, sizeof root);
     memcpy(player + 0x3A8 + number * 8, root, sizeof root);
     pc_hook_key_draw(PC_KEY_PLAYER, player, number, number, 42, ctrl);
     CHECK(pc_interp_key_current());
     q->drawn = 1;
     q->cls = s->reset ? PC_MOTION_CUT : !present ? PC_MOTION_NEW_OBJECT :
+             s->strange && (s->twist != old->twist || at[0] != was[0] || at[1] != was[1] || s->cam[0] != old->cam[0] || s->cam[1] != old->cam[1]) ? PC_MOTION_OBJECT_JUMP :
              !goes_on(at, was, first) ? PC_MOTION_OBJECT_JUMP : PC_MOTION_KNOWN;
     q->packet[1] = number ? 0x2800ff00 : 0x28f8f8f8;
     for (int i = 0; i < 4; ++i) {
         int in[3] = {(i & 1) * 8, (i >> 1) * 8, 256};
-        q->c[i] = project(ctrl, one, tr, in, &q->packet[2+i]);
+        q->c[i] = project(ctrl, r, tr, in, &q->packet[2+i]);
         q->c[i].before[0] = was[0] + old->cam[0] + in[0];
         q->c[i].before[1] = was[1] + old->cam[1] + in[1];
     }
@@ -425,6 +432,13 @@ int main(int argc, char **argv) {
         s[2].cam[0] = 3;
     } else if (CASE("appear")) {
         s[0].object = 0;
+    } else if (!strncmp(scenario, "strange-", 8)) {
+        /* a kind nobody measured: known, and zero, where it stands before a standing camera; else no vector */
+        s[0].strange = s[1].strange = 1;
+        if (CASE("strange-step")) s[1].at[1]++;
+        else if (CASE("strange-pan")) s[1].cam[0] = -1;
+        else if (CASE("strange-turn")) s[1].twist = 1;
+        else CHECK(CASE("strange-still"));
     } else if (CASE("jump")) {
         s[1].at[0] = 280;
     } else if (CASE("led")) {

@@ -34,6 +34,10 @@ bool pc_motion_wanted(void);
  * the answers could not be switched on. */
 bool pc_motion_enable(void);
 bool pc_motion_on(void);
+/* The same in play, for FSR 2.3 and 3.1 (features/upscale/live.c), at the top of a pass. pc_motion_stop gives everything back that
+ * pc_motion_start took; what a developer switched on before stays. */
+bool pc_motion_start(void);
+void pc_motion_stop(void);
 /* Top of every pass (after pc_between_pass): the stage the counts of the polygons drawn next go to. */
 void pc_motion_pass(int stage);
 

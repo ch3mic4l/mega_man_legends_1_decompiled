@@ -154,8 +154,19 @@ int pc_option_value_shown(PcOptionId id, int value);
 typedef const char *(*PcUpscaleProbe)(struct VkDev *, UpscaleVersion, int, char *);
 void pc_option_probe(struct VkDev *dev, PcUpscaleProbe probe);
 void pc_option_before_device(int kit);
-const char *pc_option_upscaler_preview(int renderer, int value);
-void pc_option_output(unsigned width, unsigned height);
+/* In a window the device is asked with the first game picture. From this call to the next probe pc_option_upscaler_awaited says
+ * which of FSR 2.3 and 3.1 (the row's value, 2 or 3) will be in force if the device agrees, 0 for none: the renderer draws at its size
+ * from the start, and nothing jumps when the answer comes. `kit`: the build has them. */
+void pc_option_await_device(int kit);
+int pc_option_upscaler_awaited(void);
+/* `frame_rate`: the value of that row in the settings the launcher holds. */
+const char *pc_option_upscaler_preview(int renderer, int frame_rate, int value);
+/* FSR 2.3 or 3.1 (0 or 1) stopped while it ran: greyed until the next probe or -1, the stored value kept. */
+void pc_option_upscaler_failed(int version);
+/* What "Upscaler quality" draws at for a Resolution of `scale`: whole scales only, the next one up from the library's ratio, at least 2. */
+int pc_option_drawn_scale(int quality, int scale);
+/* For the quality texts: the Resolution's scale and the size of the picture in the window. */
+void pc_option_output(int scale, unsigned width, unsigned height);
 /* A feature's own test of what this system can run, asked for each value (NULL answer: it can). */
 typedef const char *(*PcOptionCheck)(int value);
 void pc_option_set_check(PcOptionId id, PcOptionCheck check);

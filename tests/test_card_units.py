@@ -76,6 +76,7 @@ def _make_stub_tree(tmp_path, script_rel, binary_rel, bin_body, extra_files=None
     for rel in (
         "src/pc/gpu/vk/gpu_vk.c",
         "src/pc/gpu/vk/reactive.c",
+        "src/pc/gpu/vk/velocity.c",
         "src/pc/gpu/vk/shaders/prim.vert",
         "src/pc/gpu/vk/shaders/prim.frag",
         "src/pc/gpu/vk/shaders/reactive.frag",

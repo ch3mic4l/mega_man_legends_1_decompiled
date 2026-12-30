@@ -197,9 +197,13 @@ SITES = {
     ("src/pc/features/renderer_opt.c", "vkback_built"): (4, STATE),      # the fourth: the build query of the version banner
     ("src/pc/features/renderer_opt.c", "vkback_device"): (1, STATE),
     ("src/pc/features/steady_models.c", "vkback_exact_counts"): (1, STATE),      # three counters of the back end: no pixel
+    ("src/pc/features/upscale/live.c", "vkback_generation"): (1, STATE),      # counts and the shift of FSR 2.3 and 3.1: no pixel
+    ("src/pc/features/upscale/live.c", "vkback_page_world"): (1, STATE),
+    ("src/pc/features/upscale/live.c", "vkback_unshifted"): (1, STATE),
+    ("src/pc/features/upscale/live.c", "vkback_page_clears"): (1, STATE),
     ("src/pc/game/frontend.c", "gpu_soft_display"): (2, STATE),
     ("src/pc/game/frontend.c", "gpu_select_set_unseen"): (1, HIDES),
-    ("src/pc/game/pc_main.c", "vkback_upscaler"): (2, STATE),  # build support and current device, no pixels
+    ("src/pc/game/pc_main.c", "vkback_upscaler"): (3, STATE),  # build support and current device, no pixels
     ("src/pc/gpu/display.c", "gpu_soft_display"): (1, STATE),
     ("src/pc/gpu/classcensus.c", "gpu_soft_env"): (1, STATE),
     ("src/pc/gpu/classcensus.c", "gpu_soft_set_tap"): (2, STATE),
@@ -237,7 +241,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 58
+    assert sum(len(v) for v in found.values()) == 63
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL, HIDES), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -249,7 +253,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     rows, _ = table.split("\n\nThe four classes:", 1)
     assert rows.splitlines() == [f"| `{rel}` | `{name}` | {count} | {kind} |"
                                  for (rel, name), (count, kind) in SITES.items()]
-    assert len(SITES) == 35 and "35 rows, 58 calls" in plan
+    assert len(SITES) == 39 and "39 rows, 63 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
@@ -414,12 +418,13 @@ def test_the_reader_finds_the_functions_a_second_rule_finds():
     in-between pictures (gpu_select_between_ahead, _walk, _room and _step, m7-pace60x20a), plus `gpu_select_between_sprites`, m7-backdrop20a,
     and four of the picture's edge (draw_beside, gpu_select_exact_corners, gpu_select_between_fill and _split, m7-pace60x20afix1),
     gpu_select_draw_motion and gpu_select_answer_lists of the velocity picture, m7-motionvec20a,
-    116 total). A function the two do not agree on, in
+    gpu_select_answer_lists_off, gpu_select_inputs, gpu_select_inputs_made and gpu_select_restart_lists of FSR 2.3 and 3.1 while playing,
+    m7-fsrlive20a, 120 total). A function the two do not agree on, in
     either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 116
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 120
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():

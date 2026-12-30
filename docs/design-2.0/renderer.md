@@ -117,6 +117,7 @@ The option lists: Off, FSR 1, FSR 2.3, FSR 3.1. **Quality** is a second setting
     vertex source address, object record): feasible in the R2 hook, the largest piece of work here. Where it misses,
     mark the pixels reactive (the kit's reactive mask) so they ghost less.
   - The game draws one pass per two vblanks: the upscaler runs once per game pass; presenting stays at 60.
+  - Built and joined to the game in `m7-fsrlive20a`, at 30 FPS: [upscalers-plan.md](upscalers-plan.md), "Live".
   - **Size:** 15 to 25 coder-days for both (the kit gives one API for both versions). **Risk:** 2D layers (text boxes,
     HUD) must be drawn after the upscaler or marked as composition, or they smear.
 - **U3. DLSS: dropped by the user on 2026-12-06 (GPU-Q4).** NVIDIA's RTX SDK licence wants its written approval of every use of
