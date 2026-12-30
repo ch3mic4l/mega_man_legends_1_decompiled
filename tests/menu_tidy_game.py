@@ -11,13 +11,15 @@ Run in an MJS game-data job after `make` and `make pc`, outside pytest: .venv/bi
   pages    the Controls page at its top, on the new row, with it off, on a greyed row and at its end: everything drawn lies in its window.
   oldfile  a settings file from before the row left the page, with game.play_timer on and off: no word about it, and its line stays when the
            Options screen saves another row.
-A part may be given numbers (twin:MOUSE_SEED:PAD_SEED...): other seeds than the kept ones.
+A part may be given numbers (twin:MOUSE_SEED:PAD_SEED...): other seeds than the kept ones. MENU_TIDY_MORE in the environment: more words for both
+twins' command lines (`--option graphics.frame_rate=60`: the pictures in between two passes draw the mark through the same function).
 The pictures of every part are written to FOLDER/look (they stay on the machine: pictures of the game are never committed).
 Each part prints what it found and one line `menu_tidy: PART ok`; anything else ends the command with exit 1 and the findings.
 The judges are plain functions over a run's lines; tests/test_menu_tidy.py feeds each of them a fault it has to name.
 """
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import os
 import random
 import re
 import shutil
@@ -338,7 +340,7 @@ def twin(folder, program, *seeds):
         runs = {}
         for mode in ("on", "off"):
             home = folder / f"twin-{kind}-{seed}-{mode}"
-            runs[mode] = live.play(program, home, script, "--option", f"controls.crosshair={mode}", shots=folder / f"shots-twin-{kind}-{seed}-{mode}", new=True,
+            runs[mode] = live.play(program, home, script, "--option", f"controls.crosshair={mode}", *os.environ.get("MENU_TIDY_MORE", "").split(), shots=folder / f"shots-twin-{kind}-{seed}-{mode}", new=True,
                                    timeout=2400, more={"LIVE_TWIN": "1"})
             (folder / f"twin-{kind}-{seed}-{mode}.txt").write_text(runs[mode].text + runs[mode].errors)
         return job, runs
