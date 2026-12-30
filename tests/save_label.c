@@ -23,6 +23,7 @@ static const u8 empty[13] = {0x22, 0x3F, 0x4F, 0x33, 0x30, 0x44, 0x30, 0x0D, 0x4
 static const u8 tower[13] = {0x23, 0x32, 0x34, 0x30, 0x3D, 0x4F, 0x28, 0x3F, 0x47, 0x34, 0x42, 0x4F, 0x4F};
 static u8 files[5][0x1F00], before[5][0x1F00], live[0x1F00];
 static int kind[5], installed;
+static u32 listed[2][USED + 1], asked[2][USED + 1], written[2]; /* how often each was looked at: [0] in the ruin or without a stage, [1] elsewhere */
 static u32 rng;
 
 static u32 rnd(u32 n) {
@@ -78,6 +79,7 @@ static u32 rest(void) {
     u32 hash = 2166136261u, from = Save_slot_label_buffers[0] & (RAM - 1);
     for (u32 i = 0; i < RAM; i++)
         if (i - from >= 6 * 0x20 || (i - from) % 0x20 >= 13) hash = (hash ^ ps1ram[i]) * 16777619u;
+    return hash;
 }
 
 static u32 one(u32 run) {
@@ -111,6 +113,7 @@ static u32 one(u32 run) {
     if (!Card_load_slots(&w) || w.sub) return rest(); /* no slot to show: five without room, or nothing to load */
     for (int i = 0; i < 5; i++) {
         need(!memcmp(label(i), said(i, stages[i]), 13), kind[i] == USED ? "a used slot in the list" : "an empty slot in the list", run);
+        listed[kind[i] == USED && stages[i]][kind[i]]++;
         if (kind[i] == USED) need(!memcmp(Save_slot_records + 0x180 * i, files[i], 0x109), "the record of a slot", run);
     }
 
@@ -124,6 +127,7 @@ static u32 one(u32 run) {
         need(!memcmp(label(5), said(mine, stages[mine]), 13), kind[mine] == USED ? "a used slot in the question" : "an empty slot in the question", run);
     else
         need(!memcmp(label(5), empty, 13), "a slot without room in the question", run);
+    asked[kind[mine] == USED && stages[mine]][kind[mine]]++;
     if (w.state == 1) {
         int stage = rnd(2) ? (int)rnd(ROWS) : 0;
         image(live, stage);
@@ -135,6 +139,7 @@ static u32 one(u32 run) {
         need(!memcmp(label(5), said(mine, stage), 13), "the slot just written", run);
         need(!memcmp(files[mine], live, 0x1F00), "the file just written", run);
         memcpy(before[mine], live, 0x1F00);
+        written[!!stage]++;
     }
     need(!memcmp(before, files, sizeof files), "a file on the card", run);
     return rest();
@@ -146,6 +151,8 @@ int main(void) {
     pc_save_label_install();
     installed = 1;
     for (u32 i = 0; i < RUNS; i++) need(one(i) == twin[i], "memory beside the labels", i);
+    for (int k = MISSING; k <= USED; k++) need(listed[0][k] && (k == UNREADABLE || asked[0][k]), "a kind of slot never looked at", k);
+    need(listed[1][USED] && asked[1][USED] && written[0] && written[1] && !asked[0][UNREADABLE], "a used slot never looked at", 0);
     printf("save label: %d random cards\n", RUNS);
     return 0;
 }

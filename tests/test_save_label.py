@@ -48,7 +48,7 @@ def test_save_label(tmp_path):
             *(f"-Wl,--defsym={n}=ps1ram+{a - 0x80000000}" for n, a in data.items() if 0x80080000 <= a < 0x80100000), "-o", exe)
         return subprocess.run([exe], cwd=tmp_path, capture_output=True, text=True)
 
-    for unit in (SCREENS, FEATURE, "src/pc/features/options/option_table.c", "src/pc/features/save_rescue.c", "src/pc/runtime/ps1ram.c", "tests/save_label.c"):
+    for unit in (SCREENS, FEATURE, "src/pc/features/options/option_table.c", "src/pc/features/save_rescue.c", "src/pc/runtime/ps1ram.c", "src/pc/runtime/finalizer.c", "tests/save_label.c"):
         compile_one(unit)
     good = link()
     assert good.returncode == 0 and good.stdout == "save label: 600 random cards\n", good.stderr

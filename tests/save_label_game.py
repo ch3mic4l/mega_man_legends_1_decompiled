@@ -143,7 +143,7 @@ def main(folder):
     # what does not wait for another part runs beside it: both programs and the seed card; then the demo and the save; then every replay
     pool = ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4)))
     seeded = pool.submit(places.dev, "--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", 8100, "--save-at", "pass:8000", 0,
-               "--save-card", "label-seed.mcd", "--save-stage", 4, "--no-card1")
+               "--save-card", "label-seed.mcd", "--save-stage", 4)
     tip, control = pool.map(build, (folder / "tip", folder / "control"), (False, True))
     seeded.result()
     seed = places.CARDS / "label-seed.mcd"
