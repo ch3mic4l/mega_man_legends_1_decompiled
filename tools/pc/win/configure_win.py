@@ -309,9 +309,10 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     path_objs = objects(["src/pc/win/paths_test_win.c"], lambda rel: rt_flags) + [f"{b}/obj/src/pc/game/user_paths.o", f"{b}/obj/src/pc/game/user_config.o", icon_o]
     path_objs.append(f"{b}/obj/src/pc/features/settings/settings_open.o")     # m7-inimsg20ajoin: the start's opener in an app's folder
     # --wrap: the test runs the real pc_old_page() and then leaves the errno of its choice (m7-inierr20a)
-    n.rule("link_winpaths", command=f"{base} -Wl,--gc-sections -Wl,--wrap=pc_old_page -o $out $in -lshell32 -lole32 -luuid",
+    # arena.ld: the card host it starts (m7-cardbrowse20a) brings the card model and with it the arena's two symbols
+    n.rule("link_winpaths", command=f"{base} -Wl,--gc-sections -Wl,--wrap=pc_old_page -o $out $in -T {cp.ARENA_LD} -lshell32 -lole32 -luuid",
            description="LINK $out")
-    progs.append(edge(f"{b}/pc_winpathstest.exe", "link_winpaths", [*path_objs, libpcrt]))
+    progs.append(edge(f"{b}/pc_winpathstest.exe", "link_winpaths", [*path_objs, libpcrt], implicit=[cp.ARENA_LD]))
     n.build("all", "phony", progs)
     n.default("all")
     return progs

@@ -368,6 +368,7 @@ public:
                     if (activating) {
                         activating = false;
                         tried.clear();
+                        trace.clear();
                         ++step;
                     }
                 } else if (rest > 0) {
@@ -438,7 +439,7 @@ public:
         float top, bottom;
     };
 
-    bool expired() const { return frames >= limit; }
+    bool expired() const { return frames >= limit || lost; }
     bool active() const { return !steps.empty(); }
     bool invalid = false;
 
@@ -482,19 +483,25 @@ private:
         const bool in_line = band(point.top, point.bottom, 0.2f) <= band(focus.Min.y, focus.Max.y, 0.8f) &&
                              band(focus.Min.y, focus.Max.y, 0.2f) <= band(point.top, point.bottom, 0.8f);
         const ImGuiKey order[] = {in_line ? sideways : vertical, in_line ? vertical : sideways, back, away};
-        ImGuiKey want = order[0];
+        ImGuiKey want = ImGuiKey_None;
         for (const ImGuiKey key : order)
             if (!tried.count({g.NavId, static_cast<int>(key)})) {
                 want = key;
                 break;
             }
-        tried.insert({g.NavId, static_cast<int>(want)});
         char line[96];
+        if (want == ImGuiKey_None) {
+            // every press from this item was made and none led on: the walk says so now, with the whole way it went
+            std::snprintf(line, sizeof(line), " no press left@%.0f,%.0f for %.0f,%.0f", focus.GetCenter().x, focus.GetCenter().y,
+                          point.position.x, point.position.y);
+            trace += line;
+            lost = true;
+            return order[0];
+        }
+        tried.insert({g.NavId, static_cast<int>(want)});
         std::snprintf(line, sizeof(line), " %s@%.0f,%.0f", want == ImGuiKey_GamepadDpadUp ? "up" : want == ImGuiKey_GamepadDpadDown ? "down" :
                       want == ImGuiKey_GamepadDpadLeft ? "left" : "right", focus.GetCenter().x, focus.GetCenter().y);
         trace += line;
-        if (trace.size() > 400)
-            trace.erase(0, trace.find(' ', trace.size() - 400));
         return want;
     }
 
@@ -531,7 +538,8 @@ private:
     int after = 0;          // frames since its last step, once a picture waits for them
     int rest = 0;
     std::set<std::pair<ImGuiID, int>> tried;    // the presses made in this step, each with the item it was made from
-    std::string trace;
+    std::string trace;      // the presses of this step
+    bool lost = false;      // the gamepad walk has no press left to try
     int limit = 240;        // frames a script may take
     std::vector<std::string> picks;
     size_t taken = 0;
