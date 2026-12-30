@@ -107,10 +107,11 @@ def test_window_step(built, monkeypatch, capsys):
     assert set(kw['inputs']) == {'bin/pc_game.exe', 'bin/pc_screencap.exe', 'bin/vk_run.ps1', f'disks/{vk_run.rr.DISC.name}'}
     # an earlier run's files are gone, the pictures are PNG for people, none is left as BMP
     names = sorted(p.name for p in (built / 'vkrun').iterdir())
-    assert len(names) == 2 * (13 + 2) and 'vulkan-title-fullscreen.png' in names and 'old.png' not in names
+    assert len(names) == 2 * (16 + 2) and 'vulkan-title-fullscreen.png' in names and 'old.png' not in names
+    assert 'vulkan-title-fullscreen-copy.png' in names
     assert not [n for n in names if n.endswith(('.bmp', '.zip'))]
     said = capsys.readouterr().out
-    assert said.count(' picture: ok (') == 26 and 'FAIL' not in said and 'all passed' in said
+    assert said.count(' picture: ok (') == 32 and 'FAIL' not in said and 'all passed' in said
     assert 'vkrun: vulkan: title-fullscreen picture: ok (1280x360, 0.0 from vulkan-title-window)' in said
 
 
@@ -120,11 +121,28 @@ def test_the_wrong_first_full_screen_fails_under_a_script_that_passed(built, mon
     assert vk_run.main(['--dir', DIR, '--window']) == 1
     said = capsys.readouterr().out
     assert 'vkrun: vulkan: title-fullscreen picture: FAIL (' in said and 'does not reach the top, bottom' in said
-    assert said.count(' picture: ok') == 25 and 'vk_run: failed' in said
+    assert said.count(' picture: ok') == 31 and 'vk_run: failed' in said
     assert (built / 'vkrun/vulkan-title-fullscreen.png').is_file()      # kept for whoever looks
 
 
-@pytest.mark.parametrize('name', ['control-room-restored', 'vulkan-menu-window-again'])
+def test_a_wrong_copy_from_the_screen_is_said_and_does_not_fail(built, monkeypatch, capsys):
+    """The copy shows the old window, the display's picture the full screen: a player sees the display."""
+    fake_step(monkeypatch, 0, GOOD['vkrun'], change={'vulkan-title-fullscreen-copy': shots.old_window(shots.game(1), *shots.SCREEN)})
+    assert vk_run.main(['--dir', DIR, '--window']) == 0
+    said = capsys.readouterr().out
+    assert 'vkrun: vulkan: title-fullscreen-copy picture: wrong (' in said and 'does not reach the top, bottom' in said
+    assert said.count(' picture: ok') == 31 and 'FAIL' not in said and 'vk_run: all passed' in said
+
+
+def test_a_wrong_display_picture_fails_beside_a_right_copy(built, monkeypatch, capsys):
+    """The nearest case the forgiven copy must not cover: the same wrong picture under the display's name."""
+    fake_step(monkeypatch, 0, GOOD['vkrun'], change={'control-room-fullscreen': shots.old_window(shots.game(3), *shots.SCREEN)})
+    assert vk_run.main(['--dir', DIR, '--window']) == 1
+    said = capsys.readouterr().out
+    assert 'vkrun: control: room-fullscreen picture: FAIL (' in said and 'room-fullscreen-copy picture: ok' in said
+
+
+@pytest.mark.parametrize('name', ['control-room-restored', 'vulkan-menu-window-again', 'vulkan-title-fullscreen-copy'])
 def test_a_missing_picture_fails(built, monkeypatch, capsys, name):
     fake_step(monkeypatch, 0, GOOD['vkrun'], change={name: None})
     assert vk_run.main(['--dir', DIR, '--window']) == 1
@@ -137,7 +155,7 @@ def test_a_picture_of_no_run_fails(built, monkeypatch, capsys):
     fake_step(monkeypatch, 0, GOOD['vkrun'], change={'vulkan-stuck': shots.area(shots.game(1), 640, 480)})
     assert vk_run.main(['--dir', DIR, '--window']) == 1
     said = capsys.readouterr().out
-    assert said.count(' picture: ok') == 26 and said.count('FAIL') == 1
+    assert said.count(' picture: ok') == 32 and said.count('FAIL') == 1
     assert 'vkrun: run: vulkan-stuck picture: FAIL (a picture nobody expects)' in said
 
 
@@ -253,7 +271,7 @@ def test_the_window_script_waits_for_lines_the_game_prints():
 
 
 def test_the_window_script_reads_the_capture_programs_line():
-    """vk_run.ps1 takes its pictures with pc_screencap.exe, never by a copy from the screen (only -Probe's Copy-Screen does that),
+    """vk_run.ps1 takes its pictures with pc_screencap.exe, never by a copy from the screen (Copy-Screen's lie beside them),
     and its pattern fits the line the program prints."""
     text = (WIN / 'vk_run.ps1').read_text()
     source = (ROOT / 'src/pc/win/screen_capture_win.c').read_text()

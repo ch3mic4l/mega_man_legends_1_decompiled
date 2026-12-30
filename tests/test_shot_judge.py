@@ -295,6 +295,7 @@ def write_run(folder, run, change=None):
     for place, picture in (('title', title), ('menu', menu), ('room', room)):
         shots[f'{run}-{place}-window'] = area(picture, 640, 480)
         shots[f'{run}-{place}-fullscreen'] = area(picture, *SCREEN)
+        shots[f'{run}-{place}-fullscreen-copy'] = area(picture, *SCREEN)
         shots[f'{run}-{place}-window-again'] = area(picture, 640, 480)
     for name, size in (('room-1000x480', (1000, 480)), ('room-480x700', (480, 700)), ('room-640x480', (640, 480)), ('room-restored', (640, 480))):
         shots[f'{run}-{name}'] = area(room, *size)
@@ -311,8 +312,8 @@ def failed(rows):
 
 
 def test_the_expected_pictures_are_the_scripts():
-    """13 a run: three places in the window, in full screen and in the window again, three sizes and the restored one; counted from
-    vk_run.ps1's own calls, not from the judge's list."""
+    """16 a run: three places in the window, in full screen (the display's picture and the copy from the screen) and in the window
+    again, three sizes and the restored one; counted from vk_run.ps1's own calls, not from the judge's list."""
     text = (ROOT / 'tools/pc/win/vk_run.ps1').read_text()
     both = text.count("Check-Both $h '")
     sizes = text.split('foreach ($size in @(', 1)[1].split('))', 1)[0].count('@(')
@@ -320,19 +321,22 @@ def test_the_expected_pictures_are_the_scripts():
     assert (both, sizes, restored) == (3, 3, 1)
     for run in sj.RUNS:
         names = sj.expected(run)
-        assert len(names) == both * 3 + sizes + restored == 13
+        assert len(names) == both * 4 + sizes + restored == 16
         for place in ('title', 'menu', 'room'):
             assert f"Check-Both $h '{place}'" in text
-            assert {f'{run}-{place}-window', f'{run}-{place}-fullscreen', f'{run}-{place}-window-again'} <= set(names)
+            assert {f'{run}-{place}-window', f'{run}-{place}-fullscreen', f'{run}-{place}-fullscreen-copy', f'{run}-{place}-window-again'} <= set(names)
         assert f'{run}-room-1000x480' in names and f'{run}-room-480x700' in names and f'{run}-room-640x480' in names
     assert '"$name-window"' in text and '"$name-fullscreen"' in text and '"$name-window-again"' in text
+    # the copy is taken in the one full-screen call of Check-Both, under the picture's name
+    assert text.count(' -Copy\n') == 1 and 'Check-Picture $h "$name-fullscreen" $screen[0] $screen[1] -Copy\n' in text
+    assert 'if ($Copy) { Copy-Screen ([Win]::Client($h)) "$name-copy" }' in text
     assert '"room-$($size[0])x$($size[1])"' in text
 
 
 def test_a_whole_right_run_passes(tmp_path):
     write_run(tmp_path, 'vulkan')
     rows = sj.judge(tmp_path, sj.expected('vulkan'))
-    assert len(rows) == 13 and failed(rows) == {}
+    assert len(rows) == 16 and failed(rows) == {}
     assert all(note for _, _, note in rows)
 
 
@@ -353,7 +357,7 @@ def test_each_missing_picture_fails(tmp_path, name):
 @pytest.mark.parametrize('name', sorted(sj.expected('vulkan')))
 def test_each_picture_is_looked_at(tmp_path, name):
     """The old window planted in each picture in turn: that one fails (and what is compared with it)."""
-    size = SCREEN if name.endswith('fullscreen') else (640, 480)
+    size = SCREEN if 'fullscreen' in name else (640, 480)
     write_run(tmp_path, 'vulkan', {name: old_window(game(9), *size)})
     assert name in failed(sj.judge(tmp_path, sj.expected('vulkan')))
 
@@ -387,7 +391,7 @@ def test_a_picture_nobody_expects_fails(tmp_path):
 def test_the_other_runs_pictures_do_not_stand_in(tmp_path):
     write_run(tmp_path, 'control')
     rows = sj.judge(tmp_path, sj.expected('vulkan'))
-    assert len(failed(rows)) == 13 + 13     # none of its own, and the control's are nobody's here
+    assert len(failed(rows)) == 16 + 16     # none of its own, and the control's are nobody's here
 
 
 def test_the_probe_names_twelve_pictures_and_the_window(tmp_path):

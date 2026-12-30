@@ -8,7 +8,8 @@
 # The pictures (m7-winfull20a): bin\pc_screencap.exe takes them from the display itself (Desktop Duplication), as 24-bit BMP. A copy from the
 # screen (CopyFromScreen) reads what the window manager last composed, and that can be an old picture while a full-screen window's pictures
 # go straight to the display. This script checks a picture's size and that it is no single colour; vk_run.py looks at the picture itself
-# (tools/pc/win/shot_judge.py) and its verdict counts too.
+# (tools/pc/win/shot_judge.py) and its verdict counts too. Beside each full-screen picture lies a copy from the screen of the same moment
+# (NAME-fullscreen-copy.bmp, taken just before): vk_run.py says when it is wrong, and only the display's picture can fail the run.
 # -Probe: the first full screen only. Each run goes to the title, presses F11 at once and takes the screen both ways 1, 3, 5 and 8 s later
 # (NAME-full-atN-copy1.bmp: CopyFromScreen; -display.bmp: pc_screencap right after; -copy2.bmp: CopyFromScreen again), then ends. Before the
 # runs it shows that a line a program gives out on its error output is in the file at once, under Start-Process and under this script's
@@ -143,7 +144,7 @@ function Shoot([IntPtr]$h, [string]$name) {
     }
     return @{ W = $c[2]; H = $c[3]; Colours = $colours; Error = '' }
 }
-# what the window manager last composed of an area of the screen, as BMP (-Probe only: beside pc_screencap's picture)
+# what the window manager last composed of an area of the screen, as BMP (beside pc_screencap's picture of a full screen, never instead of it)
 function Copy-Screen([int[]]$c, [string]$name) {
     $b = New-Object Drawing.Bitmap $c[2], $c[3], ([Drawing.Imaging.PixelFormat]::Format24bppRgb)
     $g = [Drawing.Graphics]::FromImage($b)
@@ -152,9 +153,10 @@ function Copy-Screen([int[]]$c, [string]$name) {
         $b.Save((Join-Path $out "$($script:run)-$name.bmp"), [Drawing.Imaging.ImageFormat]::Bmp)
     } finally { $g.Dispose(); $b.Dispose() }
 }
-function Check-Picture([IntPtr]$h, [string]$name, [int]$w = 0, [int]$hh = 0) {
+function Check-Picture([IntPtr]$h, [string]$name, [int]$w = 0, [int]$hh = 0, [switch]$Copy) {
     [Win]::Top($h)
     Start-Sleep -Seconds $Seconds
+    if ($Copy) { Copy-Screen ([Win]::Client($h)) "$name-copy" }
     $s = Shoot $h $name
     $size = ($w -eq 0) -or ($s.W -eq $w -and $s.H -eq $hh)
     Check $name ($size -and -not $s.Error -and $s.Colours -gt 16) "$($s.W)x$($s.H), $($s.Colours) colours$(if ($s.Error) { ", $($s.Error)" })"
@@ -165,7 +167,7 @@ function Check-Both([IntPtr]$h, [string]$name) {
     Check-Picture $h "$name-window"
     [Win]::Key($h, 0x7A, 0x57)
     $screen = [Win]::Screen()
-    Check-Picture $h "$name-fullscreen" $screen[0] $screen[1]
+    Check-Picture $h "$name-fullscreen" $screen[0] $screen[1] -Copy
     [Win]::Key($h, 0x7A, 0x57)
     Start-Sleep -Seconds 1
     $s = Shoot $h "$name-window-again"

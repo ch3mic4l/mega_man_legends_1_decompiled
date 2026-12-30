@@ -9,7 +9,8 @@ Build first: `make pc-vk-sdk`, then `MML_VK=1 make win WIN_DIR=...` and, for --f
 --failures: every failure of the Vulkan start (tests/vk_failures.txt) with a stand-in loader, no screen needed (vk_failures.ps1).
 --window: the game on the PC's own screen, once without and once with the presenter (vk_run.ps1): it opens windows on the logged-on desktop
 for about ten minutes. Its pictures and logs land in build/win/vkrun/ (game pictures: never committed or published). The pictures are taken
-from the display itself (pc_screencap.exe) and judged here (shot_judge.py): one "vkrun: RUN: NAME picture: ok|FAIL" line each.
+from the display itself (pc_screencap.exe) and judged here (shot_judge.py): one "vkrun: RUN: NAME picture: ok|FAIL" line each. Beside each
+full-screen picture a copy from the screen is taken (NAME-fullscreen-copy); a wrong one is said ("wrong") and does not fail, a missing one does.
 --first-switch: the first full screen only (m7-winfull20a): F11 at the title, then the screen 1, 3, 5 and 8 s later, each time as a copy
 from the screen (what the window manager composed), as the display has it, and as a copy again; one line per picture says whether it shows
 the game's picture as tall as the screen. It fails when a picture from the display is wrong: then a player sees it.
@@ -111,7 +112,7 @@ def window(wdir, build, seconds, rerun, probe=False):
         # A copy from the screen may be wrong, that is the question: it is said and does not fail. The display's picture must be right.
         wrong = pictures(shot_judge.expected_probe, forgiven=('-copy1', '-copy2'))
     else:
-        wrong = pictures(shot_judge.expected)
+        wrong = pictures(shot_judge.expected, forgiven=('-fullscreen' + shot_judge.COPY,))
     print(f'vk_run: pictures and logs in {OUT}')
     return int(wrong or not passed(log, 'vkrun') or 'vkrun-exit: 0' not in log)
 

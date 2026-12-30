@@ -12,6 +12,9 @@ vk_run.ps1 takes each picture from the display (pc_screencap.exe, 24-bit BMP of 
 2026-12-29 a full-screen picture that held the old 640x480 window in the middle of a black 5120x1440 screen passed as
 "ok (5120x1440, 52 colours)": the first rule refuses it (the bands at the top and the bottom are black), and the last one too.
 
+Beside each full-screen picture the run takes a copy from the screen (CopyFromScreen: what the window manager last composed), judged
+by the same rules; vk_run.py reports a wrong one as "wrong" without failing, since only the display's picture is what a player sees.
+
 Every picture the run must have is named here; one that is missing, unreadable or of an unknown name fails. Nothing here trusts the
 picture's own size for where the game's picture should lie beyond the 4:3 rule, which is the game's (aspect fit, the default).
 """
@@ -25,6 +28,7 @@ import numpy as np
 RUNS = ('control', 'vulkan')
 PLACES = ('title', 'menu', 'room')
 SIZES = ('room-1000x480', 'room-480x700', 'room-640x480', 'room-restored')
+COPY = '-copy'          # a full screen's copy from the screen: NAME-fullscreen-copy
 PROBE_AT = (1, 3, 5, 8)
 PROBE_KINDS = ('copy1', 'display', 'copy2')
 
@@ -207,6 +211,7 @@ def expected(run):
     for place in PLACES:
         shots[f'{run}-{place}-window'] = f'{run}-title.ppm' if place == 'title' else None
         shots[f'{run}-{place}-fullscreen'] = f'{run}-{place}-window'
+        shots[f'{run}-{place}-fullscreen{COPY}'] = f'{run}-{place}-window'
         shots[f'{run}-{place}-window-again'] = f'{run}-{place}-window'
     for name in SIZES:
         shots[f'{run}-{name}'] = f'{run}-room-window'
