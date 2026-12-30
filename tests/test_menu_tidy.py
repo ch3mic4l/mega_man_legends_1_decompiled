@@ -92,6 +92,11 @@ def test_the_twins_of_the_crosshair_pass_and_each_fault_is_named():
     assert mt.twin_faults(run(on, lines[:900]), run(off, lines[:900]), ["preview1"])[0].startswith("900 passes with the crosshair and 900 without")
     assert mt.twin_faults(run(on, lines), run(changed(off, "end", sights=1), lines), ["preview1"]) == ["crosshair off: an aiming mark in 1 of 1700 lists"]
     assert mt.twin_faults(run(changed(on, "end", sights=20), lines), run(off, lines), ["preview1"]) == ["the twin with the crosshair shows a mark in 20 lists only: the script does not aim"]
+    # a place where nobody aims (a shop, the demo) asks for no mark in the on twin; one in the off twin is refused all the same, and so is a short run
+    assert mt.twin_faults(run(changed(on, "end", sights=0), lines), run(off, lines), ["preview1"], aims=0) == []
+    assert mt.twin_faults(run(changed(on, "end", sights=0), lines), run(changed(off, "end", sights=1), lines), ["preview1"], aims=0) == ["crosshair off: an aiming mark in 1 of 1700 lists"]
+    assert mt.twin_faults(run(changed(on, "end", sights=29), lines), run(off, lines), ["preview1"], aims=30) == ["the twin with the crosshair shows a mark in 29 lists only: the script does not aim"]
+    assert mt.twin_faults(run(on, lines[:299]), run(off, lines[:299]), passes=300, aims=0) == ["299 passes with the crosshair and 299 without, want the same number and at least 300"]
     assert mt.twin_faults(run(on, lines), run(changed(off, "end", yaw=4), lines), ["preview1"]) == ["mark end: yaw is 0 with the crosshair and 4 without"]
     assert mt.twin_faults(run(on, lines), run(changed(off, "end", pitch=-3), lines), ["preview1"]) == ["mark end: pitch is 0 with the crosshair and -3 without"]
     assert mt.twin_faults(run(on, lines), run(changed(off, "end", fire="01"), lines), ["preview1"]) == ["mark end: fire is 00 with the crosshair and 01 without"]
@@ -137,3 +142,18 @@ def test_the_random_scripts_are_fixed_by_their_seeds_and_never_change_a_row(make
             page = visit.split("?menu")[0].split()
             keys = psg.KEYS["on" if make is mt.mouse_script else "off"]
             assert set(page) <= {".30", ".20", "2", keys["D"], keys["TRI"]} | {w for w in page if w[0] in "=!"}, page
+
+
+def test_the_fight_is_fixed_by_its_seed_and_has_every_move():
+    """The boss place's random fight: the same seed the same words, another seed other words; quick turns, the special weapon's button, the
+    lock-on button, shots and its six marks are in it, and no word that opens a menu or changes a row."""
+    import player_start_game as psg
+    keys = psg.KEYS["on"]
+    a = mt.fight(mt.FIGHT, keys)
+    assert a == mt.fight(mt.FIGHT, keys) != mt.fight(mt.FIGHT + 1, keys)
+    words = a.split()
+    assert [w for w in words if w[0] == "="] == [f"=f{i}" for i in range(6)] and [w for w in words if w[0] == "!"] == [f"!f{i}" for i in range(6)]
+    for start in (keys["L2"] + ":", keys["TRI"] + ":", "*mb:3:1", "*down", "Space:"):
+        assert any(w.startswith(start) for w in words), start
+    assert not any("Return" in w or "~" in w or w[0] in "?%@" for w in words)
+    assert set(mt.PLACES) <= set(psg.PLACES) and all(isinstance(aims, int) for aims, _, _ in mt.PLACES.values())

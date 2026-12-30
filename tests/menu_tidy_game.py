@@ -11,6 +11,10 @@ Run in an MJS game-data job after `make` and `make pc`, outside pytest: .venv/bi
   pages    the Controls page at its top, on the new row, with it off, on a greyed row and at its end: everything drawn lies in its window.
   oldfile  a settings file from before the row left the page, with game.play_timer on and off: no word about it, and its line stays when the
            Options screen saves another row.
+  places   the crosshair on and off as `twin` judges it, where the start test (tests/player_start_game.py) has a new player's script and card:
+           a boss fight (random turns, shots, lock-on, quick turns and the special weapon's button, then START and its Save), a shop, every
+           page of START and a lost focus in play, the title's demo with a lost focus, and GAME OVER with the title's load list and Continue.
+           places:SEED: another fight.
 A part may be given numbers (twin:MOUSE_SEED:PAD_SEED...): other seeds than the kept ones. MENU_TIDY_MORE in the environment: more words for both
 twins' command lines (`--option graphics.frame_rate=60`: the pictures in between two passes draw the mark through the same function).
 The pictures of every part are written to FOLDER/look (they stay on the machine: pictures of the game are never committed).
@@ -91,9 +95,10 @@ def twins(text):
     return re.findall(r"^twin (\d+) ([0-9a-f]{16}) ([0-9a-f]{16}) ([0-9a-f]{8}) ([0-9a-f]{16}) ([0-9a-f]{16})$", text, re.M)
 
 
-def twin_faults(on, off, previews=(), passes=1500):
+def twin_faults(on, off, previews=(), passes=1500, aims=100):
     """The crosshair on against off over one script. The same game on every pass; a mark in the on twin and never in the off twin; at the marks
-    `previews`, on a row of the mark on the Controls page, the sample has its mark in the one and the reason in the other."""
+    `previews`, on a row of the mark on the Controls page, the sample has its mark in the one and the reason in the other. `aims`: the least
+    lists with a mark in the on twin (0 for a place where nobody aims: a shop, the demo; the off twin's count is judged all the same)."""
     a, b = twins(on.text), twins(off.text)
     out = []
     if len(a) < passes or len(a) != len(b):
@@ -114,7 +119,7 @@ def twin_faults(on, off, previews=(), passes=1500):
         return [*out, "a twin without a mark: nothing was counted"]
     if got_on[0] != got_off[0] or got_on[3] or got_off[3]:
         out.append(f"lists handed to the window: {got_on[0]} and {got_off[0]}, too long to judge {got_on[3]} and {got_off[3]}")
-    if got_on[2] < 100:
+    if got_on[2] < aims:
         out.append(f"the twin with the crosshair shows a mark in {got_on[2]} lists only: the script does not aim")
     if got_off[2]:
         out.append(f"crosshair off: an aiming mark in {got_off[2]} of {got_off[0]} lists")
@@ -438,7 +443,84 @@ def oldfile(folder, program):
     return bad
 
 
-PARTS = {"menus": menus, "ending": ending, "twin": twin, "pages": pages, "oldfile": oldfile}
+# name -> (the least lists with a mark in the twin with the crosshair, marks at which that twin's picture has the mark, pictures kept)
+PLACES = {"boss": (100, ("f1", "f3", "f5"), ("fight", "f3", "start", "save")), "shop": (0, (), ("talk", "c")),
+          "pages": (30, ("aim", "focus"), ("special", "weapons", "controls", "aim")), "demo": (0, (), ("d2", "menu")), "over": (0, (), ("over", "list"))}
+FIGHT = 6301
+
+
+def fight(seed, keys):
+    """A fight with the mouse: turns, shots, the lock-on button, walking, jumps, quick turns and the special weapon's button, a mark every eighth."""
+    rng, words = random.Random(seed), ["*look:60,0 .6"]
+    for i in range(48):
+        kind = rng.random()
+        if kind < .22:
+            words.append(f"*look:{rng.choice([-1, 1]) * rng.randint(1, 260)},{rng.randint(-70, 70)} .{rng.randint(2, 12)}")
+        elif kind < .38:
+            words.append(f"*down .{rng.randint(2, 30)} *look:{rng.randint(-90, 90)},{rng.randint(-20, 20)} .{rng.randint(2, 10)} *up .{rng.randint(2, 12)}")
+        elif kind < .52:
+            words.append(f"+{'+'.join(rng.sample(['W', 'A', 'S', 'D'], rng.choice([1, 1, 2])))} .{rng.randint(4, 40)} - .{rng.randint(2, 8)}")
+        elif kind < .60:
+            words.append(f"Space:{rng.randint(2, 12)}")
+        elif kind < .72:
+            words.append(f"*mb:3:1 .{rng.randint(6, 40)} *look:{rng.randint(-120, 120)},{rng.randint(-30, 30)} .{rng.randint(4, 20)} *mb:3:0 .{rng.randint(2, 10)}")
+        elif kind < .86:
+            words.append(f"{keys['L2']}:{rng.randint(2, 8)} .{rng.randint(6, 24)}")         # the quick turn
+        else:
+            words.append(f"{keys['TRI']}:{rng.randint(2, 20)} .{rng.randint(6, 24)}")       # the special weapon
+        if i % 8 == 7:
+            words.append(f"*look:{rng.randint(20, 90)},0 .6 =f{i // 8} !f{i // 8}")
+    return " ".join(words) + " - "
+
+
+def places(folder, program, seed=FIGHT):
+    """The start test's own places and cards, each played twice by a new player (scheme 2.0, the mouse): the crosshair on and off."""
+    psg, live = setup()
+    keys, jobs = psg.KEYS["on"], []
+    for name in PLACES:
+        maker, text = psg.PLACES[name]
+        script = re.sub(r"\[\[(.*?)\]\]", r"\1", text.format(**keys))
+        for at, more in (("boss", ("=fight !fight ", fight(seed, keys))), ("pages", ("=play !play ", "*look:120,0 .6 =aim !aim "))):
+            if name == at:
+                if script.count(more[0]) != 1:
+                    return [f"places {name}: the start test's script has no `{more[0].strip()}` any more"]
+                script = script.replace(more[0], more[0] + more[1])
+        jobs.append((name, maker(folder) if maker else None, script))
+
+    def one(job):
+        name, card, script = job
+        runs = {}
+        for mode in ("on", "off"):
+            home, options = folder / f"place-{name}-{mode}", []
+            home.mkdir(parents=True)
+            if card is not None:
+                shutil.copy(card, home / "card.mcd")
+                options = ["--card1", str(home / "card.mcd")]
+            runs[mode] = live.play(program, home, script, *options, "--option", f"controls.crosshair={mode}", shots=folder / f"shots-place-{name}-{mode}", new=True,
+                                   timeout=2400, more={"LIVE_TWIN": "1"})
+            (folder / f"place-{name}-{mode}.txt").write_text(runs[mode].text + runs[mode].errors)
+        return job, runs
+
+    bad = []
+    with ThreadPoolExecutor(3) as pool:
+        for (name, card, script), runs in pool.map(one, jobs):
+            aims, seen, pictures = PLACES[name]
+            on, off = runs["on"], runs["off"]
+            found = [f"{mode}: {f}" for mode in runs for f in psg.faults(runs[mode], script, folder / f"shots-place-{name}-{mode}")]
+            found += twin_faults(on, off, passes=300, aims=aims)
+            found += [f"mark {n}, crosshair on: the picture has {on.marks[n].get('sight')} aiming marks" for n in seen if n in on.marks and on.marks[n].get("sight") != "1"]
+            found += [f"mark {n}, crosshair off: the picture has {off.marks[n].get('sight')} aiming marks" for n in off.marks if off.marks[n].get("sight") != "0"]
+            print(f"== place {name}{f' (fight {seed})' if name == 'boss' else ''}: {len(twins(on.text))} passes with the crosshair, {len(twins(off.text))} without; "
+                  f"lists/with a time/with a mark/too long: on {counted(on)}, off {counted(off)}; {'; '.join(found) or 'the same game'}")
+            print("   mark:main state/stage/fire/aiming marks with the crosshair: " + " ".join(f"{n}:{m.get('main')}/{m.get('stage')}/{m.get('fire')}/{m.get('sight')}" for n, m in on.marks.items()))
+            print(f"   times away: {script.count('*away:')}, told {len(live.away(on))} and {len(live.away(off))}")
+            for mode in ("on", "off"):
+                keep(folder / f"shots-place-{name}-{mode}", folder / "look", f"place-{name}-crosshair-{mode}", pictures)
+            bad += [f"place {name}: {f}" for f in found]
+    return bad
+
+
+PARTS = {"menus": menus, "ending": ending, "twin": twin, "pages": pages, "oldfile": oldfile, "places": places}
 
 
 def main(folder, *names):
