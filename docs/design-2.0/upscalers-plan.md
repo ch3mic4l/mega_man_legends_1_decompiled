@@ -298,7 +298,30 @@ upscaler is Off until one is changed.
 picture goes on without it`) and the game goes on with the drawn picture. Another Resolution, Quality or window size tries again.
 
 **A standing picture** settles in two rounds of the sample point: a part of the window (20 x 20 of 640 x 480) then moves by 2 of 255 at most.
-That is the rule, not yet what is reached everywhere. The most is in the mines at 2x (MJS 261229-200707-7eff3e, RTX 5080):
+That is the rule, not what is reached everywhere. **What is left is accepted for 2.0** (orchestrator's ruling, 2026-12-29 23:1x: both versions are off by
+default, and single parts move by 3 to 10 of 255, never blank, old or doubled). It is named place by place in `tools/pc/upscale_remainder.txt`, for each route,
+version and Resolution; another place, one more stretch or a larger step is red, and so is anything over 2 on a route that is not named there. Players are told in
+`docs/playing.md`. Parts that move (one counts each time it stands), by at most, at 2x (RTX 5080;
+MJS 261229-231955-6dc8af, the mines twice with the same result; `shop` 3.1 and `changes` 261229-115140-ff1b77 and 261229-105455-3a1687):
+
+| Route | 2.3 | 3.1 |
+|---|---|---|
+| `boss` | 3, by 4 | 6, by 3 |
+| `changes` | 3, by 3 | none |
+| `death` | 21, by 5 | 12, by 4 |
+| `flight` | 7, by 4 | 4, by 3 |
+| `machine` | 34, by 4 | 3, by 4 |
+| `mines` | 42, by 10 | 17, by 8 |
+| `played` at 1x | 3, by 3 | none |
+| `played2` | 2, by 3 | none |
+| `save` | 35, by 8 | 14, by 6 |
+| `scene` | 3, by 3 | 1, by 3 |
+| `screens` | 2, by 3 | none |
+| `shop` | 5, by 3 | 1, by 3 |
+| `special` | 1, by 3 | 1, by 3 |
+| `weapons` | 63, by 7 | 33, by 7 |
+
+The most is in the mines at 2x (MJS 261229-200707-7eff3e, RTX 5080):
 
 | Mines at 2x | 2.3: parts that move, by at most | 3.1 |
 |---|---|---|
@@ -309,6 +332,9 @@ That is the rule, not yet what is reached everywhere. The most is in the mines a
 That mark is needed: without it 3.1 shows the old picture's trees in the sky after a camera cut in the town (MJS 261229-074105-964ebe).
 Without the mask the picture is wrong in other places of the mines too (rule `near` red for both versions).
 2.3 shown at the size it is drawn at has only 8 samples a round and moves a part by 3 without our mask as well (MJS 261228-213500-8a90b7).
+
+**After 2.0: the unchanged SDK sample on a standing scene first.** Before anything of the mask is changed again, AMD's own sample program, unchanged, shows a
+standing scene in both versions, and its parts are measured in the same way: what moves there too is the library's, and only the rest is ours to look for.
 
 **The proof** is `tools/pc/upscale_play.sh` (`docs/commands/pc.md`): the running game on a card against the same input with the
 upscaler Off. Not measured here: the time a picture takes (U2-8).
