@@ -99,8 +99,18 @@ static struct {
     PcInterpPoint player;
 } shot, last_shot;
 
-bool pc_between_camera_reset(void) { return last_shot.reset; }
 static PcFollowHistory follow;
+
+static bool follow_cut(PcFollowHistory *track) {
+    const unsigned p = shot.path;
+    return pc_interp_follow_cut(track, shot.player, p == 5 || p == 7 || p == 36 || p == 38 || p == 40);
+}
+
+/* Of the pass that ends here, so before pc_between_frame, which takes it over: the camera it has just set is the next picture's. */
+bool pc_between_camera_reset(void) {
+    PcFollowHistory track = follow;
+    return shot.reset || (shot.sampled && follow_cut(&track));
+}
 
 /* Event numbers match N7. 105..107 denote continuous paths 5..7. */
 void pc_between_event(unsigned event) {
@@ -308,6 +318,13 @@ static bool continuous(const Part *a, const Part *b, const PcInterpTransform *fr
     return false;
 }
 
+/* Bit for bit where the pass before had it, seen from the same camera: it did not jump, whatever its kind, and has a vector, zero.
+ * Without this every standing object of a kind nobody measured had none, and FSR's mask took its past away (upscalers-plan.md). */
+static bool stands_still(const Part *a, const Part *b, const Taken *taken, const PcInterpTransform *was, const PcInterpTransform *is) {
+    return a->shift == b->shift && taken->root == 0 && taken->offset == 0 &&
+           !memcmp(was->r, is->r, sizeof was->r) && !memcmp(was->tr, is->tr, sizeof was->tr);
+}
+
 /* Before the answers: how far each model of this pass went, for the pass after it. */
 static void note_steps(const PcHistory *now) {
     for (unsigned i = 0; i < now->count; ++i) {
@@ -377,7 +394,7 @@ static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigne
             if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return PC_MOTION_OBJECT_JUMP;
         } else {
             Taken taken;
-            if (!continuous(q, part, prior, &p->rt, &old->camera, &now->camera, &taken)) {
+            if (!continuous(q, part, prior, &p->rt, &old->camera, &now->camera, &taken) && !stands_still(q, part, &taken, prior, &p->rt)) {
                 if (taken.carried) stand(now, old, index, taken.root_way);
                 return PC_MOTION_OBJECT_JUMP;
             }
@@ -903,7 +920,10 @@ static u32 beside_list(u32 which, u32 index, const GpuBetweenPolygon **out) {
     return n + fill(which, index, filling.out + n);
 }
 
+static bool stopped;    /* it was on before: what was noted of the camera then is no neighbour of what comes next */
+
 static void release(void) {
+    stopped = true;
     gpu_select_between_fill(NULL);
     pc_history_observe(NULL);
     pc_history_enable(false);
@@ -945,7 +965,19 @@ bool pc_between_enable(double t) {
 
 /* On already with the private picture: that gives the same answers. */
 bool pc_between_answers(void) {
-    return frames || start(1, false);
+    if (frames) return true;
+    if (!start(1, false)) return false;
+    shot.reset |= stopped;
+    follow = (PcFollowHistory){0};
+    return true;
+}
+
+void pc_between_answers_off(void) {
+    if (!frames || replaying) return;
+    pc_between_recording = 0;
+    pc_interp_keys_enable(false);
+    gpu_select_answer_lists_off();
+    release();
 }
 
 bool pc_between_play(bool on) {
@@ -1098,8 +1130,7 @@ void pc_between_frame(PcInterpPass pass) {
     if (!now || now->views != 1 || !old || old->pass.stage != pass.stage || old->pass.area != pass.area)
         follow = (PcFollowHistory){0};
     if (now && now->views == 1 && shot.sampled) {
-        unsigned p = shot.path;
-        shot.reset |= pc_interp_follow_cut(&follow, shot.player, p == 5 || p == 7 || p == 36 || p == 38 || p == 40);
+        shot.reset |= follow_cut(&follow);
     } else {
         follow = (PcFollowHistory){0};
     }

@@ -33,13 +33,28 @@ options:
   graphics.upscaler:
     kind: draws only
     why: it enlarges the finished picture in the window (src/pc/sdl/fsr1_sdl.c; src/pc/gpu/vk/present.c with the High resolution renderer) and gives
-      nothing back to the game
+      nothing back to the game. FSR 2.3 and 3.1 (src/pc/features/upscale/live.c, picture.c) read the game's camera and corners and write none; they
+      need the High resolution renderer in a build with MML_FSR=1 (`make pc-options-test VK=1` makes one) and a graphics card that was asked
+      (pc_option_probe); 60 FPS and they shut each other out, which the command prints as never together. They are not under `grows`, they show also where nothing is enlarged
     grows:
       fsr1: FSR 1 only enlarges. A picture that is already as wide or as high as its place in the window (4x in the test's window of 960x500, or
         in full screen on its screen of 1024x768) is drawn with the Filter setting, as without FSR 1 (docs/pc-port/fsr-1.md, "FSR 1")
+  graphics.upscaler_quality:
+    kind: draws only
+    why: it says how much smaller than Resolution FSR 2.3 and 3.1 have the picture drawn (option_table.c, pc_option_drawn_scale; features/render_scale.c);
+      the game knows neither size. Needs one of the two. At Original and 2x every
+      quality draws 2x (docs/design-2.0/upscalers-plan.md, "Live"), so there its values have to show nothing (optionpairs.py, idle_quality)
   game.fast_loading:
     kind: changes time
     why: it takes the disc's and the loader's modelled time away, so loads end earlier; what is loaded and what the player does stay the same
+  controls.crosshair:
+    kind: draws only
+    why: off takes away the sight that scheme 2.0 draws over the finished picture while the mouse aims (src/pc/features/aim/crosshair.h, the one
+      function that draws it); where the sight would stand, the aim, the shots and the lock-on are the scheme's own (crosshair.c), with and without
+    seen:
+      look:
+        from: cd:14+600
+        why: as controls.crosshair_color; before that moment there is no sight to take away
   controls.crosshair_color:
     kind: draws only
     why: the colour of the sight that scheme 2.0 draws over the finished picture while the mouse aims (src/pc/features/aim/crosshair.h); where the
@@ -76,7 +91,12 @@ options:
       auto: it follows the connected controller, and the test has none, so it shows the default's pictures; the pictures a controller brings are not run
   game.play_timer:
     kind: draws only
-    why: it shows a clock over the finished picture (src/pc/features/timer_display.c); the clock itself runs with and without it
+    why: it shows the real play time on the ending's clear-time screen, over the finished picture (src/pc/features/timer_display.c); the clock
+      itself runs and is saved with and without it
+    same:
+      'on': its one line stands on the ending's clear-time screen, which no route of this test reaches, so every picture is the default's here, in
+        START and in the lists of saves too (no line of ours there since menu-tidy); the ending's line is judged by tests/pc_timer_display.c and,
+        in the real ending, by tests/menu_tidy_game.py
   game.run_and_shoot:
     kind: changes play
     why: the player keeps running while the equipped buster fires (src/pc/features/run_shoot.h); the shots, their hits and the pose are the game's own
@@ -209,7 +229,8 @@ options:
     hidden:
       linear:
         graphics.upscaler=fsr1: FSR 1 draws the picture in place of this filter wherever it has something to enlarge (docs/pc-port/fsr-1.md, "FSR 1"); the
-          entry of graphics.upscaler says under `grows` where that is, and in a row where it is not the filter has to be seen
+          entry of graphics.upscaler says under `grows` where that is, and in a row where it is not the filter has to be seen. FSR 2.3 and
+          3.1 do not hide it - flat pages (menus, the title) are shown as drawn, with this filter
   game.skip_cutscenes:
     kind: changes play
     why: START in a scene asks, and OK held for three seconds runs the scene to its end unseen (docs/pc-skip.md); without it START is the game's own skip.

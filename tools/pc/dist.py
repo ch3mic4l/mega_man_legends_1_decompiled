@@ -25,8 +25,8 @@ one must hold no PE link time (`check_link_time`);
 (3) generate notices from that map; (4) write the platform README, including Linux's minimum glibc symbol version;
 (5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
 regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the member caps (64 MiB; 128 MiB for the
-Windows program, whose file stores its zero-filled arrays; at most 16 MiB of either program in blocks that are not all zero,
-`filled_bytes`: 14.6 MiB in the Windows program of 2.0-test4); the archive is
+Windows program, whose file stores its zero-filled arrays; at most 21 MiB of either program in blocks that are not all zero,
+`filled_bytes`: 14.6 MiB in the Windows program of 2.0-test4, 19.6 with the FSR kit); the archive is
 read to its last byte (`read_archive`) and the program is whole (`cut_short`); LICENSE is the project's, and the readme is
 ours for that version, line by line; the notices file has a section with the whole licence text, by its hash in `NOTICE_TEXTS`, for every component linked
 into that program and nothing else (`notice_problems`: FSR 1 and the Vulkan headers when it holds them); no member
@@ -133,11 +133,12 @@ NOTICE_TEXTS_PLATFORM = {
 # in the source it stands for); every other section of NOTICE_TEXTS is always needed. The section and the text go together: one
 # without the other is refused, so a text that has changed in the source cannot switch the check off.
 VULKAN_MARK = b"no usable Vulkan device (%u found"
+FSR_MARKS = (b"mml_ffx_vkGetDeviceProcAddr", b"mml_ffx_mz_uncompress")
 NOTICES_BY_MARK = {
     "FidelityFX Super Resolution 1 (ported to C), MIT licence": b"Clean edges when the picture is enlarged. Works at once.",
     'Vulkan-Headers (Khronos Group), used under the MIT licence of its "Apache-2.0 OR MIT" choice': VULKAN_MARK,
-    "FidelityFX SDK (MIT-listed sources)": b"mml_ffx_vkGetDeviceProcAddr",
-    "miniz 3.0.2 (FidelityFX backend)": b"mml_ffx_mz_uncompress",
+    "FidelityFX SDK (MIT-listed sources)": FSR_MARKS[0],
+    "miniz 3.0.2 (FidelityFX backend)": FSR_MARKS[1],
 }
 EXECUTABLE = set(RELEASE_EXE.values())
 # What keeps game data and stray files out of a member we do ship (m7-distcap20a). Our PE file stores the program's zero-filled arrays,
@@ -145,7 +146,7 @@ EXECUTABLE = set(RELEASE_EXE.values())
 MAX_MEMBER = 64 << 20
 MAX_WINDOWS_PROGRAM = 128 << 20
 FILLED_BLOCK = 4096
-MAX_FILLED = 16 << 20
+MAX_FILLED = 21 << 20          # the largest is the Windows program: 19.58 MiB, 4.58 of them FSR 2.3 and 3.1, nearly all their shaders (MJS 261229-233300-b671b0)
 # the sonames the Linux program's SDL3 must be able to load (its `.note.dlopen` lists them), with the build host's development
 # package SDL's configure step needs to find each (it drops a missing one silently) and what the player loses without it
 REQUIRED_DLOPEN = {
@@ -721,8 +722,11 @@ def text_problems(platform, version, texts):
 
 
 def require_renderer(platform, version, program):
+    """A 2.x package has the Vulkan renderer and AMD's kit: without them Options and launcher would only show greyed rows."""
     if version.startswith("2.") and VULKAN_MARK not in program:
         raise Refusal(f"{version}: program lacks the Vulkan renderer. Run make pc-vk-sdk then make dist-{platform}")
+    if version.startswith("2.") and (lacks := [mark.decode() for mark in FSR_MARKS if mark not in program]):
+        raise Refusal(f"{version}: program lacks FSR 2.3 and 3.1 ({', '.join(lacks)}). Run make pc-fsr-sdk FSR_TARGET={platform} then make dist-{platform}")
 
 
 def check_archive(path, forbidden=None):

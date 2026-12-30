@@ -454,3 +454,32 @@ def test_a_run_off_the_card_is_refused(tmp_path, monkeypatch):
         with pytest.raises(gpu_run.CardError, match=match):
             go(fake, tmp_path / "bad", "title~Return")
     assert "3 not on the card" in gpu_run.verdict(ledger, 0)[1]
+
+
+CROSSHAIR_PLAY = (f"{NEW_GAME}scene~Space .60 Return .30 Space:120 .10 ?free free~Space play~Space .60 =begin *look:200,0 .6 =aim *look:-150,30 .6 *down .4 =fire *up .30 "
+                  "+W .20 - .10 *mb:3:1 .20 =lock *look:60,0 .6 *mb:3:0 .20 *look:-40,-20 .6 =end")
+
+
+@pytest.mark.parametrize("rate", ["30", "60"])
+def test_crosshair_off_on_the_high_resolution_renderer(game, tmp_path, rate):
+    """Scheme 2.0 with the mouse on the High resolution renderer, at 30 and at 60 FPS (whose pictures in between draw the mark too, from the same
+    function): with Crosshair off no list handed to the window has an aiming mark, with it on many have; the game's memory and its own picture
+    are the same on every pass of the two runs (the first differing pass is named)."""
+    runs = {}
+    for mode in ("on", "off"):
+        home = tmp_path / mode
+        settings(home, "graphics.renderer=high", "graphics.resolution=2x", f"graphics.frame_rate={rate}", "controls.scheme=2.0", "game.skip_cutscenes=on", f"controls.crosshair={mode}")
+        runs[mode] = go(game, home, CROSSHAIR_PLAY, more={"LIVE_TWIN": "1"})
+        assert on_vulkan(runs[mode]), runs[mode].errors[-800:]
+        assert list(runs[mode].marks) == ["begin", "aim", "fire", "lock", "end"], list(runs[mode].marks)
+    twin = {mode: re.findall(r"^twin (\d+) ([0-9a-f]{16}) ([0-9a-f]{16}) ", run.text, re.M) for mode, run in runs.items()}
+    assert len(twin["on"]) == len(twin["off"]) > 500, (len(twin["on"]), len(twin["off"]))
+    first = next((a for a, b in zip(twin["on"], twin["off"]) if a != b), None)
+    assert first is None, f"first differing pass {first[0]}"
+    on, off = runs["on"].marks, runs["off"].marks
+    assert {m["crosshair"] for m in on.values()} == {"1/1"} and {m["crosshair"] for m in off.values()} == {"0/0"}
+    assert (on["aim"]["sight"], on["fire"]["sight"], off["aim"]["sight"], off["fire"]["sight"]) == ("1", "1", "0", "0")
+    assert int(off["end"]["sights"]) == 0 and int(on["end"]["sights"]) > 60 and int(on["end"]["sets"]) == int(off["end"]["sets"]) and on["end"]["full"] == off["end"]["full"] == "0"
+    assert all(on[k][f] == off[k][f] for k in on for f in ("pass", "x", "z", "yaw", "pitch", "fire", "act")), (on["end"], off["end"])
+    print(f"crosshair on the High resolution renderer at {rate} FPS: {len(twin['on'])} passes the same; lists with a mark {on['end']['sights']} of {on['end']['sets']} with it, "
+          f"{off['end']['sights']} of {off['end']['sets']} without")

@@ -19,10 +19,9 @@ static void remember(void) {
     CHECK(!memcmp(framelist_words(1, entry), triangle, sizeof(triangle)), "scaled packet retained");
 }
 
-static void restarted(unsigned clears, const char *why) {
+static void restarted(const char *why) {
     CHECK(framelist_info(1)->state == FRAMELIST_NONE, "%s kept old list", why);
     CHECK(framelist_info(0)->state == FRAMELIST_PARTIAL && !framelist_info(0)->entries, "%s kept current", why);
-    CHECK(pc_precise_clears != clears, "%s kept corners", why);
 }
 
 static void skip_then_see(void) {
@@ -65,11 +64,13 @@ int main(void) {
         to_scale(i ? 2 : 4);
         CHECK(pc_option_set(PC_OPT_UPSCALER, i) == 0 && framelist_entry(1, 0) && clears == pc_precise_clears, "no-op lost history");
         CHECK(pc_option_set(PC_OPT_UPSCALER, !i) == 0 && pc_option(PC_OPT_UPSCALER) == !i, "switch refused");
-        restarted(clears, "FSR");
+        restarted("FSR");
+        CHECK(pc_precise_clears == clears, "FSR lost the corners of the picture in hand");
         remember();
         clears = pc_precise_clears;
         to_scale(i ? 4 : 2);
-        restarted(clears, "scale");
+        restarted("scale");
+        CHECK(pc_precise_clears != clears, "scale kept corners");
     }
     remember();
     skip_then_see();

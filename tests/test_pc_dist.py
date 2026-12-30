@@ -276,7 +276,7 @@ def test_windows_zip_refuses_links_duplicates_and_oversize(tmp_path, monkeypatch
 # The figures are written down here, not taken from dist.py: a changed limit there turns these tests red.
 
 MIB = 1 << 20
-FILLED = 16 * MIB
+FILLED = 21 * MIB
 
 
 def package(tmp_path, platform, program=None, **changed):
@@ -649,6 +649,9 @@ def test_windows_dist_refuses_a_pe_link_time(tmp_path, monkeypatch, capsys):
     assert dist.main(package) == 1
     assert "make dist-windows" in capsys.readouterr().err
     exe.write_bytes(pe_blob(dist.version20.label().encode() + b"\0no usable Vulkan device (%u found"))
+    assert dist.main(package) == 1
+    assert "lacks FSR 2.3 and 3.1" in capsys.readouterr().err
+    exe.write_bytes(pe_blob(b"\0".join([dist.version20.label().encode(), dist.VULKAN_MARK, *dist.FSR_MARKS])))
     assert dist.main(package) == 1
     assert "relink reached" in capsys.readouterr().err
     for at in range(0x48, 0x4C):                    # each byte of the field: e_lfanew 0x40 + signature 4 + 4
@@ -1282,14 +1285,29 @@ def test_release_renderer(tmp_path, platform, version, monkeypatch, capsys):
         assert dist.main(["--check", str(archive)]) == 0
         return
     mark = b"no usable Vulkan device (%u found"
+    kit = b"mml_ffx_vkGetDeviceProcAddr\0mml_ffx_mz_uncompress"
     for extra in (b"", mark):
         files["README-FIRST.txt"] = readme(platform, version) + extra
         pack(archive, top, files, 1764547200)
         assert dist.main(["--check", str(archive)]) == 1
         assert f"make dist-{platform}" in capsys.readouterr().err
     files["README-FIRST.txt"] = readme(platform, version)
-    files[LIN if platform == "linux" else WIN] += mark
+    program = LIN if platform == "linux" else WIN
+    files[program] += mark + b"\0"
     files["THIRD_PARTY_NOTICES.txt"] = notice(platform, [VULKAN])
+    without = files[program]
+    for part, lacks in ((b"", "mml_ffx_vkGetDeviceProcAddr, mml_ffx_mz_uncompress"), (kit.split(b"\0")[0], "mml_ffx_mz_uncompress")):      # the renderer without the FSR kit
+        files[program] = without + part
+        pack(archive, top, files, 1764547200)
+        assert dist.main(["--check", str(archive)]) == 1
+        assert f"program lacks FSR 2.3 and 3.1 ({lacks}). Run make pc-fsr-sdk FSR_TARGET={platform} then make dist-{platform}" in capsys.readouterr().err
+    files[program] = without + kit
+    for left in ([VULKAN], [VULKAN, SDK], [VULKAN, SDK_MINIZ]):      # the kit without a licence text of its own
+        files["THIRD_PARTY_NOTICES.txt"] = notice(platform, left)
+        pack(archive, top, files, 1764547200)
+        assert dist.main(["--check", str(archive)]) == 1
+        assert "no notice for" in capsys.readouterr().err
+    files["THIRD_PARTY_NOTICES.txt"] = notice(platform, [VULKAN, SDK, SDK_MINIZ])
     monkeypatch.setenv("MML_VK", "0")
     pack(archive, top, files, 1764547200)
     assert dist.main(["--check", str(archive)]) == 0

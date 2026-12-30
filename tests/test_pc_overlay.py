@@ -663,22 +663,21 @@ def random_start(seed):
 
 
 def wrong_clock(rows):
-    """The passes with a clock where the game is not in START, or without one while START is on show. A row: pass, main state, step, tops in a row
-    in START's steps, card screen, clocks, other things drawn. The first two tops: START's first picture is not on show yet. The Options
-    pages, which draw many other things, are pages of START like the rest."""
-    return [r for r in rows if not r[4] and r[5] != (r[3] >= 3)]
+    """The passes with a clock of ours: since menu-tidy (the user, 2026-12-29) no menu has one, START and the lists of saves neither, and no
+    route here reaches the ending, whose line is the only one left (tests/pc_timer_display.c; tests/menu_tidy_game.py in the real ending).
+    A row: pass, main state, step, tops in a row in START's steps, card screen, clocks, other things drawn."""
+    return [r for r in rows if r[5]]
 
 
 def test_the_judge_of_the_clock_sees_each_fault():
-    good = [(1, 3, 1, 0, 0, 0, 0), (2, 4, 2, 2, 0, 0, 0), (3, 4, 2, 3, 0, 1, 1), (4, 4, 2, 9, 0, 1, 14), (5, 6, 0, 0, 1, 1, 1)]
+    good = [(1, 3, 1, 0, 0, 0, 0), (2, 4, 2, 2, 0, 0, 0), (3, 4, 2, 3, 0, 0, 1), (4, 4, 2, 9, 0, 0, 14), (5, 6, 0, 0, 1, 0, 1)]
     assert wrong_clock(good) == []
-    for bad in [(1, 3, 1, 0, 0, 1, 1), (2, 4, 2, 2, 0, 1, 1), (4, 4, 3, 0, 0, 1, 1), (4, 4, 2, 9, 0, 0, 14), (4, 4, 2, 9, 0, 2, 14)]:
-        assert wrong_clock([*good, bad]) == [bad]
-    assert wrong_clock([(3, 4, 2, 3, 0, 0, 1)]) == [(3, 4, 2, 3, 0, 0, 1)]
+    for bad in [(1, 3, 1, 0, 0, 1, 1), (2, 4, 2, 2, 0, 1, 1), (4, 4, 3, 0, 0, 1, 1), (4, 4, 2, 9, 0, 1, 14), (4, 4, 2, 9, 0, 2, 14), (5, 6, 0, 0, 1, 1, 1)]:
+        assert wrong_clock([*good, bad]) == [bad]       # in play, as START opens, in START (the old place), in Options, in a list of saves
 
 
-def test_the_clock_is_drawn_in_start_and_nowhere_else(tmp_path):
-    """Random START presses from fixed seeds, every pass judged by the game's own state."""
+def test_no_clock_in_start_nor_anywhere_else(tmp_path):
+    """Random START presses from fixed seeds with the option on, every pass judged: START is open often and long, and nothing of ours tells the time."""
     game = link_timer_probe(tmp_path)
 
     def played(seed):
@@ -691,9 +690,9 @@ def test_the_clock_is_drawn_in_start_and_nowhere_else(tmp_path):
 
     with ThreadPoolExecutor(min(4, len(os.sched_getaffinity(0)))) as pool:
         for seed, rows in zip((1, 2, 3, 4), pool.map(played, (1, 2, 3, 4))):
-            clock = sum(r[5] for r in rows)
             opened = sum(a[3] == 0 and b[3] == 1 for a, b in zip(rows, rows[1:]))
-            print(f"seed {seed}: {len(rows)} passes, START opened {opened} times, the clock on {clock}, play {sum(r[1] == 3 for r in rows)}")
+            shown = sum(r[3] >= 3 for r in rows)
+            print(f"seed {seed}: {len(rows)} passes, START opened {opened} times and on show in {shown}, a clock on {sum(r[5] for r in rows)}, play {sum(r[1] == 3 for r in rows)}")
             assert sum(r[3] >= 3 and r[6] > 5 for r in rows) > 60, f"seed {seed} was not in Options"
-            assert len(rows) > 10000 and opened >= 3 and clock > 300 and sum(r[1] == 3 for r in rows) > 1500, seed
+            assert len(rows) > 10000 and opened >= 3 and shown > 300 and sum(r[1] == 3 for r in rows) > 1500, seed
             assert wrong_clock(rows) == [], (seed, wrong_clock(rows)[:8])

@@ -97,7 +97,10 @@ def played(folder, n, path):
 
 
 GAME = {"game.run_and_shoot": 1, "game.fast_loading": 2, "game.save_anywhere": 3, "game.play_timer": 4, "game.skip_cutscenes": 5, "game.mash_text": 6, "game.long_drops": 11, "game.pause_background": 12}
-GAME_PRESSES = " Down ".join(["{0}"] * len(GAME))
+TIMER = "game.play_timer"       # a valid option that stands on no page (the user, 2026-12-29): it stays as the file or the default has it
+PAGE = [key for key in GAME if key != TIMER]        # the seven rows of the Game page, top to bottom
+GAME_PRESSES = " Down ".join(["{0}"] * len(PAGE))
+PICTURES = " ".join(["Down"] * 8)       # on the Controls page: down to Button pictures, the ninth row since Crosshair
 WALKS = ".30 +Up+X .20 ={0}0 +Up+X+A .20 ={0}1 - .20"     # walk, then fire while walking
 NEW_GAME = "title~Return .30 Return ?game "
 # Also imported as PROMPT by the bindings-page walk. No OK press until control returns.
@@ -125,6 +128,14 @@ def timer(mark):
     return re.search(r"\d\d:\d\d:\d\d", mark["overlay"]) is not None
 
 
+def no_clock(run):
+    """Every list of things drawn over the picture, from the run's start to its last mark (tests/pc_options_live.c counts them as they are handed
+    to the window): none held the play time's line, none was too long to judge, and there were some."""
+    last = max(run.marks.values(), key=lambda m: int(m["sets"]))
+    assert int(last["sets"]) > 100, last["sets"]
+    return int(last["clocks"]) == 0 and int(last["full"]) == 0
+
+
 @pytest.fixture(scope="module")
 def game(tmp_path_factory):
     return build(tmp_path_factory.mktemp("live"))
@@ -150,19 +161,20 @@ def opening_exit(run):
 
 def test_on_from_the_title_off_from_start(game, tmp_path):
     """Every option switched on from the title is saved and acts after a restart; switched off from START it stops acting, and stays off."""
-    ok(play(game, tmp_path, f"title~Return .30 Down Down Z ?options .30 1 .20 {GAME_PRESSES.format('Right')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left Left .20 S ?title .20"))
+    ok(play(game, tmp_path, f"title~Return .30 Down Down Z ?options .30 1 .20 {GAME_PRESSES.format('Right')} .20 1 .20 1 .20 {PICTURES} Left Left .20 S ?title .20"))
     rows = saved(tmp_path)
-    assert {k: rows.get(k) for k in GAME} == dict.fromkeys(GAME, "on") and rows["controls.button_pictures"] == "ybax", rows
+    assert {k: rows.get(k) for k in PAGE} == dict.fromkeys(PAGE, "on") and rows["controls.button_pictures"] == "ybax", rows
+    assert rows[TIMER] == "off"     # the old file's own line: no page changes it, and the save does not lose it
 
     run = ok(play(game, tmp_path, f"{NEW_GAME}{OPENING}{TEXT}play~Right,Z .20 =play {WALKS.format('s')} menu~Return .20 =menu "
-                  f"Up Up Up Up .10 Z ?options .30 1 .20 {GAME_PRESSES.format('Left')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left .20 S ?menu .20 play~Return .30 =off "
+                  f"Up Up Up Up .10 Z ?options .30 1 .20 {GAME_PRESSES.format('Left')} .20 1 .20 1 .20 {PICTURES} Left .20 S ?menu .20 play~Return .30 =off "
                   f"{WALKS.format('u')} menu~Return .20 =menu2"))
     m = run.marks
     assert m["fade"]["options"][11:] == "11" and m["off"]["options"][11:] == "00"
-    assert m["fade"]["options"].startswith("1111111") and m["off"]["options"].startswith("0010000")     # fast loading: the program's next start
+    assert m["fade"]["options"].startswith("1111011") and m["off"]["options"].startswith("0010000")     # fast loading: the program's next start; the timer's line: the file's off
     opening_exit(run)
     assert "fast wait begin" in run.text + run.errors
-    assert not timer(m["play"]) and timer(m["menu"]) and not timer(m["off"]) and not timer(m["menu2"])
+    assert not any(timer(m[k]) for k in ("play", "menu", "off", "menu2")) and no_clock(run)
     mashed = moves(run, "text", "read")
     assert walked(run, "s") > 0 and walked(run, "u") < walked(run, "s") / 2, (walked(run, "s"), walked(run, "u"))
     rows = saved(tmp_path)
@@ -183,29 +195,30 @@ def test_on_from_start(game, tmp_path):
                   "menu~Return .20 Up Up Up Up .10 Z ?options .30 =again S ?menu .20 Up Up Up .10 Z ?main6 .60 =save2 S .60 ?play =end"))
     m = run.marks
     opening_exit(run)
-    assert not timer(m["before"]) and not timer(m["menu"])
-    assert m["on"]["options"].startswith("3101111") and timer(m["menuon"]) and not timer(m["on"])
+    assert not any(timer(m[k]) for k in ("before", "menu", "menuon", "on", "save", "again", "save2")) and no_clock(run)     # START, the save list: the game's own time only
+    assert m["on"]["options"].startswith("3101011")
     assert walked(run, "s") > 0 and walked(run, "u") < walked(run, "s") / 2, (walked(run, "s"), walked(run, "u"))
     assert m["save"]["main"] == m["save2"]["main"] == "6" and m["again"]["main"] == "4" and m["back"]["main"] == "3"
-    assert {k: saved(tmp_path).get(k) for k in GAME} == dict.fromkeys(GAME, "on")
+    assert {k: saved(tmp_path).get(k) for k in PAGE} == dict.fromkeys(PAGE, "on") and saved(tmp_path)[TIMER] == "off"
     slow = moves(run, "text", "read")
     run = ok(play(game, tmp_path, f"{NEW_GAME}{OPENING}{TEXT}"))
     assert slow > moves(run, "text", "read") * 3 // 2 and "fast wait begin" in run.text + run.errors
     assert run.marks["fade"]["options"][11:] == "11"
     opening_exit(run)
-    assert run.marks["fade"]["options"].startswith("3111111")
+    assert run.marks["fade"]["options"].startswith("3111011")
 
 
 def test_a_new_players_defaults_and_a_choice_of_the_old_way(game, tmp_path):
-    """No settings: scheme 2.0 and the eight Game options. All nine put back to 1.0's in the Options screen are written and there at the next start; so are the new
+    """No settings: scheme 2.0 and the eight Game options, seven of them rows of the Game page. All eight of the pages put back to 1.0's in the Options screen are written and there at the next start; so are the new
     ones chosen again. A choice from START is written the same way."""
-    old, new = dict(dict.fromkeys(GAME, "off"), **{"controls.scheme": "1.0"}), dict(dict.fromkeys(GAME, "on"), **{"controls.scheme": "2.0"})
+    old, new = dict(dict.fromkeys(PAGE, "off"), **{"controls.scheme": "1.0"}), dict(dict.fromkeys(PAGE, "on"), **{"controls.scheme": "2.0"})
     run = ok(play(game, tmp_path, f"title~Return .30 =fresh S S .10 Space ?options .30 =page 2 .20 A .20 2 .20 2 .20 {GAME_PRESSES.format('A').replace('Down', 'S')} .20 E ?title .30 =off",
                   new=True))
     assert run.marks["fresh"]["options"][1:8] == "1111111" and run.marks["fresh"]["options"][11:] == "11" and run.marks["page"]["owner"] == "2" and run.marks["page"]["captured"] == "0"
     assert saved(tmp_path) == old
     run = ok(play(game, tmp_path, f"title~Return .30 =kept Down Down .10 Z ?options .30 2 .20 Right .20 2 .20 2 .20 {GAME_PRESSES.format('Right')} .20 S ?title .30", new=True))
-    assert run.marks["kept"]["options"][1:8] == "0000000" and run.marks["kept"]["options"][11:] == "00" and "fast loading" not in run.text + run.errors
+    # the timer's line: nobody chose, and no page can: a player's default
+    assert run.marks["kept"]["options"][1:8] == "0001000" and  run.marks["kept"]["options"][11:] == "00" and "fast loading" not in run.text + run.errors
     assert saved(tmp_path) == new
     run = ok(play(game, tmp_path, f"title~Return .30 =again Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space text~W @8~F:400 .30 D .10 Space "
                   f"play~D,Space menu~Return .20 W W W W .10 Space ?options .30 2 .20 A .20 E ?menu .20 =old", new=True))
@@ -268,7 +281,7 @@ def test_every_way_to_start_has_its_defaults(game, tmp_path):
 
 def test_button_pictures_with_a_gamepad(game, tmp_path):
     """Each value has its own pictures. Auto, which a player starts with, has the shapes for a gamepad that says nothing about itself, and the rest of that texture page is never touched."""
-    run = ok(play(game, tmp_path, "*pad title~Return .30 Down Down Z ?options .30 2 .20 =shapes Down Down Down Down Down Down Down Left .20 =xaby Left .20 =ybax Left .20 =back"))
+    run = ok(play(game, tmp_path, "*pad title~Return .30 Down Down Z ?options .30 2 .20 =shapes " + PICTURES + " Left .20 =xaby Left .20 =ybax Left .20 =back"))
     m = run.marks
     assert m["shapes"]["cells"] == m["back"]["cells"] and len({m[k]["cells"] for k in ("shapes", "ybax", "xaby")}) == 3
     assert len({v["font"] for v in m.values()}) == 1
@@ -292,7 +305,7 @@ def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
     by being opened, and Triangle's key closes that page, then Options."""
     two = scheme == "2.0"
     pick = "Down Down Z ?options .30 2 .20 Right .8 S ?title .20 =set W W " if two else ""
-    menu = ("menu~Return .20 W W W .10 Space ?options .30 =general 2 .20 =page S S S S S S S S .10 *down .10 =clicked E .10 =page2 E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
+    menu = ("menu~Return .20 W W W .10 Space ?options .30 =general 2 .20 =page S S S S S S S S S .10 *down .10 =clicked E .10 =page2 E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
             "*pad .20 =n0 *stick:0,-20000 .10 =n1 *stick:0,0 .10") if two else ""
     run = ok(play(game, tmp_path, f"title~Return .30 {pick}Return ?game scene~{'Space' if two else 'Z'} .160 =opening Return .30 =fade ?free =control "
                   f"free~{'Space' if two else 'Z'} play~{'Space' if two else 'Z'} .100 =l0 *look:100,0 .3 =l1 *down .4 =shot *up .20 {menu}", "--option", "game.skip_cutscenes=on"))

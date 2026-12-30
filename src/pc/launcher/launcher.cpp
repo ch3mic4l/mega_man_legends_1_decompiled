@@ -1298,10 +1298,11 @@ private:
         const auto *row = pc_option_row(PC_OPT_UPSCALER);
         const int stored = config.options[PC_OPT_UPSCALER];
         const int renderer = config.options[PC_OPT_RENDERER];
-        const int current = stored >= 0 && stored <= row->high && !pc_option_upscaler_preview(renderer, stored) ? stored : 0;
+        const int rate = config.options[PC_OPT_FRAME_RATE];
+        const int current = stored >= 0 && stored <= row->high && !pc_option_upscaler_preview(renderer, rate, stored) ? stored : 0;
         if (ImGui::BeginCombo(row->label, row->values[current].text)) {
             for (int i = 0; i <= row->high; ++i) {
-                const char *why = pc_option_upscaler_preview(renderer, i);
+                const char *why = pc_option_upscaler_preview(renderer, rate, i);
                 ImGui::BeginDisabled(why != nullptr);
                 if (ImGui::Selectable(row->values[i].text, current == i) && !why)
                     config.options[PC_OPT_UPSCALER] = i;
@@ -1313,6 +1314,18 @@ private:
             }
             ImGui::EndCombo();
         }
+        // Only FSR 2.3 and 3.1 have a quality; which card runs them is known in the game.
+        const auto *quality = pc_option_row(PC_OPT_UPSCALER_QUALITY);
+        const int chosen = pc_option_read(PC_OPT_UPSCALER_QUALITY, config.options[PC_OPT_UPSCALER_QUALITY]);
+        ImGui::BeginDisabled(current < 2);
+        if (ImGui::BeginCombo(quality->label, quality->values[chosen].text)) {
+            for (int i = 0; i <= quality->high; ++i)
+                if (ImGui::Selectable(quality->values[i].text, chosen == i))
+                    config.options[PC_OPT_UPSCALER_QUALITY] = i;
+            ImGui::EndCombo();
+        }
+        ImGui::EndDisabled();
+        if (current < 2) ImGui::TextDisabled("Upscaler quality: Needs FSR 2.3 or 3.1");
     }
 
     PcUserConfig &config;

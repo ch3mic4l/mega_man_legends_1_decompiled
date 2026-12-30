@@ -6,7 +6,7 @@
 #include "../../gpu/vk/velocity.h"
 
 static struct {
-    bool on;
+    bool on, started;
     int stage;
     PcMotionStats st;
 } g;
@@ -52,12 +52,31 @@ static u32 on_motion(void *user, const u32 *words, u32 count, const u32 record[4
     return (u32)cls;
 }
 
-bool pc_motion_enable(void) {
-    if (g.on) return true;
-    if (!pc_motion_wanted() || !pc_between_answers()) return false;
+static bool enable(void) {
+    if (!pc_between_answers()) return false;
     gpu_select_draw_motion(on_motion, NULL);
     g.on = true;
     return true;
+}
+
+bool pc_motion_enable(void) {
+    if (g.on) return true;
+    if (!pc_motion_wanted()) return false;
+    return enable();
+}
+
+bool pc_motion_start(void) {
+    if (g.on) return true;
+    if (gpu_select_framelist_on()) return false;    /* a developer's --frame-list has the lists for itself */
+    g.started = enable();
+    return g.started;
+}
+
+void pc_motion_stop(void) {
+    if (!g.started) return;
+    g.started = g.on = false;
+    gpu_select_draw_motion(NULL, NULL);
+    pc_between_answers_off();
 }
 
 bool pc_motion_on(void) {

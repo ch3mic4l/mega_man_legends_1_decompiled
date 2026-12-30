@@ -182,6 +182,8 @@ greyed with its reason, never hidden. The reasons, each decided once at start an
 | "Not in this build" | the game was built without the kit (the library is opt-in, as `MML_VK` is) |
 | "Not supported by this graphics card" | a probe: `ffxQueryDescGetVersions` lists the version **and** a small context of that version (64x64 to 128x128) is created and destroyed without error on the game's device. This catches a missing image format or compute support without our own list of requirements going stale |
 | "Needs depth and motion data" | P4 or P6 is switched off (a debug state; never in a release) |
+| "Works at 30 FPS" | Frame rate is 60 ("Live" below) |
+| "Stopped on this graphics card" | it failed while playing; another Resolution, Quality or window size tries again |
 
 The versions' names come from the kit's own list at run time (the names it returns start with `3.1.` and `2.3.`), so
 the menu shows what was really built. The option's text names the technique and its version only.
@@ -229,7 +231,7 @@ Each needs P4 and P6 unless it says otherwise. Order as listed.
 | U2-2 (**built**) | The upscaler module: context per version and size, the dispatch, depth mapping (`SZ` to 0..1) and the camera numbers from the GTE's `H` | `src/pc/features/upscale/` (new), `src/pc/gpu/vk/` hook | a unit test dispatches on synthetic images through our `VkDev` on the CPU driver |
 | U2-3 (**done**, "U2-3. Display colours" below) | Colour: the non-linear flags tried against the linear path on the test's frames with a gamma-encoded picture; the better one kept | `fsrtest.cpp`, the module | a table of both scores in this note |
 | U2-4 | Jitter in the push constants (3D primitives only) and the phase counter; reset on cuts (camera jump, scene change, movie, menu) | `src/pc/gpu/vk/gpu_vk.c`, `shaders/prim.*`, the module | a captured stage frame sequence upscaled without smear across a cut (home job: game graphics) |
-| U2-5 (**done**, options) | The launcher previews build and renderer support. The game probes both kit versions on the rendering device after the first game picture in a window, or at startup without a window. | `src/pc/features/options/option_table.c`, `options-menu.md` | Both versions stay greyed even on a capable card or CPU driver until the picture path is joined (`PC_FSR_JOINED` stays 0). Quality choices are defined and hidden until then. Off and FSR 1 remain available. |
+| U2-5 (**done**, options) | The launcher previews build and renderer support. The game probes both kit versions on the rendering device after the first game picture in a window, or at startup without a window. | `src/pc/features/options/option_table.c`, `options-menu.md` | Joined to the picture in `m7-fsrlive20a` (`PC_FSR_JOINED` is 1): both versions and Quality can be chosen ("Live" below). |
 | U2-6 (**built**, "The mask" below) | Both masks from semi-transparent primitives, primitives without an R2 record and changed colour | `src/pc/gpu/vk/reactive.*`, `shaders/reactive.*`, the module | ghosting of a semi-transparent effect measured with and without the mask |
 | U2-7 | The 2D layer after the upscaler at output size (text and HUD pixel-sharp, GPU-Q2) | presenter | a text box over an upscaled stage picture, sharp |
 | U2-8 | The run on real cards (this note's command, then the game) on Linux and Windows; the 16-bit variants only if the times ask for them (a DXC build step) | - | times per frame at 2x for both versions on the user's card |
@@ -248,6 +250,94 @@ Each needs P4 and P6 unless it says otherwise. Order as listed.
   is never reached on a discrete GPU is read from the code, not yet seen on one.
 - **Scores on game pictures.** The synthetic scene is ray-cast (a checkered floor, a striped wall, a sphere); it
   proves the inputs' conventions, not how the game's flat-shaded, low-resolution-texture pictures gain. U2-4 measures that.
+
+## Live
+
+`m7-fsrlive20a`: the player chooses FSR 2.3 or 3.1 in Options, "Upscaler", and sees it at once, at 30 FPS. Code:
+`src/pc/features/upscale/live.c` (the game's side), `picture.c` (what the two sides tell each other), `live_picture` in
+`src/pc/gpu/vk/present.c` (the window's side), `shaders/compose.frag`.
+
+**One picture.** At the top of a pass the game's side takes a picture's number, shift, reset, time and lens and gives it to the
+display page the pass draws on. The renderer makes depth, motion data, masks and the text layer by itself while a version is
+chosen; no developer switch is needed. A pass later the page is shown: the presenter finds the picture by the page's count of
+clears, sends the world through the library once, and puts the text layer over the output at the window's size. The second
+vertical blank of the same picture takes the output again and only the text anew.
+
+**When a picture is shown as drawn.** A movie, a loading screen, a flat screen, a page that was not cleared or was drawn on after it was shown, a picture of another
+image set, size or version, and everything after a failure. It is then the very picture Off gives. The next ones are drawn
+without a shift, and the first one through the library starts a new history. Only the one picture that was already drawn when
+this begins can carry its shift (less than one drawn pixel).
+
+**A new history** starts with the first picture, on every cut of "U2-4" and on every gap in the pictures' numbers.
+
+**The sizes.** The scene is drawn at `max(2, ceil(Resolution / ratio))` times 320x240 and comes out at the size of the picture
+in the window (from the drawn size up to 8 times it, never above the card's largest image, so no pair asks for more than the
+card can do). A window that is being pulled keeps the old size until it has stood still for 10 pictures. Drawn sizes:
+
+| Resolution | Native (1) | Quality (1.5) | Balanced (1.7) | Performance (2) | Ultra performance (3) |
+|---|---|---|---|---|---|
+| Original (320x240) | 640x480 | 640x480 | 640x480 | 640x480 | 640x480 |
+| 2x (640x480) | 640x480 | 640x480 | 640x480 | 640x480 | 640x480 |
+| 3x (960x720) | 960x720 | 640x480 | 640x480 | 640x480 | 640x480 |
+| 4x (1280x960) | 1280x960 | 960x720 | 960x720 | 640x480 | 640x480 |
+| 6x (1920x1440) | 1920x1440 | 1280x960 | 1280x960 | 960x720 | 640x480 |
+| 8x (2560x1920) | 2560x1920 | 1920x1440 | 1600x1200 | 1280x960 | 960x720 |
+
+In a window the card is asked with the first game picture. Until then the scene is already drawn at the size of the version
+chosen, so nothing changes size when the answer comes; the answer and a switch between the versions keep the corners' places of
+the picture in hand. A new Resolution or Quality that changes the drawn size draws that one picture in whole pixels, as before.
+
+Twice the original is the least because the renderer has no depth picture of its own below it. `Display` counts as the
+multiple that fills the window.
+
+**60 FPS.** Versions 2.3 and 3.1 and the frame rate 60 shut each other out, each greyed with its reason; no setting is changed
+behind the player's back. FSR 1 works with both. A config file that holds both keeps both; the frame rate stands and the
+upscaler is Off until one is changed.
+
+**A failure** (the context, a dispatch, memory) closes the library, says one line in the log (`pc_game: FSR 3.1 stopped: ...; the
+picture goes on without it`) and the game goes on with the drawn picture. Another Resolution, Quality or window size tries again.
+
+**A standing picture** settles in two rounds of the sample point: a part of the window (20 x 20 of 640 x 480) then moves by 2 of 255 at most.
+That is the rule, not what is reached everywhere. **What is left is accepted for 2.0** (orchestrator's ruling, 2026-12-29 23:1x: both versions are off by
+default, and single parts move by 3 to 10 of 255, never blank, old or doubled). It is named place by place in `tools/pc/upscale_remainder.txt`, for each route,
+version and Resolution; another place, one more stretch or a larger step is red, and so is anything over 2 on a route that is not named there. Players are told in
+`docs/playing.md`. Parts that move (one counts each time it stands), by at most, at 2x (RTX 5080;
+MJS 261229-231955-6dc8af, the mines twice with the same result; `shop` 3.1 and `changes` 261229-115140-ff1b77 and 261229-105455-3a1687):
+
+| Route | 2.3 | 3.1 |
+|---|---|---|
+| `boss` | 3, by 4 | 6, by 3 |
+| `changes` | 3, by 3 | none |
+| `death` | 21, by 5 | 12, by 4 |
+| `flight` | 7, by 4 | 4, by 3 |
+| `machine` | 34, by 4 | 3, by 4 |
+| `mines` | 42, by 10 | 17, by 8 |
+| `played` at 1x | 3, by 3 | none |
+| `played2` | 2, by 3 | none |
+| `save` | 35, by 8 | 14, by 6 |
+| `scene` | 3, by 3 | 1, by 3 |
+| `screens` | 2, by 3 | none |
+| `shop` | 5, by 3 | 1, by 3 |
+| `special` | 1, by 3 | 1, by 3 |
+| `weapons` | 63, by 7 | 33, by 7 |
+
+The most is in the mines at 2x (MJS 261229-200707-7eff3e, RTX 5080):
+
+| Mines at 2x | 2.3: parts that move, by at most | 3.1 |
+|---|---|---|
+| as it is | 42, by 10 | 17, by 8 |
+| without the mark on an edge to the backdrop where a pixel has no vector (916a350dd0) | 27, by 6 | 4, by 4 |
+| without our mask | 14, by 4 | 3, by 3 |
+
+That mark is needed: without it 3.1 shows the old picture's trees in the sky after a camera cut in the town (MJS 261229-074105-964ebe).
+Without the mask the picture is wrong in other places of the mines too (rule `near` red for both versions).
+2.3 shown at the size it is drawn at has only 8 samples a round and moves a part by 3 without our mask as well (MJS 261228-213500-8a90b7).
+
+**After 2.0: the unchanged SDK sample on a standing scene first.** Before anything of the mask is changed again, AMD's own sample program, unchanged, shows a
+standing scene in both versions, and its parts are measured in the same way: what moves there too is the library's, and only the rest is ours to look for.
+
+**The proof** is `tools/pc/upscale_play.sh` (`docs/commands/pc.md`): the running game on a card against the same input with the
+upscaler Off. Not measured here: the time a picture takes (U2-8).
 
 ## U2-3. Display colours
 
@@ -321,7 +411,7 @@ or for a texture that runs, and there it leaves the old picture standing (a ghos
 size of the drawn picture, tell it where: `reactive` (how little the old colour counts) and `transparency` (how little it
 is locked). `src/pc/gpu/vk/reactive.h` holds the definition, `reactive.c` and `shaders/reactive.frag` make it.
 Developer switch `MML_VK_REACTIVE=1`, which needs `MML_VK_VELOCITY=1`; without it there is no image, no pipeline and no draw.
-Nobody calls it in the game yet: the option is U2-5's and `PC_FSR_JOINED` stays 0.
+Since `m7-fsrlive20a` the game makes it for every picture that goes through FSR 2.3 or 3.1, without the switch ("Live" below).
 
 **What it knows of a pixel.**
 
@@ -336,6 +426,26 @@ Nobody calls it in the game yet: the option is U2-5's and `PC_FSR_JOINED` stays 
   The nine places allow for the moving sample point and hide the first pixel past an edge that moved. So the nine pixels around this one
   are held against them as a whole too: 1 where six or more of the nine changed between having a vector and having none, and the same
   for the cover's sum (the exact rule is in `reactive.h`). An edge that moves by one pixel does not count, one that moves by two does.
+  **An edge against nothing never counts** (`m7-fsrlive20a`): where the eighteen pixels of the two nines hold only a vector or nothing
+  drawn, both of them, and no veil. The upscaler has depth and motion for both sides. In the first ruin a wall seen edge-on, about a
+  pixel wide at the drawn size, came and went with the sample point, was marked each time and lost its past: it swung by up to 173 of
+  255 (2.3) and 120 (3.1) in a picture that stood still, by 63 and 39 without a mask (MJS 261228-205539-dd9838). The price: a surface that changes its colour
+  is not marked in the one pixel next to such an edge.
+  **Nor does an edge in depth of what stands still**: all eighteen with a vector, none 1/16 of a drawn pixel long, and a depth, the nearest
+  under 1/1.25 of the farthest, no veil. That wall mostly has dark drawn walls on both sides, not nothing, and only depth tells its edge
+  from a texture that runs or a stain. A thing that moves, and the camera, keep the marks they had. For this the mask reads the depth picture
+  and keeps the last one (4 bytes a drawn pixel more).
+  **Nor does an edge of what stands still against the backdrop**: the sky and the far hills are flat pictures without a motion record, drawn
+  before anything 3D since the page's clear (the velocity picture says so, class 2.25). In the mines a seam between the ground and a wall,
+  thinner than a drawn pixel, shows the violet sky at some sample points; each time it was marked as something new and lost its past, and
+  parts of the window swung by up to 11 of 255 in step with the sample point (MJS 261229-060319-cade5d). When the camera or the thing
+  moves, all marks stay as they were. So do they where the standing thing itself goes: each of the two nines must have a vector somewhere.
+  **Nor does a texture finer than the picture, where it stands still**: the pixel has a vector and more than 1.01 texels along u or v (the
+  velocity picture marks it), all eighteen have a vector, none 1/16 of a drawn pixel long, no veil, and the two nines share their colours
+  (`reactive.h`). Texels at least a pixel wide are always somewhere in a nine; narrower ones come and go with the sample point. The lettering
+  on the police car's bonnet and grass seen at a flat angle were marked for that and lost their past: in the standing pictures of the first
+  town at 2x thirteen parts of the window (2.3) and fifteen (3.1) moved by up to 17 and 12 of 255, by 3 at most without a mask (MJS
+  261229-022412-087117). A screen or a lamp that changes colour is still marked, but not in the one pixel next to its edge.
 
 A texture animation leaves no mark in the drawing commands that is not also left by an ordinary change of texture page, so it is
 **not told by itself**: it is seen through "changed", and one that changes less than 0.1 between two pictures is not seen.
@@ -444,6 +554,42 @@ same digits every time: MJS 261227-102221-7117f8 had them for the seeds 0 to 59)
 | random 67 | 9.634 | 7.464 | 6.530 | 0.934 | 30 % |
 | random 70 | 55.518 | 24.589 | 19.025 | 5.564 | 15 % |
 
+That was the software driver. Drawing tests run on a graphics card since m7-cardmask20a, and `REMAINDERS` holds the figures of the card: NVIDIA
+GeForce RTX 2080, MJS 261228-214314-049848. The RTX 5080 is held to the same rows within the judge's noise. No rule and no limit changed. Why the
+rows differ from those of the software driver is known by elimination only: the same program, scenes and masks on another device.
+
+| Run (3.1.6), on the card | Front without a mask | With the mask in use | Whole picture marked | Ghost left (in use less whole) | Part of the ghost left |
+|---|---|---|---|---|---|
+| shadow | 41.811 | 14.842 | 12.285 | 2.557 | 9 % |
+| random 7 | 20.305 | 15.839 | 13.866 | 1.973 | 31 % |
+| random 12 | 13.247 | 11.125 | 10.196 | 0.929 | 30 % |
+| random 13 | 58.297 | 33.077 | 30.115 | 2.962 | 11 % |
+| random 15 | 62.041 | 28.335 | 21.238 | 7.097 | 17 % |
+| random 17 | 22.350 | 20.838 | 18.675 | 2.164 | 59 % |
+| random 18 | 57.402 | 28.652 | 25.739 | 2.913 | 9 % |
+| random 25 | 26.752 | 21.732 | 17.678 | 4.055 | 45 % |
+| random 27 | 25.610 | 22.711 | 18.279 | 4.432 | 60 % |
+| random 30 | 24.338 | 21.961 | 18.003 | 3.957 | 62 % |
+| random 37 | 20.186 | 19.412 | 17.570 | 1.841 | 70 % |
+| random 39 | 3.292 | 2.786 | 1.857 | 0.929 | 65 % |
+| random 47 | 43.936 | 27.129 | 19.090 | 8.039 | 32 % |
+| random 49 | 3.132 | 2.753 | 1.828 | 0.924 | 71 % |
+| random 50 | 27.192 | 22.800 | 18.474 | 4.326 | 50 % |
+| random 57 | 23.143 | 16.888 | 13.435 | 3.452 | 36 % |
+| random 60 | 27.892 | 24.411 | 19.517 | 4.894 | 58 % |
+| random 62 | 23.917 | 18.774 | 14.829 | 3.946 | 43 % |
+| random 67 | 9.570 | 7.438 | 6.503 | 0.934 | 30 % |
+| random 70 | 55.500 | 24.579 | 19.017 | 5.562 | 15 % |
+| bar | 19.024 | 5.205 | 2.702 | 2.503 | 15 % |
+
+**The twenty-first run, `bar` (orchestrator's ruling 2026-12-29, m7-fsrlive20a; OPEN, for after 2.0).** Its row was measured on the RTX 5080
+at `b5f77f40a8` (MJS 261229-160211-dc71d8). 2.503 of 255 is left at the front of a bar without motion data that runs over a standing wall; 2.5 is
+allowed and stays allowed. Before the mask knew textures finer than the picture it was 2.482 on the same card (261228-201909-209065), and without
+that one rule it is again (261229-164535-5bfbfc): the wall's pixels beside the bar lose a mark they never needed, and that mark also covered a
+little of the bar's front. The rule keeps standing lettering and grass from flickering, so it stays. The figure lies nearer to the limit
+than the judge's own noise, so another card may pass it; the row (`at_limit`) is stale only when its front is better than written by more than that
+noise. Worse than written by more than the noise is red as in every row.
+
 `reactive_unit.sh check` is red when
 - a run outside the list is refused by any rule (as before the list);
 - a listed run is refused by another rule than the front's: all rules are asked of it, not only the first that refuses, so a
@@ -453,11 +599,12 @@ same digits every time: MJS 261227-102221-7117f8 had them for the seeds 0 to 59)
 - a listed front is worse than its written figure by more than the judge's own noise (0.5 % of the figure and 0.01, the measure
   by which the judge calls two figures the same since the first round);
 - the mask does not lower a listed front against no mask by more than that noise;
-- the number of runs that passed as known remainders is not twenty.
+- the number of runs that passed as known remainders is not twenty-one.
 Each of the first four rules about the list has a planted fault in that command, another mask put in the place of the one in
 use in one run (`REACTIVE_FAULT`): an empty mask in `glow` (outside the list, red at "the ghost on it stays"), the mask as wide
 as the change in the shadow (green at its front: the list would be stale), the last picture's mask in the shadow (worse than
-written, though it lowers the ghost) and an empty mask in the shadow (lowers nothing). Each must end red with exactly its
+written, though it lowers the ghost) and an empty mask in the shadow (lowers nothing). A fifth fault, the last picture's mask in the `bar`,
+holds the row at the limit to "worse than written". Each must end red with exactly its
 rule's line. The rules themselves are also held from both sides on numbers written out by hand (`rules_hold`).
 At `d616ac7489` (MJS 261227-151123-6730e4, the whole `reactive_unit.sh check`, green): every one of the twenty printed its written
 front to the last digit, `reactive_unit: check: 20 runs passed as known remainders, 20 written down`, and
@@ -568,6 +715,10 @@ polygon unshifted, just as it leaves a hole in the depth picture.
 The first picture, recreated renderer, changed dimensions or settings,
 stage or area, active scene or mode, main screen, title, START, support, card or Options page,
 movie or load boundary, start of a fade, or an N7 camera cut drops history.
+The game says "placed" again and again for a camera that stays where it is; such a placement is no cut, since the picture
+before was seen from the same place (m7-fsrlive20a: in the mines five of them had been seen as steps of 4 to 11 of 255).
+The question is asked at the end of the pass that placed the camera, before `pc_between_pass` takes its events over: asked after it,
+the answer is a pass late, and a cut nearer than the thresholds kept the old picture's past (pass 5728 of the town scene).
 For camera cuts use the placement and follow decisions and wrapped distance
 and angle thresholds in interp/eligible.h. A long interval alone leaves
 history intact. Pass logs count missed and extra resets against these events.
@@ -597,7 +748,8 @@ In the game the two do not meet yet. With the motion data on
 (MML_VK_VELOCITY=1) pc_main.c asks pc_between_answers at its start, and
 "Frame rate" 60 then cannot start: between.c's start() returns false while
 the answers are held, and the game goes on at 30 (tests/pc_between.c, case
-motion-first). PC_FSR_JOINED stays 0. The join that draws the upscaler's
+motion-first). With the player's option the two rows shut each other
+out instead ("Live" below). The join that draws the upscaler's
 output has to lift that refusal and then give each picture in between an input
 of its own; that is not built here.
 

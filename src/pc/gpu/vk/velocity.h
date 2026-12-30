@@ -11,7 +11,10 @@
  *         (drawing pixels: PS1 pixels times the drawing scale; x to the right, y down). (0, 0) when not known.
  *   b     0, or with MML_VK_REACTIVE=1 what lies over the pixel half transparent (reactive.h, "cover")
  *   a     the class (PcMotionClass in src/pc/features/interp/motion.h): 0 nothing drawn here since the last clear, 1 a known
- *         vector, 2.. the reason there is none.
+ *         vector, 2.. the reason there is none. 1.25: a known vector on a texture whose texels are narrower than a pixel of
+ *         this image (more than 1.01 of them to a pixel along u or v, the steps to the right and down added up): the sample
+ *         point decides which of them is seen (reactive.h). 2.25: no record, and drawn before anything 3D since the page's
+ *         clear (known while the text layer is kept apart, gpu_vk_layers): the backdrop. velocity_unpack gives the class alone.
  * Developer switch, fixed for the life of the process. Off: no image, no buffer, no draw. */
 static inline int vk_velocity_requested(void) {
     const char *value = getenv("MML_VK_VELOCITY");

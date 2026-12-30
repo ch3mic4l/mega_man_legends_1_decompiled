@@ -33,7 +33,9 @@ static struct {
 
 static int row_at(int page, int index) {
     for (int i = 0; i < PC_OPT_COUNT; i++) {
-        if ((int)pc_option_row((PcOptionId)i)->page == page - 1 && pc_option_shown((PcOptionId)i) && index-- == 0) return i;
+        PcOptionId id = pc_option_in_menu(i);
+
+        if ((int)pc_option_row(id)->page == page - 1 && pc_option_shown(id) && index-- == 0) return (int)id;
     }
     return -1;
 }
@@ -81,6 +83,11 @@ static PcOptionsCue set(PcOptionId id, int value) {
     return PC_OPTIONS_CUE_CHANGE;
 }
 
+/* FSR 2.3 or 3.1 is in force, which 60 FPS excludes. */
+static int sixty_shut_out(void) {
+    return pc_option_stored(PC_OPT_FRAME_RATE) != 1 && pc_option(PC_OPT_UPSCALER) >= 2;
+}
+
 /* The next value on that side which the page offers; one past the end, which the table refuses, when there is none. */
 static int beside(PcOptionId id, int value, int step) {
     const PcOptionRow *row = pc_option_row(id);
@@ -88,7 +95,8 @@ static int beside(PcOptionId id, int value, int step) {
     do value += step;
     while (value >= row->low && value <= row->high &&
            (!pc_option_value_shown(id, value) ||
-            (id == PC_OPT_UPSCALER && value >= 2 && pc_option_value_reason(id, value))));
+            (id == PC_OPT_UPSCALER && value >= 2 && pc_option_value_reason(id, value)) ||
+            (id == PC_OPT_FRAME_RATE && value == 1 && sixty_shut_out())));     /* taking it would switch FSR off unasked */
     return value;
 }
 
@@ -317,6 +325,8 @@ static void help_line(PcOverlay *o, const PcOptionsWindow *w, int line, PcOverla
 static const char *short_reason(const char *why) {
     if (!strcmp(why, "Needs depth and motion data")) return "needs depth/motion";
     if (!strcmp(why, "Not included in this build")) return "not included";
+    if (!strcmp(why, "Works at 30 FPS")) return "30 FPS only";
+    if (!strcmp(why, "Stopped on this graphics card")) return "stopped";
     return "unsupported GPU";
 }
 
@@ -337,6 +347,13 @@ static int upscaler_help(PcOverlay *o, const PcOptionsWindow *hint, const char *
         return 1;
     }
     return 0;
+}
+
+static int frame_rate_help(PcOverlay *o, const PcOptionsWindow *hint, const char *help) {
+    if (pc_option_reason(PC_OPT_FRAME_RATE) != NULL || !sixty_shut_out()) return 0;
+    help_line(o, hint, 0, bright, help);
+    help_line(o, hint, 1, dark, pc_option_value_reason(PC_OPT_FRAME_RATE, 1));
+    return 1;
 }
 
 void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIcons *icons) {
@@ -376,7 +393,8 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
     int selected = pc_options_menu_row();
     PcOptionsWindow hint = layout->help;
     if (selected == PC_OPT_UPSCALER && upscaler_help(o, &hint, help)) return;
-    if (selected >= PC_OPT_CROSSHAIR_COLOR && selected <= PC_OPT_CROSSHAIR_OPACITY) {
+    if (selected == PC_OPT_FRAME_RATE && frame_rate_help(o, &hint, help)) return;
+    if (selected == PC_OPT_CROSSHAIR || (selected >= PC_OPT_CROSSHAIR_COLOR && selected <= PC_OPT_CROSSHAIR_OPACITY)) {
         /* Reserve the end of the help window even when it explains a disabled row. */
         float x = (float)(hint.x + hint.w - 48), y = (float)hint.y;
         hint.w -= 48 + GAP;

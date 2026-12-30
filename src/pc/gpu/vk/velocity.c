@@ -23,6 +23,8 @@ static float half(uint16_t h) {
 void velocity_unpack(const void *halves, float *out, size_t count) {
     const uint16_t *in = halves;
     for (size_t i = 0; i < 4 * count; ++i) out[i] = half(in[i]);
+    /* the quarter of a fine texture is for the mask alone */
+    for (size_t i = 0; i < count; ++i) if (out[4 * i + 3] == 1.25f || out[4 * i + 3] == 2.25f) out[4 * i + 3] -= 0.25f;
 }
 #else /* !MML_VK */
 typedef int velocity_not_built;

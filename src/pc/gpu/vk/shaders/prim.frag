@@ -187,6 +187,9 @@ void main() {
     int bias = dither ? matrix4[cell.y * 4 + cell.x] : 0;
     vec3 fcol = v_col;
     vec3 dcol = dFdx(v_col);            /* taken before any branch or discard, where a derivative is defined */
+#ifdef VELOCITY_PICTURE
+    vec2 foot = fwidth(v_uv);           /* texels a drawn pixel takes in, along u and v */
+#endif
     bool semi = (v_mode & MODE_SEMI) != 0u;
     uint abr = (v_mode >> 1) & 3u;
     uint mask = (v_flags & FLAG_SET_MASK) != 0u ? 1u : 0u;
@@ -304,7 +307,9 @@ void main() {
     o_depth = inverse_z;
 #elif defined(VELOCITY_PICTURE)
     if (semi) discard;
-    o_velocity = vec4(v_class == 1.0 ? v_motion : vec2(0.0), 0.0, v_class);
+    /* A quarter on top of a known vector's class: the texels here are narrower than a drawn pixel (velocity.h, "a"). */
+    bool fine = v_class == 1.0 && (v_flags & FLAG_TEXTURED) != 0u && max(foot.x, foot.y) > 1.01;
+    o_velocity = vec4(v_class == 1.0 ? v_motion : vec2(0.0), 0.0, fine ? 1.25 : v_class);
 #elif defined(REACTIVE_PICTURE)
     /* reactive.h, "cover": the pipeline adds blue to what is there times alpha, and writes blue only */
     ivec3 change = abs(c5 - b5);

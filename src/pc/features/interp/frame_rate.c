@@ -138,8 +138,12 @@ void pc_frame_rate_install(void) {
     pc_hooks_set_walked(walked);
 }
 
-void pc_frame_rate_pass(unsigned pass, unsigned vblanks) {
+void pc_frame_rate_plan(unsigned pass) {
     while (changed < changes && change[changed].pass <= pass) pc_option_set(PC_OPT_FRAME_RATE, change[changed++].value);
+}
+
+void pc_frame_rate_pass(unsigned pass, unsigned vblanks) {
+    pc_frame_rate_plan(pass);
 
     bool want = pc_frame_rate_60();
 

@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 /* The option table of 2.0 (docs/pc-port/option-table.md, "Option table"; docs/playing.md, "Options"): every setting a 2.0 feature has is one row
- * here, in menu order. The menu, the config file's [options] section and --option all read this one table, and a feature asks
+ * here. The ids are in menu order but for the newest (pc_option_in_menu has the pages' order). The menu, the config file's [options] section and --option all read this one table, and a feature asks
  * pc_option(). No SDL, no game memory.
  *
  * To add a feature: set its row's `built`, read pc_option() (or install pc_option_on_change). Nothing else keeps a setting. */
@@ -44,6 +44,7 @@ typedef enum {
     PC_OPT_MASH_TEXT,
     PC_OPT_LONG_DROPS,
     PC_OPT_PAUSE_BACKGROUND,
+    PC_OPT_CROSSHAIR,
     PC_OPT_COUNT
 } PcOptionId;
 
@@ -99,6 +100,8 @@ typedef struct {
     int player;                  /* Player default for a PC_OPTION_FOLLOWS row. Developers use off except for Fix flicker, which tracks the renderer. */
     int off;                     /* 1.0's behaviour, what a greyed row reads as. The same as `fallback` where 1.0 has no such setting */
     int built;                   /* 0: the feature is not in this build (pc_option_shown) */
+    int unlisted;                /* 1: on no page of the Options screen (pc_option_shown), for anybody. The key is as valid as any in the
+                                  * settings file and with --option, and --list-options names it with "not on screen" as its page */
     PcOptionNeed needs;
     /* Where the value lives when it is not the row's own key in [options]; at most one of the two is set. */
     unsigned game_byte;  /* the offset in Game_work of the game's own saved setting (the pad layout, ...), or 0. No row uses it yet: the
@@ -108,6 +111,9 @@ typedef struct {
 
 const char *pc_option_page_name(PcOptionPage page);
 const PcOptionRow *pc_option_row(PcOptionId id);
+/* The rows in the order the pages show them, index 0 to PC_OPT_COUNT - 1: the ids' order, but Crosshair, the newest id, stands directly above
+ * Crosshair color. (A new id goes to the end, so that the numbers of the others stay: tests and kept runs name rows by them.) */
+PcOptionId pc_option_in_menu(int index);
 /* The default for the current kind of start, used until a value is chosen. */
 int pc_option_default(PcOptionId id);
 /* 1: a player started the program (--play, the launcher, no arguments); 0, as at first: a developer run, with the original defaults unless using High resolution. */
@@ -138,8 +144,8 @@ void pc_option_pass(int game_state, int game_step);
 /* Why the row (or this value of it) is greyed, as shown to the player; NULL when it can be used. */
 const char *pc_option_reason(PcOptionId id);
 const char *pc_option_value_reason(PcOptionId id, int value);
-/* 0: the feature is not in this build and a player started the program, so the pages leave the row (or this value of it) out. A developer
- * run shows it greyed. What a player can change, such as the control scheme, never hides a row. */
+/* 0: the row is `unlisted`, or the feature is not in this build and a player started the program, so the pages leave the row (or this value
+ * of it) out. A developer run shows a row that is not built greyed. What a player can change, such as the control scheme, never hides a row. */
 int pc_option_shown(PcOptionId id);
 int pc_option_value_shown(PcOptionId id, int value);
 
@@ -148,8 +154,19 @@ int pc_option_value_shown(PcOptionId id, int value);
 typedef const char *(*PcUpscaleProbe)(struct VkDev *, UpscaleVersion, int, char *);
 void pc_option_probe(struct VkDev *dev, PcUpscaleProbe probe);
 void pc_option_before_device(int kit);
-const char *pc_option_upscaler_preview(int renderer, int value);
-void pc_option_output(unsigned width, unsigned height);
+/* In a window the device is asked with the first game picture. From this call to the next probe pc_option_upscaler_awaited says
+ * which of FSR 2.3 and 3.1 (the row's value, 2 or 3) will be in force if the device agrees, 0 for none: the renderer draws at its size
+ * from the start, and nothing jumps when the answer comes. `kit`: the build has them. */
+void pc_option_await_device(int kit);
+int pc_option_upscaler_awaited(void);
+/* `frame_rate`: the value of that row in the settings the launcher holds. */
+const char *pc_option_upscaler_preview(int renderer, int frame_rate, int value);
+/* FSR 2.3 or 3.1 (0 or 1) stopped while it ran: greyed until the next probe or -1, the stored value kept. */
+void pc_option_upscaler_failed(int version);
+/* What "Upscaler quality" draws at for a Resolution of `scale`: whole scales only, the next one up from the library's ratio, at least 2. */
+int pc_option_drawn_scale(int quality, int scale);
+/* For the quality texts: the Resolution's scale and the size of the picture in the window. */
+void pc_option_output(int scale, unsigned width, unsigned height);
 /* A feature's own test of what this system can run, asked for each value (NULL answer: it can). */
 typedef const char *(*PcOptionCheck)(int value);
 void pc_option_set_check(PcOptionId id, PcOptionCheck check);
@@ -170,7 +187,8 @@ int pc_option_parse(PcOptionId id, const char *text);
 int pc_option_name(PcOptionId id, int value, char *out, size_t size);
 /* --option KEY=VALUE: stores the value and returns the row, or -1 with a message. */
 int pc_option_command(const char *text, char *err, size_t size);
-/* --list-options: one line per row, tab-separated: key, values, a player's default, page, label, when it applies, why it is greyed ("-": it is not). */
+/* --list-options: one line per row, tab-separated: key, values, a player's default, page ("not on screen": an `unlisted` row), label, when it
+ * applies, why it is greyed ("-": it is not). */
 void pc_option_list(FILE *out);
 
 #ifdef __cplusplus

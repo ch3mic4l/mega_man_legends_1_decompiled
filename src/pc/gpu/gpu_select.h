@@ -78,6 +78,11 @@ int gpu_select_set_scale(u32 scale, char *why, size_t why_size);
  * the larger picture gets `scale` with a shrink of 1: gpu_select_shrink says which. gpu_select_set_scale(N) is (N, 1). */
 int gpu_select_set_picture(u32 scale, u32 shrink, char *why, size_t why_size);
 
+/* Depth, motion and masks for FSR 2.3 and 3.1 (vk/gpu_vk.h, gpu_vk_inputs): from the next gpu_select_set_picture on.
+ * gpu_select_inputs_made: the Vulkan GPU draws with them now. */
+void gpu_select_inputs(int on);
+int gpu_select_inputs_made(void);
+
 /* The scale in force, the one the picture is shown at: 1 unless the Vulkan GPU draws (GPU_SELECT_VULKAN); and how many times
  * larger than that it is drawn. */
 u32 gpu_select_scale(void);
@@ -222,6 +227,7 @@ void gpu_select_motion_lists(void);
 /* The same lists for a reader that only asks which list is which (the velocity picture's answers): nothing is copied at a
  * flip and no private picture is drawn. gpu_select_motion_lists before or after it wins. */
 void gpu_select_answer_lists(void);
+void gpu_select_answer_lists_off(void);
 /* Plan row P6: asked for every polygon right after gpu_select_draw_exact's function, with the same words and record words
  * and with the exact corners it gave (NULL: none, the polygon is drawn whole-pixel). It fills `by` and answers the class
  * (vk/vk_backend.h, GPU_VK_MOTION_*), which the Vulkan GPU is given for this one polygon (vkback_motion). Direct draws only: a
@@ -268,6 +274,9 @@ int gpu_select_between_step(u32 step);
 int gpu_select_between_room(void);
 /* Discard the previous presentation and notify the exact-corner recorder. */
 void gpu_select_reset_history(void);
+/* Only the kept lists begin anew. For a change that leaves the size of the drawing: the corners' records hold, and without them the
+ * picture in hand would be drawn in whole pixels, one small jump. */
+void gpu_select_restart_lists(void);
 typedef void (*GpuHistoryReset)(void);
 void gpu_select_on_history_reset(GpuHistoryReset forget);
 int gpu_select_framelist_on(void);

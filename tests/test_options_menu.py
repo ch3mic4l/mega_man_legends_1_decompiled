@@ -6,19 +6,19 @@ import textwrap
 
 import pytest
 
-from test_option_table import ROWS, IN_USE, LOOK, HIGH, ROOT
+from test_option_table import ROWS, IN_USE, LOOK, HIGH, ROOT, UNLISTED, CROSSHAIR_OFF, MARK, menu_order
 
 PAGES = ["Controls", "Graphics", "Game"]
-KEYS = {n + 1: [key for key, row in ROWS.items() if row[3] == page] for n, page in enumerate(PAGES)}
+KEYS = {n + 1: [key for key in menu_order() if key.split(".")[0] == page.lower() and ROWS[key][3] != UNLISTED] for n, page in enumerate(PAGES)}       # top to bottom
 LINES = 9  # of 12 pixels in the list window, 108 pixels high (the game's own; `layout` in tests/pc_options_menu.c)
 
 
 @pytest.fixture(scope="module")
 def programs(tmp_path_factory):
     out = tmp_path_factory.mktemp("optionsmenu")
-    for name, later in (("shipped", 0), ("all", 1)):
+    for name, later, joined in (("shipped", 0, 1), ("all", 1, 1), ("before", 0, 0)):      # before: a program whose picture path takes no upscaler
         p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", f"-DPC_OPTION_LATER={later}",
-                            f"-DPC_FSR_JOINED={later}", "-Iinclude", "-Isrc/pc/runtime", "tests/pc_options_menu.c", "src/pc/features/options/options_menu.c",
+                            f"-DPC_FSR_JOINED={joined}", "-Iinclude", "-Isrc/pc/runtime", "tests/pc_options_menu.c", "src/pc/features/options/options_menu.c",
                             "src/pc/features/options/option_table.c", "src/pc/features/smooth_edges.c", "src/pc/features/overlay/overlay.c",
                             "src/pc/features/overlay/overlay_font.c", "-lm", "-o", str(out / name)], cwd=ROOT, capture_output=True, text=True)
         assert p.returncode == 0, p.stderr
@@ -63,20 +63,18 @@ def test_a_held_direction_repeats_like_the_games(programs):
 
 
 @pytest.mark.parametrize("build", ["shipped", "all"])
-@pytest.mark.parametrize("key", list(ROWS))
+@pytest.mark.parametrize("key", [key for key in ROWS if ROWS[key][3] != UNLISTED])
 def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key):
     page = PAGES.index(ROWS[key][3]) + 1
     there = [*["r2"] * page, *["down"] * KEYS[page].index(key)]
-    ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"] if build == "all" else ["set:controls.scheme=2.0", "set:graphics.renderer=high"]
+    ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"]
     if key in ("controls.scheme", "graphics.renderer", "graphics.upscaler"):
         ready = [r for r in ready if key not in r]
-    if key == "graphics.upscaler_quality" and build == "all":
+    if key == "graphics.upscaler_quality":
         ready.append("set:graphics.upscaler=fsr2.3")
     values = ROWS[key][0]
     names = [str(n) for n in range(1, 11)] if ".." in values else [] if values == "-" else values.split("|")
     usable = bool(names) and (build == "all" or key in IN_USE)
-    if key == "graphics.upscaler" and build == "shipped":
-        names = ["off", "fsr1"]
     right = run(programs, *ready, *there, *["left"] * 12, *["right"] * 12, build=build)
     seen = [s[2] for s in states(right)][len(there):]
     if not usable:
@@ -95,9 +93,11 @@ def test_every_page_fits_its_windows(programs, build, page):
     for n, key in enumerate(KEYS[page]):
         items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
         # Graphics has 8 window and heading items, 2 scroll boxes, 9 label/value pairs,
-        # 3 extra toggle values, a cursor and up to 2 help lines. Game has the same 8, 8 labels each with
-        # its two values (off, on), a cursor and up to 2 help lines.
-        assert len(items) <= {1: 40, 2: 34, 3: 8 + 8 * 3 + 1 + 2}[page]
+        # 3 extra toggle values, a cursor and up to 2 help lines. Game has the same 8, 7 labels each with
+        # its two values (off, on), a cursor and up to 2 help lines. Controls has ten rows since Crosshair, so it moves on like Graphics:
+        # the same 8, 2 scroll boxes, the nine rows from the top (26: three sliders of 4, two toggles of 3, four pairs), a cursor, and
+        # on a crosshair row the sample (2 fields, the mark's 4 boxes) beside the one line that says why the row is dark.
+        assert len(items) <= {1: 8 + 2 + 26 + 1 + 6 + 1, 2: 34, 3: 8 + 7 * 3 + 1 + 2}[page]
         assert [i[0] for i in items[:3]] == ["1", "1", "1"]             # the three windows, then what lies in them
         texts = [i[6] for i in items if i[0] == "0"]
         assert texts[0] == "Options" and texts[1:3] == [PAGES[page - 1], f"{page + 1}/4"]
@@ -119,56 +119,58 @@ def test_every_page_fits_its_windows(programs, build, page):
             assert any(top - .1 <= y and y + h <= top + height + .1 for top, height in ((32, 12), (62, 108), (188, 24))), items
         cursor = [i for i in items if i[6] == "cursor"]
         label = [i for i in items if i[6] == ROWS[key][4]]
-        if key.startswith("controls.crosshair_"):
+        if key.startswith("controls.crosshair"):
             hints = [i for i in items if i[0] == "0" and float(i[2]) >= 188]
             assert [i[6] for i in hints] == ["Needs control scheme 2.0"]
             assert all(float(i[1]) + float(i[3]) < 244 for i in hints)
         assert len(cursor) == 1 and cursor[0][2] == label[0][2]
-        assert label[0][5] == ("128" if build == "shipped" and (key not in IN_USE or key in LOOK + HIGH) else "255") or build == "all"
+        assert label[0][5] == ("128" if build == "shipped" and (key not in IN_USE or key in (*LOOK, *HIGH, "graphics.upscaler_quality")) else "255") or build == "all"
     assert seen == {ROWS[k][4] for k in KEYS[page]}                      # no row that the cursor cannot bring into the window
 
 
 def test_a_greyed_row_says_why(programs):
-    later = next(n for n, key in enumerate(KEYS[2]) if key not in IN_USE)       # the first Graphics row that is in no build yet
-    assert KEYS[2][later] == "graphics.upscaler_quality" and all(key in IN_USE for key in KEYS[1])      # Controls has none left, Renderer is in use
+    later = KEYS[2].index("graphics.upscaler_quality")
+    assert all(key in IN_USE for key in KEYS[1] + KEYS[2])      # every row's feature is in the build
     for steps, reason in ((["r2", *["down"] * later], "Not included in this build"), (["down"], "Needs control scheme 2.0"), ([], None), (["up"], None)):
-        texts = [i.split(" ", 6)[6] for i in of(run(programs, "r2", *steps, "draw"), "item")]
+        texts = [i.split(" ", 6)[6] for i in of(run(programs, "r2", *steps, "draw", build="before"), "item")]
         assert [t for t in texts if t.startswith(("Not included", "Needs"))] == ([reason] if reason else []), steps
 
 
-HIDDEN = ["graphics.upscaler_quality"]      # the row no build has yet; the renderer's rows are in every table since gfx-rows
+HIDDEN = []      # rows of the table whose feature is in no build yet: none since fsrlive20a
+NOT_JOINED = ["graphics.upscaler_quality"]      # what the build "before" leaves out
 NO_RENDERER = ["graphics.renderer", "graphics.resolution", "graphics.smooth_edges", "graphics.frame_rate", "graphics.steady_models"]      # and gone in a program built without it
 
 
-@pytest.mark.parametrize("build", ["shipped", "all"])
+@pytest.mark.parametrize("build", ["shipped", "all", "before"])
 @pytest.mark.parametrize("page", [1, 2, 3])
 def test_a_player_never_meets_a_row_whose_feature_is_not_in_the_build(programs, build, page):
     """The cursor goes once round the page. A row a player can wake (control scheme 2.0) stays, greyed and with its reason: for the player who
     chose scheme 1.0. A new player has scheme 2.0 (scheme-default), so none of their rows says it."""
-    want = [key for key in KEYS[page] if build == "all" or key not in HIDDEN]
+    hidden = NOT_JOINED if build == "before" else HIDDEN
+    want = [key for key in KEYS[page] if key not in hidden]
     seen = states(run(programs, "player", *["r2"] * page, *["down"] * len(want), "up", build=build))[page - 1:]
     assert [s[1] for s in seen] == [*want, want[0], want[-1]]
     for n, key in enumerate(want):
         texts = [i.split(" ", 6)[6] for i in of(run(programs, "player", *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
         assert not [t for t in texts if t.startswith("Not included")], key
-        if build == "shipped":
-            assert not {ROWS[k][4] for k in HIDDEN} & set(texts), key
+        if build != "all":
+            assert not {ROWS[k][4] for k in hidden} & set(texts), key
             assert "Needs control scheme 2.0" not in texts, key
             old = [i.split(" ", 6)[6] for i in of(run(programs, "player", "set:controls.scheme=1.0", *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
             assert ("Needs control scheme 2.0" in old) == (key in LOOK), key
-            assert not [t for t in old if t.startswith("Not included")] and not {ROWS[k][4] for k in HIDDEN} & set(old), key
+            assert not [t for t in old if t.startswith("Not included")] and not {ROWS[k][4] for k in hidden} & set(old), key
 
 
 def test_a_player_never_meets_the_renderers_rows_in_a_program_built_without_it(programs):
     """`norenderer`: the Renderer row's check says "Not included in this build" for every value, as renderer_opt.c does without Vulkan."""
     def page(*steps):
         want = [key for key in KEYS[2] if key not in (HIDDEN + NO_RENDERER if "norenderer" in steps else HIDDEN)]
-        seen = [s[1] for s in states(run(programs, "player", *steps, "r2", "r2", *["down"] * 20))[1:]]
+        seen = [s[1] for s in states(run(programs, "player", *steps, "r2", "r2", *["down"] * 2 * len(KEYS[2])))[1:]]
         texts = {t for n in range(len(want)) for t in
                  (i.split(" ", 6)[6] for i in of(run(programs, "player", *steps, "r2", "r2", *["down"] * n, "draw"), "item"))}
         return want, seen[:len(want)], seen[len(want):2 * len(want)], texts
     want, first, again, texts = page("norenderer")
-    assert first == again == want and len(want) == len(KEYS[2]) - 6 and not {t for t in texts if t.startswith("Not included")}
+    assert first == again == want and len(want) == len(KEYS[2]) - 5 and not {t for t in texts if t.startswith("Not included")}
     assert not {ROWS[k][4] for k in NO_RENDERER} & texts and "Upscaler" in texts
     want, first, again, texts = page()
     assert first == again == want and set(NO_RENDERER) < set(want) and {ROWS[k][4] for k in NO_RENDERER} < texts
@@ -180,15 +182,34 @@ def test_a_player_never_meets_the_renderers_rows_in_a_program_built_without_it(p
 
 def test_a_player_sees_unavailable_versions_but_cannot_choose_them(programs):
     there = [*["r2"] * 2, *["down"] * [k for k in KEYS[2] if k not in HIDDEN].index("graphics.upscaler")]
-    walk = lambda *steps, **how: [s[2] for s in states(run(programs, "player", *steps, **how))][-6:]
+    walk = lambda *steps, build="before": [s[2] for s in states(run(programs, "player", *steps, build=build))][-6:]
     for renderer, why in (("original", "Needs the High resolution renderer"), ("high", "Not included in this build")):
-        page = run(programs, "player", "set:graphics.renderer="+renderer, *there, "draw")
+        page = run(programs, "player", "set:graphics.renderer="+renderer, *there, "draw", build="before")
         assert [i.split(" ", 6)[5:] for i in of(page, "item") if "FSR " in i] == [
             ["128", "FSR 2.3/3.1: "+why]]
     assert walk(*there, *["right"] * 3, *["cross"] * 3) == ["fsr1", "fsr1", "fsr1", "off", "fsr1", "off"]
     assert walk("set:graphics.upscaler=fsr3.1", *there, *["right"] * 4, "left", "left") == ["fsr3.1"] * 4 + ["fsr1", "off"]      # chosen in another build
     there = [*["r2"] * 2, *["down"] * KEYS[2].index("graphics.upscaler")]
-    assert walk("set:graphics.renderer=high", *there, *["right"] * 3, *["cross"] * 3, build="all") == ["fsr1", "fsr2.3", "fsr3.1", "off", "fsr1", "fsr2.3"]
+    for build in ("all", "shipped"):
+        assert walk("set:graphics.renderer=high", *there, *["right"] * 3, *["cross"] * 3, build=build) == ["fsr1", "fsr2.3", "fsr3.1", "off", "fsr1", "fsr2.3"]
+
+
+def test_sixty_and_the_temporal_versions_in_the_menu(programs):
+    """Neither can be chosen over the other, by a direction or by Cross, and the help window says why in the game's font."""
+    high = "set:graphics.renderer=high"
+    at = lambda key: ["r2", "r2", *["down"] * KEYS[2].index(key)]
+    def page(*steps):
+        lines = run(programs, "player", high, *steps, "draw")
+        return [s[2] for s in states(lines)], [i.split(" ", 6)[6] for i in of(lines, "item") if i.startswith("0 ") and float(i.split(" ")[2]) >= 187.9]
+    for version in ("fsr2.3", "fsr3.1"):
+        seen, help_text = page(f"set:graphics.upscaler={version}", *at("graphics.frame_rate"), "right", "right", "cross", "cross", "left")
+        assert seen[-5:] == ["30"] * 5 and help_text[-1] == "FSR 2.3 and 3.1 work at 30 FPS"
+        seen, help_text = page("set:graphics.frame_rate=60", f"set:graphics.upscaler={version}", *at("graphics.upscaler"))
+        assert seen[-1] == version and help_text[-1] == "FSR 2.3/3.1: Works at 30 FPS"
+    seen, help_text = page("set:graphics.frame_rate=60", *at("graphics.upscaler"), *["right"] * 3, *["cross"] * 2)
+    assert seen[-5:] == ["fsr1", "fsr1", "fsr1", "off", "fsr1"] and help_text[-1] == "FSR 2.3/3.1: Works at 30 FPS"
+    seen, help_text = page("set:graphics.upscaler=fsr1", *at("graphics.frame_rate"), "right", "left", "cross", "cross")
+    assert seen[-4:] == ["60", "30", "60", "30"] and not any("work at 30" in t for t in help_text)
 
 
 def test_key_bindings_is_a_row_in_use_that_waits_for_its_page(programs):
@@ -223,17 +244,19 @@ def test_every_help_text_fits_its_two_lines():
     ("fsr3.1", "Enlarges the picture with clean edges. Works at once."),
 ])
 @pytest.mark.parametrize("build,mode,reason", [
-    ("shipped", "probe:-1", "FSR 2.3/3.1: Needs depth and motion data"),
-    ("shipped", "", "FSR 2.3/3.1: Not included in this build"),
-    ("shipped", "norenderer", "FSR 2.3/3.1: Not included in this build"),
-    ("shipped", "probe:0", "FSR 2.3: unsupported GPU, 3.1: needs depth/motion"),
-    ("shipped", "probe:1", "FSR 2.3: needs depth/motion, 3.1: unsupported GPU"),
+    ("before", "probe:-1", "FSR 2.3/3.1: Needs depth and motion data"),
+    ("before", "", "FSR 2.3/3.1: Not included in this build"),
+    ("before", "norenderer", "FSR 2.3/3.1: Not included in this build"),
+    ("before", "probe:0", "FSR 2.3: unsupported GPU, 3.1: needs depth/motion"),
+    ("before", "probe:1", "FSR 2.3: needs depth/motion, 3.1: unsupported GPU"),
     ("all", "probe:1", "FSR 3.1: Not supported by this graphics card"),
     ("all", "probe:0", "FSR 2.3: Not supported by this graphics card"),
+    ("shipped", "probe:1", "FSR 3.1: Not supported by this graphics card"),
+    ("shipped", "probe:0", "FSR 2.3: Not supported by this graphics card"),
 ])
 def test_upscaler_help(programs, build, mode, reason, value, help_text):
     hidden = NO_RENDERER if mode == "norenderer" else []
-    rows = [k for k in KEYS[2] if k not in hidden]
+    rows = [k for k in KEYS[2] if k not in hidden and (build != "before" or k not in NOT_JOINED)]
     steps = [mode] if mode else []
     lines = run(programs, "player", *steps, "set:graphics.renderer=high", "set:graphics.upscaler=" + value,
                 "r2", "r2", *["down"] * rows.index("graphics.upscaler"), "draw", build=build)
@@ -256,7 +279,7 @@ WORKS = {"now": "Works at once.", "on close": "Works when you leave Options.", "
 CROSSHAIR_CHARS = 27        # the sample of the crosshair takes the end of the window
 
 
-@pytest.mark.parametrize("key", list(ROWS))
+@pytest.mark.parametrize("key", [key for key in ROWS if ROWS[key][3] != UNLISTED])
 def test_every_row_and_value_says_what_it_does_and_when(programs, key):
     ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"]
     if key == "graphics.upscaler_quality":
@@ -301,15 +324,68 @@ def test_the_place_keeps_clear_of_the_heading(programs, page):
     assert len(place) == 4 and all(float(x) + float(w) <= 130 or float(x) >= 186 for _, x, _, w, *_ in place), place
 
 
+def test_the_play_timer_is_a_row_of_no_page(programs):
+    """Seven rows on the Game page, Play timer not among them, whoever runs the program and whatever the option says."""
+    assert len(KEYS[3]) == 7 and "game.play_timer" not in KEYS[3] and "controls.crosshair" in KEYS[1] and len(KEYS[1]) == 10
+    for steps in ([], ["player"], ["set:game.play_timer=on"], ["player", "set:game.play_timer=off"]):
+        for build in ("shipped", "all"):
+            seen = [s[1] for s in states(run(programs, *steps, "r2", "r2", "r2", *["down"] * 8, build=build))[2:]]
+            assert seen == [*KEYS[3], KEYS[3][0], KEYS[3][1]], (steps, build, seen)
+            for n in range(7):
+                texts = [i.split(" ", 6)[6] for i in of(run(programs, *steps, "r2", "r2", "r2", *["down"] * n, "draw", build=build), "item")]
+                assert not [t for t in texts if "timer" in t.lower() or "play time" in t.lower()], (steps, n, texts)
+
+
+def sample_marks(items):
+    """The items of the aiming mark in the help window's sample: a faded mark is one mask (kind 5), an opaque one four boxes over the two
+    24 by 24 fields (pc_overlay_cross). The fields themselves are not the mark."""
+    return [i for i in items if i[0] == "5" or (i[0] == "2" and float(i[2]) >= 188 and (i[3], i[4]) != ("24.0", "24.0"))]
+
+
+def test_crosshair_off_greys_its_three_rows_and_takes_the_mark_from_the_sample(programs):
+    """Scheme 2.0: with Crosshair off the three rows are dark, cannot be changed and say why; the sample keeps its two fields and has no mark.
+    The Crosshair row itself stays bright and brings the mark back at once. Under scheme 1.0 all four say the scheme and the sample has the default mark, as before, whatever Crosshair is stored as."""
+    at = KEYS[1].index("controls.crosshair")
+    assert KEYS[1][at:at + 4] == ["controls.crosshair", *MARK]
+    for off in (False, True):
+        ready = ["set:controls.scheme=2.0", *(["set:controls.crosshair=off"] if off else [])]
+        for n, key in enumerate(KEYS[1][at:at + 4]):
+            lines = run(programs, *ready, "r2", *["down"] * (at + n), "left", "right", "draw")
+            items = [i.split(" ", 6) for i in of(lines, "item")]
+            label, = [i for i in items if i[6] == ROWS[key][4]]
+            hints = [i[6] for i in items if i[0] == "0" and float(i[2]) >= 188]
+            marks = sample_marks(items)
+            if key == "controls.crosshair":         # left, right: off, on
+                assert label[5] == "255" and of(lines, "changed") == ([key] if off else [key, key]) and len(marks) == 4 and CROSSHAIR_OFF not in hints, (off, items)
+            else:
+                assert (label[5], hints == [CROSSHAIR_OFF], len(marks), bool(of(lines, "changed"))) == (("128", True, 0, False) if off else ("255", False, 4, True)), (off, key, items)
+            assert [(i[3], i[4], i[5]) for i in items if i[0] == "2" and float(i[2]) >= 188][:2] == [("24.0", "24.0", "32"), ("24.0", "24.0", "224")]   # the sample's dark and bright fields
+    lines = run(programs, "set:controls.scheme=2.0", "r2", *["down"] * at, "left", "draw")      # switched off on the page: at once
+    assert not sample_marks([i.split(" ", 6) for i in of(lines, "item")]) and of(lines, "changed") == ["controls.crosshair"]
+    for opacity, kinds in (("100", ["2"] * 4), ("50", ["5"])):        # both forms of a mark are counted, and with it off neither is drawn
+        on, off = ([i.split(" ", 6) for i in of(run(programs, "set:controls.scheme=2.0", f"set:controls.crosshair_opacity={opacity}", *more, "r2", *["down"] * at, "draw"), "item")]
+                   for more in ([], ["set:controls.crosshair=off"]))
+        assert [i[0] for i in sample_marks(on)] == kinds and not sample_marks(off), (opacity, on, off)
+    lines = run(programs, "set:controls.scheme=2.0", "r2", *["down"] * at, "left", "down", "draw")
+    assert CROSSHAIR_OFF in [i.split(" ", 6)[6] for i in of(lines, "item")]
+    for key in ["controls.crosshair", *MARK]:      # scheme 1.0: the scheme's reason, whatever Crosshair says
+        for ready in ([], ["set:controls.crosshair=off"]):
+            items = [i.split(" ", 6) for i in of(run(programs, "set:controls.scheme=1.0", *ready, "r2", *["down"] * KEYS[1].index(key), "draw"), "item")]
+            assert [i[6] for i in items if i[0] == "0" and float(i[2]) >= 188] == ["Needs control scheme 2.0"], (key, ready)
+            # the sample is as the three rows had it before there was a Crosshair row: under 1.0 it shows the default mark (a greyed row reads
+            # as its `off`, which is On for Crosshair), whatever the file says; play under 1.0 has no mark at all (crosshair.c)
+            assert [i[0] for i in sample_marks(items)] == ["2"] * 4, (key, ready, items)
+
+
 def test_sample_only_on_crosshair_rows(programs):
-    for index in range(9):
+    for index in range(10):
         lines = run(programs, "set:controls.scheme=2.0", "set:controls.crosshair_size=10",
                     "set:controls.crosshair_opacity=50", "r2", *(["down"] * index), "draw")
         items = [i.split(" ", 6) for i in of(lines, "item")]
         assert "50%" in [i[6] for i in items]
         patch = [(i[0], *map(float, i[1:5]), i[5]) for i in items if i[0] != "0" and float(i[2]) >= 188]
         assert patch == ([("2", 244, 188, 24, 24, "32"), ("2", 268, 188, 24, 24, "224"),
-                          ("5", 256.5, 188.5, 23, 23, "255")] if index in (4, 5, 6) else [])
+                          ("5", 256.5, 188.5, 23, 23, "255")] if index in (4, 5, 6, 7) else [])
 
 
 @pytest.mark.parametrize("height", [240, 300, 480, 720, 1080, 1200, 1440, 2160])

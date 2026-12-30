@@ -193,7 +193,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
 - **Built (m7-aim20a, 2026-12-21):** hooks 1, 1b, 2 and 3 and a fifth, `player_placed` (the stage set-up reset of the 2.0 pitch), in
   `src/pc/features/aim/`; how it works and what was not measured: `docs/pc-port/clock-and-pad.md`, "2.0 aim". Open item (a) is the function test
   `Pc_aim_hooks`; (b) and (c) stay open. Hooks 2 and 3 return a value, so their lines stand inside `#ifdef VERSION_PC`. Crosshair
-  drawing (`src/pc/features/aim/crosshair.c`, with color, size and opacity rows in Options) and hook 4 (run-and-shoot,
+  drawing (`src/pc/features/aim/crosshair.c`, with an off/on row and color, size and opacity rows in Options) and hook 4 (run-and-shoot,
   `src/pc/features/run_shoot.c`, m7-runshoot20a) are built too.
   With the mouse the crosshair shows whenever the mouse looked last. With a
   controller it shows while he aims and one second after, not while he only walks: the right stick out of its dead zone, the aim stance, or a
@@ -233,7 +233,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
 - **Saved:** in the PC config, not in the save file (a control preference, like the bindings).
 
 The option table puts Run and shoot on Game. Controls has Control scheme, Mouse sensitivity, Stick sensitivity,
-Invert right stick, Crosshair color, Crosshair size, Crosshair opacity, Button pictures and Key bindings. The Key bindings page is the one of
+Invert right stick, Crosshair, Crosshair color, Crosshair size, Crosshair opacity, Button pictures and Key bindings. The Key bindings page is the one of
 [options-menu.md](options-menu.md), "The bindings sub-page" (built: `docs/pc-options-pages.md`, "Key bindings"): a row for each
 of the sixteen buttons and OK, and three columns, Keyboard, Mouse and Controller. A mouse cell is not a field with a list to
 choose from: like the other cells it waits for the press of the button itself (left, middle, right, the side buttons, button 6
@@ -271,7 +271,7 @@ and B its first step. If run-and-shoot should cover every special weapon at once
 
 ## Decisions (user, 2026-12-06, updated 2026-12-24)
 
-1. **CTL-Q1.** Lock-on is off while the mouse or stick aims and back while the lock-on button is held (right mouse button by default). A crosshair shows while the mouse aims (built: `src/pc/features/aim/crosshair.c`, with color, size and opacity options on the Controls page).
+1. **CTL-Q1.** Lock-on is off while the mouse or stick aims and back while the lock-on button is held (right mouse button by default). A crosshair shows while the mouse aims (built: `src/pc/features/aim/crosshair.c`, with an off/on option and color, size and opacity options on the Controls page).
 2. **CTL-Q2.** The camera stays behind Mega Man. No free camera.
 3. **CTL-Q3.** Run-and-shoot is for the buster only, with its own switch (`game.run_and_shoot`) that also works in the 1.0 scheme.
 4. **CTL-Q4.** Mouse Y only aims. No free vertical look while walking.

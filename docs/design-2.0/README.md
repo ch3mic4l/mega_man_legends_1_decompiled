@@ -56,7 +56,7 @@ They belong to the 2.0 plan, change no PS1 bytes and land on `mml1-2.0`
 | Run and shoot | built (`src/pc/features/run_shoot.c`); buster only, works in both schemes; **on by default for players** (user, 2026-12-24) |
 | Fast loading | built (`src/pc/features/fast_loading.c`); **on by default for players** (user, 2026-12-24) |
 | Save anywhere | built (`src/pc/features/start_menu_save.c`); **on by default for players** (user, 2026-12-24); ordinary `Save` entry in the START menu (user, 2026-12-21); loads at the area entrance; disabled in boss fights and cutscenes; 2.0 keeps its own save files and can import a 1.0 save without altering it |
-| Play timer | built (`src/pc/features/play_timer.c`, `timer_display.c`); **on by default for players**; kept in the 2.0 save; shown **in the START menu only** (and in the save and load lists, and on the ending clear-time screen), **never during normal play** (user, 2026-12-24) |
+| Play timer | built (`src/pc/features/play_timer.c`, `timer_display.c`); **on by default for players**; kept in the 2.0 save; shown **on the ending's clear-time screen only**, in no menu and never during play (user, 2026-12-29: the game's menus show its own time); no row of the Options screen, the key `game.play_timer` hides the ending's line |
 | Skip cutscene | built (`src/pc/features/skip/`); **on by default for players** (user, 2026-12-24); Start shows "Skip Cutscene" and OK, hold 3 seconds with a circular bar; keeps all story effects |
 | Button-mash through text boxes | built (`src/pc/features/mash_text.c`); **on by default for players** (user, 2026-12-24) |
 | Escape and Quit game | Escape never closes the game; `Quit game` is an entry in the START menu (user, 2026-12-24; `src/pc/features/start_menu_save.c:254`) |

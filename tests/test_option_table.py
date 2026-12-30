@@ -20,6 +20,8 @@ PROGRAM = ROOT / "build/pc/pc_game"
 CHD = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
 NOT_BUILT = "Not included in this build"
 SCHEME, RENDERER = "Needs control scheme 2.0", "Needs the High resolution renderer"
+UNLISTED = "not on screen"      # the page cell of a row no page shows
+CROSSHAIR_OFF = "Crosshair is off"
 
 # The table as the user agreed it: key -> (values, a player's default, a developer run's, page, label, when it applies). A new row states both
 # defaults, a changed one is changed here too. The developer run's is 1.0's behaviour: the kept replays and comparisons depend on it.
@@ -47,16 +49,19 @@ ROWS = {
     "game.run_and_shoot": ("off|on", "on", "off", "Game", "Run and shoot", "on close"),
     "game.fast_loading": ("off|on", "on", "off", "Game", "Fast loading", "next load"),
     "game.save_anywhere": ("off|on", "on", "off", "Game", "Save anywhere", "on close"),
-    "game.play_timer": ("off|on", "on", "off", "Game", "Play timer", "now"),
+    "game.play_timer": ("off|on", "on", "off", UNLISTED, "Play timer", "now"),        # a valid key that stands on no page (the user, 2026-12-29)
     "game.skip_cutscenes": ("off|on", "on", "off", "Game", "Skip cutscenes", "now"),
     "game.mash_text": ("off|on", "on", "off", "Game", "Mash through text", "now"),
     "game.long_drops": ("off|on", "on", "off", "Game", "Drops last longer", "now"),
     "game.pause_background": ("off|on", "on", "off", "Game", "Pause in background", "now"),
+    # the newest id is the last; on the Controls page the row stands above Crosshair color (pc_option_in_menu). On in a developer run too: 1.0 has no mark to turn off
+    "controls.crosshair": ("off|on", "on", "on", "Controls", "Crosshair", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
-LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
+MARK = ("controls.crosshair_color", "controls.crosshair_size", "controls.crosshair_opacity")      # greyed while the Crosshair row is Off
+LOOK = ("controls.crosshair", "controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
 HIGH = ("graphics.resolution", "graphics.smooth_edges", "graphics.frame_rate", "graphics.steady_models")        # in the build, and usable while the High resolution renderer runs
-IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.fix_flicker",
+IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.upscaler_quality", "graphics.fix_flicker",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
 FLICKER = "graphics.fix_flicker"       # on for a player too; a developer run's follows the renderer, so it has no one old value
 PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2] and row[0] in ("off|on", "1.0|2.0")]     # the ten a player starts with on
@@ -78,9 +83,9 @@ def index(key, name):
 @pytest.fixture(scope="module")
 def programs(tmp_path_factory):
     out = tmp_path_factory.mktemp("options")
-    for name, later in (("shipped", 0), ("all", 1)):
+    for name, later, joined in (("shipped", 0, 1), ("all", 1, 1), ("before", 0, 0)):      # before: a program whose picture path takes no upscaler
         p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", f"-DPC_OPTION_LATER={later}",
-                            f"-DPC_FSR_JOINED={later}", "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/cd", "-Isrc/pc/game", "tests/pc_option_table.c",
+                            f"-DPC_FSR_JOINED={joined}", "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/cd", "-Isrc/pc/game", "tests/pc_option_table.c",
                             "src/pc/features/options/option_table.c", "src/pc/features/fast_loading/fast_loading.c",
                             "src/pc/game/user_config.c", "src/pc/game/user_paths.c", "-o", out / name],
                            cwd=ROOT, capture_output=True, text=True)
@@ -106,8 +111,9 @@ def test_the_table_is_the_agreed_one(run):
     assert list(got) == list(ROWS)
     for key, row in ROWS.items():
         assert len(row) == 6, f"{key}: state a player's and a developer run's default"
-        assert got[key] == (*row[:2], *row[3:], SCHEME if key in LOOK else RENDERER if key in HIGH else "-" if key in IN_USE else NOT_BUILT)
-        assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[3].lower()
+        assert got[key] == (*row[:2], *row[3:], SCHEME if key in LOOK else RENDERER if key in HIGH else "Needs an upscaler" if key == "graphics.upscaler_quality" else "-" if key in IN_USE else NOT_BUILT)
+        assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and row[3] in (key.split(".")[0].capitalize(), UNLISTED)
+    assert [key for key, row in ROWS.items() if row[3] == UNLISTED] == ["game.play_timer"]
 
 
 @pytest.mark.parametrize("build", ["shipped", "all"])
@@ -141,6 +147,86 @@ def test_the_default_of_every_row_for_a_player_and_for_a_developer(run, build):
         for (key, row), line in zip(ROWS.items(), run(*steps, *gets, build=build), strict=True):
             if key != "controls.bindings":      # an action has no value
                 assert re.match(r"(\d+)/(\d+) ", line).groups() == (str(index(key, row[column])),) * 2, (key, steps, line)
+
+
+def shown(run, *steps, build="shipped"):
+    """{key: is the row on a page of the Options screen}, as the pages themselves ask (options_menu.c row_at: pc_option_shown)."""
+    rows = [line.split() for line in run(*steps, "shown", build=build)]
+    assert [key for key, _ in rows] == list(ROWS) and all(flag in ("0", "1") for _, flag in rows), rows      # every row answers, none twice
+    return {key: flag == "1" for key, flag in rows}
+
+
+@pytest.mark.parametrize("build", ["shipped", "all", "before"])
+@pytest.mark.parametrize("steps", [("start",), ("player", "start"), ("player", "set", "game.play_timer=off", "start"), ("set", "game.play_timer=on", "start")])
+def test_play_timer_stands_on_no_page_and_every_other_row_does(run, build, steps):
+    """The Game page has seven rows; the timer's is on none, for a player and in a developer run, whatever it is set to. The rows a build leaves out
+    are the only others a player's pages leave out (a developer run greys them), so the new flag hides this one row and nothing else. Since FSR 2.3
+    and 3.1 joined the picture every build has Upscaler quality; only `before`, a program whose picture path takes no upscaler, leaves it out."""
+    got = shown(run, *steps, build=build)
+    left_out = {"game.play_timer"} | ({"graphics.upscaler_quality"} if build == "before" and steps[0] == "player" else set())
+    assert {key for key, there in got.items() if not there} == left_out
+    assert [key for key in ROWS if key.startswith("game.") and got[key]] == [
+        "game.run_and_shoot", "game.fast_loading", "game.save_anywhere", "game.skip_cutscenes", "game.mash_text", "game.long_drops", "game.pause_background"]
+
+
+def menu_order():
+    """The rows as the pages order them: the ids' order, but Crosshair, the newest id, directly above Crosshair color."""
+    want = [key for key in ROWS if key != "controls.crosshair"]
+    want.insert(want.index("controls.crosshair_color"), "controls.crosshair")
+    return want
+
+
+def test_the_pages_order_is_the_ids_with_crosshair_above_its_three_rows(run):
+    """Every row once, in the ids' order, but the newest id: Crosshair stands directly above Crosshair color, so on the Controls page."""
+    want = menu_order()
+    assert run("order") == want and sorted(want) == sorted(ROWS) and list(ROWS)[-1] == "controls.crosshair"
+    controls = [key for key in want if key.startswith("controls.")]
+    assert controls[controls.index("controls.crosshair"):][:4] == ["controls.crosshair", *MARK] and controls.index("controls.crosshair") == 4
+
+
+def test_an_old_settings_file_keeps_its_play_timer(run, tmp_path):
+    """game.play_timer in a file written before the row left the page: read without a warning, in force, and still there, word for word, after the
+    pages save another row; --option takes it as before; and a key that never was is still refused (the nearest thing that must not pass)."""
+    for value, number in (("off", "0"), ("on", "1")):
+        path = tmp_path / f"{value}.ini"
+        text = f"# mine\n[game]\nscale=2\n# Options\n[options]\ngame.play_timer={value}\ngame.mash_text=off\n"
+        path.write_text(text)
+        got, warnings = config(run, path, err=True)
+        assert not warnings and got["game.play_timer"] == number
+        assert run("player", "import", path, "start", "get", "game.play_timer") == [f"{number}/{number} -"]
+        run("player", "import", path, "start", "save", path, "controls.crosshair=off")
+        after = path.read_text().splitlines()
+        assert [line for line in after if line != "controls.crosshair=off"] == text.splitlines() and after.count("controls.crosshair=off") == 1
+        assert config(run, path)["game.play_timer"] == number
+    assert run("player", "start", "get", "game.play_timer", "set", "game.play_timer=off", "get", "game.play_timer") == ["1/1 -", "0/0 -"]
+    assert run("start", "get", "game.play_timer") == ["0/0 -"]     # a developer run's, as before
+    assert run("set", "game.play_time=off") == ["error: --option: no option of that name (see --list-options): game.play_time=off"]
+    path = tmp_path / "wrong.ini"
+    path.write_text("[options]\ngame.play_time=off\ngame.play_timer=maybe\n")
+    got, warnings = config(run, path, err=True)
+    assert got["game.play_timer"] == "-1" and [re.search(r":(\d+): invalid (\S+);", w).groups() for w in warnings] == [("2", "game.play_time"), ("3", "game.play_timer")]
+
+
+def test_crosshair_off_greys_its_three_rows_and_only_with_scheme_2(run):
+    """Off is in force at once and greys Color, Size and Opacity with its own reason; with the 1.0 controls the row is greyed like the color row
+    (it reads On, and the three rows keep the scheme's reason, never the new one); nothing else is greyed by it."""
+    marks = [step for key in MARK for step in ("get", key)]
+    off = ("set", "controls.crosshair=off")
+    assert run("player", "start", "get", "controls.crosshair", *marks) == ["1/1 -", "0/0 -", "4/4 -", "9/9 -"]
+    chosen = ("set", "controls.crosshair_color=pink", "set", "controls.crosshair_size=9", "set", "controls.crosshair_opacity=10")
+    assert run("player", "start", *chosen, *marks, *off, "get", "controls.crosshair", *marks, "set", "controls.crosshair=on", *marks) == [
+        "7/7 -", "9/9 -", "0/0 -", "0/0 -", f"0/7 {CROSSHAIR_OFF}", f"4/9 {CROSSHAIR_OFF}", f"9/0 {CROSSHAIR_OFF}", "7/7 -", "9/9 -", "0/0 -"]
+    assert run("player", "start", *off, "row", "controls.crosshair", *(s for key in MARK for s in ("row", key))) == ["-", *[CROSSHAIR_OFF] * 3]
+    assert run("player", "watch", "controls.crosshair", "start", *off, *off, "set", "controls.crosshair=on") == ["changed 1 0", "changed 0 1"]     # at once
+    old = ("set", "controls.scheme=1.0")
+    assert run("player", *old, "start", "get", "controls.crosshair", *marks) == [f"1/1 {SCHEME}", f"0/0 {SCHEME}", f"4/4 {SCHEME}", f"9/9 {SCHEME}"]
+    assert run("player", *old, *off, "start", "get", "controls.crosshair", *marks) == [f"1/0 {SCHEME}", f"0/0 {SCHEME}", f"4/4 {SCHEME}", f"9/9 {SCHEME}"]
+    assert run("start", "get", "controls.crosshair", *off, "get", "controls.crosshair") == [f"1/1 {SCHEME}", f"1/0 {SCHEME}"]       # a developer run: scheme 1.0
+    assert run("set", "controls.scheme=2.0", "start", "get", "controls.crosshair", *marks) == ["1/1 -", "0/0 -", "4/4 -", "9/9 -"]   # and its scheme 2.0 has the mark
+    others = [key for key in ROWS if key not in MARK and key != "controls.crosshair" and key != "controls.bindings"]
+    gets = [step for key in others for step in ("get", key)]
+    assert run("player", "start", *gets) == run("player", "start", *off, *gets)
+    assert run("player", "start", *off, "help", "controls.crosshair_color", "help", "controls.crosshair") == [CROSSHAIR_OFF, "Shows the aiming mark. Works at once."]
 
 
 def test_a_player_finds_the_rows_of_scheme_2_usable(run):
@@ -184,10 +270,10 @@ def test_button_pictures_follow_the_controller_for_a_player_who_has_not_chosen(r
 
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
-    assert run("set", "graphics.renderer=high", "set", "graphics.upscaler_quality=quality", "start", "get", "graphics.upscaler_quality", build="shipped") == [
+    assert run("set", "graphics.renderer=high", "set", "graphics.upscaler_quality=quality", "start", "get", "graphics.upscaler_quality", build="before") == [
         f"0/1 {NOT_BUILT}"]
     # a value of its own can be missing too
-    assert run("set", "graphics.renderer=high", "set", "graphics.upscaler=fsr2.3", "start", "get", "graphics.upscaler", build="shipped") == [f"0/2 {NOT_BUILT}"]
+    assert run("set", "graphics.renderer=high", "set", "graphics.upscaler=fsr2.3", "start", "get", "graphics.upscaler", build="before") == [f"0/2 {NOT_BUILT}"]
 
 
 def test_the_frame_rate_works_only_while_the_high_resolution_renderer_runs(run):
@@ -218,13 +304,93 @@ def test_needs_and_reasons(run):
         f"0/2 {RENDERER}", "0/0 Needs an upscaler", "1/1 -", "0/0 Needs FSR 2.3 or 3.1", "0/1 Not supported by this graphics device"]
 
 
-@pytest.mark.parametrize("build", ["shipped", "all"])
+def test_sixty_and_the_temporal_versions_shut_each_other_out(run):
+    """The one in force greys the other with its reason, whichever was first; nothing stored changes; FSR 1 goes with both."""
+    up, rate = "graphics.upscaler", "graphics.frame_rate"
+    both = ("get", up, "get", rate)
+    ready = ("set", "graphics.renderer=high", "probe", -1, "start")
+    taken, at_30 = "FSR 2.3 and 3.1 work at 30 FPS", "Works at 30 FPS"
+    for n, version in ((2, "fsr2.3"), (3, "fsr3.1")):
+        assert run(*ready, "set", f"{up}={version}", *both, "why", rate, 1, "why", up, 5 - n, "set", f"{rate}=60", *both, "why", up, 5 - n)[1:] == [
+            f"{n}/{n} -", "0/0 -", taken, "-", f"0/{n} {at_30}", "1/1 -", at_30]
+        # 60 first: the version is refused to whoever asks, and comes by itself when 60 goes
+        assert run(*ready, "set", f"{rate}=60", "set", f"{up}={version}", *both, "set", f"{rate}=30", *both, "why", rate, 1)[1:] == [
+            f"0/{n} {at_30}", "1/1 -", f"{n}/{n} -", "0/0 -", taken]
+        # both in a settings file: 60 is in force
+        assert run("set", f"{rate}=60", "set", f"{up}={version}", *ready, *both)[1:] == [f"0/{n} {at_30}", "1/1 -"]
+        # a 60 that cannot run (no Vulkan renderer) greys nothing with its own reason
+        assert run("set", f"{rate}=60", "set", f"{up}={version}", "probe", -1, "start", *both)[1:] == [f"0/{n} {RENDERER}", f"0/1 {RENDERER}"]
+    assert run(*ready, "set", f"{up}=fsr1", "set", f"{rate}=60", *both, "why", up, 1)[1:] == ["1/1 -", "1/1 -", "-"]
+    assert run(*ready, "why", rate, 1, "why", up, 2)[1:] == ["-", "-"]
+
+
+def test_random_orders_never_have_both_and_never_change_what_was_chosen(run):
+    import random
+    dice = random.Random(20261228)
+    names_of = {"graphics.upscaler": ("off", "fsr1", "fsr2.3", "fsr3.1"), "graphics.frame_rate": ("30", "60")}
+    both_stored = 0
+    for _ in range(60):
+        steps, stored, want = [], {"graphics.upscaler": 0, "graphics.frame_rate": 0}, []
+        for _ in range(12):
+            key = dice.choice(list(names_of))
+            stored[key] = dice.randrange(len(names_of[key]))
+            steps += ["set", f"{key}={names_of[key][stored[key]]}", "get", "graphics.upscaler", "get", "graphics.frame_rate"]
+            want.append(dict(stored))
+        got = run("set", "graphics.renderer=high", "probe", -1, "start", *steps)[1:]
+        for n, now in enumerate(want):
+            up, rate = (tuple(map(int, line.split(" ")[0].split("/"))) for line in got[2 * n:2 * n + 2])
+            assert (up[1], rate[1]) == (now["graphics.upscaler"], now["graphics.frame_rate"]), steps
+            clash = up[1] >= 2 and rate[1] == 1
+            both_stored += clash
+            assert (up[0], rate[0]) == ((0, 1) if clash else (up[1], rate[1])), steps
+    assert both_stored > 50
+
+
+def test_what_will_be_in_force_is_known_before_the_device_is_asked(run):
+    """In a window the device is asked with the first picture: until then the row reads Off, but the size to draw at is the version's."""
+    up, high = "graphics.upscaler", ("set", "graphics.renderer=high")
+    for n, version in ((2, "fsr2.3"), (3, "fsr3.1")):
+        ready = (*high, "set", f"{up}={version}", "await", 1, "start")
+        assert run(*ready, "awaited", "get", up)[0] == f"awaited {n}"
+        assert run(*ready, "get", up)[0].startswith(f"0/{n} ")                      # nothing is in force yet
+        assert run(*ready, "probe", -1, "awaited", "get", up)[1:] == ["awaited 0", f"{n}/{n} -"]      # the answer ends it, yes
+        assert run(*ready, "probe", n - 2, "awaited", "get", up)[1:] == ["awaited 0", f"0/{n} Not supported by this graphics card"]      # or no
+        # nobody waits: no kit, the original renderer, 60 FPS in force, no window
+        assert run(*high, "set", f"{up}={version}", "await", 0, "start", "awaited") == ["awaited 0"]
+        assert run("set", f"{up}={version}", "await", 1, "start", "awaited") == ["awaited 0"]
+        assert run(*ready, "set", "graphics.frame_rate=60", "awaited", "set", "graphics.frame_rate=30", "awaited") == ["awaited 0", f"awaited {n}"]
+        assert run(*high, "set", f"{up}={version}", "start", "awaited") == ["awaited 0"]
+    for version in ("off", "fsr1"):
+        assert run(*high, "set", f"{up}={version}", "await", 1, "start", "awaited") == ["awaited 0"]
+
+
+def test_a_version_that_stopped_is_greyed_until_it_is_tried_again(run):
+    get = ("get", "graphics.upscaler")
+    ready = ("set", "graphics.renderer=high", "set", "graphics.upscaler=fsr3.1", "probe", -1, "start")
+    stopped = "0/3 Stopped on this graphics card"
+    assert run(*ready, *get, "failed", 1, *get, "why", "graphics.upscaler", 2, "failed", -1, *get, "failed", 0, *get)[1:] == [
+        "3/3 -", stopped, "-", "3/3 -", "3/3 -"]
+    assert run(*ready, "failed", 1, "probe", -1, *get)[2:] == ["3/3 -"]                 # a new device answers anew
+    assert run("watch", "graphics.upscaler", *ready, "failed", 1, "failed", -1)[1:] == ["changed 0 3", "changed 3 0", "changed 0 3"]
+
+
+def test_what_each_quality_draws(run):
+    """The library's ratios (its documentation: 1, 1.5, 1.7, 2 and 3), a whole scale, the next one up, never below 2."""
+    import math
+    for scale in range(1, 9):
+        want = [max(2, math.ceil(scale * 10 / tenths)) for tenths in (10, 15, 17, 20, 30)]
+        assert run("drawn", scale) == [" ".join(map(str, want))]
+
+
+@pytest.mark.parametrize("build", ["shipped", "all", "before"])
 def test_launcher_preview(run, build):
     for kit in (0, 1):
         for renderer in (0, 1):
-            supported = "-" if build == "all" else "Needs depth and motion data"
+            supported = "-" if build != "before" else "Needs depth and motion data"
             why = (supported if kit else NOT_BUILT) if renderer else RENDERER
             assert run("preview", kit, renderer, build=build) == ["-", "-", why, why]
+            sixty = "Works at 30 FPS" if why == "-" else why
+            assert run("preview60", kit, renderer, build=build) == ["-", "-", sixty, sixty]
             assert run("norenderer", "preview", kit, renderer, build=build) == ["-", "-", NOT_BUILT, NOT_BUILT]
 
 
@@ -243,17 +409,17 @@ def test_temporal_versions(run, tmp_path):
         path.write_text(f"[options]\n{chosen}\n")
         for source in (("import", path), ("set", chosen)):
             steps = (*source, "probe", -1, "start", "get", key, "running", "graphics.renderer", 1, "get", key)
-            assert run(*steps, build="shipped") == [both, f"0/{i+2} {RENDERER}", f"0/{i+2} Needs depth and motion data"]
+            assert run(*steps, build="before") == [both, f"0/{i+2} {RENDERER}", f"0/{i+2} Needs depth and motion data"]
             live = f"{i+2}/{i+2} -"
             off = f"0/{i+2} Not supported by this graphics card"
             names = ["FSR 2.3 / FSR 3.1.8", "FSR 2.3.7 / FSR 3.1"]
             assert run(*steps, "probe", 1-i, "get", key, "probe", i, "get", key, "probe", -1, "get", key,
                        "probe", 2, "get", key) == [both, f"0/{i+2} {RENDERER}", live, names[1-i], live, names[i], off,
                                                   both, live, "FSR 2.3 / FSR 3.1", off]
-        for level, size in (("quality", "1.5x. Draws 853x640"), ("balanced", "1.7x. Draws 752x564"),
-                            ("performance", "2x. Draws 640x480"), ("ultra", "3x. Draws 426x320")):
+        for level, size in (("native", "Draws 1280x960"), ("quality", "Draws 960x720"), ("balanced", "Draws 960x720"),
+                            ("performance", "Draws 640x480"), ("ultra", "Draws 640x480")):
             assert run("set", "graphics.renderer=high", "probe", -1, "start", "set", chosen,
-                       "set", f"{key}_quality={level}", "help", key+"_quality") == [both, size + " for 1280x960. Works at once."]
+                       "set", f"{key}_quality={level}", "help", key+"_quality") == [both, size + " for 1440x1080. Works at once."]
 
 
 def test_a_player_has_fix_flicker_on_with_either_renderer_until_chosen(run, tmp_path):
@@ -444,7 +610,7 @@ def test_an_old_config_loads_unchanged(run, tmp_path):
     got, warnings = config(run, path, err=True)
     assert not warnings
     assert {k: v for k, v in got.items() if v != "0"} == {"controls.mouse_sensitivity": "5", "controls.stick_sensitivity": "5",
-                                                          "controls.crosshair_size": "4", "controls.crosshair_opacity": "9",
+                                                          "controls.crosshair": "1", "controls.crosshair_size": "4", "controls.crosshair_opacity": "9",
                                                           "controls.button_pictures": "-1", **dict.fromkeys(PLAYER_ON, "-1")}
     run("save", path, "controls.invert_stick=off")
     assert path.read_text() == text
@@ -508,7 +674,7 @@ def test_command_line_of_the_game(game, run):
         assert p.returncode == 2 and why in p.stderr
     p = game("--option", "graphics.upscaler_quality=quality", "--option", "game.play_timer=off", "--chd", "missing.chd")
     assert p.returncode == 2 and [line for line in p.stderr.splitlines() if "no effect" in line] == [
-        f"pc_game: --option graphics.upscaler_quality has no effect: {NOT_BUILT}"]
+        f"pc_game: --option graphics.upscaler_quality has no effect: Needs an upscaler"]
     if not vulkan:      # a build without the renderer says so, and goes on
         p = game("--option", "graphics.renderer=high", "--chd", "missing.chd")
         assert p.returncode == 2 and f"pc_game: --option graphics.renderer has no effect: {NOT_BUILT}" in p.stderr.splitlines()

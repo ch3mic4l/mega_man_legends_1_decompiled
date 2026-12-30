@@ -44,7 +44,7 @@ def test_every_built_option_has_its_entry_and_no_entry_is_for_nothing():
 
 # the rows built since 2026-12-22, written here by hand (never read from the table or the checks file)
 NEWEST = ("controls.crosshair_color", "controls.crosshair_size", "controls.crosshair_opacity", "graphics.fix_flicker", "graphics.smooth_edges",
-          "graphics.frame_rate")
+          "graphics.frame_rate", "graphics.upscaler_quality")
 
 
 def test_a_real_row_without_its_entry_and_a_real_entry_without_its_row_are_named():
@@ -55,9 +55,12 @@ def test_a_real_row_without_its_entry_and_a_real_entry_without_its_row_are_named
         assert op.rules(less, op.built(source, header)) == [
             f"option_checks.yaml: no entry for {key}, whose row in option_table.c is built: add `{key}: {{kind: draws only | changes time | "
             "changes play, why: ...}` to src/pc/features/options/option_checks.yaml in the option's own commit (docs/commands/pc.md, \"A new option's entry\")"]
-    later = 'CHOICE(qualities), .needs = NEEDS_UPSCALER, .built = PC_OPTION_LATER || PC_FSR_JOINED}'        # the one row not built yet
+    # every row of the real table is built since FSR 2.3 and 3.1: the row not built yet is this one, taken back, without its entry
+    later = 'CHOICE(qualities), .needs = NEEDS_UPSCALER, .built = PC_OPTION_LATER || PC_FSR_JOINED}'
     assert later in source
-    said = op.rules(checks, op.built(source.replace(later, later.replace("PC_OPTION_LATER || PC_FSR_JOINED", "1")), header))
+    back, less = source.replace("#define PC_FSR_JOINED 1", "#define PC_FSR_JOINED 0"), {k: e for k, e in checks.items() if k != "graphics.upscaler_quality"}
+    assert back != source and op.rules(less, op.built(back, header)) == []
+    said = op.rules(less, op.built(back.replace(later, later.replace("PC_OPTION_LATER || PC_FSR_JOINED", "1")), header))
     assert len(said) == 1 and said[0].startswith("option_checks.yaml: no entry for graphics.upscaler_quality, whose row")
     gone = 'TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = 1, .built = 1},\n};'
     assert gone in source       # the table's last row, game.long_drops
@@ -101,15 +104,17 @@ def test_an_expression_of_a_row_that_is_not_understood_stops(text):
         op.built(SWITCHES % "1" + SOURCE.replace(".built = PC_OPTION_LATER", f".built = {text}"), HEADER)
 
 
-def test_the_real_tables_switches_are_read_and_its_joined_rows_are_not_built():
-    """The real file: both switches are 0 in a plain build, and the three rows of FSR 2 and 3 hold both."""
+def test_the_real_tables_switches_are_read_and_its_joined_rows_are_built():
+    """The real file: FSR 2.3 and 3.1 are joined in a plain build, and every row that hangs on them is built and has its entry."""
     source = op.OPTION_TABLE.read_text()
-    assert op.switches_of(source) == {"PC_OPTION_LATER": False, "PC_FSR_JOINED": False}
+    assert op.switches_of(source) == {"PC_OPTION_LATER": False, "PC_FSR_JOINED": True}
     assert source.count(".built = PC_OPTION_LATER || PC_FSR_JOINED") >= 1
-    plain, joined = (op.built(source.replace("#define PC_FSR_JOINED 0", f"#define PC_FSR_JOINED {n}"), op.OPTION_HEADER.read_text()) for n in "01")
+    plain, joined = (op.built(source.replace("#define PC_FSR_JOINED 1", f"#define PC_FSR_JOINED {n}"), op.OPTION_HEADER.read_text()) for n in "01")
     more = sorted(k for k in joined if joined[k] and not plain[k])
     assert len(more) == source.count(".built = PC_OPTION_LATER || PC_FSR_JOINED") and more, more
-    assert [line.split(":")[1].strip() for line in op.rules(op.load_checks(), joined)] == [f"no entry for {k}, whose row in option_table.c is built" for k in more]
+    less = {k: e for k, e in op.load_checks().items() if k not in more}
+    assert op.rules(op.load_checks(), joined) == []
+    assert [line.split(":")[1].strip() for line in op.rules(less, joined)] == [f"no entry for {k}, whose row in option_table.c is built" for k in more]
 
 
 @pytest.mark.parametrize("old,new", [
@@ -131,7 +136,7 @@ A_ROW, B_ROW = '    [PC_OPT_A] = {.key = "g.a", .label = "A",\n        TOGGLE, .
 
 
 def test_the_rows_of_the_file_may_stand_in_another_order_than_the_ids():
-    """As the real file has them since Pause in background (the row on the Game page, the id the last): each row names its id. What is read is the
+    """As the real file has them since Pause in background and Crosshair (the row on its page, the id the last): each row names its id. What is read is the
     same and in the ids' order, which is that of --list-options; and the real file is such a file, or this test would have nothing real behind it."""
     assert A_ROW + B_ROW in SOURCE
     moved = SOURCE.replace(A_ROW + B_ROW, B_ROW + A_ROW)
@@ -141,7 +146,7 @@ def test_the_rows_of_the_file_may_stand_in_another_order_than_the_ids():
     header, source = op.OPTION_HEADER.read_text(), op.OPTION_TABLE.read_text()
     ids = re.findall(r"^    (PC_OPT_\w+),$", header, re.M)
     in_file = re.findall(r"^    \[(PC_OPT_\w+)\] = ", source, re.M)
-    assert sorted(ids) == sorted(in_file) and len(set(ids)) == len(ids) > 20 and ids != in_file and ids[-1] == "PC_OPT_PAUSE_BACKGROUND"
+    assert sorted(ids) == sorted(in_file) and len(set(ids)) == len(ids) > 20 and ids != in_file and ids[-1] == "PC_OPT_CROSSHAIR"
     keys = dict(re.findall(r'^    \[(PC_OPT_\w+)\] = \{\.key = "([^"]+)"', source, re.M))
     assert [k for k in (keys[i] for i in ids) if k in op.built(source, header)] == list(op.built(source, header))
 
@@ -1307,6 +1312,18 @@ def test_the_command_from_end_to_end(tmp_path, monkeypatch, capsys, mode, only, 
     assert code == ends and says in said.out + said.err, said
 
 
+@pytest.mark.parametrize("more,asked", [([], True), (["--only", "g.a=on"], False), (["--only", ""], False), (["--list"], True), (["--list", "--only", "g.a=on"], True)])
+def test_the_pairs_are_worked_out_only_where_they_are_run_or_listed(tmp_path, monkeypatch, capsys, more, asked):
+    """MJS 261230-031959-7c2386: a card step of one named row asked the program about every pair first and was cut at 600 s as its runs began."""
+    calls = []
+    for name, none in (("cover", ([], {})), ("beside_rows", [])):
+        monkeypatch.setattr(op, name, lambda *a, _name=name, _none=none, **k: calls.append(_name) or _none)
+    code, said = command(tmp_path, monkeypatch, capsys, "", more, kinds=("draws only", "changes time"))      # the stand-in's g.b moves the count of pictures
+    assert code == 0 and calls == (["cover", "beside_rows"] if asked else []), said
+    assert ("those for the other pairs not worked out (--only names the rows to run)" in said.out) != asked, said
+    assert ("0 for the other pairs (seed" in said.out) == asked, said
+
+
 def test_each_run_says_that_it_ended(tmp_path, monkeypatch, capsys):
     """A job that is stopped has no line of a row yet: these say how far it came."""
     out = command(tmp_path, monkeypatch, capsys, "early", [])[1].out
@@ -2319,6 +2336,29 @@ def test_a_row_is_shown_at_its_scale_or_it_is_found(tmp_path, mode, more, says):
     assert any(says in f for f in found) if says else found == [], found
 
 
+def test_a_row_with_fsr_2_or_3_is_held_to_the_size_its_quality_draws():
+    """The table of docs/design-2.0/upscalers-plan.md, "Live", written by hand: Resolution -> what native, quality, balanced, performance and ultra draw.
+    Each other size is a finding, also the row's own Resolution where that is not what is drawn; FSR 1 and Off stay at the Resolution."""
+    drawn = {"original": (2, 2, 2, 2, 2), "2x": (2, 2, 2, 2, 2), "3x": (3, 2, 2, 2, 2), "4x": (4, 3, 3, 2, 2), "6x": (6, 4, 4, 3, 2), "8x": (8, 6, 5, 4, 3),
+             "display": (3, 2, 2, 2, 2)}      # the display's window here: 666x500, 3x
+
+    def wrong(at, upscaler, quality, resolution):
+        s = dict(direct=at, larger=1, game=1, picture=1, after=1, in_w=320 * at, in_h=240 * at, out_w=666, out_h=500)
+        return op.shown_wrong({"graphics.renderer": "high", "graphics.resolution": resolution, "graphics.smooth_edges": "off", "graphics.upscaler": upscaler,
+                               "graphics.upscaler_quality": quality}, [s])
+
+    for resolution, sizes in drawn.items():
+        for quality, size in zip(("native", "quality", "balanced", "performance", "ultra"), sizes):
+            for upscaler in ("fsr2.3", "fsr3.1"):
+                assert [at for at in range(1, 9) if not wrong(at, upscaler, quality, resolution)] == [size], (resolution, quality)
+            for upscaler in ("off", "fsr1"):
+                own = {"original": 1, "display": 3}.get(resolution) or int(resolution[0])
+                assert [at for at in range(1, 9) if not wrong(at, upscaler, quality, resolution)] == [own], (resolution, quality)
+    assert wrong(8, "fsr2.3", "ultra", "8x")[0].endswith("not at 3x, drawn 1 times larger, as graphics.renderer=high graphics.resolution=8x "
+                                                         "graphics.smooth_edges=off graphics.upscaler=fsr2.3 graphics.upscaler_quality=ultra say")
+    assert wrong(2, "fsr3.1", "auto", "2x") == ["GAP: the tool does not know what graphics.upscaler=fsr3.1 draws at with graphics.upscaler_quality=auto"]
+
+
 def test_a_row_without_the_renderer_is_shown_from_memory(tmp_path):
     for mode, says in (("", None), ("shown high", "the game's picture shown at 2x"), ("smooth unasked", "drawn 2 times larger"), ("start-up", None)):
         folder = tmp_path / (mode or "good").replace(" ", "")
@@ -2426,6 +2466,77 @@ def test_fsr_1_is_judged_by_whether_the_picture_grows(size, row, runs, says):
     assert any(says in f for f in found) if says else found == [], found
 
 
+def test_the_quality_shows_only_where_it_draws_smaller():
+    """At Original and 2x every quality draws 2x, so it has to show nothing there; at 4x it has to show something. Both wrong ways planted.
+    The stand-in's Resolution shows nothing at 2x and 3x, where Quality draws 2x as at Original (the next test judges that rule)."""
+    off = {"graphics.upscaler_quality": "native", "graphics.resolution": "original", "graphics.renderer": "original", "graphics.upscaler": "off"}
+    base = {"graphics.renderer": "high", "graphics.upscaler": "fsr2.3", "graphics.upscaler_quality": "quality"}
+    for resolution, idle in (({}, "original"), ({"graphics.resolution": "2x"}, "2x"), ({"graphics.resolution": "3x"}, None), ({"graphics.resolution": "4x"}, None),
+                             ({"graphics.resolution": "display"}, None)):
+        row = {**base, **resolution}
+        assert op.idle_quality(row, off) == (idle and f"graphics.resolution={idle}")
+        assert op.idle_quality({k: v for k, v in row.items() if k != "graphics.upscaler_quality"}, off) is None
+
+        class Kept:
+            routes = ROUTES
+
+            def __init__(self, shows):
+                self.shows, self.off = shows, off
+
+            def get(self, some, name, again=False, less=None):
+                hidden = {"graphics.upscaler_quality": not self.shows, "graphics.resolution": some.get("graphics.resolution") in ("2x", "3x")}
+                return made(pictures="-".join(sorted(k for k in some if not hidden.get(k))) or "p0")
+        checks = {k: {"kind": "draws only"} for k in off}
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(op, "wrong_with", lambda run: [])
+            for shows in (False, True):
+                found = [f for _, f in op.judge(Kept(shows), checks, WAITS, row, ["r"], [], free)]
+                want = [] if shows != bool(idle) else ["graphics.upscaler_quality=quality has to show nothing at graphics.resolution=" + idle] if idle else ["nothing shows that graphics.upscaler_quality ran"]
+                assert len(found) == len(want) and all(w in f for w, f in zip(want, found)), (row, shows, found)
+
+
+FSR_WINDOW, FULL_WINDOW = (640, 480, 666, 500, 2), (640, 480, 1024, 768, 2)      # drawn at 2x straight from the renderer; 3 and 4 times 320x240
+
+
+@pytest.mark.parametrize("resolution,quality,places,idle", [
+    # by hand from the table of docs/design-2.0/upscalers-plan.md, "Live": idle is where the row's column says 640x480, as it does at Original
+    ("2x", None, [FSR_WINDOW], True), ("2x", "quality", [FSR_WINDOW], True), ("2x", "ultra", [FSR_WINDOW], True), ("3x", None, [FSR_WINDOW], False),
+    ("3x", "quality", [FSR_WINDOW], True), ("4x", None, [FSR_WINDOW], False), ("4x", "quality", [FSR_WINDOW], False), ("4x", "balanced", [FSR_WINDOW], False),
+    ("4x", "performance", [FSR_WINDOW], True), ("4x", "ultra", [FSR_WINDOW], True), ("6x", "performance", [FSR_WINDOW], False), ("6x", "ultra", [FSR_WINDOW], True),
+    ("8x", "ultra", [FSR_WINDOW], False),
+    # Display: the window decides, by the places of the pictures straight from the renderer (the start-up text from memory says nothing)
+    ("display", None, [FSR_WINDOW], False), ("display", "quality", [GROWS, FSR_WINDOW], True), ("display", "balanced", [FSR_WINDOW], True), ("display", "ultra", [FSR_WINDOW], True),
+    ("display", "balanced", [FULL_WINDOW], False), ("display", "ultra", [FULL_WINDOW], True), ("display", "balanced", [FSR_WINDOW, FULL_WINDOW], False),
+    ("display", "ultra", [GROWS], False), ("display", "ultra", [], False),
+    # a quality the tool does not know is no reason to show nothing
+    ("2x", "auto", [FSR_WINDOW], False)])
+@pytest.mark.parametrize("upscaler", ["fsr2.3", "fsr3.1", "off", "fsr1"])
+def test_the_resolution_shows_nothing_only_where_fsr_2_or_3_draw_no_larger(resolution, quality, places, idle, upscaler):
+    """MJS 261230-034556-63d2af: eight rows were called not shown where the tool's own sizes say that nothing can show. Both wrong ways planted; without
+    FSR 2.3 or 3.1 the Resolution always has to show something."""
+    off = {"graphics.upscaler_quality": "native", "graphics.resolution": "original", "graphics.renderer": "original", "graphics.upscaler": "off"}
+    row = {"graphics.renderer": "high", "graphics.upscaler": upscaler, "graphics.resolution": resolution, **({"graphics.upscaler_quality": quality} if quality else {})}
+    idle = idle and upscaler in ("fsr2.3", "fsr3.1")
+    assert bool(op.idle_resolution(row, off, sized(made(), *places)["end"]["shown"])) == idle
+    assert op.idle_resolution({k: v for k, v in row.items() if k != "graphics.resolution"}, off, []) is None
+
+    class Kept:
+        routes = ROUTES
+
+        def __init__(self, shows):
+            self.shows, self.off = shows, off
+
+        def get(self, some, name, again=False, less=None):
+            # each other option shows (the quality too: what is judged here is the Resolution)
+            return sized(made(pictures="-".join(sorted(k for k in some if k != "graphics.resolution" or self.shows)) or "p0"), *places)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(op, "wrong_with", lambda run: [])
+        for shows in (False, True):
+            found = [f for _, f in op.judge(Kept(shows), {k: {"kind": "draws only"} for k in off}, WAITS, row, ["r"], [], free) if not f.startswith("graphics.upscaler_quality=")]
+            want = None if shows != idle else f"graphics.resolution={resolution} has to show nothing beside graphics.upscaler={upscaler} " if idle else "so nothing shows that graphics.resolution ran"
+            assert len(found) == bool(want) and all(want in f for f in found), (shows, found)
+
+
 def test_the_real_entry_of_fsr_1_says_where_it_draws():
     checks = op.load_checks()
     assert list(checks["graphics.upscaler"]["grows"]) == ["fsr1"] and "graphics.upscaler=fsr1" in checks["graphics.filter"]["hidden"]["linear"]
@@ -2479,17 +2590,19 @@ optionpairs: row 49: graphics.renderer=high graphics.smooth_edges=on
 optionpairs: row 50: graphics.renderer=high graphics.resolution=2x graphics.steady_models=on
 optionpairs: row 57: controls.button_pictures=xaby controls.crosshair_size=10 controls.invert_stick=on controls.mouse_sensitivity=10 controls.scheme=2.0 controls.stick_sensitivity=1 game.fast_loading=on game.skip_cutscenes=on graphics.fix_flicker=on graphics.renderer=high graphics.resolution=4x graphics.scaling=stretch graphics.upscaler=fsr1
 optionpairs: row 60: graphics.renderer=high graphics.smooth_edges=on graphics.steady_models=on
+optionpairs: row 61: graphics.renderer=high graphics.upscaler=fsr2.3 graphics.upscaler_quality=ultra
 optionpairs: row 62: controls.button_pictures=auto controls.mouse_sensitivity=10 controls.scheme=2.0 controls.stick_sensitivity=10 game.long_drops=on game.mash_text=on game.play_timer=on graphics.fix_flicker=on graphics.renderer=high graphics.resolution=display graphics.scaling=stretch graphics.steady_models=on
 optionpairs: not covered: graphics.upscaler=fsr2.3: Needs the High resolution renderer
 """
 CARD_OWN = ("graphics.renderer=high graphics.renderer=high,graphics.resolution=2x graphics.renderer=high,graphics.resolution=8x "
             "graphics.renderer=high,graphics.resolution=display graphics.renderer=high,graphics.smooth_edges=on "
-            "graphics.renderer=high,graphics.resolution=2x,graphics.steady_models=on graphics.renderer=high,graphics.smooth_edges=on,graphics.steady_models=on")
+            "graphics.renderer=high,graphics.resolution=2x,graphics.steady_models=on graphics.renderer=high,graphics.smooth_edges=on,graphics.steady_models=on "
+            "graphics.renderer=high,graphics.upscaler=fsr2.3,graphics.upscaler_quality=ultra")
 CARD_MAKE = """#!/bin/bash
 echo "$*" >> "$CARD_CALLS"
 case "$*" in
     -j4) echo "the build's last line"; exit ${FAIL_BUILD:-0};;
-    pc-vk-sdk) exit 0;;
+    "pc-vk-sdk pc-fsr-sdk") exit 0;;
     *--list*) cat "$CARD_LIST"; exit ${FAIL_LIST:-0};;
     *"--jobs 1 "*) sleep ${SLOW_1A:-0}; echo "optionpairs: ok   the control"; echo "noise of the build"; exit ${FAIL_1A:-0};;
     *"--jobs 2 "*) mkdir -p build/pc/optionpairs/run-x; echo "nothing the filter keeps"; exit ${FAIL_1B:-0};;
@@ -2499,7 +2612,7 @@ exit 99
 """
 
 
-def card_script(tmp_path, rows="7", script=None, **env):
+def card_script(tmp_path, rows="8", script=None, **env):
     """(exit status, output, the stand-in make's calls) of tools/pc/optionpairs_card.sh, started as the job starts it (bash, the worktree's
     folder: here a folder of its own), with a stand-in for make and none for the card's launcher."""
     make = tmp_path / "make"
@@ -2520,21 +2633,21 @@ def test_the_card_job_keeps_each_steps_status_and_stops_after_a_red_control(tmp_
     code, said, calls = card_script(tmp_path)
     assert code == 0 and [c.split()[0] for c in calls] == ["-j4", "pc-vk-sdk", "pc-options-test", "pc-options-test", "pc-options-test", "pc-options-test"], said
     assert "1a the control, one run at a time EXIT 0" in said and "1b the control, two runs side by side EXIT 0" in said and said.rstrip().endswith("CARD EXIT 0")
-    assert "2 the 7 rows of the renderer and its own options EXIT 0" in said and "optionpairs: PASS: 7 rows over 1 routes, 0 failed\ngpu-run: PASS" in said
+    assert "2 the 8 rows of the renderer and its own options EXIT 0" in said and "optionpairs: PASS: 7 rows over 1 routes, 0 failed\ngpu-run: PASS" in said
     assert calls[2] == "pc-options-test VK=1 OPTIONS_ARGS=--list"      # no driver named: the program answers on the card
     assert calls[3] == "pc-options-test VK=1 OPTIONS_ARGS=--jobs 1 --routes door --only graphics.display=fullscreen,graphics.renderer=high"
-    assert calls[5] == f"pc-options-test VK=1 OPTIONS_ARGS=--jobs 4 --routes door --only {CARD_OWN}" and f"ROWS 7: {CARD_OWN}" in said
+    assert calls[5] == f"pc-options-test VK=1 OPTIONS_ARGS=--jobs 4 --routes door --only {CARD_OWN}" and f"ROWS 8: {CARD_OWN}" in said
     assert "noise of the build" not in said and not (tmp_path / "build/pc/optionpairs/run-x").exists()       # filtered, and tidied after each step
     # a red control ends the job with the control's own status, and nothing runs after it; a filter that keeps no line (1b) is no red step
     for env, status, last, runs in ((dict(FAIL_1A="1"), 1, "1a the control, one run at a time EXIT 1", 4), (dict(FAIL_1B="3"), 3, "1b the control, two runs side by side EXIT 3", 5),
-                                    (dict(FAIL_2="2"), 2, "2 the 7 rows of the renderer and its own options EXIT 2", 6),
+                                    (dict(FAIL_2="2"), 2, "2 the 8 rows of the renderer and its own options EXIT 2", 6),
                                     (dict(SLOW_1A="5", OPTIONPAIRS_CARD_SECONDS="1 1 1"), 124, "1a the control, one run at a time EXIT 124", 4),
                                     (dict(FAIL_BUILD="2"), 2, "the build's last line", 1), (dict(FAIL_LIST="2"), 2, "optionpairs: not covered: graphics.upscaler=fsr2.3: Needs the High resolution renderer", 3)):
         code, said, calls = card_script(tmp_path, **env)
         assert code == status and said.rstrip().endswith(last) and len(calls) == runs and "CARD EXIT" not in said, (env, said)
     # another number of rows than the caller counted, or none given: no run
     code, said, calls = card_script(tmp_path, rows="9")
-    assert code == 2 and "ROWS EXIT 2: 7 rows of the list hold the renderer with its own options only, not 9" in said and len(calls) == 3
+    assert code == 2 and "ROWS EXIT 2: 8 rows of the list hold the renderer with its own options only, not 9" in said and len(calls) == 3
     code, said, calls = card_script(tmp_path, rows="")
     assert code != 0 and "usage: optionpairs_card.sh ROWS" in said and calls == []
     # planted: the step function as it was (the status echoed, the tidy-up's returned): the job goes on after a red control

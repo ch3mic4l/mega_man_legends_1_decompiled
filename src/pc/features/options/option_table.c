@@ -11,13 +11,15 @@
 #define PC_OPTION_LATER 0
 #endif
 
-/* Turn on only once depth, motion, jitter and the separate text layer feed the picture. */
+/* Depth, motion, shift and the separate text layer feed the picture (features/upscale/live.h). The tests build it with 0 too. */
 #ifndef PC_FSR_JOINED
-#define PC_FSR_JOINED 0
+#define PC_FSR_JOINED 1
 #endif
 
 #define NOT_BUILT "Not included in this build"
+#define AT_30 "Works at 30 FPS"
 #define NEEDS_SCHEME {PC_OPT_SCHEME, "Needs control scheme 2.0"}
+#define CROSSHAIR_OFF "Crosshair is off"
 #define NEEDS_RENDERER {PC_OPT_RENDERER, "Needs the High resolution renderer"}
 #define NEEDS_UPSCALER {PC_OPT_UPSCALER, "Needs an upscaler"}
 
@@ -42,6 +44,8 @@ static const PcOptionValue resolutions[] = { /* a name's number is the scale (re
     {.name = "display", .text = "Display"}};
 static char versions[2][40] = {"FSR 2.3", "FSR 3.1"};
 static const char *refused[2] = {NOT_BUILT, NOT_BUILT};
+static int awaited;              /* the device is still to be asked (pc_option_await_device) */
+static const char *failed[2];   /* it ran and stopped (pc_option_upscaler_failed) */
 static const PcOptionValue upscalers[] = {
     {.name = "off", .text = "Off"},
     {.name = "fsr1", .text = "FSR 1", .help = "Clean edges when the picture is enlarged. Works at once."},
@@ -55,13 +59,21 @@ static const PcOptionValue qualities[] = {
     {.name = "performance", .text = "Performance", .help = sizes[3]},
     {.name = "ultra", .text = "Ultra performance", .help = sizes[4]}};
 
-void pc_option_output(unsigned width, unsigned height) {
-    static const unsigned tenths[] = {10, 15, 17, 20, 30};
-    static const char *const ratio[] = {"1x", "1.5x", "1.7x", "2x", "3x"};
-    for (int i = 0; i < 5; i++) {
-        snprintf(sizes[i], sizeof(sizes[i]), "%s. Draws %ux%u for %ux%u. Works at once.", ratio[i],
-                 width * 10 / tenths[i], height * 10 / tenths[i], width, height);
-    }
+int pc_option_drawn_scale(int quality, int scale) {
+    static const int tenths[] = {10, 15, 17, 20, 30};   /* the library's own ratios */
+    int drawn = (scale * 10 + tenths[quality] - 1) / tenths[quality];
+
+    return drawn < 2 ? 2 : drawn;
+}
+
+/* The window's size, but never less than is drawn (features/upscale/picture.h). */
+static void say_size(int quality, unsigned w, unsigned h, unsigned width, unsigned height) {
+    snprintf(sizes[quality], sizeof(sizes[quality]), "Draws %ux%u for %ux%u. Works at once.", w, h, width > w ? width : w, height > h ? height : h);
+}
+
+void pc_option_output(int scale, unsigned width, unsigned height) {
+    for (int i = 0; i < 5; i++)
+        say_size(i, 320u * (unsigned)pc_option_drawn_scale(i, scale), 240u * (unsigned)pc_option_drawn_scale(i, scale), width, height);
 }
 static const PcOptionValue frame_rates[] = {{.name = "30", .text = "30 FPS (original)"}, {.name = "60", .text = "60 FPS"}};
 static const PcOptionValue scalings[] = { /* the names of [display] fit */
@@ -98,6 +110,10 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_INVERT_STICK] = {.key = "controls.invert_stick", .page = PC_OPTION_CONTROLS, .label = "Invert right stick", .help = "Swaps up and down on the right stick. Works at once.",
         TOGGLE, .needs = NEEDS_SCHEME, .built = 1},
+    /* Off is a value only this row has: 1.0 has no mark to turn off, so the row's `off`, which a greyed row reads as, is On, and the three rows
+     * below ask for the value itself (pc_option_reason). On in a developer run too: the kept pictures of scheme 2.0 have the mark. */
+    [PC_OPT_CROSSHAIR] = {.key = "controls.crosshair", .page = PC_OPTION_CONTROLS, .label = "Crosshair", .help = "Shows the aiming mark. Works at once.",
+        TOGGLE, .fallback = 1, .off = 1, .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_CROSSHAIR_COLOR] = {.key = "controls.crosshair_color", .page = PC_OPTION_CONTROLS, .label = "Crosshair color", .help = "The color of the aiming mark. Works at once.",
         CHOICE(sight_colors), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_CROSSHAIR_SIZE] = {.key = "controls.crosshair_size", .page = PC_OPTION_CONTROLS, .label = "Crosshair size", .help = "The size of the aiming mark. Works at once.",
@@ -149,8 +165,10 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_PAUSE_BACKGROUND] = {.key = "game.pause_background", .page = PC_OPTION_GAME, .label = "Pause in background",
         .help = "Pause the game and sound when you leave the window. Works at once.",
         TOGGLE, PLAYER_ON, .built = 1},
-    [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Your play time in START and the save lists. Works at once.",
-        TOGGLE, PLAYER_ON, .built = 1},
+    /* Not on the screen (the user, 2026-12-29: the game's menus show its own time): the time is counted and saved either way, and this only
+     * shows or hides its line on the ending's clear-time screen. An old settings file and --option keep the key. */
+    [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Your real time on the ending screen. Works at once.",
+        TOGGLE, PLAYER_ON, .built = 1, .unlisted = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
         .help = "Start skips opening. Otherwise, Start + hold OK 3s. Works at once.",
         TOGGLE, PLAYER_ON, .built = 1},
@@ -177,7 +195,7 @@ static struct {
 /* The defaults, before the first use: a feature may ask in a program that never calls pc_option_start. */
 static void ready(void) {
     if (table.ready) return;
-    if (!sizes[0][0]) pc_option_output(320, 240);
+    if (!sizes[0][0]) pc_option_output(1, 320, 240);
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         table.stored[i] = table.in_force[i] = rows[i].fallback;
         table.told[i] = rows[i].off;
@@ -197,6 +215,12 @@ static void tell_changes(void) {
     }
 }
 
+static const char *missing(const PcOptionNeed *need) {
+    return need->reason != NULL && pc_option(need->row) == rows[need->row].off ? need->reason : NULL;
+}
+
+static const char *own_reason(PcOptionId id, int value);
+
 static const char *picture_reason(void) {
     return PC_FSR_JOINED ? NULL : "Needs depth and motion data";
 }
@@ -208,23 +232,45 @@ void pc_option_before_device(int kit) {
     preview = kit ? picture_reason() : NOT_BUILT;
 }
 
-const char *pc_option_upscaler_preview(int renderer, int value) {
+const char *pc_option_upscaler_preview(int renderer, int frame_rate, int value) {
     if (value < 2) return pc_option_value_reason(PC_OPT_UPSCALER, value);
     const char *why = pc_option_reason(PC_OPT_RENDERER);
     if (why) return why;
-    return renderer == 1 ? preview : upscalers[value].needs.reason;
+    if (renderer != 1) return upscalers[value].needs.reason;
+    return preview == NULL && frame_rate == 1 ? AT_30 : preview;
+}
+
+void pc_option_await_device(int kit) {
+    awaited = kit && PC_FSR_JOINED;
+}
+
+int pc_option_upscaler_awaited(void) {
+    int value;
+
+    ready();
+    value = pc_option_read(PC_OPT_UPSCALER, table.in_force[PC_OPT_UPSCALER]);
+    if (!awaited || value < 2 || pc_option_reason(PC_OPT_UPSCALER) != NULL || missing(&upscalers[value].needs) != NULL) return 0;
+    return table.in_force[PC_OPT_FRAME_RATE] == 1 && own_reason(PC_OPT_FRAME_RATE, 1) == NULL ? 0 : value;
 }
 
 void pc_option_probe(struct VkDev *dev, PcUpscaleProbe probe) {
+    awaited = 0;
     for (int i = 0; i < 2; i++) {
         char name[32] = "";
         /* Ask about the card even while the game's picture inputs are missing. */
         const char *error = dev ? probe(dev, i ? UPSCALE_31 : UPSCALE_23, 1, name) : "device lost";
         int ok = !error && name[0];
         snprintf(versions[i], sizeof(versions[i]), "FSR %s", ok ? name : (i ? "3.1" : "2.3"));
+        failed[i] = NULL;
         refused[i] = ok ? picture_reason() :
                      error && !strcmp(error, "Not in this build") ? NOT_BUILT : "Not supported by this graphics card";
     }
+    tell_changes();
+}
+
+void pc_option_upscaler_failed(int version) {
+    if (version < 0) failed[0] = failed[1] = NULL;
+    else failed[version] = "Stopped on this graphics card";
     tell_changes();
 }
 
@@ -232,9 +278,6 @@ static int has_value(const PcOptionRow *row, int value) {
     return row->kind != PC_OPTION_ACTION && value >= row->low && value <= row->high;
 }
 
-static const char *missing(const PcOptionNeed *need) {
-    return need->reason != NULL && pc_option(need->row) == rows[need->row].off ? need->reason : NULL;
-}
 
 const char *pc_option_page_name(PcOptionPage page) {
     static const char *const names[PC_OPTION_PAGE_COUNT] = {"Controls", "Graphics", "Game"};
@@ -275,6 +318,7 @@ static int in_build(PcOptionId id) {
 }
 
 int pc_option_shown(PcOptionId id) {
+    if (rows[id].unlisted) return 0;
     return !player_start || (rows[id].built && in_build(id));
 }
 
@@ -283,6 +327,13 @@ int pc_option_value_shown(PcOptionId id, int value) {
 
     if (!player_start || need == NULL) return 1;
     return !rows[id].values[value].later && (need->reason == NULL || in_build(need->row));
+}
+
+_Static_assert(PC_OPT_CROSSHAIR == PC_OPT_COUNT - 1, "pc_option_in_menu moves the last id up");
+
+PcOptionId pc_option_in_menu(int index) {
+    if (index < PC_OPT_CROSSHAIR_COLOR) return (PcOptionId)index;
+    return index == PC_OPT_CROSSHAIR_COLOR ? PC_OPT_CROSSHAIR : (PcOptionId)(index - 1);
 }
 
 const PcOptionRow *pc_option_row(PcOptionId id) {
@@ -305,19 +356,35 @@ const char *pc_option_reason(PcOptionId id) {
 
     if (id == PC_OPT_UPSCALER_QUALITY && !reason && pc_option(PC_OPT_UPSCALER) < 2)
         return "Needs FSR 2.3 or 3.1";
+    if (id >= PC_OPT_CROSSHAIR_COLOR && id <= PC_OPT_CROSSHAIR_OPACITY && !reason && !pc_option(PC_OPT_CROSSHAIR))
+        return CROSSHAIR_OFF;
     return reason == NULL && table.check[id] != NULL ? table.check[id](rows[id].off) : reason;
 }
 
-const char *pc_option_value_reason(PcOptionId id, int value) {
+/* Why the row itself cannot have the value, whatever the other of the pair below says. */
+static const char *own_reason(PcOptionId id, int value) {
     const PcOptionRow *row = &rows[id];
     const char *reason = pc_option_reason(id);
 
     if (!reason && id == PC_OPT_UPSCALER && value >= 2 && !in_build(PC_OPT_RENDERER)) return NOT_BUILT;
     if (reason == NULL && row->values != NULL) reason = missing(&row->values[value].needs);
     if (reason == NULL && row->values != NULL && row->values[value].later) reason = NOT_BUILT;
-    if (reason == NULL && id == PC_OPT_UPSCALER && value >= 2) reason = refused[value - 2];
+    if (reason == NULL && id == PC_OPT_UPSCALER && value >= 2) reason = refused[value - 2] != NULL ? refused[value - 2] : failed[value - 2];
     if (reason == NULL && table.check[id] != NULL) reason = table.check[id](value);
     return reason;
+}
+
+/* FSR 2.3 and 3.1 have no motion data for the pictures in between, so they and 60 FPS shut each other out: whichever is in force greys
+ * the other, and no stored value is touched. With both stored (a settings file), 60 FPS is in force. */
+const char *pc_option_value_reason(PcOptionId id, int value) {
+    const char *reason = own_reason(id, value);
+
+    if (reason != NULL) return reason;
+    if (id == PC_OPT_UPSCALER && value >= 2 && table.in_force[PC_OPT_FRAME_RATE] == 1 && own_reason(PC_OPT_FRAME_RATE, 1) == NULL)
+        return AT_30;
+    if (id == PC_OPT_FRAME_RATE && value == 1 && table.in_force[PC_OPT_FRAME_RATE] != 1 && pc_option(PC_OPT_UPSCALER) >= 2)
+        return "FSR 2.3 and 3.1 work at 30 FPS";
+    return NULL;
 }
 
 int pc_option(PcOptionId id) {
@@ -472,7 +539,7 @@ void pc_option_list(FILE *out) {
         pc_option_name((PcOptionId)i, default_of((PcOptionId)i, 1), fallback, sizeof(fallback));
         fprintf(out, "%s\t", row->key);
         print_values(row, out);
-        fprintf(out, "\t%s\t%s\t%s\t%s\t%s\n", fallback, pc_option_page_name(row->page), row->label, moments[row->applies],
+        fprintf(out, "\t%s\t%s\t%s\t%s\t%s\n", fallback, row->unlisted ? "not on screen" : pc_option_page_name(row->page), row->label, moments[row->applies],
                 reason != NULL ? reason : "-");
     }
 }

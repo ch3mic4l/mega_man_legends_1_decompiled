@@ -2373,8 +2373,12 @@ static void list_flip(u32 word) {
 }
 
 /* A new presentation cannot use the previous frame as its interpolation partner. */
-void gpu_select_reset_history(void) {
+void gpu_select_restart_lists(void) {
     if (s.fl_on && s.mode != GPU_SELECT_SOFT) list_begin();
+}
+
+void gpu_select_reset_history(void) {
+    gpu_select_restart_lists();
     if (forget_corners != NULL) forget_corners();
 }
 
@@ -2404,7 +2408,13 @@ void gpu_select_motion_lists(void) {
 }
 
 void gpu_select_answer_lists(void) {
-    if (!motion_only) keep_lists(1, 0, 1);
+    if (motion_only) return;
+    motion_seed = 0;
+    keep_lists(1, 0, 1);
+}
+
+void gpu_select_answer_lists_off(void) {
+    if (motion_only) keep_lists(0, 0, 0);
 }
 
 int gpu_select_framelist_on(void) {
@@ -2581,6 +2591,7 @@ int gpu_select_set_scale(u32 scale, char *why, size_t why_size) {
 
 int gpu_select_set_picture(u32 scale, u32 shrink, char *why, size_t why_size) {
     u32 before = gpu_select_scale(), before_shrink = gpu_select_shrink();
+    int inputs = vkback_inputs_made();
 
     if (scale < 1 || scale > GPU_SELECT_MAX_SCALE) {
         snprintf(why, why_size, "the scale must be 1..%u, not %u", GPU_SELECT_MAX_SCALE, (unsigned)scale);
@@ -2612,7 +2623,18 @@ int gpu_select_set_picture(u32 scale, u32 shrink, char *why, size_t why_size) {
         return -1;
     }
     if (gpu_select_scale() != before || gpu_select_shrink() != before_shrink) gpu_select_reset_history();
+    /* The same size with or without FSR's inputs: only the lists begin anew. The corners' records hold for the picture in hand,
+     * which would else be drawn in whole pixels, one jump at every switch. */
+    else if (vkback_inputs_made() != inputs) gpu_select_restart_lists();
     return 0;
+}
+
+void gpu_select_inputs(int on) {
+    vkback_inputs(on);
+}
+
+int gpu_select_inputs_made(void) {
+    return s.mode == GPU_SELECT_VULKAN && vkback_inputs_made();
 }
 
 int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_size) {

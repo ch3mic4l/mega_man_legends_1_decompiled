@@ -55,17 +55,30 @@ int main(int argc, char **argv) {
 
         if (strcmp(step, "norenderer") == 0) {
             pc_option_set_check(PC_OPT_RENDERER, absent);
-        } else if (strcmp(step, "preview") == 0) {
+        } else if (strcmp(step, "why") == 0) { /* KEY N: why that value is greyed */
+            PcOptionId id = row(argv[++i]);
+            const char *reason = pc_option_value_reason(id, atoi(argv[++i]));
+            puts(reason != NULL ? reason : "-");
+        } else if (strcmp(step, "failed") == 0) {
+            pc_option_upscaler_failed(atoi(argv[++i]));
+        } else if (strcmp(step, "drawn") == 0) {
+            int scale = atoi(argv[++i]);
+            for (int q = 0; q < 5; q++) printf("%d%c", pc_option_drawn_scale(q, scale), q < 4 ? ' ' : '\n');
+        } else if (strcmp(step, "preview") == 0 || strcmp(step, "preview60") == 0) {
             pc_option_before_device(atoi(argv[++i]));
             int renderer = atoi(argv[++i]);
             for (int v = 0; v < 4; ++v) {
-                const char *why = pc_option_upscaler_preview(renderer, v);
+                const char *why = pc_option_upscaler_preview(renderer, strcmp(step, "preview60") == 0, v);
                 puts(why ? why : "-");
             }
+        } else if (strcmp(step, "await") == 0) { /* KIT: a window whose device is still to be asked */
+            pc_option_await_device(atoi(argv[++i]));
+        } else if (strcmp(step, "awaited") == 0) {
+            printf("awaited %d\n", pc_option_upscaler_awaited());
         } else if (strcmp(step, "probe") == 0) {
             struct VkDev dev = {atoi(argv[++i])};
             pc_option_probe(dev.fail == 2 ? NULL : &dev, answer);
-            pc_option_output(1280, 960);
+            pc_option_output(4, 1440, 1080);
             const PcOptionValue *values = pc_option_row(PC_OPT_UPSCALER)->values;
             printf("%s / %s\n", values[2].text, values[3].text);
         } else if (strcmp(step, "list") == 0) {
@@ -78,6 +91,10 @@ int main(int argc, char **argv) {
                 printf("%s kind=%d fallback=%d player=%d off=%d built=%d setting=%s read=%d\n", o->key, o->kind, o->fallback, o->player, o->off, o->built,
                        o->setting != NULL ? o->setting : "-", pc_option((PcOptionId)r));
             }
+        } else if (strcmp(step, "order") == 0) { /* the rows as the pages order them */
+            for (int r = 0; r < PC_OPT_COUNT; r++) printf("%s\n", pc_option_row(pc_option_in_menu(r))->key);
+        } else if (strcmp(step, "shown") == 0) { /* is the row on a page of the Options screen, as the pages ask */
+            for (int r = 0; r < PC_OPT_COUNT; r++) printf("%s %d\n", pc_option_row((PcOptionId)r)->key, pc_option_shown((PcOptionId)r));
         } else if (strcmp(step, "start") == 0) {
             pc_option_start();
         } else if (strcmp(step, "player") == 0) {

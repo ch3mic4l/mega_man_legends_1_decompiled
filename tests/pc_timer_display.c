@@ -1,32 +1,16 @@
-/* Synthetic card and message windows, real timer, card lookup and overlay. */
+/* The real timer and overlay: our line stands on the ending's clear-time screen and nowhere else, whatever the menus and the card screen do. */
 #include "features/timer_display.h"
 #include "features/play_timer.h"
 #include "features/options/option_table.h"
-#include "card/pc_card.h"
-#include "cardwork.h"
-#include "mojislot.h"
 #include <assert.h>
 #include <string.h>
 
-ScreenWork Card_screen_work;
-MojiSlot Moji_work[5];
-u8 Card_selected_port, Save_slot_records[5 * 0x180], Game_work[2];
-
 static int enabled;
-static CardModel cards;
 static uint64_t now;
 static uint64_t clock_ms(void) { return now; }
-CardModel *pc_card_model(void) { return &cards; }
 int pc_option(PcOptionId id) {
     assert(id == PC_OPT_PLAY_TIMER);
     return enabled;
-}
-
-/* The top of a pass that finds the game in this state. */
-static void pass(int state, int step) {
-    Game_work[0] = (u8)state;
-    Game_work[1] = (u8)step;
-    pc_timer_display_pass();
 }
 
 static void expect(const char *text) {
@@ -51,97 +35,46 @@ static void expect(const char *text) {
 }
 
 int main(void) {
-    static u8 img[MCD_SIZE], before[MCD_SIZE];
-    uint32_t first, second;
+    static uint8_t save[MCD_BLOCK];
+    Card20Extra kept;
     pc_timer_init(clock_ms);
     enabled = 1;
+    pc_hook_clear_time_screen();        /* nothing reaches the ending without a game (play_timer.c: `playing`); cheap to hold */
+    expect(NULL);                       /* no game yet */
     pc_hook_timer_start(0x80);
-    expect(NULL);
+    expect(NULL);                       /* the title's intro and demo */
     pc_hook_timer_start(0);
-    enabled = 0;
-    now = 1000;
-    expect(NULL);
-    enabled = 1;
-    for (int state = 0; state < 10; state++) {      /* play, scenes, loads, shops, GAME OVER and START's own way in and out */
-        for (int step = 0; step < 10; step++) {
-            if (state == 4 && step == 2) continue;
-            for (int i = 0; i < 5; i++) pass(state, step);
-            expect(NULL);
-        }
+    for (int i = 0; i < 2000; i++) {    /* play, START, the save and load lists, loads: the clock runs, nothing is drawn */
+        now += 33;
+        if (i % 97 == 0) pc_hook_timer_loading(i % 2);
+        if (i % 131 == 0) pc_hook_timer_file(i % 2);
+        expect(NULL);
     }
-    pass(4, 0);
-    pass(4, 1);
-    pass(4, 2);
-    expect(NULL);       /* nothing of START is drawn yet */
-    pass(4, 2);
-    expect(NULL);       /* drawn, not yet on show */
-    pass(4, 2);
-    expect("Real time 00:00:01");
-    enabled = 0;
-    expect(NULL);
-    enabled = 1;
-    Moji_work[0].flags = 0x80000000;
-    now += 2000;
-    pc_hook_timer_loading(1);
-    now += 3000;
-    expect("Real time 00:00:03");
     pc_hook_timer_loading(0);
-    now += 1000;
-    expect("Real time 00:00:04");
-    pass(4, 3);
-    expect(NULL);
-    pass(3, 1);
-    expect(NULL);
-    pass(4, 2);
-    expect(NULL);       /* opened again: from the start */
-    pass(3, 1);
-    Moji_work[0].flags = 0;
+    pc_hook_timer_file(0);
+    assert(pc_timer_save(&kept) && kept.milliseconds > 0 && kept.flags == 0);     /* and it is what a save takes */
     pc_hook_timer_quit();
+    expect(NULL);
 
-    mcd_format(img);
-    assert(mcd_create(img, "BASLUS-00603-DASH03", 1, &first) == MCD_OK);
-    assert(mcd_create(img, "BASLUS-00603-DASH00", 1, &second) == MCD_OK);
-    u8 *save = img + first * MCD_BLOCK;
-    save[0x180] = 90;
-    save[0x181] = save[0x182] = save[0x183] = 0;
-    card20_seal(save, (Card20Extra){0, 360061000});
-    card20_seal(img + second * MCD_BLOCK, (Card20Extra){CARD20_IMPORTED, 61000});
-    memcpy(before, img, sizeof(img));
-    cards.slot[1].img = img;
-    Card_screen_work = (ScreenWork){.active = 1, .state = 2, .sub = 5, .step = 1};
-    Moji_work[2].flags = 0x81000800;
-    expect(NULL);
-    Card_selected_port = 1;
-    expect("Play time 00:01:01 (imported)");
-    pc_hook_timer_start(0);
-    expect("Play time 00:01:01 (imported)");
-    pc_hook_timer_quit();
-    Card_screen_work.state = 1;
-    Moji_work[2].b71 = 3;
-    expect("Play time 100:01:01");
-    assert(!memcmp(before, img, sizeof(img)));
-    save[1] ^= 1;
-    expect("Play time 00:00:03 (imported)");
-    Save_slot_records[3 * 0x180 + 0x109] = 3;
-    expect(NULL);
-    Moji_work[2].b71 = 2;
-    expect(NULL);
-    Moji_work[2].b71 = 5;
-    expect(NULL);
-    Moji_work[2].b71 = 0;
-    Card_screen_work.step = 2;
-    expect(NULL);
-    Card_screen_work.active = 0;
-    pc_timer_stage(save, save);
+    save[0x180] = 90;                   /* an old save: 90 passes of the game's own counter, three seconds */
+    pc_timer_stage(save, NULL);
     pc_hook_timer_start(1);
+    expect(NULL);
     now += 2000;
+    expect(NULL);
     pc_hook_clear_time_screen();
-    now += 5000;
+    now += 5000;                        /* the ending's screen stands: the time no longer runs */
     expect("Real time 00:00:05 (imported)");
     enabled = 0;
-    expect(NULL);
+    expect(NULL);                       /* game.play_timer=off hides it */
     enabled = 1;
+    expect("Real time 00:00:05 (imported)");
     pc_hook_timer_quit();
     expect(NULL);
+    pc_hook_timer_start(0);             /* a new game after the ending: nothing again */
+    now += 3600000;
+    expect(NULL);
+    pc_hook_clear_time_screen();
+    expect("Real time 01:00:00");
     return 0;
 }

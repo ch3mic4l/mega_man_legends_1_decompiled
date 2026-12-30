@@ -23,7 +23,9 @@ the picture's place in the window is larger than the picture in both directions 
 hashes the pictures of the two kinds apart): where it is not, the value has to show nothing and hides nothing. A row is also held to how its pictures
 were shown: what the program calls a picture of the game straight from the High resolution renderer at the row's Resolution, drawn as many times
 larger as Smooth edges says (the start-up text and black pictures may come from memory), or everything from memory without that renderer. With 60 FPS in the row some route has to show pictures
-between two passes of the game; no run of a row without it may show one. An entry's `seen` names the routes on
+between two passes of the game; no run of a row without it may show one. "Upscaler quality" has to show nothing where FSR 2.3 and 3.1 draw as large with every quality
+(`idle_quality`: Original and 2x), and something elsewhere; Resolution beside them has to show nothing where they draw as large as at Original
+(`idle_resolution`: 2x with every quality, a larger one with a quality that brings it down to 2x). An entry's `seen` names the routes on
 which its pictures have to be other ones than without it, and the moment before which they may not; `pairs` the values that stand in the rows of several
 options (each value still runs alone; the others are printed as not covered beside other options), and under `beside` the values of another option beside
 which every value stands in a row all the same.
@@ -94,6 +96,8 @@ BETWEEN = re.compile(r"^optionpairs: (\d+) pictures in between$", re.M)        #
 # What a row has to be shown at, written down here and not taken from the program: the picture a Resolution multiplies and the largest factor
 # (render_scale.c: PICTURE_W, PICTURE_H, PC_RENDER_SCALE_MAX), and how many times larger Smooth edges draws (smooth_edges.c).
 PICTURE, LARGEST, SMOOTH = (320, 240), 8, {"off": 1, "on": 2}
+TEMPORAL = ("fsr2.3", "fsr3.1")     # graphics.upscaler: these draw smaller than Resolution says, by the tenths of "Upscaler quality" (never under 2x)
+TENTHS = {"native": 10, "quality": 15, "balanced": 17, "performance": 20, "ultra": 30}
 NOT_FIT = re.compile(r"^pc_game: (?:scale \d+ does not fit this graphics device; using scale \d+.*|the window shows the picture at the original size: .*)$", re.M)   # render_scale.c
 NOT_SMOOTH = re.compile(r"^pc_game: no Smooth edges.*$", re.M)      # smooth_edges.c
 CARD_ARGS = ("--window", "--option", "graphics.renderer=high")   # what gpu_run.py is told of a run with the High resolution renderer: it has a window
@@ -729,6 +733,41 @@ def fits(out_w, out_h):
     return max(1, min(LARGEST, max(-(-out_w // PICTURE[0]), -(-out_h // PICTURE[1]))))
 
 
+def drawn(row, scale):
+    """The scale the renderer draws at where Resolution stands for `scale`: FSR 2.3 and 3.1 draw at that size divided by the ratio of "Upscaler
+    quality", rounded up, and at 2x at least (docs/design-2.0/upscalers-plan.md, "Live"; option_table.c, pc_option_drawn_scale); None: a quality
+    the tool does not know."""
+    if row.get("graphics.upscaler") not in TEMPORAL:
+        return scale
+    tenths = TENTHS.get(row.get("graphics.upscaler_quality"))
+    return tenths and max(2, -(-scale * 10 // tenths))
+
+
+def idle_quality(row, off):
+    """Why "Upscaler quality" has nothing to show in this row, or None: at this Resolution FSR 2.3 and 3.1 draw as large with it as with its off
+    value (at Original and 2x every quality draws 2x). With Resolution = display the window decides, and in the test's windows (3 and 4 times) it shows."""
+    key, held = "graphics.upscaler_quality", {**off, **row}
+    number = re.fullmatch(r"([1-9])x", held.get("graphics.resolution") or "")
+    scale = int(number[1]) if number else 1 if held.get("graphics.resolution") == "original" else None
+    if key not in row or scale is None or held.get("graphics.upscaler") not in TEMPORAL or drawn(held, scale) is None or drawn(held, scale) != drawn({**held, key: off.get(key)}, scale):
+        return None
+    return f"graphics.resolution={held['graphics.resolution']}"
+
+
+def idle_resolution(row, off, shown):
+    """Why Resolution has nothing to show in this row, or None: FSR 2.3 and 3.1 draw as large with it as at its off value (2x, their least), and what
+    they make of it is as large as the window either way. `shown`: the S lines of the row's runs; Resolution = display stands for a scale at each place
+    in the window that a picture straight from the renderer had. One place where it is drawn larger, or none known, and it has to show something."""
+    key, held = "graphics.resolution", {**off, **row}
+    if key not in row or held.get("graphics.upscaler") not in TEMPORAL or off.get(key) != "original" or drawn(held, 1) is None:
+        return None
+    number = re.fullmatch(r"([1-9])x", row[key])
+    scales = {int(number[1])} if number else {fits(s["out_w"], s["out_h"]) for s in shown if s["direct"]} if row[key] == "display" else set()
+    if not scales or any(drawn(held, scale) != drawn(held, 1) for scale in scales):
+        return None
+    return f"graphics.upscaler={held['graphics.upscaler']} graphics.upscaler_quality={held.get('graphics.upscaler_quality')}"
+
+
 def larger(s):
     """Is the place of this picture (an S line) in the window larger than the picture in both directions? What FSR 1 needs to draw at all
     (docs/pc-port/fsr-1.md, "FSR 1")."""
@@ -739,24 +778,27 @@ def shown_wrong(row, shown):
     """What the pictures of a run were shown at that the row does not say: [finding]. `row` holds every option (what is not set, at its off value);
     `shown`: the recorder's S lines. With the High resolution renderer a picture that the program calls the game's comes straight from the renderer,
     and whatever comes straight from it is at the row's Resolution (a number of times; display: `fits` of the place that very line names; original:
-    once), drawn as many times larger as Smooth edges says; what is not the game's picture (the start-up text, a black picture, a film's frame) may
+    once), or at what FSR 2.3 and 3.1 draw for it (`drawn`), drawn as many times larger as Smooth edges says; what is not the game's picture (the start-up text, a black picture, a film's frame) may
     come from memory, and a run without any picture of the game shows nothing of the row. Without the renderer every picture comes from memory.
     A renderer that had no room and went on smaller is found here, whatever it printed."""
     high, value, smooth = row.get("graphics.renderer") == HIGH, row.get("graphics.resolution"), row.get("graphics.smooth_edges")
     number = re.fullmatch(r"([1-9])x", value or "")
     if high and (smooth not in SMOOTH or not (number or value in ("original", "display"))):
         return [f"GAP: the tool does not know what graphics.resolution={value} and graphics.smooth_edges={smooth} are shown at"]
+    if high and drawn(row, 1) is None:
+        return [f"GAP: the tool does not know what graphics.upscaler={row['graphics.upscaler']} draws at with graphics.upscaler_quality={row.get('graphics.upscaler_quality')}"]
+    fsr = "".join(f" {k}={row[k]}" for k in ("graphics.upscaler", "graphics.upscaler_quality")) if row.get("graphics.upscaler") in TEMPORAL else ""
     bad = []
     for s in shown:
-        want = (0, 1) if not high else (int(number[1]) if number else 1 if value == "original" else fits(s["out_w"], s["out_h"]), SMOOTH[smooth])
+        want = (0, 1) if not high else (drawn(row, int(number[1]) if number else 1 if value == "original" else fits(s["out_w"], s["out_h"])), SMOOTH[smooth])
         if high and not s["game"] and not s["direct"]:
             continue
         if (s["direct"], s["larger"]) != want or (s["game"] and not high):
             was, to = ("at %dx" % n if n else "from memory at the original size" for n in (s["direct"], want[0]))
             bad.append("{}shown {}, drawn {} times larger (picture {}, after pass {}: {}x{} into {}x{} of the window), not {}, drawn {} times larger, as "
-                       "graphics.renderer={} graphics.resolution={} graphics.smooth_edges={} say".format(
+                       "graphics.renderer={} graphics.resolution={} graphics.smooth_edges={}{} say".format(
                            "the game's picture " if s["game"] else "", was, s["larger"], s["picture"], s["after"], s["in_w"], s["in_h"], s["out_w"],
-                           s["out_h"], to, want[1], row.get("graphics.renderer"), value, smooth))
+                           s["out_h"], to, want[1], row.get("graphics.renderer"), value, smooth, fsr))
     bad = bad[:1] + ([f"and {len(bad) - 1} more changes of how the pictures were shown that the row does not say"] if len(bad) > 1 else [])
     if high and shown and not any(s["game"] for s in shown):
         bad.append("no picture of the game came to the window (the program called none one), so nothing shows what the High resolution renderer "
@@ -1311,6 +1353,14 @@ def judge(runner, checks, waits, row, names, singles, ask):
         if same is None:
             continue
         by = hidden_by(checks, row, key)
+        if idle := idle_quality(row, runner.off) if key == "graphics.upscaler_quality" else None:
+            if not same:
+                out.append(("all", f"{key}={row[key]} has to show nothing at {idle}, where every quality draws as large (idle_quality), and does"))
+            continue
+        if idle := idle_resolution(row, runner.off, [s for n in names for s in runner.get(row, n)["end"].get("shown") or []]) if key == "graphics.resolution" else None:
+            if not same:
+                out.append(("all", f"{key}={row[key]} has to show nothing beside {idle}, which draws as large at Original (idle_resolution), and does"))
+            continue
         if needs_room(checks, f"{key}={row[key]}") or needs_room(checks, by):
             # a value that draws only where the picture grows in the window, or one that such a value hides: judged apart for the pictures
             # that had a larger place in this row's runs and for the others
@@ -1430,7 +1480,7 @@ def main(argv=None):
     ap.add_argument("--high", action="store_true", help="High resolution was asked for (make's VK=1): stop when the program cannot use it, instead of leaving its rows out")
     ap.add_argument("--jobs", type=int, default=0, help="runs at once (default: one a CPU)")
     ap.add_argument("--routes", nargs="+", help="only these routes")
-    ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one, '': everything off. A player's defaults are the row --list marks \"(the defaults)\")")
+    ap.add_argument("--only", nargs="+", help="only these rows, and the rows for the pairs are not worked out (KEY=VALUE,KEY=VALUE; an empty one, '': everything off. A player's defaults are the row --list marks \"(the defaults)\")")
     ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
     ap.add_argument("--keep", type=Path, help="copy every record and log there")
     ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names", "room", "plain", "sharp", "background", "halfway"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
@@ -1486,8 +1536,10 @@ def main(argv=None):
         mine, lost = defaults_row(player, needs, ask)
         left.update(lost)
         mine = [mine] if mine and mine not in singles else []        # no row of its own when the defaults are everything off, or one value
-        pairs, impossible = cover(options, needs, ask, only=only, first=mine)
-        pairs += beside_rows(checks, needs, default, only, [*mine, *singles, *pairs], ask, a.checks)
+        # Rows that --only names need no others: to find the pairs takes hundreds of starts of the program (most of 643 s on a card, MJS 261230-015808-2f78d2)
+        pairs, impossible = cover(options, needs, ask, only=only, first=mine) if a.list or not a.only else ([], {})
+        if a.list or not a.only:
+            pairs += beside_rows(checks, needs, default, only, [*mine, *singles, *pairs], ask, a.checks)
         unruled = sorted({k for k, _ in needs if any(o == k and v != default[k] for o, v in needs)} - set(checks))
         if unruled or not set(checks) <= {o[0] for o in options}:
             raise SetupError(f"{a.checks}: no entry for {unruled}, or one for no option: {sorted(set(checks) - {o[0] for o in options})}")
@@ -1509,7 +1561,7 @@ def main(argv=None):
             left[f"{', '.join(e['fields'])} on one pass of {key} beside {other}"] = e["why"]
         by_command = not_in_options(OPTION_TABLE.read_text(), re.findall(r"^[^\t\n]+", table, re.M))
         print(f"optionpairs: {len(options)} options; {len(singles)} values besides off can be used; rows: everything off, {'the defaults, ' if mine else ''}{len(singles)} alone, "
-              f"{len(pairs)} for the other pairs (seed {SEED})")
+              + (f"{len(pairs)} for the other pairs (seed {SEED})" if a.list or not a.only else "those for the other pairs not worked out (--only names the rows to run)"))
         for i, row in enumerate([{}, *mine, *singles, *pairs]):
             print(f"optionpairs: row {i}: {show(row)}{' (the defaults)' if [row] == mine or row == player else ''}")
         if not mine and player:

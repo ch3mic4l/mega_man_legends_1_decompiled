@@ -270,7 +270,7 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 - **A disabled entry reads as its `off` value** (not its default) whatever is stored, so a stored "FSR 3.1" on a system
   that cannot run it behaves as Off and is shown grey with the reason; the stored value is kept for the day it can run.
 - **Player defaults** include Control scheme 2.0, Fix flicker and all Game toggles (`Run and shoot`, `Fast loading`, `Save anywhere`,
-  `Pause in background`, `Play timer`, `Skip cutscenes`, `Mash through text` and `Drops last longer`), plus `Auto` for `Button pictures`.
+  `Pause in background`, `Skip cutscenes`, `Mash through text` and `Drops last longer`), plus `Auto` for `Button pictures`.
   In developer runs `pc_option_default` uses the original controls and turns those Game toggles off (it decides, in one place).
   Until the player chooses, the settings file has no key of them; a choice, 1.0's way too, is written and holds.
 - **`Fix flicker` is on for a player with either renderer until they set it** (the user, 2026-12-25; m7-padcross20a), and a
@@ -320,9 +320,10 @@ parts 5a and 5b of the user's answers: FLICKER-Q1 turns Fix flicker on with eith
 | `Mouse sensitivity` | bar, 1 to 10 | 5 | `controls.mouse_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Stick sensitivity` | bar, 1 to 10 | 5 | `controls.stick_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Invert right stick` | `Off` / `On` | `Off` | `controls.invert_stick` | now | scheme is 1.0: `Needs control scheme 2.0` |
-| `Crosshair color` | white / red / orange / yellow / green / cyan / blue / pink | white | `controls.crosshair_color` | now | scheme is 1.0: `Needs control scheme 2.0` |
-| `Crosshair size` | 1..10 | 4 | `controls.crosshair_size` | now | scheme is 1.0: `Needs control scheme 2.0` |
-| `Crosshair opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | `controls.crosshair_opacity` | now | scheme is 1.0: `Needs control scheme 2.0` |
+| `Crosshair` | `Off` / `On` | **`On`** | `controls.crosshair` | now | scheme is 1.0: `Needs control scheme 2.0` (and it reads On: 1.0 has no mark to hide) |
+| `Crosshair color` | white / red / orange / yellow / green / cyan / blue / pink | white | `controls.crosshair_color` | now | scheme is 1.0: `Needs control scheme 2.0`; Crosshair is off: `Crosshair is off` |
+| `Crosshair size` | 1..10 | 4 | `controls.crosshair_size` | now | scheme is 1.0: `Needs control scheme 2.0`; Crosshair is off: `Crosshair is off` |
+| `Crosshair opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | `controls.crosshair_opacity` | now | scheme is 1.0: `Needs control scheme 2.0`; Crosshair is off: `Crosshair is off` |
 | `Button pictures` | `△○×□` / `YBAX` / `XABY` / `Auto`; help line for `Auto`: `Shows what is on your controller or keyboard. Works at once.` | `Auto` (first `△○×□`; the user, 2026-12-24) | `controls.button_pictures` | now | |
 | `Key bindings` | opens the bindings sub-page (keyboard, mouse, gamepad; every mouse button bindable, CTL-Q5) | (none: an action) | (action) | now | |
 
@@ -339,7 +340,8 @@ accepted with the glyph questions ([glyphs.md](glyphs.md), question 2):
 
 When the last input came from the keyboard or mouse the text boxes show the bound key in place of the button picture,
 whatever `Button pictures` says (`Auto` included); that is automatic, not an entry. The next pad input brings the
-chosen layout back. The crosshair is part of scheme 2.0 (CTL-Q1), not an entry.
+chosen layout back. The crosshair is part of scheme 2.0 (CTL-Q1); the row `Crosshair` only shows or hides its mark (the user, 2026-12-29), and aim, shots and lock-on never read it.
+The page has ten rows for nine lines, so it scrolls and has the position bar.
 The game's own layout, pitch swap and lock-on settings stay on the `General` page, untouched.
 
 **Graphics**
@@ -350,9 +352,9 @@ The game's own layout, pitch swap and lock-on settings stay on the `General` pag
 | `Renderer` | `Original` / `High resolution` | `Original` | `graphics.renderer` | restart | the value High resolution, when it did not start: `This system has no supported graphics device`; after a crash at the start: `It stopped the game at its last start. Choose it again to retry.`; lost in play: `The graphics device stopped. Original is used until a restart.`; the row, in a build without it: `Not included in this build` |
 | `Resolution` | `Original (320x240)` / `2x (640x480)` / `3x (960x720)` / `4x (1280x960)` / `6x (1920x1440)` / `8x (2560x1920)` / `Display` (follows the window; its help says the scale in force) | `Original (320x240)` | `graphics.resolution` | now | High resolution is not running: `Needs the High resolution renderer` |
 | `Smooth edges` | `Off` / `On` | `Off` | `graphics.smooth_edges` | now | renderer is Original: `Needs the High resolution renderer`; above 4 times: `Only up to 4 times the original resolution`. Its help, where nothing comes of it: `Not enough graphics memory for this at the present resolution.`; `This window can only show the original size.` |
-| `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `Off` | `graphics.upscaler` | now | FSR 1 can report `Not supported by this graphics device`. For 2.3 and 3.1 the second line gives the reason once when shared. Possible reasons are `Not included in this build` (also without Vulkan), `Needs the High resolution renderer`, `Not supported by this graphics card` and `Needs depth and motion data`. The first line keeps the selected value's help. |
-| `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | Off gives `Needs an upscaler` and FSR 1 gives `Needs FSR 2.3 or 3.1` |
-| `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `Smoother motion at 60. Game logic stays at 30. Works at once.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
+| `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `Off` | `graphics.upscaler` | now | FSR 1 can report `Not supported by this graphics device`. For 2.3 and 3.1 the second line gives the reason once when shared. Possible reasons are `Not included in this build` (also without Vulkan), `Needs the High resolution renderer`, `Not supported by this graphics card` and `Needs depth and motion data`; since fsrlive20a also `Works at 30 FPS` (while `Frame rate` is 60) and `Stopped on this graphics card` (it failed while playing; another Resolution, Quality or window size tries again). The first line keeps the selected value's help. |
+| `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | Off gives `Needs an upscaler` and FSR 1 gives `Needs FSR 2.3 or 3.1`. The help of a value names both sizes: `Draws 640x480 for 1280x960. Works at once.` |
+| `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `Smoother motion at 60. Game logic stays at 30. Works at once.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer`; the value 60 while Upscaler is FSR 2.3 or 3.1: `FSR 2.3 and 3.1 work at 30 FPS`. Neither row ever changes the other |
 | `Fix flicker` | `Off` / `On` | **`On`** with both renderers until set (the user, 2026-12-25); a developer run's follows the renderer until set: Original `Off`, High resolution `On` (GPU-Q3) | `graphics.fix_flicker` | now | |
 | `Steady models` | `Off` / `On`; help line: `Less wobble at 2x or higher or with Smooth edges. Works at once.` | `Off` | `graphics.steady_models` | now | renderer is Original: `Needs the High resolution renderer`; the value On, while the scene is drawn at the original size (Resolution is Original and Smooth edges is off): `Needs a resolution above the original` (m7-steady20a; `steady-models.md`). Its help in a window without the larger picture: `This window can only show the original size.` |
 | `Scaling` | `4:3` / `Whole multiples` / `Stretch` | `4:3` (1.0's) | `[display] fit` (existing) | now | |
@@ -371,15 +373,13 @@ window dimensions change only the scale that `Display` selects (`pc_render_scale
 | `Run and shoot` | `Off` / `On` | **`On`** | `game.run_and_shoot` | on close | |
 | `Fast loading` | `Off` / `On` | **`On`** | `game.fast_loading` | next load | |
 | `Save anywhere` | `Off` / `On` | **`On`** | `game.save_anywhere` | on close | |
-| `Play timer` | `Off` / `On` | **`On`** | `game.play_timer` | now | |
 | `Skip cutscenes` | `Off` / `On`; help line: `Start skips opening. Otherwise, Start + hold OK 3s. Works at once.` | **`On`** | `game.skip_cutscenes` | now | |
 | `Mash through text` | `Off` / `On` | **`On`** | `game.mash_text` | now | |
 | `Drops last longer` | `Off` / `On`; help line: `Drops can last twice as long after landing. Works at once.` | **`On`** | `game.long_drops` | now | |
 | `Pause in background` | `Off` / `On` | **`On`** | `game.pause_background` | now | |
 
 `Run and shoot` is on the Game page because the user's list puts it under Game Options ([controls.md](controls.md) had
-it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen only
-(in the START menu, in the save and load lists and at the ending; never during play, the user 2026-12-24): the time is always kept in the 2.0 save (SAVE-Q1). While `Save anywhere` is on, the START menu has the entry `Save`,
+it under Controls); it works in both control schemes (CTL-Q3). The play time is no row of the page (the user, 2026-12-29: the game's menus show its own time): it is always counted and kept in the 2.0 save (SAVE-Q1), nothing of it is shown in START nor in the save and load lists, and the key `game.play_timer` (on for players; config file and `--option` only, `not on screen` in `--list-options`) shows or hides its one line on the ending's clear-time screen. While `Save anywhere` is on, the START menu has the entry `Save`,
 greyed with its reason where saving is refused (SAVE-Q7).
 `Drops last longer` (the user, 2026-12-24) is, like every other row of this page, on for a player who has not chosen (`--play`, the
 launcher, no arguments) and off in a developer run, so that a developer run stays the unchanged game: the row's `player` cell in
