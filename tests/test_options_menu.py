@@ -323,7 +323,7 @@ def sample_marks(items):
 
 def test_crosshair_off_greys_its_three_rows_and_takes_the_mark_from_the_sample(programs):
     """Scheme 2.0: with Crosshair off the three rows are dark, cannot be changed and say why; the sample keeps its two fields and has no mark.
-    The Crosshair row itself stays bright and brings the mark back at once. Under scheme 1.0 all four say the scheme, as before."""
+    The Crosshair row itself stays bright and brings the mark back at once. Under scheme 1.0 all four say the scheme and the sample has the default mark, as before, whatever Crosshair is stored as."""
     at = KEYS[1].index("controls.crosshair")
     assert KEYS[1][at:at + 4] == ["controls.crosshair", *MARK]
     for off in (False, True):
@@ -351,7 +351,9 @@ def test_crosshair_off_greys_its_three_rows_and_takes_the_mark_from_the_sample(p
         for ready in ([], ["set:controls.crosshair=off"]):
             items = [i.split(" ", 6) for i in of(run(programs, "set:controls.scheme=1.0", *ready, "r2", *["down"] * KEYS[1].index(key), "draw"), "item")]
             assert [i[6] for i in items if i[0] == "0" and float(i[2]) >= 188] == ["Needs control scheme 2.0"], (key, ready)
-            assert not sample_marks(items)        # no mark under 1.0, as before
+            # the sample is as the three rows had it before there was a Crosshair row: under 1.0 it shows the default mark (a greyed row reads
+            # as its `off`, which is On for Crosshair), whatever the file says; play under 1.0 has no mark at all (crosshair.c)
+            assert [i[0] for i in sample_marks(items)] == ["2"] * 4, (key, ready, items)
 
 
 def test_sample_only_on_crosshair_rows(programs):

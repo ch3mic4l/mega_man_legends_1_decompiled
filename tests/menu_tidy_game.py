@@ -3,8 +3,9 @@
 Run in an MJS game-data job after `make` and `make pc`, outside pytest: .venv/bin/python tests/menu_tidy_game.py FOLDER [PART...]
   menus    a new player's game: START, the save list, a save, GAME OVER, the title's load list, Continue, START again; once with the play
            timer as a player has it (on) and once off. No list of things drawn over the picture, in any pass, holds a line of the play time.
-  ending   Continue of a card made for the epilogue's stage: the clear-time screen has the line "Real time HH:MM:SS" with the option on, and
-           not with it off; before that screen neither run has one.
+  ending   the release check's route through the last fight, the ending and the epilogue to the title (about 80,000 passes, after the chain of
+           replays that makes its card): the clear-time screen has the line "Real time HH:MM:SS" with the option on, and not with it off;
+           before that screen neither run has one.
   twin     the crosshair on and off over the same random input (fixed seeds; the mouse, then a gamepad): the game's memory and its picture
            are the same on every pass, the off twin never has an aiming mark, the on twin has; the sample on the Controls page the same way.
   pages    the Controls page at its top, on the new row, with it off, on a greyed row and at its end: everything drawn lies in its window.
@@ -200,32 +201,52 @@ def menus(folder, program):
     return bad
 
 
-EPILOGUE = 21       # the stage of the epilogue (src/ovl/st15), whose title scene draws the clear-time screen
+EPILOGUE = 21       # the stage of the epilogue (src/ovl/st15), whose last cue draws the clear-time screen (epilogue.c, PC_HOOK(clear_time_screen))
+ROUTE = "seg_heal_stage8_ending"    # the release check's own route from sub-city 1's exit through the last fight, the ending and the epilogue to the title
+ROOT = Path(__file__).resolve().parents[1]
+MARKS = (70000, 79600, 100)         # the route is in the epilogue by pass 71576 and at the title by 76664 (its checks in config/release_milestones.yaml)
 
 
-def ending(folder, program, stage=EPILOGUE, entry=0):
-    psg, live = setup()
-    card = psg.CARDS / f"menu-tidy-ending-{stage}-{entry}.mcd"
-    card.unlink(missing_ok=True)
-    psg.dev("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", 8100, "--save-at", "pass:8000", 0, "--save-card", card.name,
-            "--save-stage", stage, "--save-entry", entry)
-    script = psg.CONTINUE.replace("?main3 ", "").format(**psg.KEYS["off"]) + ".60 =in !in " + " ".join(f".100 =e{i} !e{i}" for i in range(1, 56))
-    runs = {}
-    for mode in ("on", "off"):
+def ending(folder, program, first=MARKS[0], last=MARKS[1], step=MARKS[2]):
+    """The real ending: the release check makes the route's start card with its own chain of replays, then the route is played twice in the test's
+    window (SDL's dummy one) by its kept presses, the play time counting in both (--play-timer) and its option on and off."""
+    _, live = setup()
+    import skip_compare
+    entries, _, _, commands = skip_compare.prepare([ROUTE], 2, 3600, program)
+    words = list(commands[ROUTE])
+    at = words.index("--jev-log")           # the release check's own sampling: both runs would write one file, and the marks say where the game is
+    del words[at:at + 6]
+    names = [f"e{i}" for i in range((last - first) // step)]
+    script = f".{first} " + " ".join(f".{step} ={n} !{n}" for n in names)
+
+    def one(mode):
         home, shots = folder / f"ending-{mode}", folder / f"shots-ending-{mode}"
+        shots.mkdir(parents=True, exist_ok=True)
         home.mkdir(parents=True, exist_ok=True)
-        shutil.copy(card, home / "card.mcd")
-        runs[mode] = live.play(program, home, script, "--card1", str(home / "card.mcd"), "--option", f"game.play_timer={mode}", shots=shots, timeout=1500)
-        (folder / f"ending-{mode}.txt").write_text(runs[mode].text + runs[mode].errors)
-    on, off = runs["on"], runs["off"]
+        env = {**live.DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script, "LIVE_SHOTS": str(shots)}
+        p = subprocess.run([*words, "--window", "--dump-shown", "--play-timer", "--option", f"game.play_timer={mode}"], cwd=ROOT, env=env, capture_output=True,
+                           text=True, errors="replace", timeout=5400)
+        (folder / f"ending-{mode}.txt").write_text("\n".join(line[:3000] for line in (p.stdout + p.stderr).splitlines() if not line.startswith("S ")) + "\n")
+        return live.Live(p.stdout, p.stderr, p.returncode)
+
+    with ThreadPoolExecutor(2) as pool:
+        on, off = pool.map(one, ("on", "off"))
     shown = [name for name, m in on.marks.items() if REAL.search(m.get("overlay", ""))]
-    print(f"== ending (stage {stage} entry {entry}): the line at the marks {shown}: {[REAL.search(on.marks[n]['overlay'])[1] for n in shown[:2]]}")
-    print("   stage, scene, main at the marks, option on: " + " ".join(f"{n}:{m['stage']}/{m['scene']}/{m['main']}/{m.get('clocks')}" for n, m in on.marks.items()))
+    print(f"== ending ({ROUTE}, {entries[ROUTE]['frames']} passes, marks every {step} passes from {first + step}): the line at {len(shown)} marks, {shown[:1]} to {shown[-1:]}: "
+          f"{[REAL.search(on.marks[n]['overlay'])[1] for n in (shown[:1] + shown[-1:])]}")
+    print("   stage/main at the marks, option on: " + " ".join(f"{n}:{m['stage']}/{m['main']}/{m.get('clocks')}" for n, m in on.marks.items()))
     print(f"   lists/with a time/with a mark/too long: on {counted(on)}, off {counted(off)}")
+    print("   the program's own last word on the time: " + "; ".join(f"{mode}: {re.findall(r'^pc_game: play time .*$', r.errors, re.M)}" for mode, r in (("on", on), ("off", off))))
+    pictures = shown[:1] + ([shown[len(shown) // 2], shown[-1]] if len(shown) > 2 else [])
+    stages = sorted({m["stage"] for m in on.marks.values()}, key=int)
     for mode in ("on", "off"):
-        keep(folder / f"shots-ending-{mode}", folder / "look", f"ending-timer-{mode}", (shown or ["in"])[:1] + (shown[-1:] if len(shown) > 1 else []))
-    script_faults = [f"{mode}: {f}" for mode in runs for f in psg.faults(runs[mode], script, folder / f"shots-ending-{mode}")]
-    return [f"ending: {f}" for f in script_faults + ending_faults(on, off, stage)]
+        keep(folder / f"shots-ending-{mode}", folder / "look", f"ending-timer-{mode}", pictures or names[-1:])
+    found = [f"{mode}: exit {r.code}: {r.errors[-300:]}" for mode, r in (("on", on), ("off", off)) if r.code]
+    found += [f"{mode}: no mark {n}" for mode, r in (("on", on), ("off", off)) for n in names if n not in r.marks][:6]
+    found += [f"{mode}: no picture {n}" for mode in ("on", "off") for n in pictures if not (folder / f"shots-ending-{mode}" / f"{n}.png").is_file()]
+    if str(EPILOGUE) not in stages or "1" not in stages:
+        found.append(f"the route's marks are in the stages {stages}: not in the epilogue ({EPILOGUE}) and then at the title (1)")
+    return [f"ending: {f}" for f in found + ending_faults(on, off, EPILOGUE)]
 
 
 def visit(rng, keys, n):
@@ -354,7 +375,8 @@ def pages(folder, program):
                   if (m[name]["crosshair"], m[name]["sight"]) != v]
         if not (m["row"]["row"] == m["off"]["row"] == m["on"]["row"] != m["greyed"]["row"]) or m["row"]["page"] != "1":
             found.append(f"the cursor's rows: {[(k, m[k]['page'], m[k]['row']) for k in want]}")
-        if live.saved(folder / "pages").get("controls.crosshair") != "on":
+        # off and on again is the value the run began with, and the file keeps a line only for a value that changed (user_config.c): no line, or on
+        if live.saved(folder / "pages").get("controls.crosshair", "on") != "on":
             found.append(f"the settings file after off and on again: {live.saved(folder / 'pages').get('controls.crosshair')}")
     print(f"== pages: rows of the cursor {[(k, v['row']) for k, v in m.items()]}; {'; '.join(found) or 'every text in its window at top, row, off, greyed, bottom'}")
     print(lines(run))
