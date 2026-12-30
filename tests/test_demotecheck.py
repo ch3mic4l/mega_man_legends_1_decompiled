@@ -547,14 +547,14 @@ elif how is not None:
 elif kind == "show":
     print(json.dumps(dict(task=dict(id=args[1], brief=str(here / (args[1] + ".md"))))))
 else:
-    assert args == ["tip", "ls"] + ["--all"] * (kind == "all") + ["--queue", "mml", "--json"], args
-    print(json.dumps([t for t in plan["tips"] if kind == "all" or t["state"] == "open"]))
+    assert args == ["tip", "ls"] + ["--all"] * (kind == "all") + ["--queue", args[-2], "--json"], args
+    print(json.dumps([t for t in plan["tips"] if t["queue"] == args[-2] and (kind == "all" or t["state"] == "open")]))
 """
 OPEN, ALL = "tip ls --queue mml --json", "tip ls --all --queue mml --json"
 
 
 def tip_record(tid, sha, state, created):
-    return dict(id=tid, lane="lane", rev=sha, state=state, created=created, tasks=[f"task-{tid}"], fixes=[])
+    return dict(id=tid, queue="mml", lane="lane", rev=sha, state=state, created=created, tasks=[f"task-{tid}"], fixes=[])
 
 
 def stand_in(folder, tips, **how):
@@ -568,10 +568,10 @@ def stand_in(folder, tips, **how):
     return folder
 
 
-def lookup(folder, sha, repo):
+def lookup(folder, sha, repo, *more):
     """As mergetip.sh calls it -> (exit, names, the tip listings asked for)."""
     env = dict(os.environ, PATH=f"{folder}:{os.environ['PATH']}")
-    r = subprocess.run([sys.executable, str(ROOT / "tools/demotecheck.py"), sha, "--find-tip", "--list-named", "--repo", str(repo)],
+    r = subprocess.run([sys.executable, str(ROOT / "tools/demotecheck.py"), sha, "--find-tip", "--list-named", "--repo", str(repo), *more],
                        text=True, capture_output=True, env=env, stdin=subprocess.DEVNULL)
     calls = [c for c in (folder / "calls").read_text().splitlines() if c.startswith("tip")]
     return r, calls
@@ -595,6 +595,16 @@ def test_find_tip_asks_for_the_open_tips_first(repo, tmp_path, states, want, cal
     assert r.returncode == 0 and asked == calls, r
     assert r.stdout.split() == ([f"for_{want}"] if want else [])
     assert (f"demotecheck: tip {want} (lane) tasks task-{want}" if want else "no Servbot tip has revision") in r.stderr
+
+
+@pytest.mark.parametrize("queue,want", [("mml", "t1"), ("other", "t2"), ("third", None)])
+def test_find_tip_looks_only_in_the_queue_it_is_given(repo, tmp_path, queue, want):
+    """The same revision is an open tip of one queue and a merged one of another: only --queue differs between the cases."""
+    sha = sh(repo, "git", "rev-parse", "HEAD")
+    tips = [tip_record("t1", sha, "open", 1.0), dict(tip_record("t2", sha, "merged", 2.0), queue="other")]
+    r, asked = lookup(stand_in(tmp_path / "bin", tips), sha, repo, "--queue", queue)
+    assert r.returncode == 0 and r.stdout.split() == ([f"for_{want}"] if want else []), r
+    assert asked == [c.replace("mml", queue) for c in ([OPEN] if want == "t1" else [OPEN, ALL])]
 
 
 @pytest.mark.parametrize("answer", ["fail", "", "null", "{}", "[1]", '[{"id": "t1"}]'])
