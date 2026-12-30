@@ -234,6 +234,25 @@ def test_scheme_1_0_with_the_row_stored_off_is_judged_by_its_own_counts():
     assert mt.twin_faults(run(on, lines), run(off, lines), ["preview1"], aims=0, scheme="3.0") == ["no control scheme '3.0': ['1.0', '2.0']"]
 
 
+def test_a_fights_mark_inside_the_weapons_action_is_the_weapons_own_and_one_outside_it_must_show_the_sight():
+    # the real run (MJS 261230-042638-31a038, armed slot 9, the Blade Arm): `f1:3/26/00/1 ... f3:3/26/41/0` with the crosshair, every mark 0 without
+    fight = [(f"f{i}", dict(stage=26, sight=1)) for i in range(5)]
+    blade, dark = changed(fight, "f3", fire="41", sight=0), [(n, {**f, "sight": 0}) for n, f in fight]
+    assert mt.fight_mark_faults(run(fight), run(dark)) == []
+    assert mt.fight_mark_faults(run(blade), run(dark)) == []
+    assert mt.fight_mark_faults(run(changed(blade, "f3", sight=1)), run(dark)) == []                   # in the action with a mark: the weapon reaches something
+    # the nearest cases it still refuses: no mark outside the action, bit 0x40 not set, both marks in the action, a mark missing, the off twin's
+    assert mt.fight_mark_faults(run(changed(fight, "f3", sight=0)), run(dark)) == ["mark f3, crosshair on: the picture has 0 aiming marks"]
+    assert mt.fight_mark_faults(run(changed(fight, "f3", fire="01", sight=0)), run(dark)) == ["mark f3, crosshair on: the picture has 0 aiming marks"]
+    assert mt.fight_mark_faults(run(changed(fight, "f3", fire="bf", sight=0)), run(dark)) == ["mark f3, crosshair on: the picture has 0 aiming marks"]
+    assert mt.fight_mark_faults(run(changed(fight, "f1", sight=2)), run(dark)) == ["mark f1, crosshair on: the picture has 2 aiming marks"]
+    assert mt.fight_mark_faults(run(changed(blade, "f1", fire="41")), run(dark)) == ["the weapon's action ran at every one of the marks ['f1', 'f3']: no mark of the plain sight was looked at"]
+    assert mt.fight_mark_faults(run([m for m in blade if m[0] != "f1"]), run(dark)) == ["no mark f1"]
+    assert mt.fight_mark_faults(run(changed(fight, "f3", fire="4")), run(dark)) == ["mark f3: fire is '4': it cannot be said whether the weapon's action ran"]
+    assert mt.fight_mark_faults(run(blade), run(changed(dark, "f3", fire="41", sight=1))) == ["mark f3, crosshair off: the picture has 1 aiming marks"]
+    assert mt.fight_mark_faults(run(blade), run(changed(dark, "f0", sight=1))) == ["mark f0, crosshair off: the picture has 1 aiming marks"]
+
+
 def hand(slot, shots=(), acts=(), movie=(), first=True):
     """The lines of tests/pc_menu_tidy_live.c for a run: shots as (pass, type, slot in use), acts as (pass, slot, aiming marks)."""
     out = ["tidy hand pass=1 slot=0 chosen=0 allowed=0 armed=0 energy=0", f"tidy hand pass=40 slot={slot} chosen={slot} allowed=1 armed={int(slot > 0)} energy=96"] if first else []

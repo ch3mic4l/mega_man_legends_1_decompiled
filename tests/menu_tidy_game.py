@@ -269,6 +269,32 @@ def armed_faults(on, off, slot, least=1):
     return out
 
 
+def fight_mark_faults(on, off, names=("f1", "f3")):
+    """The marks of an armed fight. Each of `names` comes after a look that brings the sight back: the twin with the crosshair has one mark in
+    the picture there, unless the special weapon's action runs in that very pass (fire & 0x40). Then the mark is where that weapon reaches, and
+    a weapon that reaches nothing there has none (the Blade Arm in mid swing: crosshair.c, endpoint): armed_faults judges those passes. A fight
+    in which every one of `names` lies in the action judged nothing here and is refused. The twin without the crosshair has no mark at any mark."""
+    out, judged = [], 0
+    for n in names:
+        m = on.marks.get(n)
+        if m is None:
+            out.append(f"no mark {n}")
+            continue
+        fire = m.get("fire")
+        if fire is None or not re.fullmatch(r"[0-9a-f]{2}", fire):
+            out.append(f"mark {n}: fire is {fire!r}: it cannot be said whether the weapon's action ran")
+        elif int(fire, 16) & 0x40:
+            continue
+        else:
+            judged += 1
+            if m.get("sight") != "1":
+                out.append(f"mark {n}, crosshair on: the picture has {m.get('sight')} aiming marks")
+    if not judged and not out:
+        out.append(f"the weapon's action ran at every one of the marks {list(names)}: no mark of the plain sight was looked at")
+    out += [f"mark {n}, crosshair off: the picture has {m.get('sight')} aiming marks" for n, m in off.marks.items() if m.get("sight") != "0"]
+    return out
+
+
 def reached(run, wants):
     """Is the run where the script meant it to be: `wants` is {mark: {field: the value it must have, or a test of it}}."""
     out = []
@@ -804,8 +830,7 @@ def armed(folder, program, *slots):
             fight = {f"f{i}": {"main": "3", "stage": "26"} for i in range(5)}
             found += twin_faults(on, off, passes=300, aims=100) + armed_faults(on, off, slot) + movie_faults({"on": on, "off": off})
             found += [f"{mode}: {f}" for mode, run in runs.items() for f in reached(run, fight)]
-            found += [f"mark {n}, crosshair on: the picture has {on.marks[n].get('sight')} aiming marks" for n in ("f1", "f3") if n in on.marks and on.marks[n].get("sight") != "1"]
-            found += [f"mark {n}, crosshair off: the picture has {off.marks[n].get('sight')} aiming marks" for n in off.marks if off.marks[n].get("sight") != "0"]
+            found += fight_mark_faults(on, off)
             found += PAIRS.add(f"armed-{slot}", script, runs, sides, program)
             try:
                 seen = {mode: tidy(run.text) for mode, run in runs.items()}
