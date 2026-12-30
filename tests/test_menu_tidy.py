@@ -467,3 +467,37 @@ def test_an_unknown_slot_or_situation_is_a_finding_and_each_known_name_is_a_part
     assert world.play("armed:14")[0].splitlines()[1].startswith("  armed: no special weapon slot [14]")
     assert world.play("rest:movie")[0].splitlines()[1] == "  rest: no situation ['movie']: ['island', 'map', 'old', 'opening', 'quit']"
     assert sorted(mt.PARTS) == ["armed", "ending", "menus", "oldfile", "pages", "places", "rest", "twin"] and set(mt.NAMED) <= set(mt.PARTS)
+
+
+# --- the clock after an ending (the brief's item 4, a look only): the timer's own code driven by the hooks in the game's order
+
+@pytest.fixture(scope="module")
+def clock(tmp_path_factory):
+    import subprocess
+    root, out = Path(__file__).resolve().parents[1], tmp_path_factory.mktemp("clock") / "clock"
+    p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-Iinclude", "-Isrc/pc", "-Isrc/pc/runtime",
+                        "tests/pc_menu_tidy_clock.c", "src/pc/features/play_timer.c", "src/pc/card/mcd.c", "-o", str(out)], cwd=root, capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+
+    def story(*words):
+        p = subprocess.run([str(out), *words], capture_output=True, text=True, timeout=60)
+        assert p.returncode == 0, p.stderr
+        return {line.split()[0]: line.split()[1:] for line in p.stdout.splitlines()}
+    return story
+
+
+def test_after_an_ending_the_title_has_the_cards_time_and_no_card_ever_gets_less_than_it_held(clock):
+    """The kept run: loaded 02:11:39, the ending's screen 02:24:55, the title 02:11:39 again. The 13:16 are on no card because no save was made
+    in them, as with the game's own counter (Continue takes the card's, src/main/memcard_save.c:813; New Game zeroes it, :956)."""
+    a = clock("plain")
+    assert a["loaded"][:2] == ["02:11:39", "7899000"] and a["ending"][:2] == a["screen"][:2] == ["02:24:55", "8695000"]      # it stands still on the screen
+    assert a["title"] == ["02:11:39", "7899000", "imported=1", "playing=0", "finished=0"] and a["title-save"] == ["0"]     # nothing can store the title's value
+    assert a["continue"][:2] == ["02:11:39", "7899000"] and a["later"][:2] == ["02:11:40", "7900000"]        # what the card holds, and it counts on
+    b = clock("saved")              # a save 6:40 after the load: the card holds 02:18:19 from then on
+    assert b["saved"][:2] == ["02:18:19", "8299000"] and b["ending"][:2] == ["02:24:55", "8695000"]
+    assert b["title"][:2] == b["continue"][:2] == ["02:18:19", "8299000"]           # never less than the card holds
+    c = clock("late")               # a save with the ending's screen up (the game offers none): it would hold the screen's value
+    assert c["late"][:2] == c["title"][:2] == c["continue"][:2] == ["02:24:55", "8695000"]
+    for way in ("plain", "saved", "late"):
+        n = clock(way, "new")
+        assert n["new"] == ["00:00:00", "0", "imported=0", "playing=1", "finished=0"] and n["later"][:2] == ["00:00:01", "1000"]
