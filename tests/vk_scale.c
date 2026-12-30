@@ -340,7 +340,6 @@ static void ties(void) {
                 py[k] = v[k].y + (off ? (int)(random_word() % 15 - 7) / 16.0 : 0);
                 at[k] = (GpuVkCorner){(float)px[k], (float)py[k], 0, 0};
             }
-            if (kind >= TIE_WHOLE) gpu_vk_exact(3, at);
             if (kind == TIE_COLOUR || kind == TIE_PAIRS) {
                 u32 c[3];
                 for (u32 k = 0; k < 3; k++) c[k] = (u32)us[k] | (u32)vs[k] << 8 | (u32)bs[k] << 16;
@@ -354,7 +353,12 @@ static void ties(void) {
                 u32 offset = 0xe5000000 | ((u32)-left & 2047) | ((u32)-top & 2047) << 11;
                 gpu_vk_gp0(&offset, 1);
                 gpu_vk_filter_3d(kind == TIE_FILTER);
+                GpuVkStats was, is;
+                gpu_vk_stats(&was);
+                if (kind >= TIE_WHOLE) gpu_vk_exact(3, at);     /* right before its polygon: any other command drops it */
                 SEND(draw);
+                gpu_vk_stats(&is);
+                CHECK(is.exact - was.exact == (kind >= TIE_WHOLE) && "drawn with exact corners");
                 gpu_vk_filter_3d(0);
             }
             CHECK(gpu_vk_read_display(0, 0, TIE_W * n, TIE_H * n, tie_got));

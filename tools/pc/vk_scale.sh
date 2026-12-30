@@ -135,6 +135,8 @@ build/pc/pc_vkscale
 mutate copyright 's/quad && sprite_quad(v)/quad \&\& sprite_quad(v) \&\& (g.scale == 1 || v[3].x-v[0].x != 256)/' 'image[i] == base[flip]'
 mutate scaled-copy '/vkCmdCopyImage(g.cmd, g.rt,/s/vkCmdCopyImage/if (g.scale == 1) vkCmdCopyImage/' 'scaled triangle mismatch N=3'
 mutate centre 's/if (!display && g.scale == 1)/if (!display)/' 'actual == coarse'
+# Exact corners that are dropped: whole ones give the right pixel for corners on whole pixels, so the count has to say it.
+mutate exact-dropped 's/int have_exact = g.exact_n == nv/int have_exact = 0 \&\& g.exact_n == nv/' '"drawn with exact corners"'
 mutate port 's/return vk_read_word(&g.port);/return vk_read_word(\&g.port) ^ 1;/' 'gpu_vk_gpuread() =='
 shader_fault() {
     local rc=0
