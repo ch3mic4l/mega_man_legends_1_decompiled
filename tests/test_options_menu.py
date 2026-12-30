@@ -96,8 +96,10 @@ def test_every_page_fits_its_windows(programs, build, page):
         items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
         # Graphics has 8 window and heading items, 2 scroll boxes, 9 label/value pairs,
         # 3 extra toggle values, a cursor and up to 2 help lines. Game has the same 8, 7 labels each with
-        # its two values (off, on), a cursor and up to 2 help lines. Controls has ten rows since Crosshair, so it moves on like Graphics.
-        assert len(items) <= {1: 42, 2: 34, 3: 8 + 7 * 3 + 1 + 2}[page]
+        # its two values (off, on), a cursor and up to 2 help lines. Controls has ten rows since Crosshair, so it moves on like Graphics:
+        # the same 8, 2 scroll boxes, the nine rows from the top (26: three sliders of 4, two toggles of 3, four pairs), a cursor, and
+        # on a crosshair row the sample (2 fields, the mark's 4 boxes) beside the one line that says why the row is dark.
+        assert len(items) <= {1: 8 + 2 + 26 + 1 + 6 + 1, 2: 34, 3: 8 + 7 * 3 + 1 + 2}[page]
         assert [i[0] for i in items[:3]] == ["1", "1", "1"]             # the three windows, then what lies in them
         texts = [i[6] for i in items if i[0] == "0"]
         assert texts[0] == "Options" and texts[1:3] == [PAGES[page - 1], f"{page + 1}/4"]
