@@ -389,7 +389,10 @@ public:
                 }
             } else if (phase == 0 && point.valid) {
                 // A line of text that comes or goes moves the buttons: the click waits until its target was in one place for two frames.
-                const bool settled = seen && point.position.x == click.x && point.position.y == click.y;
+                // Typed text reaches its field over several frames (ImGui hands a key and a character on one by one), and the line
+                // under a card's field comes with the last of it: the place counts once nothing typed is still on its way.
+                const bool settled = seen && point.position.x == click.x && point.position.y == click.y &&
+                                     ImGui::GetCurrentContext()->InputEventsQueue.empty();
                 seen = true;
                 click = point.position;
                 io.AddMousePosEvent(click.x, click.y);
@@ -655,6 +658,16 @@ public:
         // A row of the list reaches half an item spacing past its place, left and above. In a child without padding that is outside
         // the child's inner area, and ImGui then starts a gamepad's move from "no item" there: Right found the row itself, and no
         // d-pad press led from the page names into a page. The padding takes the overhang in.
+        // ImGui keeps the height a sideways move started from, measured in the list it left, and uses it for the next sideways move in
+        // the list it reached. The page names and a page's fields do not start at the same height, so a d-pad's Right from a page
+        // name to a card's field and Right again missed Browse by two pixels. The kept place is dropped when the focus changes lists.
+        if (const ImGuiWindow *focused = ImGui::GetCurrentContext()->NavWindow) {
+            if (focused->ID != nav_list) {
+                ImGui::NavClearPreferredPosForAxis(ImGuiAxis_X);
+                ImGui::NavClearPreferredPosForAxis(ImGuiAxis_Y);
+                nav_list = focused->ID;
+            }
+        }
         const ImVec2 spacing = ImGui::GetStyle().ItemSpacing;
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(std::floor(spacing.x * 0.5f), std::floor(spacing.y * 0.5f)));
         ImGui::BeginChild("Pages", ImVec2(unit * 10, height), ImGuiChildFlags_NavFlattened | ImGuiChildFlags_AlwaysUseWindowPadding);
@@ -1302,6 +1315,7 @@ private:
     Browser browser;
     std::string message, disc_status, save_error;
     Pick pick = Pick::Disc;
+    ImGuiID nav_list = 0;        // the list (page names, a page, the file list) the focus was in at the last picture
     enum class Refocus { None, List, Field } refocus = Refocus::None;    // where the focus goes at the next picture
     std::string card_note[2];    // what the look at each card's path says, under its field
     bool card_refused[2] = {};   // that card cannot be used: Start says so and stays
