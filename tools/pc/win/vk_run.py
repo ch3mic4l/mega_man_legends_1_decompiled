@@ -65,9 +65,10 @@ def capture_program(build):
     return path
 
 
-def pictures(shots_of, verdict=lambda run, name, found: not found):
+def pictures(shots_of, forgiven=()):
     """Judge the pictures in OUT, one line each, then leave them as PNG. True: one failed. All runs' pictures are named in one
-    list: a picture of the folder that belongs to none of them fails."""
+    list: a picture of the folder that belongs to none of them fails. A picture whose name ends in one of `forgiven` may show the
+    wrong thing ("wrong", no failure), but it must be there and readable."""
     failed = False
     shots, run_of = {}, {}
     for run in shot_judge.RUNS:
@@ -77,7 +78,7 @@ def pictures(shots_of, verdict=lambda run, name, found: not found):
     for name, found, note in shot_judge.judge(OUT, shots):
         run = run_of.get(name, 'run')
         short = name[len(run) + 1:] if name.startswith(run + '-') else name
-        ok = verdict(run, name, found)
+        ok = not found or bool(note and forgiven and name.endswith(forgiven))     # no note: no picture was read
         failed = failed or not ok
         said = '; '.join(found) if found else note
         print(f"vkrun: {run}: {short} picture: {'ok' if not found else 'FAIL' if not ok else 'wrong'}{f' ({said})' if said else ''}")
@@ -108,7 +109,7 @@ def window(wdir, build, seconds, rerun, probe=False):
     (OUT / 'vkrun.zip').unlink()
     if probe:
         # A copy from the screen may be wrong, that is the question: it is said and does not fail. The display's picture must be right.
-        wrong = pictures(shot_judge.expected_probe, lambda run, name, found: not found or name.endswith(('-copy1', '-copy2')))
+        wrong = pictures(shot_judge.expected_probe, forgiven=('-copy1', '-copy2'))
     else:
         wrong = pictures(shot_judge.expected)
     print(f'vk_run: pictures and logs in {OUT}')

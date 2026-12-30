@@ -1231,6 +1231,12 @@ static void __attribute__((constructor)) startup_probe(void) {
 #endif
 
 int main(int argc, char **argv) {
+#ifdef _WIN32
+    /* Windows' C runtime gives stderr a buffer of 4096 bytes when it is a file or a pipe, not a console: a line would lie there until
+     * the buffer fills or the program ends (the renderer's line was not in the log 20 s after the window opened; m7-winfull20a, B).
+     * Elsewhere stderr never has a buffer. */
+    setvbuf(stderr, NULL, _IONBF, 0);
+#endif
 #ifdef __MINGW32__
     if (startup_count != 1) {
         fprintf(stderr, "pc_game: expected one startup constructor call, got %u\n", startup_count);

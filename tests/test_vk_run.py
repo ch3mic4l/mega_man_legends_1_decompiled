@@ -267,16 +267,20 @@ def test_the_window_script_reads_the_capture_programs_line():
 
 
 def test_the_window_script_starts_the_game_itself():
-    """Start-Process keeps a short error output back until the program ends (m7-winfull20a, B): the renderer's line must be in the
-    file while the game runs, so the script starts the game with its own class, which writes each line at once."""
+    """The renderer's line must be in the file while the game runs (m7-winfull20a, B): the script starts the game with its own class,
+    which writes each line at once, and the game gives its error output no buffer on Windows (that buffer was the cause)."""
     text = (WIN / 'vk_run.ps1').read_text()
     code = '\n'.join(line for line in text.splitlines() if not line.lstrip().startswith(('#', '//')))
     assert "$script:game = [Game]::Start((Join-Path $play 'pc_game.exe'), $arguments, $play, $log, $err)" in code
     assert 'w.AutoFlush = true;' in code and 'FileShare.ReadWrite' in code
-    # the one Start-Process left is -Probe's demonstration of the fault
+    # the one Start-Process left is -Probe's comparison of the two starts
     starts = [line for line in code.splitlines() if re.search(r'Start-Process\s+-', line) and 'Write-Output' not in line]
     assert len(starts) == 1 and '$env:ComSpec' in starts[0]
     assert "$said = Wait-Line $err '^pc_game: video=\\S+ renderer=\\S+ ' 20" in code
+    # the game: no buffer for stderr on Windows, before its first line
+    main = (ROOT / 'src/pc/game/pc_main.c').read_text().split('\nint main(int argc, char **argv) {\n', 1)[1]
+    first = main.index('#ifdef _WIN32\n')
+    assert main.index('    setvbuf(stderr, NULL, _IONBF, 0);\n#endif\n') > first and 'printf(' not in main[:first] and first == 0
 
 
 def test_the_window_script_keeps_to_its_own_folders():

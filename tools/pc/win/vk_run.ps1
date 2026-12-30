@@ -11,7 +11,8 @@
 # (tools/pc/win/shot_judge.py) and its verdict counts too.
 # -Probe: the first full screen only. Each run goes to the title, presses F11 at once and takes the screen both ways 1, 3, 5 and 8 s later
 # (NAME-full-atN-copy1.bmp: CopyFromScreen; -display.bmp: pc_screencap right after; -copy2.bmp: CopyFromScreen again), then ends. Before the
-# runs it shows when a program's error output reaches a file under Start-Process and under this script's own start.
+# runs it shows that a line a program gives out on its error output is in the file at once, under Start-Process and under this script's
+# own start: neither holds it back (the game's own buffer did; src/pc/game/pc_main.c takes it away).
 param([int]$Seconds = 5, [string]$Disc = 'disks\MEGAMAN_LEGENDS.chd', [Parameter(Mandatory)][string]$Options, [switch]$Probe)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -64,9 +65,8 @@ public static class Win {
   }
   public static void Close(IntPtr h) { PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); }
 }
-// A program with its output and its error output in two files, each line there as soon as the program wrote it. Start-Process with
-// -RedirectStandardError writes through a buffer that it empties when the program ends or 4096 bytes have come: a short line
-// (the renderer's) is not in the file while the program runs.
+// A program with its output and its error output in two files, each line there as soon as the program gave it out, as UTF-8.
+// (What kept the renderer's line out of the file was the game's own buffer for stderr, not the start: -Probe shows both starts.)
 public static class Game {
   static System.IO.StreamWriter Writer(string path) {
     var w = new System.IO.StreamWriter(new System.IO.FileStream(path, System.IO.FileMode.Create, System.IO.FileAccess.Write, System.IO.FileShare.ReadWrite), new UTF8Encoding(false));
@@ -282,7 +282,7 @@ try {
         $early = @(@(Read-Log $a | Where-Object { $_ }).Count, @(Read-Log $b | Where-Object { $_ }).Count)
         $p1.WaitForExit(); $p2.WaitForExit()
         $late = @(@(Read-Log $a | Where-Object { $_ }).Count, @(Read-Log $b | Where-Object { $_ }).Count)
-        Write-Output "vkrun: start: Start-Process -RedirectStandardError: $($early[0]) lines in the file after 3 s, $($late[0]) at the end"
+        Check 'Start-Process: the line is in the file while the program runs' ($early[0] -eq 1 -and $late[0] -eq 1) "$($early[0]) lines after 3 s, $($late[0]) at the end"
         Check 'own start: the line is in the file while the program runs' ($early[1] -eq 1 -and $late[1] -eq 1) "$($early[1]) lines after 3 s, $($late[1]) at the end"
     }
     foreach ($one in @(@('control', $false), @('vulkan', $true))) {
