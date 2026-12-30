@@ -9,6 +9,9 @@ Run in an MJS game-data job after `make` and `make pc`, outside pytest: .venv/bi
   twin     the crosshair on and off over the same random input (fixed seeds; the mouse, then a gamepad): the game's memory and its picture
            are the same on every pass, the off twin never has an aiming mark, the on twin has; the sample on the Controls page the same way.
   pages    the Controls page at its top, on the new row, with it off, on a greyed row and at its end: everything drawn lies in its window.
+  oldfile  a settings file from before the row left the page, with game.play_timer on and off: no word about it, and its line stays when the
+           Options screen saves another row.
+A part may be given numbers (twin:MOUSE_SEED:PAD_SEED...): other seeds than the kept ones.
 The pictures of every part are written to FOLDER/look (they stay on the machine: pictures of the game are never committed).
 Each part prints what it found and one line `menu_tidy: PART ok`; anything else ends the command with exit 1 and the findings.
 The judges are plain functions over a run's lines; tests/test_menu_tidy.py feeds each of them a fault it has to name.
@@ -321,9 +324,11 @@ def pad_script(seed, psg):
 MOUSE_SEEDS, PAD_SEEDS = (4101, 4102, 4103), (5201, 5202)
 
 
-def twin(folder, program):
+def twin(folder, program, *seeds):
+    """`seeds` (twin:MOUSE:PAD...): other seeds than the kept ones, the first for the mouse, the rest for the gamepad."""
     psg, live = setup()
-    jobs = [("mouse", seed, mouse_script(seed, psg)) for seed in MOUSE_SEEDS] + [("pad", seed, pad_script(seed, psg)) for seed in PAD_SEEDS]
+    mouse, pad = (seeds[:1], seeds[1:]) if seeds else (MOUSE_SEEDS, PAD_SEEDS)
+    jobs = [("mouse", seed, mouse_script(seed, psg)) for seed in mouse] + [("pad", seed, pad_script(seed, psg)) for seed in pad]
 
     def one(job):
         kind, seed, script = job
@@ -396,7 +401,39 @@ def pages(folder, program):
     return bad
 
 
-PARTS = {"menus": menus, "ending": ending, "twin": twin, "pages": pages}
+def oldfile(folder, program):
+    """A settings file from before the row left the page, in the real game: read without a word about it, and after the Options screen saved
+    another row its line and its comment are still there, word for word, for both values."""
+    _, live = setup()
+    import original
+    bad = []
+    for value in ("on", "off"):
+        home = folder / f"oldfile-{value}"
+        path = home / "config/mml-pc/config-2.0.ini"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        before = "# mine\n" + original.CONFIG.replace("game.play_timer=off", f"game.play_timer={value}")
+        path.write_text(before)
+        run = live.play(program, home, "title~Return .30 Down Down Z ?options .30 1 .20 Right .30 S ?title .30 =title", timeout=900)
+        (folder / f"oldfile-{value}.txt").write_text(run.text + run.errors)
+        after = path.read_text()
+        rows = lambda text: dict(re.findall(r"^((?:game|controls|graphics)\.\w+)\s*=\s*(\S+)", text, re.M))     # noqa: E731
+        changed = {k: (rows(before).get(k), v) for k, v in rows(after).items() if rows(before).get(k) != v}
+        found = [f"exit {run.code}"] if run.code else []
+        found += [] if "title" in run.marks else ["no mark title"]
+        found += [f"the program says of it: {line[:200]}" for line in run.errors.splitlines() if "play_timer" in line]
+        if f"game.play_timer={value}" not in after.splitlines() or "# mine" not in after.splitlines():
+            found.append(f"the file lost the line or the comment: {after!r}")
+        if len(changed) != 1 or "game.play_timer" in changed:
+            found.append(f"the page should have changed one other row, and changed {changed}")
+        if "title" in run.marks and run.marks["title"]["options"][4] != str(int(value == "on")):
+            found.append(f"in force at the end: options={run.marks['title']['options']}, whose fifth digit is the play timer (tests/pc_options_live.c, ids)")
+        print(f"== oldfile, game.play_timer={value}: the page changed {changed}; the line and the comment kept: {not found}; "
+              f"options at the end {run.marks.get('title', {}).get('options')}: {'; '.join(found) or 'ok'}")
+        bad += [f"oldfile {value}: {f}" for f in found]
+    return bad
+
+
+PARTS = {"menus": menus, "ending": ending, "twin": twin, "pages": pages, "oldfile": oldfile}
 
 
 def main(folder, *names):
