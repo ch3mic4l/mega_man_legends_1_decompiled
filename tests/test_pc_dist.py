@@ -276,7 +276,7 @@ def test_windows_zip_refuses_links_duplicates_and_oversize(tmp_path, monkeypatch
 # The figures are written down here, not taken from dist.py: a changed limit there turns these tests red.
 
 MIB = 1 << 20
-FILLED = 16 * MIB
+FILLED = 21 * MIB
 
 
 def package(tmp_path, platform, program=None, **changed):

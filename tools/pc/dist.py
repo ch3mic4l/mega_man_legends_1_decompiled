@@ -25,8 +25,8 @@ one must hold no PE link time (`check_link_time`);
 (3) generate notices from that map; (4) write the platform README, including Linux's minimum glibc symbol version;
 (5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
 regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the member caps (64 MiB; 128 MiB for the
-Windows program, whose file stores its zero-filled arrays; at most 16 MiB of either program in blocks that are not all zero,
-`filled_bytes`: 14.6 MiB in the Windows program of 2.0-test4); the archive is
+Windows program, whose file stores its zero-filled arrays; at most 21 MiB of either program in blocks that are not all zero,
+`filled_bytes`: 14.6 MiB in the Windows program of 2.0-test4, 19.6 with the FSR kit); the archive is
 read to its last byte (`read_archive`) and the program is whole (`cut_short`); LICENSE is the project's, and the readme is
 ours for that version, line by line; the notices file has a section with the whole licence text, by its hash in `NOTICE_TEXTS`, for every component linked
 into that program and nothing else (`notice_problems`: FSR 1 and the Vulkan headers when it holds them); no member
@@ -146,7 +146,7 @@ EXECUTABLE = set(RELEASE_EXE.values())
 MAX_MEMBER = 64 << 20
 MAX_WINDOWS_PROGRAM = 128 << 20
 FILLED_BLOCK = 4096
-MAX_FILLED = 16 << 20
+MAX_FILLED = 21 << 20          # the largest is the Windows program: 19.58 MiB, 4.58 of them FSR 2.3 and 3.1, nearly all their shaders (MJS 261229-233300-b671b0)
 # the sonames the Linux program's SDL3 must be able to load (its `.note.dlopen` lists them), with the build host's development
 # package SDL's configure step needs to find each (it drops a missing one silently) and what the player loses without it
 REQUIRED_DLOPEN = {
