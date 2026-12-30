@@ -1420,6 +1420,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | desk-window | m7-winroot20a r1: tools/pc/win/win_window.py tools/pc/win/vk_run.ps1 tools/pc/win/card_run.py tests/test_win_window.py tests/test_vk_run.py tests/test_run_remote.py tests/win_outputs.py tests/test_original_callers.py docs/pc-windows.md docs/commands/release.md docs/claims.md | released |
 | desk-window | m7-winfull20a r1: m7-winfull20a r1: tools/pc/win/vk_run.ps1 tools/pc/win/vk_run.py tools/pc/win/shot_judge.py tools/pc/win/configure_win.py src/pc/win/screen_capture_win.c src/pc/gpu/vk/present.c src/pc/gpu/vk/present.h src/pc/sdl/video.c src/pc/sdl/video_vk.c src/pc/sdl/video_vk.h tests/test_vk_run.py tests/test_shot_judge.py tests/test_configure_win.py tests/win_outputs.py config/gate_pytest.tsv docs/pc-windows.md docs/commands/pc.md docs/commands/release.md docs/claims.md; src/pc/game/pc_main.c; tests/test_original_callers.py | released |
 | tip-lookup | m7-tiplookup20a r1: tools/demotecheck.py, tools/claimslint.py, tools/namepreflight.py, tests/test_demotecheck.py, tests/test_claimslint.py, tests/test_namepreflight_evidence.py, docs/commands/lints.md | released (local test: lane tip (orchestrator)) |
+| fsr-live | m7-fsrlive20afix2 r1: second fix round of m7-fsrlive20a: tests that a named remainder is used by its own run only (BASE `da16f61dd8`): `docs/claims.md` (own row), `tests/test_upscale_play.py`, `tools/pc/upscale_play.py` | live |
 
 ## Coordination point: `game_80037534.c`
 
