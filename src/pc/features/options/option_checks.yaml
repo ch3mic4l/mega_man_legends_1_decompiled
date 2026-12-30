@@ -34,16 +34,16 @@ options:
     kind: draws only
     why: it enlarges the finished picture in the window (src/pc/sdl/fsr1_sdl.c; src/pc/gpu/vk/present.c with the High resolution renderer) and gives
       nothing back to the game. FSR 2.3 and 3.1 (src/pc/features/upscale/live.c, picture.c) read the game's camera and corners and write none; they
-      need the High resolution renderer in a build with MML_FSR=1 and a graphics card that was asked (pc_option_probe), so in the program of
-      `make pc-options-test VK=1` both are greyed and named as not covered. They are not under `grows`, they show also where nothing is enlarged
+      need the High resolution renderer in a build with MML_FSR=1 (`make pc-options-test VK=1` makes one) and a graphics card that was asked
+      (pc_option_probe); 60 FPS and they shut each other out, which the command prints as never together. They are not under `grows`, they show also where nothing is enlarged
     grows:
       fsr1: FSR 1 only enlarges. A picture that is already as wide or as high as its place in the window (4x in the test's window of 960x500, or
         in full screen on its screen of 1024x768) is drawn with the Filter setting, as without FSR 1 (docs/pc-port/fsr-1.md, "FSR 1")
   graphics.upscaler_quality:
     kind: draws only
     why: it says how much smaller than Resolution FSR 2.3 and 3.1 have the picture drawn (option_table.c, pc_option_drawn_scale; features/render_scale.c);
-      the game knows neither size. Needs one of the two, so it is named as not covered where they are. At Original and 2x every
-      quality draws 2x (docs/design-2.0/upscalers-plan.md, "Live"), so there its values have nothing to show
+      the game knows neither size. Needs one of the two. At Original and 2x every
+      quality draws 2x (docs/design-2.0/upscalers-plan.md, "Live"), so there its values have to show nothing (optionpairs.py, idle_quality)
   game.fast_loading:
     kind: changes time
     why: it takes the disc's and the loader's modelled time away, so loads end earlier; what is loaded and what the player does stay the same

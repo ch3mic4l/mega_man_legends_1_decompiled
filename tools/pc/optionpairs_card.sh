@@ -5,7 +5,7 @@
 #   tools/pc/optionpairs_card.sh ROWS
 #
 # ROWS: how many rows of the list hold the High resolution renderer alone or with its own options only (Resolution, Smooth edges, Steady
-# models), counted by the caller from `--list`; another number here stops the job before a run.
+# models, FSR 2.3 and 3.1 with their quality), counted by the caller from `--list`; another number here stops the job before a run.
 #   1a, 1b  the controls: full screen with the renderer, one run at a time and two side by side
 #   2       the ROWS rows, over the route `door`
 # Each step ends with a line `NAME EXIT N`, N the status of the step's own command (124: cut at its time limit), not of the filter behind it
@@ -22,7 +22,7 @@ if [ -n "${OPTIONPAIRS_CARD_RUN:-}" ]; then CARD=($OPTIONPAIRS_CARD_RUN); fi
 # its two options alone, everything off twice): about 390 s. With 300 s the first job of this script was cut in 1a while a run still went
 # (MJS 261227-123316-60ea0e). The three limits and the build (265 s there) stay inside the job's 40 minutes.
 LIMITS=(${OPTIONPAIRS_CARD_SECONDS:-600 420 1080})
-OWN='graphics\.(renderer|resolution|smooth_edges|steady_models)=[a-z0-9]+'
+OWN='graphics\.(renderer|resolution|smooth_edges|steady_models|upscaler_quality)=[a-z0-9]+|graphics\.upscaler=fsr[23]\.[0-9]'
 
 prepare() {     # NAME FILE COMMAND...: a step without the card, its output in FILE
     local name=$1 file=$2 status
@@ -48,8 +48,9 @@ step() {        # NAME SECONDS COMMAND...
 }
 
 prepare BUILD build.txt "$MAKE" -j4
-prepare SDK sdk.txt "$MAKE" pc-vk-sdk
-prepare LIST list.txt "$MAKE" pc-options-test VK=1 VK_SWDRIVER=1 OPTIONS_ARGS=--list
+prepare SDK sdk.txt "$MAKE" pc-vk-sdk pc-fsr-sdk
+# The list comes from the card: which FSR versions can be used is the card's own answer (pc_option_probe).
+prepare LIST list.txt "${CARD[@]}" -- "$MAKE" pc-options-test VK=1 OPTIONS_ARGS=--list
 alone=$(sed -n -E 's/^optionpairs: row [0-9]+: //p' list.txt | grep -E "^($OWN)( $OWN)*\$" | grep -E '(^| )graphics\.renderer=high( |$)' | tr ' ' ',' | tr '\n' ' ')
 count=$(echo $alone | wc -w)
 echo "ROWS $count: $alone"

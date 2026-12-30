@@ -23,6 +23,8 @@ used, its test says where the game has to be, not the mark.
 A value that is as the default on the test's machine is named under `same` in its entry (`button_pictures=auto`: no controller is connected).
 It then has to run as the default does, pictures too, and is printed as not covered where it differs. A drawing option that shows nothing beside one
 value of another option says so under `hidden` (`filter=linear` beside `upscaler=fsr1`): there the pictures have to be the same, everywhere else they may not.
+Upscaler quality has to show nothing where FSR 2.3 and 3.1 draw as large with every quality (Original and 2x; `idle_quality` works it out from the sizes) and something
+elsewhere: the rows of the pairs hold every quality beside 4x.
 A drawing option may say under `seen` on which routes it is in the picture, and from which moment (the sight's colour, size and opacity on `look`, from the
 pass at which the hands first move the mouse): there the pictures have to be other ones than without it, and none before that moment. Under `pairs` it names
 the values that stand in the rows of several options (the sight's colour: `pink`, the last of the table; its opacity: `10`; Resolution: `4x`, the largest that
@@ -106,7 +108,8 @@ the first step of `make pc-options-test`, before the build), and the first test 
 A row it cannot read for sure (no `.built`, two, another word than `1`, `0` or `PC_OPTION_LATER`, not the ids of `option_table.h` in their order) stops it.
 A built row that the program greys has its entry too, and no row of the test. In the program without the High resolution renderer (no `VK=1`) that is
 the Renderer's value `high` and with it Resolution, Steady models and Smooth edges: each is printed as not covered with the program's reason. The whole
-set therefore runs with `VK=1 VK_SWDRIVER=1` (after `make pc-vk-sdk`).
+set therefore runs with `VK=1` (after `make pc-vk-sdk pc-fsr-sdk`: `VK=1` builds with FSR 2.3 and 3.1 too). Which of the two versions can be used is the graphics card's
+own answer, so the list that counts is one made on a card (`tools/pc/gpu_run.py`, as in `optionpairs_card.sh`).
 
 Tests: `tests/test_optionpairs.py` on made-up runs. The real game is not part of the merge check (its 20 minutes are for all tests together):
 `make pc-options-test PLANTED=1` runs, in the real game, five wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, two pairs

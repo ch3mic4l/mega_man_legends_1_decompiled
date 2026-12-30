@@ -2404,6 +2404,33 @@ def test_fsr_1_is_judged_by_whether_the_picture_grows(size, row, runs, says):
     assert any(says in f for f in found) if says else found == [], found
 
 
+def test_the_quality_shows_only_where_it_draws_smaller():
+    """At Original and 2x every quality draws 2x, so it has to show nothing there; at 4x it has to show something. Both wrong ways planted."""
+    off = {"graphics.upscaler_quality": "native", "graphics.resolution": "original", "graphics.renderer": "original", "graphics.upscaler": "off"}
+    base = {"graphics.renderer": "high", "graphics.upscaler": "fsr2.3", "graphics.upscaler_quality": "quality"}
+    for resolution, idle in (({}, "original"), ({"graphics.resolution": "2x"}, "2x"), ({"graphics.resolution": "3x"}, None), ({"graphics.resolution": "4x"}, None),
+                             ({"graphics.resolution": "display"}, None)):
+        row = {**base, **resolution}
+        assert op.idle_quality(row, off) == (idle and f"graphics.resolution={idle}")
+        assert op.idle_quality({k: v for k, v in row.items() if k != "graphics.upscaler_quality"}, off) is None
+
+        class Kept:
+            routes = ROUTES
+
+            def __init__(self, shows):
+                self.shows, self.off = shows, off
+
+            def get(self, some, name, again=False, less=None):
+                return made(pictures="-".join(sorted(k for k in some if k != "graphics.upscaler_quality" or self.shows)) or "p0")
+        checks = {k: {"kind": "draws only"} for k in off}
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(op, "wrong_with", lambda run: [])
+            for shows in (False, True):
+                found = [f for _, f in op.judge(Kept(shows), checks, WAITS, row, ["r"], [], free)]
+                want = [] if shows != bool(idle) else ["graphics.upscaler_quality=quality has to show nothing at graphics.resolution=" + idle] if idle else ["nothing shows that graphics.upscaler_quality ran"]
+                assert len(found) == len(want) and all(w in f for w, f in zip(want, found)), (row, shows, found)
+
+
 def test_the_real_entry_of_fsr_1_says_where_it_draws():
     checks = op.load_checks()
     assert list(checks["graphics.upscaler"]["grows"]) == ["fsr1"] and "graphics.upscaler=fsr1" in checks["graphics.filter"]["hidden"]["linear"]
@@ -2457,17 +2484,19 @@ optionpairs: row 49: graphics.renderer=high graphics.smooth_edges=on
 optionpairs: row 50: graphics.renderer=high graphics.resolution=2x graphics.steady_models=on
 optionpairs: row 57: controls.button_pictures=xaby controls.crosshair_size=10 controls.invert_stick=on controls.mouse_sensitivity=10 controls.scheme=2.0 controls.stick_sensitivity=1 game.fast_loading=on game.skip_cutscenes=on graphics.fix_flicker=on graphics.renderer=high graphics.resolution=4x graphics.scaling=stretch graphics.upscaler=fsr1
 optionpairs: row 60: graphics.renderer=high graphics.smooth_edges=on graphics.steady_models=on
+optionpairs: row 61: graphics.renderer=high graphics.upscaler=fsr2.3 graphics.upscaler_quality=ultra
 optionpairs: row 62: controls.button_pictures=auto controls.mouse_sensitivity=10 controls.scheme=2.0 controls.stick_sensitivity=10 game.long_drops=on game.mash_text=on game.play_timer=on graphics.fix_flicker=on graphics.renderer=high graphics.resolution=display graphics.scaling=stretch graphics.steady_models=on
 optionpairs: not covered: graphics.upscaler=fsr2.3: Needs the High resolution renderer
 """
 CARD_OWN = ("graphics.renderer=high graphics.renderer=high,graphics.resolution=2x graphics.renderer=high,graphics.resolution=8x "
             "graphics.renderer=high,graphics.resolution=display graphics.renderer=high,graphics.smooth_edges=on "
-            "graphics.renderer=high,graphics.resolution=2x,graphics.steady_models=on graphics.renderer=high,graphics.smooth_edges=on,graphics.steady_models=on")
+            "graphics.renderer=high,graphics.resolution=2x,graphics.steady_models=on graphics.renderer=high,graphics.smooth_edges=on,graphics.steady_models=on "
+            "graphics.renderer=high,graphics.upscaler=fsr2.3,graphics.upscaler_quality=ultra")
 CARD_MAKE = """#!/bin/bash
 echo "$*" >> "$CARD_CALLS"
 case "$*" in
     -j4) echo "the build's last line"; exit ${FAIL_BUILD:-0};;
-    pc-vk-sdk) exit 0;;
+    "pc-vk-sdk pc-fsr-sdk") exit 0;;
     *--list*) cat "$CARD_LIST"; exit ${FAIL_LIST:-0};;
     *"--jobs 1 "*) sleep ${SLOW_1A:-0}; echo "optionpairs: ok   the control"; echo "noise of the build"; exit ${FAIL_1A:-0};;
     *"--jobs 2 "*) mkdir -p build/pc/optionpairs/run-x; echo "nothing the filter keeps"; exit ${FAIL_1B:-0};;
@@ -2477,7 +2506,7 @@ exit 99
 """
 
 
-def card_script(tmp_path, rows="7", script=None, **env):
+def card_script(tmp_path, rows="8", script=None, **env):
     """(exit status, output, the stand-in make's calls) of tools/pc/optionpairs_card.sh, started as the job starts it (bash, the worktree's
     folder: here a folder of its own), with a stand-in for make and none for the card's launcher."""
     make = tmp_path / "make"
@@ -2498,20 +2527,20 @@ def test_the_card_job_keeps_each_steps_status_and_stops_after_a_red_control(tmp_
     code, said, calls = card_script(tmp_path)
     assert code == 0 and [c.split()[0] for c in calls] == ["-j4", "pc-vk-sdk", "pc-options-test", "pc-options-test", "pc-options-test", "pc-options-test"], said
     assert "1a the control, one run at a time EXIT 0" in said and "1b the control, two runs side by side EXIT 0" in said and said.rstrip().endswith("CARD EXIT 0")
-    assert "2 the 7 rows of the renderer and its own options EXIT 0" in said and "optionpairs: PASS: 7 rows over 1 routes, 0 failed\ngpu-run: PASS" in said
+    assert "2 the 8 rows of the renderer and its own options EXIT 0" in said and "optionpairs: PASS: 7 rows over 1 routes, 0 failed\ngpu-run: PASS" in said
     assert calls[3] == "pc-options-test VK=1 OPTIONS_ARGS=--jobs 1 --routes door --only graphics.display=fullscreen,graphics.renderer=high"
-    assert calls[5] == f"pc-options-test VK=1 OPTIONS_ARGS=--jobs 4 --routes door --only {CARD_OWN}" and f"ROWS 7: {CARD_OWN}" in said
+    assert calls[5] == f"pc-options-test VK=1 OPTIONS_ARGS=--jobs 4 --routes door --only {CARD_OWN}" and f"ROWS 8: {CARD_OWN}" in said
     assert "noise of the build" not in said and not (tmp_path / "build/pc/optionpairs/run-x").exists()       # filtered, and tidied after each step
     # a red control ends the job with the control's own status, and nothing runs after it; a filter that keeps no line (1b) is no red step
     for env, status, last, runs in ((dict(FAIL_1A="1"), 1, "1a the control, one run at a time EXIT 1", 4), (dict(FAIL_1B="3"), 3, "1b the control, two runs side by side EXIT 3", 5),
-                                    (dict(FAIL_2="2"), 2, "2 the 7 rows of the renderer and its own options EXIT 2", 6),
+                                    (dict(FAIL_2="2"), 2, "2 the 8 rows of the renderer and its own options EXIT 2", 6),
                                     (dict(SLOW_1A="5", OPTIONPAIRS_CARD_SECONDS="1 1 1"), 124, "1a the control, one run at a time EXIT 124", 4),
                                     (dict(FAIL_BUILD="2"), 2, "the build's last line", 1), (dict(FAIL_LIST="2"), 2, "optionpairs: not covered: graphics.upscaler=fsr2.3: Needs the High resolution renderer", 3)):
         code, said, calls = card_script(tmp_path, **env)
         assert code == status and said.rstrip().endswith(last) and len(calls) == runs and "CARD EXIT" not in said, (env, said)
     # another number of rows than the caller counted, or none given: no run
     code, said, calls = card_script(tmp_path, rows="9")
-    assert code == 2 and "ROWS EXIT 2: 7 rows of the list hold the renderer with its own options only, not 9" in said and len(calls) == 3
+    assert code == 2 and "ROWS EXIT 2: 8 rows of the list hold the renderer with its own options only, not 9" in said and len(calls) == 3
     code, said, calls = card_script(tmp_path, rows="")
     assert code != 0 and "usage: optionpairs_card.sh ROWS" in said and calls == []
     # planted: the step function as it was (the status echoed, the tidy-up's returned): the job goes on after a red control
