@@ -6,7 +6,6 @@
  * src/pc/gpu/gpu_soft.c's. */
 layout(push_constant) uniform Push {
     float scale;
-    float uv_round;
     int clip_x0;
     int clip_x1;
     float view_lo;
@@ -23,7 +22,7 @@ layout(location = 3) flat in uvec4 v_tex;
 layout(location = 4) flat in ivec4 v_tri01;
 layout(location = 5) flat in ivec2 v_tri2;
 layout(location = 6) flat in uint v_mode;
-layout(location = 7) flat in ivec4 v_uv01;
+layout(location = 7) flat in ivec4 v_uv01;     /* a sprite's four texture coordinates; else what the triangle's corners hold (round_at) */
 layout(location = 8) flat in ivec4 v_uv23;
 
 #ifdef DEPTH_PICTURE
@@ -50,6 +49,7 @@ const uint MODE_PAIRS = 16u;        /* R10: a textured Gouraud polygon without d
 const uint MODE_SPAN = 32u;         /* a polygon without dither: R15's lone pixel exists (v_tri* hold the triangle) */
 
 const uint MODE_DITHER = 64u;
+const uint MODE_OFF_GRID = 128u;    /* the corners drawn are not the whole pixels of v_tri* (prim.vert) */
 const int matrix4[16] = int[16](-4, 0, -3, 1, 2, -2, 3, -1, -3, 1, -4, 0, 3, -1, 2, -2);
 
 uint word16(vec4 t) {
@@ -106,6 +106,37 @@ ivec3 blend(ivec3 b, ivec3 f, uint abr) {
         return max(b - f, ivec3(0));
     }
     return min(b + (f >> 2), ivec3(31));
+}
+
+int cross2(ivec2 a, ivec2 b) {
+    return a.x * b.y - a.y * b.x;
+}
+
+/* floor(v + half / 2) of a value v that is linear over the triangle and a, b, c at its corners, at the scaled pixel p, exactly: a tie
+ * goes up on every card, whichever way the value runs, as in gpu_soft.c's R9. The card's v, a hair off to either side, only says which
+ * whole number to measure from; the distance from it is taken in integers. That distance times twice the area is below 2^31 for any
+ * triangle, however thin (renderer-plan.md, "Ties"), so the products may wrap: their sum is right modulo 2^32. */
+ivec3 round_at(vec3 v, int half_, ivec3 a, ivec3 b, ivec3 c, ivec2 p) {
+    ivec3 e = ivec3(floor(v + 0.5 * float(half_)));
+
+    if ((v_flags & 8u) != 0u || (v_mode & MODE_OFF_GRID) != 0u) {
+        return e;
+    }
+    if (a == b && b == c) {
+        return a;
+    }
+    int n = int(pc.scale);
+    ivec2 pa = v_tri01.xy * n - p, pb = v_tri01.zw * n - p, pc_ = v_tri2 * n - p;
+    int wa = cross2(pb, pc_), wb = cross2(pc_, pa), wc = cross2(pa, pb), area = wa + wb + wc;
+    ivec3 over = 2 * (wa * a + wb * b + wc * c) - (2 * e - half_) * area;
+
+    if (area < 0) {
+        over = -over;
+        area = -area;
+    }
+    /* floor(over / (2 area)): divide only what is not negative, then restore the sign */
+    ivec3 q = max(over, -1 - over) / (2 * max(area, 1));
+    return e + ivec3(mix(q, -1 - q, lessThan(over, ivec3(0))));
 }
 
 uint lookup(ivec2 uv) {
@@ -170,7 +201,8 @@ void main() {
         }
     }
     b5 = ivec3(int(old & 31u), int((old >> 5) & 31u), int((old >> 10) & 31u));
-    if (sprite && !nativePass) {
+    ivec2 at = pix;
+    if (sprite) {
         pix /= int(pc.scale);
         if ((v_flags & FLAG_TEXTURED) != 0u) {
             /* Evaluate at the native pixel, even across the diagonal. Integer
@@ -201,11 +233,15 @@ void main() {
         int odd = (pix.x - span.x) & 1;
 
         if ((v_mode & MODE_PAIRS) != 0u && odd != 0) {
-            fcol -= dcol;               /* R10: the colour of the pixel to the left (the colour is linear along the row) */
+            fcol -= dcol;
+            at.x--;                     /* R10: the colour of the pixel to the left (the colour is linear along the row) */
         }
         lone = (v_mode & MODE_SPAN) != 0u && pix.x == span.y && odd == 0;
     }
-    ivec3 col = ivec3(clamp(floor(fcol + 0.5), 0.0, 255.0));
+    /* what a polygon's corners hold (gpu_vk.c, put_vertex): bytes u, v, then r, g, then b */
+    ivec4 lo = v_uv01, hi = v_uv23;
+    ivec3 col = clamp(round_at(fcol, 1, ivec3(lo.w, lo.w >> 8, hi.z) & 255, ivec3(hi.x, hi.x >> 8, hi.z >> 8) & 255,
+                               ivec3(hi.y, hi.y >> 8, hi.w) & 255, at), 0, 255);
 
     if ((v_flags & FLAG_TEXTURED) != 0u) {
         /* Polygon UVs are convex combinations of unsigned bytes. Keep
@@ -215,14 +251,16 @@ void main() {
         /* Nearest uses the same texel centres at every scale. Only the
          * four-tap filter needs the lower corner of the footprint. */
         bool filtered = !exact && (v_flags & 64u) != 0u;
-        ivec2 uv = ivec2(floor(sampleUV + (filtered ? pc.uv_round : 0.5))) & 255;
+        ivec2 corner = round_at(vec3(sampleUV, 0.25), filtered ? 0 : 1, ivec3(lo.x, lo.x >> 8, 0) & 255,
+                                ivec3(lo.y, lo.y >> 8, 0) & 255, ivec3(lo.z, lo.z >> 8, 0) & 255, ivec2(gl_FragCoord.xy)).xy;
+        ivec2 uv = corner & 255;
         uint t = lookup(uv);
         if (t == 0u) {
             discard;    /* texel 0000h is fully transparent */
         }
         ivec3 t5 = channels(t);
         if (filtered) {
-            vec2 f = fract(sampleUV);
+            vec2 f = clamp(sampleUV - vec2(corner), 0.0, 1.0);
             vec3 top = mix(vec3(t5), tap(uv + ivec2(1, 0), t), f.x);
             vec3 bottom = mix(tap(uv + ivec2(0, 1), t), tap(uv + ivec2(1, 1), t), f.x);
             t5 = ivec3(mix(top, bottom, f.y) + 0.5);

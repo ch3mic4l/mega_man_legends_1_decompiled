@@ -520,24 +520,21 @@ def play(label, configs, faults, judging=True):
         print(ref.line())
         require(ref.ok, ref.text[-1400:])
         pass_list(ref.text, n, frames)
-        if faults and (n, steady) == configs[0]:
-            for fault in ("area", "RAM", "colour", "class", "vector", "spare"):
-                bad = run(tip_game, label, f"fault-{fault}", n, steady, ms, presses, opts, frames, velocity=True, capture="r", start=end, fault=fault,
-                          weapons=plan, states=states)
-                reason = "FAIL pass 2 " + (fault if fault in ("area", "RAM", "colour") else "velocity pixel 0")
-                require(not bad.ok and reason in bad.text, bad.text[-500:])
-                print("planted:", reason, "(the capture given a wrong", fault + ")")
         for velocity in (False, True):
             name = f"{'on' if velocity else 'off'}-{tag}"
             for old in PC.glob("v[0-9]*.bin"):
                 old.unlink()
+            plant = faults and (n, steady) == configs[0] and velocity
             one = run(tip_game, label, name, n, steady, ms, presses, opts, frames, velocity=velocity, capture="r", start=end, dump=dumped,
-                      auto=AUTO*n*n if judging else 0, weapons=plan, states=states)
+                      auto=AUTO*n*n if judging else 0, weapons=plan, states=states, fault="check" if plant else None)
             print(one.line())
             if not one.ok:
                 print(*re.findall(r"^FAIL .*", one.text, re.M), sep="\n")
             require(one.ok, one.text[-1400:])
-            require(not sp.judge_vulkan(one, [n]), sp.judge_vulkan(one, [n]))
+            if plant:
+                check_plants(one.text)
+            problems = sp.judge_vulkan(one, [n])
+            require(not problems, problems)
             pass_list(one.text, n, frames)
             errors, lines = sp.judge_definition(ref, one)
             print(*lines, sep="\n")
@@ -684,18 +681,12 @@ def window_sound(plain, on):
     return f"sound   window on: {on[0]} bytes, sample for sample the sound of the run without the picture"
 
 
-def window_fault(swg, work, fault, args):
-    """Planted: the run with the picture is given a wrong RAM or colour at pass 2; the capture must stop it there."""
-    os.environ["P6_FAULT"] = fault
-    try:
-        swg.game(work, "fault-" + fault, args, swg.events())
-    except AssertionError as e:
-        require(f"FAIL pass 2 {fault}" in str(e), f"window: the run given a wrong {fault} failed otherwise: {str(e)[-600:]}")
-        print(f"planted: window: FAIL pass 2 {fault} (the run with the picture given a wrong {fault})")
-    else:
-        raise ValueError(f"window: accepted fault: a wrong {fault} at pass 2")
-    finally:
-        os.environ.pop("P6_FAULT")
+def check_plants(text):
+    fields = ["area", "RAM", "colour", "velocity pixel 0 class", "velocity pixel 0 vector", "velocity pixel 0 spare"]
+    expected = [f"planted: FAIL pass 2 {field}" for field in fields]
+    found = re.findall(r"^planted: .*", text, re.M)
+    require(found == expected, f"pass 2 planted refusals: {found}, expected {expected}")
+    print(*found, sep="\n")
 
 
 def window():
@@ -720,9 +711,12 @@ def window():
         work = Path(folder).resolve()
         plain = swg.game(work, "plain", sound("plain"), swg.events())
         os.environ.update(MML_VK_VELOCITY="1", P6_MODE="r")
-        on = swg.game(work, "on", sound("on"), swg.events())
-        for fault in ("RAM", "colour"):
-            window_fault(swg, work, fault, sound("fault-" + fault))
+        os.environ["P6_FAULT"] = "check"
+        try:
+            on = swg.game(work, "on", sound("on"), swg.events())
+        finally:
+            os.environ.pop("P6_FAULT")
+        check_plants(on[2])
         os.environ["P6_MODE"] = "c"
         kept = swg.game(work, "kept", sound("kept"), swg.events(lose_focus=False))
     os.environ.pop("MML_VK_VELOCITY")
