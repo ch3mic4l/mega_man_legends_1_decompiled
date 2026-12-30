@@ -93,6 +93,8 @@ TABLE_USERS = {
     "tests/test_velocity_play.py": "reads the scheme's line of CONFIG only; the run it stands for is steady_window_game's (above)",
     # new with the join of start-messages (m7-inimsg20ajoin): its links to and from a 1.0 settings file hold CONFIG as the file's text
     "tests/test_start_nowrite_live.py": "the text of the settings file a link points at; it reads what is said and which files change, no picture is compared",
+    # new with the branch card-browse (m7-cardbrowse20a): the settings file its launcher and game runs start from holds CONFIG as its text
+    "tests/test_card_browse.py": "the settings file beside the cards: what the page says at a card's field, then Continue; no picture is compared",
     "tests/test_original_callers.py": "this file"}
 # who starts tests/steady_window_game.py's game(): by search (test_every_caller_has_its_row)
 # (tests/frame_rate_window_game.py's part `keys` names the frame rate and a log beside it, no renderer and no Fix flicker)
