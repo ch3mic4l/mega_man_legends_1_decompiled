@@ -2467,7 +2467,8 @@ def test_fsr_1_is_judged_by_whether_the_picture_grows(size, row, runs, says):
 
 
 def test_the_quality_shows_only_where_it_draws_smaller():
-    """At Original and 2x every quality draws 2x, so it has to show nothing there; at 4x it has to show something. Both wrong ways planted."""
+    """At Original and 2x every quality draws 2x, so it has to show nothing there; at 4x it has to show something. Both wrong ways planted.
+    The stand-in's Resolution shows nothing at 2x and 3x, where Quality draws 2x as at Original (the next test judges that rule)."""
     off = {"graphics.upscaler_quality": "native", "graphics.resolution": "original", "graphics.renderer": "original", "graphics.upscaler": "off"}
     base = {"graphics.renderer": "high", "graphics.upscaler": "fsr2.3", "graphics.upscaler_quality": "quality"}
     for resolution, idle in (({}, "original"), ({"graphics.resolution": "2x"}, "2x"), ({"graphics.resolution": "3x"}, None), ({"graphics.resolution": "4x"}, None),
@@ -2483,7 +2484,8 @@ def test_the_quality_shows_only_where_it_draws_smaller():
                 self.shows, self.off = shows, off
 
             def get(self, some, name, again=False, less=None):
-                return made(pictures="-".join(sorted(k for k in some if k != "graphics.upscaler_quality" or self.shows)) or "p0")
+                hidden = {"graphics.upscaler_quality": not self.shows, "graphics.resolution": some.get("graphics.resolution") in ("2x", "3x")}
+                return made(pictures="-".join(sorted(k for k in some if not hidden.get(k))) or "p0")
         checks = {k: {"kind": "draws only"} for k in off}
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(op, "wrong_with", lambda run: [])
