@@ -652,7 +652,13 @@ public:
                                ImGui::GetStyle().ItemSpacing.y;
         const auto footer = ImGui::GetFrameHeightWithSpacing() + 2 * ImGui::GetStyle().ItemSpacing.y + said_height;
         const float height = std::max(unit, ImGui::GetContentRegionAvail().y - footer);
-        ImGui::BeginChild("Pages", ImVec2(unit * 10, height), ImGuiChildFlags_NavFlattened);
+        // A row of the list reaches half an item spacing past its place, left and above. In a child without padding that is outside
+        // the child's inner area, and ImGui then starts a gamepad's move from "no item" there: Right found the row itself, and no
+        // d-pad press led from the page names into a page. The padding takes the overhang in.
+        const ImVec2 spacing = ImGui::GetStyle().ItemSpacing;
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(std::floor(spacing.x * 0.5f), std::floor(spacing.y * 0.5f)));
+        ImGui::BeginChild("Pages", ImVec2(unit * 10, height), ImGuiChildFlags_NavFlattened | ImGuiChildFlags_AlwaysUseWindowPadding);
+        ImGui::PopStyleVar();
         for (size_t i = 0; i < std::size(pages); ++i) {
             if (ImGui::Selectable(pages[i], page == static_cast<Page>(i), 0, ImVec2(0, unit * 1.65f))) {
                 page = static_cast<Page>(i);
