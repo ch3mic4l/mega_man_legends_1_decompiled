@@ -1237,7 +1237,7 @@ PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *co
 void __real_pc_video_set_overlay(PcVideo *v, const PcOverlay *o);
 void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
     size_t n = 0, m = 0;
-    int i, clock;
+    int i, clock, arms;
 
     overlay[0] = high[0] = '\0';
     for (i = 0; o != NULL && i < o->count && n < sizeof(overlay) - 1; i++) {
@@ -1247,12 +1247,15 @@ void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
      * in how many an aiming mark; `sight_now` the marks of this one. A list too long to judge is counted apart, never as an empty one */
     overlay_sets++;
     sight_now = 0;
-    for (i = 0, clock = 0; o != NULL && i < o->count; i++) {
+    for (i = 0, clock = 0, arms = 0; o != NULL && i < o->count; i++) {
         const char *time = strstr(o->item[i].look.text, " time ");
 
+        /* a mark is one faded mask or, at full opacity (the default), four boxes that carry the mark's square (pc_overlay_cross) */
         if (o->item[i].look.kind == PC_OVERLAY_CROSS) sight_now++;
+        if (o->item[i].look.kind == PC_OVERLAY_BOX && o->item[i].look.cross_side > 0) arms++;
         if (o->item[i].look.kind == PC_OVERLAY_TEXT && time != NULL && strspn(time + 6, "0123456789:") >= 8) clock = 1;
     }
+    sight_now += (arms + 3) / 4;        /* a part of a mark counts as a mark: never fewer than there are */
     overlay_clocks += clock;
     overlay_sights += sight_now != 0;
     if (o != NULL && o->count >= PC_OVERLAY_MAX_ITEMS) overlay_full++;

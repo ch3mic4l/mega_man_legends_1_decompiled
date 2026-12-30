@@ -207,7 +207,7 @@ def ending(folder, program, stage=EPILOGUE, entry=0):
     psg, live = setup()
     card = psg.CARDS / f"menu-tidy-ending-{stage}-{entry}.mcd"
     card.unlink(missing_ok=True)
-    psg.dev("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", 8100, "--no-card1", "--save-at", "pass:8000", 0, "--save-card", card.name,
+    psg.dev("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", 8100, "--save-at", "pass:8000", 0, "--save-card", card.name,
             "--save-stage", stage, "--save-entry", entry)
     script = psg.CONTINUE.replace("?main3 ", "").format(**psg.KEYS["off"]) + ".60 =in !in " + " ".join(f".100 =e{i} !e{i}" for i in range(1, 56))
     runs = {}

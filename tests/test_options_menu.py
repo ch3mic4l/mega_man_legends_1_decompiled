@@ -258,7 +258,7 @@ WORKS = {"now": "Works at once.", "on close": "Works when you leave Options.", "
 CROSSHAIR_CHARS = 27        # the sample of the crosshair takes the end of the window
 
 
-@pytest.mark.parametrize("key", list(ROWS))
+@pytest.mark.parametrize("key", [key for key in ROWS if ROWS[key][3] != UNLISTED])
 def test_every_row_and_value_says_what_it_does_and_when(programs, key):
     ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"]
     if key == "graphics.upscaler_quality":
@@ -315,6 +315,12 @@ def test_the_play_timer_is_a_row_of_no_page(programs):
                 assert not [t for t in texts if "timer" in t.lower() or "play time" in t.lower()], (steps, n, texts)
 
 
+def sample_marks(items):
+    """The items of the aiming mark in the help window's sample: a faded mark is one mask (kind 5), an opaque one four boxes over the two
+    24 by 24 fields (pc_overlay_cross). The fields themselves are not the mark."""
+    return [i for i in items if i[0] == "5" or (i[0] == "2" and float(i[2]) >= 188 and (i[3], i[4]) != ("24.0", "24.0"))]
+
+
 def test_crosshair_off_greys_its_three_rows_and_takes_the_mark_from_the_sample(programs):
     """Scheme 2.0: with Crosshair off the three rows are dark, cannot be changed and say why; the sample keeps its two fields and has no mark.
     The Crosshair row itself stays bright and brings the mark back at once. Under scheme 1.0 all four say the scheme, as before."""
@@ -327,21 +333,25 @@ def test_crosshair_off_greys_its_three_rows_and_takes_the_mark_from_the_sample(p
             items = [i.split(" ", 6) for i in of(lines, "item")]
             label, = [i for i in items if i[6] == ROWS[key][4]]
             hints = [i[6] for i in items if i[0] == "0" and float(i[2]) >= 188]
-            marks = [i for i in items if i[0] == "5"]
+            marks = sample_marks(items)
             if key == "controls.crosshair":         # left, right: off, on
-                assert label[5] == "255" and of(lines, "changed") == ([key] if off else [key, key]) and len(marks) == 1 and CROSSHAIR_OFF not in hints, (off, items)
+                assert label[5] == "255" and of(lines, "changed") == ([key] if off else [key, key]) and len(marks) == 4 and CROSSHAIR_OFF not in hints, (off, items)
             else:
-                assert (label[5], hints == [CROSSHAIR_OFF], len(marks), bool(of(lines, "changed"))) == (("128", True, 0, False) if off else ("255", False, 1, True)), (off, key, items)
-            assert len([i for i in items if i[0] == "2" and float(i[2]) >= 188]) == 2       # the sample's dark and bright fields
+                assert (label[5], hints == [CROSSHAIR_OFF], len(marks), bool(of(lines, "changed"))) == (("128", True, 0, False) if off else ("255", False, 4, True)), (off, key, items)
+            assert [(i[3], i[4], i[5]) for i in items if i[0] == "2" and float(i[2]) >= 188][:2] == [("24.0", "24.0", "32"), ("24.0", "24.0", "224")]   # the sample's dark and bright fields
     lines = run(programs, "set:controls.scheme=2.0", "r2", *["down"] * at, "left", "draw")      # switched off on the page: at once
-    assert not [i for i in of(lines, "item") if i.startswith("5 ")] and of(lines, "changed") == ["controls.crosshair"]
+    assert not sample_marks([i.split(" ", 6) for i in of(lines, "item")]) and of(lines, "changed") == ["controls.crosshair"]
+    for opacity, kinds in (("100", ["2"] * 4), ("50", ["5"])):        # both forms of a mark are counted, and with it off neither is drawn
+        on, off = ([i.split(" ", 6) for i in of(run(programs, "set:controls.scheme=2.0", f"set:controls.crosshair_opacity={opacity}", *more, "r2", *["down"] * at, "draw"), "item")]
+                   for more in ([], ["set:controls.crosshair=off"]))
+        assert [i[0] for i in sample_marks(on)] == kinds and not sample_marks(off), (opacity, on, off)
     lines = run(programs, "set:controls.scheme=2.0", "r2", *["down"] * at, "left", "down", "draw")
     assert CROSSHAIR_OFF in [i.split(" ", 6)[6] for i in of(lines, "item")]
     for key in ["controls.crosshair", *MARK]:      # scheme 1.0: the scheme's reason, whatever Crosshair says
         for ready in ([], ["set:controls.crosshair=off"]):
             items = [i.split(" ", 6) for i in of(run(programs, "set:controls.scheme=1.0", *ready, "r2", *["down"] * KEYS[1].index(key), "draw"), "item")]
             assert [i[6] for i in items if i[0] == "0" and float(i[2]) >= 188] == ["Needs control scheme 2.0"], (key, ready)
-            assert not [i for i in items if i[0] == "5"]        # no mark under 1.0, as before
+            assert not sample_marks(items)        # no mark under 1.0, as before
 
 
 def test_sample_only_on_crosshair_rows(programs):

@@ -156,7 +156,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, PLAYER_ON, .built = 1},
     /* Not on the screen (the user, 2026-12-29: the game's menus show its own time): the time is counted and saved either way, and this only
      * shows or hides its line on the ending's clear-time screen. An old settings file and --option keep the key. */
-    [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Your real play time on the ending's clear-time screen. Works at once.",
+    [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Your real time on the ending screen. Works at once.",
         TOGGLE, PLAYER_ON, .built = 1, .unlisted = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
         .help = "Start skips opening. Otherwise, Start + hold OK 3s. Works at once.",
