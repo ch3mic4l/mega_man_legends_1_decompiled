@@ -4,6 +4,7 @@ Run in a disposable MJS --game-data checkout after `make` and `make pc`, outside
 FOLDER gets the pictures and the cards: game data, never committed. The player is tests/pc_options_live.c, the program is started as a player
 starts it. `control` is the same program without the feature's one install call: the original's labels."""
 from concurrent.futures import ThreadPoolExecutor
+import os
 from pathlib import Path
 import random
 import re
@@ -139,10 +140,13 @@ def changed(one, two):
 def main(folder):
     folder = Path(folder).resolve()
     folder.mkdir(parents=True)
-    tip, control = build(folder / "tip", False), build(folder / "control", True)
-
-    places.dev("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", 8100, "--save-at", "pass:8000", 0,
+    # what does not wait for another part runs beside it: both programs and the seed card; then the demo and the save; then every replay
+    pool = ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4)))
+    seeded = pool.submit(places.dev, "--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", 8100, "--save-at", "pass:8000", 0,
                "--save-card", "label-seed.mcd", "--save-stage", 4, "--no-card1")
+    tip, control = pool.map(build, (folder / "tip", folder / "control"), (False, True))
+    seeded.result()
+    seed = places.CARDS / "label-seed.mcd"
 
     def play(name, program, text, card, mode="on", more=None, *options):
         home = folder / name
@@ -156,8 +160,11 @@ def main(folder):
         (folder / f"{name}.txt").write_text(run.text + run.errors)
         return run, home / "card.mcd"
 
+    watched = pool.submit(play, "demo", tip, ".300 .600 .2000 .1000 .600 .1000 .1000 .2000 title~Return .30 =menu Return ?game " + places.FIRST.split("?game ")[1] + places.SKIP
+                   + "text~{U} .60 =ruin", seed)
+
     # New Game, the first ruin, START, Save, Quit game: Yes
-    made, card = play("make", tip, RUIN, places.CARDS / "label-seed.mcd", more={"LIVE_YES": "1"})
+    made, card = play("make", tip, RUIN, seed, more={"LIVE_YES": "1"})
     need(made.code == 0 and "question" in made.marks and "still" not in made.marks, "saved, then Quit game closed the game", made.code, sorted(made.marks), made.errors[-500:])
     lists(made, TOWER, [("list", "empty", None), ("newask", "empty", "empty"), ("done", "empty", "ruin")])
     ruin = files(card.with_name("card-2.0.mcd"))[1][1]
@@ -175,9 +182,8 @@ def main(folder):
         dice = "".join(f"{rng.choice(['{U}', '{D}', '{L}', '{R}', '{OK}', '{OK}', '{OK}', '{TRI}'])} .{rng.randrange(20, 160)} " for _ in range(40))
         for who, program in (("tip", tip), ("control", control)):
             jobs[f"dice{seed}-{who}"] = (program, RESUME + SAVE + dice, "on", same, *steady)
-    with ThreadPoolExecutor(4) as pool:
-        runs = {name: pool.submit(play, name, program, text, card, mode, more, *options) for name, (program, text, mode, more, *options) in jobs.items()}
-        runs = {name: job.result() for name, job in runs.items()}
+    runs = {name: pool.submit(play, name, program, text, card, mode, more, *options) for name, (program, text, mode, more, *options) in jobs.items()}
+    runs = {name: job.result() for name, job in runs.items()}
     for name, (run, copy) in runs.items():
         need(run.code == 0 and "end" in run.marks, f"{name}: played to its end", run.code, sorted(run.marks), run.errors[-500:])
         cont = run.marks["cont"]
@@ -209,8 +215,7 @@ def main(folder):
         need(box is not None, f"{mark}: the name is in the picture")
 
     # where START could open at all: every pass of the title, the attract demo and a new game's start
-    demo, _ = play("demo", tip, ".300 .600 .2000 .1000 .600 .1000 .1000 .2000 title~Return .30 =menu Return ?game " + places.FIRST.split("?game ")[1] + places.SKIP
-                   + "text~{U} .60 =ruin", card)
+    demo, _ = watched.result()
     gate = {int(s): (int(n), int(o)) for s, n, o in re.findall(r"^gate (\d+) (\d+) (\d+)$", demo.text, re.M)}
     print("gate: stage -> passes in play, passes START could open:", gate)
     need(demo.code == 0 and "ruin" in demo.marks, "demo: played to its end", demo.code, demo.errors[-500:])
