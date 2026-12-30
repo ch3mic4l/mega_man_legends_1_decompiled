@@ -1,6 +1,7 @@
 """The judges of tests/menu_tidy_game.py (m7-menutidy20a): each is given a run as the game would print it, sound and with one thing wrong, and
 has to name the fault. No disc and no program: the real runs are the job's (docs/commands/pc.md)."""
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -199,8 +200,9 @@ def test_the_ending_counts_its_lists_on_both_sides():
     assert mt.ending_faults(run(changed(END_ON, "e4", full=1)), run(END_OFF), 21) == ["option on: lists, with a time, with a mark, too long: (900, 260, 0, 1)"]
     assert mt.ending_faults(run(END_ON), run(changed(END_OFF, "e4", full=1)), 21) == ["option off: lists, with a time, with a mark, too long: (900, 0, 0, 1)"]
     assert mt.ending_faults(run(changed(END_ON, "e4", sets=899)), run(END_OFF), 21) == ["lists handed to the window: 899 with the option and 900 without"]
-    nothing = [(n, {k: v for k, v in f.items() if k != "sets"}) for n, f in END_ON]
-    assert "option on: lists, with a time, with a mark, too long: None" in mt.ending_faults(run(nothing), run(END_OFF), 21)
+    nothing = Live(re.sub(r" sets=\d+", "", run(END_ON).text), "", 0)         # no mark says how many lists there were
+    assert " sets=" in run(END_ON).text and " sets=" not in nothing.text
+    assert "option on: lists, with a time, with a mark, too long: None" in mt.ending_faults(nothing, run(END_OFF), 21)
     assert mt.ending_faults(run(END_ON), run(END_OFF), 21) == []
 
 
