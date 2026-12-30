@@ -1,4 +1,4 @@
-"""A save made in the opening ruin says Ocean Tower in the save and load lists, an empty slot still says No data. (docs/design-2.0/save-timer.md).
+"""A save made in the opening ruin says Ocean Tower in the save and load lists, an empty slot still says No data! (docs/design-2.0/save-timer.md).
 
 tests/save_label.c runs the game's own slot screens over random cards; tests/save_label_game.py plays the real game."""
 from pathlib import Path

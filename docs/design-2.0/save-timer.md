@@ -178,10 +178,10 @@ The entry is shown but greyed out, with the reason, when any of these holds:
    0x15 as far as seen), until each is shown to load cleanly.
 
 **The place in the lists** (user, 2026-12-29). The game keeps only the stage's number in a save and draws its label from a table. The opening
-ruin (stage 0) has no save point in the original, and its label there is the text of an empty slot, "No data.". So the PC layer names a
+ruin (stage 0) has no save point in the original, and its label there is the text of an empty slot, "No data!". So the PC layer names a
 used slot of stage 0 "Ocean Tower" as it is drawn: in the save list, the load list, the questions and after saving (`pc_hook_save_label` in
 `src/pc/features/start_menu_save.c`). The file stays as the original writes it, so older saves show the name too. An empty slot still says
-"No data.". The other stand-in labels stay, because no save can be made there: 2, 0x15 to 0x18 and 0x1E are refused above, and START
+"No data!". The other stand-in labels stay, because no save can be made there: 2, 0x15 to 0x18 and 0x1E are refused above, and START
 never opens in 1 and 7, the title and the attract demo. Tests: `tests/test_save_label.py` and, in the real game, `tests/save_label_game.py`.
 
 Unknown areas default to *allowed*; the test below is what moves an area to the list.

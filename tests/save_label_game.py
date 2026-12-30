@@ -17,7 +17,7 @@ import test_options_live as live
 sys.path.insert(0, str(places.ROOT / "tools/pc"))
 import redux_frame
 
-# The rows as the font numbers them: Apple Market, No data., Ocean Tower.
+# The rows as the font numbers them: Apple Market, No data!, Ocean Tower.
 MARKET, EMPTY, TOWER = "15 40 40 3b 34 4f 21 30 42 3a 34 44 4f", "22 3f 4f 33 30 44 30 0d 4f 4f 4f 4f 4f", "23 32 34 30 3d 4f 28 3f 47 34 42 4f 4f"
 WATCH = r"""
 /* The labels in the six buffers the lists draw from, everything of the game a wrong hook could change, and whether START could open. */
@@ -137,6 +137,41 @@ def changed(one, two):
     return tuple(round(v * s) for v, s in ((min(xs), 320 / w), (min(ys), 240 / h), (max(xs), 320 / w), (max(ys), 240 / h)))
 
 
+def same_state(what, one, two):
+    states = [re.findall(r"^same (\d+) (\w+)$", text, re.M) for text in (one, two)]
+    first = next((a for a, b in zip(*states) if a != b), None)
+    need(len(states[0]) == len(states[1]) > 1000 and first is None, f"{what}: the same state in all {len(states[0])} passes", first, *map(len, states))
+
+
+def same_card(what, one, two, whole=False):
+    need(one.read_bytes() == two.read_bytes() if whole else files(one) == files(two), f"{what}: the same files on the card")
+
+
+def picture(mark, one, two, named):
+    """named: the slots shown hold the ruin's, so the name must be there; a picture of an empty slot must be the original's."""
+    box = changed(one, two)
+    need((box is not None) == named, f"{mark}: the picture {'has the name' if named else 'is the original'}", box)
+
+
+def closed(text):
+    gate = {int(s): (int(n), int(o)) for s, n, o in re.findall(r"^gate (\d+) (\d+) (\d+)$", text, re.M)}
+    print("gate: stage -> passes in play, passes START could open:", gate)
+    passes, opened = zip(*(gate.get(stage, (0, 0)) for stage in (0, 1, 7)))
+    need(opened[0] > 0 and passes[1] > 60 and passes[2] > 600, "the watch saw the title's stage, the demo and the ruin", gate)
+    need(opened[1] == opened[2] == 0, "START cannot open in stages 1 and 7", gate)
+
+
+def refuses(fault, refusal, check, *args):
+    try:
+        check(*args)
+    except AssertionError as refused:
+        if refusal not in str(refused):
+            raise AssertionError(f"{fault}: refused by another check: {refused}") from None
+        print("fault:", fault, "->", str(refused)[:70], flush=True)
+    else:
+        raise AssertionError(f"{fault}: not refused")
+
+
 def main(folder):
     folder = Path(folder).resolve()
     folder.mkdir(parents=True)
@@ -189,38 +224,47 @@ def main(folder):
         cont = run.marks["cont"]
         need((cont["stage"], cont["main"]) == ("0", "3"), f"{name}: Continue plays in the first ruin", cont)
         if not name.startswith("dice"):
-            need(files(copy.with_name("card-2.0.mcd")) == files(card.with_name("card-2.0.mcd")), f"{name}: no file on the card changed")
+            same_card(f"{name}, before and after", copy.with_name("card-2.0.mcd"), card.with_name("card-2.0.mcd"), True)
     for name in ("tip", "player"):
         lists(runs[name][0], TOWER, loads + saves)
         out, walked = runs[name][0].marks["out"], runs[name][0].marks["walked"]
         need((out["x"], out["z"]) != (walked["x"], walked["z"]), f"{name}: he walks on after Continue and the lists")
     lists(runs["old"][0], TOWER, loads)
     lists(runs["control"][0], EMPTY, loads + saves)
-    try:
-        lists(runs["control"][0], TOWER, loads)
-    except AssertionError as refused:
-        print("fault: without the feature the check says", str(refused)[:60])
-    else:
-        raise AssertionError("the check passes without the feature")
+    refuses("the program without the feature", "load: the list", lists, runs["control"][0], TOWER, loads)
+    refuses("the empty text expected for the ruin", "load: the list", lists, runs["tip"][0], EMPTY, loads)
+    refuses("a name expected for the empty slot", "free: the question", lists, runs["tip"][0], TOWER, [("free", "ruin", "ruin")])
 
     pairs = [("tip", "control"), *((f"dice{n}-tip", f"dice{n}-control") for n in range(4))]
+    kept = {name: copy.with_name("card-2.0.mcd") for name, (run, copy) in runs.items()}
     for one, two in pairs:
-        states = [re.findall(r"^same (\d+) (\w+)$", runs[n][0].text, re.M) for n in (one, two)]
-        first = next((a for a, b in zip(*states) if a != b), None)
-        need(len(states[0]) == len(states[1]) > 1000 and first is None, f"{one} and {two}: the same state in all {len(states[0])} passes", first, *map(len, states))
-        need(files(runs[one][1].with_name("card-2.0.mcd")) == files(runs[two][1].with_name("card-2.0.mcd")), f"{one} and {two}: the same files on the card")
+        same_state(f"{one} and {two}", runs[one][0].text, runs[two][0].text)
+        same_card(f"{one} and {two}", kept[one], kept[two])
+    wrote = [one for one, _ in pairs[1:] if files(kept[one]) != files(card.with_name("card-2.0.mcd"))]
+    need(wrote, "random presses saved in the ruin too, with the same file as without the feature", wrote)
+    text = runs["tip"][0].text
+    at = text.rindex("\nsame ")
+    refuses("one digit of the last pass's state", "the same state", same_state, "fault", text, text[:at] + re.sub(r"\w(?=\n)", "x", text[at:], count=1))
+    refuses("no pass at all", "the same state", same_state, "fault", "", "")
+    spoiled = folder / "spoiled.mcd"
+    for whole, at in ((False, 0x2000), (False, 0x5EFF), (True, 0x5FFF)):
+        data = bytearray(kept["tip"].read_bytes())
+        data[at] ^= 1
+        spoiled.write_bytes(data)
+        refuses(f"one bit of the card at {at:#x}", "the same files", same_card, "fault", kept["tip"], spoiled, whole)
+
+    shots = {name: folder / f"shots-{name}" for name in ("tip", "control")}
     for mark in ("load", "loadask", "save", "over", "no", "free"):
-        box = changed(folder / f"shots-tip/{mark}.png", folder / f"shots-control/{mark}.png")
-        print("picture", mark, "differs from the original's in", box)
-        need(box is not None, f"{mark}: the name is in the picture")
+        picture(mark, shots["tip"] / f"{mark}.png", shots["control"] / f"{mark}.png", mark != "free")
+    refuses("the original's list", "has the name", picture, "load", shots["control"] / "load.png", shots["control"] / "load.png", True)
+    refuses("a name in the empty slot's question", "is the original", picture, "free", shots["tip"] / "over.png", shots["control"] / "free.png", False)
 
     # where START could open at all: every pass of the title, the attract demo and a new game's start
     demo, _ = watched.result()
-    gate = {int(s): (int(n), int(o)) for s, n, o in re.findall(r"^gate (\d+) (\d+) (\d+)$", demo.text, re.M)}
-    print("gate: stage -> passes in play, passes START could open:", gate)
     need(demo.code == 0 and "ruin" in demo.marks, "demo: played to its end", demo.code, demo.errors[-500:])
-    need(gate[0][1] > 0 and gate[1][0] > 60 and gate[7][0] > 600, "the watch saw the title's stage, the demo and the ruin")
-    need(gate[1][1] == gate[7][1] == 0, "START cannot open in stages 1 and 7")
+    closed(demo.text)
+    refuses("START open once in the demo", "cannot open", closed, demo.text + "\ngate 7 9999 1\n")
+    refuses("a watch that never saw the demo", "the watch saw", closed, re.sub(r"(?m)^gate 7 .*$", "", demo.text))
     print("save_label_game: PASS")
 
 
