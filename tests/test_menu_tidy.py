@@ -97,7 +97,11 @@ def test_the_twins_of_the_crosshair_pass_and_each_fault_is_named():
     assert mt.twin_faults(run(changed(on, "end", sights=0), lines), run(off, lines), ["preview1"], aims=0) == []
     assert mt.twin_faults(run(changed(on, "end", sights=0), lines), run(changed(off, "end", sights=1), lines), ["preview1"], aims=0) == ["crosshair off: an aiming mark in 1 of 1700 lists"]
     assert mt.twin_faults(run(changed(on, "end", sights=29), lines), run(off, lines), ["preview1"], aims=30) == ["the twin with the crosshair shows a mark in 29 lists only: the script does not aim"]
-    assert mt.twin_faults(run(on, lines[:299]), run(off, lines[:299]), passes=300, aims=0) == ["299 passes with the crosshair and 299 without, want the same number and at least 300"]
+    # (the helper's marks stand at passes 100, 200 and 300: 299 lines also stop before the last of them, which each run is told first)
+    assert mt.twin_faults(run(on, lines[:299]), run(off, lines[:299]), passes=300, aims=0) == [
+        "the twin lines with the crosshair end at pass 299, before the last mark's pass 300: the end of the run was not compared",
+        "the twin lines without end at pass 299, before the last mark's pass 300: the end of the run was not compared",
+        "299 passes with the crosshair and 299 without, want the same number and at least 300"]
     assert mt.twin_faults(run(on, lines), run(changed(off, "end", yaw=4), lines), ["preview1"]) == ["mark end: yaw is 0 with the crosshair and 4 without"]
     assert mt.twin_faults(run(on, lines), run(changed(off, "end", pitch=-3), lines), ["preview1"]) == ["mark end: pitch is 0 with the crosshair and -3 without"]
     assert mt.twin_faults(run(on, lines), run(changed(off, "end", fire="01"), lines), ["preview1"]) == ["mark end: fire is 00 with the crosshair and 01 without"]
@@ -158,8 +162,8 @@ def gmark(rows, cursor, **more):
     """The Graphics page at a mark with the cursor on rows[cursor]: the heading, nine rows from the top (or the last nine) and the help line."""
     first = len(rows) - 9 if cursor >= 9 else 0
     drawn = ["136;32;48;Options", "40;32;60;Graphics"]
-    drawn += [f"40;{64 + 12 * n};90;{label}" for n, (_, label) in enumerate(rows[first:first + 9])]
-    drawn += [f"28;{64 + 12 * (cursor - first)};12;#", "40;190;200;What the row does. Works at once."]
+    drawn += [f"40;{62 + 12 * n};90;{label}" for n, (_, label) in enumerate(rows[first:first + 9])]      # the list window: 62, 108 high
+    drawn += [f"28;{62 + 12 * (cursor - first)};12;#", "40;190;200;What the row does. Works at once."]
     return {"page": "2", "row": str(rows[cursor][0]), "drawn": "[" + "|".join(drawn) + "|]", "high": "[" + "12.0|" * len(drawn) + "]", **more}
 
 
@@ -421,7 +425,8 @@ def test_the_scheme_1_0_script_is_fixed_by_its_seed_and_only_moves_the_cursor_on
 
 
 # --- through the real entry: main() as `tests/menu_tidy_game.py FOLDER PART` starts it, the game replaced by a program that says what a real
-# run said (tests/data/menu_tidy: the mark lines of MJS 261230-025440-849329 and 261230-025443-f5daa4, runs of the real game at 04816ae729)
+# run said (tests/data/menu_tidy: the mark lines of MJS 261230-025440-849329 and 261230-025443-f5daa4, runs of the real game at 04816ae729;
+# graphics.txt: the Graphics run of MJS 261230-082755-e42bed at c0b7cd1ce7, a program without the High resolution renderer: six rows)
 # and can be told to leave out a picture or to end with another code. Each test changes that one thing and names the finding it must give.
 
 DATA = Path(__file__).resolve().parent / "data/menu_tidy"
@@ -444,7 +449,7 @@ for picture in re.findall(r"(?<= )!(\\w+)", " " + os.environ.get("LIVE", "")):
         Path(os.environ["LIVE_SHOTS"], picture + ".png").write_bytes(b"a picture")
 sys.exit(int((plan / (name + ".exit")).read_text()) if (plan / (name + ".exit")).is_file() else 0)
 """
-SAID = {"pages": ("pages", "play-on", "play-off"), "oldfile": ("oldfile-on", "oldfile-off"), "menus": ("menus-on", "menus-off"), "ending": ("ending-on", "ending-off")}
+SAID = {"pages": ("pages", "graphics", "play-on", "play-off"), "oldfile": ("oldfile-on", "oldfile-off"), "menus": ("menus-on", "menus-off"), "ending": ("ending-on", "ending-off")}
 
 
 @pytest.fixture
@@ -493,7 +498,7 @@ def test_the_parts_pass_on_what_the_real_runs_said(world, part):
     assert bad == "" and f"menu_tidy: {part} ok" in out and out.rstrip().endswith("menu_tidy: every part as it has to be"), (bad, out[-800:])
 
 
-@pytest.mark.parametrize("part,child,label", [("pages", "pages", "pages"), ("pages", "play-on", "play on"), ("pages", "play-off", "play off"),
+@pytest.mark.parametrize("part,child,label", [("pages", "pages", "pages"), ("pages", "graphics", "pages, Graphics"), ("pages", "play-on", "play on"), ("pages", "play-off", "play off"),
                                               ("oldfile", "oldfile-on", "oldfile on"), ("oldfile", "oldfile-off", "oldfile off"),
                                               ("menus", "menus-on", "menus on"), ("menus", "menus-off", "menus off"),
                                               ("ending", "ending-on", "ending: on"), ("ending", "ending-off", "ending: off")])
@@ -506,7 +511,8 @@ def test_each_run_of_the_game_that_ends_with_another_code_is_a_finding(world, pa
     assert "every part as it has to be" not in out
 
 
-@pytest.mark.parametrize("part,child,picture,finding", [("pages", "pages", "row", "pages: no picture row"), ("pages", "play-off", "aim", "play off: no picture aim"),
+@pytest.mark.parametrize("part,child,picture,finding", [("pages", "pages", "row", "pages: no picture row"), ("pages", "graphics", "g0", "pages, Graphics: no picture g0"),
+                                                       ("pages", "graphics", "g5", "pages, Graphics: no picture g5"), ("pages", "play-off", "aim", "play off: no picture aim"),
                                                        ("menus", "menus-on", "slot", "menus on: no picture slot"), ("ending", "ending-on", "e48", "ending: on: no picture e48"),
                                                        ("ending", "ending-off", "e62", "ending: off: no picture e62")])
 def test_a_required_picture_that_is_missing_is_a_finding(world, part, child, picture, finding):
