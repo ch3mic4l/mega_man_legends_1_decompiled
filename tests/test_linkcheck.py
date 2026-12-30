@@ -458,6 +458,24 @@ def test_tree_mode_symlink_and_submodule_targets(tmp_path):
     assert res.returncode == 1
     assert _findings(res) == ["NOFILE README.md:2: link.txt", "NOFILE README.md:2: mod", "NOFILE README.md:2: mod/"]
 
+    # Something that is no directory in the submodule's place (a file, then a link to a directory): not the submodule.
+    (repo / "mod").write_text("x\n", encoding="utf-8")
+    res = _run_cli("--root", str(repo))
+    assert res.returncode == 1
+    assert _findings(res) == ["NOFILE README.md:2: link.txt", "NOFILE README.md:2: mod", "NOFILE README.md:2: mod/"]
+    (repo / "mod").unlink()
+    (repo / "elsewhere").mkdir()
+    os.symlink("elsewhere", repo / "mod")
+    res = _run_cli("--root", str(repo))
+    assert res.returncode == 1
+    assert _findings(res) == ["NOFILE README.md:2: link.txt", "NOFILE README.md:2: mod", "NOFILE README.md:2: mod/"]
+
+    # The directory back: the two submodule links are fine again, only the deleted link is left.
+    (repo / "mod").unlink()
+    (repo / "mod").mkdir()
+    res = _run_cli("--root", str(repo))
+    assert res.returncode == 1 and _findings(res) == ["NOFILE README.md:2: link.txt"]
+
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads through any mode")
 def test_tree_mode_disk_that_cannot_be_asked_fails_closed(tmp_path):
