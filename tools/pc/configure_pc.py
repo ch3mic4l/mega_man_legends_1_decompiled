@@ -1021,20 +1021,22 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
            description=f"SDL3 (static, nice 19, at most {JOBS} jobs; `make PC_JOBS=N` lowers it)", pool="console")
     # the SDL3 libraries' flags come from the install's own pkg-config file, at link time (it does not exist before)
     sdl_pc = f"PKG_CONFIG_PATH={sdl_install}/lib/pkgconfig pkg-config --static --libs sdl3"
-    n.rule("link", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr $syms -T {ARENA_LD} $$({sdl_pc}) -lm",
+    # with MML_FSR=1 every program links as C++: AMD's library and upscale.o need its runtime
+    linker = "gcc" if os.environ.get("MML_FSR", "") in ("", "0") else "g++ -static-libstdc++ -static-libgcc"
+    n.rule("link", command=f"{linker} {' '.join(link_flags)} -o $out $objs $libs $chdr $syms -T {ARENA_LD} $$({sdl_pc}) -lm",
            description="LINK $out")
     # a test program without SDL3 (and without game code): the runtime archive and the arena script
-    n.rule("linkrt", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr -T {ARENA_LD} -lm",
+    n.rule("linkrt", command=f"{linker} {' '.join(link_flags)} -o $out $objs $libs $chdr -T {ARENA_LD} -lm",
            description="LINK $out")
     # a test program that never touches ps1ram (the card core works on host buffers): the archive alone, no arena script (its ASSERTs need
     # `ps1ram`, which an archive member is only pulled in for by a reference)
-    n.rule("linkplain", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr -lm", description="LINK $out")
+    n.rule("linkplain", command=f"{linker} {' '.join(link_flags)} -o $out $objs $libs $chdr -lm", description="LINK $out")
     # the same, with the generated data symbols (a program that reads main's data through them) and still no SDL3
-    n.rule("linksyms", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr $syms -T {ARENA_LD} -lm",
+    n.rule("linksyms", command=f"{linker} {' '.join(link_flags)} -o $out $objs $libs $chdr $syms -T {ARENA_LD} -lm",
            description="LINK $out")
     # the thread test: the runtime archive, the game archive and the data symbols, with the unreferenced sections dropped: the objects are
     # built with -ffunction-sections, so only the game functions the test names (and what they call) are linked, not the whole game
-    n.rule("linkgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs $libs $chdr $syms -T {ARENA_LD} -lm",
+    n.rule("linkgame", command=f"{linker} {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs $libs $chdr $syms -T {ARENA_LD} -lm",
            description="LINK $out")
     # the game program: the archives in one group (the closure's stubs and R4 table in libpcstubs.a come last: no result may depend on
     # the order, the stub list leaves out everything a C object defines), the unreferenced sections dropped as in the thread test, and
@@ -1053,7 +1055,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     n.rule("buildstate", command=f"{PYTHON} tools/pc/build_rev.py --state $out", description="REV $out", restat=True)
     # --wrap=Map_probe_move_blocked, Actor_probe_player_direction, Stage_pickup_drop_row (Math_steer_direction is a FUNCTEST_DOUBLES entry since m7-userpath18) the nine callees of st05's `Stg_entry_setup` (was `func_801008F4`) (st05_Stg_entry_setup_dbl.c), the three of st00's Stg_actor_back_off_and_fire not in FUNCTEST_GEN_WRAPS (Actor_move_by_heading, Sound_queue_command_at and, through the real Stg_actor_spawn_shot (was func_80104078), Pool_take_class60_actor; Contact_move_actor and Record_height_probe are in both, one wrapper with its own hook and the generic one; st00_Stg_actor_back_off_and_fire.c) and FUNCTEST_GEN_WRAPS (the callees of st05's Stg_step_title_continue, St05_step_phase_object_frame and St05_init_kind0_stage_object, st05_Stg_step_title_continue.c, st05_St05_step_phase_object_frame.c, st05_St05_init_kind0_stage_object.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
     # real function, so every other test sees the callee as before
-    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FIXED_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
+    n.rule("linkfunctest", command=f"{linker} {' '.join(link_flags)} -Wl,--gc-sections {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FIXED_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
                                    f"$syms -T {ARENA_LD} " + ("-T src/pc/functest/san_large.ld " if sanitize else "") + "-lm"
                                    # the build revision beside the binary (m7-farmid1fix: functest_farm.py's verdict names it only for this binary's hash)
                                    f" && {PYTHON} tools/pc/build_rev.py --write $out", description="LINK $out")
@@ -1062,7 +1064,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     n.rule("closure", command=f"{PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --ovl-elf-dir {ovl_dir} --out {b}/closure",
            description="CLOSURE", restat=True)
     # the XA player: the runtime archive, the arena script and the static SDL3, no game code and no data symbols
-    n.rule("linksdl", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr -T {ARENA_LD} $$({sdl_pc}) -lm",
+    n.rule("linksdl", command=f"{linker} {' '.join(link_flags)} -o $out $objs $libs $chdr -T {ARENA_LD} $$({sdl_pc}) -lm",
            description="LINK $out")
     n.rule("launcher_link", command=f"g++ {' '.join(link_flags)} -static-libstdc++ -static-libgcc "
            f"-Wl,--gc-sections -o $out $in -Wl,--start-group $libs -Wl,--end-group $chdr "
@@ -1078,6 +1080,13 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     def edge(out_, rule, inputs, **kw):
         if rule.startswith("link") or rule == "launcher_link":
             kw["implicit"] = [*kw.get("implicit", []), *chdr_libs]
+            libs = kw.get("variables", {}).get("libs", "").split()
+            if fsr and f"{b}/libpcrt.a" in libs and fsr[0] not in libs:
+                # m7-fsrlive20afix1: any program of libpcrt.a can take upscale.o in (as on Windows), so each gets AMD's library, which needs
+                # the archive's ffx_loader.o in turn: a group, but for the rules that have one around $libs already
+                libs = " ".join([*libs, *fsr])
+                kw["variables"] = {**kw["variables"], "libs": libs if rule in ("linkfunctest", "launcher_link") else f"-Wl,--start-group {libs} -Wl,--end-group"}
+                kw["implicit"] += fsr
         n.build(out_, rule, inputs, **kw)
         outputs.append(out_)
         return out_

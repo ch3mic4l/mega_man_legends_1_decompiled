@@ -977,6 +977,29 @@ def test_the_video_test_and_the_window_layer(tmp_path):
     assert "build/pc/pc_videotest" in e["pc"][1].split()
 
 
+def test_every_program_of_the_runtime_archive_gets_the_fsr_kit(tmp_path, monkeypatch):
+    """`make dist-linux` builds every program of `make pc` with MML_FSR=1, and pc_videotest takes upscale.o in through the window layer:
+    each needs AMD's library and the C++ runtime (MJS 261229-231956-9936be: undefined ffxQuery, operator new)."""
+    kit = "build/pc/fsr/kit.a"
+    plain = edges(generate(tmp_path / "plain")[0])
+    monkeypatch.setenv("MML_FSR", "1")
+    monkeypatch.setattr(configure_pc, "fsr_build", lambda *a, **k: [kit])
+    monkeypatch.setattr(configure_pc, "upscale_object", lambda edge, b, *a: f"{b}/obj/upscale.o")
+    text = generate(tmp_path / "fsr")[0]
+    e, rules = edges(text), dict(re.findall(r"^rule (\S+)\n  command = (.*)$", unwrap(text), re.M))
+    linked = [out for out, (rule, _, var) in e.items() if (rule.startswith("link") or rule == "launcher_link") and "build/pc/libpcrt.a" in var.get("libs", "").split()]
+    assert {"build/pc/pc_videotest", "build/pc/pc_functest", "build/pc/pc_cdtest", "build/pc/pc_game", "build/pc/pc_selftest"} <= set(linked) and len(linked) > 12
+    for out in linked:
+        rule, inputs, var = e[out]
+        command = rules[rule].replace("$driver", var.get("driver", "")).replace("$libs", var["libs"])
+        assert var["libs"].split().count(kit) == 1 and kit in inputs.split(), out
+        assert command.startswith("g++ "), out
+        assert command.count("-Wl,--start-group") == command.count("-Wl,--end-group") == 1, out          # ld refuses a group in a group
+        group = command.split("-Wl,--start-group")[1].split("-Wl,--end-group")[0].split()
+        assert kit in group and "build/pc/libpcrt.a" in group, out
+    assert not any(kit in str(entry) or entry[2].get("libs", "").startswith("-Wl") for entry in plain.values())
+
+
 def test_the_functest_program_links_the_game_without_sdl(tmp_path):
     text, _ = generate(tmp_path)
     e = edges(text)
