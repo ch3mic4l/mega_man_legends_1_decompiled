@@ -1,6 +1,7 @@
 """tools/claimslint.py, the lint that keeps the docs/claims.md table in one piece: a clean table, text after it, the split the m7-famport3
 review found (a blank line among the rows), cell counts with pipes in backticks or escaped, the `<!-- rename:keep -->` marker, and the
 command line (exit 0 clean, 1 problems, 2 unreadable file). Nothing here needs game data."""
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -711,3 +712,39 @@ def test_staged_merge_in_progress_passes(tmp_path):
 def test_pre_commit_hook_runs_the_coverage_check_after_the_table_check():
     hook = (ROOT / ".githooks/pre-commit").read_text()
     assert 0 < hook.index("claimslint.py\" --staged ||") < hook.index("claimslint.py\" --staged-coverage || exit 1")
+
+
+@pytest.mark.parametrize("how", ["hang", "fail", "{}"])
+def test_archive_servbot_with_an_unreadable_tip_listing_writes_nothing(tmp_path, monkeypatch, capsys, how):
+    """m7-tiplookup20a: a tip listing that hangs, fails or is no list is exit 2 with both files untouched, never "no merged tip".
+    The stand-in `servbot` really hangs; only the wait is shortened."""
+    (tmp_path / "servbot").write_text(f"""#!{sys.executable}
+import sys, time
+if sys.argv[1] == "ls":
+    print("[]")
+elif {how!r} == "hang":
+    time.sleep(60)
+elif {how!r} == "fail":
+    print("[]")
+    sys.exit("servbot: database is locked")
+else:
+    print({how!r})
+""")
+    (tmp_path / "servbot").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    run, asked = subprocess.run, []
+
+    def short(cmd, **kw):
+        if cmd[0] == "servbot":
+            asked.append(kw["timeout"])
+            kw["timeout"] = 1 if how == "hang" and cmd[1] == "tip" else 30
+        return run(cmd, **kw)
+    monkeypatch.setattr(subprocess, "run", short)
+    claims, archive = tmp_path / "claims.md", tmp_path / "archive.md"
+    claims.write_text(HEAD + "| a | m7-old r1: x | released |\n")
+    archive.write_text(AHEAD)
+    before = claims.read_text(), archive.read_text()
+    monkeypatch.setattr(sys, "argv", ["claimslint.py", "--archive", "--servbot", "--archive-file", str(archive), str(claims)])
+    assert claimslint.main() == 2 and asked == [300, 300]
+    assert "claimslint: --archive: " in capsys.readouterr().err
+    assert (claims.read_text(), archive.read_text()) == before

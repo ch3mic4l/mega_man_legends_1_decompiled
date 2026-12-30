@@ -3,6 +3,7 @@ repo for the whole run (its unit C files classified by the real preprocessor thr
 revision's own config/), and the brief's `Demote` lines. Synthetic fixtures only: no game code is read."""
 import json
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -501,7 +502,7 @@ def test_unknown_task_lookup(repo, tmp_path, monkeypatch, answer, code, keep):
     client = tmp_path / "servbot"
     client.write_text(f"""#!{sys.executable}
 import sys, json
-if sys.argv[1:] == ["tip", "ls", "--all", "--queue", "mml", "--json"]:
+if sys.argv[1:] == ["tip", "ls", "--queue", "mml", "--json"]:
     print(json.dumps([dict(id="t1", rev="{tip}", tasks=["missing"])]))
 else:
     assert sys.argv[1:] == ["show", "missing", "--json"]
@@ -520,3 +521,156 @@ else:
     print("unknown task, no allowances", worker.returncode, worker.stdout)
     assert worker.returncode == 1 - keep
     assert ("DEMOTED main:func_80020000 MATCHING -> ASM" in worker.stdout) == (not keep)
+
+
+# --- --find-tip: the open tips first, all tips only when none matches (m7-tiplookup20a) ------------------------------------------------
+# A stand-in `servbot` on PATH answers as the real one does (`tip ls` open tips, `--all` closed ones too, `show ID`), logs each call and
+# can hang, fail or print something else on one of them.
+
+STAND_IN = """#!{python}
+import json, sys, time
+from pathlib import Path
+here = Path(__file__).parent
+args = sys.argv[1:]
+with open(here / "calls", "a") as f:
+    f.write(" ".join(args) + "\\n")
+plan = json.loads((here / "plan.json").read_text())
+kind = "show" if args[0] == "show" else "all" if "--all" in args else "open"
+how = plan["how"].get(kind)
+if how == "hang":
+    time.sleep(60)
+elif how == "fail":
+    print("[]")
+    sys.exit("servbot: database is locked")
+elif how is not None:
+    print(how)
+elif kind == "show":
+    print(json.dumps(dict(task=dict(id=args[1], brief=str(here / (args[1] + ".md"))))))
+else:
+    assert args == ["tip", "ls"] + ["--all"] * (kind == "all") + ["--queue", "mml", "--json"], args
+    print(json.dumps([t for t in plan["tips"] if kind == "all" or t["state"] == "open"]))
+"""
+OPEN, ALL = "tip ls --queue mml --json", "tip ls --all --queue mml --json"
+
+
+def tip_record(tid, sha, state, created):
+    return dict(id=tid, lane="lane", rev=sha, state=state, created=created, tasks=[f"task-{tid}"], fixes=[])
+
+
+def stand_in(folder, tips, **how):
+    """The folder to put on PATH; each tip's one task has a brief that names the demotion `for_<tip id>`."""
+    folder.mkdir(exist_ok=True)
+    (folder / "servbot").write_text(STAND_IN.format(python=sys.executable))
+    (folder / "servbot").chmod(0o755)
+    (folder / "plan.json").write_text(json.dumps(dict(tips=tips, how=how)))
+    for t in tips:
+        (folder / f"task-{t['id']}.md").write_text(f"Demote: `for_{t['id']}`\n")
+    return folder
+
+
+def lookup(folder, sha, repo):
+    """As mergetip.sh calls it -> (exit, names, the tip listings asked for)."""
+    env = dict(os.environ, PATH=f"{folder}:{os.environ['PATH']}")
+    r = subprocess.run([sys.executable, str(ROOT / "tools/demotecheck.py"), sha, "--find-tip", "--list-named", "--repo", str(repo)],
+                       text=True, capture_output=True, env=env, stdin=subprocess.DEVNULL)
+    calls = [c for c in (folder / "calls").read_text().splitlines() if c.startswith("tip")]
+    return r, calls
+
+
+@pytest.mark.parametrize("states,want,calls", [
+    (["open"], "t1", [OPEN]),
+    (["merged"], "t1", [OPEN, ALL]),
+    (["dropped", "merged", "superseded"], "t3", [OPEN, ALL]),
+    (["merged", "open"], "t2", [OPEN]),
+    (["open", "open"], "t2", [OPEN]),
+    (["open", "dropped"], "t1", [OPEN]),               # the one answer that changed: the open tip is the one that merges
+    ([], None, [OPEN, ALL]),
+], ids=["open", "closed", "closed-three", "closed-then-open", "two-open", "open-then-closed", "not-found"])
+def test_find_tip_asks_for_the_open_tips_first(repo, tmp_path, states, want, calls):
+    sha = commit(repo, "changed\n", path="include/note.h")
+    tips = [tip_record(f"t{n}", sha, s, float(n)) for n, s in enumerate(states, 1)]
+    # Newer tips of other revisions, listed out of order: neither the newest tip nor the last row is the answer.
+    tips = [tip_record("t8", "8" * 40, "open", 8.0), *reversed(tips), tip_record("t9", sha[:12], "merged", 9.0)]
+    r, asked = lookup(stand_in(tmp_path / "bin", tips), sha, repo)
+    assert r.returncode == 0 and asked == calls, r
+    assert r.stdout.split() == ([f"for_{want}"] if want else [])
+    assert (f"demotecheck: tip {want} (lane) tasks task-{want}" if want else "no Servbot tip has revision") in r.stderr
+
+
+@pytest.mark.parametrize("answer", ["fail", "", "null", "{}", "[1]", '[{"id": "t1"}]'])
+@pytest.mark.parametrize("call", ["open", "all"])
+def test_find_tip_refuses_a_failed_or_unreadable_listing(repo, tmp_path, call, answer):
+    sha = sh(repo, "git", "rev-parse", "HEAD")
+    r, _ = lookup(stand_in(tmp_path / "bin", [], **{call: answer}), sha, repo)
+    assert r.returncode == 2 and r.stdout.startswith("demotecheck: ERROR servbot tip ls") and "no Servbot tip" not in r.stderr, r
+
+
+@pytest.mark.parametrize("call,limits", [("open", [60]), ("all", [60, 300])])
+def test_find_tip_timeout_is_an_error_not_an_empty_answer(repo, tmp_path, monkeypatch, capsys, call, limits):
+    """The stand-in really hangs; only the wait is shortened. The limits asked for are the ones each listing needs."""
+    folder = stand_in(tmp_path / "bin", [], **{call: "hang"})
+    monkeypatch.setenv("PATH", f"{folder}:{os.environ['PATH']}")
+    run, asked = subprocess.run, []
+
+    def short(cmd, **kw):
+        if cmd[0] == "servbot":
+            asked.append(kw["timeout"])
+            kw["timeout"] = 1 if len(asked) == len(limits) else 30
+        return run(cmd, **kw)
+    monkeypatch.setattr(subprocess, "run", short)
+    rc = dc.main(["HEAD", "--find-tip", "--list-named", "--repo", str(repo)])
+    out, err = capsys.readouterr()
+    assert rc == 2 and "ERROR servbot tip ls" in out and "timed out" in out and "no Servbot tip" not in err
+    assert asked == limits
+
+
+def test_find_tip_differs_from_the_newest_of_all_only_for_a_closed_newer_tip(monkeypatch):
+    """Twin: 3,000 random queues. The answer is the newest of all tips with the revision (the rule before m7-tiplookup20a), except when
+    that one is closed and an open tip has the revision too: then the newest open one."""
+    rng, seen = random.Random(20), dict.fromkeys(("none", "open", "closed", "changed"), 0)
+    for turn in range(3000):
+        tips = [tip_record(f"t{n}", rng.choice("abc"), rng.choice(["open", "merged", "superseded", "dropped"]), float(n))
+                for n in range(rng.randrange(9))]
+        rng.shuffle(tips)
+
+        def answer(*args, timeout):
+            return [t for t in tips if "--all" in args or t["state"] == "open"]
+        monkeypatch.setattr(dc, "servbot_json", answer)
+        got, old, newest_open = dc.find_tip("a", "mml"), None, None
+        for t in tips:
+            if t["rev"] == "a" and (old is None or t["created"] > old["created"]):
+                old = t
+            if t["rev"] == "a" and t["state"] == "open" and (newest_open is None or t["created"] > newest_open["created"]):
+                newest_open = t
+        kind = "none" if old is None else "open" if old["state"] == "open" else "changed" if newest_open else "closed"
+        seen[kind] += 1
+        assert got == (newest_open if kind == "changed" else old), (turn, kind, tips)
+    assert min(seen.values()) > 100, seen
+
+
+@pytest.mark.parametrize("how,code", [({}, 0), ({"all": "fail"}, 0), ({"open": "fail"}, 4), ({"open": "null"}, 4)])
+def test_mergetip_with_the_real_lookup(mt_repo, tmp_path, how, code):
+    """mergetip.sh runs the real lookup (only the tier check is the fake): an open tip needs no `--all`; a failed lookup merges nothing."""
+    r, fake, _, argv = mt_repo
+    (r / "tools/demotecheck.py").write_text(
+        f"import os, sys\nif '--find-tip' in sys.argv:\n    os.execv(sys.executable, [sys.executable, {str(ROOT / 'tools/demotecheck.py')!r}, "
+        "*sys.argv[1:], '--repo', os.getcwd()])\n" + FAKE_DC)
+    sh(r, "git", "add", ".")
+    sh(r, "git", "commit", "-qm", "real lookup")
+    sh(r, "git", "checkout", "-q", "lane")
+    sh(r, "git", "merge", "-q", "master")
+    (r / "src").mkdir()
+    (r / "src/test.c").touch()
+    sh(r, "git", "add", ".")
+    sh(r, "git", "commit", "-qm", "exercise lookup")
+    tip = sh(r, "git", "rev-parse", "HEAD")
+    sh(r, "git", "checkout", "-q", "master")
+    head = sh(r, "git", "rev-parse", "HEAD")
+    folder = stand_in(tmp_path / "bin", [tip_record("t1", tip, "open", 1.0)], **how)
+    res = mergetip(r, f"{folder}:{fake}", tip, argv, 0)
+    assert res.returncode == code, res
+    if code:
+        assert "brief lookup unavailable" in res.stdout and not argv.exists() and sh(r, "git", "rev-parse", "HEAD") == head
+    else:
+        assert json.loads(argv.read_text()) == [tip, "--against", head, "--allow", "for_t1"]
+        assert ALL not in (folder / "calls").read_text()

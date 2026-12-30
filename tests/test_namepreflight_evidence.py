@@ -1,4 +1,5 @@
 """tools/namepreflight.py --evidence: the stale-claim rule's verdicts on throwaway repositories with a fake Servbot (no game data)."""
+import argparse
 import datetime
 import subprocess
 import sys
@@ -1810,3 +1811,37 @@ def test_evidsnap_tips_without_tasks_is_a_usage_error(tmp_path, capsys, monkeypa
     forbid_live(monkeypatch)
     code, out, _table = check(repo, base, capsys, "--servbot-tips", p, rule="23")
     assert code == 2 and "--servbot-tips needs --servbot-state" in out
+
+
+@pytest.mark.parametrize("how", ["hang", "fail", "{}"])
+def test_an_unreadable_tip_listing_is_an_error_never_no_tips(tmp_path, monkeypatch, how):
+    """m7-tiplookup20a: a tip listing that hangs, fails or is no list raises, so the live read keeps the reason (its rows stay LIVE, as
+    test_harden4_row1_unreadable_tips_... shows) and a job snapshot is not taken. The stand-in really hangs; only the wait is shortened."""
+    (tmp_path / "servbot").mkdir()
+    (tmp_path / "servbot/__main__.py").write_text(f"""import sys, time
+if sys.argv[1] == "ls":
+    print("[]")
+elif {how!r} == "hang":
+    time.sleep(60)
+elif {how!r} == "fail":
+    print("[]")
+    sys.exit("servbot: database is locked")
+else:
+    print({how!r})
+""")
+    monkeypatch.setattr(namepreflight, "SERVBOT_DIR", str(tmp_path))
+    run, asked = subprocess.run, []
+
+    def short(cmd, **kw):
+        asked.append(kw["timeout"])
+        kw["timeout"] = 1 if how == "hang" and "tip" in cmd else 30
+        return run(cmd, **kw)
+    monkeypatch.setattr(namepreflight.subprocess, "run", short)
+    with pytest.raises(namepreflight.Error, match="servbot"):
+        namepreflight.servbot_tips()
+    tasks, err, tips, tips_err = namepreflight.claim_state(argparse.Namespace())
+    assert (tasks, err, tips) == ([], None, []) and tips_err and asked == [300] * 3
+    sys.path.insert(0, str(Path(namepreflight.__file__).resolve().parent / "mjs"))
+    import namepreflight_job
+    with pytest.raises(namepreflight.Error, match="servbot"):
+        namepreflight_job.snapshot_now()
