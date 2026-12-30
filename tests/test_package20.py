@@ -42,7 +42,7 @@ VALUES = 'life=80 zenny=20 flags=ab items=cd'
 
 
 ROOTS = {'windows': 'C:\\MML1\\mml-test\\p20', 'linux': '/tmp/x/p20'}
-TITLE = 'Mega Man Legends 2.0 test build - 2.0-test9 (0123456789ab)'
+TITLE = 'Mega Man Legends 2.0 (0123456789ab)'
 
 
 def trace_of(frames, letter='a', scale=1):
@@ -98,7 +98,7 @@ REFUSED = {
     'paths-moved-profile': 'pc_game: setup error: --card1: H: this is a link to another folder, not a folder, or too deep. Choose a memory card in '
                            'the launcher whose folders are all real ones',
     'paths-too-long': "pc_game: setup error: data root: the path of the game's folder is too long. Move the folder to a shorter place, such as C:\\Games",
-    'paths-no-disc': 'pc_game: setup error: the disc image: CHD: C:\\p20\\gone\\D.chd: file not found',
+    'paths-no-disc': 'pc_game: C:\\p20\\gone\\D.chd: file not found. Choose it again.',
     'two-second': 'pc_game: setup error: --card1: card1-2.0.mcd: the card is already in use. Close the other copy of the game first',
     'two-import': 'pc_game: setup error: --card1: card1.mcd: the 1.0 card is in use. Close version 1.0 of the game first'}
 REFUSED['paths-click'] = REFUSED['paths-moved-profile'] + '\n\nPress Enter to close this window.'
@@ -348,6 +348,7 @@ WRONG = {
                                         {'paths-moved-profile: ends with a message that says what to do'}),
     'path too long, silent': (said('paths-too-long', 'Move the folder', 'x'), {'paths-too-long: ends with a message that says what to do'}),
     'path no disc, silent': (said('paths-no-disc', 'file not found', 'x'), {'paths-no-disc: ends with a message that says what to do'}),
+    'path no disc, no way out named': (said('paths-no-disc', ' Choose it again.', ''), {'paths-no-disc: ends with a message that says what to do'}),
     'path the window closed at once': (ended('paths-click', held=False), {'paths-click: after a double click the message stays until Enter'}),
     'path the window says nothing': (said('paths-click', 'link to another', 'x'), {'paths-click: after a double click the message stays until Enter'}),
     'path the window never closes': (ended('paths-click', why='limit'), {'paths-click: after a double click the message stays until Enter'}),
@@ -400,7 +401,7 @@ for _side, _at in (('windows', ''), ('linux', 'new:')):
         f'{_new} the empty file is not there': (in_folder(f'{_at}new-file-before', {}), {f'{_new}-file: only the empty settings file is there before it'}),
         f'{_new} Start is refused': (ended(f'{_at}new-first', stuck='start: the launcher stays', did=[['launcher', 1], ['browse', 1]],
                                            said=['cannot open config C:/x/config-2.0.ini: No error']), {f'{_new}: a disc is chosen and Start is pressed'}),
-        f'{_new} a window without a version': (ended(f'{_at}new-first', title='Mega Man Legends 2.0 test build'), {f'{_new}: a disc is chosen and Start is pressed'}),
+        f'{_new} a window without a version': (ended(f'{_at}new-first', title='Mega Man Legends 2.0'), {f'{_new}: a disc is chosen and Start is pressed'}),
         f'{_new} the settings are not written': (in_folder(f'{_at}new-first', {}), {f'{_new}: the settings file has the disc'}),
         f'{_new} the settings hold another disc': (in_folder(f'{_at}new-first', {_ini: _elsewhere}), {f'{_new}: the settings file has the disc'}),
         f'{_new} the comparison stops': (said(f'{_at}new-plain', R, 'x'), {f'{_new}: the comparison run without a launcher'}),

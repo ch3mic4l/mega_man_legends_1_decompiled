@@ -846,7 +846,7 @@ def judge_paths(c, win, lin, cue=False):
 LOCKED = r'setup error: .*Allow your user to change this folder'
 MOVED = r'setup error: .*link to another folder.*Choose a memory card in the launcher'
 TOO_LONG = r'setup error: data root: .*too long\. Move the folder to a shorter place'
-NO_DISC = r'setup error: the disc image: .*gone.*: file not found'
+NO_DISC = r'pc_game: .*gone.*: file not found\. Choose it again\.'
 
 
 def judge_two(c, win, lin):
