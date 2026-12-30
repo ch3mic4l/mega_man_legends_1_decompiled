@@ -591,3 +591,204 @@ def test_live_lines_keep_every_line_of_a_real_list_document():
     assert part.count("\n  ") > 50  # the list items' continuation lines are there
     kept = [line for _, line in lc._iter_live_lines(part)]
     assert kept == part.splitlines()
+
+
+# --- m7-links20afix1: the reviewer's questions, tried with random input (fixed seeds) ------------------
+
+def _rand_tree(rng):
+    """Random tracked files in up to three levels of directories; returns (files, dirs)."""
+    files, dirs = [], []
+    for d in range(rng.randint(2, 4)):
+        top = f"d{d}"
+        dirs.append(top)
+        for f in range(rng.randint(1, 3)):
+            files.append(f"{top}/f{f}.{rng.choice(['txt', 'sh', 'png', 'md'])}")
+        for s in range(rng.randint(0, 2)):
+            sub = f"{top}/s{s}"
+            dirs.append(sub)
+            for f in range(rng.randint(1, 2)):
+                files.append(f"{sub}/g{f}.txt")
+            if rng.random() < 0.4:
+                dirs.append(f"{sub}/deep")
+                files.append(f"{sub}/deep/h.txt")
+    files += [f"top{n}.txt" for n in range(rng.randint(1, 3))]
+    return files, dirs
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_random_deletions_tree_mode_twin_cli(tmp_path, seed):
+    """Definition: the working tree mode reports a link exactly when its target is not on disk as a tracked
+    file (or a directory with no tracked file left on disk); the revision mode, same input, reports nothing.
+    The expected side is a model kept by hand of what each step did, never a look at the disk or the tool."""
+    import random
+    rng = random.Random(seed)
+    files, dirs = _rand_tree(rng)
+    targets = files + dirs + [d + "/" for d in dirs]
+    rng.shuffle(targets)
+    readme = "# Home\n\n" + "".join(f"[t]({t})\n\n" for t in targets)
+    line_of = {t: 3 + 2 * n for n, t in enumerate(targets)}
+    repo = _init_repo(tmp_path, {"README.md": readme, **{f: "# F\n" for f in files}})
+    alive = set(files)   # tracked and on disk as a file
+    gone_from_index: set[str] = set()
+    steps = []
+    for _ in range(rng.randint(1, 6)):
+        kind = rng.choice(["rm_file", "rm_dir", "git_rm", "file_to_dir", "dir_to_file", "untracked", "back"])
+        if kind == "rm_file" and alive:
+            f = rng.choice(sorted(alive))
+            (repo / f).unlink()
+            alive.discard(f)
+        elif kind == "rm_dir":
+            d = rng.choice(dirs)
+            if (repo / d).is_dir():
+                shutil.rmtree(repo / d)
+            alive -= {f for f in alive if f.startswith(d + "/")}
+        elif kind == "git_rm" and alive:
+            f = rng.choice(sorted(alive))
+            _git(repo, "rm", "-q", "--cached", f)   # staged deletion, the file stays on disk: no tracked file
+            alive.discard(f)
+            gone_from_index.add(f)
+        elif kind == "file_to_dir" and alive:
+            f = rng.choice(sorted(alive))
+            (repo / f).unlink()
+            (repo / f).mkdir()
+            alive.discard(f)
+        elif kind == "dir_to_file":
+            d = rng.choice(dirs)
+            if (repo / d).is_dir():
+                shutil.rmtree(repo / d)
+                (repo / d).write_text("now a file\n", encoding="utf-8")
+            alive -= {f for f in alive if f.startswith(d + "/")}
+        elif kind == "untracked":
+            d = rng.choice(dirs)
+            if (repo / d).is_dir():
+                (repo / d / "untracked.txt").write_text("u\n", encoding="utf-8")
+        elif kind == "back":
+            dead = sorted(set(files) - alive - gone_from_index)
+            if dead:
+                f = rng.choice(dead)
+                p = repo / f
+                # Only where the way to it is still directories: then the tracked file is back.
+                if p.is_dir() and not any(p.iterdir()):
+                    p.rmdir()
+                if not p.exists() and all(not q.is_file() for q in p.parents):
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.write_text("# F\n", encoding="utf-8")
+                    alive.add(f)
+        steps.append(kind)
+
+    def dead(t: str) -> bool:
+        if t in files:
+            return t not in alive
+        return not any(f.startswith(t.rstrip("/") + "/") for f in alive)
+
+    expected = sorted(f"NOFILE README.md:{line_of[t]}: {t}" for t in targets if dead(t))
+    assert _git(repo, "rev-parse", "HEAD")  # nothing was committed after the first commit
+    res = _run_cli("--root", str(repo), "--file", "README.md")
+    assert sorted(_findings(res)) == expected, (seed, steps, res.stdout, res.stderr)
+    assert res.returncode == (1 if expected else 0), (seed, steps, res.stdout, res.stderr)
+    # The twin: the same links read in the revision, where every target still is.
+    res = _run_cli("HEAD", "--root", str(repo), "--file", "README.md")
+    assert res.returncode == 0 and _findings(res) == [], (seed, steps, res.stdout, res.stderr)
+
+
+def _rand_list_document(rng):
+    """A random document of paragraphs, lists (nested, any marker, lazy and indented continuation lines),
+    fenced and indented code. Returns (text, expected findings): which links are live is known from how
+    each block was built (CommonMark 0.31.2, 4.4 and 5.2), not from the tool."""
+    lines: list[str] = ["# Home", ""]
+    expected: list[str] = []
+    count = [0]
+
+    def link(live: bool) -> str:
+        count[0] += 1
+        name = f"missing{count[0]}.md"
+        if live:
+            expected.append(name)
+        return f"[x]({name})"
+
+    def put(text: str, live: bool) -> None:
+        dest = link(live)
+        lines.append(text.replace("@", dest))
+        if live:
+            expected[-1] = f"NOFILE README.md:{len(lines)}: {expected[-1]}"
+
+    for _ in range(rng.randint(3, 8)):
+        kind = rng.choice(["para", "list", "list", "list", "code", "fence", "heading_code"])
+        if kind == "para":
+            put(" " * rng.randint(0, 3) + "text @ more", True)
+            if rng.random() < 0.5:
+                put(" " * rng.randint(0, 9) + "continued @", True)   # a paragraph's continuation, any indent
+            lines.append("")
+        elif kind == "list":
+            lead = rng.randint(0, 3)
+            for _item in range(rng.randint(1, 3)):
+                marker = rng.choice(["-", "*", "+", "1.", "12)", "3."])
+                gap = rng.randint(1, 4)
+                offset = lead + len(marker) + gap
+                put(" " * lead + marker + " " * gap + "item @", True)
+                if rng.random() < 0.5:
+                    put(" " * rng.randint(0, offset + 5) + "lazy @", True)   # no blank line before: the item's paragraph
+                if rng.random() < 0.6:
+                    lines.append("")
+                    put(" " * (offset + rng.randint(0, 3)) + "indented paragraph @", True)
+                if rng.random() < 0.4:
+                    inner = rng.choice(["-", "*", "1."])
+                    put(" " * offset + inner + " inner @", True)
+                    lines.append("")
+                    put(" " * (offset + len(inner) + 1 + rng.randint(0, 3)) + "inner paragraph @", True)
+                    if rng.random() < 0.5:
+                        lines.append("")
+                        put(" " * (offset + rng.randint(0, 3)) + "outer again @", True)
+                if rng.random() < 0.5:
+                    lines.append("")
+            if lines[-1] != "":
+                lines.append("")
+            put("after the list @", True)   # not indented, after a blank line: the list is over
+            lines.append("")
+        elif kind == "code":
+            for _row in range(rng.randint(1, 3)):
+                put(rng.choice(["    ", "\t", "      ", "  \t"]) + "code @", False)
+                if rng.random() < 0.3:
+                    lines.append("")
+            if lines[-1] != "":
+                lines.append("")
+        elif kind == "fence":
+            fence = rng.choice(["```", "~~~", "````"])
+            lines.append(fence)
+            put("fenced @", False)
+            put("    fenced deep @", False)
+            lines.append(fence)
+            lines.append("")
+        else:
+            lines.append("## Head")
+            put("    code right under a heading @", False)
+            lines.append("")
+    return "\n".join(lines) + "\n", expected
+
+
+def test_random_list_documents_twin_cli(tmp_path):
+    """Definition: a link in a list item (its first line, a lazy line, an indented paragraph, an inner item)
+    or in a paragraph is always checked; a link in indented or fenced code never. 150 random documents,
+    one run of the real CLI in each mode, every document's findings compared with how it was built."""
+    import random
+    docs = {}
+    expected: dict[str, list[str]] = {}
+    live = code = 0
+    for seed in range(150):
+        text, want = _rand_list_document(random.Random(1000 + seed))
+        name = f"doc{seed:03d}/README.md"
+        docs[name] = text
+        expected[name] = [w.replace("README.md", name, 1) for w in want]
+        live += len(want)
+        code += text.count("](missing") - len(want)
+    assert live > 1000 and code > 200   # both kinds are really there (no empty comparison)
+    repo = _init_repo(tmp_path, docs)
+    for args in (("--root", str(repo)), ("HEAD", "--root", str(repo))):
+        res = _run_cli(*args)
+        got: dict[str, list[str]] = {name: [] for name in docs}
+        for line in _findings(res):
+            got[line.split(" ", 1)[1].split(":", 1)[0]].append(line)
+        for name in sorted(docs):   # the first differing document is printed whole
+            assert got[name] == expected[name], (name, docs[name], got[name], expected[name])
+        assert res.returncode == 1
+        assert f"linkcheck: {live} dead link(s) in 150 file(s)" in res.stdout
