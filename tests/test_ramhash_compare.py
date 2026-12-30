@@ -573,7 +573,7 @@ def test_the_report_keeps_every_symbol_a_range_overlaps(tmp_path, capsys, monkey
     assert ", ".join(names) + " (6 symbols)" in text and "..." not in text                  # the report has all six
 
 
-# --- the word masks (docs/pc-port.md, "Word masks") ------------------------------------------------------------------------------
+# --- the word masks (docs/pc-port/word-masks.md, "Word masks") ------------------------------------------------------------------------------
 
 import ramhash_mask as rm  # noqa: E402
 

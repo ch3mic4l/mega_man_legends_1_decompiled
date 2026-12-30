@@ -1,0 +1,4 @@
+# The keyboard of the route that needs it (docs/pc-port/options-together.md, "Options together"): Cross tapped from before the scene's START to the end, so the player
+# jumps as soon as he can; OK held for more than three seconds, by the count of passes, because the game's own skip loads at once
+cd:11+10 tap K,4/12 3000
++76 key O 110

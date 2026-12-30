@@ -1,4 +1,4 @@
-"""Skip cutscene (src/pc/features/skip/; docs/pc-port.md, "Skip cutscene").
+"""Skip cutscene (src/pc/features/skip/; docs/pc-port/video.md, "Skip cutscene").
 
 Most tests drive the state machine on a made-up game (tests/pc_skip.c) and need only gcc. The last skips the opening scene of the real
 game, headless and in a dummy window, and compares the option off and on (tools/pc/skip_compare.py); it needs `make pc` and the disc.

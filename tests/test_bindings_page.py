@@ -69,6 +69,9 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
                                                           "", None),
     "R2 keeps its input in a clear but not in a swap": (MODEL, "        if (!must_stay(row) || menu_hand(t, row)) continue;",
                                                         "        if (!must_stay(row) || menu_hand(t, row) || (pc_bind_row(row) == PC_PAD_R2 && !clear)) continue;", None),
+    # m7-optsave20a: a binding whose save failed is saved again when the Options screen closes, and when the program ends
+    "unwritable: the closing screen does not save a binding again": (SCREEN, "    if (!pc_options_menu_sub()) pc_bindings_page_keep();\n", "", None),
+    "unwritable: the program's end does not save a binding again": (SCREEN, "        pc_bindings_page_keep();\n        keep_changes();\n", "        keep_changes();\n", None),
     "the controller column has another layout's names": (SCREEN, "return layout == GLYPH_YBAX ? 1 : layout == GLYPH_XABY ? 2 : 0;",
                                                          "return layout == GLYPH_YBAX ? 2 : layout == GLYPH_XABY ? 1 : 0;", "the Controller column shows"),
 }
@@ -84,6 +87,8 @@ FOUND_BY = {
     "a controller button held since it was bound counts": [("ok pad", "held since it was bound, started a change")],
     "a controller button held since it was bound counts, and the closed screen lets a held Up through": [("held through pad", "never let go since it was bound, walked")],
     "the controller column has another layout's names": [("column", "the Controller column shows")],
+    "unwritable: the closing screen does not save a binding again": [("unwritable close", "is not in the settings file after the Options screen closed")],
+    "unwritable: the program's end does not save a binding again": [("unwritable end", "is not in the settings file after the program's end")],
     "buttons reach the game": [("random", "reached the game")],
     # each question on its own: the first run asks only Reset all, the second comes to a swap first
     "a question takes Left and Right only": [("yes reset", "Reset all: the cursor did not go to Yes"), ("yes swap", "the swap: the cursor did not go to Yes"),
@@ -1658,12 +1663,65 @@ def test_the_yes_tests_fail_on_a_settings_file_that_is_not_what_the_edits_give(g
     print(f"PLANTED a wrong table after Reset all: {str(found.value).splitlines()[0][:200]}")
 
 
+# --- a settings file that cannot be written (m7-optsave20a) ---
+# The file is replaced by a new one of its folder: a folder that takes no new file (mode 0555) refuses every save, and the program says each
+# on stderr at once. Cross gets the key K (refused), the page is left (refused again), then the Options screen (the 300 passes after each
+# give the test time to open the folder at the line it waits for), and the script ends.
+NOT_SAVED = "pc_game: the key bindings were not saved: "
+UNWRITABLE = TITLE + HELD_OPEN + down(4) + "Z .10 K .20 =key *ini:key S .300 =left *ini:left S ?title .300 =title *ini:title"
+CHANGED, LEFT_PAGE, LEFT_OPTIONS, NEVER = 1, 2, 3, 0      # the refused save after which the folder is opened: the change's, the page's, the screen's
+
+
+def check_unwritable(game, folder, opens_at):
+    """The folder of the settings takes no new file until the program has said `opens_at` refused saves. Opened after the page's: the key is in the
+    file once the Options screen has closed. After the screen's: once the program has ended. Never: four refused saves, the file as it was."""
+    home = folder / "home"
+    ini = home / "config/mml-pc/config-2.0.ini"
+    ini.parent.mkdir(parents=True)
+    ini.write_text(original.CONFIG)
+    ini.parent.chmod(0o555)
+    said = []
+
+    def heard(line):
+        if line.startswith(NOT_SAVED):
+            said.append(line)
+            if len(said) == opens_at:
+                ini.parent.chmod(0o755)
+    try:
+        run = Run(play(game, home, UNWRITABLE, more={"LIVE_INI": str(ini)}, heard=heard), "unwritable")
+    finally:
+        ini.parent.chmod(0o755)
+    assert run.at("title")["title"] == "4" and run.live.code == 0, f"the run did not leave Options: {run.trail()}"
+    assert run.cell("key", "Cross", 0) == "K" and run.at("left")["sub"] == "0"
+    at = {name: run.saved(name, "keyboard", "cross") for name in ("key", "left", "title")}
+    at["end"] = sections_of(ini.read_text().splitlines()).get("keyboard", {}).get("cross")
+    # the first moment at which the file has the key: the folder is open from the refused save before it
+    first = {CHANGED: "left", LEFT_PAGE: "title", LEFT_OPTIONS: "end", NEVER: None}[opens_at]
+    where = {"left": "the page was left", "title": "the Options screen closed", "end": "the program's end"}
+    moments = ["key", "left", "title", "end"]
+    for name in moments:
+        if first is not None and moments.index(name) >= moments.index(first):
+            assert at[name] == "K", f"the key whose save failed is not in the settings file after {where[name]}: {at} {said}"
+        else:
+            assert normal(at[name], "Z"), f"the folder took a file while it was shut ({name}): {at} {said}"
+    refused = opens_at if opens_at != NEVER else 4      # never: at the change, the page's close, the screen's and the program's end
+    assert len(said) == refused, f"the save was refused {len(said)} times, not {refused}: {said}"
+    return run
+
+
+@pytest.mark.parametrize("opens_at", [CHANGED, LEFT_PAGE, LEFT_OPTIONS, NEVER], ids=["after the change", "after the page", "after the screen", "never"])
+def test_a_key_whose_save_failed_is_saved_when_options_closes_and_when_the_program_ends(game, tmp_path, opens_at):
+    """After the change: the page's own save at its leaving puts the key in the file, as before m7-optsave20a."""
+    check_unwritable(game, tmp_path, opens_at)
+
+
 @pytest.mark.parametrize("fault", list(FAULTS))
 def test_a_planted_fault_is_found(tmp_path, fault):
     entry = FAULTS[fault]
     faulty = build(tmp_path / "build", entry[:3], *entry[4:])
     checks = {"keys": lambda f: check_keys(faulty, f), "random": lambda f: check_random(faulty, f, 11, first="Q .10 W .10 "),    # L1 and R1 are let through by the fault, whatever the seed presses
               "rows": lambda f: check_rows(faulty, f),
+              "unwritable close": lambda f: check_unwritable(faulty, f, LEFT_PAGE), "unwritable end": lambda f: check_unwritable(faulty, f, LEFT_OPTIONS),
               "ok key": lambda f: check_ok_key(faulty, f), "ok pad": lambda f: check_ok_pad(faulty, f), "ok mouse": lambda f: check_ok_mouse(faulty, f),
               "ok start": lambda f: check_ok_start(faulty, f), "held through": lambda f: check_held_through(faulty, f),
               "held through pad": lambda f: check_held_through(faulty, f, HELD_THROUGH_PAD, 2, "Guide"), "column": lambda f: check_column(faulty, f, "ybax", "ABXY"),

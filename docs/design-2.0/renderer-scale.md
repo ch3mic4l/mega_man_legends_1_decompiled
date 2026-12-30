@@ -94,8 +94,8 @@ another packed colour needs a separate inspection.
 
 ## Reproduction
 
-Run `bash tools/pc/vk_scale.sh` in a four-CPU MJS game-data job after
-`make check`. It uses the pinned CPU driver. The N = 1 comparison harness
+Run `bash tools/pc/vk_scale.sh` in a four-CPU MJS `--gpu` job after
+`make check`. It draws on the reserved card. The N = 1 comparison harness
 scores individual commands. The V9 capture replay does no repair between
 commands and requires whole native VRAM equality with the first replay.
 For the same command stream at every N, native words must match 1x.

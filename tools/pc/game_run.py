@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs `build/pc/pc_game` and says where it stopped (`make pc-game`; docs/pc-port.md, "Closure", "How to read a stop line").
+"""Runs `build/pc/pc_game` and says where it stopped (`make pc-game`; docs/pc-port/closure.md, "Closure", "How to read a stop line").
 
     .venv/bin/python tools/pc/game_run.py [--program build/pc/pc_game] [--cue FILE | --chd FILE] [--timeout 20]
                                           [--log build/pc/pc_game.log] [--frames 600] [--dump N [N ...]]
@@ -8,7 +8,7 @@
 The program is given the disc: `--cue FILE` or `--chd FILE` (default `disks/us/MML.cue`, else `disks/us/MEGAMAN_LEGENDS.chd`)
 and `--exe-sha1` from `config/disc.us.yaml` (ROCK_NEO.EXE), unless ARG ... already has `--cue` or `--chd` (then that one is used,
 with the SHA-1 still passed) or no
-image exists: that is a skipped run, `pc-game: skipped: ...`, exit 2. The program loads ROCK_NEO.EXE from it (docs/pc-port.md,
+image exists: that is a skipped run, `pc-game: skipped: ...`, exit 2. The program loads ROCK_NEO.EXE from it (docs/pc-port/pc-game-start-up.md,
 "pc_game start-up"). Its own exit status 2 (`pc_game: setup error: ...` on stderr: another EXE than the SHA-1, a malformed EXE, an
 unusable `--ramhash` path) is this script's exit 2 too: the run did not happen.
 
@@ -28,7 +28,7 @@ bound derived from the vblank number is safe, and a fixed 600 could never reach 
 timeout (`--timeout`, default 20 s, raise it for a late vblank). An own `--frames N` (or `--exit-after-dumps`, `--window`, `--ramhash` in
 ARG ...) is kept as given: a dump beyond that bound is the program's `the run ended at vblank M`, exit 1.
 
-Pictures (docs/pc-port.md, "Video"): `--dump N [N ...]` writes the display area at each vblank N of the virtual clock as
+Pictures (docs/pc-port/video.md, "Video"): `--dump N [N ...]` writes the display area at each vblank N of the virtual clock as
 `build/pc/frames/vblank<N>.png` (`make pc-game DUMP="300 600"`; an earlier PNG of that name is replaced by the run: the program writes a temporary
 file and renames it over a plain single-link destination, and refuses, exit 2 with its own setup error, a symlink, a hard-linked file or
 a directory there); `--dump-frame N FILE` is the program's own option, passed on (FILE under
@@ -36,7 +36,7 @@ build/). Both headless: the window (`pc_game --window`) is never opened by this 
 status 1 (`pc-game: FAIL (--dump-frame N: the run ended at vblank M)`); after a stop at a `pc_missing_*` stub the line
 `pc-game: dumps: written ...; not reached ...` says which were taken. PNGs are game output and stay under build/.
 
-Scripted input (docs/pc-port.md, "Clock and pad", "Scripted input"): `--press MOMENT BUTTON[+BUTTON...][,HOLD]` (repeatable) is the
+Scripted input (docs/pc-port/clock-and-pad.md, "Clock and pad", "Scripted input"): `--press MOMENT BUTTON[+BUTTON...][,HOLD]` (repeatable) is the
 program's own option, passed on: the button goes down at a game moment (`pass:P` or `cd:N+K`, never a vblank number) and up HOLD passes
 of the frame loop later (default 6), through the pad core; `--trace-state` makes the program print a `pc_game: state ...` line whenever
 `Game_stage` or the stage window's word changes (and `main state S step N` / `seq 0/0 playing V` lines, D9 S13). `make pc-game PRESS="cd:9+400 START" TRACE=1` finds the New Game menu this way. Both

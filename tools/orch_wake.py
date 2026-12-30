@@ -79,6 +79,8 @@ from orch import staleset
 
 ROOT = Path(__file__).resolve().parents[1]
 STALL_POLLS = 15
+WAIT_STALL_S = 90 * 60     # a pane waiting on its own background task for 90 min wakes once (m7-flowmute20a)
+WAIT_FOOTER_TAIL = 15      # only the footer lines count: older transcript text must not hide a real stall
 CARRY = 'carry: the findings go into the lane\'s next brief as "Also first" (verdict rule 2026-11-24)'   # an APPROVE with findings (m7-prereview1)
 READY_POLLS = 5       # a ready tip nobody merges for this many polls wakes the orchestrator
 STATUS_RE = re.compile(r"^STATUS:\s*(\S.*?)\s*$")
@@ -88,6 +90,25 @@ GATE_LOG_RE = re.compile(r"gate(\d+)\.log")
 GATE_END_RE = re.compile(r"GATE\d*\s+(?:(GREEN)\s+(\S+)|(FAILED))\s*$")
 VERDICT_RE = re.compile(r"^VERDICT:\s*(APPROVE|CHANGES REQUESTED)\s*$")
 WAITING_RE = re.compile(r"still running|shell.*monitor|monitor.*running")      # also read by tools/flowreport.py, as limit_line() is
+BG_TASKS_RE = re.compile(r"(?<!\d)[1-9]\d*\s+task\(s\)(?!\w)")
+BG_RUNNING_RE = re.compile(r"\brunning\b", re.I)
+BG_NOT_RUNNING_RE = re.compile(r"\bnot\s+running\b", re.I)
+
+
+def footer_background_running(visible):
+    """True when the pane's footer (last WAIT_FOOTER_TAIL non-blank lines) shows at least one
+    background task (`N task(s)`, N >= 1) and a line indicating a task is `running` (not `not running`)."""
+    if not visible:
+        return False
+    tail = [x.strip() for x in visible.splitlines() if x.strip()][-WAIT_FOOTER_TAIL:]
+    has_tasks = any(BG_TASKS_RE.search(line) for line in tail)
+    has_running = any(BG_RUNNING_RE.search(line) and not BG_NOT_RUNNING_RE.search(line) for line in tail)
+    return has_tasks and has_running
+
+
+def waiting_background(visible):
+    """True when a pane's visible text shows it is waiting on its own background shell or task."""
+    return bool(visible) and (bool(WAITING_RE.search(visible)) or footer_background_running(visible))
 # A pane stopped on its provider's usage limit: Codex "You've hit your usage limit. ..." (panes of 2026-12-04, with a curly apostrophe);
 # Claude Code 2.1.337's own list of limit-message prefixes ("You've hit your", "You've reached your", "You're out of usage credits",
 # "You're out of extra usage"), and its status texts "Usage limit reached[ again] · ..." and "Fable limit reached · ..." (same program;
@@ -265,6 +286,12 @@ class Watcher:
         # LIMITED once per task and pane: the "TASK PANE" strings already said, kept over restarts because every wake ends this process
         # (a pane-only string of an older state matches no task and is dropped at the first poll)
         self.limited = set(st.get("limited", []))
+        # WAITING_SINCE / WAITING_SAID (m7-flowmute20a): a pane waiting on its own background task is not stalled,
+        # but after WAIT_STALL_S (90 min) of continuous waiting it wakes once per wait (kept over restarts).
+        raw_ws = st.get("waiting_since")
+        self.waiting_since = {str(k): float(v) for k, v in raw_ws.items()
+                              if isinstance(v, (int, float)) and not isinstance(v, bool)} if isinstance(raw_ws, dict) else {}
+        self.waiting_said = set(st.get("waiting_said", []))
         # TIP READY once per tip and revision (m7-slwake1): tip id -> the rev said; dropped once the tip is no longer ready
         self.ready_said = dict(st.get("ready_said", {}))
         # SETTINGS once per service instance and line (m7-staleset20a): the instance and the keys of the lines said for it
@@ -293,6 +320,7 @@ class Watcher:
                                                       "events_seen": self.events_seen, "gates_since": self.gates_since,
                                                       "gates_reported": self.gates_reported, "merge_said": self.merge_said,
                                                       "config_said": self.config_said, "limited": sorted(self.limited),
+                                                      "waiting_since": self.waiting_since, "waiting_said": sorted(self.waiting_said),
                                                       "ready_said": self.ready_said, "settings_said": self.settings_said}))
 
     def _event_count(self):
@@ -546,7 +574,10 @@ class Watcher:
         if out or self.settings_line:
             return self._wake(out)
         if live is not None:
-            self.limited &= {f"{r['id']} {r.get('pane')}" for r in live.values() if r.get("state") == "running"}
+            running_keys = {f"{r['id']} {r.get('pane')}" for r in live.values() if r.get("state") == "running" and r.get("pane")}
+            self.limited &= running_keys
+            self.waiting_since = {k: v for k, v in self.waiting_since.items() if k in running_keys}
+            self.waiting_said &= running_keys
         for r in (live or {}).values():                           # every pane is looked at before the one wake
             pane = r.get("pane")
             if r.get("state") != "running" or not pane:
@@ -557,6 +588,8 @@ class Watcher:
             limit = limit_line(visible)
             if limit:
                 self.idle[pane] = 0
+                self.waiting_since.pop(key, None)
+                self.waiting_said.discard(key)
                 if key not in self.limited:
                     self.limited.add(key)
                     out.append(f"LIMITED {hm}: {r['id']} on {pane}: {limit}")
@@ -565,8 +598,19 @@ class Watcher:
                 self.limited.discard(key)
             elif key in self.limited:
                 continue                                      # Herdr gave no status or no text: still limited as far as we know
-            if s in ("idle", "done") and WAITING_RE.search(visible):
-                s = "waiting"                                 # a pane waiting on its own background shell is not stalled
+            if s in ("idle", "done") and waiting_background(visible):
+                s = "waiting"                                 # a pane waiting on its own background shell/task is not stalled
+                self.idle[pane] = 0
+                since = self.waiting_since.setdefault(key, self.now())
+                if self.now() - since >= WAIT_STALL_S and key not in self.waiting_said:
+                    self.waiting_said.add(key)
+                    mins = int((self.now() - since) // 60)
+                    last = [x[:160] for x in visible.splitlines() if x.strip()][-6:]
+                    out += [f"STALLED {hm}: {r['id']} on {pane} is waiting on a background task for {mins} min"] + last
+                continue
+            if s == "working" or visible.strip():
+                self.waiting_since.pop(key, None)
+                self.waiting_said.discard(key)
             self.idle[pane] = self.idle.get(pane, 0) + 1 if s in ("idle", "done", "blocked") else 0
             if self.idle[pane] >= STALL_POLLS:
                 last = [x[:160] for x in visible.splitlines() if x.strip()][-6:]

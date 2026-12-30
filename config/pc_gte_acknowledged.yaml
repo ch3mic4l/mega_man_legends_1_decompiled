@@ -1,5 +1,5 @@
 # Differences between the PC GTE (src/pc/gte/) and PCSX-Redux's that are kept on purpose (tools/pc/redux_gte.py, `make pc-gte`;
-# docs/pc-port.md, "GTE", "Measured against PCSX-Redux"). Fidelity rule (user ruling 2026-10-02, GPU, applied to the GTE): psx-spx
+# docs/pc-port/gte.md, "GTE", "Measured against PCSX-Redux"). Fidelity rule (user ruling 2026-10-02, GPU, applied to the GTE): psx-spx
 # first; where psx-spx is silent the PC GTE copies what Redux measurably does; where Redux contradicts something psx-spx definitely
 # states, psx-spx is kept and the difference is listed here with the psx-spx statement and the reason.
 #

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The contract check of the libsnd/libspu stubs against the original library (docs/pc-port.md, "libsnd/libspu stubs"; `make pc-libsnd`;
+"""The contract check of the libsnd/libspu stubs against the original library (docs/pc-port/libsnd-libspu-stubs.md, "libsnd/libspu stubs"; `make pc-libsnd`;
 needs `make pc` and the probe's file `build/pc/libsnd/libsnd.json`, which `tools/pc/redux_libsnd.py` writes: needs `make redux`).
 
     .venv/bin/python tools/pc/libsnd_check.py [--json build/pc/libsnd/libsnd.json --json build/pc/libsnd/libsnd-sep.json]

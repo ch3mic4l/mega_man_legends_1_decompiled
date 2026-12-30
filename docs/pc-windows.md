@@ -507,8 +507,9 @@ Ready in `C:\MML1\mml-winwindow1` on the Windows PC (written by `win_window.py`,
 
 ## Windows release zip (m7-winpack2)
 
-`make dist-windows DIST_VERSION=1.0` builds the launcher with the standalone
-MinGW configuration and writes `build/dist/mml-pc-1.0-windows-x86_64.zip`.
+`make dist-windows DIST_VERSION=2.0-test2` builds the launcher with the standalone
+MinGW configuration and writes `build/dist/mml-pc-2.0-test2-windows-x86_64.zip`.
+Run `make pc-vk-sdk` first. The target sets `MML_VK=1` through the build and relink, even after a plain `make win`, which still needs no Vulkan SDK. Both packaging and `dist.py --check` require the Vulkan marker in the 2.x executable. The program lists its renderers on `--version`.
 It ships the release program `build/win/release/pc_game.exe` (`-DPC_RELEASE`,
 no `PC_REPO_ROOT`, m7-relpath1fix1), not the developer `build/win/pc_game.exe`,
 and like `dist-linux` refuses an exe or zip member holding a build path (the
@@ -598,7 +599,7 @@ Two runs, both of `tools/pc/win/vk_run.py`:
 
 - `--failures`: each row of `tests/vk_failures.txt` on the Windows PC with a stand-in loader (`tests/vk_fake_loader.c`) in the program's own
   folder, which Windows searches before its own; in a plain folder and in one with letters outside the code page. No screen needed. The same
-  rows run on Linux in `make pc-vk-present-test VK_SWDRIVER=1`. A PC that has `vulkan-1.dll` in its system folder cannot show a missing one
+  rows run on Linux in `make pc-vk-present-test` (MJS `--gpu`). A PC that has `vulkan-1.dll` in its system folder cannot show a missing one
   directly: the row "missing" gives SDL a path that does not exist, and "ours-broken" makes our own look-up fail. 2026-12-22: all 42 starts
   passed (21 rows, two folders).
 - `--window`: the game with the real driver on the PC's own screen, first without the presenter (the control), then with it. Only this run

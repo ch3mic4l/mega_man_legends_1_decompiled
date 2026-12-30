@@ -1,4 +1,4 @@
-/* The XA player (docs/pc-port.md, "CD layer", "XA"): one stream of an XA file played through the CD layer, the decoder, the CdMix
+/* The XA player (docs/pc-port/cd-layer.md, "CD layer", "XA"): one stream of an XA file played through the CD layer, the decoder, the CdMix
  * volumes and an SDL3 audio stream. The listen of M6 exit test 4.
  *
  *     pc_xaplay (--listen | --dummy) --cue FILE --lba N --count N --file F --channel C [--volume 0..255] [--expect-bytes N]

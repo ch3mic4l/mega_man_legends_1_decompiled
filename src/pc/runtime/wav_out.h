@@ -1,7 +1,7 @@
 #ifndef PC_RUNTIME_WAV_OUT_H
 #define PC_RUNTIME_WAV_OUT_H
 
-/* The WAV writer of the sound output (D9 S7; docs/pc-port.md, "Sound output (D9 S7)"): pc_game's --audio-wav FILE. SDL-free, so
+/* The WAV writer of the sound output (D9 S7; docs/pc-port/clock-and-pad.md, "Sound output (D9 S7)"): pc_game's --audio-wav FILE. SDL-free, so
  * the runtime and its tests use it without the SDL side (src/pc/sdl/audio.c hands it the frames).
  *
  * The file is the canonical 44-byte RIFF/WAVE header of PCM (format 1, 2 channels, 44,100 Hz, 16 bits, block align 4, byte rate

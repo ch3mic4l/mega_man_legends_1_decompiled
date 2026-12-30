@@ -1,0 +1,36 @@
+# m7-gotitle1 (docs/pc-playthrough.md, "Continue after GAME OVER"): config/pc_play_death.press with every press moved to its CD-relative
+# moment (cd:N+K, read from the PC run's press lines), so the same script dies on Redux too, then the Continue presses on the title that
+# follows the attract demo. N = 30 is the title task's own load (CD request 0x14) on this script; the "PRESS START BUTTON" title holds
+# from about cd:30+20 for 900 passes, then the opening intro starts. Needs a card in slot 1 with a save in its first file (--card1).
+# Button timings only; no game data.
+# The talk before the ruin (m7-optionpairs20afix2): no press before its last voice line (cd:20) has printed its text, so Mash through text cuts no voice and
+# the disc commands keep their numbers; then one press a line, the second answer, and its confirmation.
+# Inherited forges: none
+cd:7+31 START,6
+cd:9+30 CROSS,4
+cd:9+51 CROSS,4
+cd:12+75 CROSS,4
+cd:12+90 START,5
+cd:14+34 UP,9
+cd:14+49 UP,6
+cd:14+55 UP+RIGHT,6
+cd:14+61 UP,6
+cd:14+67 CROSS,4
+cd:20+60 CROSS,4
+cd:20+160 CROSS,4
+cd:20+230 RIGHT,4
+cd:20+250 CROSS,4
+cd:21+4 UP,6
+cd:21+10 UP,6
+cd:21+16 UP,6
+cd:21+22 UP,6
+cd:21+28 UP,6
+cd:21+200 SQUARE,4
+cd:21+240 SQUARE,4
+cd:21+280 SQUARE,4
+cd:30+400 START
+cd:30+700 DOWN
+cd:30+800 CROSS
+cd:30+1100 CROSS
+cd:30+1300 CROSS
+cd:30+1500 CROSS

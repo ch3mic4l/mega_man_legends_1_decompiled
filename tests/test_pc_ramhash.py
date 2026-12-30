@@ -673,7 +673,7 @@ def test_a_run_with_all_three_outputs_and_no_collision_writes_them_all():
         av_clean()
 
 
-# --- the word masks (docs/pc-port.md, "Word masks") ------------------------------------------------------------------------------
+# --- the word masks (docs/pc-port/word-masks.md, "Word masks") ------------------------------------------------------------------------------
 
 import ramhash_mask as rm  # noqa: E402
 

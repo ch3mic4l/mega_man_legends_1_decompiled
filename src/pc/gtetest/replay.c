@@ -1,4 +1,4 @@
-/* Replay of the GTE vector stream of the comparison with PCSX-Redux (`pc_gtetest --replay IN OUT`; docs/pc-port.md, "GTE",
+/* Replay of the GTE vector stream of the comparison with PCSX-Redux (`pc_gtetest --replay IN OUT`; docs/pc-port/gte.md, "GTE",
  * "Measured against PCSX-Redux"; tools/pc/redux_gte.py drives it, tools/pc/gte_vectors.py makes the stream).
  *
  * IN is a flat sequence of operations, each two little-endian 32-bit words: an instruction word (MTC2 / CTC2 / MFC2 / CFC2 /

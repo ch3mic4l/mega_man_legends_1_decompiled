@@ -1,6 +1,6 @@
 -- redux/libsnd_probe.lua
 -- Passive probe of the sound-library calls the game makes on its way to the title, the New Game menu and the first stage inside
--- PCSX-Redux (docs/pc-port.md, "libsnd/libspu stubs"; tools/pc/redux_libsnd.py runs it). It does not drive the game:
+-- PCSX-Redux (docs/pc-port/libsnd-libspu-stubs.md, "libsnd/libspu stubs"; tools/pc/redux_libsnd.py runs it). It does not drive the game:
 -- redux/boot_smoke.lua does (title -> New Game menu -> first stage -> N live frames) and loads this file at its end when
 -- MML_SMOKE_PROBE names it. It records facts only (addresses, arguments, return values, sizes, counts and offsets; never memory
 -- contents) in the file named by MML_LIBSND_LOG, appended as the run goes and flushed every vsync, so a run stopped from outside

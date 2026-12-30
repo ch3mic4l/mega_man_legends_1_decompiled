@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the BIOS random generator, A(2Fh) rand() and A(30h) srand(seed), in PCSX-Redux (docs/pc-port.md, "BIOS random generator").
+"""Measure the BIOS random generator, A(2Fh) rand() and A(30h) srand(seed), in PCSX-Redux (docs/pc-port/bios-random-generator.md, "BIOS random generator").
 
     .venv/bin/python tools/pc/redux_rand.py [--out build/pc/rand] [--runs 2] [--timeout 120] [--redux PATH]
                                             [--replay build/pc/pc_threadtest]

@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-/* The option table of 2.0 (docs/pc-port.md, "Option table"; docs/playing.md, "Options"): every setting a 2.0 feature has is one row
+/* The option table of 2.0 (docs/pc-port/option-table.md, "Option table"; docs/playing.md, "Options"): every setting a 2.0 feature has is one row
  * here, in menu order. The menu, the config file's [options] section and --option all read this one table, and a feature asks
  * pc_option(). No SDL, no game memory.
  *

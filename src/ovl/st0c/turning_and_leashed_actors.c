@@ -1864,6 +1864,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
             ((St0cDropRec *)rec)->tex_v = St0c_sprite_drop_mask8_frame_v[idx * 2];
         }
         rec->f8C = 0x2C808080;
+        PC_HOOK(key_part, 0);
         Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);
     }
     if ((rec->f0B != 0) && (rec->pos.y < 0)) {

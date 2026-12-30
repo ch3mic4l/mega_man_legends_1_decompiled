@@ -1,7 +1,7 @@
 # The flicker: what causes it at each known spot
 
 Task m7-flickcap1, 2026-12-21. This settles the open question of [renderer.md](renderer.md), "F. Flicker", by capture. It is a finding, not a
-fix: nothing in the picture changed. The tool is described in `docs/pc-port.md`, "Flicker capture".
+fix: nothing in the picture changed. The tool is described in `docs/pc-port/video.md`, "Flicker capture".
 
 ## Summary
 

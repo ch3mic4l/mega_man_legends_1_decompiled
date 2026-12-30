@@ -1,4 +1,4 @@
-/* Coroutines (src/pc/runtime/coro.h; docs/pc-port.md, "Kernel and events"). The file has three parts: the bookkeeping (the records, the
+/* Coroutines (src/pc/runtime/coro.h; docs/pc-port/kernel-and-events.md, "Kernel and events"). The file has three parts: the bookkeeping (the records, the
  * stacks, the atexit walk), the sanitizer annotations, and the one ucontext backend section, which is the only place that knows the
  * mechanism: a fiber backend for Windows replaces that section (pc_be_prepare, pc_be_swap, the main context) and nothing above it.
  * Windows (MinGW-w64, docs/pc-windows.md) has its own backend section and stack mapping (pc_be_map/pc_be_unmap): a hand-written switch

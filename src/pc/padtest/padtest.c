@@ -1258,7 +1258,7 @@ static void test_idle_and_frame_hooks(void) {
         CHECK(pc_hooks_parse_frames(NULL, &out) == -1);
     }
 
-    /* the moments (docs/pc-port.md, "Same-moment frames"): the grammar, and what the two hooks count */
+    /* the moments (docs/pc-port/same-moment-frames.md, "Same-moment frames"): the grammar, and what the two hooks count */
     {
         static const struct { const char *text; int ok; int after_cd; u32 pass, cd, since; } cases[] = {
             {"pass:1", 1, 0, 1, 0, 0}, {"pass:300", 1, 0, 300, 0, 0}, {"pass:2147483647", 1, 0, 2147483647u, 0, 0},
@@ -1350,7 +1350,7 @@ static void test_idle_and_frame_hooks(void) {
 }
 
 
-/* scripted pad input (src/pc/runtime/pad_script.c, `pc_game --press`; docs/pc-port.md, "Scripted input"): the grammar, the press and
+/* scripted pad input (src/pc/runtime/pad_script.c, `pc_game --press`; docs/pc-port/clock-and-pad.md, "Scripted input"): the grammar, the press and
  * release tops by hand-counted events, the overlap rule, and the mask through the hooks and the pad core into port 1's buffer */
 static unsigned input_order[4], input_n;
 

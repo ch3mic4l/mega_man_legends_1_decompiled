@@ -1,5 +1,5 @@
 -- redux/fncov_probe.lua
--- Passive function-coverage probe inside PCSX-Redux (docs/pc-port.md, "Function coverage"; tools/pc/redux_fncov.py runs it).
+-- Passive function-coverage probe inside PCSX-Redux (docs/pc-port/function-coverage.md, "Function coverage"; tools/pc/redux_fncov.py runs it).
 -- It does not drive the game: redux/boot_smoke.lua does (title -> New Game menu [-> dwell] -> first stage -> N live frames) and
 -- loads this file at its end when MML_SMOKE_PROBE names it. It puts an Exec breakpoint on every address of a list and counts, per
 -- (smoke state, Game_stage, word at 0x80100000), how often each was entered. Facts only (addresses and counts, never memory

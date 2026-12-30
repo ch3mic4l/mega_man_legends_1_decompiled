@@ -1,7 +1,7 @@
 #ifndef PC_SDL_AUDIO_H
 #define PC_SDL_AUDIO_H
 
-/* The sound output of pc_game (D9 S7; docs/pc-port.md, "Sound output (D9 S7)"): one 44,100 Hz s16 stereo sink with two optional
+/* The sound output of pc_game (D9 S7; docs/pc-port/clock-and-pad.md, "Sound output (D9 S7)"): one 44,100 Hz s16 stereo sink with two optional
  * destinations, an SDL3 audio device stream (--window without --no-audio) and a WAV file (--audio-wav, src/pc/runtime/wav_out.c,
  * SDL-free). It is installed as the sound clock's sink (sound_clock.h): the game thread renders the frames due under the virtual
  * clock and puts them here. Virtual time never waits on the device: a put never blocks and never calls SDL audio.
@@ -12,7 +12,7 @@
  * no thread of ours. A stream that refuses frames in the callback only raises a flag: the game thread reports it once and drops
  * from then on; the stream is destroyed in pc_audio_close, never in the callback.
  *
- * [A] D9 S17, output timing (docs/pc-port.md, "Output timing (D9 S17)"): the device side resamples the ring by a ratio that follows
+ * [A] D9 S17, output timing (docs/pc-port/clock-and-pad.md, "Output timing (D9 S17)"): the device side resamples the ring by a ratio that follows
  * the ring's fill level (dynamic rate control), so a slow game gives slower, lower audio instead of gaps; the trough of the fill is
  * held at a target (default PC_AUDIO_TARGET_FRAMES), playing starts at the prefill (target + 2 vblanks), the ratio stays in
  * 0.5..1.05, and below that (a long stall) the output fades out and back in around a counted, silent stall. Nothing of it reaches
@@ -82,7 +82,7 @@ PcAudioOut *pc_audio_open(int want_device, u32 target_frames, PcWavOut *wav, cha
 /* Apply gain to the SDL output stream only; WAV and sequencer use the original samples. */
 PcAudioOut *pc_audio_open_with_gain(int want_device, u32 target_frames, PcWavOut *wav, float gain, char *warn, size_t warn_size);
 
-/* The null output (pc_game --no-audio; docs/pc-port.md, "Sound output (D9 S7)"): neither a device nor a WAV. Installed like any
+/* The null output (pc_game --no-audio; docs/pc-port/clock-and-pad.md, "Sound output (D9 S7)"): neither a device nor a WAV. Installed like any
  * output, it renders the frames due through pc_spu_render, counts them and discards them, and ticks the sequencer at the same
  * points as a WAV or a device would, so a run without sound keeps the sound clock's pace (SsIsEos turns, the game-over jingle
  * ends). NULL only when out of memory. */

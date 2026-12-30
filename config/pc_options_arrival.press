@@ -1,0 +1,11 @@
+# Continue from a save at the entrance of the landing area, START in the scene that begins there; the held OK and the jumps after the scene are in
+# pc_options_arrival.hands. Button timings only; no game data.
+# Inherited forges: none
+cd:7+31 START,6
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1350 CROSS,6
+cd:9+1550 CROSS,6
+cd:11+80 START,5

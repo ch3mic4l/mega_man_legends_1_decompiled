@@ -1,4 +1,4 @@
-"""Real shots at real targets against the sight (docs/pc-port.md, "2.0 aim").
+"""Real shots at real targets against the sight (docs/pc-port/clock-and-pad.md, "2.0 aim").
 
 Run in a disposable MJS game-data checkout after configuring pc_game. The
 replay copy steers the mouse at the nearest target the game has registered,

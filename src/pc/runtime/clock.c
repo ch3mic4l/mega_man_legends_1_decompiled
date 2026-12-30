@@ -1,4 +1,4 @@
-/* The virtual clock (docs/pc-port.md, "Clock and pad"; the contract is in clock.h). */
+/* The virtual clock (docs/pc-port/clock-and-pad.md, "Clock and pad"; the contract is in clock.h). */
 #include "clock.h"
 
 #include "cd_drive.h"

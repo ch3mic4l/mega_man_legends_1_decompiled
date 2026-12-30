@@ -191,6 +191,7 @@ static void make_reference(void) {
 }
 
 static void to_mode(GpuSelectMode mode, u32 every) {
+    static char named[256];
     char why[256] = "";
 
     if (gpu_select_set_mode(mode, every, why, sizeof(why)) != 0) {
@@ -198,6 +199,10 @@ static void to_mode(GpuSelectMode mode, u32 every) {
         exit(1);
     }
     CHECK(gpu_select_mode() == mode);
+    if (mode != GPU_SELECT_SOFT && strcmp(named, vkback_device()) != 0) {       /* read by run() of the Python test: once, and at a change */
+        snprintf(named, sizeof(named), "%s", vkback_device());
+        fprintf(stderr, "drawing device: %s\n", named);
+    }
 }
 
 static void case_soft(void) {

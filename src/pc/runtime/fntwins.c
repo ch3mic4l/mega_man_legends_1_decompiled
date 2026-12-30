@@ -1,4 +1,4 @@
-/* The typed twins of Scene_idle_handler (docs/pc-port.md, "Typed twins"): the empty filler of 95 handler tables in 23 overlays, which the three
+/* The typed twins of Scene_idle_handler (docs/pc-port/closure.md, "Typed twins"): the empty filler of 95 handler tables in 23 overlays, which the three
  * dispatch types call as void(StgRec *) (51 tables), void(TitleCtl *) (38) and void(s32 *) (6). The PS1 passes whatever a0 holds and nothing
  * is read, so one function serves all of them there; on the PC a call through a type other than the callee's is undefined, so each type has a
  * definition of its own: Scene_idle_handler (src/main/scene_script.c) is the TitleCtl one, the twins below the other two, and PS1_FN picks by the

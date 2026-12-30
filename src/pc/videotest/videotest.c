@@ -1,4 +1,4 @@
-/* The video layer's test (docs/pc-port.md, "Video"; M7 task 16): no game data, no window on a display.
+/* The video layer's test (docs/pc-port/video.md, "Video"; M7 task 16): no game data, no window on a display.
  *   1. the CRC-32 and Adler-32 of the PNG writer on their published check values;
  *   2. the display area as RGB (src/pc/gpu/display.c) on a synthetic VRAM: every hand-derived pixel, the 5-to-8-bit expansion, the wrap at
  *      the VRAM edges, the 24-bit packing, a blank display, a buffer that is too small; and the area as GP1(05h)/(08h)/(03h) set it;

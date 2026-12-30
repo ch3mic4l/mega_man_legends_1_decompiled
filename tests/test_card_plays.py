@@ -13,16 +13,55 @@ TARGETS += ["gfxrows-test", "smoothedges", "scaleplay", "skip", "shadow", "test"
 
 
 def call(command, **extra):
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("MML_CARD", "MJS_GPU", "VK_SWDRIVER", "MAKEFLAGS", "MAKEOVERRIDES"))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("MML_CARD", "MJS_GPU", "VK_SWDRIVER", "MAKEFLAGS", "MAKEOVERRIDES", "MAKELEVEL", "MFLAGS"))}      # MAKELEVEL: under another make (mergetests-range) it prints "Entering directory" first
     return subprocess.run(command, env={**env, **extra}, cwd=ROOT, text=True, capture_output=True, timeout=20)
 
 
 @pytest.mark.parametrize("command", [["make", "pc-vk-" + t] for t in TARGETS] + [["bash", "tools/pc/" + p + ".sh"] for p in PLAYS]
-                         + [["make", "pc-fsr-test", "FSR_SWDRIVER=1"]])
+                         + [["make", "pc-fsr-test", "FSR_SWDRIVER=1"], ["bash", "tools/pc/optionpairs_card.sh", "7"]]
+                         + [["make", "pc-options-test", "VK=1", *more] for more in ([], ["OPTIONS_ARGS=--list"], ["PLANTED=1"], ["QUICK=1"])])
 @pytest.mark.parametrize("driver", ["", "1"])
 def test_no_card(command, driver):
     p = call(command, VK_SWDRIVER=driver)
     assert p.returncode == 2 and "No graphics card reserved" in p.stderr, p
+    assert "optionpairs:" not in p.stdout and "ninja" not in p.stdout, p      # before the first step of the options' test, and before a build
+
+
+def test_the_wrapper_gets_its_own_options(tmp_path):
+    """--screen and --asked-only are for gpu_run.py, before the command; what the command itself is given stays with it."""
+    python = tmp_path / ".venv/bin/python"
+    python.parent.mkdir(parents=True)
+    python.write_text('#!/bin/sh\necho "$@"\n')
+    python.chmod(0o755)
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("MML_CARD", "VK_SWDRIVER"))}
+
+    def start(*args, **extra):
+        p = subprocess.run(["bash", str(ROOT / "tools/pc/card_play.sh"), *args], cwd=tmp_path, env={**env, "MJS_GPU": "1", **extra}, text=True, capture_output=True, timeout=20)
+        assert p.returncode == 0, p
+        return p.stdout.strip()
+    ran = "tools/pc/gpu_run.py --window-manager "
+    assert start("echo", "x", "--asked-only") == ran + "-- echo x --asked-only"
+    assert start("--screen", "1024x768", "echo", "x") == ran + "--screen 1024x768 -- echo x"
+    assert start("--screen", "1024x768", "--asked-only", "echo", "x") == ran + "--screen 1024x768 --asked-only -- echo x"
+    assert start("--screen", "1024x768", "--asked-only", "echo", "x", MML_CARD="Card", MML_CARD_LEDGER="ledger") == "x"      # inside a group
+
+
+@pytest.mark.parametrize("level", ["", "1"])
+def test_the_options_target_starts_the_wrapper(level, monkeypatch):
+    """The recipe as make would run it: the wrapper around the test, `--asked-only` for the list alone, High resolution asked for; nothing of it without VK.
+    The same when this suite itself was started by make (level 1), as `make mergetests-range` does."""
+    monkeypatch.setenv("MAKELEVEL", level) if level else monkeypatch.delenv("MAKELEVEL", raising=False)
+    def recipe(*more):
+        p = call(["make", "-n", "pc-options-test", *more])
+        assert p.returncode == 0, p
+        return [" ".join(line.split()) for line in p.stdout.splitlines()]
+    wrapped, tool = "bash tools/pc/card_play.sh --screen 1024x768 ", ".venv/bin/python tools/pc/optionpairs.py"
+    lines = recipe("VK=1")
+    assert lines[0] == "bash tools/pc/card_play.sh --preflight" and lines[-1] == wrapped + tool + " --high"
+    assert recipe("VK=1", "OPTIONS_ARGS=--jobs 4 --list")[-1] == wrapped + "--asked-only " + tool + " --high --jobs 4 --list"
+    assert recipe("VK=1", "PLANTED=1")[-1].startswith(wrapped + "env OPTIONPAIRS_REAL=1 .venv/bin/python -m pytest ")
+    lines = recipe("OPTIONS_ARGS=--list")
+    assert lines[-1] == tool + " --list" and not any("card_play" in line for line in lines)
 
 
 def test_no_cpu_in_gpu_job():

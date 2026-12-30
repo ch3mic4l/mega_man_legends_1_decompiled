@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A test command on the real graphics card, inside a `tools/mjs/run.py --gpu` job (docs/mjs.md, "GPU jobs"; m7-gpujobs20a).
 
-    .venv/bin/python tools/pc/gpu_run.py [--selftest] [--window-manager | --desktop] [-- CMD ARG ...]
+    .venv/bin/python tools/pc/gpu_run.py [--selftest] [--window-manager | --desktop] [--screen WxH] [--asked-only] [-- CMD ARG ...]
 
 It starts a hidden screen (Xvfb: a real X11 window and swapchain, so the shipped presenter is what runs),
 names the card by `nvidia-smi` and runs CMD. Every run of the game CMD starts (game_run.run, skip_compare.py) is judged by the game's
@@ -13,9 +13,15 @@ that was started with `--renderer vulkan` or `shadow` (or `--option graphics.ren
 `--window-manager` starts openbox on the hidden screen: full screen needs one (SDL asks it, and waits for its answer). The window tests
 (`tests/test_pc_vkpresent.py`, `tests/test_pc_scaleplay.py` with MML_VK_TEST=1) then run their program there, each device it names checked.
 
+`--screen WxH`: the hidden screen's size (3840x2160 without it). A test whose runs on other machines have SDL's 1024x768 screen without a
+display (tools/pc/optionpairs.py) asks for that size, so that full screen and Resolution = display mean the same on the card.
+
 `--desktop` gives the game a real desktop's way to show a picture instead: sway, a Wayland compositor that draws on the same card with no
 monitor (3840x2160). Xvfb copies every picture through the processor, so a speed seen there is Xvfb's; here the picture stays on the card.
 sway is not in the image: Ubuntu's own packages are fetched into the job's folder (apt checks their signatures), nothing is installed.
+
+`--asked-only` is for a CMD that starts the game only to ask it something (`optionpairs.py --list`): it passes when at least one question was
+asked, every one of them started the card's driver and no other, and nothing was drawn. Without it such a CMD fails, for it judged no run.
 
 `--selftest` (needs pc_game, the disc and `vk_sdk.py swdriver`): one good run and two planted ones that must be refused: the window
 on llvmpipe, and a window without a Vulkan surface (the standard renderer).
@@ -54,6 +60,7 @@ PERF_RE = re.compile(r"pc_game: perf video=\S+ renderer=vulkan vsync=0 target=\d
 SDL_RE = re.compile(r"pc_game: video=\S+ renderer=(\S+) startup=\S+")
 AGAIN_RE = re.compile(r"pc_game: Vulkan: .+; started again on (.+)")
 END_RE = re.compile(r"gpu_select: renderer=(?:vulkan|shadow) \((.+)\) frames=(\d+) commands=(\d+) fallbacks=(\d+)")
+DRAWING_RE = re.compile(r"drawing device: (.+)")      # the test programs of tests/, once they draw through Vulkan
 LEFT_RE = re.compile(r"Vulkan (?:cannot start|stopped)|using the (?:standard|original) renderer")
 PROGRAM_RE = re.compile(r"renderer=(?:vulkan|shadow|original) \((.+?)\)(?: startup=\S+| frames=\d.*)?")
 CPU_RE = re.compile(r"llvmpipe|lavapipe|swiftshader|softpipe", re.I)
@@ -137,6 +144,46 @@ def check_run(text, args, what, env=os.environ):
     return "not on the card: " + "; ".join(problems) if problems else None
 
 
+CANNOT_RE = re.compile(r"pc_game: Vulkan cannot start: .+; using the original renderer")     # renderer_opt.c, start()
+
+
+def check_asked(stderr, args, what, env=os.environ):
+    """For a tool that started the game only to ask it something, with arguments that name the Vulkan renderer (optionpairs.py asks
+    which values the program greys; without a disc it ends before any window or frame): the reason why that was no mere question,
+    or None. Such a program does start its device (renderer_opt.c, start(): one line `pc_game: renderer=vulkan (DEVICE)`, or the
+    line that Vulkan cannot start; MJS 261226-092203-795921) and ends it (gpu_select.c: the same device with `frames=0 commands=0
+    fallbacks=0`; MJS 261226-094211-f95695), and says nothing else of a renderer. In a card run the device must be
+    the card, since the answers are taken for runs on it. Starts sees such a program like any other, so a good one is noted with its
+    command line, and the verdict takes exactly the programs with that command line out of the runs nobody judged; a bad one is
+    noted as a run that failed."""
+    if not asks_vulkan(args):
+        return None
+    starts, cannot, ends, problems = [], [], [], []
+    for line in map(str.rstrip, stderr.splitlines()):
+        if line.startswith("pc_game: --option "):       # its answers may name a renderer
+            continue
+        end = END_RE.fullmatch(line)
+        if START_RE.fullmatch(line):
+            starts.append(START_RE.fullmatch(line)[1])
+        elif CANNOT_RE.fullmatch(line):
+            cannot.append(line)
+        elif end and end.groups()[1:] == ("0", "0", "0"):      # the device's last line: it drew nothing (gpu_select.c; MJS 261226-094211-f95695)
+            ends.append(end[1])
+        elif any(r.search(line) for r in (START_RE, WINDOW_RE, END_RE, AGAIN_RE, LEFT_RE)) or re.search(r"(?:pc_game: |gpu_select: |video=\S+ )renderer=", line):
+            problems.append(f"asked only, but a renderer spoke: {line[:160]}")
+    if len(starts) + len(cannot) > 1:
+        problems.append(f"asked only, but {len(starts) + len(cannot)} lines of a device's start")
+    if ends and ends != starts:
+        problems.append(f"asked only, but the device's last line names {', '.join(ends)}, and started was {', '.join(starts) or 'none'}")
+    if CARD in env:
+        problems += [] if starts or cannot else ["asked in a card run, but no line names a device"]
+        problems += [f"asked on {d}, not {env[CARD]}" for d in starts if d != env[CARD]]
+        problems += [f"asked in a card run, but {line[9:160]}" for line in cannot]
+        with open(env[LEDGER], "a") as f:
+            f.write(json.dumps({"run": what, "problems": problems, "game": False, **({} if problems else {"asked": " ".join(map(str, args))})}) + "\n")
+    return problems[0] if problems else None
+
+
 def check_device(name, what, env=os.environ):
     """The same for a program without a window that names its one device."""
     if CARD in env:
@@ -144,6 +191,20 @@ def check_device(name, what, env=os.environ):
         note(what, problems, env)
         if problems:
             raise CardError("not on the card: " + problems[0])
+
+
+def check_drawing(stderr, what, draws=True, env=os.environ):
+    """The same for a test program that has to draw through Vulkan: every device its lines name. One that names none is refused, outside
+    a card run too: nobody could say where it drew. `draws` False: its test says that this case starts no device, and one that does is refused."""
+    lines = [line.rstrip() for line in stderr.splitlines()]
+    found = [m[1] for m in (r.fullmatch(line) for line in lines for r in (DRAWING_RE, START_RE, END_RE, AGAIN_RE)) if m]
+    if bool(found) != draws:
+        why = f"it starts {found[0]}, and was to start no device" if found else "it names no device"
+        if CARD in env:
+            note(what, [why], env)
+        raise CardError(f"{what}: {why}: {stderr[-600:]}")
+    for name in dict.fromkeys(found):
+        check_device(name, what, env)
 
 
 def check_program(stderr, what, env=os.environ):
@@ -182,6 +243,11 @@ def child_env(env, args):
     return env
 
 
+def window_driver(env=os.environ):
+    """The video driver a test's window is on: SDL's `offscreen` outside a card run, in one the driver child_env sends a window to."""
+    return child_env({**env, "SDL_VIDEO_DRIVER": "offscreen"}, ["--window"])["SDL_VIDEO_DRIVER"]
+
+
 def screen_time(args, env=os.environ):
     """Seconds of processor time the hidden screen has taken so far, when a window of this run is on it; else None."""
     if CARD not in env or DESKTOP in env or SCREEN_PID not in env or "--window" not in [str(a) for a in args]:
@@ -211,12 +277,12 @@ def query(field):
 
 
 @contextlib.contextmanager
-def hidden_screen(folder):
-    """Xvfb, a screen in memory; yields (its display's name, the process). The number is the first free one Xvfb finds itself."""
+def hidden_screen(folder, size="3840x2160"):
+    """Xvfb, a screen in memory of `size`; yields (its display's name, the process). The number is the first free one Xvfb finds itself."""
     read, write = os.pipe()
     with open(folder / "screen.log", "wb") as log:
         try:
-            proc = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", "3840x2160x24", "-nolisten", "tcp"], stdout=log,
+            proc = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", f"{size}x24", "-nolisten", "tcp"], stdout=log,
                                     stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, pass_fds=(write,))
         except OSError:
             os.close(read)
@@ -389,12 +455,16 @@ class Starts(threading.Thread):
             self.look()
 
 
-def verdict(ledger, rc, started=()):
-    """(exit status, the last line) from CMD's exit status, the ledger and the runs Starts saw; a ledger that cannot be read is no pass."""
+def verdict(ledger, rc, started=(), asked_only=False):
+    """(exit status, the last line) from CMD's exit status, the ledger and the runs Starts saw; a ledger that cannot be read is no pass.
+    `asked_only`: CMD was to ask questions and draw nothing (--asked-only)."""
     try:
         rows = [json.loads(line) for line in Path(ledger).read_text().splitlines()]
         bad = [r for r in rows if r["problems"]]
         games = sum(bool(r["game"]) for r in rows)
+        asked = {r["asked"] for r in rows if "asked" in r}      # check_asked: programs that only answered a question, by their whole command line
+        started = [s for s in started if str(s).strip() not in asked]
+        rows = [r for r in rows if "asked" not in r]            # and no question stands for a run: a job of questions alone judged nothing
     except (OSError, ValueError, KeyError, TypeError) as e:
         return 1, f"gpu-run: FAIL the ledger of the runs cannot be read: {e}"
     said = f"{len(rows)} runs judged, {len(bad)} not on the card"
@@ -404,6 +474,10 @@ def verdict(ledger, rc, started=()):
         said += f"; {len(started)} runs on the Vulkan renderer were started and {games} judged, so {len(started) - games} may have been drawn anywhere"
     if rc != 0:
         return (rc if 0 < rc < 256 else 1), f"gpu-run: FAIL the command ended with status {rc}; {said}"
+    if asked_only and not rows and not started and asked:        # a question with a wrong answer is one of `rows`
+        return 0, f"gpu-run: PASS {len(asked)} questions asked on the card, nothing drawn"
+    if asked_only:
+        return 1, f"gpu-run: FAIL --asked-only wants questions alone: {len(asked)} questions asked on the card; {said}"
     if bad or not rows or len(started) > games:
         return 1, f"gpu-run: FAIL {said}"
     return 0, f"gpu-run: PASS {said}"
@@ -455,8 +529,12 @@ def main(argv=None):
     screens = ap.add_mutually_exclusive_group()
     screens.add_argument("--window-manager", action="store_true")
     screens.add_argument("--desktop", action="store_true")
+    ap.add_argument("--screen", default="3840x2160", metavar="WxH", help="the hidden screen's size")
+    ap.add_argument("--asked-only", action="store_true", help="CMD only asks the game questions and draws nothing")
     a = ap.parse_args(argv[:split])
     command = argv[split + 1:]
+    if not re.fullmatch(r"[1-9]\d{2,4}x[1-9]\d{2,4}", a.screen):
+        ap.error(f"--screen {a.screen}: want WIDTHxHEIGHT")
     if not command and not a.selftest:
         ap.error("no command after --")
     if os.environ.get("MJS_GPU") != "1":
@@ -473,10 +551,10 @@ def main(argv=None):
             if len(icd) != 1:
                 raise CardError(f"{len(icd)} Vulkan driver files of the card, not 1")
             (folder / "ledger").touch()
-            with hidden_screen(folder) as (screen, xvfb), \
+            with hidden_screen(folder, a.screen) as (screen, xvfb), \
                     window_manager(folder, screen) if a.window_manager else contextlib.nullcontext() as manager, \
                     desktop(folder, card) if a.desktop else contextlib.nullcontext((None, None)) as (socket, compositor):
-                print(f"gpu-run: {card}, driver {query('driver_version')}, hidden screen up{', a desktop on the card' if a.desktop else ''}", flush=True)
+                print(f"gpu-run: {card}, driver {query('driver_version')}, hidden screen {a.screen} up{', a desktop on the card' if a.desktop else ''}", flush=True)
                 env = {**os.environ, CARD: card, LEDGER: str(folder / "ledger"), SCREEN: screen, SCREEN_PID: str(xvfb.pid), "XDG_RUNTIME_DIR": tmp,
                        "VK_DRIVER_FILES": icd[0], "VK_ICD_FILENAMES": icd[0]}
                 if socket:
@@ -507,7 +585,7 @@ def main(argv=None):
                 if compositor is not None and compositor.poll() is not None:
                     print(f"gpu-run: FAIL the desktop ended (status {compositor.returncode})")
                     return 1
-                code, line = verdict(folder / "ledger", rc, list(starts.seen.values()))
+                code, line = verdict(folder / "ledger", rc, list(starts.seen.values()), a.asked_only)
                 print(line)
                 return code
     except Stopped as e:

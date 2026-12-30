@@ -1,6 +1,6 @@
 # Options pages
 
-Part of [pc-port.md](pc-port.md), "Option table"; a file of its own because that one is at the 512 KB limit.
+Part of [pc-port.md](pc-port/option-table.md), "Option table"; a file of its own because that one is at the 512 KB limit.
 
 The game's Options screen, on the title and in the START menu, has three more pages behind L2 and R2: Controls, Graphics and Game, one row
 per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` leaves the screen as it was in 1.0, for comparisons.
@@ -28,19 +28,40 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 * **Picture.** The game's page keeps waiting underneath. On a new page the
   ordering-table walk leaves out its packets (`gpu_set_walk_filter`: the six primitives of each text window, and every 12x12 sprite); what the
   game drew behind them stays. The overlay list is made when a picture is drawn and shown with that same picture, one pass later.
-  It goes to the Options window's slot of the overlay (pc-port.md, "Overlay layer"). The game has two pairs of window colours and takes this screen's by
+  It goes to the Options window's slot of the overlay (pc-port/video.md, "Overlay layer"). The game has two pairs of window colours and takes this screen's by
   the end index of its window (`Moji_window_colour_by_end`), as the pages do; the first pair, the message windows', is a flat blue here.
   Options subtracts white before the normal half blend, so the robots behind the text disappear. General does this at delivery of
   the subtractive quad, restoring its command immediately afterwards. The other pages and the extra strip for long key names use
   a private copy of the window colours. Both keep the original tint and frame. Other message windows use the original pair.
 * **Keeping the values.** When the screen closes, or the program ends on it, `on close` options come into force and the changed rows are
   written to the config file; values given with `--option` for one run are not. A developer run keeps nothing.
+  A file that cannot be written at that moment (a full disk, a folder that takes no file) loses nothing: the save says that it failed
+  (`save_options` in `pc_main.c`, one line on stderr each time), the rows stay changed (`keep_changes`), and they are handed over again,
+  with what was changed since, at the next close of the screen and when the program ends (`pc_options_screen_end`, the program's `atexit`).
+  Only a file that still cannot be written when the program ends keeps the old values; the options stay in force for the run meanwhile.
 * **Display, Scaling and Filter** act on the window at once (`pc_video_set_fullscreen`, `pc_video_set_picture`). F11 changes the Display row
   too, but writes nothing to the config.
 
 Tests: `tests/test_options_menu.py` (the model over the real table), `tests/test_options_screen.py` (the running game, with and without the
 pages; needs the disc). Its twin test plays with random buttons from fixed seeds and never opens the screen: on every pass the game's memory and the
 picture on show must be the same with the pages and with `--no-options-pages`. `MML_TWIN_PASSES=16000` makes the runs longer.
+Its tests of a settings file that cannot be written shut the file's folder (mode 0555), open it at the line of stderr that names a
+refused save, and read from the probe's `kept` lines what the file held in the pass of each close of the screen; the repair taken out
+again in a copy of `options_screen.c` (`FAULTS`) must fail each of them. `tests/test_bindings_page.py` does the same for a key.
+One of them changes the row in the START menu of a played game. Their twin test (eight fixed seeds of random presses on the Game page,
+once with the folder shut and once with it open) asks for the same screens and memory in both runs and, at the end, the file the open
+run wrote; what is expected comes from the open run's file after each close and at its end alone. A row changed back to what the file
+holds needs no save: nothing is refused for it, and the file stays (`test_a_row_changed_back_after_a_failed_save_has_nothing_left_to_save`).
+The memory is compared on every pass, not only at the end: with `OPTIONS_TRACE=FILE` the probe (`tests/pc_options_screen.c`, which wraps the
+frame hook too) writes one row at the top of each pass, whatever the screen shows: a sum of the whole arena and the scratchpad, a sum of the
+same memory just after each run of the `pads_update` handlers of the pass before (the screen closes and saves in one of them), their count,
+and sums of `Game_work` and of the player's work. `same_on_every_pass` takes the rows of the refused run and of the open one: a trace that is
+missing, cut, of another length than the run's `--frames`, or with a pass lost or twice is refused, and the first pass that differs is named
+with its sums. The sequence tests of a refused save and the START menu's use it too. Its control is `OPTIONS_POKE=KIND:PASS`: `held` changes
+a byte of the game's memory for one whole pass and puts it back, so the end of the run shows nothing
+(`test_a_difference_in_one_pass_that_is_put_back_is_found_and_its_pass_named`, `test_a_close_whose_pass_left_no_sum_after_the_handlers_is_refused`,
+`test_the_twins_are_red_by_the_comparison_pass_by_pass_and_green_without_it`,
+`test_a_trace_that_is_missing_cut_short_or_of_another_length_is_refused`).
 
 `tests/test_options_live.py` is a player at the keyboard, the mouse and a gamepad of the running program (`tests/pc_options_live.c` has the script's
 words): it switches the options in these pages from the title and from START, reads the settings file, starts again, and checks that each
@@ -144,6 +165,8 @@ the row again.
   allows, a new run with the settings file those edits left is played by a player who has that file's inputs and no others.
 * **Saving.** After each change, each answered question and on leaving, `pc_bindings_save` writes the settings file (only when something
   changed). The screen closing under the page, or the program ending on it, closes the page first (`pc_options_menu_open`).
+  A save that failed (one line on stderr) leaves the change in force and unsaved; it is made again at the next change, when the page is
+  left, when the Options screen closes and when the program ends (`pc_bindings_page_keep`, called by `options_screen.c`).
 
 Tests: `tests/test_bindings_page.py` plays it with `tests/pc_options_live.c`, the player at the keyboard, the mouse and a gamepad (SDL events
 through the program's own event loop), on both menus: OK with a key and with a controller button of its own among the cases, a new input

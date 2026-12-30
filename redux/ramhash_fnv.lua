@@ -1,5 +1,5 @@
 -- redux/ramhash_fnv.lua
--- The page hash of the boot-rung RAM comparison (docs/pc-port.md, "Boot-rung RAM comparison"): 32-bit FNV-1a over the 32-bit
+-- The page hash of the boot-rung RAM comparison (docs/pc-port/boot-rung-ram-comparison.md, "Boot-rung RAM comparison"): 32-bit FNV-1a over the 32-bit
 -- little-endian words of a 4 KiB page,
 --     h = 0x811C9DC5;  for each word w: h = ((h xor w) * 0x01000193) mod 2^32
 -- Integer-exact in LuaJIT, whose numbers are doubles: 0x01000193 = 2^24 + 403, so (x * 0x01000193) mod 2^32 is
@@ -13,7 +13,7 @@
 -- (an ffi cast of the RAM or of any buffer), indexes are in words.
 -- line_hashes is the line mode's: the same hash over every 64-byte line (16 words), 64 per page, page after page, as one flat list.
 --
--- The word masks (docs/pc-port.md, "Word masks"; tools/pc/ramhash_mask.py writes the file): parse_mask reads the mask file
+-- The word masks (docs/pc-port/word-masks.md, "Word masks"; tools/pc/ramhash_mask.py writes the file): parse_mask reads the mask file
 --     rammask 1 / sha1 <40 hex> / runs <N> words <W> / run 0x<addr> <nwords> 0x<keep> <*|0x<window word>> <0|1 guard> ... / end
 -- into { sha1, nruns, nwords, runs = { { addr, nwords, keep, when (nil = always), guard } ... } } (or nil and a message). apply_mask
 -- copies the 2 MiB `src` into `dst` and ANDs the words of the runs that apply while the stage window word is `window` with `keep`

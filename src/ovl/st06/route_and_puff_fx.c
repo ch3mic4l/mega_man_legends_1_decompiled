@@ -834,6 +834,8 @@ void Stg_step_jittered_quad_effect(StgRec *record) {
             } else {
                 shade_index = point + phase + effect->f0A * 8;
             }
+            /* a point put back at the bottom is a new element: its shade goes from 15 to 0 there */
+            PC_HOOK(key_part, point + (shade_index & 8) * 2);
             packet = Effect_take_sprite_primitive();
             if (!(effect->f09 & 1)) {
                 St06_jittered_quad_points[*(s8 *)&effect->f0E][point].x -= rand() & 7;

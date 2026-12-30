@@ -1,6 +1,6 @@
 # Skip cutscene
 
-Part of [pc-port.md](pc-port.md), "Video"; a file of its own because that one is at the 512 KB limit.
+Part of [pc-port.md](pc-port/video.md), "Video"; a file of its own because that one is at the 512 KB limit.
 
 2.0's Skip cutscene (m7-skipcore20a; its drawn prompt m7-skipprompt20a; `docs/design-2.0/cutscene-skip.md`, option C). The option
 `game.skip_cutscenes`, on by default for a player and off in a developer run (`--skip-cutscene` turns it on for one run). Until it is first on nothing is installed. Turned off in the
@@ -72,7 +72,7 @@ already there, and edits port 1's buffer just before the game reads it.
 
 ## The prompt on screen
 
-`src/pc/features/skip/skip_prompt.c`, a layer of the overlay (`docs/pc-port.md`, "Overlay layer"). It reads `pc_skip_state` once for each picture
+`src/pc/features/skip/skip_prompt.c`, a layer of the overlay (`docs/pc-port/video.md`, "Overlay layer"). It reads `pc_skip_state` once for each picture
 and changes nothing; while the state is hidden, when no scene runs (the skip sees a scene's end a pass late, and runs on while its last text closes)
 and over the Options screen, it draws nothing.
 

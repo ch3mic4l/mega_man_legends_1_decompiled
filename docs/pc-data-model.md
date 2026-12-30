@@ -152,7 +152,7 @@ natively linked): the 31 stage overlays' `.data` holds 7,648 words equal to the 
 dispatch tables; 37 more in the SHL overlays, 13 in SUPPORT), 390 equal to main function entries, and the heads of the stage
 overlays (and SUPPORT) hold 4,504 (73) pointers into their own chunk; they become C initialisers once the overlay is C (M7).
 **R4 stays open** for disc data in the unscanned representations and for callbacks that runtime code stores into main
-objects. A function address read from data is called through `PS1_FN` (`docs/pc-port.md`, "Address translation"), which looks the address up in the R4 table (`docs/pc-port.md`, "R4 table") and aborts, naming the nearest functions, when it is no entry. What would close it: the consumer code of each kind (EBD loader at 0x8002FA38, the MDT consumer, STG and IDX consumers
+objects. A function address read from data is called through `PS1_FN` (`docs/pc-port/address-translation.md`, "Address translation"), which looks the address up in the R4 table (`docs/pc-port/closure.md`, "R4 table") and aborts, naming the nearest functions, when it is no entry. What would close it: the consumer code of each kind (EBD loader at 0x8002FA38, the MDT consumer, STG and IDX consumers
 at 0x8003777C, 0x800219C4, 0x80022278, 0x8003A67C, 0x8003AC28) read for what is done with each field, or a PCSX-Redux trace
 of the loaded words that are used as a jump or memory base.
 

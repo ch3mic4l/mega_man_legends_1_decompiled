@@ -1,4 +1,4 @@
-/* Test of the libsnd/libspu stubs (`make pc-test`, `make pc-san-test`; docs/pc-port.md, "libsnd/libspu stubs"; M7 task m7-sound). No
+/* Test of the libsnd/libspu stubs (`make pc-test`, `make pc-san-test`; docs/pc-port/libsnd-libspu-stubs.md, "libsnd/libspu stubs"; M7 task m7-sound). No
  * SDL3, no game data: the VAB heads are built here from the public layout (src/pc/psyq/libsnd.c) and written to ps1ram; the numbers of
  * the counts are hand-derived (ceil(body / 0x800)) or the recorded numbers of the game's own banks (sizes and counts only, no bytes).
  * Prints one summary line; exit 0 if every check passed, 1 otherwise.

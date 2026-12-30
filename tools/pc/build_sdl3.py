@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build SDL3 for the PC port: static, 64-bit, from the pinned source under bin/sdl3-src (`make tools` fetches it from
-tools/tools.lock) into build/pc/sdl3/ (docs/pc-port.md, "SDL3").
+tools/tools.lock) into build/pc/sdl3/ (docs/pc-port/sdl3.md, "SDL3").
 
     .venv/bin/python tools/pc/build_sdl3.py [--src bin/sdl3-src] [--build build/pc/sdl3] [-j N]
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sums up a flicker capture (`pc_game --flicker-log FILE`; docs/pc-port.md, "Flicker capture").
+"""Sums up a flicker capture (`pc_game --flicker-log FILE`; docs/pc-port/video.md, "Flicker capture").
 
     .venv/bin/python tools/pc/flicker_report.py LOG [--passes FIRST:LAST] [--gap 12] [--min-px 100] [--top 5]
                                                  [--swap-px 20000] [--swap-passes 4]

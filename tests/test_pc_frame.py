@@ -1149,7 +1149,7 @@ def test_frame_run_refuses_a_picture_name_that_leaves_the_directory(pcw, capsys)
     assert rc == 2 and "not under" in err and pcw.calls == []
 
 
-# --- scripted pad input at game events (docs/pc-port.md, "Scripted input") --------------------------------------------------
+# --- scripted pad input at game events (docs/pc-port/clock-and-pad.md, "Scripted input") --------------------------------------------------
 
 def press_yaml(tmp_path, presses, name="pm.yaml"):
     p = tmp_path / name

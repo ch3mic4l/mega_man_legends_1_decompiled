@@ -273,7 +273,7 @@ wins, and a keyed resubmit still reattaches (MJS leaves the priority out of its 
 ### GPU jobs
 
 Use `.venv/bin/python tools/mjs/run.py REV --gpu -d -c 4 -m 8G -t TIME --key K -- CMD` for a long drawing test, with CMD run through `tools/pc/gpu_run.py -- CMD` after the build.
-Short exact pixel tests stay on the pinned CPU driver (`VK_SWDRIVER=1`); which long command gains what: the table below.
+Every drawing check runs there, the short exact ones too: without a reserved card the targets stop with exit 2 before they build ([command card](command-card.md#vulkan-drawing-checks)). `VK_SWDRIVER=cpu`, outside a card job, is a diagnosis and no proof. What each long command took on either driver: the table below.
 One job for all cases of a revision: one GPU job runs at a time, at home only, and starts when the card has been quiet for two minutes.
 The user may switch the card off at any time: a cancelled job is no result, not a failure. Look, then resubmit by hand, never in a loop.
 A pass needs the last line `gpu-run: PASS`: every run was drawn and shown on the card, none on a CPU driver or the standard renderer, and no run was started that nobody judged.
@@ -282,10 +282,12 @@ Full screen there is 3840x2160: a run that is still showing pictures at its time
 How long the renderer itself works for a picture: `make pc-vk-passtime` (`tools/pc/pass_time.py`; [where the time goes](design-2.0/renderer-plan.md#where-the-time-of-a-picture-goes)).
 What a player's desktop would give: `gpu_run.py --desktop` (sway on the card, no monitor) with `pass_time.py --desktop`.
 The window tests (`tests/test_pc_vkpresent.py`, `tests/test_pc_scaleplay.py`, with `MML_VK_TEST=1`) run there too, with `gpu_run.py --window-manager`: resize, full screen, lost device and lost surface on the card (62 s and 628 s, RTX 5080). The `memory` case is skipped there: it needs the CPU driver's one memory type.
+The rows of the options together that hold the High resolution renderer (`make pc-options-test`, `docs/commands/pc.md`, "The 2.0 options together") are a GPU job too, from 2026-12-26 on (the user: no frames without a graphics card): after `make` and `make pc-vk-sdk`, `tools/pc/gpu_run.py --screen 1024x768 --window-manager -- make pc-options-test VK=1 "OPTIONS_ARGS=--jobs 4 --only ROW"` (the target starts that wrapper by itself where none is around it), one such step for each row, each with its own `timeout`, as many rows as fit into the job. `--screen WxH` is the hidden screen's size (3840x2160 without it): that test's screens are 1024x768 everywhere else. A pass of the game takes 33 to 45 ms there at every Resolution, 2x as 8x, against 7 ms without the renderer (RTX 2080, MJS 261226-072731-18e5f1): the screen's socket again, not the drawing. A step whose output goes to a file shows nothing when the job is cut: let each step print its lines as they come.
 
 Seconds of each long command, once on each driver, builds not counted (m7-gpujobs20a). The CPU driver ran on chris-compiler with 8 CPUs except where noted.
+They were measured before the user's decision that nothing is drawn without a graphics card: the column "Then" is the choice of that time. A drawing check runs on the card today, whatever it says.
 
-| Command | CPU driver | Card | Use |
+| Command | CPU driver | Card | Then |
 | --- | --- | --- | --- |
 | `scale_play.py --part chains` | 1,568 | 403 (RTX 2080) | card |
 | `scale_play.py --part twins` | 1,089 | 426 (RTX 2080) | card |
@@ -386,7 +388,7 @@ The same policy applies to a merge commit and a range. Standalone lint exits are
 | kind | checks | size |
 |---|---|---|
 | `commit` | `make check` (configure, ninja, byte-compare) and the tab-split guard, and `mergeloss --commit REV` when REV is a merge (m7-mergeguard20a): the code-only commit gate unless the commit touches a packer input ("Gate routing"). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 15m` |
-| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `mergeloss --range BASE..REV` (lines a merge dropped; `docs/commands/lints.md`), `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py`, `functest objects` (the function tests compiled, not linked or run, when the range touches `src/pc/runtime/hooks.*`, `include/pc_hooks.h`, `pc_main.c` or `configure_pc.py`), `vk compile` (`make pc-vk-compile`, when the range touches what only the Vulkan build compiles: "The step `vk compile`" below; `final` too), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 90m` (farm hosts are slower than home; code half `-t 45m`); `-c 8 -m 16G -t 150m` when `make mergetests-range` selects 100 test files or more, or they cannot be counted (`tip_size`: decided from BASE and REV before the submit and printed as `gate: size: ...`; not part of the key, so `--rerun-failed` keeps the size its plan was saved with; m7-gatecarry20a) |
+| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `mergeloss --range BASE..REV` (lines a merge dropped; `docs/commands/lints.md`), `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py`, `functest objects` (the function tests compiled, not linked or run, when the range touches `src/pc/runtime/hooks.*`, `include/pc_hooks.h`, `pc_main.c` or `configure_pc.py`), `vk compile` (`make pc-vk-compile`, when the range touches what only the Vulkan build compiles: "The step `vk compile`" below; `final` too), `windows build` (`make pc-win-compile`, when the range touches a Windows build input; left out with a note otherwise: "The step `windows build`" below; `final` too), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 90m` (farm hosts are slower than home; code half `-t 45m`); `-c 8 -m 16G -t 150m` when `make mergetests-range` selects 100 test files or more, or they cannot be counted (`tip_size`: decided from BASE and REV before the submit and printed as `gate: size: ...`; not part of the key, so `--rerun-failed` keeps the size its plan was saved with; m7-gatecarry20a) |
 | `final` | `tip`, then `make pc-test` and `make pc-san-test` (on the split route as their parts, "Gate routing"; m7-homeshrink1) | `-c 8 -m 16G -t 4h` as one home job; split: home `-c 4 -m 12G -t 2h`, suite `-c 8 -m 16G -t 3h` |
 
 `make expected` runs once per job, as its own check right before the first check that reads `expected/` (pytest, `make mergetests-range`,
@@ -502,6 +504,25 @@ programs 11 s, fsr 120 s); 248 s in MJS 261224-124553-d71057; 509 s on a slower 
 **Not compiled by the step** (it can break and every gate stays green): `src/pc/win/vk_loader_win.c`, which only the Windows build
 compiles (the job image has no Windows compiler). The step prints it on every run and names it in its result line
 (`NOT_COMPILED`); any other `*.c` of `src/` that names Vulkan or `MML_FSR` and that neither build compiles is a FAIL.
+
+### The step `windows build` (m7-wingate20a)
+
+Cross-compiles and links the Windows PC port with `MML_VK=1` (`make pc-win-compile`, `tools/pc/win/win_compile.py`;
+`docs/commands/pc.md`) in `tip` and `final` gates and in the merge check (`tools/orch/mjs_checks.sh`) whenever the range
+or merge touches a Windows build input (`src/**` outside `src/logo/`, `include/**`, `Makefile`, `configure.py`,
+`tools/tools.lock`, `tools/pc/win/**`, the `tools/pc/` and `tools/` modules `configure_win.py` and the build read,
+`config/` tables and non-LOGO symbol files, `tests/pc_vkpresent.c`, `docs/images/banner.jpg`, `tools/imgui`,
+`tools/libchdr`, `.gitmodules`, or the job-image files). Left out with a note (`gate: note: windows build left out ...` /
+`orch-mjs ... note: windows build left out ...`) otherwise; an unreadable revision or Makefile fails closed.
+
+It verifies all 25 built Windows programs (including `build/win/release/pc_game.exe`, `build/win/pc_game.exe` and
+`build/win/pc_vkpresenttest.exe`): PE x86-64 format, clean import table with `kernel32.dll` and only Windows system DLLs
+(never `vulkan-1.dll` or MinGW runtime DLLs), no `.dll` beside any program, whole PE binaries (`dist.py --check-whole`),
+and complete input coverage (`judge_inputs` against `configure_win.py`, `ninja -t inputs` and `ninja -t deps`). It runs
+nothing on Windows and removes `build/win` afterwards (unless `--keep` is set). The Vulkan kit uses the same kept-kit
+lookup (`--vk-kit` / `MML_VK_KIT_NAME`) as `vk compile`; MinGW-w64 comes from verified `tools-bin` (`bin/mingw-w64`),
+`${XDG_CACHE_HOME:-~/.cache}/mml1/mingw-w64`, or `tools/pc/win/mingw_install.sh` (explicit `MML_MINGW` is validated
+strictly; a missing or broken kit is FAIL, never a skip).
 
 ### Gate routing
 
@@ -1169,7 +1190,8 @@ entry and its disc extraction, while the GTE test itself still reads no disc.
 It commits the merge there and submits that exact SHA with `tools/mjs/run.py`. The key is
 `mml-merge-<lane>-<sha12>`. Configure, Ninja, expected objects, `make check`, `make pc-check`,
 `make pc`, `make pc-vk-compile` when either side of a merged tip touched what it compiles ("The step `vk compile`
-and the kept Vulkan kit" above) and the selected pytest files run in the worker. Selection compares the committed
+and the kept Vulkan kit" above), `make pc-win-compile` when either side of a merged tip touched a Windows build input
+("The step `windows build`" above; m7-wingate20a) and the selected pytest files run in the worker. Selection compares the committed
 index to the merge's first parent. A release-list merge also runs the release smoke tests.
 The controller holds both locks across `mjswake.py` and reads the scheduler record and log
 before fast-forwarding integration. A hand merge during the wait causes a new candidate

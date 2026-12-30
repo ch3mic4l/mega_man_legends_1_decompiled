@@ -1,5 +1,5 @@
 -- redux/gtemat_probe.lua
--- Active probe of the original libgte matrix and light calls inside PCSX-Redux (docs/pc-port.md, "libgte set-up and libsys";
+-- Active probe of the original libgte matrix and light calls inside PCSX-Redux (docs/pc-port/libgte-set-up-and-libsys.md, "libgte set-up and libsys";
 -- tools/pc/redux_gtemat.py runs it). Redux boots a game EXE with -exe (ROCK_NEO.EXE: its own crt0 runs, so gp, sp and the BSS are the
 -- game's). At the EXE's `main` (an Exec breakpoint) this script copies the stub tools/pc/redux/gtemat_stub.S into RAM and points pc at
 -- it; from then on the stub calls one library function per step with the arguments and GTE register values this script puts in its

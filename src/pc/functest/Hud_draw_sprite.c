@@ -19,7 +19,7 @@
  * Synthetic data in `ps1ram` (the pointer variable at its symbol's offset, the display buffer, the primitive area and the record in places of their own) and in
  * the scratchpad word 0x70.
  *
- * The one place the PC build departs from the asm: the advanced primitive pointer is stored by `PS1_A`, which answers in the KSEG0 form (docs/pc-port.md,
+ * The one place the PC build departs from the asm: the advanced primitive pointer is stored by `PS1_A`, which answers in the KSEG0 form (docs/pc-port/address-translation.md,
  * "the way back is always KSEG0"), where the asm adds 0x28 to whatever form the word had. A primitive pointer given in the KSEG1 form is therefore expected back
  * in its KSEG0 form (the link and every other byte are the asm's). */
 #include "functest.h"

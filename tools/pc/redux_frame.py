@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Redux side of the same-moment frame comparison (docs/pc-port.md, "Same-moment frames"; M7 task 17).
+"""The Redux side of the same-moment frame comparison (docs/pc-port/same-moment-frames.md, "Same-moment frames"; M7 task 17).
 
     .venv/bin/python tools/pc/redux_frame.py [--moments config/pc_frame_moments.yaml] [--only NAME ...] [--runs 2]
                                              [--cue build/us/MML.cue] [--elf build/us/main.elf] [--exe build/us/ROCK_NEO.EXE]
@@ -7,7 +7,7 @@
                                              [--program build/pc/pc_game] [--current]
 
 Boots the disc in PCSX-Redux (redux/boot_smoke.lua with MML_SMOKE_NO_INPUT=1: headless, `-interpreter -softgpu`, no pad input of the
-smoke's own; the optional `press:` list of the moments file is the only input, pressed by the probe at game events: docs/pc-port.md,
+smoke's own; the optional `press:` list of the moments file is the only input, pressed by the probe at game events: docs/pc-port/clock-and-pad.md,
 "Scripted input") with redux/frame_probe.lua loaded through MML_SMOKE_PROBE. The probe stops the game at each moment of the list and
 reads the display area as Redux's software GPU shows it (PCSX.GPU.takeScreenShot()). A moment is named by game events both sides see,
 never by a vblank number: `pass:P` is the P-th arrival at the top of the game's frame loop (counted from 1 since the first entry of
@@ -175,7 +175,7 @@ def parse_presses(raw, path, where="press"):
 
 def load_presses(path=MOMENTS_FILE):
     """[{spec, button, hold}] from the optional `press:` list of the moments file (scripted pad input at game events: both sides press the
-    same button at the same moment and release it `hold` loop tops later; docs/pc-port.md, "Scripted input"). `button` is one name or names
+    same button at the same moment and release it `hold` loop tops later; docs/pc-port/clock-and-pad.md, "Scripted input"). `button` is one name or names
     joined by '+' (kept in BUTTONS' order, each once: the text both sides print in their press lines; any chord of the 14 is accepted, no
     length limit), `hold` a count of passes (default DEFAULT_HOLD, at least MIN_REDUX_HOLD: the pad is never shown a tap shorter than four
     frames; a shorter hold is for `pc_game --press` by hand only). No list: no input at all. A malformed list is a SetupError. The list is

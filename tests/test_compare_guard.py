@@ -44,7 +44,11 @@ def test_a_whole_pair_is_counted(make):
     guard.pair("s", make("old"), make("new"), same_output="equal is right")
     assert guard.done("pqrs") == "tool: compared 12 rows in 4 pairs"
     guard.only("q", 1)
-    assert guard.done("pq") == "tool: compared 4 rows in 2 pairs"
+    with pytest.raises(Refused, match="unrequested"):
+        guard.done("pq")
+    with pytest.raises(Refused, match="duplicate"):
+        guard.done("pqrss")
+    assert guard.done("pqrs") == "tool: compared 10 rows in 4 pairs"
 
 
 @pytest.mark.parametrize("side", ["old", "new"])
@@ -252,3 +256,67 @@ def test_random_faults_are_never_counted(make):
             counted += 1
             assert not any(plan.values()), (i, plan)
     assert 500 < counted < 1100
+
+
+def finish(**changes):
+    from tools.pc.compare_guard import verdict
+    options = dict(requested=[("a", 2), ("b", 1)], observed=[("a", 2), ("b", 1)],
+                   children=[("run", 0), ("control", 1)], exits=[("run", 0), ("control", 1)], summary="complete", began=None)
+    verdict("tool", **{**options, **changes})
+
+
+def test_verdict_requires_began_keyword(capsys):
+    from tools.pc.compare_guard import verdict
+    with pytest.raises(TypeError, match="began"):
+        verdict("tool", [("a", 1)], [("a", 1)], children=[("run", 0)], exits=[("run", 0)], summary="stale")
+    assert not capsys.readouterr().out
+    verdict("tool", [("a", 1)], [("a", 1)], children=[("run", 0)], exits=[("run", 0)], summary="in-memory", began=None)
+    assert capsys.readouterr().out == "tool: PASS in-memory\n"
+
+
+@pytest.mark.parametrize("change,why", [
+    (dict(requested=[], observed=[]), "no rows"),
+    (dict(requested=[("a", 2)] * 2), "duplicate row"),
+    (dict(observed=[("a", 2)]), "missing row b"),
+    (dict(observed=[("a", 2)] * 2), "duplicate row a"),
+    (dict(observed=[("a", 2), ("x", 1)]), "unrequested row x"),
+    (dict(observed=[("a", 1), ("b", 1)]), "got 1, expected 2"),
+    (dict(observed=[("a", 3), ("b", 1)]), "got 3, expected 2"),
+    (dict(observed=[("b", 1), ("a", 2)]), "rows out of order"),
+    (dict(observed=[("", 1)]), "missing row name"),
+    (dict(observed=[("a", 0)]), "invalid value"),
+    (dict(observed=[("a", True)]), "invalid value"),
+    (dict(exits=[]), "missing child"),
+    (dict(exits=[("run", 0)] * 2), "duplicate child"),
+    (dict(exits=[("other", 0)]), "unrequested child"),
+    (dict(exits=[("control", 1), ("run", 0)]), "children out of order"),
+    (dict(exits=[("run", 1), ("control", 1)]), "got 1, expected 0"),
+    (dict(exits=[("run", 0), ("control", 0)]), "got 0, expected 1"),
+    (dict(exits=[("run", None)]), "invalid value"),
+    (dict(exits=[("run", False)]), "invalid value"),
+    (dict(began=Started()), "no outputs named"),
+])
+def test_verdict_refuses(change, why, capsys):
+    with pytest.raises(Refused, match=why) as error:
+        finish(**change)
+    assert not capsys.readouterr().out
+    print(error.value)
+
+
+def test_verdict_checks_every_file_before_printing(tmp_path, capsys):
+    first, second = tmp_path / "a", tmp_path / "new/b"
+    began = Started(first, second)
+    first.write_text("new")
+    second.parent.mkdir()
+    for state in ("missing", "nonempty", "older"):
+        if state == "nonempty":
+            second.touch()
+        if state == "older":
+            second.write_text("old")
+            os.utime(second, (1, 1))
+        with pytest.raises(Refused, match=state):
+            finish(began=began)
+        assert not capsys.readouterr().out
+    second.write_text("new")
+    finish(began=began)
+    assert capsys.readouterr().out == "tool: PASS complete\n"

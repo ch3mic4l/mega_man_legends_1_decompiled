@@ -124,14 +124,14 @@ allocation at every allocation of a short play in turn.
 
 ## Tests
 
-- `make pc-vk-scaleplay-test [VK_SWDRIVER=1]` (`tests/test_pc_scaleplay.py`, `tests/pc_scaleplay.c`): synthetic frames
+- `make pc-vk-scaleplay-test` (`tests/test_pc_scaleplay.py`, `tests/pc_scaleplay.c`): synthetic frames
   through the switch, the game's window code and the presenter on SDL's offscreen driver; planted faults (`MUTANTS`), each
   failing its case. Where a case asks whether a change of scale or a move to another device kept VRAM it reads the
   Vulkan GPU's own VRAM (`gpu_vk_read_vram`): the switch's copy (`gpu_select_vram`) is renewed only after a command,
   and neither is one.
   The `order` cases (`tests/pc_scaleplay.c`, `case_order`) fail a submit and then close, restart, resize and fall back in
   every order named in the test and in random ones; the test keeps its own list of open devices and the images on each.
-- `make pc-vk-scaleplay [VK_SWDRIVER=1] [SCALE_PLAY_ARGS=...]` (`tools/pc/scale_play.py`, needs the disc): the
+- `make pc-vk-scaleplay [SCALE_PLAY_ARGS=...]` (`tools/pc/scale_play.py`, needs the disc): the
   moments of `tools/pc/vk_shadow.py` at scale 1, 2 and 4, with changes of scale at random vblanks, with random input,
   and in a window; a second set of moments (`config/pc_scale_play_moments.yaml` with `--press-file
   config/pc_play_death.press`: a street, a shop, talking with a choice, a list over the scene, two pages of the START
@@ -142,12 +142,12 @@ allocation at every allocation of a short play in turn.
   config/pc_scale_play_screens.press`) holds the map, the options page and the save screen.
 - `tests/test_scale_play.py` plants one fault in each thing `scale_play.py` judges: a bit of one pass's RAM hash, a page of
   one checkpoint, a sound of the same length, a fall back, another scale, a missing picture, a picture of another size.
-- `tests/test_gfx_rows.py` (the two rows over a made-up device: every choice, order and failure) and `make pc-vk-gfxrows-test [VK_SWDRIVER=1]`
+- `tests/test_gfx_rows.py` (the two rows over a made-up device: every choice, order and failure) and `make pc-vk-gfxrows-test`
   (`tests/test_gfx_rows_live.py`, needs the disc: a player at the keyboard of the running game). `scale_play.py --by-rows` runs the replays with
   the rows in place of the switches. The live twin test has one exception to the definition above: the menu's sound for a press that changes a row
   of the Graphics page. A row that is greyed in one renderer refuses the press, so only the other run plays it. The twins run with that sound
   silent, and `test_the_menus_sound_is_the_only_exception` shows that with it they part at that very press.
-- `make pc-vk-scaleplay-layer [VK_SWDRIVER=1]`: above, with five planted faults the layer must name.
+- `make pc-vk-scaleplay-layer`: above, with five planted faults the layer must name.
 
 ## Limits, on record
 

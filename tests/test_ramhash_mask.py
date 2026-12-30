@@ -104,11 +104,13 @@ def test_the_loader_reads_the_section_and_names_the_file(tmp_path):
 
 def test_every_class_has_a_definition_in_the_code_the_file_header_and_the_doc():
     header = (ROOT / "config" / "pc_ram_excluded.yaml").read_text().split("\nversion: 1\n", 1)[0]
-    doc = (ROOT / "docs" / "pc-port.md").read_text()
+    chapter = ROOT / "docs" / "pc-port" / "word-masks.md"
+    doc_path = chapter if chapter.is_file() else ROOT / "docs" / "pc-port.md"
+    doc = doc_path.read_text()
     for cls, definition in rm.CLASSES.items():
         assert definition.strip() and "\n" not in definition
         assert cls in header, f"{cls} is not defined in the file header"
-        assert f"`{cls}`" in doc, f"{cls} is not defined in docs/pc-port.md"
+        assert f"`{cls}`" in doc, f"{cls} is not defined in {doc_path.relative_to(ROOT)}"
     assert rm.GUARDED <= set(rm.CLASSES)
 
 

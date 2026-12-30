@@ -1,5 +1,5 @@
 -- redux/gte_vectors.lua
--- Driver of the GTE comparison (docs/pc-port.md, "GTE", "Measured against PCSX-Redux"; tools/pc/redux_gte.py runs it). The guest is
+-- Driver of the GTE comparison (docs/pc-port/gte.md, "GTE", "Measured against PCSX-Redux"; tools/pc/redux_gte.py runs it). The guest is
 -- tools/pc/redux/gte_player.S: it executes one batch of COP2-side instructions (MTC2 / CTC2 / MFC2 / CFC2 / LWC2 / SWC2 / a
 -- command word, each with a value), stores one result word per operation into OUT_BUF and arrives at `sync_point`. This script owns
 -- the other side of that handshake:

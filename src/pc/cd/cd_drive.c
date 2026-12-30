@@ -1,4 +1,4 @@
-/* The CD drive model (docs/pc-port.md, "CD layer"). The drive's behaviour is psx-spx's ("CDROM Controller": the
+/* The CD drive model (docs/pc-port/cd-layer.md, "CD layer"). The drive's behaviour is psx-spx's ("CDROM Controller": the
  * status byte, the command and response tables, the interrupts INT1..INT5, Setmode, Setfilter, "CDROM Sector
  * Encoding"); what psx-spx does not give is a cd_model.h number or an [A] note here. No other implementation was
  * read.

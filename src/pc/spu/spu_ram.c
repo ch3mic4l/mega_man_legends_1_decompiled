@@ -1,4 +1,4 @@
-/* The SPU's 512 KiB sound RAM (docs/pc-port.md, "Software SPU (D9)"), from psx-spx "SPU Overview" / "SPU Memory layout"
+/* The SPU's 512 KiB sound RAM (docs/pc-port/software-spu-d9.md, "Software SPU (D9)"), from psx-spx "SPU Overview" / "SPU Memory layout"
  * (512 KiB, addressed in bytes from 0). Every access is bounds-checked: a span that leaves the RAM is refused whole, nothing
  * copied. The DMA rounding (PC_SPU_DMA_BLOCK_BYTES) is the one figure not from psx-spx: observed in PCSX-Redux (a run, not its
  * source; docs/sound-d9-study.md) and listed as an acknowledged deviation. No other implementation was read. */

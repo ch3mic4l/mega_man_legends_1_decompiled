@@ -5,7 +5,7 @@
 
 #include <stdio.h>
 
-/* A capture of the GPU's input over a stretch of the game (docs/pc-port.md, "GPU input capture"; `pc_game --dump-gpu-at`): the VRAM and the
+/* A capture of the GPU's input over a stretch of the game (docs/pc-port/gpu-input-capture.md, "GPU input capture"; `pc_game --dump-gpu-at`): the VRAM and the
  * state of the GPU when it starts, and every GP0/GP1 word the software GPU (gpu_soft.c) receives after that, in the scene format that
  * `tools/pc/redux_vram.py` plays through PCSX-Redux and `pc_gpusoft --play-scenes` plays through gpu_soft again. It answers one question:
  * do two renderers draw the same words differently, or was one of them given other words?

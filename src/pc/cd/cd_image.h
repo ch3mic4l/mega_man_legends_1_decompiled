@@ -6,7 +6,7 @@
 #include <stddef.h>
 
 /* The disc image reader: PBP, CHD, or a CUE sheet and the BIN files it names; raw 2352-byte sectors read by LBA
- * (docs/pc-port.md, "CD layer"). Sources: psx-spx, "CDROM File Formats" (CUE/BIN) and "CDROM Sector Encoding"
+ * (docs/pc-port/cd-layer.md, "CD layer"). Sources: psx-spx, "CDROM File Formats" (CUE/BIN) and "CDROM Sector Encoding"
  * (the sector formats and the MSF/LBA relation). */
 
 #define PC_CD_SECTOR_SIZE 2352    /* a raw MODE2/2352 sector: sync 12, header 4, subheader 8, user data and EDC/ECC */

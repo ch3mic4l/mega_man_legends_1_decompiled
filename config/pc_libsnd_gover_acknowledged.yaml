@@ -1,5 +1,5 @@
 # The return differences of the game-over capture (build/pc/libsnd-gover.json, D9 S13) in the plain replay, kept on purpose: the list the
-# S13 acceptance passes with --acknowledged (tools/pc/libsnd_check.py --require-evidence; docs/pc-port.md, "Game-over jingle (D9 S13)").
+# S13 acceptance passes with --acknowledged (tools/pc/libsnd_check.py --require-evidence; docs/pc-port/libsnd-libspu-stubs.md, "Game-over jingle (D9 S13)").
 # Same format and exact-count rule as config/pc_libsnd_acknowledged.yaml, whose counts belong to the two default recordings.
 functions:
   SpuGetKeyStatus:

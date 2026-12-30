@@ -1,5 +1,5 @@
 /* Test of the coroutines, the kernel thread/event/critical-section HLE and its block in ps1ram (`make pc-test`, `make pc-san-test`;
- * docs/pc-port.md, "Kernel and events"; M7 task m7-coro). No SDL3, no game code, no game data. The facts are hand-coded from the M7
+ * docs/pc-port/kernel-and-events.md, "Kernel and events"; M7 task m7-coro). No SDL3, no game code, no game data. The facts are hand-coded from the M7
  * study (.team/m7-design-r1-report.md, A.1, A.5, B.1; measured once on the BIOS Redux loaded (probably SCPH-7001, not recorded)): the handle values 0xFF000000/1/2, ChangeTh
  * returning 1 on both sides, the TCB status word 0x40000404 the game's slot set-up writes at TCB+0x94 through the table at KUSEG 0x110,
  * the scheduler / task / helper interleaving, the restart pattern (CloseTh + OpenTh on the same slot), the memory card's 8 events;
@@ -8,7 +8,7 @@
  * kept), the thread slots and the routine table live in `ps1ram` at their PS1 addresses. Prints one summary line; exit 0 if every
  * check passed, 1 otherwise.
  *
- * The BIOS random generator (`psyq_rand`/`psyq_srand`, docs/pc-port.md, "BIOS random generator") is tested here too: hand-derived values (the
+ * The BIOS random generator (`psyq_rand`/`psyq_srand`, docs/pc-port/bios-random-generator.md, "BIOS random generator") is tested here too: hand-derived values (the
  * ANSI C sample generator is the same formula: seed 1 gives 16838, 5758, 10113, 17515, 31051, 5627), the start value measured on
  * the SCPH-7001 Redux loaded (`redux_rand.py` names it in its evidence; its first 8 results), the 15-bit range, reseeding, and the wrap of the 32-bit state. `--rand-replay IN OUT` (the PC side of
  * tools/pc/redux_rand.py, `make pc-rand`) plays a plan of `op arg` lines (0 rand, 1 srand, 2 no call) and writes one decimal result per line.

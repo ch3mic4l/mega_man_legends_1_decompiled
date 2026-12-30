@@ -1,4 +1,4 @@
-/* CUE/BIN, PBP and CHD sectors (docs/pc-port.md, "CD layer"). The CUE reader follows psx-spx,
+/* CUE/BIN, PBP and CHD sectors (docs/pc-port/cd-layer.md, "CD layer"). The CUE reader follows psx-spx,
  * "CDROM File Formats" and "CDROM Sector Encoding". The CHD backend uses libchdr; CD track padding,
  * pregaps and audio byte order follow the CHD format in MAME's src/lib/util/cdrom.cpp. */
 #define _FILE_OFFSET_BITS 64
@@ -116,6 +116,7 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) 
 
     if (strncmp(p, "\xef\xbb\xbf", 3) == 0) p += 3;
     memset(out, 0, sizeof(*out));
+    const char eol = strchr(p, '\n') != NULL ? '\n' : '\r';
     while (*p != 0) {
         char line[1024];
         char tok[512], arg[512], arg2[512], extra[512];
@@ -123,7 +124,7 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) 
         size_t len = 0;
         int r;
 
-        while (p[len] != 0 && p[len] != '\n' && p[len] != '\r') {
+        while (p[len] != 0 && p[len] != eol) {
             len++;
         }
         line_no++;
@@ -134,11 +135,13 @@ int pc_cd_cue_parse(const char *text, PcCdCue *out, char *err, size_t err_size) 
         memcpy(line, p, len);
         line[len] = 0;
         p += len;
-        if (*p == '\r') p++;
-        if (*p == '\n') {
+        if (*p == eol) {
             p++;
         }
-        while (len > 0 && (line[len - 1] == '\r' || line[len - 1] == ' ' || line[len - 1] == '\t')) {
+        if (eol == '\n' && len > 0 && line[len - 1] == '\r') {
+            line[--len] = 0;
+        }
+        while (len > 0 && (line[len - 1] == ' ' || line[len - 1] == '\t')) {
             line[--len] = 0;
         }
         s = line;

@@ -371,7 +371,7 @@ KEEP outside the reviewed groups is a conservative default. RETIRE requires remo
 | test_gpscan.py | Tests for tools/gpscan.py, built entirely on synthetic hand-encoded MIPS o32 words (no game bytes) -- same convention as tests/test_exeinfo.py. | tools/gpscan.py | 42 | 548 | 0.67 | - | KEEP |
 | test_gpu_run.py | tools/pc/gpu_run.py: which runs of the game count as drawn and shown on the graphics card (made-up logs and programs). | tools/pc/gpu_run.py | 23 | 393 | 20.105 | 261225-104855-2c28cd | KEEP |
 | test_group_run.py | Checks a normal exit returns the output and stops a leftover descendant. | tools/pc/group_run.py | 6 | 155 | 8.561 | - | KEEP |
-| test_gte_identity.py | The PS1 forms of include/gte.h (docs/pc-port.md, "GTE"). | include/gte.h | 6 | 331 | 5.389 | - | KEEP |
+| test_gte_identity.py | The PS1 forms of include/gte.h (docs/pc-port/gte.md, "GTE"). | include/gte.h | 6 | 331 | 5.389 | - | KEEP |
 | test_gtelib_check.py | tools/pc/gtelib_check.py (the real-table check of rsin/rcos, `make pc-gtelib`) and the C side it drives, on a synthetic EXE. | tools/pc/gtelib_check.py | 10 | 125 | 3.201 | - | KEEP |
 | test_handasm.py | The "hand-written assembly" tier (FM8-R R4, restored by TAIL-Q2 (a) + TAIL-Q2b, user 2026-12-15. | tools/handasm.py | 6 | 137 | 10.098 | - | KEEP |
 | test_interp_census.py | Checks camera interpolation inventory against independent fixtures. | tools/pc/interp_census.py | 34 | 744 | 40.391 | - | KEEP |

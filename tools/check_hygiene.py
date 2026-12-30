@@ -41,12 +41,13 @@ MAX_BYTES = 512 * 1024
 # append-only, which grows); drop it once every open lane has merged the move
 MAX_BYTES_BY_PATH = {"docs/claims.md": 2 * 1024 * 1024, "docs/claims-archive.md": 4 * 1024 * 1024,
                      "docs/pc-playthrough.md": 2 * 1024 * 1024,
-                     "docs/pc-port.md": 1024 * 1024,  # 2.0 lanes add to it at once (2026-12-22); drop it when it is split
                      "docs/images/banner-full.png": 3 * 1024 * 1024}  # the banner's PNG master (user 2026-11-30): 2.3 MiB
 # Historical blobs only (--pre-push, commits before the tip): the single naming files' allowance before m7-namesplit1
-# (329b255a2f removed `"docs/naming-log.md": 4 * 1024 * 1024, "docs/naming.md": 4 * 1024 * 1024`)
+# (329b255a2f removed `"docs/naming-log.md": 4 * 1024 * 1024, "docs/naming.md": 4 * 1024 * 1024`),
+# and docs/pc-port.md's 1 MiB allowance before m7-pcportdo20a split it into docs/pc-port/
 HISTORICAL_MAX_BYTES_BY_PATH = {**MAX_BYTES_BY_PATH, "docs/naming.md": 4 * 1024 * 1024,
-                                "docs/naming-log.md": 4 * 1024 * 1024}
+                                "docs/naming-log.md": 4 * 1024 * 1024,
+                                "docs/pc-port.md": 1024 * 1024}
 PSX_EXE_MAGIC = b"PS-X EXE\0"  # real headers are NUL-padded; plain text mentions are not
 HEX_LITERAL = re.compile(rb"\b0x[0-9A-Fa-f]+\b")
 MAX_HEX_LITERALS = 1024  # per C/H file, unless the file is marked DATA-OK
@@ -138,7 +139,8 @@ def check_layout(mode, sha, path, sizes=True):
     if sizes and path in HISTORICAL_MAX_BYTES_BY_PATH and path not in MAX_BYTES_BY_PATH:
         size = int(git("cat-file", "-s", sha))
         if size > MAX_BYTES:
-            problems.append(f"is too large ({size} bytes > {MAX_BYTES}; its exception ended with the naming split)")
+            split_name = "pc-port split" if path == "docs/pc-port.md" else "naming split"
+            problems.append(f"is too large ({size} bytes > {MAX_BYTES}; its exception ended with the {split_name})")
     return problems
 
 
@@ -181,14 +183,23 @@ def main():
 
     if args.pre_push:
         pairs = push_lines(sys.stdin.read().splitlines())
-        tips = {}
-        for lsha, _rsha in pairs:
-            for mode_, sha, path in tree_entries(lsha):
-                tips[(sha, path)] = (mode_, sha, path)
-        # content rules on every pushed blob (historical size table); layout rules (current sizes) on the tips' trees
+        # content rules on every pushed blob (historical size table); layout rules (current sizes) on each tip's tree.
+        # Pre-split branch tips (without docs/pc-port/) keep the historical 1 MiB allowance for docs/pc-port.md so
+        # gate.py can still publish open pre-split lanes for branchclash; split tips, --staged and --all enforce 512 KiB.
         failures = [(path, p) for mode_, sha, path in push_entries(pairs)
                     for p in check_entry(mode_, sha, path, HISTORICAL_MAX_BYTES_BY_PATH)]
-        failures += [(path, p) for mode_, sha, path in tips.values() for p in check_layout(mode_, sha, path)]
+        seen_tip = set()
+        for lsha, _rsha in pairs:
+            tip_entries = tree_entries(lsha)
+            has_pc_port_split = any(p.startswith("docs/pc-port/") for _m, _s, p in tip_entries)
+            for mode_, sha, path in tip_entries:
+                key = (sha, path, has_pc_port_split)
+                if key in seen_tip:
+                    continue
+                seen_tip.add(key)
+                sizes = has_pc_port_split if path == "docs/pc-port.md" else True
+                for p in check_layout(mode_, sha, path, sizes=sizes):
+                    failures.append((path, p))
     else:
         entries = staged_entries() if args.staged else tree_entries()
         failures = [(path, p) for mode_, sha, path in entries

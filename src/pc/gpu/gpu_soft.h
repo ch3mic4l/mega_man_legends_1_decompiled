@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-/* The software GPU of the native port (docs/pc-port.md, "Software GPU"): a 1024x512 16-bit VRAM, the GP0 command
+/* The software GPU of the native port (docs/pc-port/software-gpu.md, "Software GPU"): a 1024x512 16-bit VRAM, the GP0 command
  * decoder, the GP1 state and a rasterizer. Not game-facing. Written from psx-spx (public hardware documentation)
  * only; where that is ambiguous the choice is a comment in gpu_soft.c and a line in docs/pc-port.md.
  *
