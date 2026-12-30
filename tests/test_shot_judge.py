@@ -59,6 +59,38 @@ def ppm(path, pixels):
     Path(path).write_bytes(b'P6\n%d %d\n255\n' % (pixels.shape[1], pixels.shape[0]) + pixels.tobytes())
 
 
+def png_chunk(kind, body):
+    return struct.pack('>I', len(body)) + kind + body + struct.pack('>I', zlib.crc32(kind + body))
+
+
+def paeth(a, b, c):
+    p = a + b - c
+    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+    return a if pa <= pb and pa <= pc else b if pb <= pc else c
+
+
+def png(path, pixels, filters=(0,), level=0, head=None, split=None, tail=b''):
+    """The game's own picture as src/pc/gpu/png.c writes it (the first bytes of a real one, 2026-12-29: 8 bits, colour type 2, stored
+    blocks, filter 0): `filters` are used line after line in turn; written here from the format's definition, not with shot_judge."""
+    height, width, _ = pixels.shape
+    lines = pixels.reshape(height, width * 3).astype(int)
+    raw = bytearray()
+    for j in range(height):
+        kind = filters[j % len(filters)]
+        raw.append(kind)
+        for i in range(width * 3):
+            a = lines[j, i - 3] if i >= 3 else 0
+            b = lines[j - 1, i] if j else 0
+            c = lines[j - 1, i - 3] if j and i >= 3 else 0
+            guess = (0, a, b, (a + b) // 2, paeth(a, b, c))[kind] if kind < 5 else 0
+            raw.append((lines[j, i] - guess) & 255)
+    body = zlib.compress(bytes(raw), level)
+    cut = len(body) // 2 if split else len(body)
+    data = b'\x89PNG\r\n\x1a\n' + png_chunk(b'IHDR', head or struct.pack('>IIBBBBB', width, height, 8, 2, 0, 0, 0))
+    data += png_chunk(b'IDAT', body[:cut]) + (png_chunk(b'IDAT', body[cut:]) if split else b'') + png_chunk(b'IEND', b'') + tail
+    Path(path).write_bytes(data)
+
+
 # ---- where the picture lies ------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize('size,want', [((640, 480), (0, 0, 640, 480)), ((5120, 1440), (1600, 0, 1920, 1440)), ((1000, 480), (180, 0, 640, 480)),
@@ -168,13 +200,72 @@ def test_no_bmp_is_refused(tmp_path):
 
 def test_ppm(tmp_path):
     ppm(tmp_path / 'a.ppm', game())
-    assert (sj.read_ppm(tmp_path / 'a.ppm') == game()).all()
+    assert (sj.read_game_picture(tmp_path / 'a.ppm') == game()).all()
     (tmp_path / 'b.ppm').write_bytes((tmp_path / 'a.ppm').read_bytes()[:-1])
     with pytest.raises(sj.Unreadable):
-        sj.read_ppm(tmp_path / 'b.ppm')
+        sj.read_game_picture(tmp_path / 'b.ppm')
     (tmp_path / 'c.ppm').write_bytes(b'P5\n2 2\n255\n1234')
     with pytest.raises(sj.Unreadable):
-        sj.read_ppm(tmp_path / 'c.ppm')
+        sj.read_game_picture(tmp_path / 'c.ppm')
+    (tmp_path / 'd.ppm').write_bytes(b'')
+    with pytest.raises(sj.Unreadable):
+        sj.read_game_picture(tmp_path / 'd.ppm')
+
+
+SMALL = np.random.default_rng(5).integers(0, 256, (9, 7, 3), dtype=np.uint8)
+
+
+@pytest.mark.parametrize('filters', [(0,), (1,), (2,), (3,), (4,), (0, 1, 2, 3, 4), (4, 3, 2, 1)])
+@pytest.mark.parametrize('level,split', [(0, False), (6, True)])
+def test_the_games_png_is_read(tmp_path, filters, level, split):
+    """The file the game writes as NAME-title.ppm is a PNG (the run of 2026-12-29 20:36 failed on it): each filter of the format, stored
+    and packed, in one IDAT and in two."""
+    png(tmp_path / 'a.ppm', SMALL, filters, level, split=split)
+    assert (sj.read_game_picture(tmp_path / 'a.ppm') == SMALL).all()
+
+
+def test_the_games_png_in_its_own_size(tmp_path):
+    png(tmp_path / 'a.ppm', game())
+    data = (tmp_path / 'a.ppm').read_bytes()
+    # as the real one starts: IHDR of 320x240, 8 bits, colour type 2; a zlib stream of stored blocks
+    assert data[:0x1d] == bytes.fromhex('89504e470d0a1a0a0000000d4948445200000140000000f00802000000') and data[0x29:0x2b] == b'\x78\x01'
+    assert (sj.read_game_picture(tmp_path / 'a.ppm') == game()).all()
+
+
+@pytest.mark.parametrize('how', ['cut', 'crc', 'filter', 'bits', 'colour', 'interlace', 'short', 'tail', 'no end', 'packed wrong'])
+def test_a_png_that_is_not_the_games_kind_is_refused(tmp_path, how):
+    path = tmp_path / 'a.ppm'
+    png(path, SMALL)
+    data = bytearray(path.read_bytes())
+    if how == 'cut':
+        data = data[:-20]
+    elif how == 'crc':
+        data[60] ^= 1
+    elif how == 'filter':
+        png(path, SMALL, (5,))
+        data = path.read_bytes()
+    elif how == 'bits':
+        png(path, SMALL, head=struct.pack('>IIBBBBB', 7, 9, 16, 2, 0, 0, 0))
+        data = path.read_bytes()
+    elif how == 'colour':
+        png(path, SMALL, head=struct.pack('>IIBBBBB', 7, 9, 8, 6, 0, 0, 0))
+        data = path.read_bytes()
+    elif how == 'interlace':
+        png(path, SMALL, head=struct.pack('>IIBBBBB', 7, 9, 8, 2, 0, 0, 1))
+        data = path.read_bytes()
+    elif how == 'short':
+        png(path, SMALL, head=struct.pack('>IIBBBBB', 7, 10, 8, 2, 0, 0, 0))
+        data = path.read_bytes()
+    elif how == 'tail':
+        data += b'more'
+    elif how == 'no end':
+        data = data[:-12]
+    else:
+        body = b'not a zlib stream'
+        data = bytes(data[:33]) + png_chunk(b'IDAT', body) + png_chunk(b'IEND', b'')
+    path.write_bytes(bytes(data))
+    with pytest.raises(sj.Unreadable):
+        sj.read_game_picture(path)
 
 
 def test_png_holds_the_same_picture(tmp_path):
@@ -211,7 +302,7 @@ def write_run(folder, run, change=None):
     for name, pixels in shots.items():
         if pixels is not None:
             bmp(folder / f'{name}.bmp', pixels)
-    ppm(folder / f'{run}-title.ppm', title)
+    png(folder / f'{run}-title.ppm', title)       # the game writes a PNG under that name
     return shots
 
 
@@ -283,7 +374,7 @@ def test_the_games_own_title_picture_is_needed(tmp_path):
 
 def test_the_title_must_be_the_games_title(tmp_path):
     write_run(tmp_path, 'vulkan')
-    ppm(tmp_path / 'vulkan-title.ppm', game(7))
+    png(tmp_path / 'vulkan-title.ppm', game(7))
     assert 'vulkan-title-window' in failed(sj.judge(tmp_path, sj.expected('vulkan')))
 
 

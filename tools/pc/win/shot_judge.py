@@ -6,7 +6,7 @@ vk_run.ps1 takes each picture from the display (pc_screencap.exe, 24-bit BMP of 
   bands along the edges of that place holds something that is not black;
 - everything outside that place is black (the sides of a full screen);
 - it is not a few colours only;
-- it looks like its reference: the title in the window like the game's own picture of that moment (--dump-at), a full screen and every
+- it looks like its reference: the title in the window like the game's own picture of that moment (--dump-at, a PNG), a full screen and every
   later window like the window's picture of the same place, taken seconds before.
 
 2026-12-29 a full-screen picture that held the old 640x480 window in the middle of a black 5120x1440 screen passed as
@@ -57,16 +57,80 @@ def read_bmp(path):
     return pixels[::-1] if height > 0 else pixels
 
 
-def read_ppm(path):
-    """A binary PPM (P6, 255) as the same kind of array: the game's --dump-at picture."""
-    data = Path(path).read_bytes()
+def read_ppm(data, name):
     m = re.match(rb'P6\s+(\d+)\s+(\d+)\s+255\s', data)
     if not m:
-        raise Unreadable(f'{Path(path).name}: not a binary PPM of 8 bits')
+        raise Unreadable(f'{name}: not a binary PPM of 8 bits')
     width, height = int(m.group(1)), int(m.group(2))
     if width < 1 or height < 1 or len(data) - m.end() != width * height * 3:
-        raise Unreadable(f'{Path(path).name}: {len(data) - m.end()} bytes of picture, not {width}x{height}')
+        raise Unreadable(f'{name}: {len(data) - m.end()} bytes of picture, not {width}x{height}')
     return np.frombuffer(data, np.uint8, width * height * 3, m.end()).reshape(height, width, 3)
+
+
+PNG_MAGIC = b'\x89PNG\r\n\x1a\n'
+
+
+def read_png(data, name):
+    """A PNG of 8-bit RGB without interlace (what the game's --dump-at writes, src/pc/gpu/png.c), every filter of the format."""
+    at, head, body, ended = 8, None, b'', False
+    while at + 12 <= len(data) and not ended:
+        size, kind = struct.unpack_from('>I4s', data, at)
+        chunk = data[at + 8:at + 8 + size]
+        if at + 12 + size > len(data) or zlib.crc32(kind + chunk) != struct.unpack_from('>I', data, at + 8 + size)[0]:
+            raise Unreadable(f'{name}: a damaged PNG (chunk {kind!r} at {at})')
+        if kind == b'IHDR':
+            head = chunk
+        elif kind == b'IDAT':
+            body += chunk
+        ended = kind == b'IEND'
+        at += 12 + size
+    if not ended or head is None or len(head) != 13 or at != len(data):
+        raise Unreadable(f'{name}: a PNG that is cut off or holds more than its picture')
+    width, height, bits, colour, compression, filtering, interlace = struct.unpack('>IIBBBBB', head)
+    if (bits, colour, compression, filtering, interlace) != (8, 2, 0, 0, 0) or width < 1 or height < 1:
+        raise Unreadable(f'{name}: not a PNG of 8-bit RGB without interlace ({width}x{height}, {bits} bits, colour type {colour}, interlace {interlace})')
+    try:
+        raw = zlib.decompress(body)
+    except zlib.error as exc:
+        raise Unreadable(f'{name}: a damaged PNG ({exc})') from None
+    row = width * 3
+    if len(raw) != height * (row + 1):
+        raise Unreadable(f'{name}: {len(raw)} bytes of picture, not {width}x{height}')
+    lines = np.frombuffer(raw, np.uint8).reshape(height, row + 1)
+    out = np.zeros((height + 1, row + 3), np.int32)           # one line above and one point to the left are zero
+    for j in range(height):
+        kind, line, up = int(lines[j, 0]), lines[j, 1:].astype(np.int32), out[j, 3:]
+        if kind == 0:
+            out[j + 1, 3:] = line
+        elif kind == 2:
+            out[j + 1, 3:] = (line + up) & 255
+        elif kind in (1, 3, 4):
+            cur = out[j + 1]
+            for i in range(row):
+                a, b, c = int(cur[i]), int(up[i]), int(out[j, i])
+                if kind == 1:
+                    guess = a
+                elif kind == 3:
+                    guess = (a + b) // 2
+                else:
+                    pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                    guess = a if pa <= pb and pa <= pc else b if pb <= pc else c
+                cur[i + 3] = (int(line[i]) + guess) & 255
+        else:
+            raise Unreadable(f'{name}: a PNG line with the unknown filter {kind}')
+    return out[1:, 3:].astype(np.uint8).reshape(height, width, 3)
+
+
+def read_game_picture(path):
+    """The game's own picture of a moment (--dump-at) as the same kind of array. The game writes a PNG whatever the file is called
+    (vk_run.ps1 calls it NAME-title.ppm); a binary PPM (P6, 255; --dump-shown's form) is read too. Told apart by the file's first bytes."""
+    data = Path(path).read_bytes()
+    name = Path(path).name
+    if data[:8] == PNG_MAGIC:
+        return read_png(data, name)
+    if data[:2] == b'P6':
+        return read_ppm(data, name)
+    raise Unreadable(f'{name}: neither a PNG nor a binary PPM')
 
 
 def write_png(path, pixels):
@@ -166,7 +230,7 @@ def judge(folder, shots):
         if name not in loaded:
             try:
                 path = folder / (name if name.endswith('.ppm') else name + '.bmp')
-                loaded[name] = read_ppm(path) if name.endswith('.ppm') else read_bmp(path)
+                loaded[name] = read_game_picture(path) if name.endswith('.ppm') else read_bmp(path)
             except FileNotFoundError:
                 loaded[name] = 'no picture'
             except (OSError, Unreadable) as exc:

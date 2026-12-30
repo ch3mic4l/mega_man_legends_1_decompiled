@@ -53,7 +53,7 @@ def fake_step(monkeypatch, rc, log, change=None, probe=None):
                         shots.write_run(folder, run, {k: v for k, v in (change or {}).items() if k.startswith(run)})
                     else:
                         title = shots.game(1)
-                        shots.ppm(folder / f'{run}-title.ppm', title)
+                        shots.png(folder / f'{run}-title.ppm', title)
                         for name in vk_run.shot_judge.expected_probe(run):
                             pixels = shots.area(title, 640, 480) if name.endswith('window') else shots.area(title, *shots.SCREEN)
                             for ending, other in probe.items():
