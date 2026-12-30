@@ -1461,7 +1461,7 @@ def main(argv=None):
     ap.add_argument("--high", action="store_true", help="High resolution was asked for (make's VK=1): stop when the program cannot use it, instead of leaving its rows out")
     ap.add_argument("--jobs", type=int, default=0, help="runs at once (default: one a CPU)")
     ap.add_argument("--routes", nargs="+", help="only these routes")
-    ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one, '': everything off. A player's defaults are the row --list marks \"(the defaults)\")")
+    ap.add_argument("--only", nargs="+", help="only these rows, and the rows for the pairs are not worked out (KEY=VALUE,KEY=VALUE; an empty one, '': everything off. A player's defaults are the row --list marks \"(the defaults)\")")
     ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
     ap.add_argument("--keep", type=Path, help="copy every record and log there")
     ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names", "room", "plain", "sharp", "background", "halfway"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
@@ -1517,8 +1517,10 @@ def main(argv=None):
         mine, lost = defaults_row(player, needs, ask)
         left.update(lost)
         mine = [mine] if mine and mine not in singles else []        # no row of its own when the defaults are everything off, or one value
-        pairs, impossible = cover(options, needs, ask, only=only, first=mine)
-        pairs += beside_rows(checks, needs, default, only, [*mine, *singles, *pairs], ask, a.checks)
+        # Rows that --only names need no others: to find the pairs takes hundreds of starts of the program (most of 643 s on a card, MJS 261230-015808-2f78d2)
+        pairs, impossible = cover(options, needs, ask, only=only, first=mine) if a.list or not a.only else ([], {})
+        if a.list or not a.only:
+            pairs += beside_rows(checks, needs, default, only, [*mine, *singles, *pairs], ask, a.checks)
         unruled = sorted({k for k, _ in needs if any(o == k and v != default[k] for o, v in needs)} - set(checks))
         if unruled or not set(checks) <= {o[0] for o in options}:
             raise SetupError(f"{a.checks}: no entry for {unruled}, or one for no option: {sorted(set(checks) - {o[0] for o in options})}")
@@ -1540,7 +1542,7 @@ def main(argv=None):
             left[f"{', '.join(e['fields'])} on one pass of {key} beside {other}"] = e["why"]
         by_command = not_in_options(OPTION_TABLE.read_text(), re.findall(r"^[^\t\n]+", table, re.M))
         print(f"optionpairs: {len(options)} options; {len(singles)} values besides off can be used; rows: everything off, {'the defaults, ' if mine else ''}{len(singles)} alone, "
-              f"{len(pairs)} for the other pairs (seed {SEED})")
+              + (f"{len(pairs)} for the other pairs (seed {SEED})" if a.list or not a.only else "those for the other pairs not worked out (--only names the rows to run)"))
         for i, row in enumerate([{}, *mine, *singles, *pairs]):
             print(f"optionpairs: row {i}: {show(row)}{' (the defaults)' if [row] == mine or row == player else ''}")
         if not mine and player:

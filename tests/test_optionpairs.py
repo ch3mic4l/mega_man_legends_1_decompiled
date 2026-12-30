@@ -1312,6 +1312,18 @@ def test_the_command_from_end_to_end(tmp_path, monkeypatch, capsys, mode, only, 
     assert code == ends and says in said.out + said.err, said
 
 
+@pytest.mark.parametrize("more,asked", [([], True), (["--only", "g.a=on"], False), (["--only", ""], False), (["--list"], True), (["--list", "--only", "g.a=on"], True)])
+def test_the_pairs_are_worked_out_only_where_they_are_run_or_listed(tmp_path, monkeypatch, capsys, more, asked):
+    """MJS 261230-031959-7c2386: a card step of one named row asked the program about every pair first and was cut at 600 s as its runs began."""
+    calls = []
+    for name, none in (("cover", ([], {})), ("beside_rows", [])):
+        monkeypatch.setattr(op, name, lambda *a, _name=name, _none=none, **k: calls.append(_name) or _none)
+    code, said = command(tmp_path, monkeypatch, capsys, "", more, kinds=("draws only", "draws only"))
+    assert code == 0 and calls == (["cover", "beside_rows"] if asked else []), said
+    assert ("those for the other pairs not worked out (--only names the rows to run)" in said.out) != asked, said
+    assert ("0 for the other pairs (seed" in said.out) == asked, said
+
+
 def test_each_run_says_that_it_ended(tmp_path, monkeypatch, capsys):
     """A job that is stopped has no line of a row yet: these say how far it came."""
     out = command(tmp_path, monkeypatch, capsys, "early", [])[1].out
