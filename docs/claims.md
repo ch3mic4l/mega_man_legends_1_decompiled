@@ -1411,7 +1411,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-l | m7-neonsmall20l r1: tests/test_mergetests_base.py, tests/test_flowreport.py (m7-neonsmall20l) | released |
 | doc-links | m7-links20a r1: tools/linkcheck.py, tests/test_linkcheck.py, tools/pc/wet_compare.py, docs/, README.md, CLAUDE.md, AGENTS.md, tools/orch/README.md, tools/swarm/README.md, tools/trace/README.md, config/servbot-templates/ | released (local test: lane tip (orchestrator)) |
 | doc-links | m7-links20afix1 r1: tools/linkcheck.py, tests/test_linkcheck.py, docs/, README.md, CLAUDE.md, AGENTS.md | released |
-| menu-tidy | m7-menutidy20a r1: src/pc/features/, src/pc/game/pc_main.c, src/pc/game/frontend.c, tests/, tools/pc/, docs/, README.md, config/pc_version.yaml | live |
+| menu-tidy | m7-menutidy20a r1: src/pc/features/, src/pc/game/pc_main.c, src/pc/game/frontend.c, tests/, tools/pc/, docs/, README.md, config/pc_version.yaml; src/pc/card/mcd.c, src/pc/card/card20.h | live |
 
 ## Coordination point: `game_80037534.c`
 
