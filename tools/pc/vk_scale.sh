@@ -39,7 +39,8 @@ verify_mutate() {
 }
 verify_shader_fault() {
     test "$1" = 1 || { echo "shader_fault: unexpected exit $1" >&2; return 1; }
-    grep -F "scale ${3:-3}: $2" build/mutation.log
+    grep -F "scale ${3:-3}: $2" build/mutation.log ||
+        { echo "shader_fault: not refused by scale ${3:-3}: $2, but by:" >&2; tail -n 3 build/mutation.log >&2; return 1; }
 }
 verify_capture_fault() {
     test "$1" = 1 || { echo "capture_fault: unexpected exit $1" >&2; return 1; }
@@ -156,7 +157,7 @@ shader_fault lone 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' 'image[i] =
 shader_fault ties 's/if ((v_flags & 8u) != 0u || /if (true || /' 'got == want && "a tie goes up"' 1
 shader_fault tie-down 's/^    ivec3 over = \(.*\);$/    ivec3 over = \1 - (area < 0 ? -1 : 1);/' 'got == want && "a tie goes up"' 1
 shader_fault tie-left 's/at\.x--;//' 'got == want && "a tie goes up"' 1
-shader_fault tie-filter 's/if ((v_flags & 8u) != 0u || /if (half_ == 0 || /' 'got == want && "a tie goes up"'
+shader_fault tie-filter 's/if ((v_flags & 8u) != 0u || /&half_ == 0 || /' 'got == want && "a tie goes up"'
 shader_fault tie-grid 's/ || (v_mode \& MODE_OFF_GRID) != 0u//' 'got == want && "off the grid"'
 # The size of the card's own error, which round_at stands on.
 apply_sed probe 's|^    if (pc.ink == 0) {|    uint part = v_tex.z >> 4, all32 = floatBitsToUint(part < 2u ? v_uv.x : v_col.r), w = all32 >> (16u * (part \& 1u));\n    if (pc.ink == 0) { o_color = vec4(vec3(uvec3(w, w >> 5, w >> 10) \& 31u) / 31.0, float((w >> 15) \& 1u)); return; }\n&|' \
