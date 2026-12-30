@@ -76,7 +76,12 @@ options:
       auto: it follows the connected controller, and the test has none, so it shows the default's pictures; the pictures a controller brings are not run
   game.play_timer:
     kind: draws only
-    why: it shows a clock over the finished picture (src/pc/features/timer_display.c); the clock itself runs with and without it
+    why: it shows the real play time on the ending's clear-time screen, over the finished picture (src/pc/features/timer_display.c); the clock
+      itself runs and is saved with and without it
+    same:
+      'on': its one line stands on the ending's clear-time screen, which no route of this test reaches, so every picture is the default's here, in
+        START and in the lists of saves too (no line of ours there since menu-tidy); the ending's line is judged by tests/pc_timer_display.c and,
+        in the real ending, by tests/menu_tidy_game.py
   game.run_and_shoot:
     kind: changes play
     why: the player keeps running while the equipped buster fires (src/pc/features/run_shoot.h); the shots, their hits and the pose are the game's own

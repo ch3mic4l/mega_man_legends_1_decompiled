@@ -99,6 +99,8 @@ typedef struct {
     int player;                  /* Player default for a PC_OPTION_FOLLOWS row. Developers use off except for Fix flicker, which tracks the renderer. */
     int off;                     /* 1.0's behaviour, what a greyed row reads as. The same as `fallback` where 1.0 has no such setting */
     int built;                   /* 0: the feature is not in this build (pc_option_shown) */
+    int unlisted;                /* 1: on no page of the Options screen (pc_option_shown), for anybody. The key is as valid as any in the
+                                  * settings file and with --option, and --list-options names it with "not on screen" as its page */
     PcOptionNeed needs;
     /* Where the value lives when it is not the row's own key in [options]; at most one of the two is set. */
     unsigned game_byte;  /* the offset in Game_work of the game's own saved setting (the pad layout, ...), or 0. No row uses it yet: the
@@ -138,8 +140,8 @@ void pc_option_pass(int game_state, int game_step);
 /* Why the row (or this value of it) is greyed, as shown to the player; NULL when it can be used. */
 const char *pc_option_reason(PcOptionId id);
 const char *pc_option_value_reason(PcOptionId id, int value);
-/* 0: the feature is not in this build and a player started the program, so the pages leave the row (or this value of it) out. A developer
- * run shows it greyed. What a player can change, such as the control scheme, never hides a row. */
+/* 0: the row is `unlisted`, or the feature is not in this build and a player started the program, so the pages leave the row (or this value
+ * of it) out. A developer run shows a row that is not built greyed. What a player can change, such as the control scheme, never hides a row. */
 int pc_option_shown(PcOptionId id);
 int pc_option_value_shown(PcOptionId id, int value);
 
@@ -170,7 +172,8 @@ int pc_option_parse(PcOptionId id, const char *text);
 int pc_option_name(PcOptionId id, int value, char *out, size_t size);
 /* --option KEY=VALUE: stores the value and returns the row, or -1 with a message. */
 int pc_option_command(const char *text, char *err, size_t size);
-/* --list-options: one line per row, tab-separated: key, values, a player's default, page, label, when it applies, why it is greyed ("-": it is not). */
+/* --list-options: one line per row, tab-separated: key, values, a player's default, page ("not on screen": an `unlisted` row), label, when it
+ * applies, why it is greyed ("-": it is not). */
 void pc_option_list(FILE *out);
 
 #ifdef __cplusplus

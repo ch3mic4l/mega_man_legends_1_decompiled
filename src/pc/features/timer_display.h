@@ -4,8 +4,7 @@
 #include "overlay/overlay.h"
 
 int pc_timer_visible(void);
-/* At the top of every pass: the clock is for START, and only once START's own picture is on show. */
-void pc_timer_display_pass(void);
+/* The ending's clear-time screen: the line "Real time" beside the game's own time. Nothing anywhere else. */
 void pc_timer_display(PcOverlay *overlay);
 
 #endif

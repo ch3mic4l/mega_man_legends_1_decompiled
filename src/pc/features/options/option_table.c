@@ -149,8 +149,10 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_PAUSE_BACKGROUND] = {.key = "game.pause_background", .page = PC_OPTION_GAME, .label = "Pause in background",
         .help = "Pause the game and sound when you leave the window. Works at once.",
         TOGGLE, PLAYER_ON, .built = 1},
-    [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Your play time in START and the save lists. Works at once.",
-        TOGGLE, PLAYER_ON, .built = 1},
+    /* Not on the screen (the user, 2026-12-29: the game's menus show its own time): the time is counted and saved either way, and this only
+     * shows or hides its line on the ending's clear-time screen. An old settings file and --option keep the key. */
+    [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Your real play time on the ending's clear-time screen. Works at once.",
+        TOGGLE, PLAYER_ON, .built = 1, .unlisted = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
         .help = "Start skips opening. Otherwise, Start + hold OK 3s. Works at once.",
         TOGGLE, PLAYER_ON, .built = 1},
@@ -275,6 +277,7 @@ static int in_build(PcOptionId id) {
 }
 
 int pc_option_shown(PcOptionId id) {
+    if (rows[id].unlisted) return 0;
     return !player_start || (rows[id].built && in_build(id));
 }
 
@@ -472,7 +475,7 @@ void pc_option_list(FILE *out) {
         pc_option_name((PcOptionId)i, default_of((PcOptionId)i, 1), fallback, sizeof(fallback));
         fprintf(out, "%s\t", row->key);
         print_values(row, out);
-        fprintf(out, "\t%s\t%s\t%s\t%s\t%s\n", fallback, pc_option_page_name(row->page), row->label, moments[row->applies],
+        fprintf(out, "\t%s\t%s\t%s\t%s\t%s\n", fallback, row->unlisted ? "not on screen" : pc_option_page_name(row->page), row->label, moments[row->applies],
                 reason != NULL ? reason : "-");
     }
 }

@@ -468,7 +468,6 @@ static void on_options_pass(void) {
     pc_renderer_opt_pass();
     refresh_upscalers();
     pc_option_pass(Game_work[0], Game_work[1]);
-    pc_timer_display_pass();
     pc_long_drops_pass(pc_hooks_frames_completed() + 1, pc_clock_vblanks());
 }
 

@@ -14,7 +14,7 @@ features:
   - option: game.save_anywhere
     text: 'Save anywhere, on unless you turn it off: save from the START menu outside boss fights, locked rooms, the robot attack on Downtown and the last fight of the raid on City Hall. When you continue, you start at the entrance you used.'
   - option: game.play_timer
-    text: Your play time is shown in the START menu, when saving or loading, and at the end. Loading time is excluded. You can turn the display off.
+    text: Your real play time is counted and kept in your saves, with loading time excluded, and shown on the clear-time screen at the end. The menus show the game's own time.
   - option: game.skip_cutscenes
     text: 'Skip cutscenes, on unless you turn it off: press Start once to skip the opening, or press Start in other cutscenes and hold OK for three seconds. A prompt shows the button or key to hold and a ring that fills.'
   - option: game.mash_text
