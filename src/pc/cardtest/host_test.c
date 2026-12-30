@@ -2371,7 +2371,7 @@ static void test_card_look(void) {
     }
     /* a file that changes between the look at its size and its read: a short read, a read error, no open. The 2.0 card, then the file */
     look_changed(at(card), "/Mega Man Legends (USA)_1-2.0.mcd", 1, PC_CARD_LOOK_BAD_20, "cannot be read");
-    CHECK_EQ(file_size(at(card20)), (long)MCD_SIZE - 1);
+    CHECK(file_size(at(card20)) >= 0 && (size_t)file_size(at(card20)) == MCD_SIZE - 1);
     CHECK(file_is(at(card), other));
     write_file(at(card20), two, MCD_SIZE);
     look_changed(at(card), "/Mega Man Legends (USA)_1-2.0.mcd", 2, PC_CARD_LOOK_BAD_20, "cannot be read");
