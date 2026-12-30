@@ -5,7 +5,16 @@
 # user's own are never opened. ASCII source: such letters are written as [char]0x.. .
 # The current folder is the task folder. Pictures and logs go into build\vkrun.zip. Prints one "vkrun: RUN: NAME: ok|FAIL" line per check and a
 # last PASS/FAIL line.
-param([int]$Seconds = 5, [string]$Disc = 'disks\MEGAMAN_LEGENDS.chd', [Parameter(Mandatory)][string]$Options)
+# The pictures (m7-winfull20a): bin\pc_screencap.exe takes them from the display itself (Desktop Duplication), as 24-bit BMP. A copy from the
+# screen (CopyFromScreen) reads what the window manager last composed, and that can be an old picture while a full-screen window's pictures
+# go straight to the display. This script checks a picture's size and that it is no single colour; vk_run.py looks at the picture itself
+# (tools/pc/win/shot_judge.py) and its verdict counts too. Beside each full-screen picture lies a copy from the screen of the same moment
+# (NAME-fullscreen-copy.bmp, taken just before): vk_run.py says when it is wrong, and only the display's picture can fail the run.
+# -Probe: the first full screen only. Each run goes to the title, presses F11 at once and takes the screen both ways 1, 3, 5 and 8 s later
+# (NAME-full-atN-copy1.bmp: CopyFromScreen; -display.bmp: pc_screencap right after; -copy2.bmp: CopyFromScreen again), then ends. Before the
+# runs it shows that a line a program gives out on its error output is in the file at once, under Start-Process and under this script's
+# own start: neither holds it back (the game's own buffer did; src/pc/game/pc_main.c takes it away).
+param([int]$Seconds = 5, [string]$Disc = 'disks\MEGAMAN_LEGENDS.chd', [Parameter(Mandatory)][string]$Options, [switch]$Probe)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type @"
@@ -57,11 +66,33 @@ public static class Win {
   }
   public static void Close(IntPtr h) { PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); }
 }
+// A program with its output and its error output in two files, each line there as soon as the program gave it out, as UTF-8.
+// (What kept the renderer's line out of the file was the game's own buffer for stderr, not the start: -Probe shows both starts.)
+public static class Game {
+  static System.IO.StreamWriter Writer(string path) {
+    var w = new System.IO.StreamWriter(new System.IO.FileStream(path, System.IO.FileMode.Create, System.IO.FileAccess.Write, System.IO.FileShare.ReadWrite), new UTF8Encoding(false));
+    w.AutoFlush = true;
+    return w;
+  }
+  public static System.Diagnostics.Process Start(string exe, string arguments, string folder, string outPath, string errPath) {
+    var p = new System.Diagnostics.Process();
+    p.StartInfo.FileName = exe; p.StartInfo.Arguments = arguments; p.StartInfo.WorkingDirectory = folder;
+    p.StartInfo.UseShellExecute = false; p.StartInfo.CreateNoWindow = true;
+    p.StartInfo.RedirectStandardOutput = true; p.StartInfo.RedirectStandardError = true;
+    p.StartInfo.StandardOutputEncoding = Encoding.UTF8; p.StartInfo.StandardErrorEncoding = Encoding.UTF8;
+    var o = Writer(outPath); var e = Writer(errPath);
+    p.OutputDataReceived += (sender, a) => { lock (o) { if (a.Data != null) o.WriteLine(a.Data); else o.Close(); } };
+    p.ErrorDataReceived += (sender, a) => { lock (e) { if (a.Data != null) e.WriteLine(a.Data); else e.Close(); } };
+    p.Start(); p.BeginOutputReadLine(); p.BeginErrorReadLine();
+    return p;
+  }
+}
 "@
 [void][Win]::SetProcessDPIAware()
 $here = (Get-Location).Path
 $Disc = Join-Path $here $Disc
 $out = Join-Path $here 'build\vkrun'
+$cap = Join-Path $here 'bin\pc_screencap.exe'
 $play = Join-Path $here "vkrun $([char]0x141)$([char]0xF3)d$([char]0x17A) $([char]0x65E5)$([char]0x672C)"
 $script:checks = 0
 $script:failures = 0
@@ -89,33 +120,46 @@ function Wait-Line([string]$path, [string]$pattern, [int]$limit, [scriptblock]$m
     }
     return $false
 }
-# The drawn area as the screen shows it, saved as PNG: width, height and how many colours a grid of 64 x 48 points has. A picture that is
-# all of one or two colours is asked for again for 5 s (a fade), then taken as it is.
+# The drawn area as the display gets it, saved as BMP by pc_screencap: width, height and how many colours a grid of 64 x 48 points has;
+# Error says why there is no picture. A picture that is all of one or two colours is asked for again for 5 s (a fade), then taken as it is.
 function Shoot([IntPtr]$h, [string]$name) {
+    $file = Join-Path $out "$($script:run)-$name.bmp"
     for ($try = 0; $try -lt 10; $try++) {
         $c = [Win]::Client($h)
-        if ($c[2] -lt 1 -or $c[3] -lt 1) { return @{ W = $c[2]; H = $c[3]; Colours = 0 } }
-        $b = New-Object Drawing.Bitmap $c[2], $c[3]
-        $g = [Drawing.Graphics]::FromImage($b)
-        $colours = @{}
+        if ($c[2] -lt 1 -or $c[3] -lt 1) { return @{ W = $c[2]; H = $c[3]; Colours = 0; Error = 'the window has no area' } }
+        $ErrorActionPreference = 'Continue'     # under Stop a line on the program's error output would end the script
         try {
-            $g.CopyFromScreen($c[0], $c[1], 0, 0, $b.Size)
-            for ($y = 0; $y -lt 48; $y++) {
-                for ($x = 0; $x -lt 64; $x++) { $colours[$b.GetPixel([int][math]::Floor(($x + 0.5) * $c[2] / 64), [int][math]::Floor(($y + 0.5) * $c[3] / 48)).ToArgb()] = 1 }
-            }
-            $b.Save((Join-Path $out "$($script:run)-$name.png"), [Drawing.Imaging.ImageFormat]::Png)
-        } finally { $g.Dispose(); $b.Dispose() }
-        if ($colours.Count -gt 16) { break }
+            $said = @(& $cap $file $c[0] $c[1] $c[2] $c[3] 2>&1 | ForEach-Object { "$_" })
+            $code = $LASTEXITCODE
+        } finally { $ErrorActionPreference = 'Stop' }
+        $line = @($said | Where-Object { $_ -match '^screencap: (\d+)x(\d+) colours=(\d+)$' })
+        if ($code -ne 0 -or $line.Count -ne 1 -or -not (Test-Path -LiteralPath $file)) {
+            if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+            return @{ W = $c[2]; H = $c[3]; Colours = 0; Error = "pc_screencap exit ${code}: $(Ascii ($said -join '; '))" }
+        }
+        $null = $line[0] -match '^screencap: (\d+)x(\d+) colours=(\d+)$'
+        $colours = [int]$Matches[3]
+        if ($colours -gt 16) { break }
         Start-Sleep -Milliseconds 500
     }
-    return @{ W = $c[2]; H = $c[3]; Colours = $colours.Count }
+    return @{ W = $c[2]; H = $c[3]; Colours = $colours; Error = '' }
 }
-function Check-Picture([IntPtr]$h, [string]$name, [int]$w = 0, [int]$hh = 0) {
+# what the window manager last composed of an area of the screen, as BMP (beside pc_screencap's picture of a full screen, never instead of it)
+function Copy-Screen([int[]]$c, [string]$name) {
+    $b = New-Object Drawing.Bitmap $c[2], $c[3], ([Drawing.Imaging.PixelFormat]::Format24bppRgb)
+    $g = [Drawing.Graphics]::FromImage($b)
+    try {
+        $g.CopyFromScreen($c[0], $c[1], 0, 0, $b.Size)
+        $b.Save((Join-Path $out "$($script:run)-$name.bmp"), [Drawing.Imaging.ImageFormat]::Bmp)
+    } finally { $g.Dispose(); $b.Dispose() }
+}
+function Check-Picture([IntPtr]$h, [string]$name, [int]$w = 0, [int]$hh = 0, [switch]$Copy) {
     [Win]::Top($h)
     Start-Sleep -Seconds $Seconds
+    if ($Copy) { Copy-Screen ([Win]::Client($h)) "$name-copy" }
     $s = Shoot $h $name
     $size = ($w -eq 0) -or ($s.W -eq $w -and $s.H -eq $hh)
-    Check $name ($size -and $s.Colours -gt 16) "$($s.W)x$($s.H), $($s.Colours) colours"
+    Check $name ($size -and -not $s.Error -and $s.Colours -gt 16) "$($s.W)x$($s.H), $($s.Colours) colours$(if ($s.Error) { ", $($s.Error)" })"
 }
 # a picture in the window, one in full screen, and the window again
 function Check-Both([IntPtr]$h, [string]$name) {
@@ -123,29 +167,50 @@ function Check-Both([IntPtr]$h, [string]$name) {
     Check-Picture $h "$name-window"
     [Win]::Key($h, 0x7A, 0x57)
     $screen = [Win]::Screen()
-    Check-Picture $h "$name-fullscreen" $screen[0] $screen[1]
+    Check-Picture $h "$name-fullscreen" $screen[0] $screen[1] -Copy
     [Win]::Key($h, 0x7A, 0x57)
     Start-Sleep -Seconds 1
-    $after = [Win]::Client($h)
-    Check "$name-window-again" ($after[2] -eq $before[2] -and $after[3] -eq $before[3]) "$($after[2])x$($after[3])"
+    $s = Shoot $h "$name-window-again"
+    Check "$name-window-again" ($s.W -eq $before[2] -and $s.H -eq $before[3] -and -not $s.Error -and $s.Colours -gt 16) "$($s.W)x$($s.H), $($s.Colours) colours$(if ($s.Error) { ", $($s.Error)" })"
+}
+# -Probe: the first full screen, taken both ways at 1, 3, 5 and 8 s after the key
+function Probe-First([IntPtr]$h) {
+    [Win]::Top($h)
+    Start-Sleep -Milliseconds 500
+    $s = Shoot $h 'title-window'
+    Check 'title-window' (-not $s.Error -and $s.Colours -gt 16) "$($s.W)x$($s.H), $($s.Colours) colours$(if ($s.Error) { ", $($s.Error)" })"
+    $screen = [Win]::Screen()
+    [Win]::Key($h, 0x7A, 0x57)
+    $pressed = Get-Date
+    foreach ($at in @(1, 3, 5, 8)) {
+        $wait = $pressed.AddSeconds($at) - (Get-Date)
+        if ($wait.TotalMilliseconds -gt 0) { Start-Sleep -Milliseconds ([int]$wait.TotalMilliseconds) }
+        $c = [Win]::Client($h)
+        $took = [int]((Get-Date) - $pressed).TotalMilliseconds
+        Copy-Screen $c "full-at$at-copy1"
+        $s = Shoot $h "full-at$at-display"
+        Copy-Screen $c "full-at$at-copy2"
+        Check "full-at$at" ($s.W -eq $screen[0] -and $s.H -eq $screen[1] -and -not $s.Error) "$($s.W)x$($s.H), $($s.Colours) colours, $took ms after F11$(if ($s.Error) { ", $($s.Error)" })"
+    }
 }
 
 function Run-Game([string]$name, [bool]$vulkan) {
     $script:run = $name
     $env:MML_VK_PRESENT = if ($vulkan) { '1' } else { $null }
     $log = Join-Path $out "$name-out.txt"; $err = Join-Path $out "$name-err.txt"
-    $arguments = "--play --no-launcher --window --scale 2 --no-card1 --no-card2 --no-audio --trace-state $Options --chd `"$Disc`" --dump-at cd:9+400 `"$(Join-Path $out "$name-title.ppm")`""
-    $script:game = Start-Process -PassThru -WorkingDirectory $play -FilePath (Join-Path $play 'pc_game.exe') -ArgumentList $arguments `
-        -RedirectStandardOutput $log -RedirectStandardError $err
-    $null = $script:game.Handle         # without it ExitCode stays empty
+    $env:MML_WINDOW_TRACE = '1'         # the window's events and the swapchain's sizes in NAME-err.txt, for whoever reads a failed run
+    $arguments = "--play --no-launcher --window --scale 2 --no-card1 --no-card2 --no-audio --trace-state $Options --data-root `"$here`" --chd `"$Disc`" --dump-at cd:9+400 `"$(Join-Path $out "$name-title.ppm")`""
+    $script:game = [Game]::Start((Join-Path $play 'pc_game.exe'), $arguments, $play, $log, $err)
     try {
         $h = [IntPtr]::Zero
         for ($i = 0; $i -lt 60 -and $h -eq [IntPtr]::Zero -and -not $script:game.HasExited; $i++) { Start-Sleep -Milliseconds 500; $h = [Win]::Of([uint32]$script:game.Id) }
         Check 'window' ($h -ne [IntPtr]::Zero)
         if ($h -eq [IntPtr]::Zero) { return }
+        # the window is there before the line about it, and half a line may be there first: the space behind the renderer's name ends it
+        $said = Wait-Line $err '^pc_game: video=\S+ renderer=\S+ ' 20
         $renderer = @(Read-Log $err | Where-Object { $_ -match '^pc_game: video=' })
         $want = if ($vulkan) { '^pc_game: video=windows renderer=vulkan \(' } else { '^pc_game: video=windows renderer=(?!vulkan)' }
-        Check 'renderer' ($renderer.Count -ge 1 -and $renderer[0] -match $want) (Ascii "$renderer")
+        Check 'renderer' ($said -and $renderer.Count -ge 1 -and $renderer[0] -match $want) (Ascii "$renderer")
         [Win]::Top($h)
 
         # No state line tells the title: the game's own picture of it does, 400 passes after the ninth load. The opening film comes first (about 115 s).
@@ -153,6 +218,12 @@ function Run-Game([string]$name, [bool]$vulkan) {
         $title = Wait-Line $log 'dumped moment cd:9\+400 ' 240
         Check 'title reached' $title
         if (-not $title) { return }
+        if ($Probe) {
+            Probe-First $h
+            [Win]::Close($h)
+            Check 'closes' ($script:game.WaitForExit(20000))
+            return
+        }
         Check-Both $h 'title'
         [Win]::Key($h, 0x0D, 0x1C)      # Return is START
         $menu = Wait-Line $log 'stage visit .* stage=0 win=20 ' 30
@@ -187,7 +258,8 @@ function Run-Game([string]$name, [bool]$vulkan) {
         Check 'says that the window was closed' (@(Read-Log $log) -contains 'pc_game: window closed')
         # the start line apart, Vulkan has nothing to say in a run without trouble, and nothing at all in the control
         Check 'no line about Vulkan trouble' (@($lines | Where-Object { $_ -match '^pc_game: Vulkan' }).Count -eq 0)
-        $lines | Where-Object { $_ } | Select-Object -Last 12 | ForEach-Object { Write-Output "    $(Ascii $_)" }
+        $lines | Where-Object { $_ -match '^pc_game: window trace: (swapchain|F11|asking|showing)' } | ForEach-Object { Write-Output "    $(Ascii $_)" }
+        $lines | Where-Object { $_ -and $_ -notmatch '^pc_game: window trace: ' } | Select-Object -Last 12 | ForEach-Object { Write-Output "    $(Ascii $_)" }
     }
 }
 
@@ -200,7 +272,21 @@ try {
     $env:HOME = $play
     $env:XDG_CONFIG_HOME = Join-Path $play 'config'
     $env:XDG_DATA_HOME = Join-Path $play 'data'
-    foreach ($name in @('MML_VK_DEVICE', 'SDL_VULKAN_LIBRARY', 'SDL_VIDEO_DRIVER', 'SDL_RENDER_DRIVER')) { [Environment]::SetEnvironmentVariable($name, $null) }
+    foreach ($name in @('MML_VK_DEVICE', 'SDL_VULKAN_LIBRARY', 'SDL_VIDEO_DRIVER', 'SDL_RENDER_DRIVER', 'MML_WINDOW_TRACE')) { [Environment]::SetEnvironmentVariable($name, $null) }
+    if ($Probe) {
+        # When does a line of a program's error output reach the file? "one" is written at once, the program ends 6 s later.
+        $script:run = 'start'
+        $say = 'echo one 1>&2 & ping -n 7 127.0.0.1 >nul'
+        $a = Join-Path $out 'start-process-err.txt'; $b = Join-Path $out 'start-own-err.txt'
+        $p1 = Start-Process -PassThru -FilePath $env:ComSpec -ArgumentList "/c $say" -RedirectStandardOutput (Join-Path $out 'start-process-out.txt') -RedirectStandardError $a -WindowStyle Hidden
+        $p2 = [Game]::Start($env:ComSpec, "/c $say", $here, (Join-Path $out 'start-own-out.txt'), $b)
+        Start-Sleep -Seconds 3
+        $early = @(@(Read-Log $a | Where-Object { $_ }).Count, @(Read-Log $b | Where-Object { $_ }).Count)
+        $p1.WaitForExit(); $p2.WaitForExit()
+        $late = @(@(Read-Log $a | Where-Object { $_ }).Count, @(Read-Log $b | Where-Object { $_ }).Count)
+        Check 'Start-Process: the line is in the file while the program runs' ($early[0] -eq 1 -and $late[0] -eq 1) "$($early[0]) lines after 3 s, $($late[0]) at the end"
+        Check 'own start: the line is in the file while the program runs' ($early[1] -eq 1 -and $late[1] -eq 1) "$($early[1]) lines after 3 s, $($late[1]) at the end"
+    }
     foreach ($one in @(@('control', $false), @('vulkan', $true))) {
         try { Run-Game $one[0] $one[1] } catch { Check 'the run itself' $false (Ascii "$_") }
     }
