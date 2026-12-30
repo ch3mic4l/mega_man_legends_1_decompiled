@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 /* The option table of 2.0 (docs/pc-port/option-table.md, "Option table"; docs/playing.md, "Options"): every setting a 2.0 feature has is one row
- * here, in menu order. The menu, the config file's [options] section and --option all read this one table, and a feature asks
+ * here. The ids are in menu order but for the newest (pc_option_in_menu has the pages' order). The menu, the config file's [options] section and --option all read this one table, and a feature asks
  * pc_option(). No SDL, no game memory.
  *
  * To add a feature: set its row's `built`, read pc_option() (or install pc_option_on_change). Nothing else keeps a setting. */
@@ -44,6 +44,7 @@ typedef enum {
     PC_OPT_MASH_TEXT,
     PC_OPT_LONG_DROPS,
     PC_OPT_PAUSE_BACKGROUND,
+    PC_OPT_CROSSHAIR,
     PC_OPT_COUNT
 } PcOptionId;
 
@@ -110,6 +111,9 @@ typedef struct {
 
 const char *pc_option_page_name(PcOptionPage page);
 const PcOptionRow *pc_option_row(PcOptionId id);
+/* The rows in the order the pages show them, index 0 to PC_OPT_COUNT - 1: the ids' order, but Crosshair, the newest id, stands directly above
+ * Crosshair color. (A new id goes to the end, so that the numbers of the others stay: tests and kept runs name rows by them.) */
+PcOptionId pc_option_in_menu(int index);
 /* The default for the current kind of start, used until a value is chosen. */
 int pc_option_default(PcOptionId id);
 /* 1: a player started the program (--play, the launcher, no arguments); 0, as at first: a developer run, with the original defaults unless using High resolution. */

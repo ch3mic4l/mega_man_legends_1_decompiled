@@ -18,6 +18,7 @@
 
 #define NOT_BUILT "Not included in this build"
 #define NEEDS_SCHEME {PC_OPT_SCHEME, "Needs control scheme 2.0"}
+#define CROSSHAIR_OFF "Crosshair is off"
 #define NEEDS_RENDERER {PC_OPT_RENDERER, "Needs the High resolution renderer"}
 #define NEEDS_UPSCALER {PC_OPT_UPSCALER, "Needs an upscaler"}
 
@@ -98,6 +99,10 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_INVERT_STICK] = {.key = "controls.invert_stick", .page = PC_OPTION_CONTROLS, .label = "Invert right stick", .help = "Swaps up and down on the right stick. Works at once.",
         TOGGLE, .needs = NEEDS_SCHEME, .built = 1},
+    /* Off is a value only this row has: 1.0 has no mark to turn off, so the row's `off`, which a greyed row reads as, is On, and the three rows
+     * below ask for the value itself (pc_option_reason). On in a developer run too: the kept pictures of scheme 2.0 have the mark. */
+    [PC_OPT_CROSSHAIR] = {.key = "controls.crosshair", .page = PC_OPTION_CONTROLS, .label = "Crosshair", .help = "Shows the aiming mark. Works at once.",
+        TOGGLE, .fallback = 1, .off = 1, .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_CROSSHAIR_COLOR] = {.key = "controls.crosshair_color", .page = PC_OPTION_CONTROLS, .label = "Crosshair color", .help = "The color of the aiming mark. Works at once.",
         CHOICE(sight_colors), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_CROSSHAIR_SIZE] = {.key = "controls.crosshair_size", .page = PC_OPTION_CONTROLS, .label = "Crosshair size", .help = "The size of the aiming mark. Works at once.",
@@ -288,6 +293,13 @@ int pc_option_value_shown(PcOptionId id, int value) {
     return !rows[id].values[value].later && (need->reason == NULL || in_build(need->row));
 }
 
+_Static_assert(PC_OPT_CROSSHAIR == PC_OPT_COUNT - 1, "pc_option_in_menu moves the last id up");
+
+PcOptionId pc_option_in_menu(int index) {
+    if (index < PC_OPT_CROSSHAIR_COLOR) return (PcOptionId)index;
+    return index == PC_OPT_CROSSHAIR_COLOR ? PC_OPT_CROSSHAIR : (PcOptionId)(index - 1);
+}
+
 const PcOptionRow *pc_option_row(PcOptionId id) {
     return &rows[id];
 }
@@ -308,6 +320,8 @@ const char *pc_option_reason(PcOptionId id) {
 
     if (id == PC_OPT_UPSCALER_QUALITY && !reason && pc_option(PC_OPT_UPSCALER) < 2)
         return "Needs FSR 2.3 or 3.1";
+    if (id >= PC_OPT_CROSSHAIR_COLOR && id <= PC_OPT_CROSSHAIR_OPACITY && !reason && !pc_option(PC_OPT_CROSSHAIR))
+        return CROSSHAIR_OFF;
     return reason == NULL && table.check[id] != NULL ? table.check[id](rows[id].off) : reason;
 }
 

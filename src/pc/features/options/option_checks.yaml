@@ -40,6 +40,14 @@ options:
   game.fast_loading:
     kind: changes time
     why: it takes the disc's and the loader's modelled time away, so loads end earlier; what is loaded and what the player does stay the same
+  controls.crosshair:
+    kind: draws only
+    why: off takes away the sight that scheme 2.0 draws over the finished picture while the mouse aims (src/pc/features/aim/crosshair.h, the one
+      function that draws it); where the sight would stand, the aim, the shots and the lock-on are the scheme's own (crosshair.c), with and without
+    seen:
+      look:
+        from: cd:14+600
+        why: as controls.crosshair_color; before that moment there is no sight to take away
   controls.crosshair_color:
     kind: draws only
     why: the colour of the sight that scheme 2.0 draws over the finished picture while the mouse aims (src/pc/features/aim/crosshair.h); where the
