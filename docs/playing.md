@@ -295,7 +295,8 @@ game.fast_loading=off
 ```
 
 `pc_game --list-options` prints every option with its values, its default for a player and any restrictions.
-Options marked "Not included in this build" or greyed out with a reason cannot be selected.
+Unavailable option values (marked "Not included in this build" or greyed out with a reason) cannot be chosen in the
+Options screen; on the command line they are accepted and have no effect.
 For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
 exist stops the program with a message.
 

@@ -341,7 +341,7 @@ connection result with an explicitly forged earlier equipment start.
 
 The connected survey starts from `seg_lake_connected_card`: a fresh New Game
 save forged to stage 13 / entry 0, `(-1280,-129,1280,0)`, chapter 4, with flag
-0x1E set and `equipment: lake_boat_jump` ([recipe](pc-ahead.md#the-lake-and-lake_boat-recipes-forged-m7-segroute11-r1)).
+0x1E set and `equipment: lake_boat_jump` ([recipe](../pc-ahead.md#the-lake-and-lake_boat-recipes-forged-m7-segroute11-r1)).
 Life/max life 96, damage-cut level 3, parts 0x505/0x512/0x514, the levelled
 slot-13 beam with its filled energy, and owned/enabled Jump Springs are forged.
 No keys, key counts, gate, boss-death or boat-victory flags are forged. The route
@@ -361,7 +361,7 @@ The old HP-11 live-key boss attempt and its best failed continuation (boss
 1148/2048, player 0) remain failed results. The new recipe supplies earlier life,
 armour, sustained buster fire and enabled Jump Springs. Real-game sources for
 Spring Set / Roll development and Junk Shop canteen healing are listed in
-[the equipment notes](pc-ahead.md#the-lake-and-lake_boat-recipes-forged-m7-segroute11-r1).
+[the equipment notes](../pc-ahead.md#the-lake-and-lake_boat-recipes-forged-m7-segroute11-r1).
 The beam's fully developed late loadout is not established as obtainable before
 Lake; the cited Omni-Unit route requires an opened Main Gate. No claim is made
 that this is the minimum loadout needed to win.

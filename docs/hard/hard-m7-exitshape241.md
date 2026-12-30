@@ -1,7 +1,7 @@
 # m7-exitshape241: F241 `Stg_spawn_pass_nodes`, the group-0 exit shape (2026-12-17)
 
 Unit `st1d/key_door`, 1,248 B, FUNCTIONAL (+4 B), census class SCHED (`tail-census.md`, F241 row).
-Earlier: [hardhand4](hard-m7-hardhand4.md#L65), [spawnpass1](hard-m7-spawnpass1.md#L18),
+Earlier: [hardhand4](hard-m7-hardhand4.md#st1d-stg_spawn_pass_nodes-srcovlst1dkey_doorc-1248-b), [spawnpass1](hard-m7-spawnpass1.md#result),
 [handround1](hard-m7-handround1.md) (`i = 1` before the compare, row-pointer forms; the lever named there, line 132),
 permhard2 (6 seeds, no hit).
 

@@ -8,16 +8,16 @@ Stock and trial figures come from normal PS1 builds and the address-resolved `to
 
 | Function | Census starting row | Stock differing lines | Measured form | Differing lines | Score | Bytes |
 |---|---|---:|---|---:|---:|---:|
-| `main:func_800329D4` | [retry38a](hard-m7-retry38a.md#L39) | 474 | Resolve first frame before second slot selection | 476 differing lines | 45,887 | 2004/1996 |
-| `st00:func_80112568` | [stagerule1](hard-m7-stagerule1.md#L232) | 26 | Bounded tables, guest RAM fallback, signed SVECTOR fields and tile-word copy | 45 differing lines | 2,500 | 384/372 |
-| `st05:func_8011D1E0` | [remb7](hard-m7-remb7.md#L67) | 73 | Use the named state-byte pair store | 73 differing lines | 2,210 | 920/928 |
-| `st05:func_80125880` | [remb7](hard-m7-remb7.md#L92) | 75 | Bounded dispatch, hit-status word copy and named phase-byte address | 59 differing lines | 1,659 | 980/980 |
-| `st0a:func_80110AC4` | [retry38a](hard-m7-retry38a.md#L22) | 164 | Signed SVECTOR fields, sized table and local u16 row counter | 132 differing lines | 5,422 | 684/668 |
-| `st0b:func_801102A4` | [retry38a](hard-m7-retry38a.md#L21) | 164 | Signed SVECTOR fields, sized table and local u16 row counter | 132 differing lines | 5,422 | 684/668 |
-| `st0b:func_80115BCC` | [cgen1f](hard-m7-cgen1f.md#L23) | 118 | Extract coordinate halves from their declared words | 118 differing lines | 11,239 | 484/660 |
-| `st0d:func_80108040` | [retry39a](hard-m7-retry39a.md#L28) | 200 | Write a defined fourth camera word | 200 differing lines | 12,930 | 1000/1064 |
-| `st0d:Stg_draw_slot_pair_spiral` | [solsw63](hard-m7-solsw63.md#L40) | 128 | Initialize the vector and pack X/Y as values | 129 differing lines | 13,019 | 600/620 |
-| `st0d:func_8010B6E8` | [solsw63](hard-m7-solsw63.md#L44) | 82 | Initialize the vector and pack X/Y as values | 80 differing lines | 6,577 | 684/660 |
+| `main:func_800329D4` | [retry38a](hard-m7-retry38a.md#farm-searches-and-linked-baselines) | 474 | Resolve first frame before second slot selection | 476 differing lines | 45,887 | 2004/1996 |
+| `st00:func_80112568` | [stagerule1](hard-m7-stagerule1.md#census) | 26 | Bounded tables, guest RAM fallback, signed SVECTOR fields and tile-word copy | 45 differing lines | 2,500 | 384/372 |
+| `st05:func_8011D1E0` | [remb7](hard-m7-remb7.md#id60-func_8011d1e0) | 73 | Use the named state-byte pair store | 73 differing lines | 2,210 | 920/928 |
+| `st05:func_80125880` | [remb7](hard-m7-remb7.md#id74-func_80125880) | 75 | Bounded dispatch, hit-status word copy and named phase-byte address | 59 differing lines | 1,659 | 980/980 |
+| `st0a:func_80110AC4` | [retry38a](hard-m7-retry38a.md#farm-searches-and-linked-baselines) | 164 | Signed SVECTOR fields, sized table and local u16 row counter | 132 differing lines | 5,422 | 684/668 |
+| `st0b:func_801102A4` | [retry38a](hard-m7-retry38a.md#farm-searches-and-linked-baselines) | 164 | Signed SVECTOR fields, sized table and local u16 row counter | 132 differing lines | 5,422 | 684/668 |
+| `st0b:func_80115BCC` | [cgen1f](hard-m7-cgen1f.md#m7-cgen1f-r1-lane4-codegen-census-retries-with-the-farm-permuter) | 118 | Extract coordinate halves from their declared words | 118 differing lines | 11,239 | 484/660 |
+| `st0d:func_80108040` | [retry39a](hard-m7-retry39a.md#open-branch-exclusions) | 200 | Write a defined fourth camera word | 200 differing lines | 12,930 | 1000/1064 |
+| `st0d:Stg_draw_slot_pair_spiral` | [solsw63](hard-m7-solsw63.md#priority-screen) | 128 | Initialize the vector and pack X/Y as values | 129 differing lines | 13,019 | 600/620 |
+| `st0d:func_8010B6E8` | [solsw63](hard-m7-solsw63.md#priority-screen) | 82 | Initialize the vector and pack X/Y as values | 80 differing lines | 6,577 | 684/660 |
 
 ## Scalar extern
 

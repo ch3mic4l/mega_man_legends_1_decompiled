@@ -490,7 +490,7 @@ Final linked formlint evidence for st0b `func_8010B6D8`: caching the three `f0E`
 
 | function | name | locals / parameters | globals / fields |
 |---|---|---|---|
-| Leash state 0 (nine overlay addresses in [the naming index](naming.md)) | `Stg_leash_obj_init` | `rec` and `ground_y` kept | Kind-specific `home`; the shared state table names stay at their offsets. |
+| Leash state 0 (nine overlay addresses in [the naming index](../naming.md)) | `Stg_leash_obj_init` | `rec` and `ground_y` kept | Kind-specific `home`; the shared state table names stay at their offsets. |
 | st0b `func_8010AE94` | `St0b_init_oscillating_actor` | `rec` and `state_data` kept | `yaw_step` names the kind's signed byte at +0x0F. |
 
 ## m7-stgsingle18 r1
@@ -504,7 +504,7 @@ spawned-actor state-2 pass, two Boat Shop flag transitions, a Lake Jyun flag
 transition, the Sub-Gate entry handoff, flag-table variants of Stg_flag_1FF_set and
 four stage-request helpers written in the Stg_req layout. Caller cleanup in st0b and
 st0d dropped duplicate declarations, dropped one cast formlint matched without and
-spelled Player_work f00 through PL_WORK. The [Names table](naming.md#names) records
+spelled Player_work f00 through PL_WORK. The [Names table](../naming.md#names) records
 the table slots and callers.
 
 ## m7-stgpair7 r1
