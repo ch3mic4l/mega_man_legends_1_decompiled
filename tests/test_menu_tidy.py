@@ -154,6 +154,55 @@ def test_both_twins_have_to_reach_the_last_marks_pass():
     assert mt.twin_faults(Live(text, "", 0), run(off, lines), ["preview1"])[0] == "a mark of the run with the crosshair has no pass: where its twin lines have to end is not known"
 
 
+def gmark(rows, cursor, **more):
+    """The Graphics page at a mark with the cursor on rows[cursor]: the heading, nine rows from the top (or the last nine) and the help line."""
+    first = len(rows) - 9 if cursor >= 9 else 0
+    drawn = ["136;32;48;Options", "40;32;60;Graphics"]
+    drawn += [f"40;{64 + 12 * n};90;{label}" for n, (_, label) in enumerate(rows[first:first + 9])]
+    drawn += [f"28;{64 + 12 * (cursor - first)};12;#", "40;190;200;What the row does. Works at once."]
+    return {"page": "2", "row": str(rows[cursor][0]), "drawn": "[" + "|".join(drawn) + "|]", "high": "[" + "12.0|" * len(drawn) + "]", **more}
+
+
+def round_the_page(rows, total=11):
+    return {f"g{k}": gmark(rows, k % len(rows)) for k in range(total + 2)}
+
+
+def test_the_graphics_page_judge_wants_the_tables_rows_once_round_and_the_upscalers_two():
+    """The rows are the agreed table's (ids 9 to 19 on the page, the newest two ids elsewhere); a program without the renderer leaves five out."""
+    rows, fewer = mt.graphics_rows()
+    labels = [label for _, label in rows]
+    assert labels == ["Display", "Renderer", "Resolution", "Smooth edges", "Upscaler", "Upscaler quality", "Frame rate", "Fix flicker", "Steady models", "Scaling", "Filter"]
+    assert [label for _, label in fewer] == ["Display", "Upscaler", "Upscaler quality", "Fix flicker", "Scaling", "Filter"]
+    assert [i for i, _ in rows] == list(range(9, 20))
+    for page in (rows, fewer):
+        good = round_the_page(page)
+        assert mt.graphics_faults(good, rows, fewer) == []
+        assert mt.graphics_faults({k: v for k, v in good.items() if k != "g12"}, rows, fewer) == ["no mark g12"]          # the cursor did not come round
+        assert mt.graphics_faults({}, rows, fewer) == [f"no mark g{k}" for k in range(13)]
+        assert mt.graphics_faults({**good, "g3": dict(good["g3"], page="1")}, rows, fewer) == ["mark g3: page 1, not 2 (Graphics)"]
+        up = labels.index("Upscaler") if page is rows else 1
+        # the quality row left out of the page, the two the other way round, a row twice, the cursor stuck at the end
+        for name, other in (("without the quality", page[:up + 1] + page[up + 2:]), ("swapped", page[:up] + [page[up + 1], page[up]] + page[up + 2:]),
+                            ("twice", page[:up + 1] + page[up:])):
+            found = mt.graphics_faults(round_the_page(other), rows, fewer)
+            assert len(found) == 1 and found[0].startswith("the cursor's rows ["), (name, found)
+        stuck = {**good, **{f"g{k}": good[f"g{len(page) - 1}"] for k in range(len(page), 13)}}
+        assert mt.graphics_faults(stuck, rows, fewer)[0].startswith("the cursor's rows [")
+        # a row under the cursor that is not drawn; the upscaler's label gone from the top; a text out of its window; a drawing that cannot be read
+        gone = dict(good[f"g{up + 1}"], drawn=good[f"g{up + 1}"]["drawn"].replace("Upscaler quality", "Upscaler quantity"))
+        assert mt.graphics_faults({**good, f"g{up + 1}": gone}, rows, fewer) == [f"g{up + 1}: 'Upscaler quality' is not drawn"]
+        assert mt.graphics_faults({**good, "g0": dict(good["g0"], drawn=good["g0"]["drawn"].replace(";Upscaler|", ";Upscale|"))}, rows, fewer) == ["g0: 'Upscaler' is not drawn"]
+        wide = dict(good["g2"], drawn=good["g2"]["drawn"].replace("40;190;200;", "40;190;260;"))
+        assert mt.graphics_faults({**good, "g2": wide}, rows, fewer) == ["g2: 'What the row does. Works at once.' reaches from x 40 to 300, outside 28..292"]
+        assert mt.graphics_faults({**good, "g4": dict(good["g4"], high="[12.0|]")}, rows, fewer)[0].startswith("g4: the page's drawing cannot be read")
+        assert mt.graphics_faults({**good, "g5": {k: v for k, v in good["g5"].items() if k != "row"}}, rows, fewer)[0].startswith("the cursor's rows [")
+    # a table that lost one of the two rows, or has the quality elsewhere, is refused before any mark is read
+    assert mt.graphics_faults(round_the_page(rows), [r for r in rows if r[1] != "Upscaler quality"], fewer)[0].startswith("the table's Graphics rows have no ['Upscaler quality']")
+    assert mt.graphics_faults(round_the_page(rows), rows, [r for r in fewer if r[1] != "Upscaler"])[0].startswith("the table's Graphics rows have no ['Upscaler']")
+    moved = [r for r in rows if r[1] != "Upscaler quality"] + [r for r in rows if r[1] == "Upscaler quality"]
+    assert mt.graphics_faults(round_the_page(moved), moved, fewer)[0].startswith("the table's Graphics rows have no []")
+
+
 @pytest.mark.parametrize("make,seeds", [(mt.mouse_script, mt.MOUSE_SEEDS), (mt.pad_script, mt.PAD_SEEDS)])
 def test_the_random_scripts_are_fixed_by_their_seeds_and_never_change_a_row(make, seeds):
     """The same seed gives the same script; two seeds differ; each visits the Controls page, where it only moves the cursor (a press to the side

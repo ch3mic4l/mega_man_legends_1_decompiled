@@ -9,6 +9,7 @@ Run in an MJS game-data job after `make` and `make pc`, outside pytest: .venv/bi
   twin     the crosshair on and off over the same random input (fixed seeds; the mouse, then a gamepad): the game's memory and its picture
            are the same on every pass, the off twin never has an aiming mark, the on twin has; the sample on the Controls page the same way.
   pages    the Controls page at its top, on the new row, with it off, on a greyed row and at its end: everything drawn lies in its window.
+           Then the Graphics page, the cursor once round it: the rows of the agreed table, Upscaler and Upscaler quality among them.
   oldfile  a settings file from before the row left the page, with game.play_timer on and off: no word about it, and its line stays when the
            Options screen saves another row.
   places   the crosshair on and off as `twin` judges it, where the start test (tests/player_start_game.py) has a new player's script and card:
@@ -349,6 +350,40 @@ def page_faults(mark, has, has_not=()):
     return out
 
 
+def graphics_faults(marks, rows, fewer):
+    """The Graphics page, the cursor once round it and one row on: mark g0 at its top, then g1, g2, ... after one Down each, one more than the
+    page has rows. `rows`: [(id, label)] of the page from top to bottom as the agreed table has them (tests/test_option_table.py ROWS);
+    `fewer`: the same in a program built without the High resolution renderer, whose rows a player's page leaves out. The cursor's rows have to
+    be the one or the other, each row once and then the top again; the page is the Graphics page at every mark; the row under the cursor is
+    drawn; Upscaler and Upscaler quality are rows of both and are drawn at the top; every text lies in its window."""
+    labels = [label for _, label in rows]
+    lost = [label for label in ("Upscaler", "Upscaler quality") if label not in labels or label not in [l for _, l in fewer]]
+    if lost or labels.index("Upscaler quality") != labels.index("Upscaler") + 1:
+        return [f"the table's Graphics rows have no {lost}, or the quality not directly under the upscaler: {labels}"]
+    names = [f"g{n}" for n in range(len(rows) + 2)]
+    out = [f"no mark {n}" for n in names if n not in marks]
+    if out:
+        return out
+    out += [f"mark {n}: page {marks[n].get('page')}, not 2 (Graphics)" for n in names if marks[n].get("page") != "2"]
+    seen = [marks[n].get("row") for n in names]
+    fits = [want for want in (rows, fewer) if seen == [str(want[k % len(want)][0]) for k in range(len(names))]]
+    if not fits:
+        return [*out, f"the cursor's rows {seen}: neither the page's {[i for i, _ in rows]} nor, without the renderer, {[i for i, _ in fewer]}, each once and on from the top"]
+    out += [f"g0: {f}" for f in page_faults(marks["g0"], ["Graphics", "Upscaler", "Upscaler quality"])]
+    for k, n in enumerate(names[1:], 1):
+        out += [f"{n}: {f}" for f in page_faults(marks[n], ["Graphics", fits[0][k % len(fits[0])][1]])]
+    return out
+
+
+def graphics_rows():
+    """([(id, label)] of the Graphics page top to bottom, the same without the renderer's rows): from the tests' agreed table, not from the program."""
+    import test_option_table as table
+    import test_options_menu as menu
+    ids = list(table.ROWS)
+    rows = [(ids.index(key), table.ROWS[key][4]) for key in menu.KEYS[2]]
+    return rows, [(ids.index(key), table.ROWS[key][4]) for key in menu.KEYS[2] if key not in menu.NO_RENDERER]
+
+
 # --- the runs -------------------------------------------------------------------------------------------------------------------------------
 
 def setup():
@@ -648,6 +683,23 @@ def pages(folder, program):
     print(lines(run))
     keep(shots, folder / "look", "controls-page", ("top", "row", "off", "greyed", "bottom", "on"))
     bad += [f"pages: {f}" for f in found]
+    # the Graphics page since FSR 2.3 and 3.1 joined (m7-menutidy20ajoin): the cursor once round it, the upscaler's two rows among them
+    rows, fewer = graphics_rows()
+    round_it = "".join(f"{d} .20 =g{n} !g{n} " for n in range(1, len(rows) + 2))
+    page = f"title~Return .30 {d} {d} {keys['OK']} ?options .30 2 .10 2 .30 =g0 !g0 {round_it}{keys['TRI']} ?title .20 =title"
+    shots = folder / "shots-graphics"
+    run = live.play(program, folder / "graphics", page, shots=shots, new=True, timeout=900)
+    (folder / "graphics.txt").write_text(run.text + run.errors)
+    found = psg.faults(run, page, shots) or graphics_faults(run.marks, rows, fewer)
+    at = {m.get("row"): name for name, m in reversed(list(run.marks.items())) if name.startswith("g")}      # the first mark on each row
+    two = [at.get(str(i)) for i, label in rows if label in ("Upscaler", "Upscaler quality")]
+    print(f"== pages, Graphics: rows of the cursor {[(k, v.get('row')) for k, v in run.marks.items()]}; Upscaler and its quality at {two}; "
+          f"{'; '.join(found) or 'the page has the rows of the table, each once, the upscaler and its quality among them, every text in its window'}")
+    for name in ["g0", *two]:
+        if name in run.marks:
+            print(f"   {name}: " + " | ".join(text for _, y, _, _, text in boxes(run.marks[name]) if text != "#" and y >= 62))
+    keep(shots, folder / "look", "graphics-page", ["g0", *[name for name in two if name]])
+    bad += [f"pages, Graphics: {f}" for f in found]
     for mode in ("on", "off"):
         shots = folder / f"shots-play-{mode}"
         run = live.play(program, folder / f"play-{mode}", play, "--option", f"controls.crosshair={mode}", shots=shots, new=True, timeout=900)
