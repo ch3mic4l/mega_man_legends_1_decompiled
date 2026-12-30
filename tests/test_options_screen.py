@@ -237,11 +237,13 @@ def bar_fits(margin):
 
 def test_the_eleventh_row_of_graphics_is_reached_in_the_game_and_its_bar_lies_in_the_window(game, tmp_path):
     downs = [f"cd:9+{700 + 40 * i} DOWN,4" for i in range(10)]
-    # Since first-fix a player has only the rows this program has a feature for (tests/test_options_menu.py: not the two no build has, and in a
-    # program built without the High resolution renderer not its four): the cursor goes round them, and no other row comes.
+    # Since first-fix a player has only the rows this program has a feature for (tests/test_options_menu.py: every row is in some build since
+    # fsrlive20a, Upscaler quality too; in a program built without the High resolution renderer not its five): the cursor goes round the six
+    # that are left (Display, Upscaler, Upscaler quality, Fix flicker, Scaling, Filter), and no other row comes.
+    assert HIDDEN == [] and len(NO_RENDERER) == 5 and set(NO_RENDERER) < set(KEYS[2])
     mine = [key for key in KEYS[2] if key not in HIDDEN + NO_RENDERER]
     theirs = [s["row"] for s in play(game, tmp_path / "player", [*TITLE, "cd:9+640 R2,4", "cd:9+660 R2,4", *downs]).screens if s["page"] == "2"]
-    assert len(KEYS[2]) == 11 and len(mine) == 5 and len(theirs) == 11 and len(set(theirs)) == 5 and theirs == (theirs[:5] * 3)[:11], theirs
+    assert len(KEYS[2]) == 11 and len(mine) == 6 and len(theirs) == 11 and len(set(theirs)) == 6 and theirs == (theirs[:6] * 2)[:11], theirs
     # The whole table, the eleventh row and the list's bar: a start without --play.
     run = play(game, tmp_path / "eleven", [*TITLE, "cd:9+640 R2,4", "cd:9+660 R2,4", *downs], more={"OPTIONS_SHOTS": str(tmp_path / "shots")}, player=False)
     rows = [s["row"] for s in run.screens if s["page"] == "2"]

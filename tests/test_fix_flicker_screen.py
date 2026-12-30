@@ -52,8 +52,8 @@ int main(void) {{
 
 
 def shown(keys):
-    """The rows a player of this program has on the page (first-fix; `make pc` builds without the High resolution renderer): not the two rows no build
-    has, and not the renderer's four. The lists are tests/test_options_menu.py's, written by hand; a wrong one sends Cross to another row and the tests
+    """The rows a player of this program has on the page (first-fix; `make pc` builds without the High resolution renderer): every row is in some
+    build since fsrlive20a, so only the renderer's five are left out. The lists are tests/test_options_menu.py's, written by hand; a wrong one sends Cross to another row and the tests
     of the saved file go red (seen in the whole set at 916f7ef4e8: graphics.upscaler=fsr1 saved in place of Fix flicker)."""
     assert KEY not in HIDDEN + NO_RENDERER
     return [key for key in keys if key not in HIDDEN + NO_RENDERER]
@@ -183,7 +183,7 @@ def steps(tmp_path_factory):
 def test_the_way_to_the_row_follows_the_table(steps, tmp_path):
     """The rows as test_option_table.py has them by hand; and a made-up row more: below Fix flicker one step more, above it none."""
     page = [key for key, row in ROWS.items() if row[3] == ROWS[KEY][3]]
-    assert page_rows(tmp_path) == page and steps == len(shown(page)) - shown(page).index(KEY) and len(shown(page)) == len(page) - 6
+    assert page_rows(tmp_path) == page and steps == len(shown(page)) - shown(page).index(KEY) and len(page) == 11 and len(shown(page)) == len(page) - 5 == 6      # the renderer's five; the quality row is in every build since fsrlive20a
     header, source = (TABLE / "option_table.h").read_text(), (TABLE / "option_table.c").read_text()
     for before, more in (("PC_OPT_SCALING", 1), ("PC_OPT_UPSCALER", 0)):
         assert header.count(f"    {before},\n") == source.count(f"    [{before}] = ") == 1
