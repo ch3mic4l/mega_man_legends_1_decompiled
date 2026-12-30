@@ -1411,7 +1411,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-l | m7-neonsmall20l r1: tests/test_mergetests_base.py, tests/test_flowreport.py (m7-neonsmall20l) | released |
 | doc-links | m7-links20a r1: tools/linkcheck.py, tests/test_linkcheck.py, tools/pc/wet_compare.py, docs/, README.md, CLAUDE.md, AGENTS.md, tools/orch/README.md, tools/swarm/README.md, tools/trace/README.md, config/servbot-templates/ | released (local test: lane tip (orchestrator)) |
 | doc-links | m7-links20afix1 r1: tools/linkcheck.py, tests/test_linkcheck.py, docs/, README.md, CLAUDE.md, AGENTS.md | released |
-| card-browse | m7-cardbrowse20a r1: src/pc/launcher/, src/pc/card/card_look.c, src/pc/card/card_look.h, src/pc/cardtest/, tools/pc/card_browse.py, tests/test_card_browse.py, docs/playing.md, docs/start-messages.md, docs/pc-card.md, docs/commands/pc.md, tools/pc/configure_pc.py; config/gate_pytest.tsv; docs/commands/release.md; src/pc/win/paths_test_win.c | live |
+| card-browse | m7-cardbrowse20a r1: src/pc/launcher/, src/pc/card/card_look.c, src/pc/card/card_look.h, src/pc/cardtest/, tools/pc/card_browse.py, tests/test_card_browse.py, docs/playing.md, docs/start-messages.md, docs/pc-card.md, docs/commands/pc.md, tools/pc/configure_pc.py; config/gate_pytest.tsv; docs/commands/release.md; src/pc/win/paths_test_win.c; tools/pc/win/configure_win.py | live |
 
 ## Coordination point: `game_80037534.c`
 
