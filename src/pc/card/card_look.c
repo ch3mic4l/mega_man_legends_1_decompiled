@@ -10,6 +10,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -51,7 +56,8 @@ static const char *foreign_head(const unsigned char *head, size_t n) {
     return NULL;
 }
 
-/* 0 a regular file, 1 nothing there, 2 something that is no regular file (with `nolink`: a link too), 3 cannot tell */
+/* 0 a regular file, 1 nothing there, 2 something that is no regular file (with `nolink`: a link too), 3 cannot tell, 4 a link that
+ * leads nowhere (the host's resolve_name refuses one at the card's name and on the way to it) */
 static int what_is(const char *path, long long *size, int nolink) {
     struct stat st;
 #ifndef _WIN32
@@ -59,22 +65,46 @@ static int what_is(const char *path, long long *size, int nolink) {
 #else
     (void)nolink;
 #endif
-    if (stat(path, &st) != 0) return errno == ENOENT || errno == ENOTDIR ? 1 : 3;
+    if (stat(path, &st) != 0) {
+        if (errno != ENOENT && errno != ENOTDIR) return 3;
+#ifndef _WIN32
+        if (lstat(path, &st) == 0 && S_ISLNK(st.st_mode)) return 4;
+#endif
+        return 1;
+    }
     if (!S_ISREG(st.st_mode)) return 2;
     *size = (long long)st.st_size;
     return 0;
 }
 
-/* The whole image of a file known to be MCD_SIZE bytes; 0, or -1. `head` gets the first bytes of a file of any size. */
+static void (*read_hook)(const char *path);
+
+/* card_look.h */
+void pc_card_look_set_read_hook(void (*hook)(const char *path)) { read_hook = hook; }
+
+/* The whole image of a file known to be MCD_SIZE bytes; 0, or -1 (no open, a short read, a read error: the file may have changed
+ * since its size was looked at). `head` gets the first bytes of a file of any size. */
 static int read_card(const char *path, unsigned char *img, unsigned char head[16], size_t *head_n) {
-    FILE *f = fopen(path, "rb");
+    FILE *f;
     size_t got;
+    *head_n = 0;
+    if (read_hook != NULL) read_hook(path);
+    f = fopen(path, "rb");
     if (f == NULL) return -1;
     got = fread(img, 1, MCD_SIZE, f);
     *head_n = got < 16 ? got : 16;
     memcpy(head, img, *head_n);
     fclose(f);
     return got == MCD_SIZE ? 0 : -1;
+}
+
+/* as the host's faccessat(R_OK | W_OK) on a card that is there (Windows: its open for reading and writing meets the read-only mark) */
+static int can_write(const char *path) {
+#ifdef _WIN32
+    return _access(path, 6) == 0;
+#else
+    return access(path, R_OK | W_OK) == 0;
+#endif
 }
 
 static int us_saves(const unsigned char *img) {
@@ -157,12 +187,20 @@ void pc_card_look(const char *given, PcCardLook *out) {
             SAY(PC_CARD_LOOK_NOT_FILE, "\"%.200s\" on the way to this card is a file, not a folder.", base_name(up));
             return;
         }
+        if (is == 4) {
+            SAY(PC_CARD_LOOK_NOT_FILE, "\"%.200s\" on the way to this card is a link that leads nowhere.", base_name(up));
+            return;
+        }
         if (is != 1) break;                                 /* a folder (or what the start will name) */
     }
     there = what_is(path, &size, 0);
     dest_there = what_is(dest, &dest_size, 1);
     if (there == 2) {
         SAY(PC_CARD_LOOK_NOT_FILE, "\"%.200s\" is a folder, not a memory card file. Choose a file in it.", name);
+        return;
+    }
+    if (there == 4) {
+        SAY(PC_CARD_LOOK_NOT_FILE, "\"%.200s\" is a link that leads nowhere, not a memory card file.", name);
         return;
     }
     if (there == 3) {
@@ -176,8 +214,21 @@ void pc_card_look(const char *given, PcCardLook *out) {
         return;
     }
     if (dest_there == 0) {
-        /* today's 2.0 card stays; the start does not read the file again */
-        out->saves = read_card(dest, img, head, &head_n) == 0 && mcd_formatted(img) ? us_saves(img) : -1;
+        /* today's 2.0 card stays; the start does not read the file again. It reads and writes the 2.0 card: one it cannot read
+         * whole or cannot write is refused at the start, so here too (a readable card that is not formatted is fine: the note). */
+        if (read_card(dest, img, head, &head_n) != 0) {
+            SAY(PC_CARD_LOOK_BAD_20,
+                "2.0's own card \"%.200s\" beside this file cannot be read, so the game cannot play on it: allow reading it, move it "
+                "away, or choose another card.", dest_name);
+            return;
+        }
+        if (!can_write(dest)) {
+            SAY(PC_CARD_LOOK_BAD_20,
+                "2.0's own card \"%.200s\" beside this file is read-only, so the game cannot save on it: allow writing to it, move it "
+                "away, or choose another card.", dest_name);
+            return;
+        }
+        out->saves = mcd_formatted(img) ? us_saves(img) : -1;
         if (there == 0)
             SAY(PC_CARD_LOOK_KEPT,
                 "\"%.200s\" is already beside this file: 2.0 keeps playing on that card and does not copy \"%.200s\" again. "

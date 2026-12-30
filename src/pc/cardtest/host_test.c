@@ -2189,10 +2189,56 @@ static void look_case(const char *what, const char *path, PcCardLookKind kind, c
     }
 }
 
+/* What the look's read hook does, once, to the file whose path ends in `look_hook_leaf`, at the moment between the look at its size and
+ * its read: 1 one byte shorter (a short read), 2 a folder in its place (an open that works and a read that fails), 3 gone (no open). */
+static const char *look_hook_leaf;
+static int look_hook_what, look_hook_hits;
+
+static void look_hook(const char *path) {
+    size_t n = strlen(path), m = look_hook_leaf != NULL ? strlen(look_hook_leaf) : 0;
+
+    if (m == 0 || n < m || strcmp(path + n - m, look_hook_leaf) != 0 || look_hook_hits != 0) {
+        return;
+    }
+    look_hook_hits++;
+    if (look_hook_what == 1) {
+        CHECK_EQ(truncate(path, MCD_SIZE - 1), 0);
+    } else {
+        CHECK_EQ(unlink(path), 0);
+        if (look_hook_what == 2) CHECK_EQ(mkdir(path, 0755), 0);
+    }
+}
+
+/* One look at `path` during which the file `leaf` changes as `what` says: the look refuses, with `kind` and `word` and the file's name.
+ * Then, the files being what they now are, the look and the host agree again. */
+static void look_changed(const char *path, const char *leaf, int what, PcCardLookKind kind, const char *word) {
+    PcCardLook look, after;
+    int takes;
+
+    look_hook_leaf = leaf;
+    look_hook_what = what;
+    look_hook_hits = 0;
+    pc_card_look_set_read_hook(look_hook);
+    pc_card_look(path, &look);
+    pc_card_look_set_read_hook(NULL);
+    if (look.kind != kind || !HAS(look.text, word)) {
+        fprintf(stderr, "pc-cardtest: look, \"%s\" changed (%d) at its read: kind %d (expected %d) \"%s\"\n", leaf, what, (int)look.kind,
+                (int)kind, look.text);
+    }
+    CHECK_EQ(look_hook_hits, 1);
+    CHECK(look.kind == kind && pc_card_look_refused(&look));
+    CHECK(HAS(look.text, word) && HAS(look.text, leaf + 1) && strstr(look.text, WORK) == NULL);
+    pc_card_look(path, &after);
+    takes = host_takes(path);
+    CHECK(takes == !pc_card_look_refused(&after));
+}
+
 static uint32_t look_rand(uint32_t *state) {
     *state = *state * 1664525u + 1013904223u;
     return *state >> 8;
 }
+
+static int look_access_rows;
 
 static void test_card_look(void) {
     static uint8_t blank[MCD_SIZE], other[MCD_SIZE], two[MCD_SIZE], raw[MCD_SIZE], big[MCD_SIZE + 1], gme[0xF40 + 64];
@@ -2288,6 +2334,55 @@ static void test_card_look(void) {
     look_case("the 2.0 name is a folder", at(card), PC_CARD_LOOK_BAD_20, d, at(card), two, MCD_SIZE);
     CHECK_EQ(rmdir(at(card20)), 0);
 
+    /* m7-cardbrowse20afix1: a 2.0 card of the right size that the start cannot read, or cannot write, is refused by the look as the host
+     * refuses it, in a sentence that names it; with or without the original; neither file changes, and with the access back it is kept.
+     * (Root reads and writes past a file's mode: not run then, and said.) */
+    write_file(at(card), other, MCD_SIZE);
+    write_file(at(card20), two, MCD_SIZE);
+    if (geteuid() == 0) {
+        fprintf(stderr, "pc-cardtest: note: running as root, the look's cases of a 2.0 card without access are skipped\n");
+    } else {
+        static const struct {
+            mode_t mode;
+            const char *what, *word;
+        } modes[] = {{0000, "the 2.0 card: no access", "cannot be read"},
+                     {0200, "the 2.0 card: write-only", "cannot be read"},
+                     {0444, "the 2.0 card: read-only", "is read-only"}};
+
+        for (size_t i = 0; i < sizeof(modes) / sizeof(modes[0]); i++) {
+            CHECK_EQ(chmod(at(card20), modes[i].mode), 0);
+            look_case(modes[i].what, at(card), PC_CARD_LOOK_BAD_20, d, at(card), other, MCD_SIZE);
+            CHECK(HAS(err, "Mega Man Legends (USA)_1-2.0.mcd") && HAS(err, "not readable and writable"));       /* the host's own reason */
+            pc_card_look(at(card), &look);
+            CHECK(HAS(look.text, "2.0's own card \"Mega Man Legends (USA)_1-2.0.mcd\"") && HAS(look.text, modes[i].word));
+            CHECK_EQ(unlink(at(card)), 0);
+            look_case(modes[i].what, at(card), PC_CARD_LOOK_BAD_20, d, NULL, NULL, 0);
+            write_file(at(card), other, MCD_SIZE);
+            CHECK_EQ(chmod(at(card20), 0644), 0);
+            CHECK(file_is(at(card20), two));
+            look_case("the 2.0 card: its access back", at(card), PC_CARD_LOOK_KEPT, d, at(card20), two, MCD_SIZE);
+            look_access_rows++;
+        }
+    }
+    /* a file that changes between the look at its size and its read: a short read, a read error, no open. The 2.0 card, then the file */
+    look_changed(at(card), "/Mega Man Legends (USA)_1-2.0.mcd", 1, PC_CARD_LOOK_BAD_20, "cannot be read");
+    CHECK_EQ(file_size(at(card20)), (long)MCD_SIZE - 1);
+    CHECK(file_is(at(card), other));
+    write_file(at(card20), two, MCD_SIZE);
+    look_changed(at(card), "/Mega Man Legends (USA)_1-2.0.mcd", 2, PC_CARD_LOOK_BAD_20, "cannot be read");
+    CHECK_EQ(rmdir(at(card20)), 0);
+    write_file(at(card20), two, MCD_SIZE);
+    look_changed(at(card), "/Mega Man Legends (USA)_1-2.0.mcd", 3, PC_CARD_LOOK_BAD_20, "cannot be read");
+    CHECK(!exists(at(card20)) && file_is(at(card), other));
+    look_changed(at(card), "/Mega Man Legends (USA)_1.mcd", 1, PC_CARD_LOOK_UNREADABLE, "cannot be read");
+    write_file(at(card), other, MCD_SIZE);
+    look_changed(at(card), "/Mega Man Legends (USA)_1.mcd", 2, PC_CARD_LOOK_UNREADABLE, "cannot be read");
+    CHECK_EQ(rmdir(at(card)), 0);
+    write_file(at(card), other, MCD_SIZE);
+    look_changed(at(card), "/Mega Man Legends (USA)_1.mcd", 3, PC_CARD_LOOK_UNREADABLE, "cannot be read");
+    CHECK(!exists(at(card)) && !exists(at(card20)));
+    write_file(at(card), two, MCD_SIZE);
+
     /* no file at the name, or on the way */
     snprintf(name, sizeof(name), "%s/folder.mcd", dir);
     CHECK_EQ(mkdir(at(name), 0755), 0);
@@ -2296,6 +2391,18 @@ static void test_card_look(void) {
     look_case("a file on the way", at(name), PC_CARD_LOOK_NOT_FILE, d, NULL, NULL, 0);
     snprintf(name, sizeof(name), "%s/new folder/below.mcd", dir);
     look_case("a folder still to be made", at(name), PC_CARD_LOOK_NEW, d, NULL, NULL, 0);
+    /* a link that leads nowhere, as the card's name and on the way to it: the host refuses both */
+    snprintf(name, sizeof(name), "%s/nowhere.mcd", dir);
+    CHECK_EQ(symlink("not there.mcd", at(name)), 0);
+    look_case("a link that leads nowhere", at(name), PC_CARD_LOOK_NOT_FILE, d, NULL, NULL, 0);
+    pc_card_look(at(name), &look);
+    CHECK(HAS(look.text, "\"nowhere.mcd\" is a link that leads nowhere"));
+    snprintf(name, sizeof(name), "%s/nowhere.mcd/below.mcd", dir);
+    look_case("a link that leads nowhere on the way", at(name), PC_CARD_LOOK_NOT_FILE, d, NULL, NULL, 0);
+    pc_card_look(at(name), &look);
+    CHECK(HAS(look.text, "\"nowhere.mcd\" on the way to this card is a link that leads nowhere"));
+    snprintf(name, sizeof(name), "%s/nowhere.mcd", dir);
+    CHECK_EQ(unlink(at(name)), 0);
     snprintf(name, sizeof(name), "%s/", at(dir));
     pc_card_look(name, &look);
     CHECK_EQ(look.kind, PC_CARD_LOOK_PATH);
@@ -2310,7 +2417,7 @@ static void test_card_look(void) {
         static const char *const exts[] = {".mcd", ".mcr", ".mc", ".bin", "", ".gme", ".vmp", ".psv", ".MCD", ".Gme"};
         static const size_t sizes[] = {0, 27, MCD_SIZE - 1, MCD_SIZE, MCD_SIZE, MCD_SIZE, MCD_SIZE, MCD_SIZE, MCD_SIZE + 1, sizeof(gme)};
         static const uint32_t seeds[] = {1, 20261229, 603};
-        int differ = 0, refused = 0, taken = 0;
+        int differ = 0, refused = 0, taken = 0, no_access = 0, read_only = 0, shorter = 0, nowhere = 0, root = geteuid() == 0;
 
         for (size_t s = 0; s < sizeof(seeds) / sizeof(seeds[0]) && !differ; s++) {
             uint32_t state = seeds[s];
@@ -2321,8 +2428,10 @@ static void test_card_look(void) {
                 uint32_t file = look_rand(&state) % 12, beside = look_rand(&state) % 8, content = look_rand(&state) % 4;
                 size_t size = sizes[look_rand(&state) % (sizeof(sizes) / sizeof(sizes[0]))];
                 size_t size20 = sizes[look_rand(&state) % (sizeof(sizes) / sizeof(sizes[0]))];
+                /* a 2.0 file of a card's size: 0 no access, 1 read-only, 2 one byte shorter at the moment the look reads it */
+                uint32_t access20 = look_rand(&state) % 8;
                 const uint8_t *bytes = content == 0 ? two : content == 1 ? other : content == 2 ? raw : gme;
-                char twin[PATH_MAX], twin20[PATH_MAX];
+                char twin[PATH_MAX], twin20[PATH_MAX], leaf20[96];
                 int takes, entries;
 
                 if (size > MCD_SIZE || (bytes == gme && size > sizeof(gme))) bytes = big;     /* zeros: long enough for every size */
@@ -2331,17 +2440,38 @@ static void test_card_look(void) {
                 snprintf(twin, sizeof(twin), "look/t/%s%s", stem, ext);
                 snprintf(twin20, sizeof(twin20), "look/t/%s-2.0%s", stem, ext);
                 if (file == 0) CHECK_EQ(mkdir(at(twin), 0755), 0);                 /* a folder */
-                else if (file > 2) write_file(at(twin), bytes, size);              /* 1, 2: no file */
+                else if (file == 1) CHECK_EQ(symlink("nowhere", at(twin)), 0);     /* a link that leads nowhere */
+                else if (file > 2) write_file(at(twin), bytes, size);              /* 2: no file */
+                nowhere += file == 1;
                 if (beside == 0) CHECK_EQ(mkdir(at(twin20), 0755), 0);
                 else if (beside == 1) CHECK_EQ(symlink("nowhere", at(twin20)), 0);
                 else if (beside < 5) write_file(at(twin20), size20 > MCD_SIZE ? big : two, size20);          /* 5..7: no 2.0 file */
+                look_hook_leaf = NULL;
+                if (beside >= 2 && beside < 5 && size20 == MCD_SIZE) {
+                    if (access20 < 2 && !root) {
+                        CHECK_EQ(chmod(at(twin20), access20 == 0 ? 0000 : 0444), 0);
+                        no_access += access20 == 0;
+                        read_only += access20 == 1;
+                    } else if (access20 == 2) {
+                        snprintf(leaf20, sizeof(leaf20), "/%s-2.0%s", stem, ext);
+                        look_hook_leaf = leaf20;
+                        look_hook_what = 1;
+                        look_hook_hits = 0;
+                        pc_card_look_set_read_hook(look_hook);
+                    }
+                }
                 entries = count_entries(at("look/t"));
                 pc_card_look(at(twin), &look);
+                pc_card_look_set_read_hook(NULL);
+                if (look_hook_leaf != NULL && look_hook_hits == 1) {
+                    shorter++;
+                    CHECK(look.kind == PC_CARD_LOOK_BAD_20);
+                }
                 takes = host_takes(at(twin));
                 if (takes == pc_card_look_refused(&look) || count_entries(at("look/t")) != entries) {
-                    fprintf(stderr, "pc-cardtest: look twin, seed %u case %d: \"%s%s\" file %u of %zu bytes (content %u), 2.0 file %u of %zu bytes: "
+                    fprintf(stderr, "pc-cardtest: look twin, seed %u case %d: \"%s%s\" file %u of %zu bytes (content %u), 2.0 file %u of %zu bytes (access %u): "
                             "the look says kind %d \"%s\", the host %s \"%s\"; %d names before, %d after\n", (unsigned)seeds[s], i, stem, ext,
-                            (unsigned)file, size, (unsigned)content, (unsigned)beside, size20, (int)look.kind, look.text,
+                            (unsigned)file, size, (unsigned)content, (unsigned)beside, size20, (unsigned)access20, (int)look.kind, look.text,
                             takes ? "takes it" : "refuses it:", takes ? "" : err, entries, count_entries(at("look/t")));
                     differ = 1;
                 }
@@ -2351,7 +2481,11 @@ static void test_card_look(void) {
         }
         CHECK(!differ);
         CHECK(refused >= 200 && taken >= 80);      /* both verdicts were really met: a twin of one answer proves nothing */
+        /* the new rows were really met too (as root a mode stops nothing: those two are not made, and the line says 0) */
+        CHECK(shorter >= 3 && nowhere >= 30 && (root || (no_access >= 10 && read_only >= 10)));
         printf("pc-cardtest: look twin: %d cards the host takes, %d it refuses, the look agrees on each\n", taken, refused);
+        printf("pc-cardtest: look twin: of them a 2.0 card with no access %d, read-only %d, one byte shorter at its read %d; a link that leads "
+               "nowhere %d; fixed rows of a 2.0 card without access: %d of 3\n", no_access, read_only, shorter, nowhere, look_access_rows);
     }
     fresh_model();
     clean("look");

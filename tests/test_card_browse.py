@@ -249,6 +249,71 @@ def test_start_stays_on_a_refused_card(tmp_path, slot):
     assert ("card%s=%s" % ("1" if slot == 1 else "2_path", cards / "short.mcd")) in settings.read_text()
 
 
+# the mode of NAME-2.0, the words under the field, the words of the start's own refusal
+NO_ACCESS = {
+    "unreadable": (0o000, "cannot be read, so the game cannot play on it"),
+    "write-only": (0o200, "cannot be read, so the game cannot play on it"),
+    "read-only": (0o444, "is read-only, so the game cannot save on it"),
+}
+
+
+@pytest.mark.parametrize("slot", [1, 2])
+@pytest.mark.parametrize("case", sorted(NO_ACCESS))
+def test_start_stays_on_a_20_card_without_access(tmp_path, case, slot):
+    """A good card with its 2.0 copy beside it, full size, which this user cannot read (or cannot write): the line under the field is a
+    refusal that names the 2.0 copy, Start stays in the launcher and saves nothing, and both files are as they were. The game itself,
+    given the same card, refuses it too (the card host: what the look answers for). With the access back, the same walk starts."""
+    if os.geteuid() == 0:
+        if REQUIRED:
+            pytest.fail("NOT RUN: the job runs as root, which a file's mode does not stop")
+        pytest.skip("root reads and writes past a file's mode")
+    mode, words = NO_ACCESS[case]
+    home, cards = with_disc(tmp_path)
+    chosen, copy = cards / "kept.mcd", cards / "kept-2.0.mcd"
+    chosen.write_bytes(MADE)
+    copy.write_bytes(card([US, "BASLUS-00603-DASH01"]))
+    settings = home / "config/mml-pc/config-2.0.ini"
+    before, files = settings.read_bytes(), tree(home)
+    stamp = (copy.stat().st_mtime_ns, chosen.stat().st_mtime_ns)
+    steps, picks = pick(slot, "kept.mcd")
+    os.chmod(copy, mode)
+    try:
+        said = launcher(home, steps + ",Start,Quit", picks=picks, used="3")
+        typed = launcher(home, "Cards,Card1,Quit", typed=str(chosen)) if slot == 1 else None
+        rc, err = start_only(home, slot, chosen)
+        assert sorted(p.name for p in cards.iterdir()) == ["kept-2.0.mcd", "kept.mcd"]        # no lock, no temporary file
+        assert stat_mode(copy) == mode
+    finally:
+        os.chmod(copy, 0o644)
+    note = said["note%d" % slot]
+    assert said["result"] == "Quit", said
+    assert note.startswith('refused: 2.0\'s own card "kept-2.0.mcd" beside this file ') and words in note, note
+    assert said["said"].startswith('Card %d: 2.0\'s own card "kept-2.0.mcd"' % slot), said["said"]
+    assert typed is None or typed["note1"] == note, (typed, note)
+    assert str(home) not in note
+    assert settings.read_bytes() == before and tree(home) == files
+    assert (copy.stat().st_mtime_ns, chosen.stat().st_mtime_ns) == stamp
+    assert rc != 0 and "kept-2.0.mcd: the card file is not readable and writable" in err, (rc, err[-800:])
+    said = launcher(home, steps + ",Start", picks=picks, used="3")
+    assert said["result"] == "Start" and "keeps playing on that card" in said["note%d" % slot], said
+    rc, err = start_only(home, slot, chosen)
+    assert rc == 0, (rc, err[-800:])
+
+
+def stat_mode(path):
+    return path.stat().st_mode & 0o777
+
+
+def start_only(home, slot, chosen):
+    """The player's program given the card on its command line, for a few passes: its exit status and what it said. A card the card
+    host refuses ends it before the first pass (a setup error)."""
+    env = {**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "HOME": str(home),
+           "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data")}
+    p = subprocess.run([str(GAME), "--play", "--headless", "--no-launcher", "--no-audio", "--card%d" % slot, str(chosen), "--frames", "30"],
+                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
+    return p.returncode, p.stderr
+
+
 CONTINUE = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN", "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
             "--press", "cd:9+1300", "CROSS", "--press", "cd:9+1500", "CROSS", "--frames", "8000"]
 

@@ -26,20 +26,24 @@ typedef enum {
     PC_CARD_LOOK_OWN = PC_CARD_LOOK_REFUSED, /* one of 2.0's own files (NAME-2.0) */
     PC_CARD_LOOK_FOREIGN,       /* .gme, .vmp, .psv by name */
     PC_CARD_LOOK_SIZE,          /* not 131,072 bytes */
-    PC_CARD_LOOK_NOT_FILE,      /* a folder or another thing that is no file; or a file where a folder is needed */
+    PC_CARD_LOOK_NOT_FILE,      /* a folder, a link to nowhere or another thing that is no file; or a file where a folder is needed */
     PC_CARD_LOOK_UNREADABLE,    /* cannot be opened or read */
     PC_CARD_LOOK_PATH,          /* no file name, or too long */
-    PC_CARD_LOOK_BAD_20         /* the 2.0 card beside it is no card image (the start would refuse it) */
+    PC_CARD_LOOK_BAD_20         /* the 2.0 card beside it is no card image, or cannot be read or written (the start would refuse it) */
 } PcCardLookKind;
 
 typedef struct {
     PcCardLookKind kind;
-    int saves;                  /* PC_CARD_LOOK_SAVES: the US saves on the card; PC_CARD_LOOK_KEPT: those on the 2.0 card (-1: not read) */
+    int saves;                  /* PC_CARD_LOOK_SAVES: the US saves on the card; PC_CARD_LOOK_KEPT: those on the 2.0 card (-1: it is not formatted) */
     char text[640];             /* one or two sentences for the player, no path before them */
 } PcCardLook;
 
 /* `path`: the card's path as the game would be given it (absolute, or relative to the current folder). */
 void pc_card_look(const char *path, PcCardLook *out);
+
+/* Tests only (pc_cardtest): `hook` is called with a file's path right before the look opens it to read it, after its size was looked
+ * at: the place where a file can get shorter, vanish or lose its access between the two. NULL: none. */
+void pc_card_look_set_read_hook(void (*hook)(const char *path));
 
 /* 1 if the look refuses the card */
 static inline int pc_card_look_refused(const PcCardLook *look) { return look->kind >= PC_CARD_LOOK_REFUSED; }

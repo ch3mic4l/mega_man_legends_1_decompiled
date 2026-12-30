@@ -510,6 +510,20 @@ int main(void) {
             pc_card_look(cpath, &look);
             CHECK(look.kind == PC_CARD_LOOK_KEPT && look.saves == 1 && strstr(look.text, "keeps playing on that card") != NULL);
             printf("pc-winpaths: emulator card name: the look and the host agree, NAME-2.0 made, the file unchanged (%s)\n", look.text);
+            /* m7-cardbrowse20afix1: NAME-2.0 marked read-only. The host cannot open it to save on it, and the look refuses it by its
+             * name; with the mark off it is kept again. */
+            CHECK(SetFileAttributesW(wide20, FILE_ATTRIBUTE_READONLY));
+            pc_card_look(back, &look2);
+            if (look2.kind != PC_CARD_LOOK_BAD_20) printf("pc-winpaths: look, read-only 2.0 card: %d \"%s\"\n", (int)look2.kind, look2.text);
+            CHECK(look2.kind == PC_CARD_LOOK_BAD_20 && strstr(look2.text, "\"Mega Man Legends (USA)_1-2.0.mcd\" beside this file is read-only") != NULL);
+            CHECK(pc_cardhost_plan_player(0, back, 0, cerr, sizeof(cerr)) == -1);
+            pc_cardhost_close_all(); pc_card_reset();
+            CHECK(SetFileAttributesW(wide20, FILE_ATTRIBUTE_NORMAL));
+            pc_card_look(back, &look2);
+            CHECK(look2.kind == PC_CARD_LOOK_KEPT && look2.saves == 1);
+            CHECK(pc_cardhost_plan_player(0, back, 0, cerr, sizeof(cerr)) == 0);
+            pc_cardhost_close_all(); pc_card_reset();
+            printf("pc-winpaths: a read-only NAME-2.0: the look and the host both refuse it; writable again, both take it\n");
             snprintf(pattern, sizeof(pattern), "%s/*", sub);
             h = FindFirstFileA(pattern, &found);
             if (h != INVALID_HANDLE_VALUE) {
