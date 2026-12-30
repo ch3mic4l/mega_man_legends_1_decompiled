@@ -516,6 +516,18 @@ sentence that names it, and so is a link that leads nowhere at the card's name o
 Only a 2.0 card that was read whole and is not formatted keeps its note. The table has a row for each, the twin makes a 2.0
 card without access, a read-only one and one that gets a byte shorter at the moment it is read (the test's hook
 `pc_card_look_set_read_hook`, between the look at a file's size and its read), and prints how many of each it met.
+The look does not copy the host's rules about what can be opened (m7-cardbrowse20afix2): a card the files allow is put to
+`pc_cardhost_probe_player` (`card_host.h`), which runs the host's own opening steps on a spare `Host` that is no slot's, closes
+everything again and makes, locks and writes nothing. On Linux these are `resolve_name` of the chosen name and of the 2.0 name,
+`plan_dirs` and `open_dir_nofollow`, the walk that opens every folder on the way for reading: a folder of mode 0333 (the card's
+own or one above) is refused at the field with the folder's name, though its files can be read. On Windows they are `normalize`,
+`pin_dirs`, `canonical_parent` and `load` of the 2.0 card (of the chosen file when there is no 2.0 card, as `seed_player` loads
+it), as a read-only copy's: a junction or symbolic link on the way, leading somewhere or nowhere, and a card that is itself a
+link are refused in a sentence that says so, never as "no file yet". The Windows host notes for these words which folder
+`pin_one` stopped at and whether it or the file `load` refused was a link (`Host.stopped`, `Host.stopped_link`); nothing in the
+host reads the two. `pc_cardtest` has nine fixed rows of a shut folder with their readable controls and shuts the twin's folder
+in one case of eight; the Windows card test (`look_links`, `card_host_test_win.c`) makes real junctions, one of them to a folder
+that is gone, and a file with a link's tag.
 What only the moment of the start can tell (a lock held by a running game, a folder that cannot be written, a hard-linked 2.0
 name, two cards on one file) the look leaves to the host. The texts: [start-messages.md](start-messages.md), "Under a card's field
 in the launcher".
