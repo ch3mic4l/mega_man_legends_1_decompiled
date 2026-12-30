@@ -149,7 +149,7 @@ def main(folder):
     seed = places.CARDS / "label-seed.mcd"
 
     def play(name, program, text, card, mode="on", more=None, *options):
-        home = folder / name
+        home = folder / f"run-{name}"     # beside the two programs' own folders
         home.mkdir()
         shutil.copy(card, home / "card.mcd")
         kept = card.with_name("card-2.0.mcd")
