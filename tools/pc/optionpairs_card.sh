@@ -22,7 +22,7 @@ if [ -n "${OPTIONPAIRS_CARD_RUN:-}" ]; then CARD=($OPTIONPAIRS_CARD_RUN); fi
 # its two options alone, everything off twice): about 390 s. With 300 s the first job of this script was cut in 1a while a run still went
 # (MJS 261227-123316-60ea0e). The three limits and the build (265 s there) stay inside the job's 40 minutes.
 LIMITS=(${OPTIONPAIRS_CARD_SECONDS:-600 420 1080})
-OWN='graphics\.(renderer|resolution|smooth_edges|steady_models|upscaler_quality)=[a-z0-9]+|graphics\.upscaler=fsr[23]\.[0-9]'
+OWN='(graphics\.(renderer|resolution|smooth_edges|steady_models|upscaler_quality)=[a-z0-9]+|graphics\.upscaler=fsr[23]\.[0-9])'
 
 prepare() {     # NAME FILE COMMAND...: a step without the card, its output in FILE
     local name=$1 file=$2 status

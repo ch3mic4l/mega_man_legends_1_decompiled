@@ -650,6 +650,9 @@ def test_windows_dist_refuses_a_pe_link_time(tmp_path, monkeypatch, capsys):
     assert "make dist-windows" in capsys.readouterr().err
     exe.write_bytes(pe_blob(dist.version20.label().encode() + b"\0no usable Vulkan device (%u found"))
     assert dist.main(package) == 1
+    assert "lacks FSR 2.3 and 3.1" in capsys.readouterr().err
+    exe.write_bytes(pe_blob(b"\0".join([dist.version20.label().encode(), dist.VULKAN_MARK, *dist.FSR_MARKS])))
+    assert dist.main(package) == 1
     assert "relink reached" in capsys.readouterr().err
     for at in range(0x48, 0x4C):                    # each byte of the field: e_lfanew 0x40 + signature 4 + 4
         blob = bytearray(pe_blob())
