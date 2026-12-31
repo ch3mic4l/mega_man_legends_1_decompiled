@@ -6496,16 +6496,15 @@ def test_flowfix20a_real_shape_dry_run_before_and_after(tmp_path, monkeypatch, c
 
 
 def test_flowfix20a_case5_prereview_hold_and_invalid_queue_config(sbq):
-    """Case 5: prove sbq's old '/dev/null' queue config caused Servbot's code_dependency_hold to fail closed on
-    load_config and hold even a same-lane stacked follow-up; with a valid queue config, same-lane 'next' runs once
-    prereview passes while unbound still waits for base."""
+    """Case 5: with real Servbot source, a same-lane stacked follow-up clears code_dependency_hold once prereview passes
+    while an unbound follow-up stays held (repaired in 6de1d15b4c); an unreadable queue config fails closed and holds both."""
     sbq.add("work", state="done", finished=NOW - 3 * H, lane="decomp")
     sbq.add("next", deps=["work"], created=NOW - 4 * H, lane="decomp")
     sbq.add("unbound", deps=["work"], created=NOW - 4 * H)
     sbq.db.execute("INSERT INTO prereview (task, state, updated) VALUES ('work', 'passed', ?)", (NOW - 7 * M,))
     # Valid queue config: same-lane stacked follow-up clears code_dependency_hold; unbound stays held.
     assert sbq.runnable() == {"next": NOW - 7 * M}
-    # Planted fault (the old sbq fixture): '/dev/null' fails load_config so Servbot fails closed and holds 'next' too.
-    sbq.db.execute("UPDATE queues SET config='/dev/null' WHERE name='mml'")
+    # Planted fault: missing queue config fails load_config so Servbot fails closed and holds 'next' too.
+    sbq.db.execute("UPDATE queues SET config='/nonexistent/flowfix20a-missing-queue.yaml' WHERE name='mml'")
     assert sbq.runnable() == {}
     assert sbq.report()[:3] == ([], [], False)
