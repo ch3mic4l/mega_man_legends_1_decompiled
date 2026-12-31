@@ -1034,12 +1034,16 @@ if mode == "settings broken":
     (config / "config-2.0.ini").write_text("g.a")
 if mode in ("sanitizer", "late sanitizer"):
     print("x.c:1:2: runtime error: shift")
-if mode != "press":
+if mode == "press 2 only":
+    print("pc_game: press 2 cd:0+2 START down at pass=2")
+elif mode != "press":
     print("pc_game: press 1 cd:0+1 START down at pass=1")
-if mode not in ("no hand", "no hands"):
+if mode not in ("no hand", "no hands", "hand 2 only"):
     print("optionpairs: hand 1 key O at pass=1" + chr(10) + "optionpairs: hand 2 tap K at pass=1")
 if mode == "astray":
     print("optionpairs: hand 2 never got there")
+if mode == "hand 2 only":
+    print("optionpairs: hand 2 tap K at pass=1")
 if mode == "no hand":
     print("optionpairs: hand 1 key O at pass=1")
 if mode != "no sound":
@@ -1139,6 +1143,18 @@ def test_one_thing_wrong_with_a_run(tmp_path, mode, says):
     assert any(says in f for f in found) if says else found == [], found
 
 
+@pytest.mark.parametrize("mode,cut,says", [
+    ("", True, None), ("press", True, None), ("no hand", True, None), ("no hands", True, None),
+    ("press 2 only", True, "presses never went down, first: 1"), ("hand 2 only", True, "hands never came to their moment"),
+    ("", False, "1 of 2 presses never went down, first: 2"), ("press 2 only", False, "1 of 2 presses never went down, first: 1")])
+def test_a_route_cut_short_may_miss_only_its_last_presses(tmp_path, mode, cut, says):
+    """--until ends a route before its last presses and hands: only those may be missing, never one before a press or hand that came (m7-fin20c1a)."""
+    runner = one_run(tmp_path, mode)
+    runner.routes["r"].update(presses=2, cut=cut)
+    found = runner.get({"g.a": "on"}, "r")["found"]
+    assert any(says in f for f in found) if says else found == [], found
+
+
 def test_the_count_of_sprites_put_back_is_read_and_is_no_finding(tmp_path):
     """m7-pairsdist20a: the recorder judges a message's sprites as the game wrote them where the names of keys rewrote them, in every row (a keyboard
     names keys with every scheme), and counts the words: the count is read from the end line and is not a finding."""
@@ -1186,8 +1202,9 @@ def test_a_run_is_used_again_only_for_the_same_row_route_and_turn(tmp_path):
     first = runner.start({"g.a": "on"}, "r")
     assert runner.start({"g.a": "on"}, "r") is first
     others = [runner.start({"g.a": "off"}, "r"), runner.start({"g.a": "on", "g.b": "x"}, "r"), runner.start({"g.a": "on"}, "s"),
-              runner.start({"g.a": "on"}, "r", again=True)]
-    assert len({id(r) for r in [first, *others]}) == 5
+              runner.start({"g.a": "on"}, "r", again=True), runner.start({"g.a": "on"}, "r", again=2), runner.start({"g.a": "on"}, "r", again=3),
+              runner.start({"g.a": "on"}, "r", less="START")]
+    assert len({id(r) for r in [first, *others]}) == 8
     runner.pool.shutdown()
 
 
