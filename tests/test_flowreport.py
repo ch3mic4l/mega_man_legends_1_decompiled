@@ -6508,3 +6508,112 @@ def test_flowfix20a_case5_prereview_hold_and_invalid_queue_config(sbq):
     sbq.db.execute("UPDATE queues SET config='/nonexistent/flowfix20a-missing-queue.yaml' WHERE name='mml'")
     assert sbq.runnable() == {}
     assert sbq.report()[:3] == ([], [], False)
+
+
+@pytest.mark.parametrize("case,alarm", [
+    ("review", False), ("mixed", False), ("mixed-reversed", False), ("duplicate-token", False),
+    ("queued", False), ("starting", False), ("done", False), ("second-map", False),
+    ("overdue", True), ("bad-timeout", True), ("missing-start", True), ("future-start", True),
+    ("old-queued", True), ("old-starting", True), ("missing-submit", True),
+    ("failed", True), ("lost", True), ("cancelled", True), ("unknown-state", True),
+    ("unknown-group", True), ("no-active", True), ("queued-only", True), ("second-map-idle", True),
+    ("unknown-job", True), ("missing-child", True), ("duplicate-child", True), ("missing-id", True),
+    ("missing-group", True), ("wrong-group", True), ("bad-group", True), ("bad-state", True),
+    ("group-exit", True), ("group-timeout", True), ("group-truncated", True), ("active-exit", True),
+])
+def test_map_waiter(case, alarm, tmp_path, monkeypatch, capsys):
+    """Exercise the report entry point. Only the group listing sees finished siblings."""
+    repo, orch = tmp_path / "repo", tmp_path / "orch"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes:\n  mml-coder: {lane: lane1, branch: farmhits}\n")
+    orch.mkdir()
+    task = dict(coder_task("mml-m7-fin20card-r1", state="parked", lane="lane1"), started=NOW - 4 * H)
+    group, other = "g261230-193346-39d654", "g261230-193346-39d655"
+    runner = dict(id="261230-193347-abcdef", group=group, state="running",
+                  submitted=NOW - 4 * H, started=NOW - 3 * H, timeout=3 * H)
+    sibling = dict(runner, id="261230-193348-abcdef")
+    # A job with the same numeric suffix must never resolve the group.
+    direct = dict(runner, id=group[1:], group=None)
+    ids = [group]
+    active, members = [runner], [runner]
+    maps = {group: members}
+    if case in ("mixed", "mixed-reversed", "unknown-group", "no-active", "queued-only", "unknown-job"):
+        ids.append(direct["id"])
+        if case != "unknown-job":
+            active.append(direct)
+        if case == "mixed-reversed":
+            ids.reverse()
+    if case == "duplicate-token":
+        ids.append(group)
+    if case == "unknown-group":
+        active.remove(runner)
+        members.clear()
+    elif case == "no-active":
+        active.remove(runner)
+        runner["state"] = "done"
+    elif case == "queued-only":
+        runner.update(state="queued", submitted=NOW - M)
+    elif case.startswith("second-map"):
+        ids.append(other)
+        sibling.update(group=other)
+        if case == "second-map-idle":
+            sibling.update(state="starting", submitted=NOW - M)
+        maps[other] = [sibling]
+        active.append(sibling)
+    elif case in ("failed", "lost", "cancelled", "done"):
+        members.append(dict(sibling, state=case))
+    elif case in ("queued", "starting", "old-queued", "old-starting", "missing-submit"):
+        sibling.update(state=case.split("-")[-1] if case != "missing-submit" else "queued",
+                       submitted=NOW - 2 * H - int(case.startswith("old-")))
+        if case == "missing-submit":
+            del sibling["submitted"]
+        active.append(sibling)
+        members.insert(0, sibling)
+    elif case in ("overdue", "bad-timeout", "missing-start", "future-start"):
+        if case == "overdue":
+            sibling["timeout"] -= 1
+        elif case == "bad-timeout":
+            sibling["timeout"] = 0
+        elif case == "missing-start":
+            del sibling["started"]
+        else:
+            sibling["started"] = NOW + 1
+        active.append(sibling)
+        members.append(sibling)
+    elif case == "missing-child":
+        active.append(sibling)
+    elif case == "duplicate-child":
+        members.append(runner)
+    elif case in ("missing-id", "missing-group", "wrong-group", "bad-group", "unknown-state", "bad-state"):
+        if case.startswith("missing-"):
+            del sibling[case[8:]]
+        else:
+            sibling.update({"wrong-group": {"group": other}, "bad-group": {"group": []},
+                            "unknown-state": {"state": "paused"}, "bad-state": {"state": {}}}[case])
+        members.append(sibling)
+    job = dict(id="j10907", task=task["id"], state="open", created=NOW - 3 * H,
+               handle={"cmd": ["python3", "mjswake.py", *ids]})
+    calls = []
+
+    def fake(cmd, **kw):
+        if cmd[0] == "servbot":
+            return 0, json.dumps({"ls": [task], "job": [job]}.get(cmd[1], [])), ""
+        if cmd == ["mjs", "ls", "--json"]:
+            return (2 if case == "active-exit" else 0), json.dumps(active), ""
+        if cmd[:3] == ["mjs", "ls", "--group"]:
+            assert cmd[4:] == ["--json"]
+            calls.append(cmd[3])
+            if case == "group-timeout":
+                raise subprocess.TimeoutExpired(cmd, 2)
+            if case == "group-truncated":
+                return 0, '[{"id":', ""
+            return (2 if case == "group-exit" else 0), json.dumps(maps[cmd[3]]), ""
+        return 0, REAL_MJS_HOSTS if cmd[:2] == ["mjs", "hosts"] else "[]", ""
+
+    monkeypatch.setattr(fr, "_run", fake)
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "missing.db"))
+    rc = fr.main(["--dry-run", "--repo", str(repo), "--orch-dir", str(orch), "--queue", "mml", "--now", str(NOW)])
+    out = capsys.readouterr().out
+    assert ("ALERT lane_parked_minutes mml-m7-fin20card-r1:" in out) == alarm, out
+    assert rc == int(alarm)
+    assert sorted(calls) == ([] if case == "active-exit" else sorted(maps))

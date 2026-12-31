@@ -3069,7 +3069,8 @@ def fmt_mjs_load(mjs):
     return f"MJS: {wait_part}, {slots_part}"
 
 
-MJS_JOB_ID_RE = re.compile(r"(?<![0-9a-fA-F-])\d{6}-\d{6}-[0-9a-f]{6}(?![0-9a-fA-F-])")
+MJS_JOB_ID = r"[0-9]{6}-[0-9]{6}-[0-9a-f]{6}"
+MJS_JOB_ID_RE = re.compile(rf"(?<![\w-])g?{MJS_JOB_ID}(?![\w-])")
 MJS_ACTIVE_STATES = frozenset(("queued", "starting", "running"))
 MJS_TERMINAL_STATES = frozenset(("done", "failed", "cancelled", "lost"))
 MJS_KNOWN_STATES = MJS_ACTIVE_STATES | MJS_TERMINAL_STATES
@@ -3094,7 +3095,7 @@ def _proc_pid_start(pid, proc_root="/proc"):
 
 
 def job_mjs_ids(job, proc_root="/proc"):
-    """Extract deduplicated MJS job IDs referenced by an open Servbot job's waiter process (verifying `pid_start` when
+    """Extract deduplicated MJS job or map IDs referenced by an open Servbot job's waiter process (verifying `pid_start` when
     `pid` is present) or its `handle.cmd` list when no `pid` is recorded. Fails closed (returns `[]`) on unreadable
     `/proc` or PID reuse."""
     handle = job.get("handle") if isinstance(job, dict) else None
@@ -3125,7 +3126,7 @@ def job_mjs_ids(job, proc_root="/proc"):
 
 
 def parse_mjs_active_jobs(text):
-    """Parse `mjs ls --json` into `{id: {id, state, submitted, started, timeout}}`. Fails closed (returns None) on
+    """Parse `mjs ls --json` into `{id: {id, group, state, submitted, started, timeout}}`. Fails closed (returns None) on
     invalid JSON, non-list, non-dict entries, missing/duplicate id, or state outside `MJS_KNOWN_STATES`."""
     if not isinstance(text, str) or not text.strip():
         return None
@@ -3141,10 +3142,15 @@ def parse_mjs_active_jobs(text):
             return None
         jid = item.get("id")
         st = item.get("state")
-        if not isinstance(jid, str) or not jid or jid in out or st not in MJS_KNOWN_STATES:
+        group = item.get("group")
+        if (not isinstance(jid, str) or not re.fullmatch(MJS_JOB_ID, jid) or jid in out
+                or not isinstance(st, str) or st not in MJS_KNOWN_STATES):
+            return None
+        if group is not None and (not isinstance(group, str) or not re.fullmatch("g" + MJS_JOB_ID, group)):
             return None
         out[jid] = {
             "id": jid,
+            "group": group,
             "state": st,
             "submitted": item.get("submitted"),
             "started": item.get("started"),
@@ -3167,8 +3173,29 @@ def collect_parked_mjs(jobs, tasks, timeout=None, proc_root="/proc"):
     limit = MJS_TIMEOUT_S if timeout is None else timeout
     if not _finite(limit) or limit <= 0:
         return {"jobs": None, "job_mjs_ids": job_ids_map, "error": "timed out"}
+    deadline = time.monotonic() + limit
     try:
         rc, out, _err = _run(["mjs", "ls", "--json"], timeout=limit)
+        # The default listing omits failed siblings. Fetch each awaited map
+        # including finished members, sharing the original query budget.
+        parsed = parse_mjs_active_jobs(out) if rc == 0 else None
+        if parsed is not None:
+            groups = {mid for ids in job_ids_map.values() for mid in ids if mid.startswith("g")}
+            for group in sorted(groups):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise CollectError("timed out")
+                rc, out, _err = _run(["mjs", "ls", "--group", group, "--json"], timeout=remaining)
+                if rc != 0:
+                    break
+                members = parse_mjs_active_jobs(out)
+                active = {jid for jid, rec in parsed.items() if rec["group"] == group}
+                if (members is None or not active.issubset(members)
+                        or any(rec["group"] != group or (jid in parsed and jid not in active)
+                               for jid, rec in members.items())):
+                    parsed = None
+                    break
+                parsed.update(members)
     except subprocess.TimeoutExpired:
         return {"jobs": None, "job_mjs_ids": job_ids_map, "error": "timed out"}
     except (CollectError, OSError) as e:
@@ -3177,7 +3204,6 @@ def collect_parked_mjs(jobs, tasks, timeout=None, proc_root="/proc"):
         return {"jobs": None, "job_mjs_ids": job_ids_map, "error": reason}
     if rc != 0:
         return {"jobs": None, "job_mjs_ids": job_ids_map, "error": f"exit {rc}"}
-    parsed = parse_mjs_active_jobs(out)
     if parsed is None:
         return {"jobs": None, "job_mjs_ids": job_ids_map, "error": "unparseable output"}
     return {"jobs": parsed, "job_mjs_ids": job_ids_map}
@@ -3186,7 +3212,8 @@ def collect_parked_mjs(jobs, tasks, timeout=None, proc_root="/proc"):
 def parked_task_mjs_healthy(waiting_jobs, parked_mjs, now, queued_limit_s):
     """True only when MJS was queried cleanly, every open Servbot job of the parked task names >=1 known active MJS job,
     at least one is `running` inside its own time limit (`now - started <= timeout`), and none is past its limit,
-    unknown to MJS, terminal, or queued/starting longer than `queued_limit_s`."""
+    unknown to MJS, terminal, or queued/starting longer than `queued_limit_s`.
+    Each map needs its own runner. Successful siblings may already have finished."""
     if not waiting_jobs or not isinstance(parked_mjs, dict) or parked_mjs.get("error"):
         return False
     mjs_jobs = parked_mjs.get("jobs")
@@ -3198,8 +3225,16 @@ def parked_task_mjs_healthy(waiting_jobs, parked_mjs, now, queued_limit_s):
         mids = job_map.get(j.get("id"))
         if not isinstance(mids, list) or not mids:
             return False
+        records = []
         for mid in mids:
-            mj = mjs_jobs.get(mid)
+            if mid.startswith("g"):
+                children = [rec for rec in mjs_jobs.values() if rec.get("group") == mid]
+                if not any(rec.get("state") == "running" for rec in children):
+                    return False
+                records.extend(rec for rec in children if rec.get("state") != "done")
+            else:
+                records.append(mjs_jobs.get(mid))
+        for mj in records:
             if not isinstance(mj, dict):
                 return False
             st = mj.get("state")
