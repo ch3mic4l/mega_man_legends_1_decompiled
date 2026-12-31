@@ -13,6 +13,10 @@ import scale_play as sp
 import vk_window
 
 SCENES = ("shop-street", "shop-indoors", "shop-choice")
+# The shop card's L1/R1 turns do not turn the player in scheme 2.0.
+# Off and FSR 1 windows in 261231-021549-1a228c: three outdoor views
+# and the same two START pages. The later indoor shot is a black frame.
+OUTDOORS = {"shop-street": "wall-corner", "shop-choice": "near-railing", "shop-list": "facing-trees"}
 # RCAS filters the world underneath opaque screen draws (rcas.frag).
 # These exact captures cover the world. Other menu and title shots do not.
 SCREEN_ONLY = {"death-game-over", "start-items", "start-parts", "title-logo"}
@@ -45,14 +49,14 @@ def sheet(dest, name, w, h, panels):
         print(f"wrote {path.name} {4*w}x{h}", flush=True)
 
 
-def pictures(out, dest, sources):
+def pictures(out, dest, sources, scenes):
     sys.path.insert(0, str(sp.ROOT / "tests"))
     from test_pc_vkpresent import build_program, fsr_frames
     program = build_program(out / 'vkpresent')
 
     require(sp.ROOT not in (dest, *dest.parents), "pictures belong outside the checkout")
     dest.mkdir(parents=True, exist_ok=False)
-    for name in SCENES:
+    for name in scenes:
         for w, h in SIZES:
             frames = [(320*n, 240*n, w, h, on, 0, sources[n, name]) for on in (0, 1) for n in (1, 4)]
             sheet(dest, name, w, h, fsr_frames(program, out, frames))
@@ -69,7 +73,8 @@ def replay(a, label, moments, presses, card_opts):
     ref, sources, off = None, {}, {}
     plans = [(2, 1, "off"), (2, 1, "fsr1")]
     if a.sheets:
-        require(set(SCENES) <= set(names), "need all three shop moments")
+        scenes = SCENES if a.scheme == "1.0" else tuple(OUTDOORS.values())
+        require(set(scenes) <= set(names), "need all three world moments")
         plans.extend([(1, 1, "off"), (4, 4, "off")])
     for window, scale, option in plans:
         args = sp.scale_args(window, [] if window == scale else [(1, scale)])
@@ -104,6 +109,8 @@ def replay(a, label, moments, presses, card_opts):
         for name, blank in at.items():
             image = run.window(blank)
             require(image and image[:2] == (320*window, 240*window), f"{name} missing or wrong dimensions")
+            if a.pictures:
+                sp.write_png(a.pictures / f"{name}-{window}-{scale}-{option}-{blank}.png", *image)
             if window != 2:
                 sources[scale, name] = image[2]
             elif option == "off":
@@ -116,7 +123,7 @@ def replay(a, label, moments, presses, card_opts):
                 else:
                     require(changes, f"{name} no visible FSR")
     if a.sheets:
-        pictures(out, a.sheets.resolve(), sources)
+        pictures(out, a.sheets.resolve(), sources, scenes)
 
 
 def main():
@@ -124,12 +131,18 @@ def main():
     parser.add_argument("group", choices=("shop", "death", "story"))
     parser.add_argument("--scheme", choices=("1.0", "2.0"), default="1.0")
     parser.add_argument("--sheets", type=Path)
+    parser.add_argument("--pictures", type=Path)
     parser.add_argument("--cue", default=sp.game_run.DEFAULT_CUE)
     parser.add_argument("--timeout", type=float, default=7200)
-    parser.set_defaults(game_arg=[])  # scale_play.probe forwards this to vk_shadow.probe
     a = parser.parse_args()
+    a.game_arg = ["--option", f"controls.scheme={a.scheme}"]
     if a.sheets and a.group != "shop":
         parser.error("--sheets requires shop")
+    if a.pictures:
+        a.pictures = a.pictures.resolve()
+        if sp.ROOT in (a.pictures, *a.pictures.parents) or a.pictures.exists():
+            parser.error("--pictures needs a new folder outside the checkout")
+        a.pictures.mkdir(parents=True)
     os.environ.update(MML_VK_TEST="1", SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy")
     for key in ("DISPLAY", "WAYLAND_DISPLAY"):
         os.environ.pop(key, None)
@@ -140,8 +153,14 @@ def main():
     wanted = ("intro-airship", "title-logo", "menu-new-game", "door-pre", "boss-dark-left", "tree-green") if story else (
         (*SCENES, "shop-list", "start-items", "start-parts") if a.group == "shop"
         else ("death-fight", "death-game-over", "death-attract", "death-title"))
+    outdoors = a.group == "shop" and a.scheme == "2.0"
+    if outdoors:
+        wanted = (*OUTDOORS, "start-items", "start-parts")
     moments = sp.rf.select_moments(listed, wanted)
     require(sorted(m["name"] for m in moments) == sorted(wanted), "moment selection")
+    if outdoors:
+        moments = [dict(m, name=OUTDOORS.get(m["name"], m["name"])) for m in moments]
+        wanted = (*OUTDOORS.values(), "start-items", "start-parts")
     groups = sp.rf.card_groups(moments)
     require(sorted(m["name"] for _, group in groups for m in group) == sorted(wanted), "card groups")
     for card, group in groups:

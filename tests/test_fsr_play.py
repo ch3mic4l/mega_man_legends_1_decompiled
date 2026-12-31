@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
 import fsr_play as play  # noqa: E402
 
 
-def test_replay_evidence(monkeypatch):
+def test_replay_evidence(monkeypatch, tmp_path):
     sp = play.sp
     shown = "pc_game: dumped the window of vblank 100 (640x480, scale 1) to out\n"
     pages = ("00000000",)*512
@@ -18,7 +18,7 @@ def test_replay_evidence(monkeypatch):
     passes = [(i, "ok") for i in range(1, 302)]
     video = "pc_game: video=offscreen renderer=vulkan (CPU)\n"
     text = video + shown + "gpu_select: renderer=vulkan (CPU) frames=0 commands=1076 fallbacks=0\n"
-    args = SimpleNamespace(scheme="1.0", sheets=None)
+    args = SimpleNamespace(scheme="1.0", sheets=None, pictures=None)
 
     def trial(moment="demo", **fault):
         monkeypatch.setattr(sp, "probe", lambda *args: (120, {moment: 100}, 100))
@@ -41,10 +41,16 @@ def test_replay_evidence(monkeypatch):
         trial(moment, window=same)
         with pytest.raises(sp.Problem, match=f"{moment} FSR changed screen graphics"):
             trial(moment)
-    for moment in ("death-title", "death-fight", "shop-list", "menu-new-game"):
+    for moment in ("death-title", "death-fight", "shop-list", "menu-new-game", "wall-corner", "near-railing", "facing-trees"):
         trial(moment)
         with pytest.raises(sp.Problem, match=f"{moment} no visible FSR"):
             trial(moment, window=same)
+    args.pictures = tmp_path
+    with pytest.raises(sp.Problem, match="facing-trees no visible FSR"):
+        trial("facing-trees", window=same)
+    for option in ("off", "fsr1"):
+        assert (tmp_path / f"facing-trees-2-1-{option}-100.png").read_bytes().startswith(b"\x89PNG")
+    args.pictures = None
     for bad, message in [
         (dict(text=text.replace(video, "")), "expected one offscreen"),
         (dict(text=video+text), "expected one offscreen"),
@@ -103,7 +109,7 @@ def test_the_replays_window_is_on_the_driver_its_launcher_asked_for(monkeypatch,
         return SimpleNamespace(name="demo", ok=True, text=text, passes=[(i, "ok") for i in range(1, 302)], chain=chain, trace_wrong=[], sound=(200000, "ok"),
                                line=lambda: "test", window=lambda v: (640, 480, bytes([int(params[4].endswith("-fsr1"))])))
     monkeypatch.setattr(sp, "Run", run)
-    args = (SimpleNamespace(scheme="1.0", sheets=None), "demo", [{"name": "demo"}], [], [])
+    args = (SimpleNamespace(scheme="1.0", sheets=None, pictures=None), "demo", [{"name": "demo"}], [], [])
     if says:
         with pytest.raises(sp.Problem, match=says):
             play.replay(*args)
@@ -138,3 +144,28 @@ def test_death_cli_reaches_shadow_probe(monkeypatch):
     assert len(calls) == 1
     assert calls[0].count("--dump-at") == 4
     assert "--exit-after-dumps" in calls[0] and "--press-file" in calls[0]
+    assert "controls.scheme=2.0" in calls[0]
+
+
+@pytest.mark.parametrize("scheme", ["1.0", "2.0"])
+def test_shop_cli_moments(monkeypatch, scheme):
+    for key in ("MML_VK_TEST", "SDL_VIDEO_DRIVER", "SDL_AUDIO_DRIVER", "DISPLAY", "WAYLAND_DISPLAY"):
+        monkeypatch.setenv(key, "")
+    monkeypatch.setattr(sys, "argv", ["fsr_play.py", "shop", "--scheme", scheme])
+    monkeypatch.setattr(play.sp.frame_card, "ensure", lambda *args: ("card", None, None))
+    seen = []
+    monkeypatch.setattr(play, "replay", lambda args, label, group, *rest: seen.extend((m["name"], m["spec"]) for m in group))
+    play.main()
+    world = (["shop-street", "shop-choice", "shop-list"] if scheme == "1.0"
+             else ["wall-corner", "near-railing", "facing-trees"])
+    assert seen == list(zip(world, ["pass:6560", "pass:7580", "pass:7920"])) + [
+        ("start-items", "pass:8600"), ("start-parts", "pass:9280")
+    ] + ([("shop-indoors", "pass:10980")] if scheme == "1.0" else [])
+
+
+def test_pictures_refuses_existing_or_repo_directory(monkeypatch, tmp_path):
+    for dest in (tmp_path, play.sp.ROOT / "build" / "shots"):
+        monkeypatch.setattr(sys, "argv", ["fsr_play.py", "shop", "--pictures", str(dest)])
+        with pytest.raises(SystemExit) as status:
+            play.main()
+        assert status.value.code == 2
