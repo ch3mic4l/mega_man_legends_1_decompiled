@@ -13,6 +13,9 @@ import scale_play as sp
 import vk_window
 
 SCENES = ("shop-street", "shop-indoors", "shop-choice")
+# RCAS filters the world underneath opaque screen draws (rcas.frag).
+# These exact captures cover the world. Other menu and title shots do not.
+SCREEN_ONLY = {"death-game-over", "start-items", "start-parts", "title-logo"}
 SIZES = ((960, 720), (1920, 1440), (2880, 2160))
 
 
@@ -108,7 +111,10 @@ def replay(a, label, moments, presses, card_opts):
             else:
                 changes = sum(x != y for x, y in zip(off[name], image[2], strict=True))
                 print(f"{name} {changes} changed channels", flush=True)
-                require(changes, f"{name} no visible FSR")
+                if name in SCREEN_ONLY:
+                    require(not changes, f"{name} FSR changed screen graphics")
+                else:
+                    require(changes, f"{name} no visible FSR")
     if a.sheets:
         pictures(out, a.sheets.resolve(), sources)
 

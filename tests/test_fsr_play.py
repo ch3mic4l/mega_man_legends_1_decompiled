@@ -11,7 +11,6 @@ import fsr_play as play  # noqa: E402
 
 def test_replay_evidence(monkeypatch):
     sp = play.sp
-    monkeypatch.setattr(sp, "probe", lambda *args: (120, {"demo": 100}, 100))
     shown = "pc_game: dumped the window of vblank 100 (640x480, scale 1) to out\n"
     pages = ("00000000",)*512
     row = (1, "cd_finish", 50, 0, 0, pages)
@@ -21,7 +20,8 @@ def test_replay_evidence(monkeypatch):
     text = video + shown + "gpu_select: renderer=vulkan (CPU) frames=0 commands=1076 fallbacks=0\n"
     args = SimpleNamespace(scheme="1.0", sheets=None)
 
-    def trial(**fault):
+    def trial(moment="demo", **fault):
+        monkeypatch.setattr(sp, "probe", lambda *args: (120, {moment: 100}, 100))
         def run(*params, **kwargs):
             on = params[4].endswith("-fsr1")
             result = dict(name="demo", ok=True, text=text, passes=passes, chain=chain, trace_wrong=[],
@@ -30,9 +30,21 @@ def test_replay_evidence(monkeypatch):
                 result.update(fault)
             return SimpleNamespace(**result)
         monkeypatch.setattr(sp, "Run", run)
-        play.replay(args, "demo", [{"name": "demo"}], [], [])
+        play.replay(args, "demo", [{"name": moment}], [], [])
 
     trial()
+
+    def same(v):
+        return 640, 480, b"\0"
+
+    for moment in ("death-game-over", "start-items", "start-parts", "title-logo"):
+        trial(moment, window=same)
+        with pytest.raises(sp.Problem, match=f"{moment} FSR changed screen graphics"):
+            trial(moment)
+    for moment in ("death-title", "death-fight", "shop-list", "menu-new-game"):
+        trial(moment)
+        with pytest.raises(sp.Problem, match=f"{moment} no visible FSR"):
+            trial(moment, window=same)
     for bad, message in [
         (dict(text=text.replace(video, "")), "expected one offscreen"),
         (dict(text=video+text), "expected one offscreen"),
