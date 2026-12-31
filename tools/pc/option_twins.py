@@ -164,7 +164,8 @@ def compare(runner, rows, names, count):
         for what, value in (("state", lambda r: state(r["passes"])), ("pictures", lambda r: r["end"]["hash"])):
             values = {at: value(r) for at, r in good.items()}
             letters = groups(list(values.values()))
-            print(f"twins: {name}: {what}: {len(letters)} outcomes in {len(values)} runs: " + " ".join(f"{at}={letters[v]}" for at, v in values.items()))
+            print(f"twins: {name}: {what}: {len(letters)} outcomes in {len(values)} runs: " + " ".join(f"{at}={letters[v]}" for at, v in values.items())
+                  + (" (" + " ".join(f"{letter}: {v}" for v, letter in letters.items()) + ")" if what == "pictures" else ""))      # the hashes, for runs of another command
             first = {}
             for at, v in values.items():
                 first.setdefault(letters[v], at)

@@ -48,7 +48,7 @@ def twins(tmp_path, capsys, made, **more):
 
 def test_twins_that_are_the_same_pass(tmp_path, capsys):
     code, out = twins(tmp_path, capsys, {(1, 1): SAME, (1, 2): SAME, (2, 1): SAME, (2, 2): SAME})
-    assert code == 0 and "state: 1 outcomes in 4 runs: 1.1=A 1.2=A 2.1=A 2.2=A" in out and "twins: PASS: 2 rows, 2 runs of each on 1 routes, 0 findings" in out
+    assert code == 0 and "state: 1 outcomes in 4 runs: 1.1=A 1.2=A 2.1=A 2.2=A" in out and "2.2=A (A: e0)" in out and "twins: PASS: 2 rows, 2 runs of each on 1 routes, 0 findings" in out
 
 
 @pytest.mark.parametrize("fault,says", [
