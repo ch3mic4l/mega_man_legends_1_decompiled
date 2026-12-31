@@ -23,6 +23,9 @@ static Bool race(Display *d, Window src, Window dst, int x, int y, int *rx, int 
         backtrace_symbols_fd(stack, n, 2);
         XReparentWindow(wm, client, DefaultRootWindow(wm), left, top);
         XDestroyWindow(wm, frame);
+        /* A reparent unmaps the focused window. Act like a WM returning
+         * focus to the client so pause-in-background can resume. */
+        XSetInputFocus(wm, client, RevertToParent, CurrentTime);
         XSync(wm, False);
         frame = None;
         fired++;
