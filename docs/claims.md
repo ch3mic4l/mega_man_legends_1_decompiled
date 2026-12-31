@@ -1433,6 +1433,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-fix20 | m7-flowfix20afix1 r1: tools/flowreport.py, tests/test_flowreport.py | released |
 | fin20-c1a | m7-fin20c1a r1: `tools/pc/optionpairs.py`, `tools/pc/optionpairs_observer.c`, `tools/pc/gpu_run.py`, `tests/test_optionpairs.py`, `tests/test_gpu_run.py`, `tools/pc/option_twins.py`, `tests/test_option_twins.py`, `tests/data/optionpairs_mutant.c`, `docs/pc-port/options-together.md`, `docs/commands/pc.md`, `docs/claims.md` | released |
 | neon-small-m | m7-neonsmall20m r1: tools/pc/option_twins.py, tools/pc/optionpairs.py, tests/test_option_twins.py, tools/pc/win/package20.py, tests/test_package20.py, tools/orch/README.md | released |
+| neon-small-m | m7-neonsmall20mjoin r1: m7-neonsmall20mjoin r1: tools/pc/win/package20.py, tests/test_package20.py | live |
 
 ## Coordination point: `game_80037534.c`
 
