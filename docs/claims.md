@@ -1431,7 +1431,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | fin20-win | m7-fin20win r1: docs/claims.md (own row), tools/pc/win/newstart20.py, tools/pc/win/package20.ps1, tools/pc/win/package20.py, tests/test_newstart20.py, tests/test_package20.py, docs/commands/release.md; the Windows final runs of 2.0 at 3539db2ea7 and stale expectations of the package check, no product code | released |
 | flow-fix20 | m7-flowfix20a r1: m7-flowfix20a r1: tools/flowreport.py, config/flowreport.yaml, tests/test_flowreport.py, tools/orch/README.md, docs/commands/orch.md | released |
 | flow-fix20 | m7-flowfix20afix1 r1: tools/flowreport.py, tests/test_flowreport.py | released |
-| x11-quit | m7-x11quit20a r1: src/pc/sdl/ (Linux X11 frame race), tests/ (X11 race regression), tools/pc/ (X11 race probe) | released |
+| x11-quit | m7-x11quit20a r1: src/pc/sdl/ (Linux X11 frame race), tests/ (X11 race regression), tools/pc/ (X11 race probe) | live |
 
 ## Coordination point: `game_80037534.c`
 
