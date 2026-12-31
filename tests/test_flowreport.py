@@ -4326,7 +4326,7 @@ def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode
 @pytest.mark.parametrize("failure", ["timeout", "exit"])
 def test_servbot_gap_through_main_and_child_reaped(tmp_path, monkeypatch, capsys, hang_on, failure):
     """Real Popen, timeout and process-group cleanup. Only the chosen query fails."""
-    assert fr.SERVBOT_TIMEOUT_S == {"tasks": 20, "tips": 180, "jobs": 20}
+    assert fr.SERVBOT_TIMEOUT_S == {"tasks": 20, "tips": 20, "jobs": 20}
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     name = {"ls": "tasks", "tip": "tips", "job": "jobs"}[hang_on]
     monkeypatch.setitem(fr.SERVBOT_TIMEOUT_S, name, 0.6)
@@ -6243,3 +6243,246 @@ def test_flowfix20a_case8_lane_parked_minutes_suppresses_running_mjs_inside_limi
     pm_err = {"error": "timed out", "jobs": None, "job_mjs_ids": {"j10907": [mid]}}
     _, a_err = run(dict(base_d, parked_mjs=pm_err))
     assert "lane_parked_minutes" in keys(a_err)
+
+
+def test_flowfix20a_case4_accepted_label_and_until_changed_and_other_panes(tmp_path):
+    """Case 4 contract & nearest-case tests: leading ACCEPTED for Nh label with pane aside; task_pane_idle and
+    unprocessed_event text-list stability; ACCEPTED until changed still repeats when the underlying cause changes;
+    multi-pane clause never borrows another pane's acceptance."""
+    # Leading label with non-pane subject and pane in reason
+    row = "ACCEPTED for 12h: review_changes_unhandled mml-m7-fsrlive20a-r1-review (coder1 busy)"
+    clause = fr.accepted_clause(row, "review_changes_unhandled", "mml-m7-fsrlive20a-r1-review")
+    assert clause is not None and fr.acceptance_hours(clause) == 12.0
+
+    # Nearest refusal: pane appears BEFORE ACCEPTED -> must not match
+    row_refused = "review_changes_unhandled mml-m7-fsrlive20a-r1-review: coder1 starved ACCEPTED for 12h"
+    assert fr.accepted_clause(row_refused, "review_changes_unhandled", "mml-m7-fsrlive20a-r1-review") is None
+
+    # Stable alert_cause for task_pane_idle_minutes and unprocessed_event_minutes
+    assert fr.alert_cause("task_pane_idle_minutes", "t1", "pane mml-coder2 (idle) idle for 35m (limit 30m)", {}) == \
+        fr.alert_cause("task_pane_idle_minutes", "t1", "pane mml-coder2 (done) idle for 50m (limit 30m)", {})
+    assert fr.alert_cause("task_pane_idle_minutes", "t1", "pane mml-coder2 (idle) idle for 35m (limit 30m)", {}) != \
+        fr.alert_cause("task_pane_idle_minutes", "t1", "pane mml-coder3 (idle) idle for 35m (limit 30m)", {})
+    assert fr.alert_cause("unprocessed_event_minutes", "t1", "finished 35m ago (limit 30m; 2 unprocessed)", {}) == \
+        fr.alert_cause("unprocessed_event_minutes", "t1", "finished 50m ago (limit 30m; 5 unprocessed)", {})
+
+    # ACCEPTED until changed on approved_unmerged_hours still repeats when the reviewed revision changes
+    key, subj = "approved_unmerged_hours", "mml-m7-flickfix1-r1"
+    orig_text = "1 approved tip(s) unmerged (4 commit(s)), oldest mml-m7-flickfix1-r1 (f57a022a2) approved 3d3h ago (limit 6h)"
+    new_rev_text = "1 approved tip(s) unmerged (4 commit(s)), oldest mml-m7-flickfix1-r1 (aaaaaaaaa) approved 3d4h ago (limit 6h)"
+    store = fr.flowstore.FlowStore.open_rw(tmp_path / "flow.db")
+    try:
+        with store.transaction():
+            store.stage_run(NOW, 6, "{}", {}, [(key, subj, orig_text)],
+                            lambda _inf: ([(key, subj, orig_text)], {(key, subj): "new"}), 30)
+            store.add_retro_row(NOW + M, "2026-12-30", "alert", None, "", "", "",
+                                f"{key} {subj} ACCEPTED until changed: checked")
+        in_force = {(key, subj): NOW}
+        acc_same = fr.accepted_alerts(store, [(key, subj, orig_text)], {}, NOW + 10 * H, 6)
+        assert fr.new_alerts([(key, subj, orig_text)], in_force, NOW + 10 * H, 6, accepted=acc_same)[0] == []
+        acc_diff = fr.accepted_alerts(store, [(key, subj, new_rev_text)], {}, NOW + 10 * H, 6)
+        assert acc_diff[(key, subj)][1] is False
+        new, kinds = fr.new_alerts([(key, subj, new_rev_text)], in_force, NOW + 10 * H, 6, accepted=acc_diff)
+        assert len(new) == 1 and kinds[(key, subj)] == "repeat"
+    finally:
+        store.close()
+
+
+def test_flowfix20a_case7_closed_tips_fail_closed_and_dedup(tmp_path, monkeypatch):
+    """Case 7 contract tests: corrupt JSON, non-list task field, unknown state, duplicate id, unreadable DB, and
+    open->merged transition deduplication."""
+    def _mk_db(name, row_sql, params):
+        p = tmp_path / name
+        con = sqlite3.connect(p)
+        con.executescript(
+            "CREATE TABLE tips (id TEXT PRIMARY KEY, queue TEXT, lane TEXT, rev TEXT, title TEXT, tasks TEXT, fixes TEXT, "
+            "job TEXT, state TEXT, note TEXT, merged_as TEXT, superseded_by TEXT, contained TEXT, created REAL, closed REAL);"
+        )
+        con.execute(row_sql, params)
+        con.commit()
+        con.close()
+        return p
+
+    ins = "INSERT INTO tips VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    # Malformed JSON in tasks
+    p_bad_json = _mk_db("bad_json.db", ins,
+                        ("t1", "q", "laneA", "a" * 40, "", "{bad", "[]", None, "merged", None, None, None, "[]", NOW, NOW))
+    with pytest.raises(fr.CollectError, match="malformed JSON"):
+        fr.servbot_closed_tips(p_bad_json, "q", [])
+
+    # Non-list tasks
+    p_non_list = _mk_db("non_list.db", ins,
+                        ("t1", "q", "laneA", "a" * 40, "", '"c1"', "[]", None, "merged", None, None, None, "[]", NOW, NOW))
+    with pytest.raises(fr.CollectError, match="non-list"):
+        fr.servbot_closed_tips(p_non_list, "q", [])
+
+    # Unknown state
+    p_bad_state = _mk_db("bad_state.db", ins,
+                         ("t1", "q", "laneA", "a" * 40, "", "[]", "[]", None, "bogus", None, None, None, "[]", NOW, NOW))
+    with pytest.raises(fr.CollectError, match="unknown state"):
+        fr.servbot_closed_tips(p_bad_state, "q", [])
+
+    # Unreadable / non-sqlite file -> collect() records unread["tips"] (fail closed)
+    bad_db = tmp_path / "corrupt.db"
+    bad_db.write_bytes(b"not a sqlite database")
+    repo, orch = tmp_path / "repo", tmp_path / "orch"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes: {}\n")
+    orch.mkdir()
+    monkeypatch.setenv("SERVBOT_DB", str(bad_db))
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (0, "[]" if cmd[0] == "servbot" else "", ""))
+    d = fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}})
+    assert "tips" in d["unread"] and d["tips"] == []
+
+    # Open tip that closed in servbot.db between open query and DB read -> deduplicated, closed row wins
+    p_dedup = _mk_db("dedup.db", ins,
+                     ("t1", "q", "laneA", "a" * 40, "", "[]", "[]", None, "merged", None, "b" * 40, None, "[]", NOW - H, NOW))
+    monkeypatch.setenv("SERVBOT_DB", str(p_dedup))
+    open_row = [{"id": "t1", "lane": "laneA", "rev": "a" * 40, "state": "open", "status": "ready",
+                 "tasks": [], "fixes": [], "contained": [], "reviews": [], "contained_reviews": [], "created": NOW - H}]
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (
+        0, json.dumps(open_row) if cmd[0] == "servbot" and cmd[1] == "tip" else ("[]" if cmd[0] == "servbot" else ""), ""))
+    d2 = fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}})
+    assert "tips" not in d2["unread"]
+    assert len(d2["tips"]) == 1 and d2["tips"][0]["state"] == "merged"
+
+
+def test_flowfix20a_case8_proc_pid_start_and_mjs_contract_matrix(tmp_path, monkeypatch):
+    """Case 8 contract tests (rows (a)-(f)): /proc cmdline + pid_start verification, PID reuse refusal,
+    parse_mjs_active_jobs closed state list, collect_parked_mjs exit/timeout/parse failures, multi-job boundaries."""
+    mid1 = "261230-193346-39d654"
+    mid2 = "261230-193405-4d5222"
+    proc = tmp_path / "proc"
+    pdir = proc / "4242"
+    pdir.mkdir(parents=True)
+    # 20 fields after ')': index 19 (0-based) is starttime = 18246731
+    stat_fields = ["S"] + ["0"] * 18 + ["18246731", "0"]
+    (pdir / "stat").write_text(f"4242 (python3 (wait)) {' '.join(stat_fields)}\n")
+    (pdir / "cmdline").write_bytes(
+        b"python3\x00/home/chris/mjswake.py\x00" + mid1.encode() + b"\x00" + mid2.encode() + b"\x00" + mid1.encode() + b"\x00"
+    )
+
+    # Exact pid_start match -> extracts deduplicated MJS IDs
+    j_ok = {"id": "j1", "handle": {"pid": 4242, "pid_start": 18246731, "cmd": ["python3", "..."]}}
+    assert fr.job_mjs_ids(j_ok, proc_root=proc) == [mid1, mid2]
+    # PID reuse (pid_start mismatch) -> fails closed ([])
+    j_reuse = {"id": "j1", "handle": {"pid": 4242, "pid_start": 99999999, "cmd": ["python3", mid1]}}
+    assert fr.job_mjs_ids(j_reuse, proc_root=proc) == []
+    # Unreadable /proc/<pid> -> fails closed ([])
+    j_gone = {"id": "j1", "handle": {"pid": 9999, "pid_start": 1, "cmd": ["python3", mid1]}}
+    assert fr.job_mjs_ids(j_gone, proc_root=proc) == []
+    # Non-MJS waiter -> []
+    (pdir / "cmdline").write_bytes(b"/home/chris/.cache/mml-tmp/orchfix/waitunlock.sh\x00")
+    assert fr.job_mjs_ids(j_ok, proc_root=proc) == []
+
+    # parse_mjs_active_jobs: closed state list, duplicate id, malformed JSON
+    valid_json = json.dumps([
+        {"id": mid1, "state": "running", "submitted": NOW - H, "started": NOW - 50 * M, "timeout": 4 * H},
+        {"id": mid2, "state": "queued", "submitted": NOW - 10 * M, "started": None, "timeout": 2 * H},
+    ])
+    parsed = fr.parse_mjs_active_jobs(valid_json)
+    assert parsed is not None and set(parsed) == {mid1, mid2}
+    assert fr.parse_mjs_active_jobs("") is None
+    assert fr.parse_mjs_active_jobs("{bad") is None
+    assert fr.parse_mjs_active_jobs(json.dumps([{"id": mid1, "state": "paused"}])) is None
+    assert fr.parse_mjs_active_jobs(json.dumps([{"id": mid1, "state": "running"}, {"id": mid1, "state": "running"}])) is None
+
+    # collect_parked_mjs: non-zero exit, timeout, unparseable output -> error set (alarms stay on)
+    parked_task = coder_task("t1", state="parked", lane="laneA")
+    open_job = {"id": "j1", "task": "t1", "state": "open", "created": NOW - 3 * H, "handle": {"cmd": ["mjswake.py", mid1]}}
+    assert fr.collect_parked_mjs([], [parked_task]) is None
+    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (2, "", "daemon down"))
+    res_rc = fr.collect_parked_mjs([open_job], [parked_task])
+    assert res_rc["jobs"] is None and res_rc["error"] == "exit 2"
+    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (_ for _ in ()).throw(fr.CollectError("mjs ls timed out after 2s")))
+    res_to = fr.collect_parked_mjs([open_job], [parked_task])
+    assert res_to["jobs"] is None and res_to["error"] == "timed out"
+    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (0, "not-json", ""))
+    res_bad = fr.collect_parked_mjs([open_job], [parked_task])
+    assert res_bad["jobs"] is None and res_bad["error"] == "unparseable output"
+
+    # Multi-job and boundary checks in parked_task_mjs_healthy
+    w = [open_job]
+    # Running inside limit + second job queued <= 120m -> suppressed
+    pm_mix_ok = {
+        "jobs": {
+            mid1: {"id": mid1, "state": "running", "submitted": NOW - 3 * H, "started": NOW - 3 * H, "timeout": 4 * H},
+            mid2: {"id": mid2, "state": "queued", "submitted": NOW - 30 * M, "started": None, "timeout": 2 * H},
+        },
+        "job_mjs_ids": {"j1": [mid1, mid2]},
+    }
+    assert fr.parked_task_mjs_healthy(w, pm_mix_ok, NOW, 120 * M) is True
+    # Running inside limit + second job queued > 120m -> ALARMS
+    pm_mix_q = dict(pm_mix_ok, jobs={
+        mid1: pm_mix_ok["jobs"][mid1],
+        mid2: {"id": mid2, "state": "queued", "submitted": NOW - 121 * M, "started": None, "timeout": 2 * H},
+    })
+    assert fr.parked_task_mjs_healthy(w, pm_mix_q, NOW, 120 * M) is False
+    # Only queued <= 120m (nothing running yet) -> ALARMS
+    pm_only_q = {"jobs": {mid2: {"id": mid2, "state": "queued", "submitted": NOW - 30 * M, "started": None, "timeout": 2 * H}},
+                 "job_mjs_ids": {"j1": [mid2]}}
+    assert fr.parked_task_mjs_healthy(w, pm_only_q, NOW, 120 * M) is False
+    # Terminal state (done/failed/cancelled/lost) while Servbot job still open -> ALARMS
+    for term in ("done", "failed", "cancelled", "lost"):
+        pm_term = {"jobs": {mid1: {"id": mid1, "state": term, "submitted": NOW - 3 * H, "started": NOW - 3 * H, "timeout": 4 * H}},
+                   "job_mjs_ids": {"j1": [mid1]}}
+        assert fr.parked_task_mjs_healthy(w, pm_term, NOW, 120 * M) is False
+    # Missing/invalid started or timeout -> ALARMS
+    pm_bad_lim = {"jobs": {mid1: {"id": mid1, "state": "running", "submitted": NOW - 3 * H, "started": NOW - 3 * H, "timeout": 0}},
+                  "job_mjs_ids": {"j1": [mid1]}}
+    assert fr.parked_task_mjs_healthy(w, pm_bad_lim, NOW, 120 * M) is False
+    # Two Servbot open jobs: one has healthy MJS job, second has no MJS IDs -> ALARMS
+    w2 = [open_job, {"id": "j2", "task": "t1", "state": "open", "created": NOW - 3 * H, "handle": {"cmd": ["waitunlock.sh"]}}]
+    pm_partial = {"jobs": {mid1: pm_mix_ok["jobs"][mid1]}, "job_mjs_ids": {"j1": [mid1], "j2": []}}
+    assert fr.parked_task_mjs_healthy(w2, pm_partial, NOW, 120 * M) is False
+
+
+def test_flowfix20a_real_shape_dry_run_before_and_after(tmp_path, monkeypatch, capsys):
+    """Real-shape end-to-end --dry-run through main() reproducing the 12-30 false alarms (parked running MJS job,
+    chained fix2, ready->running fix1) alongside one real alarm that MUST still fire."""
+    repo, orch = tmp_path / "repo", tmp_path / "orch"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes:\n  mml-coder: {lane: lane1, branch: farmhits}\n")
+    orch.mkdir()
+    mid_ok = "261230-193346-39d654"
+    mid_past = "261230-174511-482ef7"
+    tasks = [
+        dict(coder_task("mml-m7-fin20card-r1", state="parked", lane="lane1"), started=NOW - 4 * H),
+        dict(coder_task("mml-m7-stuck-r1", state="parked", lane="lane1"), started=NOW - 5 * H),
+        {"id": "mml-m7-fsrlive20afix1-r1-review", "role": "review", "state": "done", "of": "mml-m7-fsrlive20afix1-r1",
+         "seq": 10, "started": NOW - 40 * M, "finished": NOW - 30 * M,
+         "note": "VERDICT: CHANGES REQUESTED", "report": str(tmp_path / "r1.md")},
+        {"id": "mml-m7-fsrlive20afix2-r1", "role": "code", "state": "running", "created": NOW - 25 * M, "deps": [], "brief": None},
+    ]
+    jobs = [
+        {"id": "j10907", "task": "mml-m7-fin20card-r1", "state": "open", "created": NOW - 3 * H,
+         "handle": {"cmd": ["python3", "mjswake.py", mid_ok]}},
+        {"id": "j10889", "task": "mml-m7-stuck-r1", "state": "open", "created": NOW - 5 * H,
+         "handle": {"cmd": ["python3", "mjswake.py", mid_past]}},
+    ]
+    mjs_active = [
+        {"id": mid_ok, "state": "running", "submitted": NOW - 3 * H, "started": NOW - 3 * H, "timeout": 4 * H},
+        {"id": mid_past, "state": "running", "submitted": NOW - 5 * H, "started": NOW - 4 * H - 60, "timeout": 4 * H},
+    ]
+
+    def fake(cmd, cwd=None, **kw):
+        if cmd[0] == "servbot":
+            if cmd[1] == "ls": return 0, json.dumps(tasks), ""
+            if cmd[1] == "job": return 0, json.dumps(jobs), ""
+            return 0, "[]", ""
+        if cmd[0] == "mjs" and cmd[1] == "ls" and "--since" not in cmd:
+            return 0, json.dumps(mjs_active), ""
+        if cmd[0] == "mjs" and cmd[1] == "ls":
+            return 0, "[]", ""
+        if cmd[0] == "mjs" and cmd[1] == "hosts":
+            return 0, REAL_MJS_HOSTS, ""
+        return 0, "", ""
+
+    monkeypatch.setattr(fr, "_run", fake)
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "missing.db"))
+    rc = fr.main(["--dry-run", "--repo", str(repo), "--orch-dir", str(orch), "--queue", "mml", "--now", str(NOW)])
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "ALERT lane_parked_minutes mml-m7-stuck-r1:" in out
+    assert "ALERT lane_parked_minutes mml-m7-fin20card-r1:" not in out
+    assert "ALERT review_changes_unhandled mml-m7-fsrlive20afix1-r1-review:" not in out

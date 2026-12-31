@@ -195,8 +195,8 @@ def parse_findings(text):
 # ---------------------------------------------------------------------------------------------------------------------------------
 
 MJS_TIMEOUT_S = 2.0
-# Independent budgets. The full tip history alone took ~50s in December 2026.
-SERVBOT_TIMEOUT_S = {"tasks": 20, "tips": 180, "jobs": 20}
+# Independent budgets. Open-only `servbot tip ls` takes <1s; closed tips come from read-only servbot.db.
+SERVBOT_TIMEOUT_S = {"tasks": 20, "tips": 20, "jobs": 20}
 SERVBOT_STATES = {
     "tasks": ("queued", "running", "parked", "ready", "done", "failed", "cancelled"),
     "tips": ("open", "merged", "superseded", "dropped"),
@@ -898,6 +898,8 @@ def servbot_runnable(db_path, queue, events_path=None, core=None, now=None, role
         by_id = {r["id"]: r for r in rows}
         out = {}
         for t in rows:
+            if waiting is not None and t["role"] == "code" and t["state"] in ("running", "parked", "done"):
+                waiting.add(t["id"])
             if t["role"] not in roles or t["state"] not in ("queued", "ready"):
                 continue
             why = core.blockers(db, t, held)
@@ -1313,13 +1315,21 @@ def _task_stem(tid):
     return m.group(1) if m else tid
 
 
+_FIX_STEM_RE = re.compile(r"^(.+)fix([1-9][0-9]*)$")
+
+
 def _is_fix_id(candidate_id, target_id):
-    """True when candidate_id is target_id's stem plus `fixN` (N >= 1), with optional `-rM` attempt."""
+    """True when candidate_id is target_id's stem plus `fixN` (N >= 1), or a higher fix round `<base>fixM` (M > N)
+    for a target `<base>fixN`, with optional `-rK` attempt."""
     target_stem = _task_stem(target_id)
     cand_stem = _task_stem(candidate_id)
     if not target_stem or not cand_stem:
         return False
-    return bool(re.fullmatch(re.escape(target_stem) + r"fix[1-9][0-9]*", cand_stem))
+    if re.fullmatch(re.escape(target_stem) + r"fix[1-9][0-9]*", cand_stem):
+        return True
+    tm = _FIX_STEM_RE.fullmatch(target_stem)
+    cm = _FIX_STEM_RE.fullmatch(cand_stem) if tm else None
+    return bool(tm and cm and cm.group(1) == tm.group(1) and int(cm.group(2)) > int(tm.group(2)))
 
 
 def unhandled_reviews(tasks, tips, now, limit, max_age_hours, carried=frozenset(), *, runnable=None):
@@ -3059,6 +3069,223 @@ def fmt_mjs_load(mjs):
     return f"MJS: {wait_part}, {slots_part}"
 
 
+MJS_JOB_ID_RE = re.compile(r"(?<![0-9a-fA-F-])\d{6}-\d{6}-[0-9a-f]{6}(?![0-9a-fA-F-])")
+MJS_ACTIVE_STATES = frozenset(("queued", "starting", "running"))
+MJS_TERMINAL_STATES = frozenset(("done", "failed", "cancelled", "lost"))
+MJS_KNOWN_STATES = MJS_ACTIVE_STATES | MJS_TERMINAL_STATES
+
+
+def _proc_pid_start(pid, proc_root="/proc"):
+    """Read field 22 (starttime in clock ticks) from `/proc/<pid>/stat`, or None if unreadable/malformed."""
+    try:
+        text = (Path(proc_root) / str(pid) / "stat").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    end = text.rfind(")")
+    if end < 0:
+        return None
+    fields = text[end + 1:].split()
+    if len(fields) <= 19:
+        return None
+    try:
+        return int(fields[19])
+    except ValueError:
+        return None
+
+
+def job_mjs_ids(job, proc_root="/proc"):
+    """Extract deduplicated MJS job IDs referenced by an open Servbot job's waiter process (verifying `pid_start` when
+    `pid` is present) or its `handle.cmd` list when no `pid` is recorded. Fails closed (returns `[]`) on unreadable
+    `/proc` or PID reuse."""
+    handle = job.get("handle") if isinstance(job, dict) else None
+    if not isinstance(handle, dict):
+        return []
+    tokens = []
+    pid = handle.get("pid")
+    if isinstance(pid, int) and not isinstance(pid, bool) and pid > 0:
+        expected_start = handle.get("pid_start")
+        if expected_start is not None:
+            actual_start = _proc_pid_start(pid, proc_root=proc_root)
+            if actual_start is None or actual_start != expected_start:
+                return []
+        try:
+            raw = (Path(proc_root) / str(pid) / "cmdline").read_bytes()
+        except OSError:
+            return []
+        tokens = [part.decode("utf-8", errors="replace") for part in raw.split(b"\0") if part]
+    elif isinstance(handle.get("cmd"), list):
+        tokens = [x for x in handle["cmd"] if isinstance(x, str)]
+    seen, out = set(), []
+    for tok in tokens:
+        for mid in MJS_JOB_ID_RE.findall(tok):
+            if mid not in seen:
+                seen.add(mid)
+                out.append(mid)
+    return out
+
+
+def parse_mjs_active_jobs(text):
+    """Parse `mjs ls --json` into `{id: {id, state, submitted, started, timeout}}`. Fails closed (returns None) on
+    invalid JSON, non-list, non-dict entries, missing/duplicate id, or state outside `MJS_KNOWN_STATES`."""
+    if not isinstance(text, str) or not text.strip():
+        return None
+    try:
+        items = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(items, list):
+        return None
+    out = {}
+    for item in items:
+        if not isinstance(item, dict):
+            return None
+        jid = item.get("id")
+        st = item.get("state")
+        if not isinstance(jid, str) or not jid or jid in out or st not in MJS_KNOWN_STATES:
+            return None
+        out[jid] = {
+            "id": jid,
+            "state": st,
+            "submitted": item.get("submitted"),
+            "started": item.get("started"),
+            "timeout": item.get("timeout"),
+        }
+    return out
+
+
+def collect_parked_mjs(jobs, tasks, timeout=None, proc_root="/proc"):
+    """Query `mjs ls --json` for active MJS jobs waited on by parked coder tasks. Returns None when no parked coder
+    task has an open job; otherwise `{"jobs": {id: rec} | None, "job_mjs_ids": {servbot_job_id: [mjs_id, ...]},
+    ["error": reason]}`. Never raises CollectError."""
+    parked_ids = {t["id"] for t in tasks if t.get("role") == "code" and t.get("state") == "parked" and t.get("id")}
+    if not parked_ids:
+        return None
+    open_parked = [j for j in jobs if j.get("state") == "open" and j.get("task") in parked_ids and j.get("id")]
+    if not open_parked:
+        return None
+    job_ids_map = {j["id"]: job_mjs_ids(j, proc_root=proc_root) for j in open_parked}
+    limit = MJS_TIMEOUT_S if timeout is None else timeout
+    if not _finite(limit) or limit <= 0:
+        return {"jobs": None, "job_mjs_ids": job_ids_map, "error": "timed out"}
+    try:
+        rc, out, _err = _run(["mjs", "ls", "--json"], timeout=limit)
+    except subprocess.TimeoutExpired:
+        return {"jobs": None, "job_mjs_ids": job_ids_map, "error": "timed out"}
+    except (CollectError, OSError) as e:
+        msg = " ".join(str(e).split())
+        reason = "timed out" if "timed out" in msg.lower() else (msg[:80] if msg else type(e).__name__)
+        return {"jobs": None, "job_mjs_ids": job_ids_map, "error": reason}
+    if rc != 0:
+        return {"jobs": None, "job_mjs_ids": job_ids_map, "error": f"exit {rc}"}
+    parsed = parse_mjs_active_jobs(out)
+    if parsed is None:
+        return {"jobs": None, "job_mjs_ids": job_ids_map, "error": "unparseable output"}
+    return {"jobs": parsed, "job_mjs_ids": job_ids_map}
+
+
+def parked_task_mjs_healthy(waiting_jobs, parked_mjs, now, queued_limit_s):
+    """True only when MJS was queried cleanly, every open Servbot job of the parked task names >=1 known active MJS job,
+    at least one is `running` inside its own time limit (`now - started <= timeout`), and none is past its limit,
+    unknown to MJS, terminal, or queued/starting longer than `queued_limit_s`."""
+    if not waiting_jobs or not isinstance(parked_mjs, dict) or parked_mjs.get("error"):
+        return False
+    mjs_jobs = parked_mjs.get("jobs")
+    job_map = parked_mjs.get("job_mjs_ids")
+    if not isinstance(mjs_jobs, dict) or not isinstance(job_map, dict):
+        return False
+    has_running = False
+    for j in waiting_jobs:
+        mids = job_map.get(j.get("id"))
+        if not isinstance(mids, list) or not mids:
+            return False
+        for mid in mids:
+            mj = mjs_jobs.get(mid)
+            if not isinstance(mj, dict):
+                return False
+            st = mj.get("state")
+            if st == "running":
+                started, lim = mj.get("started"), mj.get("timeout")
+                if not (_finite(started) and started <= now and _finite(lim) and lim > 0):
+                    return False
+                if now - started > lim:
+                    return False
+                has_running = True
+            elif st in ("queued", "starting"):
+                sub = mj.get("submitted")
+                if not (_finite(sub) and sub <= now):
+                    return False
+                if now - sub > queued_limit_s:
+                    return False
+            else:
+                return False
+    return has_running
+
+
+def servbot_closed_tips(db_path, queue, tasks, timeout=None):
+    """Read non-open tips for `queue` directly from read-only `servbot.db`, resolving `reviews`/`contained_reviews`
+    from `tasks` in memory. Avoids `servbot tip ls --all`'s per-tip SQL scans. Raises CollectError on any read,
+    schema, JSON or state error."""
+    eff_timeout = SERVBOT_TIMEOUT_S["tips"] if timeout is None else timeout
+    try:
+        db = sqlite3.connect(f"file:{Path(db_path).resolve()}?mode=ro", uri=True, timeout=eff_timeout)
+    except sqlite3.Error as e:
+        raise CollectError(f"servbot.db tips: {e}") from e
+    try:
+        db.row_factory = sqlite3.Row
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tips'").fetchone():
+            return []
+        cols = {r["name"] for r in db.execute("PRAGMA table_info(tips)")}
+        has_contained = "contained" in cols
+        latest_rev = {}
+        for t in tasks:
+            if t.get("role") == "review" and t.get("state") != "cancelled" and t.get("of"):
+                seq = t.get("seq") or 0
+                prev = latest_rev.get(t["of"])
+                if prev is None or seq > prev[0]:
+                    latest_rev[t["of"]] = (seq, t.get("id"))
+        rows = db.execute("SELECT * FROM tips WHERE queue=? AND state != 'open' ORDER BY created", (queue,)).fetchall()
+        out, seen = [], set()
+        for i, r in enumerate(rows):
+            tid = r["id"]
+            st = r["state"]
+            if not isinstance(tid, str) or not tid or tid in seen or st not in SERVBOT_STATES["tips"] or st == "open":
+                raise CollectError(f"servbot.db tips: invalid id, duplicate or unknown state at row {i + 1}")
+            seen.add(tid)
+            try:
+                t_tasks = json.loads(r["tasks"] or "[]")
+                t_fixes = json.loads(r["fixes"] or "[]")
+                t_contained = json.loads(r["contained"] or "[]") if has_contained else []
+            except (ValueError, TypeError) as e:
+                raise CollectError(f"servbot.db tips: malformed JSON in tip {tid}: {e}") from e
+            if not (isinstance(t_tasks, list) and isinstance(t_fixes, list) and isinstance(t_contained, list)):
+                raise CollectError(f"servbot.db tips: non-list task field in tip {tid}")
+            out.append({
+                "id": tid,
+                "queue": r["queue"],
+                "lane": r["lane"],
+                "rev": r["rev"],
+                "title": r["title"],
+                "tasks": t_tasks,
+                "fixes": t_fixes,
+                "contained": t_contained,
+                "job": r["job"],
+                "state": st,
+                "status": st,
+                "note": r["note"],
+                "merged_as": r["merged_as"],
+                "superseded_by": r["superseded_by"],
+                "created": r["created"],
+                "closed": r["closed"],
+                "reviews": [{"task": x, "review": latest_rev[x][1] if x in latest_rev else None} for x in t_tasks],
+                "contained_reviews": [{"task": x, "review": latest_rev[x][1] if x in latest_rev else None} for x in t_contained],
+            })
+        return out
+    except sqlite3.Error as e:
+        raise CollectError(f"servbot.db tips: {e}") from e
+    finally:
+        db.close()
+
+
 def collect(a, now, th_cfg):
     """Read every input once. Returns the plain-data dict `compute()` takes. Raises CollectError on a required input."""
     repo, orch = a["repo"], Path(a["orch_dir"])
@@ -3068,11 +3295,11 @@ def collect(a, now, th_cfg):
         raise CollectError(f"orch dir {orch} is not a directory")
     unread = {}
 
-    def query(name, *verb):
+    def query(name, *verb, all_flag=True):
         label = " ".join(("servbot", *verb))
+        cmd = ["servbot", *verb, *(["--all"] if all_flag else []), "--json", "--queue", a["queue"]]
         try:
-            rows = _json_cmd(["servbot", *verb, "--all", "--json", "--queue", a["queue"]],
-                             label, timeout=SERVBOT_TIMEOUT_S[name])
+            rows = _json_cmd(cmd, label, timeout=SERVBOT_TIMEOUT_S[name])
             seen = set()
             for i, row in enumerate(rows):
                 ident = row.get("id")
@@ -3084,10 +3311,23 @@ def collect(a, now, th_cfg):
             unread[name] = " ".join(str(e).split())
             return []
 
-    tasks = query("tasks", "ls")
-    tips = query("tips", "tip", "ls")
-    jobs = query("jobs", "job", "ls")
     db_path = Path(os.environ.get("SERVBOT_DB") or Path.home() / ".local/share/servbot/servbot.db")
+    tasks = query("tasks", "ls")
+    if db_path.is_file():
+        open_tips = query("tips", "tip", "ls", all_flag=False)
+        if "tips" not in unread:
+            try:
+                closed_tips = servbot_closed_tips(db_path, a["queue"], tasks, timeout=SERVBOT_TIMEOUT_S["tips"])
+                closed_ids = {t["id"] for t in closed_tips}
+                tips = [t for t in open_tips if t["id"] not in closed_ids] + closed_tips
+            except CollectError as e:
+                unread["tips"] = " ".join(str(e).split())
+                tips = []
+        else:
+            tips = []
+    else:
+        tips = query("tips", "tip", "ls", all_flag=True)
+    jobs = query("jobs", "job", "ls")
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
     pane_stays = pane_work(db_path.resolve().with_name("events.log"), a["queue"])
     wt_branches = _worktree_branches(repo)
@@ -3181,6 +3421,7 @@ def collect(a, now, th_cfg):
         orch_dir=orch, lanes=lanes, wt_branches=wt_branches)
     hand_merges, merge_log_unparsed, merge_log_error = collect_hand_merges(repo, orch, tasks, tips, review_tips_by_id, since)
     mjs_load = collect_mjs_load()
+    parked_mjs = collect_parked_mjs(jobs, tasks)
     return {"unread": unread, "tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "tip_merge_unknown": tip_merge_unknown, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "pane_work": pane_stays, "idle_panes": panes, "unhandled_reviews": changes,
@@ -3189,7 +3430,8 @@ def collect(a, now, th_cfg):
             "progress": progress_rows(repo, branch=branch), "branch": branch, "agent_states": agent_states(agents),
             "orch_context": orch_context(agents, a.get("orch_agent") or ORCH_AGENT),
             "approved_unmerged": approved_unmerged, "hand_merges": hand_merges,
-            "merge_log_unparsed": merge_log_unparsed, "merge_log_error": merge_log_error, "mjs_load": mjs_load}
+            "merge_log_unparsed": merge_log_unparsed, "merge_log_error": merge_log_error, "mjs_load": mjs_load,
+            "parked_mjs": parked_mjs}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -3488,6 +3730,8 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                 since = min(j["created"] for j in waiting)
             age = now - since
             if age / 60 > th["lane_parked_minutes"]:
+                if parked_task_mjs_healthy(waiting, d.get("parked_mjs"), now, th["lane_parked_minutes"] * 60):
+                    continue
                 job_ids = ", ".join(j["id"] for j in waiting)
                 approx = "about " if estimate else ""
                 alert(AlertKey.LANE_PARKED_MINUTES, t["id"], f"{lane}: parked on jobs {job_ids} for {approx}{fmt_age(age)} "
@@ -4063,6 +4307,16 @@ def alert_cause(key, subject, text, figures):
         # (changing the total tip/commit counts) and elapsed age ticks (3d3h -> 3d4h) are observations, not a new cause.
         m = re.search(r"\boldest\s+(\S+)\s+\(([^)]+)\)", text)
         return ("approved_unmerged", m.group(1), m.group(2)) if m else text
+    if key == "lane_parked_minutes":
+        # m7-flowfix20a: the episode is the parked task on its lane; individual job IDs finishing while the task stays
+        # continuously parked are observations, not a new cause.
+        m = re.match(r"^([^:]+):\s+parked on jobs\b", text)
+        return ("lane_parked", m.group(1)) if m else text
+    if key == "task_pane_idle_minutes":
+        m = re.match(r"^pane\s+(\S+)\s+\([^)]*\)\s+idle\b", text)
+        return ("task_pane_idle", m.group(1)) if m else text
+    if key == "unprocessed_event_minutes":
+        return ("unprocessed_event", subject)
     return text
 
 
@@ -4090,7 +4344,8 @@ def _own_disposition(clause, named, pane_pattern, subject_names):
     named = next((m for m in outside if m.group(0).lower() in subject_names), named)
     end = next((m.start() for m in outside if m.start() >= named.end() and m.group(0).lower() not in subject_names), None)
     own = clause[named.start():] if end is None else clause[named.start():end]
-    label = clause[:outside[0].start()] if outside else ""
+    label_end = min(named.start(), outside[0].start()) if outside else named.start()
+    label = clause[:label_end]
     if acceptance_hours(own) is None and acceptance_hours(label) is not None:
         return label + " " + own
     return own
@@ -4118,11 +4373,12 @@ def accepted_clause(text, key, subject, coder=None):
         if named and keyed:
             other_panes = any(p.lower() not in subject_names for p in panes)
             direct = subject_pattern + r"\s+(?:" + re.escape(key) + r"|starved)(?![\w-])"
+            key_direct = r"(?<![\w])" + re.escape(key) + r"(?![\w])\s+" + subject_pattern
             # A later pane starts a new disposition even without a clause separator.
-            accepted_direct = direct + r"(?:(?!" + pane_pattern + r").)*?\bACCEPTED\b"
+            accepted_direct = r"(?:" + direct + r"|" + key_direct + r")(?:(?!" + pane_pattern + r").)*?\bACCEPTED\b"
             # ACCEPTED as the clause's leading label (`ACCEPTED: coder3 starved, coder2 waits`), and a pane named only in a closed
             # aside (`coder3 starved (coder2 holds X) ACCEPTED`) also accept the subject (flowcarry1 review #1, m7-toolcarry2).
-            accepted_label = r"^\s*ACCEPTED\b[\s:\-]*" + direct
+            accepted_label = r"^\s*ACCEPTED\b[\s:\-]*(?:" + direct + r"|" + key_direct + r")"
             unaside = re.sub(r"\([^()]*\)", " ", clause)
             if (not other_panes or re.search(accepted_direct, clause, re.I) or re.search(accepted_direct, unaside, re.I)
                     or re.search(accepted_label, clause, re.I)):
