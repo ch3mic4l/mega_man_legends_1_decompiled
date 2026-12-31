@@ -6596,6 +6596,8 @@ def test_map_waiter(case, alarm, tmp_path, monkeypatch, capsys):
     calls = []
 
     def fake(cmd, cwd=None, **kw):
+        if cmd[0] == "git":
+            return 0, "", ""
         if cmd[0] == "servbot":
             return 0, json.dumps({"ls": [task], "job": [job]}.get(cmd[1], [])), ""
         if cmd == ["mjs", "ls", "--json"]:
