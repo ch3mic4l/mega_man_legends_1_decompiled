@@ -16,6 +16,8 @@ import textwrap
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+# gate.py adds its own ROOT's folders; a test that points ROOT at a made-up repository needs the real ones here, whatever ran before it
+sys.path.insert(0, str(ROOT / "tools" / "pc" / "win"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 sys.path.insert(0, str(ROOT / "tools" / "mjs"))
 import gate  # noqa: E402
