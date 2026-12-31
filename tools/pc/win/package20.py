@@ -669,28 +669,39 @@ LISTED = {139: ('0af92a6f', '56c5bd1b'), 441: ('52f0f91d', '730571ef'), 442: ('b
           474: ('f96b69e3', 'fda75535')}
 
 
-def with_name(data):
-    """1.0.3's --ramhash file DATA as the new version has to write it: those five pages with the name in them, nothing else changed. None: unreadable."""
+def ram_file(data):
+    """The --ramhash file DATA when it is whole: checkpoints 0 to LAST, each once and in order, 512 page hashes in each. Else None: two files
+    with the same hole in them are equal and prove nothing."""
     try:
         got = json.loads(data)
-        for point in got['checkpoints']:
-            pages = point['pages']
-            if len(pages) == 512 and all(pages[n] == old for n, (old, _) in LISTED.items()):
-                for n, (_, new) in LISTED.items():
-                    pages[n] = new
-        return got
+        points = got['checkpoints']
+        whole = [p['n'] for p in points] == list(range(LAST + 1)) and all(
+            isinstance(p['pages'], list) and len(p['pages']) == 512 and all(isinstance(x, str) and re.fullmatch('[0-9a-f]{8}', x) for x in p['pages'])
+            for p in points)
     except (ValueError, KeyError, TypeError):
         return None
+    return got if whole else None
+
+
+def with_name(got):
+    """1.0.3's --ramhash file GOT as the new version has to write it: those five pages with the name in them, nothing else changed."""
+    for point in got['checkpoints']:
+        pages = point['pages']
+        if all(pages[n] == old for n, (old, _) in LISTED.items()):
+            for n, (_, new) in LISTED.items():
+                pages[n] = new
+    return got
 
 
 def same_ram(c, name, new, old):
-    want = with_name(old)
-    try:
-        got = json.loads(new)
-        other = [(p['n'], n) for p, q in zip(got['checkpoints'], want['checkpoints']) for n, (x, y) in enumerate(zip(p['pages'], q['pages'])) if x != y]
-    except (ValueError, KeyError, TypeError):
-        got, other = None, 'a file cannot be read'
-    c.true(name, want is not None and got == want, f'other pages (checkpoint, page): {other}')
+    got, want = ram_file(new), ram_file(old)
+    broken = [side for side, file in (('the new version', got), ('1.0.3', want)) if file is None]
+    if broken:
+        c.true(name, False, f'not a whole file of {LAST + 1} checkpoints with 512 pages: {", ".join(broken)}')
+        return
+    want = with_name(want)
+    other = [(p['n'], n) for p, q in zip(got['checkpoints'], want['checkpoints']) for n, (x, y) in enumerate(zip(p['pages'], q['pages'])) if x != y]
+    c.true(name, got == want, f'other pages (checkpoint, page): {other}')
 
 
 def continued(lines):

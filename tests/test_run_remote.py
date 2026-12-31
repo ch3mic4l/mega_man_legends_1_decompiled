@@ -112,12 +112,63 @@ def test_game_modes(tmp_path, monkeypatch, mode, labels):
             assert commands[-1].startswith(r'release\pc_game.exe') and '--dump-frame 300' in commands[-1]
         for path in outputs.values():
             path.write_bytes(path.suffix[1:].encode())
-        return 0, ['pc-winpaths: PASS']
+        return 0, ['pc-winpaths: PASS', *config_line(commands)]
 
     monkeypatch.setattr(rr.subprocess, 'run', linux)
     monkeypatch.setattr(win, 'step', step)
     assert rr.main(['--no-build', '--dir', DIR, '--frames', '600', '--' + mode]) == 0
     assert seen == labels
+
+
+REAL = r'C:\Users\someone\AppData\Roaming'
+
+
+def config_line(commands):
+    """What pc_game.exe prints for the environment the commands set: the rule of src/pc/game/user_paths.c, the signed-in person's folder
+    where the step names no other, and none where the folder is not there (Windows gives a program only an existing one)."""
+    env, made = {'HOME': '', 'APPDATA': REAL}, {REAL}
+    for command in commands[:-1]:
+        if command.startswith('set '):
+            name, value = command[4:].split('=', 1)
+            env[name] = value
+        elif ' mkdir ' in command:
+            made.add(DIR + '\\' + command.split(' mkdir ')[1])
+    home = env['HOME'] + '/.config' if env['HOME'] else env['APPDATA'] if env['APPDATA'] in made else None
+    return [f'pc_game: player config: {home}/mml-pc/config-2.0.ini'] if home else []
+
+
+@pytest.mark.parametrize('says', [None, [], [f'pc_game: player config: {REAL}/mml-pc/config-2.0.ini'], 'twice'])
+def test_paths_stays_out_of_the_real_player_folder(tmp_path, monkeypatch, capsys, says):
+    """--paths starts without HOME, as a player does, in a person's folder of its own; a program that names another one, none or two fails."""
+    (tmp_path / 'build').mkdir()
+    monkeypatch.setattr(rr, 'ROOT', tmp_path)
+    seen = []
+
+    def linux(cmd, **kw):
+        Path(cmd[cmd.index('--ramhash') + 1]).write_bytes(b'hash')
+        return subprocess.CompletedProcess(cmd, 0)
+
+    def step(label, folder, commands, *, outputs, **kw):
+        good = config_line(commands)
+        seen.append((label, commands, good))
+        for path in outputs.values():
+            path.write_bytes(b'hash')
+        return 0, ['pc-winpaths: PASS', *(good if says is None else good * 2 if says == 'twice' else says)]
+
+    monkeypatch.setattr(rr.subprocess, 'run', linux)
+    monkeypatch.setattr(win, 'step', step)
+    code = rr.main(['--no-build', '--dir', DIR, '--paths'])
+    label, commands, good = seen[0]
+    assert label == 'portable' and 'set HOME=' in commands
+    assert good == [f'pc_game: player config: {DIR}\\person\\AppData\\Roaming/mml-pc/config-2.0.ini']
+    for name in ('USERPROFILE', 'APPDATA', 'LOCALAPPDATA'):
+        value = [c for c in commands if c.startswith(f'set {name}=')]
+        assert len(value) == 1 and value[0].startswith(f'set {name}={DIR}\\person')
+        assert commands.index(value[0]) < commands.index(r'bin\pc_winpathstest.exe')
+    if says is None:
+        assert code == 0 and [x[0] for x in seen] == ['portable', 'explicit']
+    else:
+        assert code == 1 and len(seen) == 1 and "the player folder is not the step's own" in capsys.readouterr().out
 
 
 def test_card_and_replay(tmp_path, monkeypatch):
