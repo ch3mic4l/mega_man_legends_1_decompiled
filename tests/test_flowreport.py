@@ -2420,7 +2420,9 @@ def sbq(tmp_path):
     assert core is not None
     path = tmp_path / "servbot.db"
     store = core.Store(path)
-    store.db.execute("INSERT INTO queues VALUES ('mml', '/dev/null', ?)", (NOW - 9 * H,))
+    queue_cfg = tmp_path / "queue.yaml"
+    queue_cfg.write_text("git: {}\n", encoding="utf-8")
+    store.db.execute("INSERT INTO queues VALUES ('mml', ?, ?)", (str(queue_cfg), NOW - 9 * H))
 
     class Q:
         db, events = store.db, tmp_path / "events.log"
@@ -4326,7 +4328,7 @@ def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode
 @pytest.mark.parametrize("failure", ["timeout", "exit"])
 def test_servbot_gap_through_main_and_child_reaped(tmp_path, monkeypatch, capsys, hang_on, failure):
     """Real Popen, timeout and process-group cleanup. Only the chosen query fails."""
-    assert fr.SERVBOT_TIMEOUT_S == {"tasks": 20, "tips": 180, "jobs": 20}
+    assert fr.SERVBOT_TIMEOUT_S == {"tasks": 20, "tips": 20, "jobs": 20}
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     name = {"ls": "tasks", "tip": "tips", "job": "jobs"}[hang_on]
     monkeypatch.setitem(fr.SERVBOT_TIMEOUT_S, name, 0.6)
@@ -5881,7 +5883,7 @@ def test_host_gap_keeps_alerts_on_failed_job_list(monkeypatch):
 def test_followup_documentation():
     for path in ("config/flowreport.yaml", "tools/orch/README.md", "docs/commands/orch.md"):
         row = next(line for line in (ROOT / path).read_text().splitlines()
-                   if "no follow-up (queue" in line)
+                   if "no unblocked follow-up (queue" in line)
         assert "failed, cancelled, missing or CHANGES dependencies disqualify queued and ready fixes" in row
 
 
@@ -6069,3 +6071,553 @@ def test_task_pane_idle_skips_agy_background_task_footer():
     pane_done = dict(pane, visible=footer_done)
     _, alerts_done = fr.compute(data(tasks=[t], idle_panes=[pane_done]), NOW, TH, previous_panes=prev)
     assert "task_pane_idle_minutes" in keys(alerts_done)
+
+
+# --- m7-flowfix20a: eight false alarms (failing-before-repair probes + true-alarm & contract tests) ------------------------------
+
+def test_flowfix20a_case4_accepted_for_nh_ignores_pane_in_disposition_and_text_list(tmp_path):
+    """Case 4: ACCEPTED for Nh holds when a pane is named in the disposition text or when a job/status list in the alert text
+    changes; ACCEPTED until changed still ends when the underlying cause changes."""
+    # 4a: real 12-30 retro row naming coder1 in its reason text must still accept (review_changes_unhandled, subject)
+    row = ("review_changes_unhandled mml-m7-fsrlive20a-r1-review ACCEPTED for 12h: "
+           "its fix round m7-fsrlive20afix1 is running on coder1, at its tip gate 261230-043613-5e0d4d")
+    clause = fr.accepted_clause(row, "review_changes_unhandled", "mml-m7-fsrlive20a-r1-review")
+    assert clause is not None and fr.acceptance_hours(clause) == 12.0
+
+    # 4b: lane_parked_minutes ACCEPTED for 6h must hold when one job finishes and the job list in the alert text changes
+    key, subj = "lane_parked_minutes", "mml-m7-fin20pairs-r1"
+    orig_text = "lane8: parked on jobs j10898, j10913 for 2h02m (limit 120m)"
+    later_text = "lane8: parked on jobs j10913 for 2h17m (limit 120m)"
+    store = fr.flowstore.FlowStore.open_rw(tmp_path / "flow.db")
+    try:
+        with store.transaction():
+            store.stage_run(NOW, 6, "{}", {}, [(key, subj, orig_text)],
+                            lambda _inf: ([(key, subj, orig_text)], {(key, subj): "new"}), 30)
+            store.add_retro_row(NOW + M, "2026-12-30", "alert", None, "", "", "",
+                                f"{key} {subj} ACCEPTED for 6h: waiting on long suite on coder8")
+        in_force = {(key, subj): NOW}
+        alerts = [(key, subj, later_text)]
+        acc = fr.accepted_alerts(store, alerts, {}, NOW + 15 * M, 6)
+        assert (key, subj) in acc and acc[(key, subj)][1] is True and acc[(key, subj)][2] == 6.0
+        new, kinds = fr.new_alerts(alerts, in_force, NOW + 15 * M, 6, accepted=acc, accepted_hours=6)
+        assert new == [] and kinds[(key, subj)] == "hold"
+        # True alarm: after 6h expires, alert MUST repeat
+        new_exp, kinds_exp = fr.new_alerts(alerts, in_force, NOW + 6 * H + 2 * M, 6, accepted=acc, accepted_hours=6)
+        assert len(new_exp) == 1 and kinds_exp[(key, subj)] == "repeat"
+    finally:
+        store.close()
+
+
+def test_flowfix20a_case6_review_changes_unhandled_fix_chain_and_ready_race(tmp_path):
+    """Case 6: review_changes_unhandled must match NAMEfix2 for NAMEfix1, and survive a fix transitioning ready->running
+    between servbot ls and servbot_runnable; failed/cancelled or earlier fix rounds must still alert."""
+    # 6b: chained fix round mml-m7-fsrlive20afix2-r1 fixes mml-m7-fsrlive20afix1-r1
+    assert fr._is_fix_id("mml-m7-fsrlive20afix2-r1", "mml-m7-fsrlive20afix1-r1")
+    assert not fr._is_fix_id("mml-m7-fsrlive20afix1-r1", "mml-m7-fsrlive20afix1-r1")
+    assert not fr._is_fix_id("mml-m7-fsrlive20afix1-r1", "mml-m7-fsrlive20afix2-r1")
+    assert not fr._is_fix_id("mml-m7-otherfix2-r1", "mml-m7-fsrlive20afix1-r1")
+    assert not fr._is_fix_id("mml-m7-fsrlive20afix0-r1", "mml-m7-fsrlive20afix1-r1")
+
+    rev = {"id": "mml-m7-fsrlive20afix1-r1-review", "role": "review", "state": "done",
+           "of": "mml-m7-fsrlive20afix1-r1", "seq": 10, "started": NOW - 40 * M, "finished": NOW - 30 * M,
+           "note": "VERDICT: CHANGES REQUESTED", "report": "/tmp/m7-fsrlive20afix1-r1-review.md"}
+    fix2 = {"id": "mml-m7-fsrlive20afix2-r1", "role": "code", "state": "running",
+            "created": NOW - 25 * M, "deps": [], "brief": None}
+    assert fr.unhandled_reviews([rev, fix2], [], NOW, 20, 24, runnable=set()) == []
+    # True alarm: failed fix2 must still fire
+    fix2_failed = dict(fix2, state="failed")
+    assert len(fr.unhandled_reviews([rev, fix2_failed], [], NOW, 20, 24, runnable=set())) == 1
+
+    # 6a: fix1 was 'ready' in tasks snapshot, transitioned to 'running' in servbot.db before servbot_runnable ran
+    db_path = tmp_path / "servbot.db"
+    con = sqlite3.connect(db_path)
+    con.executescript(
+        "CREATE TABLE tasks (id TEXT PRIMARY KEY, queue TEXT, role TEXT, state TEXT, deps TEXT, merged_deps TEXT, "
+        "claims TEXT, ready_at REAL, created REAL, started REAL, finished REAL);"
+        "CREATE TABLE prereview (task TEXT PRIMARY KEY, state TEXT, updated REAL);"
+    )
+    con.execute("INSERT INTO tasks VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                ("mml-m7-fsrlive20afix1-r1", "mml", "code", "running", "[]", "[]", "[]",
+                 NOW - 25 * M, NOW - 25 * M, NOW - 24 * M, None))
+    con.execute("INSERT INTO tasks VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                ("mml-m7-deadfix1-r1", "mml", "code", "failed", "[]", "[]", "[]",
+                 NOW - 25 * M, NOW - 25 * M, NOW - 24 * M, NOW - 23 * M))
+    con.commit()
+    con.close()
+
+    class _FakeCore:
+        HOLDING = ("running", "parked", "ready")
+        @staticmethod
+        def holders(_db, _q): return []
+        @staticmethod
+        def blockers(_db, _t, _h): return []
+        @staticmethod
+        def claim_overlap(_a, _b): return False
+
+    waiting = set()
+    runnable = fr.servbot_runnable(db_path, "mml", tmp_path / "events.log", core=_FakeCore(), now=NOW, waiting=waiting)
+    assert "mml-m7-fsrlive20afix1-r1" in (set(runnable) | waiting)
+    assert "mml-m7-deadfix1-r1" not in (set(runnable) | waiting)
+
+
+def test_flowfix20a_case7_tips_reads_open_cli_and_closed_db(tmp_path, monkeypatch):
+    """Case 7: with servbot.db present, collect() calls `servbot tip ls` without `--all` (open tips only) and reads closed tips
+    from servbot.db, with a bounded tips timeout <= 30s."""
+    assert fr.SERVBOT_TIMEOUT_S["tips"] <= 30
+    repo, orch = tmp_path / "repo", tmp_path / "orch"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes:\n  a: {lane: laneA, branch: brA}\n")
+    orch.mkdir()
+    db_path = tmp_path / "servbot.db"
+    con = sqlite3.connect(db_path)
+    con.executescript(
+        "CREATE TABLE tips (id TEXT PRIMARY KEY, queue TEXT, lane TEXT, rev TEXT, title TEXT, tasks TEXT, fixes TEXT, "
+        "job TEXT, state TEXT, note TEXT, merged_as TEXT, superseded_by TEXT, contained TEXT, created REAL, closed REAL);"
+    )
+    con.execute("INSERT INTO tips VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                ("t1", "q", "laneA", "a" * 40, "done", '["c1"]', "[]", None, "merged", None, "b" * 40, None, "[]",
+                 NOW - 2 * H, NOW - H))
+    con.commit()
+    con.close()
+    monkeypatch.setenv("SERVBOT_DB", str(db_path))
+
+    tip_cmds = []
+    tasks = [
+        {"id": "c1", "role": "code", "state": "done", "seq": 1, "created": NOW - 3 * H, "finished": NOW - 2 * H},
+        {"id": "c1-rev", "role": "review", "state": "done", "of": "c1", "seq": 2, "created": NOW - 2 * H,
+         "finished": NOW - 90 * M, "note": "VERDICT: APPROVE"},
+    ]
+    open_tips = [{"id": "t2", "lane": "laneA", "rev": "c" * 40, "state": "open", "status": "waiting",
+                  "tasks": ["c2"], "fixes": [], "contained": [], "reviews": [], "contained_reviews": [],
+                  "created": NOW - 10 * M, "closed": None}]
+
+    def fake(cmd, cwd=None, **kw):
+        if cmd[0] == "servbot" and cmd[1] == "tip":
+            tip_cmds.append(list(cmd))
+            return 0, json.dumps(open_tips), ""
+        if cmd[0] == "servbot" and cmd[1] == "ls":
+            return 0, json.dumps(tasks), ""
+        if cmd[0] == "servbot" and cmd[1] == "job":
+            return 0, "[]", ""
+        if cmd[0] == "git" and "cat-file" in cmd:
+            lines = [f"{s} missing" for s in (kw.get("input") or "").splitlines() if s]
+            return 0, "\n".join(lines) + ("\n" if lines else ""), ""
+        return 0, "", ""
+
+    monkeypatch.setattr(fr, "_run", fake)
+    d = fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}})
+    assert tip_cmds and "--all" not in tip_cmds[0]
+    by_tip = {t["id"]: t for t in d["tips"]}
+    assert set(by_tip) == {"t1", "t2"}
+    assert by_tip["t1"]["state"] == "merged" and by_tip["t1"]["reviews"] == [{"task": "c1", "review": "c1-rev"}]
+
+
+def test_flowfix20a_case8_lane_parked_minutes_suppresses_running_mjs_inside_limit():
+    """Case 8: lane_parked_minutes does not fire when the parked task waits on an MJS job RUNNING inside its own time limit;
+    keeps the alarm when past its limit, unknown to MJS, queued longer than the limit, or MJS cannot be asked."""
+    mid = "261230-193346-39d654"
+    t = dict(coder_task("mml-m7-fin20card-r1", state="parked", lane="laneA"), started=NOW - 4 * H)
+    j = {"id": "j10907", "task": t["id"], "state": "open", "created": NOW - 3 * H,
+         "handle": {"cmd": ["python3", "mjswake.py", mid]}}
+    base_d = data(tasks=[t], jobs=[j], parked_at={t["id"]: NOW - 3 * H})
+
+    # Running inside its own 4h limit -> suppressed
+    pm_ok = {"jobs": {mid: {"id": mid, "state": "running", "submitted": NOW - 3 * H, "started": NOW - 3 * H, "timeout": 4 * H}},
+             "job_mjs_ids": {"j10907": [mid]}}
+    _, a_ok = run(dict(base_d, parked_mjs=pm_ok))
+    assert "lane_parked_minutes" not in keys(a_ok)
+
+    # Past its own time limit (running 4h01m > 4h) -> ALARMS
+    pm_past = {"jobs": {mid: {"id": mid, "state": "running", "submitted": NOW - 5 * H, "started": NOW - 4 * H - 60, "timeout": 4 * H}},
+               "job_mjs_ids": {"j10907": [mid]}}
+    _, a_past = run(dict(base_d, parked_mjs=pm_past))
+    assert "lane_parked_minutes" in keys(a_past)
+
+    # Unknown to MJS -> ALARMS
+    pm_unk = {"jobs": {}, "job_mjs_ids": {"j10907": [mid]}}
+    _, a_unk = run(dict(base_d, parked_mjs=pm_unk))
+    assert "lane_parked_minutes" in keys(a_unk)
+
+    # Queued longer than the limit (121m > 120m) -> ALARMS
+    pm_q = {"jobs": {mid: {"id": mid, "state": "queued", "submitted": NOW - 121 * M, "started": None, "timeout": 4 * H}},
+            "job_mjs_ids": {"j10907": [mid]}}
+    _, a_q = run(dict(base_d, parked_mjs=pm_q))
+    assert "lane_parked_minutes" in keys(a_q)
+
+    # MJS cannot be asked -> ALARMS as today
+    pm_err = {"error": "timed out", "jobs": None, "job_mjs_ids": {"j10907": [mid]}}
+    _, a_err = run(dict(base_d, parked_mjs=pm_err))
+    assert "lane_parked_minutes" in keys(a_err)
+
+
+def test_flowfix20a_case4_accepted_label_and_until_changed_and_other_panes(tmp_path):
+    """Case 4 contract & nearest-case tests: leading ACCEPTED for Nh label with pane aside; task_pane_idle and
+    unprocessed_event text-list stability; ACCEPTED until changed still repeats when the underlying cause changes;
+    multi-pane clause never borrows another pane's acceptance."""
+    # Leading label with non-pane subject and pane in reason
+    row = "ACCEPTED for 12h: review_changes_unhandled mml-m7-fsrlive20a-r1-review (coder1 busy)"
+    clause = fr.accepted_clause(row, "review_changes_unhandled", "mml-m7-fsrlive20a-r1-review")
+    assert clause is not None and fr.acceptance_hours(clause) == 12.0
+
+    # Nearest refusals: pane appears BEFORE ACCEPTED, or pane appears inside the leading label before `:` -> must not match
+    row_refused = "review_changes_unhandled mml-m7-fsrlive20a-r1-review: coder1 starved ACCEPTED for 12h"
+    assert fr.accepted_clause(row_refused, "review_changes_unhandled", "mml-m7-fsrlive20a-r1-review") is None
+    row_label_refused = "ACCEPTED for 12h coder1: review_changes_unhandled mml-m7-fsrlive20a-r1-review"
+    assert fr.accepted_clause(row_label_refused, "review_changes_unhandled", "mml-m7-fsrlive20a-r1-review") is None
+
+    # Stable alert_cause for task_pane_idle_minutes and unprocessed_event_minutes
+    assert fr.alert_cause("task_pane_idle_minutes", "t1", "pane mml-coder2 (idle) idle for 35m (limit 30m)", {}) == \
+        fr.alert_cause("task_pane_idle_minutes", "t1", "pane mml-coder2 (done) idle for 50m (limit 30m)", {})
+    assert fr.alert_cause("task_pane_idle_minutes", "t1", "pane mml-coder2 (idle) idle for 35m (limit 30m)", {}) != \
+        fr.alert_cause("task_pane_idle_minutes", "t1", "pane mml-coder3 (idle) idle for 35m (limit 30m)", {})
+    assert fr.alert_cause("unprocessed_event_minutes", "t1", "finished 35m ago (limit 30m; 2 unprocessed)", {}) == \
+        fr.alert_cause("unprocessed_event_minutes", "t1", "finished 50m ago (limit 30m; 5 unprocessed)", {})
+
+    # ACCEPTED until changed on approved_unmerged_hours still repeats when the reviewed revision changes
+    key, subj = "approved_unmerged_hours", "mml-m7-flickfix1-r1"
+    orig_text = "1 approved tip(s) unmerged (4 commit(s)), oldest mml-m7-flickfix1-r1 (f57a022a2) approved 3d3h ago (limit 6h)"
+    new_rev_text = "1 approved tip(s) unmerged (4 commit(s)), oldest mml-m7-flickfix1-r1 (aaaaaaaaa) approved 3d4h ago (limit 6h)"
+    store = fr.flowstore.FlowStore.open_rw(tmp_path / "flow.db")
+    try:
+        with store.transaction():
+            store.stage_run(NOW, 6, "{}", {}, [(key, subj, orig_text)],
+                            lambda _inf: ([(key, subj, orig_text)], {(key, subj): "new"}), 30)
+            store.add_retro_row(NOW + M, "2026-12-30", "alert", None, "", "", "",
+                                f"{key} {subj} ACCEPTED until changed: checked")
+        in_force = {(key, subj): NOW}
+        acc_same = fr.accepted_alerts(store, [(key, subj, orig_text)], {}, NOW + 10 * H, 6)
+        assert fr.new_alerts([(key, subj, orig_text)], in_force, NOW + 10 * H, 6, accepted=acc_same)[0] == []
+        acc_diff = fr.accepted_alerts(store, [(key, subj, new_rev_text)], {}, NOW + 10 * H, 6)
+        assert acc_diff[(key, subj)][1] is False
+        new, kinds = fr.new_alerts([(key, subj, new_rev_text)], in_force, NOW + 10 * H, 6, accepted=acc_diff)
+        assert len(new) == 1 and kinds[(key, subj)] == "repeat"
+    finally:
+        store.close()
+
+
+def test_flowfix20a_case7_closed_tips_fail_closed_and_dedup(tmp_path, monkeypatch):
+    """Case 7 contract tests: corrupt JSON, non-list task field, unknown state, duplicate id, unreadable DB, and
+    open->merged transition deduplication."""
+    def _mk_db(name, row_sql, params):
+        p = tmp_path / name
+        con = sqlite3.connect(p)
+        con.executescript(
+            "CREATE TABLE tips (id TEXT PRIMARY KEY, queue TEXT, lane TEXT, rev TEXT, title TEXT, tasks TEXT, fixes TEXT, "
+            "job TEXT, state TEXT, note TEXT, merged_as TEXT, superseded_by TEXT, contained TEXT, created REAL, closed REAL);"
+        )
+        con.execute(row_sql, params)
+        con.commit()
+        con.close()
+        return p
+
+    ins = "INSERT INTO tips VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+    # Malformed JSON in tasks
+    p_bad_json = _mk_db("bad_json.db", ins,
+                        ("t1", "q", "laneA", "a" * 40, "", "{bad", "[]", None, "merged", None, None, None, "[]", NOW, NOW))
+    with pytest.raises(fr.CollectError, match="malformed JSON"):
+        fr.servbot_closed_tips(p_bad_json, "q", [])
+
+    # Non-list tasks
+    p_non_list = _mk_db("non_list.db", ins,
+                        ("t1", "q", "laneA", "a" * 40, "", '"c1"', "[]", None, "merged", None, None, None, "[]", NOW, NOW))
+    with pytest.raises(fr.CollectError, match="non-list"):
+        fr.servbot_closed_tips(p_non_list, "q", [])
+
+    # Unknown state
+    p_bad_state = _mk_db("bad_state.db", ins,
+                         ("t1", "q", "laneA", "a" * 40, "", "[]", "[]", None, "bogus", None, None, None, "[]", NOW, NOW))
+    with pytest.raises(fr.CollectError, match="unknown state"):
+        fr.servbot_closed_tips(p_bad_state, "q", [])
+
+    # Unreadable / non-sqlite file -> collect() records unread["tips"] (fail closed)
+    bad_db = tmp_path / "corrupt.db"
+    bad_db.write_bytes(b"not a sqlite database")
+    repo, orch = tmp_path / "repo", tmp_path / "orch"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes: {}\n")
+    orch.mkdir()
+    monkeypatch.setenv("SERVBOT_DB", str(bad_db))
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (0, "[]" if cmd[0] == "servbot" else "", ""))
+    d = fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}})
+    assert "tips" in d["unread"] and d["tips"] == []
+
+    # Open tip that closed in servbot.db between open query and DB read -> deduplicated, closed row wins
+    p_dedup = _mk_db("dedup.db", ins,
+                     ("t1", "q", "laneA", "a" * 40, "", "[]", "[]", None, "merged", None, "b" * 40, None, "[]", NOW - H, NOW))
+    monkeypatch.setenv("SERVBOT_DB", str(p_dedup))
+    open_row = [{"id": "t1", "lane": "laneA", "rev": "a" * 40, "state": "open", "status": "ready",
+                 "tasks": [], "fixes": [], "contained": [], "reviews": [], "contained_reviews": [], "created": NOW - H}]
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (
+        0, json.dumps(open_row) if cmd[0] == "servbot" and cmd[1] == "tip" else ("[]" if cmd[0] == "servbot" else ""), ""))
+    d2 = fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}})
+    assert "tips" not in d2["unread"]
+    assert len(d2["tips"]) == 1 and d2["tips"][0]["state"] == "merged"
+
+
+def test_flowfix20a_case8_proc_pid_start_and_mjs_contract_matrix(tmp_path, monkeypatch):
+    """Case 8 contract tests (rows (a)-(f)): /proc cmdline + pid_start verification, PID reuse refusal,
+    parse_mjs_active_jobs closed state list, collect_parked_mjs exit/timeout/parse failures, multi-job boundaries."""
+    mid1 = "261230-193346-39d654"
+    mid2 = "261230-193405-4d5222"
+    proc = tmp_path / "proc"
+    pdir = proc / "4242"
+    pdir.mkdir(parents=True)
+    # 20 fields after ')': index 19 (0-based) is starttime = 18246731
+    stat_fields = ["S"] + ["0"] * 18 + ["18246731", "0"]
+    (pdir / "stat").write_text(f"4242 (python3 (wait)) {' '.join(stat_fields)}\n")
+    (pdir / "cmdline").write_bytes(
+        b"python3\x00/home/chris/mjswake.py\x00" + mid1.encode() + b"\x00" + mid2.encode() + b"\x00" + mid1.encode() + b"\x00"
+    )
+
+    # Exact pid_start match -> extracts deduplicated MJS IDs
+    j_ok = {"id": "j1", "handle": {"pid": 4242, "pid_start": 18246731, "cmd": ["python3", "..."]}}
+    assert fr.job_mjs_ids(j_ok, proc_root=proc) == [mid1, mid2]
+    # PID reuse (pid_start mismatch) -> fails closed ([])
+    j_reuse = {"id": "j1", "handle": {"pid": 4242, "pid_start": 99999999, "cmd": ["python3", mid1]}}
+    assert fr.job_mjs_ids(j_reuse, proc_root=proc) == []
+    # Unreadable /proc/<pid> -> fails closed ([])
+    j_gone = {"id": "j1", "handle": {"pid": 9999, "pid_start": 1, "cmd": ["python3", mid1]}}
+    assert fr.job_mjs_ids(j_gone, proc_root=proc) == []
+    # Non-MJS waiter -> []
+    (pdir / "cmdline").write_bytes(b"/home/chris/.cache/mml-tmp/orchfix/waitunlock.sh\x00")
+    assert fr.job_mjs_ids(j_ok, proc_root=proc) == []
+
+    # parse_mjs_active_jobs: closed state list, duplicate id, malformed JSON
+    valid_json = json.dumps([
+        {"id": mid1, "state": "running", "submitted": NOW - H, "started": NOW - 50 * M, "timeout": 4 * H},
+        {"id": mid2, "state": "queued", "submitted": NOW - 10 * M, "started": None, "timeout": 2 * H},
+    ])
+    parsed = fr.parse_mjs_active_jobs(valid_json)
+    assert parsed is not None and set(parsed) == {mid1, mid2}
+    assert fr.parse_mjs_active_jobs("") is None
+    assert fr.parse_mjs_active_jobs("{bad") is None
+    assert fr.parse_mjs_active_jobs(json.dumps([{"id": mid1, "state": "paused"}])) is None
+    assert fr.parse_mjs_active_jobs(json.dumps([{"id": mid1, "state": "running"}, {"id": mid1, "state": "running"}])) is None
+
+    # collect_parked_mjs: non-zero exit, timeout, unparseable output -> error set (alarms stay on)
+    parked_task = coder_task("t1", state="parked", lane="laneA")
+    open_job = {"id": "j1", "task": "t1", "state": "open", "created": NOW - 3 * H, "handle": {"cmd": ["mjswake.py", mid1]}}
+    assert fr.collect_parked_mjs([], [parked_task]) is None
+    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (2, "", "daemon down"))
+    res_rc = fr.collect_parked_mjs([open_job], [parked_task])
+    assert res_rc["jobs"] is None and res_rc["error"] == "exit 2"
+    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (_ for _ in ()).throw(fr.CollectError("mjs ls timed out after 2s")))
+    res_to = fr.collect_parked_mjs([open_job], [parked_task])
+    assert res_to["jobs"] is None and res_to["error"] == "timed out"
+    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (0, "not-json", ""))
+    res_bad = fr.collect_parked_mjs([open_job], [parked_task])
+    assert res_bad["jobs"] is None and res_bad["error"] == "unparseable output"
+
+    # Multi-job and boundary checks in parked_task_mjs_healthy
+    w = [open_job]
+    # Running inside limit + second job queued <= 120m -> suppressed
+    pm_mix_ok = {
+        "jobs": {
+            mid1: {"id": mid1, "state": "running", "submitted": NOW - 3 * H, "started": NOW - 3 * H, "timeout": 4 * H},
+            mid2: {"id": mid2, "state": "queued", "submitted": NOW - 30 * M, "started": None, "timeout": 2 * H},
+        },
+        "job_mjs_ids": {"j1": [mid1, mid2]},
+    }
+    assert fr.parked_task_mjs_healthy(w, pm_mix_ok, NOW, 120 * M) is True
+    # Running inside limit + second job queued > 120m -> ALARMS
+    pm_mix_q = dict(pm_mix_ok, jobs={
+        mid1: pm_mix_ok["jobs"][mid1],
+        mid2: {"id": mid2, "state": "queued", "submitted": NOW - 121 * M, "started": None, "timeout": 2 * H},
+    })
+    assert fr.parked_task_mjs_healthy(w, pm_mix_q, NOW, 120 * M) is False
+    # Only queued <= 120m (nothing running yet) -> ALARMS
+    pm_only_q = {"jobs": {mid2: {"id": mid2, "state": "queued", "submitted": NOW - 30 * M, "started": None, "timeout": 2 * H}},
+                 "job_mjs_ids": {"j1": [mid2]}}
+    assert fr.parked_task_mjs_healthy(w, pm_only_q, NOW, 120 * M) is False
+    # Terminal state (done/failed/cancelled/lost) while Servbot job still open -> ALARMS
+    for term in ("done", "failed", "cancelled", "lost"):
+        pm_term = {"jobs": {mid1: {"id": mid1, "state": term, "submitted": NOW - 3 * H, "started": NOW - 3 * H, "timeout": 4 * H}},
+                   "job_mjs_ids": {"j1": [mid1]}}
+        assert fr.parked_task_mjs_healthy(w, pm_term, NOW, 120 * M) is False
+    # Missing/invalid started or timeout -> ALARMS
+    pm_bad_lim = {"jobs": {mid1: {"id": mid1, "state": "running", "submitted": NOW - 3 * H, "started": NOW - 3 * H, "timeout": 0}},
+                  "job_mjs_ids": {"j1": [mid1]}}
+    assert fr.parked_task_mjs_healthy(w, pm_bad_lim, NOW, 120 * M) is False
+    # Two Servbot open jobs: one has healthy MJS job, second has no MJS IDs -> ALARMS
+    w2 = [open_job, {"id": "j2", "task": "t1", "state": "open", "created": NOW - 3 * H, "handle": {"cmd": ["waitunlock.sh"]}}]
+    pm_partial = {"jobs": {mid1: pm_mix_ok["jobs"][mid1]}, "job_mjs_ids": {"j1": [mid1], "j2": []}}
+    assert fr.parked_task_mjs_healthy(w2, pm_partial, NOW, 120 * M) is False
+
+
+def test_flowfix20a_real_shape_dry_run_before_and_after(tmp_path, monkeypatch, capsys):
+    """Real-shape end-to-end --dry-run through main() reproducing the 12-30 false alarms (parked running MJS job,
+    chained fix2, ready->running fix1) alongside one real alarm that MUST still fire."""
+    repo, orch = tmp_path / "repo", tmp_path / "orch"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes:\n  mml-coder: {lane: lane1, branch: farmhits}\n")
+    orch.mkdir()
+    mid_ok = "261230-193346-39d654"
+    mid_past = "261230-174511-482ef7"
+    tasks = [
+        dict(coder_task("mml-m7-fin20card-r1", state="parked", lane="lane1"), started=NOW - 4 * H),
+        dict(coder_task("mml-m7-stuck-r1", state="parked", lane="lane1"), started=NOW - 5 * H),
+        {"id": "mml-m7-fsrlive20afix1-r1-review", "role": "review", "state": "done", "of": "mml-m7-fsrlive20afix1-r1",
+         "seq": 10, "started": NOW - 40 * M, "finished": NOW - 30 * M,
+         "note": "VERDICT: CHANGES REQUESTED", "report": str(tmp_path / "r1.md")},
+        {"id": "mml-m7-fsrlive20afix2-r1", "role": "code", "state": "running", "created": NOW - 25 * M, "deps": [], "brief": None},
+    ]
+    jobs = [
+        {"id": "j10907", "task": "mml-m7-fin20card-r1", "state": "open", "created": NOW - 3 * H,
+         "handle": {"cmd": ["python3", "mjswake.py", mid_ok]}},
+        {"id": "j10889", "task": "mml-m7-stuck-r1", "state": "open", "created": NOW - 5 * H,
+         "handle": {"cmd": ["python3", "mjswake.py", mid_past]}},
+    ]
+    mjs_active = [
+        {"id": mid_ok, "state": "running", "submitted": NOW - 3 * H, "started": NOW - 3 * H, "timeout": 4 * H},
+        {"id": mid_past, "state": "running", "submitted": NOW - 5 * H, "started": NOW - 4 * H - 60, "timeout": 4 * H},
+    ]
+
+    def fake(cmd, cwd=None, **kw):
+        if cmd[0] == "servbot":
+            if cmd[1] == "ls": return 0, json.dumps(tasks), ""
+            if cmd[1] == "job": return 0, json.dumps(jobs), ""
+            return 0, "[]", ""
+        if cmd[0] == "mjs" and cmd[1] == "ls" and "--since" not in cmd:
+            return 0, json.dumps(mjs_active), ""
+        if cmd[0] == "mjs" and cmd[1] == "ls":
+            return 0, "[]", ""
+        if cmd[0] == "mjs" and cmd[1] == "hosts":
+            return 0, REAL_MJS_HOSTS, ""
+        return 0, "", ""
+
+    monkeypatch.setattr(fr, "_run", fake)
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "missing.db"))
+    rc = fr.main(["--dry-run", "--repo", str(repo), "--orch-dir", str(orch), "--queue", "mml", "--now", str(NOW)])
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "ALERT lane_parked_minutes mml-m7-stuck-r1:" in out
+    assert "ALERT lane_parked_minutes mml-m7-fin20card-r1:" not in out
+    assert "ALERT review_changes_unhandled mml-m7-fsrlive20afix1-r1-review:" not in out
+
+
+def test_flowfix20a_case5_prereview_hold_and_invalid_queue_config(sbq):
+    """Case 5: with real Servbot source, a same-lane stacked follow-up clears code_dependency_hold once prereview passes
+    while an unbound follow-up stays held (repaired in 6de1d15b4c); an unreadable queue config fails closed and holds both."""
+    sbq.add("work", state="done", finished=NOW - 3 * H, lane="decomp")
+    sbq.add("next", deps=["work"], created=NOW - 4 * H, lane="decomp")
+    sbq.add("unbound", deps=["work"], created=NOW - 4 * H)
+    sbq.db.execute("INSERT INTO prereview (task, state, updated) VALUES ('work', 'passed', ?)", (NOW - 7 * M,))
+    # Valid queue config: same-lane stacked follow-up clears code_dependency_hold; unbound stays held.
+    assert sbq.runnable() == {"next": NOW - 7 * M}
+    # Planted fault: missing queue config fails load_config so Servbot fails closed and holds 'next' too.
+    sbq.db.execute("UPDATE queues SET config='/nonexistent/flowfix20a-missing-queue.yaml' WHERE name='mml'")
+    assert sbq.runnable() == {}
+    assert sbq.report()[:3] == ([], [], False)
+
+
+@pytest.mark.parametrize("case,alarm", [
+    ("review", False), ("mixed", False), ("mixed-reversed", False), ("duplicate-token", False),
+    ("queued", False), ("starting", False), ("done", False), ("second-map", False),
+    ("overdue", True), ("bad-timeout", True), ("missing-start", True), ("future-start", True),
+    ("old-queued", True), ("old-starting", True), ("missing-submit", True),
+    ("failed", True), ("lost", True), ("cancelled", True), ("unknown-state", True),
+    ("unknown-group", True), ("no-active", True), ("queued-only", True), ("second-map-idle", True),
+    ("unknown-job", True), ("missing-child", True), ("duplicate-child", True), ("missing-id", True),
+    ("missing-group", True), ("wrong-group", True), ("bad-group", True), ("bad-state", True),
+    ("group-exit", True), ("group-timeout", True), ("group-truncated", True), ("active-exit", True),
+])
+def test_map_waiter(case, alarm, tmp_path, monkeypatch, capsys):
+    """Exercise the report entry point. Only the group listing sees finished siblings."""
+    repo, orch = tmp_path / "repo", tmp_path / "orch"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes:\n  mml-coder: {lane: lane1, branch: farmhits}\n")
+    orch.mkdir()
+    task = dict(coder_task("mml-m7-fin20card-r1", state="parked", lane="lane1"), started=NOW - 4 * H)
+    group, other = "g261230-193346-39d654", "g261230-193346-39d655"
+    runner = dict(id="261230-193347-abcdef", group=group, state="running",
+                  submitted=NOW - 4 * H, started=NOW - 3 * H, timeout=3 * H)
+    sibling = dict(runner, id="261230-193348-abcdef")
+    # A job with the same numeric suffix must never resolve the group.
+    direct = dict(runner, id=group[1:], group=None)
+    ids = [group]
+    active, members = [runner], [runner]
+    maps = {group: members}
+    if case in ("mixed", "mixed-reversed", "unknown-group", "no-active", "queued-only", "unknown-job"):
+        ids.append(direct["id"])
+        if case != "unknown-job":
+            active.append(direct)
+        if case == "mixed-reversed":
+            ids.reverse()
+    if case == "duplicate-token":
+        ids.append(group)
+    if case == "unknown-group":
+        active.remove(runner)
+        members.clear()
+    elif case == "no-active":
+        active.remove(runner)
+        runner["state"] = "done"
+    elif case == "queued-only":
+        runner.update(state="queued", submitted=NOW - M)
+    elif case.startswith("second-map"):
+        ids.append(other)
+        sibling.update(group=other)
+        if case == "second-map-idle":
+            sibling.update(state="starting", submitted=NOW - M)
+        maps[other] = [sibling]
+        active.append(sibling)
+    elif case in ("failed", "lost", "cancelled", "done"):
+        members.append(dict(sibling, state=case))
+    elif case in ("queued", "starting", "old-queued", "old-starting", "missing-submit"):
+        sibling.update(state=case.split("-")[-1] if case != "missing-submit" else "queued",
+                       submitted=NOW - 2 * H - int(case.startswith("old-")))
+        if case == "missing-submit":
+            del sibling["submitted"]
+        active.append(sibling)
+        members.insert(0, sibling)
+    elif case in ("overdue", "bad-timeout", "missing-start", "future-start"):
+        if case == "overdue":
+            sibling["timeout"] -= 1
+        elif case == "bad-timeout":
+            sibling["timeout"] = 0
+        elif case == "missing-start":
+            del sibling["started"]
+        else:
+            sibling["started"] = NOW + 1
+        active.append(sibling)
+        members.append(sibling)
+    elif case == "missing-child":
+        active.append(sibling)
+    elif case == "duplicate-child":
+        members.append(runner)
+    elif case in ("missing-id", "missing-group", "wrong-group", "bad-group", "unknown-state", "bad-state"):
+        if case.startswith("missing-"):
+            del sibling[case[8:]]
+        else:
+            sibling.update({"wrong-group": {"group": other}, "bad-group": {"group": []},
+                            "unknown-state": {"state": "paused"}, "bad-state": {"state": {}}}[case])
+        members.append(sibling)
+    job = dict(id="j10907", task=task["id"], state="open", created=NOW - 3 * H,
+               handle={"cmd": ["python3", "mjswake.py", *ids]})
+    calls = []
+
+    def fake(cmd, cwd=None, **kw):
+        if cmd[0] == "git":
+            return 0, "", ""
+        if cmd[0] == "servbot":
+            return 0, json.dumps({"ls": [task], "job": [job]}.get(cmd[1], [])), ""
+        if cmd == ["mjs", "ls", "--json"]:
+            return (2 if case == "active-exit" else 0), json.dumps(active), ""
+        if cmd[:3] == ["mjs", "ls", "--group"]:
+            assert cmd[4:] == ["--json"]
+            calls.append(cmd[3])
+            if case == "group-timeout":
+                raise subprocess.TimeoutExpired(cmd, 2)
+            if case == "group-truncated":
+                return 0, '[{"id":', ""
+            return (2 if case == "group-exit" else 0), json.dumps(maps[cmd[3]]), ""
+        return 0, REAL_MJS_HOSTS if cmd[:2] == ["mjs", "hosts"] else "[]", ""
+
+    monkeypatch.setattr(fr, "_run", fake)
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "missing.db"))
+    rc = fr.main(["--dry-run", "--repo", str(repo), "--orch-dir", str(orch), "--queue", "mml", "--now", str(NOW)])
+    captured = capsys.readouterr()
+    assert rc != 2, captured.err
+    out = captured.out
+    assert ("ALERT lane_parked_minutes mml-m7-fin20card-r1:" in out) == alarm, out
+    assert rc == int(alarm)
+    assert sorted(calls) == ([] if case == "active-exit" else sorted(maps))
