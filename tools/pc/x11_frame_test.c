@@ -58,7 +58,7 @@ int main(int argc, char **argv) {
     int x, y, w, h;
     if (argc != 3 || !SDL_getenv("DISPLAY") || strcmp(argv[1], SDL_getenv("DISPLAY")) ||
         (strcmp(argv[2], "race") && strcmp(argv[2], "error") && strcmp(argv[2], "guard") &&
-         strcmp(argv[2], "wrong") && strcmp(argv[2], "missing"))) return 2;
+         strcmp(argv[2], "wrong") && strcmp(argv[2], "missing") && strcmp(argv[2], "twins"))) return 2;
     pc_app_identity_init();
     if (!SDL_Init(SDL_INIT_VIDEO) || strcmp(SDL_GetCurrentVideoDriver(), "x11")) return 3;
     wm = XOpenDisplay(argv[1]);
@@ -82,6 +82,36 @@ int main(int argc, char **argv) {
     if (!display || !client) return 5;
     XSync(display, False);
     SDL_PumpEvents();
+    if (!strcmp(argv[2], "twins")) {
+        unsigned seed = 731;
+        for (int pass = 0; pass < 32; pass++) {
+            seed = seed * 1664525u + 1013904223u;
+            left = (seed >> 8) % 350;
+            top = (seed >> 16) % 300;
+            int width = 310 + (seed & 63), height = 220 + (seed >> 26);
+            for (int twin = 0; twin < 2; twin++) {
+                XMoveResizeWindow(wm, client, 4, 5, 290, 200);
+                XSync(wm, False);
+                XSync(display, False);
+                SDL_PumpEvents();
+                if (twin) replace_frame(display, width, height);
+                else XMoveResizeWindow(wm, client, left, top, width, height);
+                XSync(wm, False);
+                XSync(display, False);
+                SDL_PumpEvents();
+                if (!SDL_GetWindowPosition(window, &x, &y) || !SDL_GetWindowSize(window, &w, &h) ||
+                    x != left || y != top || w != width || h != height || fired != pass + twin) {
+                    fprintf(stderr, "first difference pass=%d twin=%d fired=%d\n", pass, twin, fired);
+                    return 10;
+                }
+            }
+        }
+        fprintf(stderr, "seed=731 twins=32 fired=%d\n", fired);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        XCloseDisplay(wm);
+        return 0;
+    }
     if (!strcmp(argv[2], "guard")) {
         replace_frame(display, 340, 260);
         if (!SDL_SetWindowPosition(window, 88, 99) || !SDL_SyncWindow(window) || fired != 1) return 9;
