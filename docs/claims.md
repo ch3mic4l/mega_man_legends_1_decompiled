@@ -1436,7 +1436,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | x11-quit | m7-x11quit20a r1: src/pc/sdl/ (Linux X11 frame race), tests/ (X11 race regression), tools/pc/ (X11 race probe) | released |
 | fin20-c1a | m7-fin20c1a r1: `tools/pc/optionpairs.py`, `tools/pc/optionpairs_observer.c`, `tools/pc/gpu_run.py`, `tests/test_optionpairs.py`, `tests/test_gpu_run.py`, `tools/pc/option_twins.py`, `tests/test_option_twins.py`, `tests/data/optionpairs_mutant.c`, `docs/pc-port/options-together.md`, `docs/commands/pc.md`, `docs/claims.md` | released |
 | neon-small-m | m7-neonsmall20m r1: tools/pc/option_twins.py, tools/pc/optionpairs.py, tests/test_option_twins.py, tools/pc/win/package20.py, tests/test_package20.py, tools/orch/README.md | released |
-| neon-small-m | m7-neonsmall20mjoin r1: tools/pc/win/package20.py, tests/test_package20.py | live |
+| neon-small-m | m7-neonsmall20mjoin r1: tools/pc/win/package20.py, tests/test_package20.py | released |
 | fin20-card | m7-fin20card r1: tools/pc/fsr_play.py tests/test_fsr_play.py docs/commands/pc.md | released |
 | test-winpath | m7-ordertest20a r1: gate tests that stand alone (mml-m7-ordertest20a-r1, 2026-12-31, BASE `a4d53bc8b1`): tests/test_vk_compile.py tests/test_mjs_gate.py tests/test_gatecode.py tests/test_gateasync.py tests/test_rangebase.py docs/claims.md (own row) | released |
 
