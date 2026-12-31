@@ -1428,6 +1428,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | menu-tidy | m7-menutidy20ajoin r1: src/pc/features/, tests/, docs/, config/, tools/pc/ | released |
 | fsr-live | m7-fsrlive20afix2 r1: second fix round of m7-fsrlive20a: tests that a named remainder is used by its own run only (BASE `da16f61dd8`): `docs/claims.md` (own row), `tests/test_upscale_play.py`, `tools/pc/upscale_play.py` | released |
 | fin20-win | m7-fin20win r1: docs/claims.md (own row), tools/pc/win/newstart20.py, tools/pc/win/package20.ps1, tools/pc/win/package20.py, tests/test_newstart20.py, tests/test_package20.py, docs/commands/release.md; the Windows final runs of 2.0 at 3539db2ea7 and stale expectations of the package check, no product code | released |
+| fin20-win | m7-fin20desk r1: docs/claims.md (own row); tools/pc/win/package20.py; tools/pc/win/run_remote.py; tests/test_package20.py; tests/test_run_remote.py; docs/pc-windows.md | live |
 
 ## Coordination point: `game_80037534.c`
 
