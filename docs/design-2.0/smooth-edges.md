@@ -111,6 +111,10 @@ To measure again after a build, with the captures kept: `.venv/bin/python tools/
   `play` runs whole stretches of the game in a window: at 48 vblanks each, not picked, the option's window must be the
   mean worked out in Python from the window of a run at twice the scale, and a run with seven switches must show
   exactly what the run with the setting in force shows.
+  The title's label `Select Quit game` is ours and drawn after the shrink (point 4), so its pixels are no mean. Where a window
+  shows it, that vblank's drawing commands are captured and replayed at both scales without it: this picture is held to the mean,
+  whole; the windows must be this picture outside the label's box, and the label over it inside: the frame's shades from the
+  disc, the glass worked out, the letters those of the run without the option. No pixel is left out.
 
 ## Limits, on record
 

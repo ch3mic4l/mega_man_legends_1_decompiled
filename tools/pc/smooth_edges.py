@@ -31,6 +31,9 @@ play      pc_game in a window (SDL's offscreen driver), whole stretches of play 
             * the option's window is, pixel for pixel, the mean in linear light of the 2 x 2 samples of the scale 2 window, worked out
               here in double precision: within 1 of 255, and exact where the four are equal (text, menus, every flat picture);
             * the switched run's window equals the window of the run whose setting is in force: nothing stale;
+            * where the title shows our own label "Select Quit game" (read off the windows: its whole frame, in the disc's own shades), which is
+              drawn after the picture is made smaller: that vblank's picture without the label (captured there, replayed at both scales) is held
+              to the mean, whole; the windows are that picture outside the label's rectangle, and the label over it inside (judge_label);
           and `states`'s definition holds for all four. A group in which the option changed no pixel is a failure. --sheets DIR: the
           windows as one contact sheet a group, on over off, to see which part of the game each vblank shows.
 cost      for a real graphics card: the time of a whole frame, replayed and shown, at each scale with the option on and off.
@@ -300,9 +303,15 @@ def run_harness(program, dest, how, files):
     dest.mkdir(parents=True, exist_ok=True)
     env = {x: y for x, y in os.environ.items() if x not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE")}
     env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0")
+    if gpu_run.CARD in env:
+        env.update(gpu_run.program_screen(env))
     p = subprocess.run([str(program), "scenes" if how else "filters", str(dest), *how, *map(str, files)], env=env, capture_output=True, text=True, timeout=1800)
     if p.returncode or "smoothedges: PASS" not in p.stdout:
         raise Problem(f"{program.name} {'scale {} drawn {} times larger'.format(*how) if how else 'filters'}: exit status {p.returncode}\n{(p.stdout + p.stderr)[-2000:]}")
+    try:
+        gpu_run.check_program(p.stderr, f"smooth_edges {program.name} {' '.join(how) or 'filters'}", env)
+    except gpu_run.CardError as e:
+        raise Problem(str(e)) from e
     return p.stdout
 
 
@@ -457,20 +466,131 @@ def block_mean(big):
     return out, same
 
 
+LABEL_SIZE, LABEL_DOWN = (0.68, 0.09), 103 / 240    # the title label's window (src/pc/game/frontend.c, quit_layer), in heights of the picture
+WINDOW_COLOURS, WINDOW_SHADES = 0x80097F6C, 0x80097F78      # Moji_window_colours, Moji_window_gradients (config/symbols.us.main.txt)
+
+
+def label_style(exe):
+    """(the edges' corner shades [4, 4]; the colour added to and the one taken from what lies behind) of the game's message window."""
+    if exe[:8] != b"PS-X EXE":
+        raise Problem("the game's program is no PS-X EXE")
+    load = int.from_bytes(exe[0x18:0x1C], "little")
+    raw = [exe[a - load + 0x800:a - load + 0x800 + n] if a >= load else b"" for a, n in ((WINDOW_COLOURS, 6), (WINDOW_SHADES, 16))]
+    if [len(r) for r in raw] != [6, 16]:
+        raise Problem("the game's program ends before the message window's colours")
+    five = np.frombuffer(raw[0], np.uint8).astype(int) >> 3
+    five = five << 3 | five >> 2
+    return np.frombuffer(raw[1], np.uint8).astype(int).reshape(4, 4), five[:3], five[3:]
+
+
+def label_frame(shape, edges):
+    """((x, y, w, h) of the label in a window of `shape`; the shade of each of its frame's pixels, -1 inside), or None: no room for one."""
+    high, wide = shape[:2]
+    line, w, h = (max(1, int(part * high + 0.5)) for part in (1 / 240, *LABEL_SIZE))
+    x, y = (wide - w) // 2, (high - h) // 2 + int(LABEL_DOWN * high + 0.5)
+    if w <= 2 * line or h <= 2 * line or x < 0 or y + h > high:
+        return None
+    frame = np.full((h, w), -1)
+    down, along = (np.arange(h) + 0.5) / h, (np.arange(w) + 0.5) / w
+
+    def shade(edge, end, way):
+        return (edges[edge][0] + (edges[edge][end] - edges[edge][0]) * way + 0.5).astype(int)
+    frame[:, :line], frame[:, w - line:] = shade(2, 2, down)[:, None], shade(3, 2, down)[:, None]
+    frame[:line], frame[h - line:] = shade(0, 1, along), shade(1, 1, along)     # the corners are the upper and the lower edge's
+    return (x, y, w, h), frame
+
+
+def label_shown(window, edges):
+    """Whether the label's whole frame stands in the window, to the pixel."""
+    at = label_frame(window.shape, edges)
+    if at is None:
+        return False
+    (x, y, w, h), frame = at
+    line = frame >= 0
+    return bool((window[y:y + h, x:x + w][line] == frame[line][:, None]).all())
+
+
+def behind_glass(bare, added, taken):
+    """What the label's inside makes of the picture behind it: one colour taken away, then half and half with the other (not rounded)."""
+    return np.maximum(bare.astype(int) - taken, 0) * (127 / 255) + added * (128 / 255)
+
+
+def judge_label(name, windows, bare, style):
+    """The windows (on, two, off) of a vblank with the label, against the same pictures without it. Returns (problems, a report line).
+    The letters' pixels and colours come from the `off` window; `on` must have the same ones and `two` the same ones twice as large."""
+    problems, letters, places = [], None, {}
+    edges, added, taken = style
+    for mode in ("off", "on", "two"):
+        shown, clean = windows[mode], bare[mode]
+        if clean.shape != shown.shape:
+            raise Problem(f"{name}: the picture without the label has {clean.shape}, the window {shown.shape}")
+        (x, y, w, h), frame = label_frame(shown.shape, edges)
+        apart = (shown != clean).any(axis=2)
+        apart[y:y + h, x:x + w] = False
+        if apart.any():
+            problems.append(f"{name}: {int(apart.sum())} pixels outside the label of the run '{mode}' are not those of the picture without it")
+        want = clean.astype(float)
+        inside = np.zeros(shown.shape[:2], bool)
+        inside[y:y + h, x:x + w] = frame < 0
+        want[inside] = behind_glass(clean, added, taken)[inside]
+        want[y:y + h, x:x + w][frame >= 0] = frame[frame >= 0][:, None]
+        if mode == "off":
+            letters = inside & (np.abs(shown - want).max(axis=2) > 1)
+            if not letters.any():
+                problems.append(f"{name}: the label has no letters")
+                return problems, f"label   {name}: no letters"
+            ink = letters
+            colours = shown
+            # a line of text is one cell of 12 of the game's pixels high, 103 below the middle
+            rows = np.flatnonzero(letters.any(axis=1))
+            unit, middle = shown.shape[0] / 240, shown.shape[0] / 2 + LABEL_DOWN * shown.shape[0]
+            if rows[0] < middle - 6 * unit or rows[-1] >= middle + 6 * unit:
+                problems.append(f"{name}: letters of the run 'off' outside the label's line of text")
+        elif mode == "on":
+            ink, colours = letters, windows["off"]
+        else:
+            big, colours = letters.repeat(2, 0).repeat(2, 1), windows["off"].repeat(2, 0).repeat(2, 1)
+            # centred, a line of an odd width starts half a pixel of `off`, one of `two`, further right
+            moved = [(np.roll(big, by, 1), np.roll(colours, by, 1)) for by in (0, 1)]
+            ink, colours = min(moved, key=lambda m: int((shown[m[0]] != m[1][m[0]]).any(axis=1).sum()))
+        want[ink] = colours[ink]
+        away = np.abs(shown - want).max(axis=2)
+        exact = ink | (inside & (clean == bare["off"]).all(axis=2) if mode == "on" else False)
+        wrong = (inside & ~ink & (away > 1)) | (ink & (away != 0))
+        if mode == "on":        # the same picture behind it: the very same pixel, without the rounding's allowance
+            wrong |= exact & (shown != windows["off"]).any(axis=2)
+        wrong[y:y + h, x:x + w] |= (frame >= 0) & (away[y:y + h, x:x + w] != 0)
+        if wrong.any():
+            problems.append(f"{name}: {int(wrong.sum())} pixels of the run '{mode}' are not the label over the picture without it")
+        places[mode] = f"{mode} {w} x {h} at {x},{y}, {int(ink.sum())} of letters"
+    return problems, f"label   {name}: " + "; ".join(places.values())
+
+
 def in_force(plan, vblank):
     """The option's state at `vblank` with the switches [(vblank, on)] of `plan`, off at the start."""
     return [0, *(on for v, on in plan if v <= vblank)][-1]
 
 
-def judge_play(label, dumps, plan, on, two, off, switched):
-    """on, two, off, switched: vblank -> the window of that run. Returns (problems, report lines)."""
+def judge_play(label, dumps, plan, on, two, off, switched, style, bare):
+    """on, two, off, switched: vblank -> the window of that run. style: label_style's. bare: vblank -> {"on", "two", "off": the same picture
+    without our label}, asked only where the windows show it. Returns (problems, report lines)."""
     problems, report, changed = [], [], 0
     for v in dumps:
         a, big, b, s = on(v), two(v), off(v), switched(v)
         if a.shape != b.shape or a.shape != s.shape or big.shape != (a.shape[0] * 2, a.shape[1] * 2, 3):
             raise Problem(f"{label} vblank {v}: windows of {a.shape}, {b.shape}, {s.shape} and {big.shape}")
-        want, same = block_mean(big)
-        away = np.abs(a - want).max(axis=2)
+        labelled = {mode: label_shown(w, style[0]) for mode, w in (("on", a), ("two", big), ("off", b))}
+        small, larger = a, big
+        if all(labelled.values()):
+            clean = bare(v)
+            got, line = judge_label(f"{label} vblank {v}", {"on": a, "two": big, "off": b}, clean, style)
+            problems += got
+            report.append(line)
+            small, larger = clean["on"], clean["two"]
+        elif any(labelled.values()):
+            problems.append(f"{label} vblank {v}: the title's label stands whole only in {', '.join(m for m, there in labelled.items() if there)}")
+        want, same = block_mean(larger)
+        away = np.abs(small - want).max(axis=2)
         wrong = int(((away > 1.0) | (same & (away != 0))).sum())
         differ = int((a != b).any(axis=2).sum())
         changed += differ
@@ -543,6 +663,40 @@ def judge_arrival(name, g, text):
     return [] if int(m[0]) >= g["cd"] else [f"{name}: only {m[0]} CD requests at pass {g['end']}, not {g['cd']}: the group never got to its stage"]
 
 
+def pass_shown(text, vblank):
+    """The game's pass whose picture the window showed at `vblank`: the last one a run with --trace-passes printed before it."""
+    parts = re.split(rf"^pc_game: dumped the window of vblank {vblank} ", text, flags=re.M)
+    passes = re.findall(r"^pc_game: pass (\d+) ", parts[0], re.M)
+    if len(parts) != 2 or not passes:
+        raise Problem(f"vblank {vblank}: the run does not say on which pass its window was written")
+    return int(passes[-1])
+
+
+def without_label(a, program, dest, vblank, logs, presses, card_opts):
+    """The picture of `vblank` as the renderer draws it, without what we lay over it: the drawing commands of its pass, captured from a run
+    with the same input and replayed by tests/pc_smoothedges.c as each of the runs drew them."""
+    at = {pass_shown(text, vblank) for text in logs}
+    if len(at) != 1:
+        raise Problem(f"vblank {vblank}: the runs show the passes {sorted(at)}")
+    dest.mkdir(parents=True, exist_ok=True)
+    scene, script = dest / f"vblank{vblank}.scn", dest / f"vblank{vblank}.press"
+    pictures = {mode: dest / f"{scene.stem}-{n}-{k}.ppm" for mode, n, k in (("on", 1, 2), ("two", 2, 1), ("off", 1, 1))}
+    for old in (scene, *pictures.values()):
+        old.unlink(missing_ok=True)
+    script.write_text(sp.pressscript.format_script(presses, min_hold=1))
+    ok, msg = sp.game_run.run(program, a.timeout, dest / f"vblank{vblank}.log",
+                              [*sp.game_run.disc_args(a.cue, []), *card_opts, "--press-file", str(script),
+                               "--dump-gpu-at", f"pass:{at.pop()}", str(scene), "--gpu-lead", "3", "--exit-after-dumps"])
+    if not ok or not scene.is_file():
+        raise Problem(f"vblank {vblank}: no capture of the picture under the label ({msg})")
+    tip = OUT / "label-replay"
+    if not tip.is_file():
+        compile_harness(tip)
+    for n, k in ((1, 2), (2, 1), (1, 1)):
+        harness(tip, dest, n, k, [scene])
+    return {mode: read_pnm(path) for mode, path in pictures.items()}
+
+
 def play_group(a, program, name, g):
     out = OUT / "play"
     presses, card_opts = play_input(a, program, name, g)
@@ -587,7 +741,13 @@ def play_group(a, program, name, g):
 
     def window(mode):
         return lambda v: read_pnm(runs[mode].shown_files[v])
-    got, more = judge_play(name, dumps, plan, window("on"), window("two"), window("off"), window("switched"))
+    exe = ROOT / "extract/us/disc/ROCK_NEO.EXE"
+    if not exe.is_file():
+        raise Problem(f"{exe.name} is not extracted: run `make extract`")
+
+    def bare(v):
+        return without_label(a, program, out / name / "label", v, [runs[m].text for m in ("on", "two", "off")], presses, card_opts)
+    got, more = judge_play(name, dumps, plan, window("on"), window("two"), window("off"), window("switched"), label_style(exe.read_bytes()), bare)
     if a.sheets:
         contact_sheet(sheets_dir(a) / f"play-{name}.png", dumps, window("on"), window("off"))
     return problems + got, report + more
@@ -667,6 +827,7 @@ def game_program(a):
 def play(a):
     program = game_program(a)
     names, problems = a.group or list(PLAY), []
+    (OUT / "label-replay").unlink(missing_ok=True)      # built from this checkout, when a window first needs it
     for name in names:
         try:
             got, report = play_group(a, program, name, PLAY[name])

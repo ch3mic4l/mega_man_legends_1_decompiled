@@ -243,8 +243,16 @@ def windows():
     return {"on": on, "two": two, "off": off, "switched": switched}
 
 
+SHADES = [[200, 40, 7, 9], [30, 220, 7, 9], [180, 7, 60, 9], [90, 7, 250, 9]]       # invented: (left, right) of the first two, (top, -, bottom)
+STYLE = (np.array(SHADES), np.array([0, 66, 132]), np.array([16, 8, 0]))
+
+
+def no_label(v):
+    raise AssertionError(f"vblank {v} shows no label: nothing was to be captured")
+
+
 def judge_windows(w, dumps=(100, 200, 300)):
-    return se.judge_play("t", list(dumps), [(101, 1), (201, 0)], *(w[k].__getitem__ for k in ("on", "two", "off", "switched")))
+    return se.judge_play("t", list(dumps), [(101, 1), (201, 0)], *(w[k].__getitem__ for k in ("on", "two", "off", "switched")), STYLE, no_label)
 
 
 @pytest.fixture
@@ -458,3 +466,302 @@ def test_cost_timeout_exit_and_card_checks(monkeypatch, tmp_path):
     monkeypatch.setattr(se.subprocess, "run", lambda cmd, **_: se.subprocess.CompletedProcess(cmd, 1, good_out, good_err))
     problems, _ = se.cost(A)
     assert len(problems) == 2 and all("exit status 1" in p for p in problems)
+
+
+# ---- the title's label ---------------------------------------------------------------------------------------------------------------
+
+BOX = {1: (78, 212, 163, 22), 2: (157, 424, 326, 43)}       # measured in the real windows of vblank 750 (MJS 261231-153640-22dadd)
+
+
+def paint(clean, n, odd):
+    """The label over a picture, pixel by pixel as src/pc/features/overlay/overlay.c and present.c draw it, with letters of our own."""
+    out = clean.copy()
+    x0, y0, w, h = BOX[n]
+    for y in range(h):
+        for x in range(w):
+            if y < n or y >= h - n or x < n or x >= w - n:
+                edge, end, way = (0, 1, (x + .5) / w) if y < n else (1, 1, (x + .5) / w) if y >= h - n else (2 if x < n else 3, 2, (y + .5) / h)
+                out[y0 + y, x0 + x] = int(SHADES[edge][0] + (SHADES[edge][end] - SHADES[edge][0]) * way + .5)
+                continue
+            for c in range(3):
+                left = max(int(clean[y0 + y, x0 + x, c]) - (16, 8, 0)[c], 0)
+                out[y0 + y, x0 + x, c] = round((left * 127 + (0, 66, 132)[c] * 128) / 255)
+    for i in range(20):                                     # twenty letters: a white stem with a dark one beside it
+        for x, ink in ((100 + 6 * i, 255), (101 + 6 * i, 24)):
+            x = x if n == 1 else 2 * x + odd
+            out[218 * n:226 * n, x:x + n] = ink
+    return out
+
+
+def titled(seed=1, odd=0):
+    """(windows, the same without the label) of three vblanks; the label is up at 200 only, where the switched run has the option on."""
+    rng = np.random.default_rng(seed)
+    clean, shown = {}, {k: {} for k in ("on", "two", "off", "switched")}
+    for v in (100, 200, 300):
+        two = rng.integers(0, 256, (480, 640, 3), dtype=np.uint8)
+        two[:, :200] = np.repeat(np.repeat(two[::2, 0:200:2], 2, 0), 2, 1)
+        clean[v] = {"two": two, "on": np.floor(se.block_mean(two)[0] + 0.5).astype(np.uint8), "off": two[::2, ::2].copy()}
+        for mode in ("on", "two", "off"):
+            shown[mode][v] = paint(clean[v][mode], 2 if mode == "two" else 1, odd) if v == 200 else clean[v][mode].copy()
+        shown["switched"][v] = shown["on" if v == 200 else "off"][v].copy()
+    return shown, clean
+
+
+def judge_titled(shown, clean):
+    asked = []
+    got = se.judge_play("t", [100, 200, 300], [(101, 1), (201, 0)], *(shown[k].__getitem__ for k in ("on", "two", "off", "switched")), STYLE,
+                        lambda v: asked.append(v) or clean[v])
+    return got[0], got[1], asked
+
+
+@pytest.mark.parametrize("odd", [0, 1])
+def test_a_window_with_the_label_passes(odd):
+    problems, report, asked = judge_titled(*titled(odd=odd))
+    assert problems == [] and asked == [200]
+    assert [r for r in report if r.startswith("label")] == [
+        "label   t vblank 200: off 163 x 22 at 78,212, 320 of letters; on 163 x 22 at 78,212, 320 of letters; two 326 x 43 at 157,424, 1280 of letters"]
+
+
+def test_the_mean_alone_refuses_that_window():
+    """The fault this rule repairs: judged as any other window, the label's own pixels are red. Nothing outside its box is."""
+    shown, _ = titled()
+    want, same = se.block_mean(shown["two"][200])
+    away = np.abs(shown["on"][200] - want).max(axis=2)
+    ys, xs = np.nonzero((away > 1) | (same & (away != 0)))
+    assert len(xs) and xs.min() >= 78 and xs.max() <= 241 and ys.min() >= 212 and ys.max() <= 233
+
+
+INSIDE = {"frame": (212, 90), "side": (220, 240), "glass": (214, 150), "letter": (220, 100), "dark letter": (220, 101), "beside a letter": (220, 102)}
+
+
+@pytest.mark.parametrize("mode", ["on", "two", "off"])
+@pytest.mark.parametrize("where", INSIDE)
+def test_a_wrong_pixel_inside_the_label(mode, where):
+    shown, clean = titled()
+    y, x = INSIDE[where]
+    y, x = (2 * y, 2 * x + (where in ("frame", "side"))) if mode == "two" else (y, x)
+    shown[mode][200][y, x, 1] ^= 0x40                       # the input changed: one channel of one pixel of that run's window
+    if mode == "on":
+        shown["switched"][200] = shown["on"][200].copy()    # what a real fault of the option would show in both
+    problems = judge_titled(shown, clean)[0]
+    assert problems and all("vblank 200" in p for p in problems)
+    if where in ("frame", "side"):
+        others = [m for m in ("on", "two", "off") if m != mode]
+        assert f"t vblank 200: the title's label stands whole only in {', '.join(others)}" in problems
+
+
+@pytest.mark.parametrize("mode", ["on", "two", "off"])
+@pytest.mark.parametrize("side", ["left", "right", "above", "below"])
+def test_a_wrong_pixel_just_outside_the_label(mode, side):
+    shown, clean = titled()
+    x, y, w, h = BOX[2 if mode == "two" else 1]
+    at = {"left": (y + 5, x - 1), "right": (y + 5, x + w), "above": (y - 1, x + 9), "below": (y + h, x + 9)}[side]
+    shown[mode][200][at][0] ^= 1                            # the input changed: that window, by 1 of 255
+    if mode == "on":
+        shown["switched"][200] = shown["on"][200].copy()
+    assert judge_titled(shown, clean)[0] == [f"t vblank 200: 1 pixels outside the label of the run '{mode}' are not those of the picture without it"]
+
+
+def test_the_same_box_without_the_label_is_judged_whole():
+    for y, x in INSIDE.values():
+        shown, clean = titled()
+        shown["on"][300][y, x] ^= 0x40                      # the input changed: a window that shows no label
+        assert judge_titled(shown, clean)[0] == ["t vblank 300: 1 pixels are not the mean of the larger picture's samples"]
+
+
+def test_a_label_in_a_window_that_should_have_none():
+    """The option's run alone shows it: no rule of the label's own, the window is held to the mean and red."""
+    shown, clean = titled()
+    shown["on"][300] = paint(shown["on"][300], 1, 0)
+    problems, _, asked = judge_titled(shown, clean)
+    assert asked == [200] and "t vblank 300: the title's label stands whole only in on" in problems
+    assert any("vblank 300" in p and "not the mean" in p for p in problems)
+
+
+def test_a_wrong_mean_under_the_label():
+    """Under the letters and the frame no window shows it: the picture without the label does."""
+    for y, x in INSIDE.values():
+        shown, clean = titled()
+        clean[200]["on"][y, x] ^= 0x40                      # the input changed: the replayed picture with the option
+        assert "t vblank 200: 1 pixels are not the mean of the larger picture's samples" in judge_titled(shown, clean)[0]
+
+
+def test_a_plain_mean_under_the_label():
+    """The whole fault the option could have, a mean of the stored values, in windows and replay alike."""
+    shown, clean = titled()
+    two = clean[200]["two"].astype(int)
+    clean[200]["on"] = ((two[::2, ::2] + two[::2, 1::2] + two[1::2, ::2] + two[1::2, 1::2] + 2) // 4).astype(np.uint8)
+    shown["on"][200] = paint(clean[200]["on"], 1, 0)
+    shown["switched"][200] = shown["on"][200].copy()
+    assert [p.split(" pixels ")[1] for p in judge_titled(shown, clean)[0]] == ["are not the mean of the larger picture's samples"]
+
+
+def test_an_option_that_left_out_the_picture_under_the_label():
+    """The glass over the picture without the option: right as a label, wrong for this run."""
+    shown, clean = titled()
+    x, y, w, h = BOX[1]
+    shown["on"][200][y:y + h, x:x + w] = shown["off"][200][y:y + h, x:x + w]
+    shown["switched"][200] = shown["on"][200].copy()
+    assert any("of the run 'on' are not the label over the picture" in p for p in judge_titled(shown, clean)[0])
+
+
+def test_a_label_without_letters_or_with_ink_elsewhere():
+    shown, clean = titled()
+    x, y, w, h = BOX[1]
+    glass = np.floor(se.behind_glass(clean[200]["off"], *STYLE[1:]) + 0.5).astype(np.uint8)
+    shown["off"][200][y + 1:y + h - 1, x + 1:x + w - 1] = glass[y + 1:y + h - 1, x + 1:x + w - 1]
+    assert "t vblank 200: the label has no letters" in judge_titled(shown, clean)[0]
+    shown, clean = titled()
+    for mode, n in (("on", 1), ("switched", 1), ("off", 1), ("two", 2)):       # the same blot in every run
+        shown[mode][200][214 * n:215 * n, 150 * n:151 * n] = 255
+    assert any("outside the label's line of text" in p for p in judge_titled(shown, clean)[0])
+
+
+def test_random_pixels_inside_and_around_the_label():
+    """One pixel of one window, 3 to 255 away in one channel, anywhere in the box and 4 pixels round it: each one is red."""
+    shown, clean = titled(7)
+    rng = random.Random(11)
+    for i in range(150):
+        mode = ("on", "two", "off")[i % 3]
+        x, y, w, h = BOX[2 if mode == "two" else 1]
+        at = rng.randrange(y - 4, min(y + h + 4, shown[mode][200].shape[0])), rng.randrange(x - 4, x + w + 4), rng.randrange(3)
+        old = int(shown[mode][200][at])
+        shown[mode][200][at] = rng.choice([v for v in range(256) if abs(v - old) >= 3])
+        assert judge_titled(shown, clean)[0], (mode, at, old)
+        shown[mode][200][at] = old
+    assert judge_titled(shown, clean)[0] == []
+
+
+def test_a_picture_without_the_label_of_another_size():
+    shown, clean = titled()
+    clean[200]["on"] = clean[200]["on"][:-1]
+    with pytest.raises(se.Problem, match="without the label has"):
+        judge_titled(shown, clean)
+
+
+def exe():
+    """A program file with the window's colours and shades where the game has them, loaded at 0x80010000."""
+    data = bytearray(0x800 + 0x88000)
+    data[:8], data[0x18:0x1C] = b"PS-X EXE", (0x80010000).to_bytes(4, "little")
+    data[0x800 + 0x87F6C:0x800 + 0x87F72] = bytes([0, 64, 128, 16, 8, 0])
+    data[0x800 + 0x87F78:0x800 + 0x87F88] = bytes(sum(SHADES, []))
+    return bytes(data)
+
+
+def test_the_label_s_style_comes_from_the_disc():
+    assert [part.tolist() for part in se.label_style(exe())] == [part.tolist() for part in STYLE]
+    with pytest.raises(se.Problem, match="no PS-X EXE"):
+        se.label_style(b"MZ" + exe()[2:])
+    for cut in (exe()[:0x800 + 0x87F80], exe()[:0x18] + b"\xff" * 4 + exe()[0x1C:]):
+        with pytest.raises(se.Problem, match="ends before"):
+            se.label_style(cut)
+
+
+def test_the_pass_a_window_shows():
+    log = "pc_game: pass 371 ram=1 s\npc_game: pass 372 ram=2 s\npc_game: dumped the window of vblank 750 (320x240, scale 1) to x\npc_game: pass 373 ram=3 s\n"
+    assert se.pass_shown(log, 750) == 372
+    for bad in (log.replace("vblank 750", "vblank 7500"), log + log, log[log.index("pc_game: dumped"):], ""):
+        with pytest.raises(se.Problem, match="does not say on which pass"):
+            se.pass_shown(bad, 750)
+
+
+@pytest.fixture
+def command(monkeypatch, tmp_path):
+    """`play --group ruin` through main(), with the three programs it starts replaced by ones that write what the real ones write."""
+    shown, clean = titled()
+    fault = {}
+    monkeypatch.setattr(se, "ROOT", tmp_path)
+    monkeypatch.setattr(se, "OUT", tmp_path / "out")
+    (tmp_path / "extract/us/disc").mkdir(parents=True)
+    (tmp_path / "extract/us/disc/ROCK_NEO.EXE").write_bytes(exe())
+    (tmp_path / "pc_game").write_bytes(b"x")
+    monkeypatch.setattr(se, "play_input", lambda *_: ([], []))
+    monkeypatch.setattr(se, "judge_arrival", lambda *_: [])
+    monkeypatch.setattr(se, "judge_smooth_lines", lambda *_: [])
+    monkeypatch.setattr(se.sp, "random_presses", lambda *_: [])
+    monkeypatch.setattr(se.sp, "judge_vulkan", lambda *_: [])
+    monkeypatch.setattr(se.sp, "judge_definition", lambda *_: ([], []))
+    monkeypatch.setattr(se.sp, "MOMENT_RE", se.re.compile(r"^moment (\S+) (\d+) (\d+)$", se.re.M))
+
+    def write(path, picture):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"P6\n%d %d\n255\n" % (picture.shape[1], picture.shape[0]) + picture.tobytes())
+
+    class Run:
+        def __init__(self, a, program, out, label, mode, args, moments, presses, card, frames, window=False, shown=()):
+            self.name, self.ok, self.msg, self.log, self.shown_files = mode, True, "", "log", {}
+            self.text = f"moment pass:{frames - 5} 1 1100\n"
+            flips = [int(x.split(":")[0]) for x in args if se.re.fullmatch(r"\d+:[01]", x)]
+            for i, v in enumerate(shown):
+                kind = mode if mode != "switched" else "on" if sum(f <= v for f in flips) % 2 else "off"
+                self.shown_files[v] = out / label / mode / f"window-{v}.ppm"
+                write(self.shown_files[v], pictures[kind][200 if i == 5 else 100])
+                self.text += f"pc_game: pass {v // 2 + (fault.get('pass') == mode)} ram=0 s\npc_game: dumped the window of vblank {v} (x) to y\n"
+
+        def line(self):
+            return f"run {self.name}"
+    pictures = shown
+
+    def capture(program, timeout, log, args):
+        scene = Path(args[args.index("--dump-gpu-at") + 2])
+        if fault.get("capture") != "missing":
+            scene.write_bytes(b"scene")
+        return fault.get("capture") != "failed", "said so"
+
+    def harness(program, dest, n, k, files):
+        if fault.get("replay") == (n, k):
+            raise se.Problem("the replay failed")
+        if fault.get("lost") != (n, k):
+            write(dest / f"{files[0].stem}-{n}-{k}.ppm", clean[200][{(1, 2): "on", (2, 1): "two", (1, 1): "off"}[n, k]])
+        return "smoothedges: PASS"
+    monkeypatch.setattr(se.sp, "Run", Run)
+    monkeypatch.setattr(se.sp.game_run, "run", capture)
+    monkeypatch.setattr(se, "compile_harness", lambda dest: dest.write_bytes(b"x"))
+    monkeypatch.setattr(se, "harness", harness)
+    return shown, clean, fault, lambda: se.main(["play", "--group", "ruin", "--program", "pc_game"])
+
+
+def test_the_command_judges_the_label(command, capsys):
+    shown, _, _, play = command
+    assert play() == 0
+    out = capsys.readouterr().out
+    assert out.count("label   ruin vblank") == 1 and "smooth-edges: PASS play: ruin" in out
+    for y, x in (INSIDE["glass"], (211, 90)):               # inside, and just above
+        shown["on"][200][y, x] ^= 0x40
+        assert play() == 1 and "smooth-edges: FAIL play: ruin" in capsys.readouterr().out
+        shown["on"][200][y, x] ^= 0x40
+    shown["on"][100][INSIDE["glass"]] ^= 0x40               # the same box where no label is shown
+    assert play() == 1 and "not the mean" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("fault,says", [({"capture": "missing"}, "no capture of the picture"), ({"capture": "failed"}, "no capture of the picture"),
+                                        ({"replay": (1, 2)}, "the replay failed"), ({"lost": (2, 1)}, "FAIL"), ({"pass": "two"}, "the runs show the passes")])
+def test_the_command_without_a_picture_to_compare_with(command, capsys, fault, says):
+    """Any step that gives no picture without the label is a failure of the group, also after a good run left its files."""
+    _, _, faults, play = command
+    assert play() == 0
+    faults.update(fault)
+    capsys.readouterr()
+    code = play()
+    out = capsys.readouterr()
+    assert code == 1 and "smooth-edges: FAIL play: ruin" in out.out and says in out.out
+
+
+def test_a_replay_on_a_card_says_so(monkeypatch, tmp_path):
+    """Inside gpu_run.py the replay shows on the hidden screen and has to name the card; its exit status and last line count too."""
+    card, seen, answer = "NVIDIA GeForce RTX 5080", [], {}
+    for name, value in (("MML_CARD", card), ("MML_CARD_SCREEN", ":9"), ("MML_CARD_LEDGER", str(tmp_path / "ledger"))):
+        monkeypatch.setenv(name, value)
+
+    def run(cmd, env, **_):
+        seen.append((env["SDL_VIDEO_DRIVER"], env["DISPLAY"]))
+        return se.subprocess.CompletedProcess(cmd, answer.get("code", 0), answer.get("out", "smoothedges: PASS\n"),
+                                              answer.get("err", f"pc_game: video=x11 renderer=vulkan ({card})\n"))
+    monkeypatch.setattr(se.subprocess, "run", run)
+    se.run_harness(tmp_path / "tip", tmp_path, ["1", "2"], [])
+    assert seen == [("x11", ":9")]
+    for bad in ({"code": 1}, {"out": ""}, {"err": ""}, {"err": "pc_game: video=x11 renderer=vulkan (llvmpipe)\n"}):
+        answer.clear()
+        answer.update(bad)
+        with pytest.raises(se.Problem):
+            se.run_harness(tmp_path / "tip", tmp_path, ["1", "2"], [])
