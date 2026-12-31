@@ -140,6 +140,7 @@ int main(int argc, char **argv) {
     return 0;
 }
 #else
+#include <X11/Xatom.h>
 /* Link into pc_game only for a private gpu_run screen and disposable HOME.
  * Exercise its real event pump after it has shown pictures. */
 #include "../../src/pc/sdl/video.h"
@@ -174,7 +175,25 @@ int __wrap_pc_video_pump(PcVideo *video) {
         changed[PC_OPT_PAUSE_BACKGROUND] = 1;
         if (!save_rows || pc_option_set(PC_OPT_PAUSE_BACKGROUND, 1) < 0 || save_rows(changed)) exit(43);
         start = now;
+        XSelectInput(wm, DefaultRootWindow(wm), SubstructureNotifyMask);
         replace_frame(display, 660, 490);
+    }
+    /* No other WM runs on this screen. Honour SDL's actual EWMH request
+     * before checking the state SDL saw on the following pumps. */
+    if (sent) {
+        XEvent event;
+        XSync(display, False);
+        while (XCheckTypedEvent(wm, ClientMessage, &event)) {
+            Atom state = XInternAtom(wm, "_NET_WM_STATE", False);
+            Atom full = XInternAtom(wm, "_NET_WM_STATE_FULLSCREEN", False);
+            XClientMessageEvent *msg = &event.xclient;
+            if (msg->window != client || msg->message_type != state || msg->format != 32 ||
+                msg->data.l[0] != 1 || (Atom)msg->data.l[1] != full) continue;
+            XChangeProperty(wm, client, state, XA_ATOM, 32, PropModeReplace, (unsigned char *)&full, 1);
+            XMoveResizeWindow(wm, client, 0, 0, DisplayWidth(wm, DefaultScreen(wm)), DisplayHeight(wm, DefaultScreen(wm)));
+            XSync(wm, False);
+            fprintf(stderr, "WM accepted fullscreen request\n");
+        }
     }
     if (window && !sent && now >= start + 3) {
         sent = 1;
