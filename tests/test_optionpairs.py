@@ -1049,6 +1049,8 @@ if mode != "no count":       # as many as a run at 60 shows, or none
     print("optionpairs: " + ("7" if sixty else "0") + " pictures in between" + (chr(10) + "optionpairs: 0 pictures in between" if mode == "two counts" else ""))
 if mode != "no watch":
     print("optionpairs: the focus is watched")
+if mode != "no strays":
+    print("optionpairs: " + ("2" if mode == "strays" else "0") + " events of a mouse or keyboard that no hand of the route moved left out" + (chr(10) + "optionpairs: 1 events of a mouse or keyboard that no hand of the route moved left out" if mode == "strays twice" else ""))
 if mode in FOCUS:
     print("optionpairs: focus lost at pass=" + str(FOCUS[mode]))
 if mode == "no sixty":
@@ -1130,7 +1132,8 @@ def one_run(tmp_path, mode, routes=("r",)):
     ("vulkan unasked", "the High resolution renderer ran, and the row does not ask for it"),
     # m7-fin20c1a: a game that loses the focus lets go of its keys; before the first pass and at the last one nothing of the route is left to spoil
     ("focus", "GAP: the window lost the focus at pass 3"), ("focus before", None), ("focus after", None),
-    ("no watch", "GAP: nothing says that the focus of the window was watched")])
+    ("no watch", "GAP: nothing says that the focus of the window was watched"),
+    ("strays", None), ("no strays", "GAP: nothing says that the events of a mouse"), ("strays twice", "GAP: nothing says that the events of a mouse")])
 def test_one_thing_wrong_with_a_run(tmp_path, mode, says):
     found = one_run(tmp_path, mode).get({"g.a": "on"}, "r")["found"]
     assert any(says in f for f in found) if says else found == [], found
@@ -1958,7 +1961,10 @@ BYPASSED = "graphics.filter=linear,graphics.renderer=high,graphics.resolution=4x
     pytest.param("halfway", ["door"], [SIXTY], [], ["GAP: no picture in between two passes came to the window on any route, so nothing shows that graphics.frame_rate=60 drew one"], id="halfway-60-without-pictures-in-between"),
     pytest.param("", ["door"], [SIXTY], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-60"),
     # m7-fin20c1a: the focus taken from a game while Cross is down, as a neighbour on the same screen did: said by name, and not blamed on the option
-    pytest.param("focus", ["arrival"], ["graphics.renderer=high"], ["graphics.renderer=high"], ["GAP: the window lost the focus at pass 2445"], id="focus-taken-by-another-game")])
+    pytest.param("focus", ["arrival"], ["graphics.renderer=high"], ["graphics.renderer=high"], ["GAP: the window lost the focus at pass 2445"], id="focus-taken-by-another-game"),
+    # m7-fin20c1a: the pointer of the screen moves before the Options screen opens: left out, and the row passes; let through, and it is group C1's failure
+    pytest.param("pointer", ["start"], ["graphics.renderer=high,graphics.upscaler=fsr2.3,graphics.upscaler_quality=quality"], None, ["events of the screen's mouse or keyboard left out", "optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-pointer-left-out"),
+    pytest.param("mouse", ["start"], ["graphics.renderer=high,graphics.upscaler=fsr2.3,graphics.upscaler_quality=quality"], ["graphics.renderer=high,graphics.upscaler=fsr2.3,graphics.upscaler_quality=quality"], ["graphics.upscaler_quality=quality has to show nothing at graphics.resolution=original"], id="mouse-let-through")])
 def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     """In the real game. Each option of a pair is right alone, and the two together are not; Fix flicker writes a byte of the game's memory; an entry
     says that the sight is seen on a route where no mouse aims (the entry's text, with one route more, in place of a mutant); and, the control, the same

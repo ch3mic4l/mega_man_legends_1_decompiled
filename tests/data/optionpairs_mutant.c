@@ -19,7 +19,11 @@
  *   halfway   60 FPS draws no picture between two passes: the finished passes still come a vertical blank earlier, so the pictures differ from
  *             those at 30 all the same
  *   focus     with the High resolution renderer the window loses the focus at pass 2445, as when another game's window opens on the same screen: on
- *             the route `arrival` Cross is down from pass 2443 on and is let go two passes early (m7-fin20c1a) */
+ *             the route `arrival` Cross is down from pass 2443 on and is let go two passes early (m7-fin20c1a)
+ *   pointer   with Upscaler quality off its default the screen's pointer moves at pass 4000, before the title's Options screen opens: nobody's
+ *             hand, so the recorder has to leave it out and the row is as ever
+ *   mouse     the same, sent as a hand of the route sends it: what the pointer did before the recorder left it out. The Options screen then
+ *             names the mouse and the keys, which the tool has to find (m7-fin20c1a, the four "has to show nothing" rows of group C1) */
 #include "hooks.h"
 #include "pc_hooks.h"
 #include "plwork.h"
@@ -111,6 +115,15 @@ void optionpairs_mutant(const PcPassEvent *ev) {
         memset(&e, 0, sizeof(e));
         e.type = SDL_EVENT_WINDOW_FOCUS_LOST;
         if (!SDL_PushEvent(&e)) abort();
+    }
+    if (ev->pass == 4000 && (strcmp(name, "pointer") == 0 || strcmp(name, "mouse") == 0) && pc_option(PC_OPT_UPSCALER_QUALITY) != 0) {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = SDL_EVENT_MOUSE_MOTION;
+        e.motion.xrel = 1.0f;
+        if (name[0] == 'm') e.motion.which = 0x4D4D4Cu; /* HAND_ID of tools/pc/optionpairs_observer.c */
+        if (SDL_PushEvent(&e) != (name[0] == 'm')) abort(); /* left out, or not */
     }
     if (strcmp(name, "play") == 0 && !done && pc_option(PC_OPT_SAVE_ANYWHERE) && pc_run_can_interact(Player_work) && (pl->pos.x != x || pl->pos.z != z)) {
         pl->life -= 7;

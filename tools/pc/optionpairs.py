@@ -112,6 +112,7 @@ AUDIO = re.compile(r"^pc_game: audio: (\d+) frames over \d+ ticks from tick \d+ 
 HEARD = 64          # a sample louder than this (of 32768) in the second before a mark: something is heard there
 GAME_CLOCK = range(0xC, 0x10)       # Game_play_frames, which the recorder leaves out of the `game` hash too
 MOMENT = re.compile(r"cd:(\d+)\+(\d+)")
+LEFT_OUT = re.compile(r"^optionpairs: (\d+) events of a mouse or keyboard that no hand of the route moved left out$", re.M)      # the recorder
 FOCUS_LOST = re.compile(r"^optionpairs: focus lost at pass=(\d+)$", re.M)      # the recorder
 HAND = re.compile(r"(?:cd:\d+)?\+\d+ (?:key \w+|tap \w+,\d+/\d+|click L|turn \d+|(?:look|stick) -?\d+,-?\d+|spray [0-9a-f]+,-?\d+) [1-9]\d*")     # a line of a route's `hands`
 CARD = {"press", "saves", "files"}      # how a memory card is made (make_card)
@@ -915,7 +916,8 @@ class Runner:
                 so_far = f"route {self.ended} to end, {len(self.runs)} homes started, {time.monotonic() - self.began:.0f} s since the runs began"
                 print(f"optionpairs: ran {name}{again_text(again)}{f' without {less}' if less else ''} | {show(row)} | {out[name].get('seconds', 0):.0f} s | "
                       + ("; ".join(out[name]["found"]) or "nothing found in the run itself")
-                      + (f"; in force only after the first pass: {', '.join(out[name]['late'])}" if out[name].get("late") else "") + f" | {so_far}\n", end="", flush=True)    # a job that is stopped still says how far it came, and how fast
+                      + (f"; in force only after the first pass: {', '.join(out[name]['late'])}" if out[name].get("late") else "")
+                      + (f"; {out[name]['strays']} events of the screen's mouse or keyboard left out" if out[name].get("strays") else "") + f" | {so_far}\n", end="", flush=True)    # a job that is stopped still says how far it came, and how fast
             if out[name]["found"] and any(r.get("after") == name for r in self.routes.values()):
                 for later in [n for n in self.routes if self.group[n] == first and n not in out]:
                     out[later] = {"found": [f"GAP: not run, {name} before it failed"], "passes": None}
@@ -1000,6 +1002,8 @@ class Runner:
             found.append(f"hand {', '.join(astray)}: the player never faced where the hand turns him")
         if text.splitlines().count("optionpairs: the focus is watched") != 1:
             found.append("GAP: nothing says that the focus of the window was watched")
+        if len(strays := LEFT_OUT.findall(text)) != 1:
+            found.append("GAP: nothing says that the events of a mouse or keyboard nobody moved were left out")
         lost = [int(n) for n in FOCUS_LOST.findall(text) if 0 < int(n) < route["frames"]]
         if lost:
             found.append(f"GAP: the window lost the focus at pass {lost[0]}: the game lets go of every key then, so this run says nothing of its options")
@@ -1010,7 +1014,8 @@ class Runner:
                 found.append("the settings file is not as it was written")
         except (OSError, configparser.Error) as e:
             found.append(f"the settings file cannot be read back: {e}")
-        result = {"found": found, "passes": None, "seconds": seconds, "record": record, "settings": asked, "log": os.path.relpath(log, ROOT), "drops": drops}
+        result = {"found": found, "passes": None, "seconds": seconds, "record": record, "settings": asked, "log": os.path.relpath(log, ROOT), "drops": drops,
+                  "strays": int(strays[0]) if len(strays) == 1 else None}
         sound = AUDIO.findall(text)
         if len(sound) == 1:
             result["dropped"] = int(sound[0][2]) + int(sound[0][3])
@@ -1516,7 +1521,7 @@ def main(argv=None):
     ap.add_argument("--only", nargs="+", help="only these rows, and the rows for the pairs are not worked out (KEY=VALUE,KEY=VALUE; an empty one, '': everything off. A player's defaults are the row --list marks \"(the defaults)\")")
     ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
     ap.add_argument("--keep", type=Path, help="copy every record and log there")
-    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names", "room", "plain", "sharp", "background", "halfway", "focus"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
+    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names", "room", "plain", "sharp", "background", "halfway", "focus", "pointer", "mouse"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
     ap.add_argument("--checks", type=Path, default=CHECKS)
     ap.add_argument("--twins", type=int, metavar="N", help="run each row of --only N times on each route and compare every pass and every picture of those runs (option_twins.py); no other judgement")
     ap.add_argument("--until", type=int, metavar="PASS", help="with --twins: end each route at this pass")

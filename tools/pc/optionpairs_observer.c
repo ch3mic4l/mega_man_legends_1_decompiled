@@ -46,6 +46,8 @@ static FILE *out;
 static uint64_t pictures_hash = 1;
 static unsigned presents, pictures, passes;
 static int shown_w, shown_h;
+static bool filtered; /* nobody_there is in force */
+static unsigned left_out; /* and what it left out */
 static unsigned between; /* pictures of the window between two passes of the game (60 FPS), as the presenter says of each it showed */
 static unsigned watch_from = 1, watch_to, raw_from = 1, raw_to; /* OPTIONPAIRS_WATCH (watch_picture) */
 static PcVideo *window;         /* the player's window, for what it says of a picture it showed */
@@ -174,7 +176,12 @@ static struct Hand {
 static int hand_count;
 static SDL_Joystick *stick;
 
+#define HAND_ID 0x4D4D4Cu /* `which` of an event that a hand of the route sent (nobody_there) */
+
 static void push(SDL_Event *e) {
+    if (e->type == SDL_EVENT_KEY_DOWN || e->type == SDL_EVENT_KEY_UP) e->key.which = HAND_ID;
+    else if (e->type == SDL_EVENT_MOUSE_MOTION) e->motion.which = HAND_ID;
+    else if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN || e->type == SDL_EVENT_MOUSE_BUTTON_UP) e->button.which = HAND_ID;
     if (!SDL_PushEvent(e)) {
         fprintf(stderr, "optionpairs: no event: %s\n", SDL_GetError());
         _Exit(3);
@@ -385,6 +392,29 @@ static bool SDLCALL focus_watch(void *data, SDL_Event *event) {
     return true;
 }
 
+/* The window of a card run is on a real (hidden) screen, whose pointer stands somewhere in it: a window that opens, is resized or placed gives it a
+ * mouse motion that no hand made, at another moment in every run. The game then takes the mouse for the device in use and names keys and mouse
+ * buttons in place of the controller's (src/pc/features/input/glyph_input.c), as it should: the Options screen was one of two pictures by chance
+ * (m7-fin20c1a: "upscaler_quality=quality has to show nothing ... and does"). Nobody is at that screen, so only what a hand of the route sent
+ * comes through; the rest is counted, and the tool refuses a run that does not say how many. */
+static bool SDLCALL nobody_there(void *data, SDL_Event *event) {
+    Uint32 from;
+
+    (void)data;
+    switch (event->type) {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP: from = event->key.which; break;
+    case SDL_EVENT_MOUSE_MOTION: from = event->motion.which; break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP: from = event->button.which; break;
+    case SDL_EVENT_MOUSE_WHEEL: from = event->wheel.which; break;
+    default: return true;
+    }
+    if (from == HAND_ID) return true;
+    left_out++;
+    return false;
+}
+
 /* A run that ends any other way than through exit() has no E line, and the tool refuses it. */
 static void finish(void) {
     tell(0);
@@ -398,6 +428,7 @@ static void finish(void) {
     fprintf(out, "H %016" PRIx64 " %u %016" PRIx64 " %u\n", place_hash[1], place_pictures[1], place_hash[0], place_pictures[0]);
     fprintf(out, "E %u %u %u %016" PRIx64 " %llu\n", passes, presents, pictures, pictures_hash, put_back); /* the last: words of sprites put back, all passes */
     printf("optionpairs: %u pictures in between\n", between);
+    if (filtered) printf("optionpairs: %u events of a mouse or keyboard that no hand of the route moved left out\n", left_out);
     if (ferror(out) || fclose(out) != 0) {
         fprintf(stderr, "optionpairs: the record cannot be written\n");
         _Exit(3);
@@ -483,6 +514,8 @@ PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *co
         _Exit(3);
     }
     printf("optionpairs: the focus is watched\n");
+    SDL_SetEventFilter(nobody_there, NULL); /* what waits already goes through it too */
+    filtered = true;
     if (count != 1 || !SDL_SetWindowSize(all[0], WINDOW_W, WINDOW_H)) {
         fprintf(stderr, "optionpairs: the window has no size of its own: %s\n", SDL_GetError());
         _Exit(3);
