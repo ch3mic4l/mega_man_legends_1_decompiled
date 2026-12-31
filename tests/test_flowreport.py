@@ -6197,6 +6197,9 @@ def test_flowfix20a_case7_tips_reads_open_cli_and_closed_db(tmp_path, monkeypatc
             return 0, json.dumps(tasks), ""
         if cmd[0] == "servbot" and cmd[1] == "job":
             return 0, "[]", ""
+        if cmd[0] == "git" and "cat-file" in cmd:
+            lines = [f"{s} missing" for s in (kw.get("input") or "").splitlines() if s]
+            return 0, "\n".join(lines) + ("\n" if lines else ""), ""
         return 0, "", ""
 
     monkeypatch.setattr(fr, "_run", fake)
@@ -6254,9 +6257,11 @@ def test_flowfix20a_case4_accepted_label_and_until_changed_and_other_panes(tmp_p
     clause = fr.accepted_clause(row, "review_changes_unhandled", "mml-m7-fsrlive20a-r1-review")
     assert clause is not None and fr.acceptance_hours(clause) == 12.0
 
-    # Nearest refusal: pane appears BEFORE ACCEPTED -> must not match
+    # Nearest refusals: pane appears BEFORE ACCEPTED, or pane appears inside the leading label before `:` -> must not match
     row_refused = "review_changes_unhandled mml-m7-fsrlive20a-r1-review: coder1 starved ACCEPTED for 12h"
     assert fr.accepted_clause(row_refused, "review_changes_unhandled", "mml-m7-fsrlive20a-r1-review") is None
+    row_label_refused = "ACCEPTED for 12h coder1: review_changes_unhandled mml-m7-fsrlive20a-r1-review"
+    assert fr.accepted_clause(row_label_refused, "review_changes_unhandled", "mml-m7-fsrlive20a-r1-review") is None
 
     # Stable alert_cause for task_pane_idle_minutes and unprocessed_event_minutes
     assert fr.alert_cause("task_pane_idle_minutes", "t1", "pane mml-coder2 (idle) idle for 35m (limit 30m)", {}) == \

@@ -4376,9 +4376,11 @@ def accepted_clause(text, key, subject, coder=None):
             key_direct = r"(?<![\w])" + re.escape(key) + r"(?![\w])\s+" + subject_pattern
             # A later pane starts a new disposition even without a clause separator.
             accepted_direct = r"(?:" + direct + r"|" + key_direct + r")(?:(?!" + pane_pattern + r").)*?\bACCEPTED\b"
-            # ACCEPTED as the clause's leading label (`ACCEPTED: coder3 starved, coder2 waits`), and a pane named only in a closed
-            # aside (`coder3 starved (coder2 holds X) ACCEPTED`) also accept the subject (flowcarry1 review #1, m7-toolcarry2).
-            accepted_label = r"^\s*ACCEPTED\b[\s:\-]*(?:" + direct + r"|" + key_direct + r")"
+            # ACCEPTED as the clause's leading label (`ACCEPTED: coder3 starved, coder2 waits`, `ACCEPTED for 12h: key subject`),
+            # and a pane named only in a closed aside (`coder3 starved (coder2 holds X) ACCEPTED`) also accept the subject
+            # (flowcarry1 review #1, m7-toolcarry2, m7-flowfix20a).
+            accepted_label = (r"^\s*ACCEPTED\b(?:[\s:\-]*|(?:(?!" + pane_pattern + r").)*?[:\-]\s*)(?:"
+                              + direct + r"|" + key_direct + r")")
             unaside = re.sub(r"\([^()]*\)", " ", clause)
             if (not other_panes or re.search(accepted_direct, clause, re.I) or re.search(accepted_direct, unaside, re.I)
                     or re.search(accepted_label, clause, re.I)):

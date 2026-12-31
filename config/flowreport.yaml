@@ -11,7 +11,7 @@ thresholds:
   orch_context_tokens: 120000    # the orchestrator session's last request (input + cache read + cache write) is above this (tokens; repeats every 30m)
   lane_parked_minutes: 120       # a coder task has been parked on open jobs for longer than this (minutes; suppressed while its MJS jobs are running inside their own time limits and none is past limit, unknown, or queued > limit)
   task_pane_idle_minutes: 30     # a running task's Herdr pane has stayed idle/done without an open job at alert time (minutes)
-  review_changes_unhandled: 20   # a changes-requested verdict has gone with no follow-up (queue and claim waits count, but failed, cancelled, missing or CHANGES dependencies disqualify queued and ready fixes) for longer than this (minutes)
+  review_changes_unhandled: 20   # a changes-requested verdict has gone with no unblocked follow-up (queue and claim waits count, but failed, cancelled, missing or CHANGES dependencies disqualify queued and ready fixes) for longer than this (minutes)
   review_ready_minutes: 30       # a review task Servbot could dispatch has waited ready longer than this (minutes; 0 = off)
   review_changes_max_age_hours: 24  # only consider changes-requested verdicts at most this old (hours)
   changes_rate_last10: 0.6       # the changes-requested rate over the last 10 finished reviews is above this
