@@ -154,10 +154,11 @@ void __wrap_pc_options_screen_install(int (*save)(const unsigned char *)) {
 int __real_pc_video_pump(PcVideo *video);
 int __wrap_pc_video_pump(PcVideo *video) {
     static unsigned start;
+    static int sent;
     static SDL_Window *window;
     static Display *display;
     unsigned now = pc_video_presented(video);
-    if (!window && now >= 10) {
+    if (!window && now >= 1200) {
         const char *screen = getenv("MML_CARD_SCREEN");
         int count;
         SDL_Window **windows = SDL_GetWindows(&count);
@@ -175,7 +176,8 @@ int __wrap_pc_video_pump(PcVideo *video) {
         start = now;
         replace_frame(display, 660, 490);
     }
-    if (window && now == start + 3) {
+    if (window && !sent && now >= start + 3) {
+        sent = 1;
         int x, y, w, h;
         if (!SDL_GetWindowPosition(window, &x, &y) || !SDL_GetWindowSize(window, &w, &h)) exit(44);
         fprintf(stderr, "game fired=%d position=%d,%d size=%dx%d full=%d\n", fired, x, y, w, h, pc_video_fullscreen(video));
