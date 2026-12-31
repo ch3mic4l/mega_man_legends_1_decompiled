@@ -95,11 +95,77 @@ def test_watched_pictures_are_compared_one_by_one_and_pixel_by_pixel(tmp_path, c
     (None, "1.2: the watched pictures cannot be read"), ([(5, "0" * 16)], "1.2: 1 of the pictures 5-6 were not seen, first 6"),
     ([(5, "0" * 16), (5, "0" * 16), (6, "1" * 16)], "one twice"), ([(5, "xyz"), (6, "1" * 16)], "not a line of a watched picture")])
 def test_a_watched_picture_that_is_missing_or_unreadable_is_a_gap(tmp_path, capsys, second, says):
-    pictures(tmp_path, "1-1", [(5, "0" * 16), (6, "1" * 16)], {})
+    pictures(tmp_path, "1-1", [(5, "0" * 16), (6, "1" * 16)], {6: PLAIN})
     if second is not None:
-        pictures(tmp_path, "1-2", second, {})
-    code, out = twins(tmp_path, capsys, {(1, 1): SAME, (1, 2): SAME}, watch="5-6:9-9")
+        pictures(tmp_path, "1-2", second, {6: PLAIN})
+    code, out = twins(tmp_path, capsys, {(1, 1): SAME, (1, 2): SAME}, watch="5-6:6-6")
     assert code == 1 and "GAP" in out and says in out, out
+
+
+def test_disjoint_second_watch_range_is_compared_and_cannot_pass_unseen(tmp_path, capsys):
+    """Planted fault: picture 9 differs in the second range while picture 5 agrees in the first (--watch 5-5:9-9)."""
+    off = bytearray(PLAIN)
+    off[0] ^= 1
+    pictures(tmp_path, "1-1", [(5, "0" * 16), (9, "1" * 16)], {9: PLAIN})
+    pictures(tmp_path, "1-2", [(5, "0" * 16), (9, "2" * 16)], {9: bytes(off)})
+    code, out = twins(tmp_path, capsys, {(1, 1): SAME, (1, 2): SAME}, watch="5-5:9-9")
+    assert code == 1 and "pictures 5-5 and 9-9 of 2 runs: 1 are not the same in all of them: 9" in out, out
+    assert f"picture 9: B against A: 1 of {W * H} pixels, a channel by 1 at most, in x 0..0 y 0..0" in out, out
+
+
+def test_disjoint_second_watch_range_passes_when_both_ranges_agree(tmp_path, capsys):
+    pictures(tmp_path, "1-1", [(5, "0" * 16), (9, "1" * 16)], {9: PLAIN})
+    pictures(tmp_path, "1-2", [(5, "0" * 16), (9, "1" * 16)], {9: PLAIN})
+    code, out = twins(tmp_path, capsys, {(1, 1): SAME, (1, 2): SAME}, watch="5-5:9-9")
+    assert code == 0 and "pictures 5-5 and 9-9 of 2 runs: 0 are not the same in all of them" in out, out
+
+
+def test_overlapping_watch_ranges_compare_union_and_flag_raw_only_tail(tmp_path, capsys):
+    """Overlapping ranges 5-7:6-8: 5-7 agree, 8 (only in second range) differs."""
+    off = bytearray(PLAIN)
+    off[4] ^= 2
+    pictures(tmp_path, "1-1", [(5, "0" * 16), (6, "1" * 16), (7, "2" * 16), (8, "3" * 16)], {6: PLAIN, 7: PLAIN, 8: PLAIN})
+    pictures(tmp_path, "1-2", [(5, "0" * 16), (6, "1" * 16), (7, "2" * 16), (8, "4" * 16)], {6: PLAIN, 7: PLAIN, 8: bytes(off)})
+    code, out = twins(tmp_path, capsys, {(1, 1): SAME, (1, 2): SAME}, watch="5-7:6-8")
+    assert code == 1 and "pictures 5-7 and 6-8 of 2 runs: 1 are not the same in all of them: 8" in out, out
+    assert f"picture 8: B against A: 1 of {W * H} pixels, a channel by 2 at most, in x 1..1 y 0..0" in out, out
+
+
+def test_missing_picture_in_second_watch_range_is_a_gap(tmp_path, capsys):
+    """Planted fault: picture 9 omitted from 1.2's .watch under --watch 5-5:9-9."""
+    pictures(tmp_path, "1-1", [(5, "0" * 16), (9, "1" * 16)], {9: PLAIN})
+    pictures(tmp_path, "1-2", [(5, "0" * 16)], {})
+    code, out = twins(tmp_path, capsys, {(1, 1): SAME, (1, 2): SAME}, watch="5-5:9-9")
+    assert code == 1 and "GAP: 1.2: 1 of the pictures 5-5 and 9-9 were not seen, first 9" in out, out
+
+
+@pytest.mark.parametrize("fault,says", [
+    ("missing_raw", "GAP: 1.2: raw picture 9 cannot be read"),
+    ("truncated_raw", f"GAP: 1.2: raw picture 9 has {len(PLAIN) - 1} bytes, want {len(PLAIN)}"),
+    ("pixel_only_diff", f"picture 9: B against A: 1 of {W * H} pixels"),
+])
+def test_raw_picture_faults_in_second_range_are_refused(tmp_path, capsys, fault, says):
+    """Planted faults in .9.rgba while .watch hashes agree on both sides."""
+    pictures(tmp_path, "1-1", [(5, "0" * 16), (9, "1" * 16)], {9: PLAIN})
+    raw2 = {}
+    if fault == "truncated_raw":
+        raw2 = {9: PLAIN[:-1]}
+    elif fault == "pixel_only_diff":
+        off = bytearray(PLAIN)
+        off[0] ^= 1
+        raw2 = {9: bytes(off)}
+    pictures(tmp_path, "1-2", [(5, "0" * 16), (9, "1" * 16)], raw2)
+    code, out = twins(tmp_path, capsys, {(1, 1): SAME, (1, 2): SAME}, watch="5-5:9-9")
+    assert code == 1 and says in out, out
+
+
+def test_zero_dimension_watch_line_and_single_run_are_refused(tmp_path, capsys):
+    (tmp_path / "1-1.rec.watch").write_text(f"5 1 0 {H} {'0' * 16}\n")
+    pictures(tmp_path, "1-2", [(5, "0" * 16)], {5: PLAIN})
+    code, out = twins(tmp_path, capsys, {(1, 1): SAME, (1, 2): SAME}, watch="5-5:5-5")
+    assert code == 1 and "GAP: 1.1: the watched pictures cannot be read" in out, out
+    code2 = ot.watch("route", [("1.1", tmp_path / "1-2.rec")], 5, 5, tmp_path / "out", 5, 5)
+    assert code2 == 1 and "need at least 2 runs" in capsys.readouterr().out
 
 
 def test_the_bytes_of_the_memory_that_differ_are_named(tmp_path, capsys):
@@ -114,6 +180,7 @@ def test_the_bytes_of_the_memory_that_differ_are_named(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("args", [["--twins", "1", "--only", ""], ["--twins", "2"], ["--until", "5"], ["--watch", "1-2:1-2"], ["--bytes", "cd:1+2"],
-                                  ["--twins", "2", "--only", "", "--watch", "1-2"], ["--twins", "2", "--only", "", "--bytes", "12"]])
+                                  ["--twins", "2", "--only", "", "--watch", "1-2"], ["--twins", "2", "--only", "", "--watch", "6-5:5-5"],
+                                  ["--twins", "2", "--only", "", "--watch", "5-6:6-5"], ["--twins", "2", "--only", "", "--bytes", "12"]])
 def test_a_question_that_is_none_is_refused(capsys, args):
-    assert op.main(args) == 2 and re.search(r"setup error: --(twins|watch|bytes): want", capsys.readouterr().err)
+    assert op.main(args) == 2 and re.search(r"setup error: --(twins|watch|bytes): (want|FROM must not exceed TO)", capsys.readouterr().err)
