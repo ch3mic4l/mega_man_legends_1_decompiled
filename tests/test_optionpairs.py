@@ -2634,7 +2634,7 @@ def test_the_command_says_what_an_empty_row_is(capsys):
 def test_every_wrap_has_its_function():
     """--mutant room wraps the renderer's own call for memory (linked only with a mutant: `link`); the recorder holds every other one."""
     text = (ROOT / "tests/data/optionpairs_mutant.c").read_text()
-    assert op.MUTANT_WRAPS == ("vkback_set_picture", "pc_video_set_picture", "pc_between_replay") and "pc_render_scale_start" in op.WRAPS and "pc_render_scale_shown" in op.WRAPS
+    assert op.MUTANT_WRAPS == ("vkback_set_picture", "pc_video_set_picture", "pc_between_replay", "pc_render_scale_frame") and "pc_render_scale_start" in op.WRAPS and "pc_render_scale_shown" in op.WRAPS
     assert all(f"__wrap_{w}(" in text for w in op.MUTANT_WRAPS) and all(f"__wrap_{w}(" in (ROOT / "tools/pc/optionpairs_observer.c").read_text() for w in op.WRAPS)
 
 
