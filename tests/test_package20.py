@@ -286,6 +286,26 @@ def option(key, value):
 
 R = r'pc_game: frames \d+ reached'
 SPAWN = r'(START world spawn .*)zenny=20'
+SAME_RAM = 'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'
+
+
+def broken(change):
+    """The --ramhash file with CHANGE(its checkpoints) made; its last checkpoint and the program's log stay as they are."""
+    def edit(data):
+        got = json.loads(data)
+        change(got['checkpoints'])
+        return json.dumps(got).encode()
+    return edit
+
+
+def swap(points):
+    points[3], points[4] = points[4], points[3]
+
+
+# files with a hole in them (review of m7-fin20win): on one side, on the other, and on both alike, where the files are equal
+HOLES = {'a checkpoint is missing': lambda p: p.pop(5), 'a checkpoint is there twice': lambda p: p.insert(5, p[5]), 'two checkpoints change places': swap,
+         'a checkpoint has no pages': lambda p: p[5].update(pages=[]), 'a checkpoint lacks one page': lambda p: p[5]['pages'].pop(),
+         'a page is no hash': lambda p: p[5]['pages'].__setitem__(7, None)}
 # what is wrong in the result, and the only checks it may turn red
 WRONG = {
     'a step failed': (side_says(notes=['step 3 unpack: no']), {'every step of the plan was carried out'}),
@@ -304,6 +324,8 @@ WRONG = {
                           'one listed page as in 1.0': hash_file(new=True, p11_442='b131ce7e'), 'a listed page with a third value': hash_file(new=True, p10_139='00000001'),
                           'the page beside a listed one': hash_file(new=True, p11_440='00000001'), 'a listed page before the list': hash_file(new=True, p9_139='56c5bd1b'),
                           'another header': hash_file(new=True).replace(b'"schema": 1', b'"schema": 2')}.items()},
+    **{f'10 RAM file, {who}: {what}': (both(*[left(f'u10-{x}-build', 'u10-same.hash', broken(change)) for x in sides]), {SAME_RAM})
+       for what, change in HOLES.items() for who, sides in {'1.0.3': ['old'], 'the new version': ['new'], 'both alike': ['old', 'new']}.items()},
     '10 other RAM: 1.0.3 has a third value': (left('u10-old-build', 'u10-same.hash', hash_file(p11_474='00000001')),
                                               {'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'}),
     '10 old save is stopped behind the save': (ended('u10-make', exit=-1, why='limit'), {'up10: 1.0.3 saved the game'}),
@@ -313,9 +335,9 @@ WRONG = {
     '10 new comparison crashes behind its last line': (ended('u10-same-new', exit=3), {'up10: the new version runs on to the saved area'}),
     '10 both comparisons end early, alike': (both(*[f for x in ('old', 'new') for f in (
         said(f'u10-same-{x}', '^pc_game: ramhash: 12 .*$', 'x'), left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=7)))]),
-        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area'}),
+        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area', SAME_RAM}),
     '10 both files stop early, alike': (both(*[left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=10, new=x == 'new')) for x in ('old', 'new')]),
-                                        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area'}),
+                                        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area', SAME_RAM}),
     '10 not in play': (said('u10-play', 'pass=2300', 'pass=1900'), {'up10: the loaded game is in play'}),
     '10 the 1.0 card written': (left('u10-after', pk.CARD10, torn), {'up10: the 1.0 settings and card are untouched'}),
     '10 the 1.0 settings written': (left('u10-after', pk.INI10, option('volume', '9')), {'up10: the 1.0 settings and card are untouched'}),

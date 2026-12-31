@@ -140,6 +140,28 @@ def run_app(wdir, rerun=False):
     return app_verdict(rc, lines)
 
 
+# --paths starts the program without HOME, as a player does. Windows then takes the person's folders from these, so the step brings its own:
+# without them the program works in the real player folder of whoever is signed in (m7-fin20win: it left a config-2.0.ini there).
+PERSON = r'person\AppData\Roaming'
+
+
+def player_home(wdir, variant):
+    """The commands that give a start its own player folder, and the settings file the program has to name there."""
+    if variant != 'portable':
+        return [f'set HOME={wdir}/home'], f'{wdir}/home/.config/mml-pc/config-2.0.ini'
+    return ['set HOME=', f'set USERPROFILE={wdir}\\person', f'set APPDATA={wdir}\\{PERSON}', f'set LOCALAPPDATA={wdir}\\person\\AppData\\Local',
+            f'if not exist {PERSON} mkdir {PERSON}', f'if not exist {PERSON} exit /b 2'], f'{wdir}/{PERSON}/mml-pc/config-2.0.ini'
+
+
+def at_home(log, config):
+    """The program said once which settings file it uses, and it is CONFIG."""
+    said = [line.split(': ', 2)[2].strip() for line in log if line.startswith('pc_game: player config: ')]
+    good = [x.replace('\\', '/').lower() for x in said] == [config.replace('\\', '/').lower()]
+    if not good:
+        print(f'run_remote: the player folder is not the step\'s own: {said or "the program named none"}, not {config}')
+    return good
+
+
 def parity(wdir, mode, frames, dump, rerun=False):
     opts = original.checked(['--play', *original.options(renderer='original'), '--headless', '--no-card1', '--no-card2', '--no-audio', '--frames', str(frames)])
     with tempfile.TemporaryDirectory(dir=ROOT / 'build') as tmp:
@@ -157,8 +179,8 @@ def parity(wdir, mode, frames, dump, rerun=False):
                     'explicit': 'portable/disks/us'}.get(variant, 'disks')
             exe = BUILD / ('release/pc_game.exe' if variant == 'release' else 'pc_game.exe')
             inputs = {f'{location}/pc_game.exe': exe, f'{data}/{DISC.name}': DISC}
-            lines = [*DUMMY, 'set XDG_CONFIG_HOME=', 'set XDG_DATA_HOME=',
-                     'set HOME=' + ('' if variant == 'portable' else wdir + '/home')]
+            home, config = player_home(wdir, variant)
+            lines = [*DUMMY, 'set XDG_CONFIG_HOME=', 'set XDG_DATA_HOME=', *home]
             if mode == 'paths':
                 inputs['bin/pc_winpathstest.exe'] = BUILD / 'pc_winpathstest.exe'
                 lines += [r'if not exist portable\build mkdir portable\build', r'bin\pc_winpathstest.exe', 'if errorlevel 1 exit /b 1']
@@ -178,6 +200,8 @@ def parity(wdir, mode, frames, dump, rerun=False):
             lines.append(fr'{location}\pc_game.exe ' + ' '.join(args))
             rc, log = win.step(variant, wdir, lines, home_only=True, rerun=rerun, inputs=inputs, outputs=outputs, memory='2G', limit='30m')
             if rc or (mode == 'paths' and not any(s.startswith('pc-winpaths: PASS') for s in log)):
+                return 1
+            if not at_home(log, config):
                 return 1
             for local in outputs.values():
                 reference = linux_hash if local.suffix == '.hash' else linux_frame
