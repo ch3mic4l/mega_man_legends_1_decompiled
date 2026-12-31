@@ -120,9 +120,11 @@ set therefore runs with `VK=1` (after `make pc-vk-sdk pc-fsr-sdk`: `VK=1` builds
 that cannot start the renderer, or greys it, stops the test (`--high`). Which of the two FSR versions can be used is the graphics card's own answer, so the list is made on the card too.
 
 Tests: `tests/test_optionpairs.py` on made-up runs. The real game is not part of the merge check (its 20 minutes are for all tests together):
-`make pc-options-test PLANTED=1` runs, in the real game, five wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, two pairs
+`make pc-options-test PLANTED=1` runs, in the real game, the wrong options of `tests/data/optionpairs_mutant.c`, which the tool has to find: among them one wrong alone, two pairs
 that are right alone and wrong together, and Fix flicker writing a byte of the game's memory (`--mutant alone`, `together`, `play`, `memory`; the last on `ruin`, the
 only route on which Fix flicker changes a picture: from cd:28+668 on, after GAME OVER); an entry that says the sight is seen on a route where no mouse aims; an entry that gives Mash text the test of Drops last longer on `drops`
 (its drops last as ever, which the test has to say); a letter of a message one line lower with scheme 2.0 (`--mutant names`: a field the names of keys never
 write), on `ruin`; and, with nothing planted,
-the same rows over `look` and `ruin`, Drops last longer over `drops` and the scheme alone over `ruin`, which pass.
+the same rows over `look` and `ruin`, Drops last longer over `drops` and the scheme alone over `ruin`, which pass. The focus taken from a game
+in the middle of a press (`focus`, on `arrival`) has to be a `GAP`; the screen's pointer moving before the Options screen opens has to change nothing (`pointer`, on `start`), and the same
+motion sent as a hand's has to be found (`mouse`).
