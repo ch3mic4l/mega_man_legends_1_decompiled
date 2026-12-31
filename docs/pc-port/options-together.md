@@ -27,6 +27,12 @@ Upscaler quality has to show nothing where FSR 2.3 and 3.1 draw as large with ev
 elsewhere: the rows of the pairs hold every quality beside 4x. Resolution beside FSR 2.3 and 3.1 has to show nothing where they draw as large as at
 Original, which is 2x, their least (`idle_resolution`: 2x with every quality; 4x with Performance or Ultra performance; Display in the test's window, 3 times, with every
 quality but Native), and something elsewhere (4x with Native, Quality or Balanced).
+In a card run each home has a hidden screen of its own (`gpu_run.py`, `own_screen`), and only the keys and mouse moves that a route's `hands` send reach the
+game. On one common screen a neighbour's window took the focus and a press was let go two passes early (a "changed" memory on `arrival`), and the
+screen's pointer made the game name the mouse and the keys on the title's Options screen, or not, by chance (Upscaler quality "showed" something at
+Original). A run that loses the focus between its first and last pass is a `GAP`, never a verdict on an option; the line of each route says how many events of
+the screen's own mouse and keyboard were left out. `--twins N` runs the rows of `--only` N times and sorts the runs by outcome: use it before a difference
+that comes and goes is blamed on an option (m7-fin20c1a).
 A drawing option may say under `seen` on which routes it is in the picture, and from which moment (the sight's colour, size and opacity on `look`, from the
 pass at which the hands first move the mouse): there the pictures have to be other ones than without it, and none before that moment. Under `pairs` it names
 the values that stand in the rows of several options (the sight's colour: `pink`, the last of the table; its opacity: `10`; Resolution: `4x`, the largest that
@@ -114,9 +120,11 @@ set therefore runs with `VK=1` (after `make pc-vk-sdk pc-fsr-sdk`: `VK=1` builds
 that cannot start the renderer, or greys it, stops the test (`--high`). Which of the two FSR versions can be used is the graphics card's own answer, so the list is made on the card too.
 
 Tests: `tests/test_optionpairs.py` on made-up runs. The real game is not part of the merge check (its 20 minutes are for all tests together):
-`make pc-options-test PLANTED=1` runs, in the real game, five wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, two pairs
+`make pc-options-test PLANTED=1` runs, in the real game, the wrong options of `tests/data/optionpairs_mutant.c`, which the tool has to find: among them one wrong alone, two pairs
 that are right alone and wrong together, and Fix flicker writing a byte of the game's memory (`--mutant alone`, `together`, `play`, `memory`; the last on `ruin`, the
 only route on which Fix flicker changes a picture: from cd:28+668 on, after GAME OVER); an entry that says the sight is seen on a route where no mouse aims; an entry that gives Mash text the test of Drops last longer on `drops`
 (its drops last as ever, which the test has to say); a letter of a message one line lower with scheme 2.0 (`--mutant names`: a field the names of keys never
 write), on `ruin`; and, with nothing planted,
-the same rows over `look` and `ruin`, Drops last longer over `drops` and the scheme alone over `ruin`, which pass.
+the same rows over `look` and `ruin`, Drops last longer over `drops` and the scheme alone over `ruin`, which pass. The focus taken from a game
+in the middle of a press (`focus`, on `arrival`) has to be a `GAP`; the screen's pointer moving before the Options screen opens has to change nothing (`pointer`, on `start`), and the same
+motion sent as a hand's has to be found (`mouse`).

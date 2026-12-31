@@ -1434,6 +1434,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | fin20-win | m7-fin20desk r1: docs/claims.md (own row); tools/pc/win/package20.py; tools/pc/win/run_remote.py; tests/test_package20.py; tests/test_run_remote.py; docs/pc-windows.md | released |
 | rel20-texts | m7-reltexts20a r1: docs/playing.md, docs/release-audit-2.0.md; local test: lane tip (orchestrator) | released |
 | x11-quit | m7-x11quit20a r1: src/pc/sdl/ (Linux X11 frame race), tests/ (X11 race regression), tools/pc/ (X11 race probe) | released |
+| fin20-c1a | m7-fin20c1a r1: `tools/pc/optionpairs.py`, `tools/pc/optionpairs_observer.c`, `tools/pc/gpu_run.py`, `tests/test_optionpairs.py`, `tests/test_gpu_run.py`, `tools/pc/option_twins.py`, `tests/test_option_twins.py`, `tests/data/optionpairs_mutant.c`, `docs/pc-port/options-together.md`, `docs/commands/pc.md`, `docs/claims.md` | released |
 
 ## Coordination point: `game_80037534.c`
 

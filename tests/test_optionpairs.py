@@ -1,6 +1,7 @@
 """tools/pc/optionpairs.py without the game: the option list, what can be used, the pairs, and that nothing it cannot see passes as clean. The
 runs of the real program are `make pc-options-test`; its wrong options are test_wrong_options_are_found (skipped without the disc and build)."""
 from array import array
+from concurrent.futures import ThreadPoolExecutor
 import itertools
 import json
 import os
@@ -992,6 +993,7 @@ if mode == "stays on":      # a program whose default stays in force though the 
 row = [k for k in keys if vals[k] == "on"]
 on = "g.a" in row
 used = "on" if on and mode not in ("option", "late") else "off"
+FOCUS = {{"focus": 3, "focus before": 0, "focus after": 5}}
 high, res = vals.get("graphics.renderer") == "high", vals.get("graphics.resolution", "original")
 direct = 0 if not high else 3 if res == "display" else int(res[0]) if res[0].isdigit() else 1      # the window of the test: 666x500 for the picture
 direct = min(direct, 3) if mode == "shown low" else 0 if mode == "shown memory" else 2 if mode == "shown high" else direct
@@ -1032,12 +1034,16 @@ if mode == "settings broken":
     (config / "config-2.0.ini").write_text("g.a")
 if mode in ("sanitizer", "late sanitizer"):
     print("x.c:1:2: runtime error: shift")
-if mode != "press":
+if mode == "press 2 only":
+    print("pc_game: press 2 cd:0+2 START down at pass=2")
+elif mode != "press":
     print("pc_game: press 1 cd:0+1 START down at pass=1")
-if mode not in ("no hand", "no hands"):
+if mode not in ("no hand", "no hands", "hand 2 only"):
     print("optionpairs: hand 1 key O at pass=1" + chr(10) + "optionpairs: hand 2 tap K at pass=1")
 if mode == "astray":
     print("optionpairs: hand 2 never got there")
+if mode == "hand 2 only":
+    print("optionpairs: hand 2 tap K at pass=1")
 if mode == "no hand":
     print("optionpairs: hand 1 key O at pass=1")
 if mode != "no sound":
@@ -1045,6 +1051,12 @@ if mode != "no sound":
 if mode != "no count":       # as many as a run at 60 shows, or none
     sixty = high and vals.get("graphics.frame_rate") == "60" and mode != "none between" or mode == "between unasked"
     print("optionpairs: " + ("7" if sixty else "0") + " pictures in between" + (chr(10) + "optionpairs: 0 pictures in between" if mode == "two counts" else ""))
+if mode != "no watch":
+    print("optionpairs: the focus is watched")
+if mode != "no strays":
+    print("optionpairs: " + ("2" if mode == "strays" else "0") + " events of a mouse or keyboard that no hand of the route moved left out" + (chr(10) + "optionpairs: 1 events of a mouse or keyboard that no hand of the route moved left out" if mode == "strays twice" else ""))
+if mode in FOCUS:
+    print("optionpairs: focus lost at pass=" + str(FOCUS[mode]))
 if mode == "no sixty":
     print("pc_game: 60 FPS cannot start; the game goes on at 30")
 if mode == "fell back":
@@ -1064,6 +1076,8 @@ if mode == "standard":
 if mode.startswith("card"):   # a run with every line tools/pc/gpu_run.py reads: the device that draws, the one that shows, the end
     card = "Another Card" if mode == "card other" else os.environ.get("MML_CARD", "no card")
     print("pc_game: renderer=vulkan (" + card + ")")
+    if mode == "card slow":
+        __import__("time").sleep(1.5)
     if mode != "card no window":
         print("pc_game: video=" + os.environ["SDL_VIDEO_DRIVER"] + " renderer=vulkan (" + ("llvmpipe (LLVM 20)" if mode == "card cpu window" else card) + ")")
     print("gpu_select: renderer=vulkan (" + card + ") frames=5 commands=9 fallbacks=" + ("1" if mode == "card fallback" else "0"))
@@ -1119,9 +1133,25 @@ def one_run(tmp_path, mode, routes=("r",)):
     ("no count", "GAP: no count of the pictures in between two passes"), ("two counts", "GAP: no count of the pictures in between two passes"),
     ("between unasked", "7 pictures in between two passes came to the window, and the row does not ask for 60 FPS"),
     ("no sixty", "the renderer gave up: pc_game: 60 FPS cannot start; the game goes on at 30"),
-    ("vulkan unasked", "the High resolution renderer ran, and the row does not ask for it")])
+    ("vulkan unasked", "the High resolution renderer ran, and the row does not ask for it"),
+    # m7-fin20c1a: a game that loses the focus lets go of its keys; before the first pass and at the last one nothing of the route is left to spoil
+    ("focus", "GAP: the window lost the focus at pass 3"), ("focus before", None), ("focus after", None),
+    ("no watch", "GAP: nothing says that the focus of the window was watched"),
+    ("strays", None), ("no strays", "GAP: nothing says that the events of a mouse"), ("strays twice", "GAP: nothing says that the events of a mouse")])
 def test_one_thing_wrong_with_a_run(tmp_path, mode, says):
     found = one_run(tmp_path, mode).get({"g.a": "on"}, "r")["found"]
+    assert any(says in f for f in found) if says else found == [], found
+
+
+@pytest.mark.parametrize("mode,cut,says", [
+    ("", True, None), ("press", True, None), ("no hand", True, None), ("no hands", True, None),
+    ("press 2 only", True, "presses never went down, first: 1"), ("hand 2 only", True, "hands never came to their moment"),
+    ("", False, "1 of 2 presses never went down, first: 2"), ("press 2 only", False, "1 of 2 presses never went down, first: 1")])
+def test_a_route_cut_short_may_miss_only_its_last_presses(tmp_path, mode, cut, says):
+    """--until ends a route before its last presses and hands: only those may be missing, never one before a press or hand that came (m7-fin20c1a)."""
+    runner = one_run(tmp_path, mode)
+    runner.routes["r"].update(presses=2, cut=cut)
+    found = runner.get({"g.a": "on"}, "r")["found"]
     assert any(says in f for f in found) if says else found == [], found
 
 
@@ -1152,7 +1182,7 @@ def test_a_route_starts_with_its_own_card_and_the_others_with_the_common_one(tmp
     runner = op.Runner("program", "disc", cards["common"], routes, tmp_path / "work", 1, cards={"s": cards["own"]})
     held = {}
 
-    def route_run(self, row, name, folder, settings, data, less=None):
+    def route_run(self, row, name, folder, settings, data, less=None, screen=None):
         held[name] = (data / "card1.mcd").read_text()
         return {"found": [], "passes": []}
     monkeypatch.setattr(op.Runner, "route_run", route_run)
@@ -1172,8 +1202,9 @@ def test_a_run_is_used_again_only_for_the_same_row_route_and_turn(tmp_path):
     first = runner.start({"g.a": "on"}, "r")
     assert runner.start({"g.a": "on"}, "r") is first
     others = [runner.start({"g.a": "off"}, "r"), runner.start({"g.a": "on", "g.b": "x"}, "r"), runner.start({"g.a": "on"}, "s"),
-              runner.start({"g.a": "on"}, "r", again=True)]
-    assert len({id(r) for r in [first, *others]}) == 5
+              runner.start({"g.a": "on"}, "r", again=True), runner.start({"g.a": "on"}, "r", again=2), runner.start({"g.a": "on"}, "r", again=3),
+              runner.start({"g.a": "on"}, "r", less="START")]
+    assert len({id(r) for r in [first, *others]}) == 8
     runner.pool.shutdown()
 
 
@@ -1945,7 +1976,12 @@ BYPASSED = "graphics.filter=linear,graphics.renderer=high,graphics.resolution=4x
     pytest.param("", ["door"], ["game.pause_background=on"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-pause-alone"),
     # m7-pairsjoin20afix1: 60 FPS whose pictures in between are never drawn; the finished passes still come earlier, so only their count shows it
     pytest.param("halfway", ["door"], [SIXTY], [], ["GAP: no picture in between two passes came to the window on any route, so nothing shows that graphics.frame_rate=60 drew one"], id="halfway-60-without-pictures-in-between"),
-    pytest.param("", ["door"], [SIXTY], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-60")])
+    pytest.param("", ["door"], [SIXTY], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-60"),
+    # m7-fin20c1a: the focus taken from a game while Cross is down, as a neighbour on the same screen did: said by name, and not blamed on the option
+    pytest.param("focus", ["arrival"], ["graphics.renderer=high"], ["graphics.renderer=high"], ["GAP: the window lost the focus at pass 2445"], id="focus-taken-by-another-game"),
+    # m7-fin20c1a: the pointer of the screen moves before the Options screen opens: left out, and the row passes; let through, and it is group C1's failure
+    pytest.param("pointer", ["start"], ["graphics.renderer=high,graphics.upscaler=fsr2.3,graphics.upscaler_quality=quality"], None, ["events of the screen's mouse or keyboard left out", "optionpairs: PASS: 1 rows over 1 routes, 0 failed"], id="shown-pointer-left-out"),
+    pytest.param("mouse", ["start"], ["graphics.renderer=high,graphics.upscaler=fsr2.3,graphics.upscaler_quality=quality"], ["graphics.renderer=high,graphics.upscaler=fsr2.3,graphics.upscaler_quality=quality"], ["graphics.upscaler_quality=quality has to show nothing at graphics.resolution=original"], id="mouse-let-through")])
 def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     """In the real game. Each option of a pair is right alone, and the two together are not; Fix flicker writes a byte of the game's memory; an entry
     says that the sight is seen on a route where no mouse aims (the entry's text, with one route more, in place of a mutant); and, the control, the same
@@ -2049,6 +2085,7 @@ def high_run(tmp_path, mode, row="high", **more):
     """The findings of one run of a row with the renderer `row`; `more`: resolution=, smooth_edges=."""
     runner = one_run(tmp_path, mode)
     runner.program, runner.keys, runner.off = stand_in(tmp_path, mode, tuple(GRAPHICS)), list(GRAPHICS), dict(GRAPHICS)
+    runner.one_screen = True        # the devices are looked at here; test_every_game_of_a_card_run_has_a_screen_to_itself has the screens
     return runner.get({"g.a": "on", "graphics.renderer": row, **{f"graphics.{k}": v for k, v in more.items()}}, "r")["found"]
 
 
@@ -2099,6 +2136,47 @@ def test_in_a_card_run_a_row_with_the_renderer_is_drawn_and_shown_on_the_card(tm
     assert gpu_run.verdict(ledger, 0, ["the run"])[0] == (1 if says else 0)
     if mode.startswith("card"):
         assert (tmp_path / "screen").read_text() == "x11 :77 0"
+
+
+@pytest.mark.parametrize("how,says", [
+    ("own", None), ("one screen", None), ("no manager", None), ("screen fails", "GAP: the run stopped: CardError: no hidden screen"),
+    ("manager fails", "GAP: the run stopped: CardError: no window manager"), ("screen ends", "GAP: its hidden screen ended"),
+    ("manager ends", "GAP: its window manager ended"), ("size unknown", "GAP: the run stopped: CardError: no screen of its own")])
+def test_every_game_of_a_card_run_has_a_screen_to_itself(tmp_path, monkeypatch, how, says):
+    """m7-fin20c1a: on one screen a game that opens its window takes the focus of another, whose keys go up. Two runs side by side get two
+    screens of the card run's size, each with its window manager, that are gone when the run is; --one-screen, the fault kept to be shown, gets none."""
+    bin_, seen = tmp_path / "bin", tmp_path / "seen"
+    bin_.mkdir()
+    seen.mkdir()
+    end = {"screen": "sleep 0.2" if how == "screen ends" else "exec sleep 60", "manager": "sleep 0.2" if how == "manager ends" else "exec sleep 60"}
+    (bin_ / "Xvfb").write_text("#!/bin/bash\n" + ("exit 1\n" if how == "screen fails" else f'echo "$*" >{seen}/screen.$$; echo $$ >&$2; {end["screen"]}\n'))
+    (bin_ / "openbox").write_text("#!/bin/bash\n" + ("exit 1\n" if how == "manager fails" else f'echo $DISPLAY >{seen}/manager.$$; eval "$3"; {end["manager"]}\n'))
+    for f in bin_.iterdir():
+        f.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_}:{os.environ['PATH']}")
+    for k, v in ((gpu_run.CARD, "Some Card"), (gpu_run.SCREEN, ":77"), (gpu_run.LEDGER, str(tmp_path / "ledger")), (gpu_run.SCREEN_SIZE, "1024x768"),
+                 (gpu_run.MANAGED, "0" if how == "no manager" else "1")):
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv(gpu_run.PLANT, raising=False)
+    if how == "size unknown":
+        monkeypatch.delenv(gpu_run.SCREEN_SIZE)
+    runner = one_run(tmp_path, "card slow" if how.endswith("ends") else "card")
+    runner.pool, runner.one_screen = ThreadPoolExecutor(2), how == "one screen"
+    runner.program, runner.keys, runner.off = stand_in(tmp_path, "card slow" if how.endswith("ends") else "card", tuple(GRAPHICS)), list(GRAPHICS), dict(GRAPHICS)
+    row = {"g.a": "on", "graphics.renderer": "high"}
+    runner.start(row, "r")
+    runner.start(row, "r", again=True)
+    found = [runner.get(row, "r", again=again)["found"] for again in (False, True)]
+    assert all(any(says in f for f in one) if says else one == [] for one in found), found
+    screens = {p.name.split(".")[1]: p.read_text() for p in seen.glob("screen.*")}
+    managed = sorted(p.read_text().strip() for p in seen.glob("manager.*"))
+    if how in ("own", "no manager"):
+        assert len(screens) == 2 and all("-screen 0 1024x768x24" in s for s in screens.values()), screens
+        assert managed == ([] if how == "no manager" else sorted(f":{n}" for n in screens))
+        assert (tmp_path / "screen").read_text().split()[1] in {f":{n}" for n in screens}
+        assert not any(Path(f"/proc/{n}").exists() for n in screens)        # and both are stopped
+    if how == "one screen":
+        assert not screens and not managed and (tmp_path / "screen").read_text() == "x11 :77 0"
 
 
 def test_a_row_without_the_renderer_is_no_card_run_and_keeps_its_screen(tmp_path, monkeypatch):
@@ -2573,7 +2651,7 @@ def test_the_command_says_what_an_empty_row_is(capsys):
 def test_every_wrap_has_its_function():
     """--mutant room wraps the renderer's own call for memory (linked only with a mutant: `link`); the recorder holds every other one."""
     text = (ROOT / "tests/data/optionpairs_mutant.c").read_text()
-    assert op.MUTANT_WRAPS == ("vkback_set_picture", "pc_video_set_picture", "pc_between_replay") and "pc_render_scale_start" in op.WRAPS and "pc_render_scale_shown" in op.WRAPS
+    assert op.MUTANT_WRAPS == ("vkback_set_picture", "pc_video_set_picture", "pc_between_replay", "pc_render_scale_frame") and "pc_render_scale_start" in op.WRAPS and "pc_render_scale_shown" in op.WRAPS
     assert all(f"__wrap_{w}(" in text for w in op.MUTANT_WRAPS) and all(f"__wrap_{w}(" in (ROOT / "tools/pc/optionpairs_observer.c").read_text() for w in op.WRAPS)
 
 
