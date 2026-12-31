@@ -6595,7 +6595,7 @@ def test_map_waiter(case, alarm, tmp_path, monkeypatch, capsys):
                handle={"cmd": ["python3", "mjswake.py", *ids]})
     calls = []
 
-    def fake(cmd, **kw):
+    def fake(cmd, cwd=None, **kw):
         if cmd[0] == "servbot":
             return 0, json.dumps({"ls": [task], "job": [job]}.get(cmd[1], [])), ""
         if cmd == ["mjs", "ls", "--json"]:
@@ -6613,7 +6613,9 @@ def test_map_waiter(case, alarm, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(fr, "_run", fake)
     monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "missing.db"))
     rc = fr.main(["--dry-run", "--repo", str(repo), "--orch-dir", str(orch), "--queue", "mml", "--now", str(NOW)])
-    out = capsys.readouterr().out
+    captured = capsys.readouterr()
+    assert rc != 2, captured.err
+    out = captured.out
     assert ("ALERT lane_parked_minutes mml-m7-fin20card-r1:" in out) == alarm, out
     assert rc == int(alarm)
     assert sorted(calls) == ([] if case == "active-exit" else sorted(maps))
