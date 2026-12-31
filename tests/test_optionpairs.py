@@ -1163,7 +1163,7 @@ def test_a_route_starts_with_its_own_card_and_the_others_with_the_common_one(tmp
     runner = op.Runner("program", "disc", cards["common"], routes, tmp_path / "work", 1, cards={"s": cards["own"]})
     held = {}
 
-    def route_run(self, row, name, folder, settings, data, less=None):
+    def route_run(self, row, name, folder, settings, data, less=None, screen=None):
         held[name] = (data / "card1.mcd").read_text()
         return {"found": [], "passes": []}
     monkeypatch.setattr(op.Runner, "route_run", route_run)
