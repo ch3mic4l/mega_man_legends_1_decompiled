@@ -18,8 +18,8 @@
  *             from the first pass on: the memory stays as it is, only the pictures differ
  *   halfway   60 FPS draws no picture between two passes: the finished passes still come a vertical blank earlier, so the pictures differ from
  *             those at 30 all the same
- *   focus     with the High resolution renderer the window loses the focus at pass 2445, as when another game's window opens on the same screen: on
- *             the route `arrival` Cross is down from pass 2443 on and is let go two passes early (m7-fin20c1a)
+ *   focus     with the High resolution renderer the window loses the focus before pass 2446 is run, as when another game's window opens on the same screen:
+ *             on the route `arrival` Cross goes down at pass 2444 and is let go at 2446, two passes early, as in group C1's failure (m7-fin20c1a)
  *   pointer   with Upscaler quality off its default the screen's pointer moves at pass 4000, before the title's Options screen opens: nobody's
  *             hand, so the recorder has to leave it out and the row is as ever
  *   mouse     the same, sent as a hand of the route sends it: what the pointer did before the recorder left it out. The Options screen then
@@ -109,7 +109,7 @@ void optionpairs_mutant(const PcPassEvent *ev) {
     }
     if (ev->pass == 1200 && timer && (strcmp(name, "alone") == 0 || (strcmp(name, "together") == 0 && ybax))) Sce_flag[0xFF] ^= 1;
     if (ev->pass == 1200 && strcmp(name, "memory") == 0 && pc_option(PC_OPT_FIX_FLICKER)) Sce_flag[0xFF] ^= 1;
-    if (ev->pass == 2445 && strcmp(name, "focus") == 0 && pc_option(PC_OPT_RENDERER) != 0) {
+    if (ev->pass == 2446 && strcmp(name, "focus") == 0 && pc_option(PC_OPT_RENDERER) != 0) {
         SDL_Event e;
 
         memset(&e, 0, sizeof(e));

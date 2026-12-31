@@ -2,7 +2,7 @@
 """The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
 
   .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list] [--rules] [--high]
-                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names|room|plain|sharp|background|halfway|focus] [--checks FILE]
+                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names|room|plain|sharp|background|halfway|focus|pointer|mouse] [--checks FILE]
                                            [--twins N [--until PASS] [--watch FROM-TO:FROM-TO] [--bytes cd:N+K]] [--one-screen]
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
