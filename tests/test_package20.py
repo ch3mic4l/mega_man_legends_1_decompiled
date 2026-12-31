@@ -286,6 +286,26 @@ def option(key, value):
 
 R = r'pc_game: frames \d+ reached'
 SPAWN = r'(START world spawn .*)zenny=20'
+SAME_RAM = 'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'
+
+
+def broken(change):
+    """The --ramhash file with CHANGE(its checkpoints) made; its last checkpoint and the program's log stay as they are."""
+    def edit(data):
+        got = json.loads(data)
+        change(got['checkpoints'])
+        return json.dumps(got).encode()
+    return edit
+
+
+def swap(points):
+    points[3], points[4] = points[4], points[3]
+
+
+# files with a hole in them (review of m7-fin20win): on one side, on the other, and on both alike, where the files are equal
+HOLES = {'a checkpoint is missing': lambda p: p.pop(5), 'a checkpoint is there twice': lambda p: p.insert(5, p[5]), 'two checkpoints change places': swap,
+         'a checkpoint has no pages': lambda p: p[5].update(pages=[]), 'a checkpoint lacks one page': lambda p: p[5]['pages'].pop(),
+         'a page is no hash': lambda p: p[5]['pages'].__setitem__(7, None)}
 # what is wrong in the result, and the only checks it may turn red
 WRONG = {
     'a step failed': (side_says(notes=['step 3 unpack: no']), {'every step of the plan was carried out'}),
@@ -304,6 +324,8 @@ WRONG = {
                           'one listed page as in 1.0': hash_file(new=True, p11_442='b131ce7e'), 'a listed page with a third value': hash_file(new=True, p10_139='00000001'),
                           'the page beside a listed one': hash_file(new=True, p11_440='00000001'), 'a listed page before the list': hash_file(new=True, p9_139='56c5bd1b'),
                           'another header': hash_file(new=True).replace(b'"schema": 1', b'"schema": 2')}.items()},
+    **{f'10 RAM file, {who}: {what}': (both(*[left(f'u10-{x}-build', 'u10-same.hash', broken(change)) for x in sides]), {SAME_RAM})
+       for what, change in HOLES.items() for who, sides in {'1.0.3': ['old'], 'the new version': ['new'], 'both alike': ['old', 'new']}.items()},
     '10 other RAM: 1.0.3 has a third value': (left('u10-old-build', 'u10-same.hash', hash_file(p11_474='00000001')),
                                               {'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'}),
     '10 old save is stopped behind the save': (ended('u10-make', exit=-1, why='limit'), {'up10: 1.0.3 saved the game'}),
@@ -313,11 +335,9 @@ WRONG = {
     '10 new comparison crashes behind its last line': (ended('u10-same-new', exit=3), {'up10: the new version runs on to the saved area'}),
     '10 both comparisons end early, alike': (both(*[f for x in ('old', 'new') for f in (
         said(f'u10-same-{x}', '^pc_game: ramhash: 12 .*$', 'x'), left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=7)))]),
-        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area',
-         'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'}),
+        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area', SAME_RAM}),
     '10 both files stop early, alike': (both(*[left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=10, new=x == 'new')) for x in ('old', 'new')]),
-                                        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area',
-                                         'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'}),
+                                        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area', SAME_RAM}),
     '10 not in play': (said('u10-play', 'pass=2300', 'pass=1900'), {'up10: the loaded game is in play'}),
     '10 the 1.0 card written': (left('u10-after', pk.CARD10, torn), {'up10: the 1.0 settings and card are untouched'}),
     '10 the 1.0 settings written': (left('u10-after', pk.INI10, option('volume', '9')), {'up10: the 1.0 settings and card are untouched'}),
@@ -768,46 +788,58 @@ def test_wrong_archives_and_arguments(tmp_path, monkeypatch):
         assert stop.value.code == 2
 
 
-_SAME_RAM_FAULT_CASES = [
-    ('both empty checkpoints', json.dumps({'schema': 1, 'checkpoints': []}).encode(),
-     json.dumps({'schema': 1, 'checkpoints': []}).encode(), ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'got 0')),
-    ('both cut checkpoint list', hash_file(last=7), hash_file(last=7),
-     ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'got 8')),
-    ('both wrong schema', json.dumps({'schema': 2, 'checkpoints': json.loads(hash_file())['checkpoints']}).encode(),
-     json.dumps({'schema': 2, 'checkpoints': json.loads(hash_file())['checkpoints']}).encode(),
-     ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'schema 1')),
-    ('both truncated pages', json.dumps({'schema': 1, 'checkpoints': [{'n': i, 'pages': ['1f116dc5'] * 10} for i in range(12)]}).encode(),
-     json.dumps({'schema': 1, 'checkpoints': [{'n': i, 'pages': ['1f116dc5'] * 10} for i in range(12)]}).encode(),
-     ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'expected 512 pages, got 10')),
-    ('both out-of-order n', json.dumps({'schema': 1, 'checkpoints': [{'n': 11 - i, 'pages': ['1f116dc5'] * 512} for i in range(12)]}).encode(),
-     json.dumps({'schema': 1, 'checkpoints': [{'n': 11 - i, 'pages': ['1f116dc5'] * 512} for i in range(12)]}).encode(),
-     ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'has n=11, expected 0')),
-    ('both invalid page hash', json.dumps({'schema': 1, 'checkpoints': [{'n': i, 'pages': ['zzzzzzzz'] * 512} for i in range(12)]}).encode(),
-     json.dumps({'schema': 1, 'checkpoints': [{'n': i, 'pages': ['zzzzzzzz'] * 512} for i in range(12)]}).encode(),
-     ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'invalid hash')),
-    ('two files with different faults', json.dumps({'schema': 1, 'checkpoints': []}).encode(),
-     json.dumps({'schema': 1, 'checkpoints': [{'n': i, 'pages': ['1f116dc5'] * (511 if i == 3 else 512)} for i in range(12)]}).encode(),
-     ('u10-new-build/u10-same.hash', 'got 0', 'u10-old-build/u10-same.hash', 'checkpoint 3 expected 512 pages, got 511')),
-    ('missing new and bad json old', b'', b'{bad',
-     ('u10-new-build/u10-same.hash', 'empty or missing', 'u10-old-build/u10-same.hash', 'unreadable JSON')),
-]
+def ram_points(change=lambda points: None, schema=1):
+    """A whole --ramhash file with one word everywhere and CHANGE(its checkpoints) made."""
+    points = [{'n': n, 'pages': ['1f116dc5'] * 512} for n in range(12)]
+    return json.dumps({'schema': schema, 'checkpoints': change(points) or points}).encode()
 
 
-@pytest.mark.parametrize('what,new_data,old_data,need', _SAME_RAM_FAULT_CASES, ids=[c[0] for c in _SAME_RAM_FAULT_CASES])
-def test_same_ram_refuses_malformed_or_cut_files_and_names_them(what, new_data, old_data, need):
+def page_is(value):
+    return lambda points: points[4]['pages'].__setitem__(9, value)
+
+
+NEW_RAM, OLD_RAM = 'u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash'
+# the broken file and what the row has to say of it
+RAM_FAULTS = {
+    'missing': (None, 'empty or missing'),
+    'empty': (b'', 'empty or missing'),
+    'half written': (ram_points()[:20000], 'JSONDecodeError('),
+    'not text': (b'\xff\xfe\x00', 'UnicodeDecodeError('),
+    'no object': (b'[]', 'TypeError('),
+    'no schema': (ram_points().replace(b'schema', b'scheme'), "KeyError('schema')"),
+    'schema 2': (ram_points(schema=2), 'expected schema 1, got 2'),
+    'schema true': (ram_points(schema=True), 'expected schema 1, got True'),
+    'no list of checkpoints': (b'{"schema": 1, "checkpoints": 12}', 'TypeError('),
+    'cut at checkpoint 7': (hash_file(last=7), 'expected 12 checkpoints, got 8'),
+    'one checkpoint more': (hash_file(last=12), 'expected 12 checkpoints, got 13'),
+    'all in reverse order': (ram_points(lambda p: p[::-1]), 'checkpoint 0 has n=11, expected 0'),
+    'n is true': (ram_points(lambda p: p[1].update(n=True)), 'checkpoint 1 has n=True, expected 1'),
+    'a checkpoint without its number': (ram_points(lambda p: p[2].pop('n') and None), "KeyError('n')"),
+    'ten pages': (ram_points(lambda p: [q.update(pages=q['pages'][:10]) for q in p] and None), 'checkpoint 0 expected 512 pages, got 10'),
+    'one page more': (ram_points(lambda p: p[3]['pages'].append('1f116dc5')), 'checkpoint 3 expected 512 pages, got 513'),
+    'pages in one string': (ram_points(lambda p: p[3].update(pages='1' * 512)), 'checkpoint 3 expected 512 pages'),
+    'no hash digits': (ram_points(page_is('zzzzzzzz')), "checkpoint 4 page 9 has invalid hash 'zzzzzzzz'"),
+    'capital digits': (ram_points(page_is('1F116DC5')), "invalid hash '1F116DC5'"),
+    'a line end behind the hash': (ram_points(page_is('1f116dc5\n')), 'invalid hash'),
+    'a very long value': (ram_points(page_is('1' * 5000)), 'checkpoint 4 page 9 has invalid hash'),
+}
+
+
+@pytest.mark.parametrize('sides', [(NEW_RAM,), (OLD_RAM,), (NEW_RAM, OLD_RAM)], ids=['new', 'old', 'both alike'])
+@pytest.mark.parametrize('what', RAM_FAULTS)
+def test_same_ram_refuses_a_broken_file_and_names_it(what, sides):
+    data, need = RAM_FAULTS[what]
     c = pk.Checks()
-    pk.same_ram(c, 'ram', new_data, old_data)
-    assert len(c.rows) == 1
-    _, ok, detail = c.rows[0]
-    assert not ok, f'{what}: unexpectedly passed'
-    for part in need:
-        assert part in detail, f'{what}: expected {part!r} in {detail!r}'
+    pk.same_ram(c, 'ram', *(data if side in sides else ram_points() for side in (NEW_RAM, OLD_RAM)))
+    (_, ok, detail), = c.rows
+    assert not ok and need in detail
+    assert [side for side in (NEW_RAM, OLD_RAM) if side in detail] == list(sides)
 
 
-def test_same_ram_accepts_valid_matching_files():
+def test_same_ram_takes_the_whole_file_the_faults_start_from():
     c = pk.Checks()
-    pk.same_ram(c, 'ram', hash_file(new=True), hash_file(new=False))
-    assert len(c.rows) == 1 and c.rows[0][1] is True
+    pk.same_ram(c, 'ram', ram_points(), ram_points())
+    assert [ok for _, ok, _ in c.rows] == [True]
 
 
 def test_check_up10_refuses_equal_empty_and_different_fault_ram_files_and_names_them(tmp_path):
