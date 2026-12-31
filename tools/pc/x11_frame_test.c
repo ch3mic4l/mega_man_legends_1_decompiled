@@ -6,11 +6,13 @@
 #include <X11/Xlib.h>
 #include <execinfo.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static Display *wm;
 static Window frame, client;
 static int fired;
+static int left = 37, top = 55;
 static Bool (*translate)(Display *, Window, Window, int, int, int *, int *, Window *);
 
 static Bool race(Display *d, Window src, Window dst, int x, int y, int *rx, int *ry, Window *child) {
@@ -19,7 +21,7 @@ static Bool race(Display *d, Window src, Window dst, int x, int y, int *rx, int 
         int n = backtrace(stack, 24);
         fprintf(stderr, "race source=%s\n", src == frame ? "frame" : "client");
         backtrace_symbols_fd(stack, n, 2);
-        XReparentWindow(wm, client, DefaultRootWindow(wm), 37, 55);
+        XReparentWindow(wm, client, DefaultRootWindow(wm), left, top);
         XDestroyWindow(wm, frame);
         XSync(wm, False);
         frame = None;
@@ -38,44 +40,128 @@ void *__wrap_dlsym(void *handle, const char *name) {
     return symbol;
 }
 
+static void replace_frame(Display *display, int width, int height) {
+    Window parent = XCreateSimpleWindow(wm, DefaultRootWindow(wm), 30, 40, 600, 400, 0, 0, 0);
+    XMapWindow(wm, parent);
+    XReparentWindow(wm, client, parent, 7, 15);
+    XResizeWindow(wm, client, width, height);
+    XSync(wm, False);
+    XSync(display, False);
+    frame = parent;
+}
+
+#ifndef FRAME_GAME
 int main(int argc, char **argv) {
     SDL_Window *window;
     SDL_PropertiesID props;
     Display *display;
     int x, y, w, h;
-    if (argc != 3 || !SDL_getenv("DISPLAY") || strcmp(argv[1], SDL_getenv("DISPLAY"))) return 2;
+    if (argc != 3 || !SDL_getenv("DISPLAY") || strcmp(argv[1], SDL_getenv("DISPLAY")) ||
+        (strcmp(argv[2], "race") && strcmp(argv[2], "error") && strcmp(argv[2], "guard") &&
+         strcmp(argv[2], "wrong") && strcmp(argv[2], "missing"))) return 2;
     pc_app_identity_init();
     if (!SDL_Init(SDL_INIT_VIDEO) || strcmp(SDL_GetCurrentVideoDriver(), "x11")) return 3;
-    window = SDL_CreateWindow("frame-test", 320, 240, SDL_WINDOW_RESIZABLE);
+    wm = XOpenDisplay(argv[1]);
+    if (!wm) return 5;
+    if (!strcmp(argv[2], "guard")) {
+        SDL_PropertiesID create = SDL_CreateProperties();
+        client = XCreateSimpleWindow(wm, DefaultRootWindow(wm), 0, 0, 320, 240, 0, 0, 0);
+        XMapWindow(wm, client);
+        XSync(wm, False);
+        SDL_SetNumberProperty(create, SDL_PROP_WINDOW_CREATE_X11_WINDOW_NUMBER, client);
+        window = SDL_CreateWindowWithProperties(create);
+        SDL_DestroyProperties(create);
+    } else {
+        window = SDL_CreateWindow("frame-test", 320, 240, SDL_WINDOW_RESIZABLE);
+    }
     if (!window) return 4;
     pc_app_icon_set(window);
     props = SDL_GetWindowProperties(window);
     display = SDL_GetPointerProperty(props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL);
     client = SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
-    wm = XOpenDisplay(argv[1]);
-    if (!wm || !display || !client) return 5;
+    if (!display || !client) return 5;
     XSync(display, False);
     SDL_PumpEvents();
-    if (!strcmp(argv[2], "error")) {
-        XDestroyWindow(display, None);
-        XSync(display, False);
-        return 6;
+    if (!strcmp(argv[2], "guard")) {
+        replace_frame(display, 340, 260);
+        if (!SDL_SetWindowPosition(window, 88, 99) || !SDL_SyncWindow(window) || fired != 1) return 9;
+        fprintf(stderr, "guard survived; testing restored handler\n");
     }
-    Window parent = XCreateSimpleWindow(wm, DefaultRootWindow(wm), 30, 40, 600, 400, 0, 0, 0);
-    XMapWindow(wm, parent);
-    XReparentWindow(wm, client, parent, 7, 15);
-    XResizeWindow(wm, client, 340, 260);
-    XSync(wm, False);
-    frame = parent;
+    if (!strcmp(argv[2], "wrong")) left++;
+    if (strcmp(argv[2], "missing") && !fired) replace_frame(display, 340, 260);
     for (int i = 0; i < 8; i++) {
         XSync(display, False);
         SDL_PumpEvents();
     }
     if (!SDL_GetWindowPosition(window, &x, &y) || !SDL_GetWindowSize(window, &w, &h)) return 7;
     fprintf(stderr, "race fired=%d position=%d,%d size=%dx%d\n", fired, x, y, w, h);
+    if (!strcmp(argv[2], "guard") || !strcmp(argv[2], "error")) {
+        XDestroyWindow(display, None);
+        XSync(display, False);
+        return 6;
+    }
     if (fired != 1 || x != 37 || y != 55 || w != 340 || h != 260) return 8;
     SDL_DestroyWindow(window);
     SDL_Quit();
     XCloseDisplay(wm);
     return 0;
 }
+#else
+/* Link into pc_game only for a private gpu_run screen and disposable HOME.
+ * Exercise its real event pump after it has shown pictures. */
+#include "../../src/pc/sdl/video.h"
+#include "../../src/pc/features/options/options_screen.h"
+static int (*save_rows)(const unsigned char *);
+void __real_pc_options_screen_install(int (*save)(const unsigned char *));
+void __wrap_pc_options_screen_install(int (*save)(const unsigned char *)) {
+    save_rows = save;
+    __real_pc_options_screen_install(save);
+}
+
+int __real_pc_video_pump(PcVideo *video);
+int __wrap_pc_video_pump(PcVideo *video) {
+    static unsigned start;
+    static SDL_Window *window;
+    static Display *display;
+    unsigned now = pc_video_presented(video);
+    if (!window && now >= 10) {
+        const char *screen = getenv("MML_CARD_SCREEN");
+        int count;
+        SDL_Window **windows = SDL_GetWindows(&count);
+        if (!screen || !getenv("DISPLAY") || strcmp(screen, getenv("DISPLAY")) || count != 1) exit(41);
+        window = windows[0];
+        SDL_free(windows);
+        SDL_PropertiesID props = SDL_GetWindowProperties(window);
+        display = SDL_GetPointerProperty(props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL);
+        client = SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
+        wm = XOpenDisplay(screen);
+        if (!wm || !display || !client || pc_video_fullscreen(video)) exit(42);
+        unsigned char changed[PC_OPT_COUNT] = {0};
+        changed[PC_OPT_PAUSE_BACKGROUND] = 1;
+        if (!save_rows || pc_option_set(PC_OPT_PAUSE_BACKGROUND, 1) < 0 || save_rows(changed)) exit(43);
+        start = now;
+        replace_frame(display, 660, 490);
+    }
+    if (window && now == start + 3) {
+        int x, y, w, h;
+        if (!SDL_GetWindowPosition(window, &x, &y) || !SDL_GetWindowSize(window, &w, &h)) exit(44);
+        fprintf(stderr, "game fired=%d position=%d,%d size=%dx%d full=%d\n", fired, x, y, w, h, pc_video_fullscreen(video));
+        if (fired != 1 || x != 37 || y != 55 || w != 660 || h != 490 || pc_video_fullscreen(video)) exit(45);
+        SDL_Event key = {0};
+        key.type = SDL_EVENT_KEY_DOWN;
+        key.key.scancode = SDL_SCANCODE_F11;
+        if (!SDL_PushEvent(&key)) exit(46);
+    }
+    if (window && now >= start + 16) {
+        int w, h;
+        if (!SDL_GetWindowSize(window, &w, &h)) exit(47);
+        fprintf(stderr, "after F11 full=%d size=%dx%d pictures=%u\n", pc_video_fullscreen(video), w, h, now - start);
+        if (!pc_video_fullscreen(video) || w != 1024 || h != 768) exit(48);
+        SDL_Event close = {0};
+        close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+        close.window.windowID = SDL_GetWindowID(window);
+        if (!SDL_PushEvent(&close)) exit(49);
+    }
+    return __real_pc_video_pump(video);
+}
+#endif
