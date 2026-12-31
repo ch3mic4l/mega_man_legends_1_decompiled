@@ -2,7 +2,8 @@
 """The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
 
   .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list] [--rules] [--high]
-                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names|room|plain|sharp|background|halfway] [--checks FILE]
+                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names|room|plain|sharp|background|halfway|focus] [--checks FILE]
+                                           [--twins N [--until PASS] [--watch FROM-TO:FROM-TO] [--bytes cd:N+K]] [--one-screen]
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
 each choice is tried with `--option`, and one the program greys is tried again beside every usable value until it works. What stays greyed is
@@ -49,6 +50,7 @@ import argparse
 from array import array
 from concurrent.futures import ThreadPoolExecutor
 import configparser
+import contextlib
 import gzip
 import hashlib
 import importlib.util
@@ -73,6 +75,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gpu_run  # noqa: E402
+import option_twins  # noqa: E402
 import pressscript  # noqa: E402
 
 CHECKS = ROOT / "src/pc/features/options/option_checks.yaml"
@@ -109,6 +112,7 @@ AUDIO = re.compile(r"^pc_game: audio: (\d+) frames over \d+ ticks from tick \d+ 
 HEARD = 64          # a sample louder than this (of 32768) in the second before a mark: something is heard there
 GAME_CLOCK = range(0xC, 0x10)       # Game_play_frames, which the recorder leaves out of the `game` hash too
 MOMENT = re.compile(r"cd:(\d+)\+(\d+)")
+FOCUS_LOST = re.compile(r"^optionpairs: focus lost at pass=(\d+)$", re.M)      # the recorder
 HAND = re.compile(r"(?:cd:\d+)?\+\d+ (?:key \w+|tap \w+,\d+/\d+|click L|turn \d+|(?:look|stick) -?\d+,-?\d+|spray [0-9a-f]+,-?\d+) [1-9]\d*")     # a line of a route's `hands`
 CARD = {"press", "saves", "files"}      # how a memory card is made (make_card)
 MARK = re.compile(r"(cd:\d+\+\d+)((?: \w+=-?\w+)*)")
@@ -849,12 +853,13 @@ def placed(runner, row, less, names, key, by, show):
 class Runner:
     """Runs of one program; a (row, first route) is run once and its later routes (`after`) follow in the same home."""
 
-    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset(), switches=None, keys=(), mutant=None, off=None, cards=None):
+    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset(), switches=None, keys=(), mutant=None, off=None, cards=None, one_screen=False):
         self.cards = cards or {}    # {route: the card of its own it starts with}; every other route starts with `card`
         self.program, self.disc, self.card, self.routes, self.work, self.keep = program, disc, card, routes, work, keep
         self.off = off or {}        # {key: its off value}: written for every option a row does not set, or a player's defaults would be in force
         self.by_command, self.switches, self.keys, self.mutant = by_command, switches or {}, keys, mutant
         self.timeout = 3600 if sanitize else 1200
+        self.one_screen, self.watch, self.bytes = one_screen, None, None
         self.pool = ThreadPoolExecutor(jobs)
         self.runs = {}
         self.group = {}
@@ -863,7 +868,8 @@ class Runner:
             self.group[name] = self.group[r["after"]] if r.get("after") else name
 
     def start(self, row, route, again=False, less=None):
-        """`less`: a button that is not pressed on this route (the first of its home), for the twin of an option's test."""
+        """`less`: a button that is not pressed on this route (the first of its home), for the twin of an option's test. `again`: another run of the
+        same; a number from 2 on for more than one (--twins)."""
         first = self.group[route]
         if less and first != route:
             raise SetupError(f"no twin of {route}: it goes on from {first}")
@@ -890,21 +896,32 @@ class Runner:
                             + "".join(f"{k}={v}\n" for k, v in sorted({**self.off, **row}.items()) if k not in self.by_command and k not in self.switches))
         shutil.copyfile(self.cards.get(first, self.card), data / "card1.mcd")
         out = {}
+        # In a card run each home has a hidden screen to itself. On a common one every window that opens takes the focus from another game, whose
+        # keys then go up: `arrival` with a press two passes short was "not as without its drawing options" (MJS 261230-224314-d149a8)
+        own = contextlib.nullcontext(({}, list))
+        if row.get("graphics.renderer") == HIGH and gpu_run.CARD in os.environ and not self.one_screen:
+            (folder / "screen").mkdir()
+            own = gpu_run.own_screen(folder / "screen")
+        with own as (screen, ended):
+            self.home_routes(row, first, folder, settings, data, less, again, out, screen, ended)
+        return out
+
+    def home_routes(self, row, first, folder, settings, data, less, again, out, screen, ended):
         for name in [n for n in self.routes if self.group[n] == first and (not less or n == first)]:
-            out[name] = self.route_run(row, name, folder, settings, data, less)
+            out[name] = self.route_run(row, name, folder, settings, data, less, screen)
+            out[name]["found"] += [f"GAP: {what}" for what in ended()]
             with self.count:
                 self.ended += 1
                 so_far = f"route {self.ended} to end, {len(self.runs)} homes started, {time.monotonic() - self.began:.0f} s since the runs began"
-                print(f"optionpairs: ran {name}{' again' if again else ''}{f' without {less}' if less else ''} | {show(row)} | {out[name].get('seconds', 0):.0f} s | "
+                print(f"optionpairs: ran {name}{again_text(again)}{f' without {less}' if less else ''} | {show(row)} | {out[name].get('seconds', 0):.0f} s | "
                       + ("; ".join(out[name]["found"]) or "nothing found in the run itself")
                       + (f"; in force only after the first pass: {', '.join(out[name]['late'])}" if out[name].get("late") else "") + f" | {so_far}\n", end="", flush=True)    # a job that is stopped still says how far it came, and how fast
             if out[name]["found"] and any(r.get("after") == name for r in self.routes.values()):
                 for later in [n for n in self.routes if self.group[n] == first and n not in out]:
                     out[later] = {"found": [f"GAP: not run, {name} before it failed"], "passes": None}
                 break
-        return out
 
-    def route_run(self, row, name, folder, settings, data, less=None):
+    def route_run(self, row, name, folder, settings, data, less=None, screen=None):
         route, home, found = self.routes[name], folder / "home", []
         press, presses = ROOT / route["press"], route["presses"]
         if less:
@@ -920,6 +937,11 @@ class Runner:
         env.update(HOME=str(home), SDL_VIDEO_DRIVER="offscreen" if high else "dummy", SDL_AUDIO_DRIVER="dummy",
                    MESA_SHADER_CACHE_DISABLE="true", __GL_SHADER_DISK_CACHE="0", OPTIONPAIRS_LOG=str(record), MML_PC_MISSING="abort",
                    ASAN_OPTIONS="strict_string_checks=1:detect_stack_use_after_return=1", UBSAN_OPTIONS="print_stacktrace=1")
+        env.update(screen or {})
+        if self.watch:
+            env["OPTIONPAIRS_WATCH"] = self.watch
+        if self.bytes:
+            env["OPTIONPAIRS_BYTES"] = self.bytes
         if high:    # inside `tools/pc/gpu_run.py -- ...` (a --gpu job) the window is on the card's hidden screen; anywhere else nothing changes
             env = gpu_run.child_env(env, CARD_ARGS)
         if route.get("hands"):
@@ -964,16 +986,23 @@ class Runner:
         if row.get("graphics.renderer") != HIGH and ON_VULKAN.search(text):
             found.append("the High resolution renderer ran, and the row does not ask for it")
         down = {int(n) for n in re.findall(r"^pc_game: press (\d+) .* down at pass=", text, re.M)}
-        if down != set(range(1, presses + 1)):
+        # --until: the route ends before its last presses; those that went down have to be the first ones all the same
+        cut = route.get("cut")
+        if down != set(range(1, (len(down) if cut else presses) + 1)):
             found.append(f"{presses - len(down)} of {presses} presses never went down, first: "
                          f"{min(set(range(1, presses + 1)) - down, default='?')}")
         moved = {int(n) for n in re.findall(r"^optionpairs: hand (\d+) .* at pass=", text, re.M)}
         hands = route.get("hand_count", 0)
-        if moved != set(range(1, hands + 1)):
+        if moved != set(range(1, (len(moved) if cut else hands) + 1)):
             found.append(f"{hands - len(moved)} of {hands} hands never came to their moment")
         astray = re.findall(r"^optionpairs: hand (\d+) never got there", text, re.M)
         if astray:
             found.append(f"hand {', '.join(astray)}: the player never faced where the hand turns him")
+        if text.splitlines().count("optionpairs: the focus is watched") != 1:
+            found.append("GAP: nothing says that the focus of the window was watched")
+        lost = [int(n) for n in FOCUS_LOST.findall(text) if 0 < int(n) < route["frames"]]
+        if lost:
+            found.append(f"GAP: the window lost the focus at pass {lost[0]}: the game lets go of every key then, so this run says nothing of its options")
         if mine() != old:
             found.append(f"files of 1.0 changed: {sorted(set(mine().items()) ^ set(old.items()))[0][0]}")
         try:
@@ -981,7 +1010,7 @@ class Runner:
                 found.append("the settings file is not as it was written")
         except (OSError, configparser.Error) as e:
             found.append(f"the settings file cannot be read back: {e}")
-        result = {"found": found, "passes": None, "seconds": seconds, "settings": asked, "log": os.path.relpath(log, ROOT), "drops": drops}
+        result = {"found": found, "passes": None, "seconds": seconds, "record": record, "settings": asked, "log": os.path.relpath(log, ROOT), "drops": drops}
         sound = AUDIO.findall(text)
         if len(sound) == 1:
             result["dropped"] = int(sound[0][2]) + int(sound[0][3])
@@ -1144,8 +1173,12 @@ def at_marks(run, ref, route, waits):
     return out
 
 
+def again_text(again):
+    return "" if not again else " again" if again is True else f" again {again}"
+
+
 def named(row, again=False, less=None):
-    return show(row) + (" again" if again else "") + (f" without {less}" if less else "")
+    return show(row) + again_text(again) + (f" without {less}" if less else "")
 
 
 def wrong_with(run):
@@ -1483,13 +1516,24 @@ def main(argv=None):
     ap.add_argument("--only", nargs="+", help="only these rows, and the rows for the pairs are not worked out (KEY=VALUE,KEY=VALUE; an empty one, '': everything off. A player's defaults are the row --list marks \"(the defaults)\")")
     ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
     ap.add_argument("--keep", type=Path, help="copy every record and log there")
-    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names", "room", "plain", "sharp", "background", "halfway"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
+    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names", "room", "plain", "sharp", "background", "halfway", "focus"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
     ap.add_argument("--checks", type=Path, default=CHECKS)
+    ap.add_argument("--twins", type=int, metavar="N", help="run each row of --only N times on each route and compare every pass and every picture of those runs (option_twins.py); no other judgement")
+    ap.add_argument("--until", type=int, metavar="PASS", help="with --twins: end each route at this pass")
+    ap.add_argument("--watch", metavar="FROM-TO:FROM-TO", help="with --twins: compare each picture of the window with a number in the first range, and keep and compare the pixels of those in the second")
+    ap.add_argument("--bytes", metavar="cd:N+K", help="with --twins: name the bytes of the game's memory that differ at this moment")
+    ap.add_argument("--one-screen", action="store_true", help="in a card run: every game on gpu_run.py's one screen, where they take each other's focus (the fault that screens of their own repair)")
     a = ap.parse_args(argv)
     began = time.monotonic()
     try:
         if a.runs_only and not a.sanitize:
             raise SetupError("--runs-only: only with --sanitize; the options are not compared then")
+        if a.twins is not None and (a.twins < 2 or not a.only) or (a.until or a.watch or a.bytes) and not a.twins:
+            raise SetupError("--twins: want 2 runs or more of the rows of --only; --until, --watch and --bytes: only with --twins")
+        if a.bytes and not MOMENT.fullmatch(a.bytes):
+            raise SetupError("--bytes: want cd:N+K")
+        if a.watch and not re.fullmatch(r"\d+-\d+:\d+-\d+", a.watch):
+            raise SetupError("--watch: want FROM-TO:FROM-TO")
         checks = load_checks(a.checks)
         rows = built(OPTION_TABLE.read_text(), OPTION_HEADER.read_text())
         wrong = rules(checks, rows)      # before anything is built or run: it is the cheapest to say
@@ -1501,6 +1545,9 @@ def main(argv=None):
         recipe, routes, waits = load_routes()
         check_used(checks, routes, a.checks)
         names, not_run = chosen(routes, a.routes, a.quick)
+        if a.until:
+            for n in routes:
+                routes[n].update(frames=min(a.until, routes[n]["frames"]), cut=a.until < routes[n]["frames"])
         build = "build/pc-san" if a.sanitize else "build/pc"
         if not (ROOT / build / "pc_game").is_file() or not a.disc.is_file():
             raise SetupError(f"needs {build}/pc_game (make pc-options-test builds it) and the disc image {a.disc}")
@@ -1586,7 +1633,10 @@ def main(argv=None):
         return 2
     cpus = int(os.environ.get("MJS_CPUS") or len(os.sched_getaffinity(0)))
     runner = Runner(program, a.disc.resolve(), card, needed(routes, names), work, a.jobs or cpus, a.keep, a.sanitize, by_command, switches, {o[0] for o in options} | {k for k in left if re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", k)}, a.mutant,
-                    {k: d for k, _, d, _ in options}, cards)
+                    {k: d for k, _, d, _ in options}, cards, a.one_screen)
+    if a.twins:
+        runner.watch, runner.bytes = a.watch, a.bytes
+        return option_twins.compare(runner, rows, names, a.twins)
     for name in sorted(names, key=lambda n: -sum(r["frames"] for m, r in runner.routes.items() if runner.group[m] == runner.group[n])):     # the longest first
         if not a.runs_only:
             runner.start({}, name, again=True)

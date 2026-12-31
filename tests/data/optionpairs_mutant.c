@@ -17,7 +17,9 @@
  *   background  Pause in background, which may do nothing in a run of the test (its entry's `same`), shows the picture with another Scaling
  *             from the first pass on: the memory stays as it is, only the pictures differ
  *   halfway   60 FPS draws no picture between two passes: the finished passes still come a vertical blank earlier, so the pictures differ from
- *             those at 30 all the same */
+ *             those at 30 all the same
+ *   focus     with the High resolution renderer the window loses the focus at pass 2445, as when another game's window opens on the same screen: on
+ *             the route `arrival` Cross is down from pass 2443 on and is let go two passes early (m7-fin20c1a) */
 #include "hooks.h"
 #include "pc_hooks.h"
 #include "plwork.h"
@@ -27,6 +29,7 @@
 
 #include "../../src/pc/features/options/option_table.h"
 
+#include <SDL3/SDL.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -102,6 +105,13 @@ void optionpairs_mutant(const PcPassEvent *ev) {
     }
     if (ev->pass == 1200 && timer && (strcmp(name, "alone") == 0 || (strcmp(name, "together") == 0 && ybax))) Sce_flag[0xFF] ^= 1;
     if (ev->pass == 1200 && strcmp(name, "memory") == 0 && pc_option(PC_OPT_FIX_FLICKER)) Sce_flag[0xFF] ^= 1;
+    if (ev->pass == 2445 && strcmp(name, "focus") == 0 && pc_option(PC_OPT_RENDERER) != 0) {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+        if (!SDL_PushEvent(&e)) abort();
+    }
     if (strcmp(name, "play") == 0 && !done && pc_option(PC_OPT_SAVE_ANYWHERE) && pc_run_can_interact(Player_work) && (pl->pos.x != x || pl->pos.z != z)) {
         pl->life -= 7;
         done = 1;

@@ -46,6 +46,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CARD, LEDGER, SCREEN, PLANT, DESKTOP = "MML_CARD", "MML_CARD_LEDGER", "MML_CARD_SCREEN", "MML_CARD_PLANT", "MML_CARD_DESKTOP"
 SCREEN_PID = "MML_CARD_SCREEN_PID"
+SCREEN_SIZE, MANAGED = "MML_CARD_SCREEN_SIZE", "MML_CARD_MANAGED"     # the hidden screen's size, and 1 when a window manager runs on it: for own_screen
 ICDS = ("/etc/vulkan/icd.d/nvidia_icd.json", "/usr/share/vulkan/icd.d/nvidia_icd.json")
 DRI = Path("/dev/dri")
 PLANTS = {"cpu-presenter": "shows on", "no-surface": "fell back"}   # and what the judge must say of each
@@ -333,6 +334,19 @@ def window_manager(folder, screen):
             proc.wait()
 
 
+@contextlib.contextmanager
+def own_screen(folder, env=os.environ):
+    """A hidden screen for one game, as this card run's own (size, window manager), for a tool that runs several games at once: on one screen
+    each new window takes the focus from another game, which then lets go of every key that is down (m7-fin20c1a: a press two passes short).
+    `folder`: an empty one of its own. Yields (the variables to put over the game's environment, what has ended of the two programs)."""
+    if CARD not in env or DESKTOP in env or SCREEN_SIZE not in env or env.get(MANAGED) not in ("0", "1"):
+        raise CardError("no screen of its own: this is no card run on a hidden screen whose size and window manager are known")
+    with hidden_screen(folder, env[SCREEN_SIZE]) as (screen, xvfb), \
+            window_manager(folder, screen) if env[MANAGED] == "1" else contextlib.nullcontext() as manager:
+        programs = {"hidden screen": xvfb, **({"window manager": manager} if manager else {})}
+        yield {SCREEN: screen, SCREEN_PID: str(xvfb.pid)}, lambda: [f"its {what} ended (status {p.returncode})" for what, p in programs.items() if p.poll() is not None]
+
+
 def fetch_sway(folder):
     """(program, library folder) of sway from Ubuntu's packages, unpacked under `folder`."""
     apt, root = folder / "apt", folder / "sway-root"
@@ -555,7 +569,8 @@ def main(argv=None):
                     window_manager(folder, screen) if a.window_manager else contextlib.nullcontext() as manager, \
                     desktop(folder, card) if a.desktop else contextlib.nullcontext((None, None)) as (socket, compositor):
                 print(f"gpu-run: {card}, driver {query('driver_version')}, hidden screen {a.screen} up{', a desktop on the card' if a.desktop else ''}", flush=True)
-                env = {**os.environ, CARD: card, LEDGER: str(folder / "ledger"), SCREEN: screen, SCREEN_PID: str(xvfb.pid), "XDG_RUNTIME_DIR": tmp,
+                env = {**os.environ, CARD: card, LEDGER: str(folder / "ledger"), SCREEN: screen, SCREEN_PID: str(xvfb.pid), SCREEN_SIZE: a.screen,
+                       MANAGED: str(int(a.window_manager)), "XDG_RUNTIME_DIR": tmp,
                        "VK_DRIVER_FILES": icd[0], "VK_ICD_FILENAMES": icd[0]}
                 if socket:
                     env[DESKTOP] = socket

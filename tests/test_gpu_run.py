@@ -524,6 +524,27 @@ def test_the_window_manager(job, tmp_path, manager, code, says):
     assert p.returncode == code and says in out, out
 
 
+@pytest.mark.parametrize("options, manager", [((), False), (("--window-manager",), True)])
+def test_a_game_gets_a_screen_like_the_runs_own(job, tmp_path, options, manager):
+    """own_screen inside a card run: of the size and with the window manager that --screen and --window-manager gave the run (m7-fin20c1a)."""
+    (tmp_path / "openbox").write_text(f'#!/bin/bash\necho x >>{tmp_path}/managers\neval "$3"; exec sleep 60\n')
+    (tmp_path / "openbox").chmod(0o755)
+    (tmp_path / "own").mkdir()
+    p = job(sys.executable, "-c", runs(CARD) + f"\nfrom pathlib import Path\nPath({str(tmp_path / 'xvfb.args')!r}).unlink()\n"
+            f"with c.own_screen(Path({str(tmp_path / 'own')!r})) as (env, ended): print('own', env[c.SCREEN], ended())", options=("--screen", "1024x768", *options))
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == 0 and "own :7 []" in out, out
+    assert "-screen 0 1024x768x24" in (tmp_path / "xvfb.args").read_text()
+    assert (tmp_path / "managers").exists() == manager and (not manager or (tmp_path / "managers").read_text() == "x\nx\n")
+
+
+@pytest.mark.parametrize("env", [{}, {cr.CARD: CARD}, {cr.CARD: CARD, cr.SCREEN_SIZE: "1024x768"}, {cr.CARD: CARD, cr.SCREEN_SIZE: "1024x768", cr.MANAGED: "yes"},
+                                 {cr.CARD: CARD, cr.SCREEN_SIZE: "1024x768", cr.MANAGED: "1", cr.DESKTOP: "wayland-1"}])
+def test_no_screen_of_its_own_where_the_runs_screen_is_not_known(tmp_path, env):
+    with pytest.raises(cr.CardError, match="no screen of its own"), cr.own_screen(tmp_path, env):
+        pass
+
+
 SCREEN_WORKS = ("#!" + sys.executable + "\nimport os, sys, time\nos.write(int(sys.argv[2]), b'7\\n')\nend = time.monotonic() + %s\n"
                 "while time.monotonic() < end:\n    t = time.monotonic() + 0.02\n    while time.monotonic() < t: pass\n    time.sleep(0.05)\ntime.sleep(60)\n")
 

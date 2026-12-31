@@ -47,6 +47,7 @@ static uint64_t pictures_hash = 1;
 static unsigned presents, pictures, passes;
 static int shown_w, shown_h;
 static unsigned between; /* pictures of the window between two passes of the game (60 FPS), as the presenter says of each it showed */
+static unsigned watch_from = 1, watch_to, raw_from = 1, raw_to; /* OPTIONPAIRS_WATCH (watch_picture) */
 static PcVideo *window;         /* the player's window, for what it says of a picture it showed */
 static unsigned told[7], held[7], held_at; /* the last S line; the picture now in the window, whose line waits for what the program calls it */
 static int told_any, held_any, grows_now;
@@ -128,9 +129,9 @@ static const u8 *unnamed(void) {
     return (const u8 *)unnamed_ram;
 }
 
-/* Is this one of the moments of OPTIONPAIRS_MARKS ("cd:N+K cd:N+K ...")? */
-static int marked(const PcPassEvent *ev) {
-    const char *marks = getenv("OPTIONPAIRS_MARKS"), *at;
+/* Is this one of the moments of `marks` ("cd:N+K cd:N+K ...")? */
+static int marked(const PcPassEvent *ev, const char *marks) {
+    const char *at;
     char mark[40];
     size_t n = (size_t)snprintf(mark, sizeof(mark), "cd:%u+%u", ev->cd, ev->since);
 
@@ -144,6 +145,21 @@ static void bytes(const char *name, const u8 *b, unsigned size) {
     fprintf(out, "B %s ", name);
     for (unsigned i = 0; i < size; i++) fprintf(out, "%02x", b[i]);
     fputc('\n', out);
+}
+
+/* OPTIONPAIRS_BYTES="cd:N+K" (optionpairs.py --bytes): the memory the `ram` hash is made from, at that moment's first pass, in OPTIONPAIRS_LOG.ram. */
+static void keep_memory(void) {
+    static bool kept;
+    char path[1024];
+    FILE *f;
+
+    if (kept) return;
+    kept = true;
+    snprintf(path, sizeof(path), "%s.ram", getenv("OPTIONPAIRS_LOG"));
+    if ((f = fopen(path, "wx")) == NULL || fwrite(unnamed(), 1, PS1_RAM_SIZE, f) != PS1_RAM_SIZE || fclose(f) != 0) {
+        fprintf(stderr, "optionpairs: the memory cannot be written: %s\n", path);
+        _Exit(3);
+    }
 }
 
 /* --- the player's hands: SDL's own events, at the same moments in every run --- */
@@ -361,6 +377,14 @@ void __wrap_pc_render_scale_shown(u32 direct) {
     __real_pc_render_scale_shown(direct);
 }
 
+/* Without the focus the game lets go of every key and reads no mouse (pad_sdl.c, input.c): a run that loses it is not the route's any more. The
+ * tool refuses one that does so between its first pass and its last. */
+static bool SDLCALL focus_watch(void *data, SDL_Event *event) {
+    (void)data;
+    if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST) printf("optionpairs: focus lost at pass=%u\n", passes);
+    return true;
+}
+
 /* A run that ends any other way than through exit() has no E line, and the tool refuses it. */
 static void finish(void) {
     tell(0);
@@ -407,6 +431,11 @@ static void start(void) {
         pc_option_name((PcOptionId)i, pc_option((PcOptionId)i), used, sizeof(used));
         fprintf(out, "O %s %s %s\n", pc_option_row((PcOptionId)i)->key, stored, used);
     }
+    if (getenv("OPTIONPAIRS_WATCH") != NULL &&
+        sscanf(getenv("OPTIONPAIRS_WATCH"), "%u-%u:%u-%u", &watch_from, &watch_to, &raw_from, &raw_to) != 4) {
+        fprintf(stderr, "optionpairs: OPTIONPAIRS_WATCH: want FROM-TO:FROM-TO\n");
+        _Exit(3);
+    }
     read_hands();
     atexit(finish);
 }
@@ -427,7 +456,8 @@ void __wrap_pc_jev_top(const PcPassEvent *ev) {
             hash(Stage_choice_words, STAGE_CHOICE_BYTES, 1), hash(Player_work, PLAYER_BYTES, 1),
             hash(Game_work + GAME_FRAMES + 4, GAME_BYTES - GAME_FRAMES - 4, hash(Game_work, GAME_FRAMES, 1)), pictures_hash,
             (unsigned)(Start_menu_step[0] & 0xFF), (int)pc_aim_pitch(), foes, text);
-    if (marked(ev)) { /* the two records themselves, so that a difference has an offset */
+    if (marked(ev, getenv("OPTIONPAIRS_BYTES"))) keep_memory();
+    if (marked(ev, getenv("OPTIONPAIRS_MARKS"))) { /* the two records themselves, so that a difference has an offset */
         bytes("player", Player_work, PLAYER_BYTES);
         bytes("game", Game_work, GAME_BYTES);
     }
@@ -448,6 +478,11 @@ PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *co
     (void)pace;
     if (v == NULL) return v;
     window = v;
+    if (!SDL_AddEventWatch(focus_watch, NULL)) {
+        fprintf(stderr, "optionpairs: the focus cannot be watched: %s\n", SDL_GetError());
+        _Exit(3);
+    }
+    printf("optionpairs: the focus is watched\n");
     if (count != 1 || !SDL_SetWindowSize(all[0], WINDOW_W, WINDOW_H)) {
         fprintf(stderr, "optionpairs: the window has no size of its own: %s\n", SDL_GetError());
         _Exit(3);
@@ -473,6 +508,34 @@ void __wrap_pc_render_scale_start(void) {
 
 uint64_t __wrap_pc_video_ticks_ms(void) {
     return pc_clock_now() / 9; /* 9000 ticks a second, as pc_main.c's virtual_ms */
+}
+
+/* OPTIONPAIRS_WATCH="FROM-TO:FROM-TO" (optionpairs.py --watch): a line for every picture of the window whose number is in the first range, with
+ * its hash, in the file OPTIONPAIRS_LOG.watch; and its pixels in OPTIONPAIRS_LOG.NUMBER.rgba when it is in the second. */
+static bool watched(unsigned number) {
+    return (number >= watch_from && number <= watch_to) || (number >= raw_from && number <= raw_to);
+}
+
+static void watch_picture(const u8 *pixels, unsigned w, unsigned h, unsigned number) {
+    static FILE *list;
+    const char *log = getenv("OPTIONPAIRS_LOG");
+    const size_t size = (size_t)w * h * 4;
+    char path[1024];
+
+    snprintf(path, sizeof(path), "%s.watch", log);
+    if (list == NULL && (list = fopen(path, "wx")) == NULL) goto bad;
+    if (fprintf(list, "%u %u %u %u %016" PRIx64 "\n", number, passes, w, h, hash(pixels, size, 1)) < 0 || fflush(list) != 0) goto bad;
+    if (number >= raw_from && number <= raw_to) {
+        FILE *f;
+
+        snprintf(path, sizeof(path), "%s.%u.rgba", log, number);
+        if ((f = fopen(path, "wx")) == NULL) goto bad;
+        if (fwrite(pixels, 1, size, f) != size || fclose(f) != 0) goto bad;
+    }
+    return;
+bad:
+    fprintf(stderr, "optionpairs: a watched picture cannot be written: %s\n", path);
+    _Exit(3);
 }
 
 /* One picture of the window, as the player's screen got it, into the hash of all pictures. */
@@ -555,6 +618,16 @@ int __wrap_pc_video_vk_show(struct PcVideoVk *vk, char *err, size_t err_size) {
         pc_video_picture_size(window, &ow, &oh); /* the place of a 320x240 picture: the tool refuses another shape where the place decides */
         shown_as(direct, now_w * times, now_h * times, ow, oh);
         between += pc_video_vk_between(vk) != 0;
+    }
+    if (watched(presents)) {
+        u32 w = 0, h = 0;
+        const u8 *rgba = pc_video_vk_shown(vk, &w, &h);
+
+        if (rgba == NULL || w == 0 || h == 0) {
+            fprintf(stderr, "optionpairs: no picture of the window that Vulkan shows\n");
+            exit(3);
+        }
+        watch_picture(rgba, w, h, presents);
     }
     if (presents++ % PICTURE_EVERY == 0) {
         u32 w = 0, h = 0;
