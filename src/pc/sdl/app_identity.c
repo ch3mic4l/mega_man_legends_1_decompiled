@@ -149,7 +149,51 @@ int pc_desktop_icon_pixels(int size, unsigned char *rgba) {
 }
 
 #ifndef PC_APP_ICON_PIXELS_ONLY
+#if defined(SDL_PLATFORM_LINUX) && __has_include(<X11/Xlib.h>)
+#include <X11/Xlib.h>
+
+/* SDL 3.4.16 translates real ConfigureNotify events via the parent from
+ * XQueryTree. A WM can retire that frame before XTranslateCoordinates.
+ * Give SDL the absolute form instead, using the client we still own.
+ * Leave synthetic events and events for other windows alone. */
+static bool SDLCALL absolute_configure(void *unused, XEvent *event) {
+    static SDL_SharedObject *xlib;
+    static Bool (*translate)(Display *, Window, Window, int, int, int *, int *, Window *);
+    XConfigureEvent *c = &event->xconfigure;
+    SDL_Window **windows;
+    (void)unused;
+    if (event->type != ConfigureNotify || c->send_event || c->event != c->window) return true;
+
+    windows = SDL_GetWindows(NULL);
+    for (int i = 0; windows && windows[i]; i++) {
+        SDL_PropertiesID props = SDL_GetWindowProperties(windows[i]);
+        Window child;
+        int x, y;
+        if (SDL_GetPointerProperty(props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL) != c->display ||
+            (Window)SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0) != c->window) continue;
+
+        /* Like SDL, load Xlib only on X11. Keep the handle across video restarts. */
+        if (!xlib) {
+            xlib = SDL_LoadObject("libX11.so.6");
+            if (xlib) translate = (Bool (*)(Display *, Window, Window, int, int, int *, int *, Window *))
+                SDL_LoadFunction(xlib, "XTranslateCoordinates");
+        }
+        if (translate && translate(c->display, c->window, DefaultRootWindow(c->display), 0, 0, &x, &y, &child)) {
+            c->x = x;
+            c->y = y;
+            c->send_event = True;
+        }
+        break;
+    }
+    SDL_free(windows);
+    return true;
+}
+#endif
+
 void pc_app_identity_init(void) {
+#if defined(SDL_PLATFORM_LINUX) && __has_include(<X11/Xlib.h>)
+    SDL_SetX11EventHook(absolute_configure, NULL);
+#endif
     SDL_SetAppMetadata(PC_APP_NAME, NULL, PC_APP_ID);
 }
 

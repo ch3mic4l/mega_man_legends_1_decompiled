@@ -1433,6 +1433,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | flow-fix20 | m7-flowfix20afix1 r1: tools/flowreport.py, tests/test_flowreport.py | released |
 | fin20-win | m7-fin20desk r1: docs/claims.md (own row); tools/pc/win/package20.py; tools/pc/win/run_remote.py; tests/test_package20.py; tests/test_run_remote.py; docs/pc-windows.md | released |
 | rel20-texts | m7-reltexts20a r1: docs/playing.md, docs/release-audit-2.0.md; local test: lane tip (orchestrator) | released |
+| x11-quit | m7-x11quit20a r1: src/pc/sdl/ (Linux X11 frame race), tests/ (X11 race regression), tools/pc/ (X11 race probe) | released |
 
 ## Coordination point: `game_80037534.c`
 
