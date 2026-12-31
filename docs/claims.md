@@ -1429,7 +1429,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | fsr-live | m7-fsrlive20afix2 r1: second fix round of m7-fsrlive20a: tests that a named remainder is used by its own run only (BASE `da16f61dd8`): `docs/claims.md` (own row), `tests/test_upscale_play.py`, `tools/pc/upscale_play.py` | released |
 | rel20-docs2 | m7-rel20docs2 r1: docs/release-audit-2.0.md, config/pc_version.yaml | released |
 | fin20-win | m7-fin20win r1: docs/claims.md (own row), tools/pc/win/newstart20.py, tools/pc/win/package20.ps1, tools/pc/win/package20.py, tests/test_newstart20.py, tests/test_package20.py, docs/commands/release.md; the Windows final runs of 2.0 at 3539db2ea7 and stale expectations of the package check, no product code | released |
-| flow-fix20 | m7-flowfix20a r1: m7-flowfix20a r1: tools/flowreport.py, config/flowreport.yaml, tests/test_flowreport.py, tools/orch/README.md, docs/commands/orch.md | LIVE |
+| flow-fix20 | m7-flowfix20a r1: m7-flowfix20a r1: tools/flowreport.py, config/flowreport.yaml, tests/test_flowreport.py, tools/orch/README.md, docs/commands/orch.md | released |
 
 ## Coordination point: `game_80037534.c`
 
