@@ -313,9 +313,11 @@ WRONG = {
     '10 new comparison crashes behind its last line': (ended('u10-same-new', exit=3), {'up10: the new version runs on to the saved area'}),
     '10 both comparisons end early, alike': (both(*[f for x in ('old', 'new') for f in (
         said(f'u10-same-{x}', '^pc_game: ramhash: 12 .*$', 'x'), left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=7)))]),
-        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area'}),
+        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area',
+         'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'}),
     '10 both files stop early, alike': (both(*[left(f'u10-{x}-build', 'u10-same.hash', hash_file(last=10, new=x == 'new')) for x in ('old', 'new')]),
-                                        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area'}),
+                                        {'up10: 1.0.3 runs on to the saved area', 'up10: the new version runs on to the saved area',
+                                         'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'}),
     '10 not in play': (said('u10-play', 'pass=2300', 'pass=1900'), {'up10: the loaded game is in play'}),
     '10 the 1.0 card written': (left('u10-after', pk.CARD10, torn), {'up10: the 1.0 settings and card are untouched'}),
     '10 the 1.0 settings written': (left('u10-after', pk.INI10, option('volume', '9')), {'up10: the 1.0 settings and card are untouched'}),
@@ -764,3 +766,42 @@ def test_wrong_archives_and_arguments(tmp_path, monkeypatch):
         with pytest.raises(SystemExit) as stop:
             p20.main(argv)
         assert stop.value.code == 2
+
+
+@pytest.mark.parametrize('what,new_data,old_data,need', [
+    ('both empty checkpoints', json.dumps({'schema': 1, 'checkpoints': []}).encode(),
+     json.dumps({'schema': 1, 'checkpoints': []}).encode(), ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'got 0')),
+    ('both cut checkpoint list', hash_file(last=7), hash_file(last=7),
+     ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'got 8')),
+    ('both wrong schema', json.dumps({'schema': 2, 'checkpoints': json.loads(hash_file())['checkpoints']}).encode(),
+     json.dumps({'schema': 2, 'checkpoints': json.loads(hash_file())['checkpoints']}).encode(),
+     ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'schema 1')),
+    ('both truncated pages', json.dumps({'schema': 1, 'checkpoints': [{'n': i, 'pages': ['1f116dc5'] * 10} for i in range(12)]}).encode(),
+     json.dumps({'schema': 1, 'checkpoints': [{'n': i, 'pages': ['1f116dc5'] * 10} for i in range(12)]}).encode(),
+     ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'expected 512 pages, got 10')),
+    ('both out-of-order n', json.dumps({'schema': 1, 'checkpoints': [{'n': 11 - i, 'pages': ['1f116dc5'] * 512} for i in range(12)]}).encode(),
+     json.dumps({'schema': 1, 'checkpoints': [{'n': 11 - i, 'pages': ['1f116dc5'] * 512} for i in range(12)]}).encode(),
+     ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'has n=11, expected 0')),
+    ('both invalid page hash', json.dumps({'schema': 1, 'checkpoints': [{'n': i, 'pages': ['zzzzzzzz'] * 512} for i in range(12)]}).encode(),
+     json.dumps({'schema': 1, 'checkpoints': [{'n': i, 'pages': ['zzzzzzzz'] * 512} for i in range(12)]}).encode(),
+     ('u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash', 'invalid hash')),
+    ('two files with different faults', json.dumps({'schema': 1, 'checkpoints': []}).encode(),
+     json.dumps({'schema': 1, 'checkpoints': [{'n': i, 'pages': ['1f116dc5'] * (511 if i == 3 else 512)} for i in range(12)]}).encode(),
+     ('u10-new-build/u10-same.hash', 'got 0', 'u10-old-build/u10-same.hash', 'checkpoint 3 expected 512 pages, got 511')),
+    ('missing new and bad json old', b'', b'{bad',
+     ('u10-new-build/u10-same.hash', 'empty or missing', 'u10-old-build/u10-same.hash', 'unreadable JSON')),
+])
+def test_same_ram_refuses_malformed_or_cut_files_and_names_them(what, new_data, old_data, need):
+    c = p20.Checks()
+    p20.same_ram(c, 'ram', new_data, old_data)
+    assert len(c.rows) == 1
+    _, ok, detail = c.rows[0]
+    assert not ok, f'{what}: unexpectedly passed'
+    for part in need:
+        assert part in detail, f'{what}: expected {part!r} in {detail!r}'
+
+
+def test_same_ram_accepts_valid_matching_files():
+    c = p20.Checks()
+    p20.same_ram(c, 'ram', hash_file(new=True), hash_file(new=False))
+    assert len(c.rows) == 1 and c.rows[0][1] is True

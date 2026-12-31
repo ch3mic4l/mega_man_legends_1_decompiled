@@ -669,28 +669,73 @@ LISTED = {139: ('0af92a6f', '56c5bd1b'), 441: ('52f0f91d', '730571ef'), 442: ('b
           474: ('f96b69e3', 'fda75535')}
 
 
-def with_name(data):
-    """1.0.3's --ramhash file DATA as the new version has to write it: those five pages with the name in them, nothing else changed. None: unreadable."""
+RAM_HASH = re.compile(r'^[0-9a-f]{8}$')
+RAM_PAGES = 512
+
+
+def ram_file(data, label):
+    """Parse and validate a --ramhash file: schema 1, checkpoints 0..LAST in order, each with 512 8-hex-digit page hashes.
+    Returns (doc, None) or (None, fault_message_naming_label)."""
+    if not isinstance(data, (bytes, bytearray, str)) or not data:
+        return None, f'{label}: empty or missing RAM file'
     try:
         got = json.loads(data)
-        for point in got['checkpoints']:
-            pages = point['pages']
-            if len(pages) == 512 and all(pages[n] == old for n, (old, _) in LISTED.items()):
-                for n, (_, new) in LISTED.items():
-                    pages[n] = new
-        return got
-    except (ValueError, KeyError, TypeError):
+    except ValueError as e:
+        return None, f'{label}: unreadable JSON ({e})'
+    if not isinstance(got, dict):
+        return None, f'{label}: root must be a JSON object'
+    schema = got.get('schema')
+    if type(schema) is not int or schema != 1:
+        return None, f'{label}: expected schema 1, got {schema!r}'
+    points = got.get('checkpoints')
+    if not isinstance(points, list):
+        return None, f'{label}: checkpoints must be a list'
+    if len(points) != LAST + 1:
+        return None, f'{label}: expected {LAST + 1} checkpoints (0..{LAST}), got {len(points)}'
+    for i, point in enumerate(points):
+        if not isinstance(point, dict):
+            return None, f'{label}: checkpoint {i} must be an object'
+        n = point.get('n')
+        if type(n) is not int or n != i:
+            return None, f'{label}: checkpoint {i} has n={n!r}, expected {i}'
+        pages = point.get('pages')
+        if not isinstance(pages, list) or len(pages) != RAM_PAGES:
+            got_n = len(pages) if isinstance(pages, list) else type(pages).__name__
+            return None, f'{label}: checkpoint {i} expected {RAM_PAGES} pages, got {got_n}'
+        bad_page = next((idx for idx, h in enumerate(pages) if not isinstance(h, str) or not RAM_HASH.fullmatch(h)), None)
+        if bad_page is not None:
+            return None, f'{label}: checkpoint {i} page {bad_page} has invalid hash {pages[bad_page]!r}'
+    return got, None
+
+
+def with_name(data, label='u10-old-build/u10-same.hash'):
+    """1.0.3's --ramhash file DATA as the new version has to write it: those five pages with the name in them, nothing else changed. None: unreadable."""
+    got, err = ram_file(data, label)
+    if err:
         return None
+    for point in got['checkpoints']:
+        pages = point['pages']
+        if all(pages[n] == old for n, (old, _) in LISTED.items()):
+            for n, (_, new) in LISTED.items():
+                pages[n] = new
+    return got
 
 
-def same_ram(c, name, new, old):
-    want = with_name(old)
-    try:
-        got = json.loads(new)
-        other = [(p['n'], n) for p, q in zip(got['checkpoints'], want['checkpoints']) for n, (x, y) in enumerate(zip(p['pages'], q['pages'])) if x != y]
-    except (ValueError, KeyError, TypeError):
-        got, other = None, 'a file cannot be read'
-    c.true(name, want is not None and got == want, f'other pages (checkpoint, page): {other}')
+def same_ram(c, name, new, old, new_file='u10-new-build/u10-same.hash', old_file='u10-old-build/u10-same.hash'):
+    got, new_err = ram_file(new, new_file)
+    old_doc, old_err = ram_file(old, old_file)
+    faults = [e for e in (new_err, old_err) if e]
+    if faults:
+        c.true(name, False, '; '.join(faults))
+        return
+    for point in old_doc['checkpoints']:
+        pages = point['pages']
+        if all(pages[n] == old_h for n, (old_h, _) in LISTED.items()):
+            for n, (_, new_h) in LISTED.items():
+                pages[n] = new_h
+    other = [(p['n'], n) for p, q in zip(got['checkpoints'], old_doc['checkpoints'])
+             for n, (x, y) in enumerate(zip(p['pages'], q['pages'])) if x != y]
+    c.true(name, got == old_doc, f'other pages (checkpoint, page): {other}')
 
 
 def continued(lines):
