@@ -161,6 +161,12 @@ def main():
     if outdoors:
         moments = [dict(m, name=OUTDOORS.get(m["name"], m["name"])) for m in moments]
         wanted = (*OUTDOORS.values(), "start-items", "start-parts")
+    if story and a.scheme == "2.0":
+        # The first R1 turn at cd:11+582 only works in 1.0. The old
+        # tree shot is black under 2.0 (261231-033559-756133).
+        moments = [dict(m, name="town-approach", spec="cd:11+570", what="town before the first R1 turn")
+                   if m["name"] == "tree-green" else m for m in moments]
+        wanted = (*wanted[:-1], "town-approach")
     groups = sp.rf.card_groups(moments)
     require(sorted(m["name"] for _, group in groups for m in group) == sorted(wanted), "card groups")
     for card, group in groups:

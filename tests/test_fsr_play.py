@@ -41,7 +41,8 @@ def test_replay_evidence(monkeypatch, tmp_path):
         trial(moment, window=same)
         with pytest.raises(sp.Problem, match=f"{moment} FSR changed screen graphics"):
             trial(moment)
-    for moment in ("death-title", "death-fight", "shop-list", "menu-new-game", "wall-corner", "near-railing", "facing-trees"):
+    for moment in ("death-title", "death-fight", "shop-list", "menu-new-game", "wall-corner", "near-railing", "facing-trees",
+                   "tree-green", "town-approach"):
         trial(moment)
         with pytest.raises(sp.Problem, match=f"{moment} no visible FSR"):
             trial(moment, window=same)
@@ -148,14 +149,19 @@ def test_death_cli_reaches_shadow_probe(monkeypatch):
 
 
 @pytest.mark.parametrize("scheme", ["1.0", "2.0"])
-def test_shop_cli_moments(monkeypatch, scheme):
+@pytest.mark.parametrize("group", ["shop", "story"])
+def test_route_cli_moments(monkeypatch, scheme, group):
     for key in ("MML_VK_TEST", "SDL_VIDEO_DRIVER", "SDL_AUDIO_DRIVER", "DISPLAY", "WAYLAND_DISPLAY"):
         monkeypatch.setenv(key, "")
-    monkeypatch.setattr(sys, "argv", ["fsr_play.py", "shop", "--scheme", scheme])
+    monkeypatch.setattr(sys, "argv", ["fsr_play.py", group, "--scheme", scheme])
     monkeypatch.setattr(play.sp.frame_card, "ensure", lambda *args: ("card", None, None))
     seen = []
     monkeypatch.setattr(play, "replay", lambda args, label, group, *rest: seen.extend((m["name"], m["spec"]) for m in group))
     play.main()
+    if group == "story":
+        assert len(seen) == 6
+        assert seen[-1] == (("tree-green", "cd:11+1774") if scheme == "1.0" else ("town-approach", "cd:11+570"))
+        return
     world = (["shop-street", "shop-choice", "shop-list"] if scheme == "1.0"
              else ["wall-corner", "near-railing", "facing-trees"])
     assert seen == list(zip(world, ["pass:6560", "pass:7580", "pass:7920"])) + [
