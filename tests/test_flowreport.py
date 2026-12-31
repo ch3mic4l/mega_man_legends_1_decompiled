@@ -2420,7 +2420,9 @@ def sbq(tmp_path):
     assert core is not None
     path = tmp_path / "servbot.db"
     store = core.Store(path)
-    store.db.execute("INSERT INTO queues VALUES ('mml', '/dev/null', ?)", (NOW - 9 * H,))
+    queue_cfg = tmp_path / "queue.yaml"
+    queue_cfg.write_text("git: {}\n", encoding="utf-8")
+    store.db.execute("INSERT INTO queues VALUES ('mml', ?, ?)", (str(queue_cfg), NOW - 9 * H))
 
     class Q:
         db, events = store.db, tmp_path / "events.log"
@@ -5881,7 +5883,7 @@ def test_host_gap_keeps_alerts_on_failed_job_list(monkeypatch):
 def test_followup_documentation():
     for path in ("config/flowreport.yaml", "tools/orch/README.md", "docs/commands/orch.md"):
         row = next(line for line in (ROOT / path).read_text().splitlines()
-                   if "no follow-up (queue" in line)
+                   if "no unblocked follow-up (queue" in line)
         assert "failed, cancelled, missing or CHANGES dependencies disqualify queued and ready fixes" in row
 
 
@@ -6491,3 +6493,19 @@ def test_flowfix20a_real_shape_dry_run_before_and_after(tmp_path, monkeypatch, c
     assert "ALERT lane_parked_minutes mml-m7-stuck-r1:" in out
     assert "ALERT lane_parked_minutes mml-m7-fin20card-r1:" not in out
     assert "ALERT review_changes_unhandled mml-m7-fsrlive20afix1-r1-review:" not in out
+
+
+def test_flowfix20a_case5_prereview_hold_and_invalid_queue_config(sbq):
+    """Case 5: prove sbq's old '/dev/null' queue config caused Servbot's code_dependency_hold to fail closed on
+    load_config and hold even a same-lane stacked follow-up; with a valid queue config, same-lane 'next' runs once
+    prereview passes while unbound still waits for base."""
+    sbq.add("work", state="done", finished=NOW - 3 * H, lane="decomp")
+    sbq.add("next", deps=["work"], created=NOW - 4 * H, lane="decomp")
+    sbq.add("unbound", deps=["work"], created=NOW - 4 * H)
+    sbq.db.execute("INSERT INTO prereview (task, state, updated) VALUES ('work', 'passed', ?)", (NOW - 7 * M,))
+    # Valid queue config: same-lane stacked follow-up clears code_dependency_hold; unbound stays held.
+    assert sbq.runnable() == {"next": NOW - 7 * M}
+    # Planted fault (the old sbq fixture): '/dev/null' fails load_config so Servbot fails closed and holds 'next' too.
+    sbq.db.execute("UPDATE queues SET config='/dev/null' WHERE name='mml'")
+    assert sbq.runnable() == {}
+    assert sbq.report()[:3] == ([], [], False)
