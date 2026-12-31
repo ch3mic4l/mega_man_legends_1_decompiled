@@ -669,18 +669,32 @@ LISTED = {139: ('0af92a6f', '56c5bd1b'), 441: ('52f0f91d', '730571ef'), 442: ('b
           474: ('f96b69e3', 'fda75535')}
 
 
-def ram_file(data):
-    """The --ramhash file DATA when it is whole: checkpoints 0 to LAST, each once and in order, 512 page hashes in each. Else None: two files
-    with the same hole in them are equal and prove nothing."""
+def ram_file(data, name):
+    """(the --ramhash file DATA, None) when it is whole: schema 1, checkpoints 0 to LAST, each once and in order, 512 page hashes in each. Else
+    (None, what is wrong with the file NAME): two files with the same hole in them are equal and prove nothing."""
+    def bad(what):
+        return None, f'{name}: {what[:90]}'                 # short() cuts the row at 300: both files' names have to stay in it
+    if not data:
+        return bad('empty or missing')
     try:
         got = json.loads(data)
-        points = got['checkpoints']
-        whole = [p['n'] for p in points] == list(range(LAST + 1)) and all(
-            isinstance(p['pages'], list) and len(p['pages']) == 512 and all(isinstance(x, str) and re.fullmatch('[0-9a-f]{8}', x) for x in p['pages'])
-            for p in points)
-    except (ValueError, KeyError, TypeError):
-        return None
-    return got if whole else None
+        schema, points = got['schema'], got['checkpoints']
+        if type(schema) is not int or schema != 1:
+            return bad(f'expected schema 1, got {schema!r}')
+        if not isinstance(points, list) or len(points) != LAST + 1:
+            return bad(f'expected {LAST + 1} checkpoints, got {len(points)}')
+        for i, point in enumerate(points):
+            n, pages = point['n'], point['pages']
+            if type(n) is not int or n != i:
+                return bad(f'checkpoint {i} has n={n!r}, expected {i}')
+            if not isinstance(pages, list) or len(pages) != 512:
+                return bad(f'checkpoint {i} expected 512 pages, got {len(pages)}')
+            for page, value in enumerate(pages):
+                if not isinstance(value, str) or not re.fullmatch('[0-9a-f]{8}', value):
+                    return bad(f'checkpoint {i} page {page} has invalid hash {value!r}')
+    except (ValueError, KeyError, TypeError) as error:
+        return bad(f'unreadable JSON or a missing part ({error!r})')
+    return got, None
 
 
 def with_name(got):
@@ -694,10 +708,9 @@ def with_name(got):
 
 
 def same_ram(c, name, new, old):
-    got, want = ram_file(new), ram_file(old)
-    broken = [side for side, file in (('the new version', got), ('1.0.3', want)) if file is None]
-    if broken:
-        c.true(name, False, f'not a whole file of {LAST + 1} checkpoints with 512 pages: {", ".join(broken)}')
+    (got, new_fault), (want, old_fault) = ram_file(new, 'u10-new-build/u10-same.hash'), ram_file(old, 'u10-old-build/u10-same.hash')
+    if new_fault or old_fault:
+        c.true(name, False, '; '.join(x for x in (new_fault, old_fault) if x))
         return
     want = with_name(want)
     other = [(p['n'], n) for p, q in zip(got['checkpoints'], want['checkpoints']) for n, (x, y) in enumerate(zip(p['pages'], q['pages'])) if x != y]

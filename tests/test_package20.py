@@ -786,3 +786,84 @@ def test_wrong_archives_and_arguments(tmp_path, monkeypatch):
         with pytest.raises(SystemExit) as stop:
             p20.main(argv)
         assert stop.value.code == 2
+
+
+def ram_points(change=lambda points: None, schema=1):
+    """A whole --ramhash file with one word everywhere and CHANGE(its checkpoints) made."""
+    points = [{'n': n, 'pages': ['1f116dc5'] * 512} for n in range(12)]
+    return json.dumps({'schema': schema, 'checkpoints': change(points) or points}).encode()
+
+
+def page_is(value):
+    return lambda points: points[4]['pages'].__setitem__(9, value)
+
+
+NEW_RAM, OLD_RAM = 'u10-new-build/u10-same.hash', 'u10-old-build/u10-same.hash'
+# the broken file and what the row has to say of it
+RAM_FAULTS = {
+    'missing': (None, 'empty or missing'),
+    'empty': (b'', 'empty or missing'),
+    'half written': (ram_points()[:20000], 'JSONDecodeError('),
+    'not text': (b'\xff\xfe\x00', 'UnicodeDecodeError('),
+    'no object': (b'[]', 'TypeError('),
+    'no schema': (ram_points().replace(b'schema', b'scheme'), "KeyError('schema')"),
+    'schema 2': (ram_points(schema=2), 'expected schema 1, got 2'),
+    'schema true': (ram_points(schema=True), 'expected schema 1, got True'),
+    'no list of checkpoints': (b'{"schema": 1, "checkpoints": 12}', 'TypeError('),
+    'cut at checkpoint 7': (hash_file(last=7), 'expected 12 checkpoints, got 8'),
+    'one checkpoint more': (hash_file(last=12), 'expected 12 checkpoints, got 13'),
+    'all in reverse order': (ram_points(lambda p: p[::-1]), 'checkpoint 0 has n=11, expected 0'),
+    'n is true': (ram_points(lambda p: p[1].update(n=True)), 'checkpoint 1 has n=True, expected 1'),
+    'a checkpoint without its number': (ram_points(lambda p: p[2].pop('n') and None), "KeyError('n')"),
+    'ten pages': (ram_points(lambda p: [q.update(pages=q['pages'][:10]) for q in p] and None), 'checkpoint 0 expected 512 pages, got 10'),
+    'one page more': (ram_points(lambda p: p[3]['pages'].append('1f116dc5')), 'checkpoint 3 expected 512 pages, got 513'),
+    'pages in one string': (ram_points(lambda p: p[3].update(pages='1' * 512)), 'checkpoint 3 expected 512 pages'),
+    'no hash digits': (ram_points(page_is('zzzzzzzz')), "checkpoint 4 page 9 has invalid hash 'zzzzzzzz'"),
+    'capital digits': (ram_points(page_is('1F116DC5')), "invalid hash '1F116DC5'"),
+    'a line end behind the hash': (ram_points(page_is('1f116dc5\n')), 'invalid hash'),
+    'a very long value': (ram_points(page_is('1' * 5000)), 'checkpoint 4 page 9 has invalid hash'),
+}
+
+
+@pytest.mark.parametrize('sides', [(NEW_RAM,), (OLD_RAM,), (NEW_RAM, OLD_RAM)], ids=['new', 'old', 'both alike'])
+@pytest.mark.parametrize('what', RAM_FAULTS)
+def test_same_ram_refuses_a_broken_file_and_names_it(what, sides):
+    data, need = RAM_FAULTS[what]
+    c = pk.Checks()
+    pk.same_ram(c, 'ram', *(data if side in sides else ram_points() for side in (NEW_RAM, OLD_RAM)))
+    (_, ok, detail), = c.rows
+    assert not ok and need in detail
+    assert [side for side in (NEW_RAM, OLD_RAM) if side in detail] == list(sides)
+
+
+def test_same_ram_takes_the_whole_file_the_faults_start_from():
+    c = pk.Checks()
+    pk.same_ram(c, 'ram', ram_points(), ram_points())
+    assert [ok for _, ok, _ in c.rows] == [True]
+
+
+def test_check_up10_refuses_equal_empty_and_different_fault_ram_files_and_names_them(tmp_path):
+    """Real entry (pk.judge via judged): equal empty RAM files and two files with different faults both fail and name the files."""
+    ram_check = 'up10: behind the load the RAM is the one 1.0.3 has, with the name of the place in the list'
+    empty = json.dumps({'schema': 1, 'checkpoints': []}).encode()
+    short_pages = json.dumps({'schema': 1, 'checkpoints': [{'n': i, 'pages': ['1f116dc5'] * (511 if i == 3 else 512)} for i in range(12)]}).encode()
+
+    d1, d2 = tmp_path / 'both-empty', tmp_path / 'diff-faults'
+    d1.mkdir()
+    d2.mkdir()
+    rows1, red1 = judged(d1, both(
+        left('u10-old-build', 'u10-same.hash', empty),
+        left('u10-new-build', 'u10-same.hash', empty),
+    ), cases=['up10'])
+    assert ram_check in red1
+    detail1 = next(d for n, ok, d in rows1 if n == ram_check)
+    assert 'u10-new-build/u10-same.hash' in detail1 and 'u10-old-build/u10-same.hash' in detail1 and 'got 0' in detail1
+
+    rows2, red2 = judged(d2, both(
+        left('u10-new-build', 'u10-same.hash', empty),
+        left('u10-old-build', 'u10-same.hash', short_pages),
+    ), cases=['up10'])
+    assert ram_check in red2
+    detail2 = next(d for n, ok, d in rows2 if n == ram_check)
+    assert 'u10-new-build/u10-same.hash' in detail2 and 'got 0' in detail2
+    assert 'u10-old-build/u10-same.hash' in detail2 and 'checkpoint 3 expected 512 pages, got 511' in detail2

@@ -1537,8 +1537,11 @@ def main(argv=None):
             raise SetupError("--twins: want 2 runs or more of the rows of --only; --until, --watch and --bytes: only with --twins")
         if a.bytes and not MOMENT.fullmatch(a.bytes):
             raise SetupError("--bytes: want cd:N+K")
-        if a.watch and not re.fullmatch(r"\d+-\d+:\d+-\d+", a.watch):
-            raise SetupError("--watch: want FROM-TO:FROM-TO")
+        if a.watch:
+            try:
+                option_twins.parse_watch(a.watch)
+            except ValueError as e:
+                raise SetupError(str(e))
         checks = load_checks(a.checks)
         rows = built(OPTION_TABLE.read_text(), OPTION_HEADER.read_text())
         wrong = rules(checks, rows)      # before anything is built or run: it is the cheapest to say

@@ -66,20 +66,42 @@ def png(path, rgba, w, h):
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
+def parse_watch(spec):
+    """Parse `--watch FROM-TO:FROM-TO` into `((first, last), (raw_first, raw_last))`; ValueError on bad syntax or reversed range."""
+    m = re.fullmatch(r"(\d+)-(\d+):(\d+)-(\d+)", spec or "")
+    if not m:
+        raise ValueError("--watch: want FROM-TO:FROM-TO")
+    f1, t1, f2, t2 = map(int, m.groups())
+    if f1 > t1 or f2 > t2:
+        raise ValueError(f"--watch: FROM must not exceed TO: {spec}")
+    return (f1, t1), (f2, t2)
+
+
 def watched(record):
-    """{number: (w, h, hash)} of a run's OPTIONPAIRS_LOG.watch; ValueError when a line is none, or a number comes twice."""
+    """{number: (w, h, hash)} of a run's OPTIONPAIRS_LOG.watch; ValueError when a line is none, dimensions are zero, or a number comes twice."""
     out = {}
     for line in record.with_name(record.name + ".watch").read_text().splitlines():
         m = re.fullmatch(r"(\d+) \d+ (\d+) (\d+) ([0-9a-f]{16})", line)
-        if not m or int(m[1]) in out:
+        if not m or int(m[1]) in out or int(m[2]) == 0 or int(m[3]) == 0:
             raise ValueError(f"not a line of a watched picture, or one twice: {line[:80]!r}")
         out[int(m[1])] = (int(m[2]), int(m[3]), m[4])
     return out
 
 
-def watch(name, runs, first, last, out):
-    """The watched pictures of a route's runs [(label, the record's path)], compared one by one; the number of findings."""
-    seen, bad = {}, 0
+def watch(name, runs, first, last, out, raw_first=None, raw_last=None):
+    """The watched pictures of a route's runs [(label, the record's path)], compared one by one across both ranges
+    (and pixel by pixel for raw_first..raw_last); the number of findings."""
+    if first > last or (raw_first is not None and (raw_last is None or raw_first > raw_last)):
+        print(f"twins: {name}: GAP: invalid watch range {first}-{last}"
+              + (f":{raw_first}-{raw_last}" if raw_first is not None else ""))
+        return 1
+    if len(runs) < 2:
+        print(f"twins: {name}: GAP: need at least 2 runs to compare watched pictures, got {len(runs)}")
+        return 1
+    raw_range = range(raw_first, raw_last + 1) if raw_first is not None and raw_last is not None else range(0)
+    wanted = sorted(set(range(first, last + 1)) | set(raw_range))
+    scope = f"{first}-{last}" if not raw_range or (raw_first >= first and raw_last <= last) else f"{first}-{last} and {raw_first}-{raw_last}"
+    seen, raw_bytes, bad = {}, {}, 0
     for label, record in runs:
         try:
             seen[label] = watched(record)
@@ -87,24 +109,50 @@ def watch(name, runs, first, last, out):
             print(f"twins: {name}: GAP: {label}: the watched pictures cannot be read: {e}")
             bad += 1
             continue
-        if missing := [n for n in range(first, last + 1) if n not in seen[label]]:
-            print(f"twins: {name}: GAP: {label}: {len(missing)} of the pictures {first}-{last} were not seen, first {missing[0]}")
+        if missing := [n for n in wanted if n not in seen[label]]:
+            print(f"twins: {name}: GAP: {label}: {len(missing)} of the pictures {scope} were not seen, first {missing[0]}")
             bad += 1
+        for n in raw_range:
+            if n not in seen[label]:
+                continue
+            raw = record.with_name(f"{record.name}.{n}.rgba")
+            try:
+                data = raw.read_bytes()
+            except OSError as e:
+                print(f"twins: {name}: GAP: {label}: raw picture {n} cannot be read: {e.strerror or e}")
+                bad += 1
+                continue
+            w, h, _ = seen[label][n]
+            if len(data) != w * h * 4:
+                print(f"twins: {name}: GAP: {label}: raw picture {n} has {len(data)} bytes, want {w * h * 4}")
+                bad += 1
+                continue
+            raw_bytes[(label, n)] = data
     paths, off = dict(runs), []
-    for number in range(first, last + 1):
+    for number in wanted:
         have = {label: pictures[number] for label, pictures in seen.items() if number in pictures}
-        letters = groups(list(have.values()))
+        if number in raw_range:
+            key = {label: (v, raw_bytes.get((label, number))) for label, v in have.items()}
+        else:
+            key = have
+        letters = groups(list(key.values()))
         if len(letters) > 1:
-            off.append((number, have, letters))
-    print(f"twins: {name}: pictures {first}-{last} of {len(seen)} runs: {len(off)} are not the same in all of them"
-          + (f": {', '.join(str(n) for n, _, _ in off[:60])}{' ...' if len(off) > 60 else ''}" if off else ""))
-    for number, have, letters in off:
-        print(f"twins: {name}: picture {number}: " + " ".join(f"{label}={letters[v]}" for label, v in have.items()))
+            off.append((number, key, have, letters))
+    print(f"twins: {name}: pictures {scope} of {len(seen)} runs: {len(off)} are not the same in all of them"
+          + (f": {', '.join(str(n) for n, _, _, _ in off[:60])}{' ...' if len(off) > 60 else ''}" if off else ""))
+    for number, key, have, letters in off:
+        print(f"twins: {name}: picture {number}: " + " ".join(f"{label}={letters[key[label]]}" for label in have))
         kept = {}
         for label, v in have.items():
-            raw = paths[label].with_name(f"{paths[label].name}.{number}.rgba")
-            if raw.is_file() and letters[v] not in kept:
-                kept[letters[v]] = (raw.read_bytes(), v[0], v[1])
+            letter = letters[key[label]]
+            if letter in kept:
+                continue
+            if (label, number) in raw_bytes:
+                kept[letter] = (raw_bytes[(label, number)], v[0], v[1])
+            elif raw_first is None:
+                raw = paths[label].with_name(f"{paths[label].name}.{number}.rgba")
+                if raw.is_file():
+                    kept[letter] = (raw.read_bytes(), v[0], v[1])
         if "A" not in kept:
             continue
         base, w, h = kept["A"]
@@ -180,8 +228,13 @@ def compare(runner, rows, names, count):
         if runner.bytes and good:
             bad += memory(name, [(at, r["record"]) for at, r in good.items()], states)
         if runner.watch and good:
-            first, last = map(int, runner.watch.split(":")[0].split("-"))
-            bad += watch(name, [(at, r["record"]) for at, r in good.items()], first, last, out)
+            try:
+                (first, last), (raw_first, raw_last) = parse_watch(runner.watch)
+            except ValueError as e:
+                print(f"twins: {name}: GAP: {e}")
+                bad += 1
+            else:
+                bad += watch(name, [(at, r["record"]) for at, r in good.items()], first, last, out, raw_first, raw_last)
     runner.pool.shutdown()
     print(f"twins: {'FAIL' if bad else 'PASS'}: {len(rows)} rows, {count} runs of each on {len(names)} routes, {bad} findings")
     return int(bool(bad))
