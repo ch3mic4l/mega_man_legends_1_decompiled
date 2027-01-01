@@ -28,7 +28,7 @@ def game(args):
 def seed(name):
     game(["--no-audio", "--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS",
           "--frames", "8100", "--save-at", "pass:8000", "0", "--save-card", name,
-          "--save-stage", "4", "--save-entry", "0", "--save-pos=-3584,-1,3072,2048"])
+          "--save-stage", "4", "--save-entry", "0", "--save-pos", "-3584,-1,3072,2048"])
     return (CARDS / name).read_bytes()
 
 
