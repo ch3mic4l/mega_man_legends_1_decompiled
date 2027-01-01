@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 
+import gpu_run
 from fast_loading import CONTINUE, PROGRAM
 from savesum_check import seal
 
@@ -17,12 +18,15 @@ CARDS = Path("build/pc/cards")
 
 
 def game(args):
-    run = subprocess.run([PROGRAM, "--no-card2", *args], text=True, capture_output=True,
+    run = subprocess.run([PROGRAM, "--no-card2", *args], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          env=dict(os.environ, MML_CARD_TIMING="1", SDL_AUDIO_DRIVER="dummy"))
     if run.returncode:
-        print(run.stdout[-1600:], run.stderr[-1600:])
+        print(run.stdout[-2000:])
         run.check_returncode()
-    return run.stdout, run.stderr
+    issue = gpu_run.check_run(run.stdout, args, "fast_card")
+    if issue:
+        raise RuntimeError(issue)
+    return run.stdout
 
 
 def seed(name):
@@ -56,14 +60,14 @@ def route(folder, source, count, fast, window):
     label = f"{folder.name}-{count}-{fast}"
     print("route", label, flush=True)
     original = CARDS / (label + ".mcd")
-    original.write_bytes(fill(source, count, True))
+    original.write_bytes(fill(source, count, count == 15))
     frames = 9750
     args = ["--card1", original, "--trace-state", "--save-anywhere", "--option", "game.fast_loading=" + fast,
             "--frames", str(frames), "--jev-log", folder / (label + ".jev"), "--jev-step", "1",
             *CONTINUE, *press(6100, 60, ["START"] + ["DOWN"]*5 + ["CROSS"]),
             *press(6700, 150, ["CROSS"]*4 + ["DOWN", "DOWN", "CROSS"]),
             "--state-at", "pass:8300", "6", "0", *press(8500, 150, ["CROSS"]*4 + ["DOWN", "DOWN", "CROSS"])]
-    out, err = game(args + (["--window", "--jev-record"] if window else ["--no-audio"]))
+    out = game(args + (["--renderer", "vulkan", "--window", "--jev-record"] if window else ["--no-audio"]))
     last = None
     for line in out.splitlines():
         if line.startswith("card-time "):
@@ -72,9 +76,9 @@ def route(folder, source, count, fast, window):
             if last != key and int(fields[1]) >= 3500:
                 print(line)
             last = key
-        elif "stage visit" in line or " down at pass=" in line or "frames " in line:
+        elif "save rescue:" in line or "stage visit" in line or " down at pass=" in line or "frames " in line:
             print(line)
-    print(err[-1200:], flush=True)
+    print(out[-1200:], flush=True)
 
 
 if __name__ == "__main__":
