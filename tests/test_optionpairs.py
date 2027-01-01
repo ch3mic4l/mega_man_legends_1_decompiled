@@ -2011,12 +2011,11 @@ def a_world(seed):
 
 
 def test_every_verdict_is_the_one_of_before(monkeypatch):
-    """3,000 made-up rows through the judging as it was, one game at a time, and as it is: the same findings in the same words and order. The one exception,
-    which is asserted: where the route looked at first is not the test's first one, a run that did not pass is not made at all when the option is seen
-    elsewhere. And every run that is waited for was started before, those of `ahead` and of the rounds together."""
+    """3,000 made-up rows through the judging as it was, one game at a time, and as it is: the same findings in the same words and order, with no
+    exception. And every run that is waited for was started before, and every run the judging of before asked for is asked for or was started."""
     monkeypatch.setattr(op, "LIKELY", {"g.a": ("r2",), "g.b": ("r4", "r1")})
     ahead, judge = judge_before()
-    clean = found = not_made = early = 0
+    clean = found = early = 0
     for seed in range(3000):
         (old, row, names), (new, _, _) = a_world(seed), a_world(seed)
         ahead(old, old.checks, row, names, [], free)
@@ -2026,15 +2025,11 @@ def test_every_verdict_is_the_one_of_before(monkeypatch):
         whole = {new.at(row, n, None) for n in names}       # main starts the rows themselves
         assert set(new.asked) <= new.started | whole, seed
         early += bool((new.started & new.bad) - set(old.asked))
-        if now != was:
-            gone = [f for f in was if f not in now]
-            assert all("did not pass: exit status 3" in text for _, text in gone) and [f for f in was if f not in gone] == [f for f in now if f in was], (seed, was, now)
-            lost = (set(old.asked) & old.bad) - new.started - whole
-            assert lost and {name for name, _ in gone} <= {at[1] for at in lost}, (seed, was, now)
-            not_made += 1
+        assert set(old.asked) <= new.started | whole, seed
+        assert now == was, seed
         clean, found = clean + (not was), found + bool(was)
-    print(f"{clean} rows clean, {found} with findings, {not_made} where a run was not made, {early} where a run that did not pass was started early")
-    assert min(clean, found) > 600 and not_made and early
+    print(f"{clean} rows clean, {found} with findings, {early} where a run that did not pass was started early")
+    assert min(clean, found) > 400 and early
 
 
 def test_what_the_comparison_with_before_would_see(monkeypatch):
@@ -2053,7 +2048,7 @@ def test_what_the_comparison_with_before_would_see(monkeypatch):
         def first_only(*a):
             out = op_looks(*a)
             for look in out.values():
-                look.routes = look.plain = look.plain[:1]
+                look.routes = look.routes[:1]
             return out
         op_looks = op.looks
         patch.setattr(op, "looks", first_only)
@@ -2107,29 +2102,33 @@ def test_the_options_still_undecided_are_looked_at_in_rounds():
 
 
 def test_an_option_seen_on_a_late_route_only(monkeypatch, capsys):
-    """The judging as it was finds it there, route after route; the one of now looks there first when the checks file or LIKELY says so, and else in the
-    same order. All say that the option is seen; a route that is wrongly called likely costs one run and changes nothing."""
+    """Route after route as before; where the checks file or LIKELY names a route, those up to it are started ahead, side by side. All say that the
+    option is seen there, also when the likely route was the wrong one."""
     names = ["r", "s", "t"]
-    for entry, likely, looked in (({}, (), ["r", "s", "t"]), ({}, ("t",), ["t"]), ({}, ("s",), ["s", "r", "t"]),
-                                  ({"seen": {"t": {"from": "cd:1+0", "why": "w"}}}, (), ["t"])):
+    for entry, likely, early in (({}, (), "r"), ({}, ("t",), "rst"), ({}, ("s",), "rs"), ({"seen": {"t": {"from": "cd:1+0", "why": "w"}}}, (), "rst")):
         monkeypatch.setattr(op, "LIKELY", {"g.a": likely})
         world = World({"g.a": {**DRAWS, **entry}, "g.b": DRAWS}, names, {"g.a": {"t"}, "g.b": set(names)})
         row = {"g.a": "on", "g.b": "on"}
+        op.ahead(world, world.checks, row, names, [], free)
+        assert {n for n in names if world.at({"g.b": "on"}, n, None) in world.started} == set(early)
         found = op.judge(world, world.checks, WAITS, row, names, [], free)
         assert found == ([("t", found[0][1])] if entry else []), found       # made-up runs of one pass cannot name a moment; the order is what is asked here
-        assert list(dict.fromkeys(gets_of(world, row, "g.a")))[:len(looked)] == looked
+        assert list(dict.fromkeys(gets_of(world, row, "g.a"))) == names
         assert "so far: g.a=on is seen on t | " in capsys.readouterr().out
 
 
-def test_a_bad_run_on_the_likely_route_is_said_as_before(monkeypatch):
-    """The likely route's run did not pass: the routes are gone through from the first, and what is found is what the order of the test finds."""
+def test_a_bad_run_before_or_on_the_likely_route_is_said_as_before(monkeypatch):
+    """The likely route shows the option, and a run on an earlier one did not pass: found, as before. One beyond the route that shows it is not judged
+    here, as before; it was started, so side_runs fails the command by its name."""
     monkeypatch.setattr(op, "LIKELY", {"g.a": ("t",)})
     row, names = {"g.a": "on", "g.b": "on"}, ["r", "s", "t"]
-    for shows, bad, says in (((), "t", ["t"]), ((), "st", ["s"]), (("s",), "t", [])):
-        world = World({"g.a": DRAWS, "g.b": DRAWS}, names, {"g.a": set(shows), "g.b": set(names)})
-        world.bad = {world.at({"g.b": "on"}, n, None) for n in bad}
-        assert [name for name, _ in op.judge(world, world.checks, WAITS, row, names, [], free)] == says
-        assert world.at({"g.b": "on"}, "t", None) in world.started      # and the run that did not pass was started: side_runs fails the command by its name
+    for shows, bad, says in (("t", "r", ["r"]), ("t", "s", ["s"]), ("", "t", ["t"]), ("", "st", ["s"]), ("s", "t", [])):
+        worlds = [World({"g.a": DRAWS, "g.b": DRAWS}, names, {"g.a": set(shows), "g.b": set(names)}) for _ in "ab"]
+        for world in worlds:
+            world.bad = {world.at({"g.b": "on"}, n, None) for n in bad}
+        was, now = (judge(w, w.checks, WAITS, row, names, [], free) for judge, w in zip((judge_before()[1], op.judge), worlds))
+        assert now == was and [name for name, _ in now] == says
+        assert {world.at({"g.b": "on"}, n, None) for n in bad} <= world.started
 
 
 class Timed(op.Runner):
@@ -2207,8 +2206,9 @@ class Said:
 real = t.op.settled
 def slow(*a):
     done = real(*a)
-    print('reached', flush=True)
-    time.sleep(60)
+    if len(done) == 3:      # the row of all three options; each was named, the row is not judged yet
+        print('reached', flush=True)
+        time.sleep(60)
     return done
 t.op.settled = slow
 with pytest.MonkeyPatch.context() as patch:
@@ -2221,7 +2221,8 @@ with pytest.MonkeyPatch.context() as patch:
         if line == "reached\n":
             p.terminate()
     assert p.wait(30) != 0 and "reached\n" in said, said
-    assert any(line.startswith("optionpairs: so far: ") for line in said) and not any(re.match(r"optionpairs: (ok|PASS|FAIL)", line) for line in said), said
+    assert sum(line.startswith("optionpairs: so far: ") and line.endswith(" | g.a=on g.b=on g.c=on\n") for line in said) == 3, said
+    assert not any(re.match(r"optionpairs: (PASS|FAIL)|optionpairs: ok   g.a=on g.b=on g.c=on ", line) for line in said), said
     assert not list((tmp_path / "run").rglob("results.json"))
 
 

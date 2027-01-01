@@ -88,7 +88,7 @@ BUILT_WORD = re.compile(r"[01]|PC_[A-Z0-9_]+")    # what a row's `.built` may ho
 NEW_ENTRY = ("add `{key}: {{kind: draws only | changes time | changes play, why: ...}}` to src/pc/features/options/option_checks.yaml in the option's own "
              "commit (docs/commands/pc.md, \"A new option's entry\")")
 # The route on which an option was seen in the runs so far, where its entry has no `seen` (the logs of m7-fin20pairs, 2026-12-30 and 31: every other option that
-# has to be seen was seen on the first route). It only says where to look first: what is not seen there is looked for on every other route.
+# has to be seen was seen on the first route). It only says how many routes to start together: they are still looked at in the order of the test.
 LIKELY = {"graphics.fix_flicker": ("ruin",)}
 SHRINK = 64         # at most so many smaller sets are tried for one failing row
 WRAPS = ("pc_jev_top", "pc_hook_key_name", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent", "pc_video_vk_show", "pc_render_scale_start",
@@ -1296,15 +1296,15 @@ def smaller(row, singles):
 
 def ahead(runner, checks, row, names, singles, ask):
     """Start the runs that judging this row will ask for, so that they run side by side: what the row is compared with on every route, and for the
-    question whether each option still does something (`looks`) every route of one that has to show nothing and the first route of any other. What is
-    not started here `judge` starts itself."""
+    question whether each option still does something (`looks`) every route of one that has to show nothing, and of any other the routes up to the one
+    that probably shows it. What is not started here `judge` starts itself."""
     of = {kind: {k for k in row if checks[k]["kind"] == kind} for kind in KINDS}
     try:
         plain = without(row, of["draws only"], ask)
         rests = [plain, *([without(row, of["draws only"] | of["changes time"], ask)] if of["changes time"] else []), *(drop(plain, k, ask) for k in of["changes play"])]
         asked = looks(runner, checks, row, names, plain, ask, [likely_place(row)])
         for name in names:
-            for rest in rests + smaller(row, singles) + [o.less for k, o in asked.items() if name in (o.routes if o.every else o.routes[:1]) or name in checks[k].get("seen", {})]:
+            for rest in rests + smaller(row, singles) + [o.less for k, o in asked.items() if name in o.routes[:o.span] or name in checks[k].get("seen", {})]:
                 runner.start(rest, name)
             for use in (checks[k]["used"][name] for k in used_on(checks, row, name)):
                 if "twin" in use:
@@ -1336,13 +1336,14 @@ def likely_place(row):
 
 class Look:
     """What is asked of one option beside the others: is a run of `less` (the row without it) another one than the row's? `routes`: where, in the order
-    they are looked at; `plain`: the same in the order of the test; `every`: it has to show nothing, or is judged apart for each kind of picture
-    (`room`, then `placed` goes on after the first difference), so no route can be left out."""
+    of the test, in which they are looked at; `every`: it has to show nothing, or is judged apart for each kind of picture (`room`, then `placed` goes
+    on after the first difference), so no route can be left out; `span`: how many routes are started together at first, all of them or those up to
+    the first one that probably shows it (`likely`). The order is never changed: a run that did not pass is found on the route it always was."""
 
-    def __init__(self, less, plain, first, every, room):
-        self.less, self.plain, self.every = less, plain, every
+    def __init__(self, less, routes, likely, every, room):
+        self.less, self.routes, self.every = less, routes, every
         self.more = ", every route is still judged for the place of its pictures" if room else ""
-        self.routes = plain if every else sorted(plain, key=lambda n: n not in first)
+        self.span = len(routes) if every else next((i for i, n in enumerate(routes, 1) if n in likely), 1)
 
 
 def looks(runner, checks, row, names, plain, ask, shown):
@@ -1380,32 +1381,29 @@ def none_between(runner, row, names):
 
 def settled(runner, checks, row, asked):
     """{option: (same, [(route, finding)])} for each Look of `asked`: whether the row runs as without the option on every route looked at; None and why when
-    a run it is held to did not pass. No run is waited for alone while another one is known to be needed: every route of the options that have to
-    show nothing is started first, then in rounds the next route of each other option that is still undecided, before the first of them is waited for
-    (never more at once than --jobs: the runner's pool). An option is decided by the first route that shows it. Where the routes are not in the order
-    of the test and a run did not pass, that order is gone through from its start: what is found is what it says. One line for each decided option: a
-    job that is stopped shows how far it came."""
+    a run it is held to did not pass. An option is decided by the first route, in the order of the test, that shows it. No run is waited for alone
+    while another one is known to be needed: every route of the options that have to show nothing is started first, then in rounds the next route of
+    each other option that is still undecided, before the first of them is waited for (never more at once than --jobs: the runner's pool). One line
+    for each decided option: a job that is stopped shows how far it came."""
     done, quiet = {}, [k for k in asked if asked[k].every]
     for key in quiet:
         for name in asked[key].routes:
             runner.start(asked[key].less, name)
     for keys in [k for k in asked if k not in quiet], quiet:
-        todo = {k: (asked[k].routes, 0, True) for k in keys}        # the routes, how many of them were looked at, the same on all of those
+        todo = dict.fromkeys(keys, 0)       # how many routes of the option were looked at; it was the same on all of those
         while todo:
-            for key, (routes, n, _) in todo.items():
-                for name in routes[n:n + 1]:
+            for key, n in todo.items():
+                for name in asked[key].routes[n:max(n + 1, asked[key].span)]:
                     runner.start(asked[key].less, name)
-            for key, (routes, n, same) in list(todo.items()):
-                name, bad = routes[n] if n < len(routes) else None, []
-                if name:
+            for key, n in list(todo.items()):
+                routes, same, bad = asked[key].routes, True, []
+                if routes:
+                    name = routes[n]
                     draws, plays = (checks[key]["kind"] == k for k in ("draws only", "changes play"))
                     run, (ref, bad) = runner.get(row, name), compared(runner, asked[key].less, name)
-                    if bad and routes != asked[key].plain:
-                        todo[key] = (asked[key].plain, 0, True)
-                        continue
-                    same = not bad and same and (plays or run["end"]["hash"] == ref["end"]["hash"]) and (draws or not every_pass(run, ref))
+                    same = not bad and (plays or run["end"]["hash"] == ref["end"]["hash"]) and (draws or not every_pass(run, ref))
                     if same and n + 1 < len(routes):
-                        todo[key] = (routes, n + 1, same)
+                        todo[key] = n + 1
                         continue
                 del todo[key]
                 done[key] = (None if bad else same, [(name, f) for f in bad])
