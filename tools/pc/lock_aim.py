@@ -622,18 +622,20 @@ def faults(folder):
         raise RuntimeError(f"the check stayed green with {len(green)} faults: {'; '.join(green)}")
 
 
-def play(game, folder, name, case):
+def play(game, folder, name, case, **more):
+    """One run; MORE: other variables of the probe. What the game printed stays in NAME.out."""
     from test_options_live import DISC, DUMMY
     script, args, scheme = case
     log, home = folder / f"{name}.log", folder / f"home-{name}"
     log.unlink(missing_ok=True)
     home.mkdir(parents=True, exist_ok=True)
-    env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script, "LIVE_LOG": str(log)}
+    env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script, "LIVE_LOG": str(log), **more}
     if "--press-file" in args:      # beside a window only the recorder takes a press file
         args = ["--jev-record", "--jev-log", str((folder / f"{name}.pad").relative_to(ROOT)), *args]
     done = subprocess.run(original.checked([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in args else ["--no-card1"]), "--no-audio", "--scale", "2",
                                             *original.options(renderer="original", cd_timing="--cd-timing" in args), *args, "--option", f"controls.scheme={scheme}"]),
                           cwd=ROOT, env=env, capture_output=True, text=True, timeout=1500)
+    (folder / f"{name}.out").write_text(done.stdout + done.stderr)
     if done.returncode:
         raise ValueError(f"{name}: exit {done.returncode}\n{done.stdout[-500:]}\n{done.stderr[-800:]}")
     return read(log.read_text())

@@ -1,22 +1,165 @@
 """Running while locked on (src/pc/features/lock_run.h), in the real game. Run in a disposable MJS --game-data checkout after building pc_game.
 
-    lock_run.py --survey CASE...   plays the cases and prints every stretch of one action, target and buttons; judges nothing
+    lock_run.py --survey CASE...    plays the cases and prints every stretch of one action, target and buttons; judges nothing
+    lock_run.py --steps SEED...     the same random walk twice, with the lock button and without it: on every pass he is at the same place, in the same
+                                    action and the same picture of it. The second run is given the first one's headings (LIVE_TURN), for the lock turns him and
+                                    the walk goes by his heading: what is compared is the movement. In the first ruin, and in the town of stage 10 (no weapon)
+    lock_run.py --fight SEED...     random fights with the lock and movement, against the real enemies of two ruins: he is never left standing while a direction
+                                    is held, never moves further in a pass than he can, and can walk on at the end
+    lock_run.py --view              a target all round: the view stays at one distance, behind his heading, and never turns back and forth
+    lock_run.py --rate              how many of his shots hit, standing and moving enemies: standing and running with the lock, running without it
+    lock_run.py --base REV          fixed seeds of play where nothing may have changed (Run and shoot off, scheme 1.0, the game's own Lock-On setting off, the
+                                    lock without a step, steps without the lock): the program of REV's src/ and include/ beside this one, memory on every pass
 """
 from concurrent.futures import ThreadPoolExecutor
 import math
 import os
 from pathlib import Path
+import random
+import re
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools/pc")]
+import compare_guard  # noqa: E402
 import lock_aim  # noqa: E402
 import lock_shots  # noqa: E402
 
+CAMERA = "f04 follow lock mode state ticks heading pitch distance hx hy hz x y z fx fz anim frame yaw".split()
+SIZES = {**lock_shots.SIZES, "L": 2, "C": len(CAMERA)}
+WRAPS = (*lock_shots.WRAPS, "pc_hook_lock_run_begin", "Camera_scene_step")
 LOCK = "+2"
 WAYS = {"forward": "+Up", "back": "+Down", "left": "+Left", "right": "+Right"}
+STANCE, GROUND, PASSING = 0x0E, (1, 2, 6), (5, 7, 8, 9)
+UP, RIGHT, DOWN, LEFT = 0x10, 0x20, 0x40, 0x80
+FASTEST = 64            # units of a pass: his run is 32, a jump's start on the run more
+ROOT_PASSES = 3         # the stance is left in the pass the direction comes; a pad press may take two passes to reach the game
+TURN = 0x800
 
+
+def read(text):
+    lock_aim.SIZES.update(SIZES)
+    return lock_aim.read(text)
+
+
+def passes(log, name):
+    """The passes of play: the P row with the C and L rows of the same pass in it. Exactly one C row in each: the camera's step runs once a pass."""
+    out, now = [], {}
+    for kind, v in log:
+        if kind in "CL":
+            if kind in now:
+                raise ValueError(f"{name}: two {kind} rows in one pass")
+            now[kind] = v
+        elif kind == "P":
+            if v["main"] == 3 and v["kind"] == 1:
+                if "C" not in now:
+                    raise ValueError(f"{name}: pass {v['n']} has no C row")
+                row = dict(zip(CAMERA, now["C"]))
+                out.append({**v, "cam": row, "turn": now.get("L")})
+            now = {}
+    if not out:
+        raise ValueError(f"{name}: no pass of play")
+    return out
+
+
+def turn(a, b):
+    return (b - a + TURN) % (2 * TURN) - TURN
+
+
+def asked(held):
+    """A direction the game takes: left and right together are none."""
+    side = held & (LEFT | RIGHT)
+    return bool(held & (UP | DOWN)) or side in (LEFT, RIGHT)
+
+
+# --- the judges -------------------------------------------------------------------------------------------------------------------------------------------
+
+def same_steps(name, locked, free):
+    """Every pass of both runs: place, the unrounded place, action and, while he moves, the picture of the movement."""
+    a, b = passes(locked, name), passes(free, f"{name} without")
+    if [x["n"] for x in a] != [x["n"] for x in b]:
+        raise ValueError(f"{name}: {len(a)} passes with the lock and {len(b)} without are not the same ones")
+    followed = sum(kind == "A" and v[0] == 1 for kind, v in locked)
+    moved = ways = 0
+    for x, y in zip(a, b):
+        if y["held"] & lock_aim.R2:
+            raise ValueError(f"{name}: the lock button is held at pass {y['n']} of the run without it")
+        act = 0 if x["act"] == STANCE else x["act"]
+        one, two = ((act_, p["x"], p["y"], p["z"], p["cam"]["fx"], p["cam"]["fz"], *((p["cam"]["anim"], p["cam"]["frame"]) if act in GROUND + PASSING else ())) for act_, p in ((act, x), (y["act"], y)))
+        if one != two:
+            raise ValueError(f"{name}: pass {x['n']}: with the lock {one}, without it {two} (action, place, unrounded place, picture)")
+        if x["held"] & lock_aim.R2 and x["act"] in GROUND:
+            moved += 1
+            ways |= 1 << (x["held"] >> 4 & 15)
+    if moved < 200 or bin(ways).count("1") < 6:
+        raise ValueError(f"{name}: {moved} passes moving with the lock held, {bin(ways).count('1')} directions: too few to say anything")
+    return f"{name} PASS: {len(a)} passes the same, {moved} of them moving with the lock button held in {bin(ways).count('1')} directions, {followed} with a target"
+
+
+def not_stuck(name, log, free=60):
+    """A fight: never in the stance for longer than a press takes while a direction is held and nothing else plants him; no step longer than he can; at the
+    end, without the lock, he walks."""
+    p, still, before, locked, moved, blocked, hurt = passes(log, name), 0, None, 0, 0, 0, 0
+    for x in p:
+        step = math.dist((x["cam"]["fx"], x["cam"]["fz"]), before) / 65536 if before else 0
+        before = x["cam"]["fx"], x["cam"]["fz"]
+        if step > FASTEST:
+            raise ValueError(f"{name}: pass {x['n']}: a step of {step:.0f} units in action {x['act']:#x}")
+        hurt += x["act"] in (0xB, 0xC)
+        want = x["held"] & lock_aim.R2 and asked(x["held"]) and not x["window"]
+        still = still + 1 if want and x["act"] in (0, STANCE) else 0
+        if still > ROOT_PASSES:
+            raise ValueError(f"{name}: pass {x['n']}: a direction held for {still} passes with the lock and he stands (action {x['act']:#x})")
+        if want and x["act"] in GROUND:
+            locked += 1
+            moved += step >= 8
+            blocked += step < 8
+    end = p[-free:]
+    way = sum(math.dist((a["cam"]["fx"], a["cam"]["fz"]), (b["cam"]["fx"], b["cam"]["fz"])) for a, b in zip(end, end[1:])) / 65536
+    followed = sum(kind == "A" and v[0] == 1 for kind, v in log)
+    if way < 300:
+        raise ValueError(f"{name}: at the end he moves {way:.0f} units in {free} passes")
+    if locked < 200 or followed < 100:
+        raise ValueError(f"{name}: {locked} passes moving with the lock and {followed} with a target: too few to say anything")
+    return f"{name} PASS: {len(p)} passes, {locked} moving with the lock ({moved} a step, {blocked} against something), {followed} with a target, hit in {hurt}, {way:.0f} units walked at the end"
+
+
+def steady(name, log):
+    """A target that stands still: in the lock the view keeps one distance and one place from him, looks along his heading, and it and he never turn back and forth."""
+    p, seen, flips, most, last, before = passes(log, name), 0, 0, 0, 0, None
+    for x in p:
+        c, locked = x["cam"], x["held"] & lock_aim.R2 and x["target"] and x["act"] in (*GROUND, 0, STANCE) and x["cam"]["state"] == 3
+        if locked and before:
+            b = before["cam"]
+            if c["distance"] != b["distance"] and c["ticks"] == b["ticks"] == 0:
+                raise ValueError(f"{name}: pass {x['n']}: the view's distance goes from {b['distance']} to {c['distance']}")
+            by = turn(before["yaw"], x["yaw"])
+            most = max(most, abs(by))
+            if by * last < 0:
+                flips += 1
+                if min(abs(by), abs(last)) > 8:
+                    raise ValueError(f"{name}: pass {x['n']}: he turns {last:+d} and {by:+d} in two passes on end")
+            last, seen = by, seen + 1
+        else:
+            last = 0
+        before = x if locked else None
+    if seen < 200:
+        raise ValueError(f"{name}: {seen} passes in the lock: too few to say anything")
+    return f"{name} PASS: {seen} passes in the lock, the most he turned in one {most}, turned back by 8 or less {flips} times"
+
+
+def rate(name, log):
+    """Hits of 100 shots, by what he did when the shot left."""
+    fired = [f for f in lock_shots.shots(log) if bool(f["run"] & lock_aim.R2) == ("free" not in name)]
+    hit = sum(any(m[0] == "B" for m in f["met"]) for f in fired)
+    moving = sum(f["moving"] for f in fired)
+    if len(fired) < 40:
+        raise ValueError(f"{name}: {len(fired)} shots: too few to say anything")
+    return f"{name}: {hit} of {len(fired)} shots hit an enemy: {100 * hit / len(fired):.0f} of 100; he moved at {moving}"
+
+
+# --- the plays -------------------------------------------------------------------------------------------------------------------------------------------
 
 def staged(lock):
     """Open ground, a target that stays where it is: each way with the button, stop, fire on the run, stop."""
@@ -26,13 +169,177 @@ def staged(lock):
     return s
 
 
+def round_it(seed):
+    """All round one target, near and far, with stops; no direction towards it for long."""
+    rng, s = random.Random(3000 + seed), lock_aim.START
+    for _ in range(12):
+        s += "*foe:%d,%d,%d +2 .24 " % (rng.randrange(300, 1200), rng.randrange(-300, 300), rng.randrange(-200, 200))
+        for _ in range(3):
+            s += f"{rng.choice(('+Left', '+Right', '+Down+Left', '+Down+Right', '+Down'))}+2{rng.choice(('', '+A'))} .{rng.randrange(8, 30)} " + rng.choice(("", "+2 .8 "))
+        s += "+2 .6 - .8 "
+    return s
+
+
 def first(way):
     """The first enemy of a New Game, shot at while he goes this way."""
     return lock_shots.NEW + "?lock " + f"*life:0 {way}{LOCK} .20 {way}{LOCK}+A .60 {LOCK} .20 - .10 " * 3
 
 
+DIRECTIONS = ("Up", "Up", "Down", "Left", "Right", "Left", "Right", "Up+Left", "Up+Right", "Down+Left", "Down+Right", "Left+Right", "Up+Down")
+
+
+def walk(seed, lock, staging=True):
+    """Random steps: every direction, the stick half way, jumps, quick turns, shots, and the button down and up in between. One word takes one pass in both runs."""
+    rng, s = random.Random(seed), ""
+    for _ in range(60):
+        if staging:
+            s += rng.choice(("*foe:none ", *["*foe:%d,%d,%d " % (rng.randrange(-900, 1200), rng.randrange(-900, 900), rng.randrange(-300, 300))] * 5))
+        held = rng.random() < .75       # drawn in both runs
+        for _ in range(rng.randrange(1, 4)):
+            keys = [*(rng.choice(DIRECTIONS).split("+") if rng.random() < .85 else ()), *(["2"] if held and lock else ()),
+                    *(["Z"] if rng.random() < .1 else ()), *(["A"] if rng.random() < .4 else ())]
+            stick = rng.random() < .15
+            s += f"*left:{rng.randrange(-32767, 32768) if stick else 0},{rng.randrange(-32767, 32768) if stick else 0} "
+            s += ("+" + "+".join(keys) if keys else "-") + f" .{rng.randrange(1, 40)} "
+        s += "*left:0,0 " + rng.choice(("", "- .8 ", "- .14 "))
+    return s + "*left:0,0 - .30"
+
+
+def fight(seed):
+    """Random steps in a fight, mostly with the button held; at the end he walks off without it."""
+    rng, s = random.Random(5000 + seed), "*tough "
+    for _ in range(50):
+        s += "*life:0 "
+        if rng.random() < .25:
+            s += f"+{rng.choice(('Up', 'Up', 'Up+Left', 'Up+Right', 'Left', 'Right'))} .{rng.randrange(6, 40)} "
+        for _ in range(rng.randrange(1, 5)):
+            s += f"+{rng.choice(DIRECTIONS)}+2{rng.choice(('', '+A', '+A', '+A', '+Z'))} .{rng.randrange(3, 30)} "
+        s += rng.choice(("", "+2 .12 ", "+2+A .20 ", "- .8 "))
+    return s + "- .30 *life:0 +Up .14 +Left .14 +Down .14 +Right .14"
+
+
+CARD = "*pad title~Return .30 +Down .4 - .20 free~Z .10 play~Right,Z .10 "
+RATES = {"stand": ("", ""), "sides": ("+Left", "+Right"), "along": ("+Up", "+Down"), "round-left": ("+Left", "+Left"), "round-right": ("+Right", "+Right")}
+
+
+def rates():
+    """The first enemy of a New Game, not hurt by the shots. Two directions in turn keep him where he met it; each run again without the lock, from the heading it gave."""
+    out = {}
+    for still in ("*still ", ""):
+        for name, (one, two) in RATES.items():
+            for lock in (LOCK, "") if one else (LOCK,):
+                s = lock_shots.NEW + "?lock *tough " + still
+                for _ in range(20):
+                    s += f"*life:0 +2 .24 {one}{lock}+A .12 {two}{lock}+A .24 {one}{lock}+A .12 - .4 "
+                out[f"{'standing' if still else 'moving'}-{name}{'' if lock else '-free'}"] = (s, lock_shots.PLAYER)
+    return out
+
+
+def unchanged(seed):
+    """Play in which nothing may differ from the older program: name -> (script, arguments, scheme)."""
+    rng = random.Random(7000 + seed)
+    stance = lock_aim.START
+    for _ in range(40):
+        stance += "*foe:%d,%d,%d " % (rng.randrange(-900, 1500), rng.randrange(-900, 900), rng.randrange(-400, 400))
+        stance += f"- .24 +2 .{rng.randrange(4, 40)} +2+{rng.choice(('A', 'A', 'S', 'Z', 'X', 'A+Z'))} .{rng.randrange(2, 30)} +2 .{rng.randrange(2, 20)} - .24 +{rng.choice(DIRECTIONS)} .{rng.randrange(4, 20)} "
+    real = "*pad .1400 *life:0 "
+    return {"run-and-shoot-off": (real + walk(seed, True), lock_aim.DEATH, "2.0"), "scheme-1.0": (real + walk(seed, True), lock_aim.DEATH + lock_aim.KEEN, "1.0"),
+            "scheme-1.0-off": (real + walk(seed, True), lock_aim.DEATH, "1.0"),
+            "lock-on-setting-off": (real + "*lockon:0 " + walk(seed, True), lock_aim.DEATH + lock_aim.KEEN, "2.0"),
+            "stance": (stance + "- .30", lock_aim.DEATH + lock_aim.KEEN, "2.0"), "no-lock": (real + walk(seed, False), lock_aim.DEATH + lock_aim.KEEN, "2.0")}
+
+
 CASES = {"staged": (staged(LOCK), lock_aim.DEATH + lock_aim.KEEN, "2.0"), "staged_free": (staged(""), lock_aim.DEATH + lock_aim.KEEN, "2.0"),
          **{f"first_{name}": (first(way), lock_shots.PLAYER) for name, way in {"stand": "", **WAYS}.items()}}
+
+
+# --- the runs ------------------------------------------------------------------------------------------------------------------------------------------
+
+def play(game, here, name, case, **more):
+    return (lock_aim.play if len(case) == 3 else lock_shots.play)(game, here, name, case, **more)
+
+
+def program(folder):
+    """lock_shots.py's program with the probe of the movement behind its own two."""
+    folder.mkdir(parents=True, exist_ok=True)
+    probe = folder / "probe.c"
+    probe.write_text("".join((ROOT / f"tests/{n}.c").read_text() for n in ("pc_lock_live", "pc_hits_live", "pc_lock_run_live")))
+    return lock_shots.join.build(folder, probe, WRAPS)
+
+
+def steps(game, here, name, script, args):
+    """The run with the lock, then the one without it that is given its headings."""
+    locked = play(game, here, name, (script(True), *args))
+    turns = here / f"{name}.turns"
+    turns.write_text("".join("%d %d\n" % tuple(v) for kind, v in locked if kind == "L"))
+    free = play(game, here, f"{name}-free", (script(False), *args), LIVE_TURN=str(turns))
+    return same_steps(name, locked, free)
+
+
+def place(name):
+    """The arguments that start a play at a spawn point of the disc, from a card saved there."""
+    return lock_shots.areas({name})[f"{name}-pad".replace("/", "+")][1]
+
+
+TWIN = re.compile(r"^twin (\d+) ([0-9a-f]{16}) ([0-9a-f]{16}) ", re.M)
+
+
+def memory(text):
+    """The checksums of the game's memory and picture, pass by pass."""
+    rows = [(int(n), ram, vram) for n, ram, vram in TWIN.findall(text)]
+    if [n for n, *_ in rows] != list(range(rows[0][0], rows[0][0] + len(rows)) if rows else []):
+        raise ValueError("a pass is missing or there twice")
+    return rows
+
+
+def base(rev, seeds, here, pool):
+    """REV's program and this one play the same scripts; both with the same probe."""
+    try:
+        subprocess.run(["git", "checkout", "-q", rev, "--", "src", "include"], cwd=ROOT, check=True)
+        subprocess.run(["git", "diff", "--quiet", rev, "--", "src", "include"], cwd=ROOT, check=True)
+        new = subprocess.run(["git", "diff", "--name-only", "--diff-filter=A", rev, "HEAD", "--", "src", "include"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.split()
+        for path in new:
+            (ROOT / path).unlink()
+        configure()
+        lock_shots.join.make("base")
+        old = lock_shots.program(here / "base")
+    finally:
+        subprocess.run(["git", "checkout", "-q", "HEAD", "--", "src", "include"], cwd=ROOT, check=True)
+    configure()
+    lock_shots.join.make("none")
+    now = lock_shots.program(here / "now")
+    cases = {f"{name}-{seed}": case for seed in seeds for name, case in unchanged(seed).items()}
+    guard, sides = compare_guard.Guard("lock_run --base", "passes"), {}
+    for name, case in cases.items():
+        for side, game in (("base", old), ("now", now)):
+            out = here / side / f"{name}.out"
+            began = compare_guard.Started(out)
+            sides[name, side] = (game, out, began, pool.submit(play, game, here / side, name, case, LIVE_TWIN="1"))
+    bad = 0
+    for name in cases:
+        pair = []
+        for side in ("base", "now"):
+            game, out, began, run = sides[name, side]
+            log = run.result()
+            rows = memory(out.read_text())
+            pair.append(compare_guard.Side(f"{name} {side}", rows, program=game, how=(side,), log=out.read_text(), output=out, began=began, end=(rows[-1][0] if rows else None, passes_end(log))))
+        first = next((a[0] for a, b in zip(*(s.data for s in pair)) if a != b), None)
+        if first is not None:
+            print(f"{name} FAIL: memory or picture differ from pass {first}")
+            bad = 1
+        guard.pair(name, *pair, same_output="nothing may have changed here" if first is None else "")
+        print(f"{name}: {guard.count[name]} passes, {'the same' if first is None else 'NOT the same'}")
+    print(guard.done(list(cases)) + (": all the same" if not bad else ": NOT all the same"))
+    return bad
+
+
+def passes_end(log):
+    """The number the LIVE_TWIN line of the run's last pass must have: one line after each pass the probe closed."""
+    return max(v["n"] for kind, v in log if kind == "P") + 1
+
+
+def configure():
+    subprocess.run([sys.executable, str(ROOT / "tools/pc/configure_pc.py")], cwd=ROOT, check=True, capture_output=True)
 
 
 def survey(name, log):
@@ -51,23 +358,55 @@ def survey(name, log):
         last, n = key, n + 1
 
 
-if __name__ == "__main__":
+def work(mode, names, here, pool):
+    """name -> a run that returns the line to print; a judge that refuses raises ValueError."""
+    if mode == "--base":
+        return {}
+    game = program(here)
+    if mode == "--steps":
+        ruin, town = (lock_aim.DEATH + lock_aim.KEEN, "2.0"), (place("10/0"),)
+        plays = {f"ruin{n}": ((lambda lock, n=int(n): lock_aim.START + walk(n, lock)), ruin) for n in names}
+        plays |= {f"town{n}": ((lambda lock, n=int(n): CARD + walk(n, lock, staging=False)), town) for n in names[:3]}
+        return {n: pool.submit(steps, game, here, n, *case) for n, case in plays.items()}
+    if mode == "--fight":
+        starts = [(lock_shots.NEW + "?lock ", lock_shots.PLAYER), (CARD, place("14/6"))]
+        plays = {f"fight{n}": (starts[int(n) % 2][0] + fight(int(n)), starts[int(n) % 2][1]) for n in names}
+        return {n: pool.submit(lambda n=n, case=case: not_stuck(n, play(game, here, n, case))) for n, case in plays.items()}
+    if mode == "--view":
+        plays = {f"view{n}": (round_it(int(n)), lock_aim.DEATH + lock_aim.KEEN, "2.0") for n in names or (1, 2, 3)}
+        return {n: pool.submit(lambda n=n, case=case: steady(n, play(game, here, n, case))) for n, case in plays.items()}
+    if mode == "--rate":
+        return {n: pool.submit(lambda n=n, case=case: rate(n, play(game, here, n, case))) for n, case in rates().items() if not names or n in names}
+    return {n: pool.submit(play, game, here, n, CASES[n]) for n in names or CASES}
+
+
+def main(words):
+    mode = words[0] if words else ""
+    if mode not in ("--survey", "--steps", "--fight", "--view", "--rate", "--base") or mode in ("--steps", "--fight", "--base") and len(words) < 2:
+        raise SystemExit(__doc__)
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
-    names = [n for n in sys.argv[1:] if n != "--survey"]
-    here = ROOT / "build/pc/lock-run"
-    game = lock_shots.program(here)
-    lock_aim.SIZES.update(lock_shots.SIZES)
-    bad = 0
+    here, bad = ROOT / f"build/pc/lock-run{mode}", 0
+    lock_aim.SIZES.update(SIZES)
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
-        runs = {n: pool.submit(lock_aim.play if len(CASES[n]) == 3 else lock_shots.play, game, here, n, CASES[n]) for n in names or CASES}
+        if mode == "--base":
+            return base(words[1], [int(n) for n in words[2:] or (1, 2)], here, pool)
+        runs = work(mode, words[1:], here, pool)
         for n, run in runs.items():
             try:
-                log = run.result()
-                survey(n, log)
+                done = run.result()
+                if mode != "--survey":
+                    print(done)
+                    continue
+                survey(n, done)
                 if n.startswith("first"):
-                    lock_shots.table(n, log)
+                    lock_shots.table(n, done)
             except (ValueError, subprocess.TimeoutExpired) as exc:
                 print(f"{n} FAIL {exc}")
                 bad = 1
-    raise SystemExit(bad)
+    print(f"lock_run {mode}: {len(runs)} plays, {'FAIL' if bad else 'PASS' if mode != '--survey' else 'nothing judged'}")
+    return bad
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

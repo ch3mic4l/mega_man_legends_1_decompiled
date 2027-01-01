@@ -15,7 +15,8 @@
  * chest (F 2: he keeps the pad) or a trigger (F 0) posts it; *hands:B the bits of his byte +0xBD by which a scene (0x40) or a door's walk (0x20) takes
  * the pad, 0: back; *weapon:N the special weapon; *life:N (0: all of it); *skates; *calm the enemies of the area are taken out on every pass, he keeps
  * his life; *pin holds him at the place where he is (not in height), *pin:0 lets him go; *now: from here on the game reads each press in the pass it is made
- * in. Without it the buffer follows at the next vblank, and a pass that drew longer reads the press one pass sooner or later. */
+ * in; *tough no enemy dies; *still every enemy stays at the place where it is, *still:0 they move again; *lockon:N the game's own Lock-On setting, 0 off.
+ * Without *now the buffer follows at the next vblank, and a pass that drew longer reads the press one pass sooner or later. */
 #include "hooks.h"
 #include "memmap.h"
 #include "nearobj.h"
@@ -36,6 +37,8 @@ static s16 foe_at[3];
 static int pinned;
 static s16 pin_at[2];
 static int press_now;
+static int tough, still;
+static u8 still_at[16][0x1A];   /* PS1-layout: the places +0x14..0x1B and +0x1C..0x2B of an enemy's record, and whose they are */
 static PcHookFn pads_next;
 
 static void pads_now(void) {
@@ -198,6 +201,28 @@ static void before_pass(void) {
         for (int i = 0; i < 4; i++) Pool_class40_records[0x5A4 * i] = 0;
         if (pl->life > 0 && pl->life < pl->life_max) pl->life = pl->life_max;
     }
+    for (int i = 0; i < 16; i++) {
+        u8 *foe = D_8009F108 + 0x3C0 * i;
+        s16 life;
+
+        if (!(foe[0] & 3)) {
+            still_at[i][0x18] = 0;
+            continue;
+        }
+        memcpy(&life, foe + 0x6E, 2);
+        if (tough && life > 0) memcpy(foe + 0x6E, &(s16){1000}, 2);
+        if (!still || still_at[i][0x18] != 1 || still_at[i][0x19] != foe[1]) {
+            memcpy(still_at[i], foe + 0x14, 0x18);
+            still_at[i][0x18] = 1;
+            still_at[i][0x19] = foe[1];
+        } else {
+            /* not its height: it may jump */
+            memcpy(foe + 0x14, still_at[i], 2);
+            memcpy(foe + 0x18, still_at[i] + 4, 2);
+            memcpy(foe + 0x1C, still_at[i] + 8, 4);
+            memcpy(foe + 0x24, still_at[i] + 16, 4);
+        }
+    }
     if (pinned) {
         /* the walk keeps a place of its own and copies it over the other */
         pl->pos.x = pl->savedPos.x = pin_at[0];
@@ -271,6 +296,20 @@ static int extra(const char *word, int first) {
     if (strcmp(word, "*now") == 0) {
         if (!press_now) pads_next = pc_hooks_set_pads_update(pads_now);
         press_now = 1;
+        return 1;
+    }
+    if (strcmp(word, "*tough") == 0) {
+        tough = 1;
+        return 1;
+    }
+    if (strcmp(word, "*still") == 0 || strcmp(word, "*still:0") == 0) {
+        still = word[6] == '\0';
+        return 1;
+    }
+    if (sscanf(word, "*lockon:%d", &n) == 1) {
+        extern s8 Game_manual_aim_forced[];
+
+        Game_manual_aim_forced[0] = n == 0;
         return 1;
     }
     if (strcmp(word, "*skates") == 0) {
