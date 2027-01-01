@@ -1,6 +1,7 @@
 """The judges of tools/pc/lock_run.py on logs made up here: what each must accept, and each fault it must refuse. Needs neither the game nor the disc."""
 import math
 from pathlib import Path
+import re
 import sys
 
 import pytest
@@ -54,7 +55,11 @@ def put(n, part, **values):
 
 
 def test_the_same_steps_are_accepted():
-    assert run.same_steps("t", log(), log(lock=0)).startswith("t PASS: 300 passes the same, 293 of them moving with the lock button held in 7 directions, 300 with a target")
+    said = run.same_steps("t", log(), log(lock=0))
+    assert said.startswith("t PASS: 300 passes the same, 293 of them moving with the lock button held in 7 directions (") and "), 300 with a target" in said
+    one, two = re.search(r"\((\S+) units a pass, (\S+) without it\)", said).groups()
+    # by hand: four of the seven directions step 32, three step 32 on both axes; the very first pass has no step to measure
+    assert one == two and 32 < float(one) < 32 * math.sqrt(2)
 
 
 @pytest.mark.parametrize("side", ["lock", "free"])
@@ -249,6 +254,18 @@ def test_no_game_outside_a_job(monkeypatch):
             run.main(words)
     with pytest.raises(SystemExit, match="disposable MJS"):
         run.main(["--view"])
+
+
+def test_where_a_whole_run_of_base_ends():
+    """In the real game's run that ended at twin line 5063 the last P row was 5061 (MJS 270101-144838-ed2d2a); a run cut a pass short is refused."""
+    import compare_guard
+    log = [("P", {"n": n}) for n in (5059, 5060, 5061)]
+    rows = [(n, "a", "b") for n in range(1, 5064)]
+    side = lambda data: compare_guard.Side("base", data, given="a fixed list", end=(data[-1][0], run.passes_end(log)))  # noqa: E731
+    compare_guard.Guard("t", "passes").whole(side(rows))
+    for wrong in (rows[:-1], [*rows, (5064, "a", "b")]):
+        with pytest.raises(compare_guard.Refused, match="ended at"):
+            compare_guard.Guard("t", "passes").whole(side(wrong))
 
 
 def test_the_first_pass_that_differs():

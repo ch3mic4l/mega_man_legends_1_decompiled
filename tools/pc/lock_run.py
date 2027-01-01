@@ -99,6 +99,7 @@ def same_steps(name, locked, free):
         raise ValueError(f"{name}: {len(a)} passes with the lock and {len(b)} without are not the same ones")
     followed = sum(kind == "A" and v[0] == 1 for kind, v in locked)
     moved = ways = 0
+    far = [0, 0]
     for i, (x, y) in enumerate(zip(a, b)):
         if y["held"] & lock_aim.R2:
             raise ValueError(f"{name}: the lock button is held at pass {y['n']} of the run without it")
@@ -110,10 +111,13 @@ def same_steps(name, locked, free):
             raise ValueError(f"{name}: pass {x['n']}: with the lock {one}, without it {two} (action, place, unrounded place, picture){around(a, i)}\n  without:{around(b, i)}")
         if x["held"] & lock_aim.R2 and x["act"] in GROUND:
             moved += 1
+            for k, p in enumerate((a, b)):
+                if i and p[i]["n"] == p[i - 1]["n"] + 1:
+                    far[k] += math.dist(place_of(p[i]), place_of(p[i - 1]))
             ways |= 1 << (x["held"] >> 4 & 15)
     if moved < 200 or bin(ways).count("1") < 6:
         raise ValueError(f"{name}: {moved} passes moving with the lock held, {bin(ways).count('1')} directions: too few to say anything")
-    return f"{name} PASS: {len(a)} passes the same, {moved} of them moving with the lock button held in {bin(ways).count('1')} directions, {followed} with a target; actions with the button held {sorted({x['act'] for x in a if x['held'] & lock_aim.R2})}"
+    return f"{name} PASS: {len(a)} passes the same, {moved} of them moving with the lock button held in {bin(ways).count('1')} directions ({far[0] / moved:.2f} units a pass, {far[1] / moved:.2f} without it), {followed} with a target; actions with the button held {sorted({x['act'] for x in a if x['held'] & lock_aim.R2})}"
 
 
 def not_stuck(name, log, free=60):
@@ -605,8 +609,9 @@ def base(rev, seeds, here, pool):
 
 
 def passes_end(log):
-    """The number the LIVE_TWIN line of the run's last pass must have: one line after each pass the probe closed."""
-    return max(v["n"] for kind, v in log if kind == "P") + 1
+    """The number the last LIVE_TWIN line must have. The probe ends at the top of a pass: there it writes the P row of the pass that is over, with the number of
+    passes completed before this top, and then, one pass counted more, the twin line with that number and one."""
+    return max(v["n"] for kind, v in log if kind == "P") + 2
 
 
 def configure():
