@@ -174,6 +174,7 @@ def test_the_flicker_recorder_block_of_pc_main_is_there_beside_the_census():
 THROUGH = "through the switch"
 STATE = "state the software GPU keeps in every mode"
 ORIGINAL = "the original renderer's pixels: refused on Vulkan before the start"
+SHARP = "a sharp picture over the cell, High resolution only: VRAM and the native picture keep the cell"
 HIDES = "leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all"
 SITES = {
     ("src/pc/features/fix_flicker/fix_flicker.c", "gpu_select_on_mode"): (1, THROUGH),
@@ -189,6 +190,7 @@ SITES = {
     ("src/pc/features/glyphs.c", "gpu_select_watch"): (1, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_read_rect"): (3, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_write_rect"): (1, THROUGH),
+    ("src/pc/features/glyphs.c", "vkback_pictures"): (1, SHARP),
     ("src/pc/features/interp/steps.c", "gpu_soft_env"): (1, STATE),
     ("src/pc/features/interp/steps.c", "gpu_soft_set_tap"): (2, STATE),
     ("src/pc/features/interp/steps.c", "gpu_soft_stats"): (2, STATE),
@@ -241,19 +243,19 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 63
+    assert sum(len(v) for v in found.values()) == 64
     for (rel, name), (_, kind) in SITES.items():
-        assert kind in (THROUGH, STATE, ORIGINAL, HIDES), (rel, name)
+        assert kind in (THROUGH, STATE, ORIGINAL, HIDES, SHARP), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
             ("src/pc/features/renderer_opt.c", "vkback_start"), ("src/pc/features/renderer_opt.c", "vkback_stop")), (rel, name)
     # Compare the whole table, including duplicates, independently of source positions.
     plan = text("docs/design-2.0/renderer-plan.md")
     header = "| File | Call | Count | Class |\n|---|---|---|---|\n"
     _, table = plan.split(header)
-    rows, _ = table.split("\n\nThe four classes:", 1)
+    rows, _ = table.split("\n\nThe five classes:", 1)
     assert rows.splitlines() == [f"| `{rel}` | `{name}` | {count} | {kind} |"
                                  for (rel, name), (count, kind) in SITES.items()]
-    assert len(SITES) == 39 and "39 rows, 63 calls" in plan
+    assert len(SITES) == 40 and "40 rows, 64 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):

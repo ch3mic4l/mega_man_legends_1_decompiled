@@ -175,7 +175,7 @@ def test_the_written_out_test_files_are_this_trees(monkeypatch):
     f = findings()
     vc.judge_test_files(vc.test_files(ROOT), f)
     assert f.items == []
-    assert len(vc.TEST_FILES) == 17
+    assert len(vc.TEST_FILES) == 18
     # the step itself is red, before any kit or build, when one of them is not found
     monkeypatch.setattr(vc, "test_files", lambda root=ROOT: [t for t in vc.TEST_FILES if "flickcap" not in t])
     monkeypatch.setattr(vc, "kit", lambda *a, **k: pytest.fail("the kit is not asked for after a census finding"))

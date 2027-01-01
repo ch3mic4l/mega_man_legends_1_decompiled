@@ -32,11 +32,11 @@ def program(tmp_path_factory):
     return out
 
 
-def run(program, scale):
+def run(program, scale, *plant):
     env = {k: v for k, v in os.environ.items() if k != "MML_VK_DEVICE"}
     if env.get(gpu_run.CARD, "").startswith("NVIDIA "):     # as test_pc_gpuselect.py: the driver stays loaded
         env["LD_PRELOAD"] = ("libGLX_nvidia.so.0 " + env.get("LD_PRELOAD", "")).rstrip()
-    p = subprocess.run([str(program), str(scale)], env=env, capture_output=True, text=True, timeout=300)
+    p = subprocess.run([str(program), str(scale), *plant], env=env, capture_output=True, text=True, timeout=300)
     gpu_run.check_drawing(p.stderr, f"glyph_draw {scale}")
     return p
 
@@ -45,6 +45,12 @@ def run(program, scale):
 def test_each_picture_stands_in_its_cell_s_place_and_nowhere_else(program, scale):
     p = run(program, scale)
     assert p.returncode == 0 and f"glyph_draw: PASS scale {scale}:" in p.stdout, p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("plant, where", [("a box the model does not know", "random"), ("a stranger that is one", "strangers")])
+def test_the_random_twin_sees_a_planted_difference(program, plant, where):
+    p = run(program, 2, plant)
+    assert p.returncode == 1 and f"glyph_draw: FAIL {where}" in p.stdout, p.stdout + p.stderr
 
 
 # One fault of gpu_vk.c each: (the text, what replaces it, the step that must see it).

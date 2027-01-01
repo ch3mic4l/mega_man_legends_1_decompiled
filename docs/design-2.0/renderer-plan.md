@@ -283,7 +283,7 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of `gpu_select_on_mode` or the listener calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-39 rows, 63 calls. A call the list does not have fails the test, and so does any listed call of a function that
+40 rows, 64 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -304,6 +304,7 @@ that draws.)
 | `src/pc/features/glyphs.c` | `gpu_select_watch` | 1 | through the switch |
 | `src/pc/features/glyphs.c` | `gpu_select_read_rect` | 3 | through the switch |
 | `src/pc/features/glyphs.c` | `gpu_select_write_rect` | 1 | through the switch |
+| `src/pc/features/glyphs.c` | `vkback_pictures` | 1 | a sharp picture over the cell, High resolution only: VRAM and the native picture keep the cell |
 | `src/pc/features/interp/steps.c` | `gpu_soft_env` | 1 | state the software GPU keeps in every mode |
 | `src/pc/features/interp/steps.c` | `gpu_soft_set_tap` | 2 | state the software GPU keeps in every mode |
 | `src/pc/features/interp/steps.c` | `gpu_soft_stats` | 2 | state the software GPU keeps in every mode |
@@ -331,7 +332,7 @@ that draws.)
 | `src/pc/gpu/gpucap.c` | `gpu_soft_set_tap` | 2 | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c` | `gpu_soft_xfer_pending` | 1 | state the software GPU keeps in every mode |
 
-The four classes:
+The five classes:
 
 - **through the switch**: the calls above. `renderer_opt.c` starts the Vulkan back end through it too, and never only to ask whether
   this system has a device.
@@ -342,6 +343,8 @@ The four classes:
 - **leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all**: Skip cutscene's flag
   (`gpu_select_set_unseen`; `docs/pc-skip.md`, "What is not drawn"). The rule is one function, `gpu_soft_unseen_at`, asked by
   the software GPU for each polygon, line and rectangle and by the Vulkan GPU where it would put one into its vertex buffer.
+- **a sharp picture over the cell, High resolution only: VRAM and the native picture keep the cell**: `glyphs.c` says which cells of the font page have a button
+  picture of ours and paints them when asked (`glyphs.md`, "Sharp pictures"). Nothing is read, and the pass at the game's own size draws the cell.
 - **the original renderer's pixels: refused on Vulkan before the start**: the flicker recorder's per-pixel history
   (`gpu_soft_set_history`: which primitive drew each pixel last) exists only where the software GPU rasterizes.
   `pc_game --renderer vulkan --flicker-log FILE` ends before the window opens with one line, `pc_game: setup error:

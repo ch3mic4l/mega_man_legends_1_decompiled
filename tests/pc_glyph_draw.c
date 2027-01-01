@@ -1,6 +1,6 @@
-/* The sharp pictures in the picture (gpu_vk.h, gpu_vk_pictures), on synthetic input: glyph_draw SCALE. The paint says which picture, which
+/* The sharp pictures in the picture (gpu_vk.h, gpu_vk_pictures), on synthetic input: glyph_draw SCALE [PLANT]. The paint says which picture, which
  * column and which row a pixel is, so one drawn a step beside its place or from another cell is seen. Every step reads the whole drawing
- * at scale back and VRAM as the game reads it. tests/test_pc_glyph_pictures.py runs it and plants the faults. */
+ * at scale back and VRAM as the game reads it. tests/test_pc_glyph_draw.py runs it and plants the faults. */
 #include "gpu_vk.h"
 
 #include <stdio.h>
@@ -146,7 +146,7 @@ static void nearly(void) {
     GP0(0xE100000Fu, 0x64808080u, XY(130, 30), UV(0, 48, 0), XY(12, 12));
     GP0(0xE100009Fu, 0x64808080u, XY(150, 30), UV(0, 48, 0), XY(12, 12));         /* read as 8-bit */
     GP0(PAGE, 0xE2000001u, 0x64808080u, XY(170, 30), UV(0, 48, 0), XY(12, 12), 0xE2000000u);      /* through a texture window */
-    GP0(0x2C808080u, XY(10, 60), UV(0, 48, 0), XY(22, 60), UV(12, 48, 0) & 0xFFFFu | 0x1Fu << 16, XY(10, 72), UV(0, 60, 0) & 0xFFFFu, XY(22, 72), UV(12, 60, 0) & 0xFFFFu);
+    GP0(0x2C808080u, XY(10, 60), UV(0, 48, 0), XY(22, 60), (UV(12, 48, 0) & 0xFFFFu) | 0x1Fu << 16, XY(10, 72), UV(0, 60, 0) & 0xFFFFu, XY(22, 72), UV(12, 60, 0) & 0xFFFFu);
 }
 
 static void covered(void) {
@@ -169,13 +169,169 @@ static void stacked(void) {
     GP0(0x62000000u, XY(40, 46), XY(12, 6));                  /* a half-dark band over the lower half: blends with the picture */
 }
 
+/* The definition, held against random input: a picture is a sprite like any other, so after any run of boxes, bands, clears and pictures each
+ * pixel is what painting them one after the other gives. `model` paints them itself, from colour_of and the commands alone; `loose` says how
+ * far the renderer's five bits a colour may lie from it. */
+static u32 *model;
+static u8 *loose;
+static u32 rng = 1, strangers;
+static const char *plant = "";
+
+static u32 dice(u32 sides) {
+    rng = rng * 1664525u + 1013904223u;
+    return (rng >> 8) % sides;
+}
+
+static u32 five(u32 c) {
+    return (c >> 3 & 31u) * 255 / 31;
+}
+
+/* kind 0: a box, 1: a half-seen band over what is there, 2: picture i dimmed by `shade` */
+static void model_rect(int kind, int px, int py, u32 w, u32 h, u32 colour, u32 i, u32 shade) {
+    int x, y, k;
+
+    for (y = py * (int)n; y < (py + (int)h) * (int)n; y++) {
+        for (x = px * (int)n; x < (px + (int)w) * (int)n; x++) {
+            u32 *m = &model[y * 320 * (int)n + x], top = colour, a = 255, out = 0;
+            u8 *l = &loose[y * 320 * (int)n + x];
+
+            if (x < 0 || y < 0 || x >= 320 * (int)n || y >= 240 * (int)n) continue;
+            if (kind == 2) {
+                top = colour_of(i, (u32)(x - px * (int)n), (u32)(y - py * (int)n), w);
+                a = top >> 24;
+                if (a == 0) continue;
+            }
+            for (k = 0; k < 24; k += 8) {
+                u32 c = top >> k & 255, old = *m >> k & 255;
+
+                if (kind == 2) c = c * shade / 128 > 255 ? 255 : c * shade / 128;
+                else c = five(c);
+                if (kind == 1) c = (c + old) / 2;
+                out |= (c * a + old * (255 - a)) / 255 << k;
+            }
+            *l = (u8)(kind == 1 ? *l / 2 + 9 : a == 255 ? 2 : *l + 2);
+            *m = out;
+        }
+    }
+}
+
+static void random_scene(void) {
+    u32 k;
+
+    model_rect(0, 0, 0, 320, 240, 0x503010u, 0, 0);
+    for (k = 0; k < 400; k++) {
+        u32 what = dice(10), i = dice(COUNT), shade = dice(4) ? 128 : 16 + dice(200), w = 1 + dice(40), h = 1 + dice(24), colour = dice(1u << 24);
+        int x = (int)dice(336) - 16, y = (int)dice(252) - 12;
+
+        if (what < 6) {
+            GP0(0x64000000u | shade * 0x10101u, XY(x & 0x7FF, (y & 0x7FF)), UV(list[i].u, list[i].v, dice(16)), XY(list[i].w, 12));
+            model_rect(2, x, y, list[i].w, 12, 0, i, shade);
+        } else if (what < 8) {
+            GP0(0x60000000u | colour, XY(x & 0x7FF, (y & 0x7FF)), XY(w, h));
+            model_rect(0, x, y, w, h, colour, 0, 0);
+        } else if (what < 9) {
+            GP0(0x62000000u | colour, XY(x & 0x7FF, (y & 0x7FF)), XY(w, h));
+            model_rect(1, x, y, w, h, colour, 0, 0);
+        } else {
+            x = (int)dice(18) * 16;
+            y = (int)dice(200);
+            GP0(0x02000000u | colour, XY(x, y), XY(32, h));
+            model_rect(0, x, y, 32, h, colour, 0, 0);
+        }
+    }
+    if (strcmp(plant, "a box the model does not know") == 0) GP0(0x60FFFFFFu, XY(100, 100), XY(20, 20));
+}
+
+/* Sprites of the font page a step away from a picture, at random: by the definition's own words (whole, opaque, unflipped, 4-bit, of that page, no
+ * window, one of its sixteen colour sets) none is one; one that happens to be is left out. */
+static void stranger_scene(void) {
+    u32 k;
+
+    strangers = 0;
+    for (k = 0; k < 400; k++) {
+        u32 i = dice(COUNT), u = list[i].u, v = list[i].v, w = list[i].w, h = 12, command = 0x64808080u, mode = PAGE, window = 0;
+        u32 clut = UV(0, 0, dice(16)) >> 16, j, is;
+
+        for (j = 1 + dice(3); j > 0; j--) {
+            switch (dice(9)) {
+            case 0: u = (u + 1 + dice(200)) & 255; break;
+            case 1: v = (v + 1 + dice(200)) & 255; break;
+            case 2: w = 1 + dice(130); break;
+            case 3: h = 1 + dice(24); break;
+            case 4: command |= 0x02000000u; break;
+            case 5: mode ^= dice(2) ? 0x1000u : 0x2000u; break;
+            case 6: mode = (mode & ~0x1Fu) | dice(31); break;
+            case 7: window = 1 + dice(1023); break;
+            default: clut = dice(508) << 6 | dice(64); break;
+            }
+        }
+        for (is = j = 0; j < COUNT; j++) is |= list[j].u == u && list[j].v == v && list[j].w == w && h == 12;
+        if (is && (command & 0x02000000u) == 0 && mode == PAGE && window == 0 && clut >> 6 >= 508) continue;
+        strangers++;
+        GP0(mode, 0xE2000000u | window, command, XY(dice(300), dice(220)), u | v << 8 | clut << 16, XY(w, h));
+    }
+    GP0(PAGE, 0xE2000000u);
+    if (strcmp(plant, "a stranger that is one") == 0) GP0(0x64808080u, XY(10, 10), UV(0, 48, 0), XY(12, 12));
+}
+
+static void random_twin(void) {
+    u32 seed, x, y, pictures = 0;
+
+    model = malloc(320u * 240 * n * n * 4);
+    loose = malloc(320u * 240 * n * n);
+    step = "random";
+    CHECK(model != NULL && loose != NULL);
+    for (seed = 1; seed <= 3; seed++) {
+        step = "random";
+        gpu_vk_pictures(list, COUNT, paint);
+        begin();
+        rng = seed;
+        random_scene();
+        CHECK(gpu_vk_picture_pixels(with, 0) && gpu_vk_error() == NULL);
+        for (y = 0; y < 240 * n; y++) {
+            for (x = 0; x < 320 * n; x++) {
+                u32 m = model[y * 320 * n + x];
+
+                if (near(at(with, x, y), m, loose[y * 320 * n + x])) continue;
+                printf("glyph_draw: FAIL random scale %u seed %u pixel (%u, %u): %06X, not %06X\n", n, seed, x, y, at(with, x, y) & 0xFFFFFF, m);
+                exit(1);
+            }
+        }
+        /* without the list the same commands give another drawing: the twin has looked at pictures */
+        gpu_vk_pictures(NULL, 0, NULL);
+        begin();
+        rng = seed;
+        random_scene();
+        CHECK(gpu_vk_picture_pixels(without, 0));
+        for (x = 0; x < 1024 * 512 * n * n; x++) pictures += with[x] != without[x];
+        rng = seed + 100;
+        step = "strangers";
+        gpu_vk_pictures(NULL, 0, NULL);
+        begin();
+        stranger_scene();
+        CHECK(gpu_vk_picture_pixels(without, 0));
+        gpu_vk_pictures(list, COUNT, paint);
+        painted = 0;
+        rng = seed + 100;
+        begin();
+        stranger_scene();
+        CHECK(strangers > 300 && gpu_vk_picture_pixels(with, 0));
+        CHECK(painted == 0 && memcmp(with, without, 1024u * 512 * n * n * 4) == 0);
+    }
+    step = "random";
+    CHECK(pictures > 3000 * n * n);
+    free(model);
+    free(loose);
+}
+
 int main(int argc, char **argv) {
     static const u32 all[COUNT][4] = {{10, 30, 12, 12}, {30, 31, 12, 12}, {50, 32, 12, 12}, {70, 33, 12, 12}, {90, 34, 12, 12}, {110, 35, 12, 12},
                                       {130, 36, 12, 12}, {150, 37, 12, 12}, {20, 60, 116, 12}, {20, 80, 48, 12}};
     char err[256];
     u32 i, x, y, seen = 0;
 
-    n = argc == 2 ? (u32)atoi(argv[1]) : 0;
+    n = argc >= 2 ? (u32)atoi(argv[1]) : 0;
+    if (argc == 3) plant = argv[2];
     CHECK(n >= 1 && n <= 8);
     if (gpu_vk_init(n, getenv("MML_CARD"), err, sizeof(err)) != 0) {
         printf("glyph_draw: FAIL no renderer: %s\n", err);
@@ -224,6 +380,7 @@ int main(int argc, char **argv) {
     CHECK(near(at(with, 16 * n, 36 * n), colour_of(0, 6 * n, 6 * n, 12), 2));
     gpu_vk_pictures(NULL, 0, NULL);
     both("places", places);
+    random_twin();
     gpu_vk_pictures(NULL, 0, NULL);
     printf("glyph_draw: PASS scale %u: %u pixels of %u pictures\n", n, seen, COUNT);
     gpu_vk_shutdown();
