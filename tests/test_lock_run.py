@@ -200,6 +200,23 @@ def test_a_special_weapon_stops_him():
         run.planted("t", stands, situation(lambda rows: None))
 
 
+def test_the_kick_stops_him():
+    def kicks(still, bit=0x80):
+        def change(rows):
+            for r in rows[41:61]:
+                r["P"]["fire"] = bit
+                if still:
+                    r["C"].update(fx=rows[41]["C"]["fx"], fz=rows[41]["C"]["fz"])
+        return change
+    stands = situation(kicks(True))
+    assert run.planted("t", stands, stands, 0x80).startswith("16 passes of the weapon stood, 0 units")
+    with pytest.raises(ValueError, match="he moves 32 units in pass 5"):
+        run.planted("t", situation(kicks(False)), stands, 0x80)
+    with pytest.raises(ValueError, match="0 passes of the weapon with"):       # a special weapon is no kick
+        run.planted("t", situation(kicks(True, 0x40)), stands, 0x80)
+    assert "*unarmed" in run.kick() and "+A" in run.kick() and "+Right" not in run.kick("")
+
+
 def test_left_with_right_is_no_direction():
     assert not run.asked(LEFT | RIGHT) and run.asked(LEFT | RIGHT | UP) and run.asked(LEFT) and not run.asked(R2)
 

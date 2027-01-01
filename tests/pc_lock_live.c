@@ -13,7 +13,7 @@
  * Staged, and said so by the script: *foe:F,R,D a target F units ahead, R to his right, D below him (its place in the world stays); *foe:none no target;
  * *foe:real the game's own choice again; *talk:F,E the game's own request for the stage's text E, as a
  * chest (F 2: he keeps the pad) or a trigger (F 0) posts it; *hands:B the bits of his byte +0xBD by which a scene (0x40) or a door's walk (0x20) takes
- * the pad, 0: back; *weapon:N the special weapon; *life:N (0: all of it); *skates; *calm the enemies of the area are taken out on every pass, he keeps
+ * the pad, 0: back; *weapon:N the special weapon; *life:N (0: all of it); *skates; *unarmed he has no buster, as in a town; *calm the enemies of the area are taken out on every pass, he keeps
  * his life; *pin holds him at the place where he is (not in height), *pin:0 lets him go; *now: from here on the game reads each press in the pass it is made
  * in, a virtual gamepad's too; *tough no enemy dies; *still every enemy stays at the place where it is, *still:0 they move again; *lockon:N the game's own Lock-On setting, 0 off.
  * Without *now the buffer follows at the next vblank, and a pass that drew longer reads the press one pass sooner or later. */
@@ -311,6 +311,10 @@ static int extra(const char *word, int first) {
         extern s8 Game_manual_aim_forced[];
 
         Game_manual_aim_forced[0] = n == 0;
+        return 1;
+    }
+    if (strcmp(word, "*unarmed") == 0) {
+        ((PL_WORK *)Player_work)->f171 = 0;
         return 1;
     }
     if (strcmp(word, "*skates") == 0) {

@@ -7,7 +7,7 @@
     lock_run.py --fight SEED...     random fights with the lock and movement, against the real enemies of two ruins: he is never left standing while a direction
                                     is held, never moves further in a pass than he can, and can walk on at the end
     lock_run.py --view              a target all round: the view stays at one distance, behind his heading, and never turns back and forth; he faces it, or turns as fast as the stance
-    lock_run.py --through [NAME...] he runs locked on INTO each situation of SITUATIONS (a text, a scene, START, the save screen, a special weapon, a door, a boss, ...):
+    lock_run.py --through [NAME...] he runs locked on INTO each situation of SITUATIONS (a text, a scene, START, the save screen, a special weapon, the kick, a door, a boss, ...):
                                     it must come out of such a run, and after it he runs locked on again, lets go and walks, with no view of the stance left up
     lock_run.py --rate              how many of his shots hit, standing and moving enemies: standing and running with the lock, running without it
     lock_run.py --base REV          fixed seeds of play where nothing may have changed (Run and shoot off, scheme 1.0, the game's own Lock-On setting off, the
@@ -272,26 +272,26 @@ def through(name, log):
     return told + f", {len(again)} after it, then {way:.0f} units walked without the button"
 
 
-def pushes(log):
-    """How far a special weapon moves him by itself, pass by pass of its action: the longest step in each."""
+def pushes(log, bit=0x40):
+    """How far a special weapon (BIT 0x40 of his action byte) or the kick of one without a buster (0x80) moves him by itself, pass by pass of its action: the longest step in each."""
     out, n, before = {}, 0, None
     for x in every(log):
-        n = n + 1 if x["fire"] & 0x40 and x["main"] == 3 and x["cam"] else 0
+        n = n + 1 if x["fire"] & bit and x["main"] == 3 and x["cam"] else 0
         if n and before:
             out[n] = max(out.get(n, 0), math.dist(place_of(x), place_of(before)))
         before = x if x["cam"] else before
     return out
 
 
-def planted(name, log, standing):
-    """A special weapon stops him, whatever direction is held: from the fourth pass of its action on he stays where he is, or goes no further than the weapon
+def planted(name, log, standing, bit=0x40):
+    """A special weapon, or the kick, stops him, whatever direction is held: from the fourth pass of its action on he stays where he is, or goes no further than the weapon
     itself pushes him in the same pass when it is fired out of the stance with no direction (STANDING, another play)."""
-    own = pushes(standing)
+    own = pushes(standing, bit)
     if len(own) < 5:
         raise ValueError(f"{name}: {len(own)} passes of the weapon in the play that stands: nothing to compare with")
     p, n, stood, before = every(log), 0, 0, None
     for i, x in enumerate(p):
-        n = n + 1 if x["fire"] & 0x40 and x["main"] == 3 and x["cam"] else 0
+        n = n + 1 if x["fire"] & bit and x["main"] == 3 and x["cam"] else 0
         if n > 4 and asked(x["held"]) and x["act"] not in (0xB, 0xC):
             step = math.dist(place_of(x), place_of(before))
             if step > 1 + max(own.get(k, 0) for k in (n - 1, n, n + 1)):
@@ -416,6 +416,11 @@ def mouse_run(what, before=".1400 *calm .4 "):
     return before + f"*foe:600,0,0 *right:1 +D .20 {what} " + OUT
 
 
+def kick(way="+Right"):
+    """He has no buster, as in a town: its button is the kick, twice out of the run."""
+    return (lock_aim.START + "*unarmed *foe:600,0,0 .30 " + f"{way}+2 .20 {way}+2+A .30 {way}+2 .40 " * 2 + "- .30 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10")
+
+
 def special(slot, way="+Right"):
     """The special weapon in the run, twice, then the buster's. Triangle and the stick's directions on a gamepad."""
     return (lock_aim.START + f"*foe:none *weapon:{slot} .90 *foe:600,0,0 " + f"{way}+2 .20 {way}+2+S .50 {way}+2 .40 " * 2 + "- .30 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10")
@@ -444,6 +449,7 @@ def _situations():
                  lambda x: in_lock_run(x) and x["target"], 400, 4, False),     # five runs at it, each but the first out of another
         "skates": ((lock_aim.START + "*foe:600,0,0 +Up+2 .20 *skates - .6 +X .60 +X+Up .30 +X+Up+2 .20 +2 .20 - .60 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10", death + keen, "2.0"),
                    lambda x: x["act"] == lock_aim.SKATE and x["main"] == 3, 30, 1, True)}
+    out["kick"] = ((kick(), death + keen, "2.0"), lambda x: x["fire"] & 0x80 and x["main"] == 3, 6, 2, True)
     for n in range(2, 14):
         out[f"weapon{n}"] = ((special(n), death + keen, "2.0"), lambda x: x["fire"] & 0x40 and x["main"] == 3, 6, 1, True)
     return out
@@ -680,6 +686,8 @@ def work(mode, names, here, pool, game=None):
     if mode == "--through":
         def one(n):
             log = play(game, here, n, SITUATIONS[n][0])
+            if n == "kick":
+                return through(n, log) + ", " + planted(n, log, play(game, here, "kick-stands", (kick(""), *SITUATIONS[n][0][1:])), 0x80)
             if not n.startswith("weapon"):
                 return through(n, log)
             return through(n, log) + ", " + planted(n, log, play(game, here, f"{n}-stands", (special(int(n[6:]), ""), *SITUATIONS[n][0][1:])))
