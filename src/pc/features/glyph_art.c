@@ -9,6 +9,7 @@
 #define CELL 12.0f
 #define MARGIN 0.2f     /* clear of the letters beside it */
 #define RIM 0.7f        /* the dark edge that parts a picture from any box */
+#define CLEAR 1.55f     /* a cap's letters keep this far from the cell's top and bottom: half a pixel of ground inside the rim */
 #define SEGMENTS 400    /* the longest key name, its curves in pieces */
 #define PIECES 8        /* straight pieces a bend */
 #define UNITS 14.0f     /* a capital's height in the strokes' units */
@@ -121,16 +122,16 @@ static void lay(Text *t, const char *text, float gap) {
 }
 
 /* The text centred on `x`, capitals `high` from `top`, at most `wide` across; both measured through the strokes' middles, half a stroke
- * being `bold`. A letter that hangs below its line (p, g) moves the text up, clear of the cap's rim. */
+ * being `bold`. A letter that hangs below its line (p, g) moves the text up and makes it a little lower, clear of the cap's rim. */
 static void fit(Text *t, float x, float top, float high, float wide, float bold) {
     float low = 0.0f;
     int i;
 
-    t->sy = high / UNITS;
+    for (i = 0; i < t->count; i++) low = fmaxf(low, fmaxf(t->line[i].ay, t->line[i].by));
+    t->sy = low > 0.0f ? fminf(high / UNITS, (CELL - 2.0f * (CLEAR + bold)) / low) : high / UNITS;
     t->sx = t->width > 0.0f ? fminf(t->sy * 1.25f, wide / t->width) : t->sy;
     t->x = x - t->width * t->sx / 2.0f;
-    for (i = 0; i < t->count; i++) low = fmaxf(low, fmaxf(t->line[i].ay, t->line[i].by));
-    t->y = fminf(top, CELL - 0.35f - RIM - 0.2f - bold - low * t->sy);
+    t->y = fminf(top, CELL - CLEAR - bold - low * t->sy);
     for (i = 0; i < t->count; i++) {
         t->line[i].ax = t->x + t->line[i].ax * t->sx;
         t->line[i].bx = t->x + t->line[i].bx * t->sx;

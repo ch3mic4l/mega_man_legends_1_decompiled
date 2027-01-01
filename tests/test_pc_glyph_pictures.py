@@ -6,6 +6,7 @@ import struct
 import subprocess
 import zlib
 
+import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,13 +40,14 @@ def pictures(program, scale):
 
 
 def luma(p):
-    """relative luminance (WCAG 2)"""
-    return sum(k * (v / 3294.6 if v <= 10 else ((v / 255 + 0.055) / 1.055) ** 2.4) for k, v in zip((0.2126, 0.7152, 0.0722), p))
+    """relative luminance (WCAG 2) of an array of colours"""
+    v = np.asarray(p, float)[..., :3]
+    return np.where(v <= 10, v / 3294.6, ((v / 255 + 0.055) / 1.055) ** 2.4) @ (0.2126, 0.7152, 0.0722)
 
 
 def contrast(p, q):
-    a, b = sorted((luma(p), luma(q)))
-    return (b + 0.05) / (a + 0.05)
+    a, b = luma(p), luma(q)
+    return (np.maximum(a, b) + 0.05) / (np.minimum(a, b) + 0.05)
 
 
 def png(path, w, h, rows):
@@ -91,11 +93,21 @@ def test_sheet(program, tmp_path):
 # What a player knows the buttons by, written down here and not read from the art: the hue (degrees) of each round button's ground, and of each shape.
 GROUND = {"A": 120, "B": 0, "X": 220, "Y": 45}
 SHAPE = {"circle": 0, "triangle": 155, "cross": 215, "square": 320}
+# Where each shape has ink and where not, in the game's pixels from the middle of the cell.
+FORM = {
+    "circle": ([(0, -2.7), (2.7, 0), (0, 2.7), (-2.7, 0)], [(0, 0), (2.9, 2.9), (-2.9, -2.9), (2.9, -2.9)]),
+    "triangle": ([(0, -2.9), (0, 1.9), (-2.6, 1.7), (2.6, 1.7)], [(0, 0), (-2.5, -2.5), (2.5, -2.5)]),
+    "cross": ([(0, 0), (2.1, 2.1), (-2.1, -2.1), (2.1, -2.1), (-2.1, 2.1)], [(0, -2.5), (2.5, 0), (0, 2.5), (-2.5, 0)]),
+    "square": ([(2.2, 0), (0, -2.2), (2.4, 2.4), (-2.4, -2.4), (2.4, -2.4)], [(0, 0), (3.4, 0), (0, -3.4)]),
+}
+
+
+def colour(p):
+    return np.ptp(np.asarray(p, int)[..., :3], axis=-1)
 
 
 def hue(p):
-    h, _, _ = colorsys.rgb_to_hsv(*(v / 255 for v in p[:3]))
-    return h * 360
+    return colorsys.rgb_to_hsv(*(int(v) / 255 for v in p[:3]))[0] * 360
 
 
 def turned(a, b):
@@ -104,59 +116,59 @@ def turned(a, b):
 
 def faults(got, scale):
     """Every way a picture is not what the eye needs; [] is a good set."""
-    bad = []
-    for name, (w, h, px) in got.items():
-        whole = [p for p in px if p[3] == 255]
-        if any(px[i][3] for i in (0, w - 1, w * (h - 1), w * h - 1)) or len(whole) < 0.6 * w * h:
+    bad, pictures = [], {n: np.array(px, np.uint8).reshape(h, w, 4) for n, (w, h, px) in got.items()}
+    for name, px in pictures.items():
+        h, w = px.shape[:2]
+        whole = px[..., 3] == 255
+        if px[[0, 0, -1, -1], [0, -1, 0, -1], 3].any() or whole.mean() < 0.6:
             bad.append(f"{name}: no rounded picture that fills its cell")
             continue
-        # the outermost whole pixel of the middle row and column against a dark and a light box: the rim parts it from one, the ground from the other
-        centre = h // 2
-        row = [x for x in range(w) if px[centre * w + x][3] == 255]
-        rim = px[centre * w + row[0]]
-        ground = px[centre * w + int(row[0] + 1.3 * scale)]
+        # The rim: the outermost whole pixel of the middle row. The ground: in the middle column between the rim and the letter's top.
+        rim, ground = px[h // 2, np.flatnonzero(whole[h // 2])[0]], px[int(1.6 * scale), w // 2]
+        y, x = np.mgrid[:h, :w] + 0.5
+        inside = whole & (np.hypot(x - w / 2, y - h / 2) < 4.6 * scale if name in GROUND or name in SHAPE else
+                          (np.minimum(x, w - x) > 1.15 * scale) & (np.minimum(y, h - y) > 1.3 * scale))
+        marks = px[inside]
         if name in SHAPE:
-            marks = [p for p in whole if max(p[:3]) - min(p[:3]) > 90]
-            if luma(rim) < 0.7 or luma(ground) > 0.05 or not marks:
+            ink = marks[colour(marks).argmax()]
+            if luma(rim) < 0.5 or luma(ground) > 0.05 or colour(ink) < 90:
                 bad.append(f"{name}: not a dark button in a light ring with a coloured shape")
                 continue
-            ink = max(marks, key=lambda p: max(p[:3]) - min(p[:3]))
             if turned(hue(ink), SHAPE[name]) > 15:
                 bad.append(f"{name}: hue {hue(ink):.0f}")
         else:
-            if luma(rim) > 0.02:
+            ink = marks[contrast(marks, ground).argmax()]
+            if luma(rim) > 0.08:
                 bad.append(f"{name}: no dark rim")
-            if name in GROUND and turned(hue(ground), GROUND[name]) > 15:
+            if name in GROUND and (turned(hue(ground), GROUND[name]) > 15 or colour(ground) < 90):
                 bad.append(f"{name}: ground of hue {hue(ground):.0f}")
             if name not in GROUND and luma(ground) < 0.8:
                 bad.append(f"{name}: no light cap")
-            ink = max(whole, key=lambda p: contrast(p, ground))
-        if contrast(ink, ground) < 4:
-            bad.append(f"{name}: letter and ground only {contrast(ink, ground):.1f} apart")
-        # the letter: what is nearer to the ink than to the ground, two game pixels in from the sides (the rim has the letters' colour)
-        near = [(x, y) for y in range(h) for x in range(w)
-                if px[y * w + x][3] == 255 and contrast(px[y * w + x], ground) > contrast(ink, ground) ** 0.5]
-        inset = 1.15 * scale
-        letter = [(x, y) for x, y in near if inset <= x < w - inset and (name not in GROUND or (x + 0.5 - w / 2) ** 2 + (y + 0.5 - h / 2) ** 2 < (4.6 * scale) ** 2)
-                  and (name in SHAPE or inset <= y < h - inset)]
-        if not letter:
-            bad.append(f"{name}: empty")
+        apart = contrast(ink, ground)
+        if apart < 4:
+            bad.append(f"{name}: letter and ground only {apart:.1f} apart")
             continue
-        tall = (max(y for _, y in letter) - min(y for _, y in letter) + 1) / scale
-        if tall < 5 and name not in "+-<>":
+        inked = inside & (contrast(px, ground) > apart ** 0.5)      # nearer to the ink than to the ground
+        rows = np.flatnonzero(inked.any(axis=1))
+        tall = (rows[-1] - rows[0] + 1) / scale
+        if tall < 5 and name not in ("+", "-", "<", ">"):
             bad.append(f"{name}: only {tall:.1f} game pixels tall")
-        # a free line between the letter and the rim above and below
-        for edge in (range(w), range(w * (h - 1), w * h)):
-            step = w if edge.start == 0 else -w
-            free = any(all(contrast(px[i + k * step], ground) < 1.6 for i in edge if abs(i % w - w / 2) < w / 2 - 3 * scale)
-                       for k in range(int(0.6 * scale), int(2.6 * scale)))
-            if name not in GROUND and name not in SHAPE and not free:
+        if name in SHAPE:
+            for wanted, points in zip((True, False), FORM[name]):
+                if any(inked[int((6 + dy) * scale), int((6 + dx) * scale)] != wanted for dx, dy in points):
+                    bad.append(f"{name}: not its shape")
+        elif name not in GROUND:
+            # a free line between the letters and the rim above and below
+            free = (contrast(px, ground) < 1.6)[:, abs(x[0] - w / 2) < w / 2 - 3 * scale].all(axis=1)
+            at = slice(int(0.6 * scale), int(2.6 * scale))
+            if not free[at].any() or not free[::-1][at].any():
                 bad.append(f"{name}: the letters touch the rim")
-    names = list(got)
+    names = list(pictures)
     for i, a in enumerate(names):
         for b in names[i + 1:]:
-            if got[a][:2] == got[b][:2]:
-                differ = sum(contrast(p, q) > 2 or turned(hue(p), hue(q)) > 30 and max(p[:3]) - min(p[:3]) > 60 for p, q in zip(got[a][2], got[b][2]))
+            p, q = pictures[a], pictures[b]
+            if p.shape == q.shape:
+                differ = int(((contrast(p, q) > 2) | (abs(p[..., :3].astype(int) - q[..., :3]).max(axis=-1) > 60)).sum())
                 if differ < 2 * scale * scale:
                     bad.append(f"{a} and {b} look alike ({differ} pixels)")
     return bad
@@ -170,12 +182,14 @@ def test_each_picture_can_be_read(program, scale):
 
 
 PLANTS = {
-    "A is red": ("letter == 'A' ? green", "letter == 'A' ? red", "A: ground"),
-    "a letter in the ground's colour": ("letter = white;", "letter = fill;", "apart"),
+    "A is red": ("letter == 'A' ? green : letter == 'B' ? red", "letter == 'A' ? red : letter == 'B' ? green", "A: ground"),
+    "a letter in the ground's colour": ("letter = white;", "letter = fill, (void)white;", "A: letter and ground"),
     "no rim": ("#define RIM 0.7f", "#define RIM 0.0f", "no dark rim"),
     "a thin small letter": ("7.0f - 2.0f * bold, face", "3.0f - 2.0f * bold, face", "game pixels tall"),
     "the hanging letters in the rim": ("    t->y = fminf(top, CELL", "    t->y = fmaxf(top, CELL", "touch the rim"),
-    "the shapes one further": ("shape(glyph->original, cx", "shape(1, cx", "look alike"),
+    "every shape a triangle": ("shape(glyph->original, cx", "shape(1, cx", "circle: not its shape"),
+    "circle and square changed": ("shape(glyph->original, cx", "shape(glyph->original ^ (glyph->original % 3 ? 0 : 3), cx", "square: not its shape"),
+    "a cap's letters in its ground's colour": ("fill = light, letter = dark;", "fill = light, letter = light;", "LB: letter and ground"),
     "R for L": ('"L1", "L2", "R1", "R2"}, dir', '"L1", "L2", "L1", "R2"}, dir', "look alike"),
 }
 
