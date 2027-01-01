@@ -1,4 +1,5 @@
 """The sharp button pictures themselves: their place in the cell, their colours and how far letter and ground are apart."""
+import colorsys
 import os
 from pathlib import Path
 import struct
@@ -13,13 +14,16 @@ NAMES = ["A", "B", "X", "Y", "circle", "triangle", "cross", "square", "L1", "L2"
          "Space", "Left Shift", "E", "Right click", "F12"]
 
 
-@pytest.fixture(scope="module")
-def program(tmp_path_factory):
-    exe = tmp_path_factory.mktemp("pictures") / "pictures"
+def compile_pictures(exe, art="src/pc/features/glyph_art.c"):
     subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-Iinclude", "-Isrc/pc",
-                    "-Isrc/pc/runtime", "-Isrc/pc/gpu", "tests/pc_glyph_pictures.c", "src/pc/features/glyph_art.c",
+                    "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/features", "tests/pc_glyph_pictures.c", str(art),
                     "src/pc/features/overlay/overlay_font.c", "-lm", "-o", str(exe)], cwd=ROOT, check=True)
     return exe
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory):
+    return compile_pictures(tmp_path_factory.mktemp("pictures") / "pictures")
 
 
 def pictures(program, scale):
@@ -82,3 +86,105 @@ def test_sheet(program, tmp_path):
     path = Path(os.environ.get("GLYPH_PICTURES") or tmp_path / "pictures.png")
     sheet(pictures(program, 8), path)
     assert path.stat().st_size > 1000
+
+
+# What a player knows the buttons by, written down here and not read from the art: the hue (degrees) of each round button's ground, and of each shape.
+GROUND = {"A": 120, "B": 0, "X": 220, "Y": 45}
+SHAPE = {"circle": 0, "triangle": 155, "cross": 215, "square": 320}
+
+
+def hue(p):
+    h, _, _ = colorsys.rgb_to_hsv(*(v / 255 for v in p[:3]))
+    return h * 360
+
+
+def turned(a, b):
+    return abs((a - b + 180) % 360 - 180)
+
+
+def faults(got, scale):
+    """Every way a picture is not what the eye needs; [] is a good set."""
+    bad = []
+    for name, (w, h, px) in got.items():
+        whole = [p for p in px if p[3] == 255]
+        if any(px[i][3] for i in (0, w - 1, w * (h - 1), w * h - 1)) or len(whole) < 0.6 * w * h:
+            bad.append(f"{name}: no rounded picture that fills its cell")
+            continue
+        # the outermost whole pixel of the middle row and column against a dark and a light box: the rim parts it from one, the ground from the other
+        centre = h // 2
+        row = [x for x in range(w) if px[centre * w + x][3] == 255]
+        rim = px[centre * w + row[0]]
+        ground = px[centre * w + int(row[0] + 1.3 * scale)]
+        if name in SHAPE:
+            marks = [p for p in whole if max(p[:3]) - min(p[:3]) > 90]
+            if luma(rim) < 0.7 or luma(ground) > 0.05 or not marks:
+                bad.append(f"{name}: not a dark button in a light ring with a coloured shape")
+                continue
+            ink = max(marks, key=lambda p: max(p[:3]) - min(p[:3]))
+            if turned(hue(ink), SHAPE[name]) > 15:
+                bad.append(f"{name}: hue {hue(ink):.0f}")
+        else:
+            if luma(rim) > 0.02:
+                bad.append(f"{name}: no dark rim")
+            if name in GROUND and turned(hue(ground), GROUND[name]) > 15:
+                bad.append(f"{name}: ground of hue {hue(ground):.0f}")
+            if name not in GROUND and luma(ground) < 0.8:
+                bad.append(f"{name}: no light cap")
+            ink = max(whole, key=lambda p: contrast(p, ground))
+        if contrast(ink, ground) < 4:
+            bad.append(f"{name}: letter and ground only {contrast(ink, ground):.1f} apart")
+        # the letter: what is nearer to the ink than to the ground, two game pixels in from the sides (the rim has the letters' colour)
+        near = [(x, y) for y in range(h) for x in range(w)
+                if px[y * w + x][3] == 255 and contrast(px[y * w + x], ground) > contrast(ink, ground) ** 0.5]
+        inset = 1.15 * scale
+        letter = [(x, y) for x, y in near if inset <= x < w - inset and (name not in GROUND or (x + 0.5 - w / 2) ** 2 + (y + 0.5 - h / 2) ** 2 < (4.6 * scale) ** 2)
+                  and (name in SHAPE or inset <= y < h - inset)]
+        if not letter:
+            bad.append(f"{name}: empty")
+            continue
+        tall = (max(y for _, y in letter) - min(y for _, y in letter) + 1) / scale
+        if tall < 5 and name not in "+-<>":
+            bad.append(f"{name}: only {tall:.1f} game pixels tall")
+        # a free line between the letter and the rim above and below
+        for edge in (range(w), range(w * (h - 1), w * h)):
+            step = w if edge.start == 0 else -w
+            free = any(all(contrast(px[i + k * step], ground) < 1.6 for i in edge if abs(i % w - w / 2) < w / 2 - 3 * scale)
+                       for k in range(int(0.6 * scale), int(2.6 * scale)))
+            if name not in GROUND and name not in SHAPE and not free:
+                bad.append(f"{name}: the letters touch the rim")
+    names = list(got)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            if got[a][:2] == got[b][:2]:
+                differ = sum(contrast(p, q) > 2 or turned(hue(p), hue(q)) > 30 and max(p[:3]) - min(p[:3]) > 60 for p, q in zip(got[a][2], got[b][2]))
+                if differ < 2 * scale * scale:
+                    bad.append(f"{a} and {b} look alike ({differ} pixels)")
+    return bad
+
+
+@pytest.mark.parametrize("scale", [2, 4, 8])
+def test_each_picture_can_be_read(program, scale):
+    got = pictures(program, scale)
+    assert len(got) == len(NAMES)
+    assert faults(got, scale) == []
+
+
+PLANTS = {
+    "A is red": ("letter == 'A' ? green", "letter == 'A' ? red", "A: ground"),
+    "a letter in the ground's colour": ("letter = white;", "letter = fill;", "apart"),
+    "no rim": ("#define RIM 0.7f", "#define RIM 0.0f", "no dark rim"),
+    "a thin small letter": ("7.0f - 2.0f * bold, face", "3.0f - 2.0f * bold, face", "game pixels tall"),
+    "the hanging letters in the rim": ("    t->y = fminf(top, CELL", "    t->y = fmaxf(top, CELL", "touch the rim"),
+    "the shapes one further": ("shape(glyph->original, cx", "shape(1, cx", "look alike"),
+    "R for L": ('"L1", "L2", "R1", "R2"}, dir', '"L1", "L2", "L1", "R2"}, dir', "look alike"),
+}
+
+
+@pytest.mark.parametrize("name", PLANTS)
+def test_planted_fault(tmp_path, name):
+    old, new, said = PLANTS[name]
+    art = (ROOT / "src/pc/features/glyph_art.c").read_text()
+    assert art.count(old) == 1
+    (tmp_path / "glyph_art.c").write_text(art.replace(old, new))
+    found = faults(pictures(compile_pictures(tmp_path / "pictures", tmp_path / "glyph_art.c"), 4), 4)
+    assert any(said in f for f in found), found

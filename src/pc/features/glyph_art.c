@@ -120,14 +120,17 @@ static void lay(Text *t, const char *text, float gap) {
     t->width = fmaxf(pen - gap, 0.0f);
 }
 
-/* The text centred on `x`, capitals `high` from `top`, at most `wide` across; both measured through the strokes' middles. */
-static void fit(Text *t, float x, float top, float high, float wide) {
+/* The text centred on `x`, capitals `high` from `top`, at most `wide` across; both measured through the strokes' middles, half a stroke
+ * being `bold`. A letter that hangs below its line (p, g) moves the text up, clear of the cap's rim. */
+static void fit(Text *t, float x, float top, float high, float wide, float bold) {
+    float low = 0.0f;
     int i;
 
     t->sy = high / UNITS;
     t->sx = t->width > 0.0f ? fminf(t->sy * 1.25f, wide / t->width) : t->sy;
     t->x = x - t->width * t->sx / 2.0f;
-    t->y = top;
+    for (i = 0; i < t->count; i++) low = fmaxf(low, fmaxf(t->line[i].ay, t->line[i].by));
+    t->y = fminf(top, CELL - 0.35f - RIM - 0.2f - bold - low * t->sy);
     for (i = 0; i < t->count; i++) {
         t->line[i].ax = t->x + t->line[i].ax * t->sx;
         t->line[i].bx = t->x + t->line[i].bx * t->sx;
@@ -203,8 +206,8 @@ void pc_glyph_sharp(const Glyph *glyph, const char *text, u32 w, u32 scale, u32 
     bold = text != NULL ? 0.52f : face ? 0.8f : label[0] && label[1] ? 0.62f : 0.8f;   /* half a stroke */
     if (!console && !turned) {
         lay(&t, text != NULL ? text : label, text != NULL ? 3.6f : 3.9f);
-        if (text != NULL) fit(&t, mid, 2.7f, 6.0f, (float)w - 2.0f * (MARGIN + RIM + 0.5f + bold));
-        else fit(&t, mid, 2.5f + bold, 7.0f - 2.0f * bold, face ? 4.6f : (float)w - 2.0f * (MARGIN + RIM + 0.45f + bold));
+        if (text != NULL) fit(&t, mid, 2.7f, 6.0f, (float)w - 2.0f * (MARGIN + RIM + 0.5f + bold), bold);
+        else fit(&t, mid, 2.5f + bold, 7.0f - 2.0f * bold, face ? 4.6f : (float)w - 2.0f * (MARGIN + RIM + 0.45f + bold), bold);
     }
     for (py = 0; py < 12u * scale; py++) {
         for (px = 0; px < w * scale; px++) {
