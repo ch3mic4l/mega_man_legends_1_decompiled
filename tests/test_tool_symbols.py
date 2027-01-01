@@ -52,6 +52,7 @@ import redux_rand  # noqa: E402
 import scene_census  # noqa: E402
 import shift  # noqa: E402
 import smoke  # noqa: E402
+import smooth_edges  # noqa: E402
 import stage_spawns  # noqa: E402
 import tablecheck  # noqa: E402
 import untested_functional  # noqa: E402
@@ -113,6 +114,7 @@ COVERED_SYMBOL_LOOKUPS = frozenset({
     "tools/pc/redux_ramhash.py",
     "tools/pc/redux_rand.py",
     "tools/pc/scene_census.py",
+    "tools/pc/smooth_edges.py",      # two fixed addresses, held against the symbol file by check_fixed_addresses()
     "tools/pc/stage_spawns.py",      # verified by check_stage_spawns_tables()
     "tools/smoke.py",
 })
@@ -321,6 +323,14 @@ def _redux_libcard_plan_entries() -> list[str]:
     return sorted(names)
 
 
+def fixed_tool_addresses() -> list[tuple[str, str, str, int]]:
+    """(tool, unit, symbol_name, address the tool has written down) of the tools that hold a game address instead of looking its name up."""
+    return [
+        ("tools/pc/smooth_edges.py", "main", "Moji_window_colours", smooth_edges.WINDOW_COLOURS),
+        ("tools/pc/smooth_edges.py", "main", "Moji_window_gradients", smooth_edges.WINDOW_SHADES),
+    ]
+
+
 def collected_tool_symbols() -> list[tuple[str, str, str]]:
     """Every (tool, unit, symbol_name) pair looked up by the tools, imported from each tool's own constants/functions."""
     entries: list[tuple[str, str, str]] = []
@@ -379,6 +389,8 @@ def collected_tool_symbols() -> list[tuple[str, str, str]]:
             parts = Path(src_path).parts
             unit = parts[2] if parts[1] == "ovl" else parts[1]
             add("tools/fakematch.py", unit, (sym,))
+    for tool, unit, sym, _addr in fixed_tool_addresses():
+        add(tool, unit, (sym,))
     return entries
 
 
@@ -407,6 +419,18 @@ def check_symbol_entries(config_dir: Path, entries: list[tuple[str, str, str]],
                 errors.append(f"{tool} ({unit}): default symbol {name} was renamed to {renamed}")
             continue
         errors.append(f"{tool} ({unit}): missing symbol {name}")
+    return errors
+
+
+def check_fixed_addresses(config_dir: Path, entries: list[tuple[str, str, str, int]]) -> list[str]:
+    """Return a failure message for each address a tool has written down that is not its symbol's in `config_dir`."""
+    errors: list[str] = []
+    for tool, unit, name, addr in entries:
+        by_name, _ = load_unit_symbols(config_dir, unit)
+        if name not in by_name:
+            errors.append(f"{tool} ({unit}): missing symbol {name}")
+        elif by_name[name] != addr:
+            errors.append(f"{tool} ({unit}): {name} is at 0x{by_name[name]:08X}, the tool has 0x{addr:08X}")
     return errors
 
 
@@ -509,6 +533,16 @@ def test_all_stage_spawns_table_symbols_exist_in_tree():
     assert errors == [], "\n".join(errors)
 
 
+def test_fixed_tool_addresses_are_their_symbols():
+    """Each address a tool has written down is its symbol's in the symbol file, and no game address in such a tool is left out here."""
+    entries = fixed_tool_addresses()
+    errors = check_fixed_addresses(ROOT / "config", entries)
+    assert errors == [], "\n".join(errors)
+    for tool in {e[0] for e in entries}:
+        written = {int(a, 16) for a in re.findall(r"\b0x80[0-9A-Fa-f]{6}\b", (ROOT / tool).read_text(encoding="utf-8"))}
+        assert written == {e[3] for e in entries if e[0] == tool}, f"{tool}: its game addresses are not the ones listed in fixed_tool_addresses"
+
+
 # --- Planted fault / Oracle tests (row d) -----------------------------------------------------------
 
 def test_planted_fault_uncovered_lookup_tool_goes_red(tmp_path):
@@ -573,6 +607,26 @@ def test_planted_fault_splat_yaml_missing_gp_value_goes_red(tmp_path):
     assert "_gp" not in load_linker_symbols(tmp_path, "main")
     errors = check_symbol_entries(cfg, [("tools/pc/redux_fncov.py", "main", "_gp")], root=tmp_path)
     assert len(errors) == 1 and "_gp" in errors[0]
+
+
+@pytest.mark.parametrize("constant, sym", [("WINDOW_COLOURS", "Moji_window_colours"), ("WINDOW_SHADES", "Moji_window_gradients")])
+def test_planted_fault_fixed_address_changed_moved_or_renamed_goes_red(tmp_path, monkeypatch, constant, sym):
+    """The address changed in the tool, the symbol moved, the symbol renamed: each alone is one failure that names the symbol."""
+    addr = getattr(smooth_edges, constant)
+    with monkeypatch.context() as m:
+        m.setattr(smooth_edges, constant, addr + 1)
+        assert check_fixed_addresses(ROOT / "config", fixed_tool_addresses()) == [
+            f"tools/pc/smooth_edges.py (main): {sym} is at 0x{addr:08X}, the tool has 0x{addr + 1:08X}"]
+    cfg = tmp_path / "config"
+    shutil.copytree(ROOT / "config", cfg)
+    path = cfg / "symbols.us.main.txt"
+    text, line = path.read_text(encoding="utf-8"), f"\n{sym} = 0x{addr:08X};"
+    assert text.count(line) == 1
+    path.write_text(text.replace(line, f"\n{sym} = 0x{addr + 4:08X};"), encoding="utf-8")
+    assert check_fixed_addresses(cfg, fixed_tool_addresses()) == [
+        f"tools/pc/smooth_edges.py (main): {sym} is at 0x{addr + 4:08X}, the tool has 0x{addr:08X}"]
+    path.write_text(text.replace(line, f"\n{sym}_renamed = 0x{addr:08X};"), encoding="utf-8")
+    assert check_fixed_addresses(cfg, fixed_tool_addresses()) == [f"tools/pc/smooth_edges.py (main): missing symbol {sym}"]
 
 
 def test_planted_fault_renamed_default_symbol_goes_red(tmp_path):
