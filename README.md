@@ -40,6 +40,49 @@ One square per function, grouped by part of the game: green is done, blue is fin
 
 Measured on `mml1-2.0` on 2026-12-22.
 
+### The 22 final functions
+
+All 22 are decompiled to C, and the PC port runs that C. Each has a test that checks it behaves like the original. What is
+missing is a C form that the original compiler turns into exactly the same bytes, so the PS1 build keeps the original
+assembly for them. Together they are 32,292 bytes, 1.3% of the game's code.
+
+| Function | Where | Bytes | What it does | Why |
+|---|---|---:|---|---|
+| [`Map_part_collide`](../../blob/mml1-2.0/src/main/collide_moji_hud.c) | Main program | 9,532 | Collision with one piece of the map: floors, ramps, walls and diagonal walls | A |
+| [`Nearobj_pair_collide`](../../blob/mml1-2.0/src/main/nearobj_collide.c) | Main program | 2,060 | Collision test between two nearby objects, each treated as a sphere or a capsule | A |
+| [`Support_draw_weapon_list`](../../blob/mml1-2.0/src/ovl/support/support_screen.c) | Support overlay | 2,920 | Updates and draws the weapon list of the Change Weapon and Enhance Weapon screens | A |
+| [`Cd_state_read_chunks`](../../blob/mml1-2.0/src/main/cd_loader.c) | Main program | 3,236 | Disc loading: reads a file in chunks and passes each one on (textures, sound sequences and so on) | B |
+| [`Cd_state_read_range`](../../blob/mml1-2.0/src/main/cd_loader.c) | Main program | 688 | Disc loading: reads a range of sectors from a file | B |
+| [`Cd_read_buffer_start`](../../blob/mml1-2.0/src/main/cd_loader.c) | Main program | 228 | Disc loading: starts reading a file into memory, sector by sector | B |
+| [`Backdrop_draw_layers`](../../blob/mml1-2.0/src/main/world_draw.c) | Main program | 1,320 | Scrolls and draws the background layers behind the scene | B |
+| [`Model_block_draw`](../../blob/mml1-2.0/src/main/actor_math.c) | Main program | 984 | Draws one part of a 3D model as textured triangles and quads | C |
+| [`Stg_spawn_pass_nodes`](../../blob/mml1-2.0/src/ovl/st1d/key_door.c) | st1d | 1,248 | Looks through the map tiles around the player and spawns the objects that belong there | C |
+| [`Load_screen_spin_step`](../../blob/mml1-2.0/src/main/cd_loader.c) | Main program | 796 | Loading screen: one step of the spinning picture | D |
+| [`Load_screen_close_ring`](../../blob/mml1-2.0/src/main/cd_loader.c) | Main program | 1,624 | Loading screen: the dark ring that closes in on the middle of the screen | D |
+| [`Sound_init`](../../blob/mml1-2.0/src/main/cd_loader.c) | Main program | 436 | Starts the sound system and sets the default volumes | D |
+| [`Sound_mixer_step`](../../blob/mml1-2.0/src/main/cd_loader.c) | Main program | 1,024 | Sound mixer, each frame: fades, volumes, mono or stereo, and reverb changes | D |
+| [`StgFx_step_effect`](../../blob/mml1-2.0/src/main/stage_fx.c) | Main program | 592 | Runs one step of a stage effect, adds it to the nearby objects and can check how close the player is | D |
+| [`Hud_draw_weapon_gauge`](../../blob/mml1-2.0/src/main/collide_moji_hud.c) | Main program | 520 | Draws the special weapon gauge on screen | D |
+| [`Stg_scene_phase_step`](../../blob/mml1-2.0/src/ovl/st02/opening_flight_scene.c) | st02 | 360 | Opening flight: moves the scene's linked object and the screen colour over the first 180 frames | D |
+| [`St03_step_area_2_scene_select`](../../blob/mml1-2.0/src/ovl/st03/area_spawns_and_forest_scenes.c) | st03 | 724 | Cardon Forest: picks the scene or the characters for an area from the story flags | D |
+| [`St17_draw_sphere_quads`](../../blob/mml1-2.0/src/ovl/st17/point_actors_shots.c) | st17 | 496 | Air battle: draws an effect made of 12 flat squares on a sphere | D |
+| [`St19_step_aim_release_child`](../../blob/mml1-2.0/src/ovl/st19/near_actors_and_gun_foes.c) | st19 | 912 | Old City: aims an enemy's body part at the player, and holds and releases the object attached to it | D |
+| [`Stg_fx_sparks_update`](../../blob/mml1-2.0/src/ovl/st0e/switches_and_objects.c) | st0e | 864 | Moves and draws four sparks around their owner, and starts new ones (Cardon Ruins copy) | E |
+| [`Stg_fx_sparks_update`](../../blob/mml1-2.0/src/ovl/st14/stage_objects.c) | st14 | 864 | The same function (Lake Ruins copy) | E |
+| [`Stg_fx_sparks_update`](../../blob/mml1-2.0/src/ovl/st1a/effects.c) | st1a | 864 | The same function (Main Gate copy) | E |
+
+Why each one stays as it is:
+
+- **A:** very large, and the compiled code is still far from the original.
+- **B:** the original works out its memory addresses in a way that could only be reached with special compiler settings for
+  single symbols, which this project chose not to use.
+- **C:** the last known idea was tried and did not match.
+- **D:** no matching C form was found, by hand or by automatic search. What differs is, for example, the choice of registers or
+  the order of instructions.
+- **E:** one function that is in three stages. The form that gets closer breaks another function that already matches.
+
+The details are in the [final report](../../blob/mml1-2.0/docs/hard/tail-final.md).
+
 ## Branches
 
 | Branch | What it holds | How it changes |
