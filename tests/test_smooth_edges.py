@@ -667,9 +667,12 @@ def test_the_pass_a_window_shows():
 
 @pytest.fixture
 def command(monkeypatch, tmp_path):
-    """`play --group ruin` through main(), with the three programs it starts replaced by ones that write what the real ones write."""
+    """`play --group ruin` through main(), with the three programs it starts replaced by ones that write what the real ones write, and a
+    made-up disc image: the tool's own search for the image runs, on a file made here."""
     shown, clean = titled()
     fault = {}
+    cue = tmp_path / "made-up.cue"
+    cue.write_text("no disc: the capture below is made up too\n")
     monkeypatch.setattr(se, "ROOT", tmp_path)
     monkeypatch.setattr(se, "OUT", tmp_path / "out")
     (tmp_path / "extract/us/disc").mkdir(parents=True)
@@ -709,6 +712,7 @@ def command(monkeypatch, tmp_path):
     pictures = shown
 
     def capture(program, timeout, log, args):
+        assert args[:2] == ["--cue", str(cue)]
         scene, at = Path(args[args.index("--dump-gpu-at") + 2]), int(args[args.index("--dump-gpu-at") + 1].removeprefix("pass:"))
         # as the program: no trace unasked; without a sound output another game from the first music's end on
         other = at - 9 if fault.get("capture") == "other game" or not {"--no-audio", "--audio-wav"} & set(args) else None
@@ -728,7 +732,11 @@ def command(monkeypatch, tmp_path):
     monkeypatch.setattr(se.sp.game_run, "run", capture)
     monkeypatch.setattr(se, "compile_harness", lambda dest: dest.write_bytes(b"x"))
     monkeypatch.setattr(se, "harness", harness)
-    return shown, clean, fault, lambda: se.main(["play", "--group", "ruin", "--program", "pc_game"])
+    return shown, clean, fault, lambda: se.main(["play", "--group", "ruin", "--program", "pc_game", "--cue", str(cue)])
+
+
+def refusals(out):
+    return [line for line in out.splitlines() if line.startswith("FAIL ")]
 
 
 def test_the_command_judges_the_label(command, capsys):
@@ -736,18 +744,23 @@ def test_the_command_judges_the_label(command, capsys):
     assert play() == 0
     out = capsys.readouterr().out
     assert out.count("label   ruin vblank") == 1 and "smooth-edges: PASS play: ruin" in out
-    for y, x in (INSIDE["glass"], (211, 90)):               # inside, and just above
-        shown["on"][200][y, x] ^= 0x40
-        assert play() == 1 and "smooth-edges: FAIL play: ruin" in capsys.readouterr().out
-        shown["on"][200][y, x] ^= 0x40
-    shown["on"][100][INSIDE["glass"]] ^= 0x40               # the same box where no label is shown
-    assert play() == 1 and "not the mean" in capsys.readouterr().out
+    for v, at, says in ((200, INSIDE["glass"], "pixels of the run 'on' are not the label over the picture without it"),
+                        (200, (211, 90), "pixels outside the label of the run 'on' are not those of the picture without it"),      # just above
+                        (100, INSIDE["glass"], "pixels are not the mean of the larger picture's samples")):        # no label is shown there
+        shown["on"][v][at] ^= 0x40
+        assert play() == 1
+        out = capsys.readouterr().out
+        assert "smooth-edges: FAIL play: ruin" in out and refusals(out) and all(says in line for line in refusals(out)), (v, at, out)
+        shown["on"][v][at] ^= 0x40
+    assert play() == 0
 
 
-@pytest.mark.parametrize("fault,says", [({"capture": "missing"}, "no capture of the picture"), ({"capture": "failed"}, "no capture of the picture"),
+@pytest.mark.parametrize("fault,says", [({"capture": "missing"}, "no capture of the picture under the label (said so)"),
+                                        ({"capture": "failed"}, "no capture of the picture under the label (said so)"),
                                         ({"capture": "other game"}, "not of the game the windows show: first differing pass"),
                                         ({"capture": "short"}, "trace does not reach pass"), ({"capture": "cut line"}, "trace does not reach pass"),
-                                        ({"replay": (1, 2)}, "the replay failed"), ({"lost": (2, 1)}, "FAIL"), ({"pass": "two"}, "the runs show the passes")])
+                                        ({"replay": (1, 2)}, "the replay failed"), ({"lost": (2, 1)}, "-2-1.ppm: no picture"),
+                                        ({"pass": "two"}, "the runs show the passes")])
 def test_the_command_without_a_picture_to_compare_with(command, capsys, fault, says):
     """Any step that gives no picture without the label is a failure of the group, also after a good run left its files."""
     _, _, faults, play = command
@@ -756,7 +769,21 @@ def test_the_command_without_a_picture_to_compare_with(command, capsys, fault, s
     capsys.readouterr()
     code = play()
     out = capsys.readouterr()
-    assert code == 1 and "smooth-edges: FAIL play: ruin" in out.out and says in out.out
+    assert code == 1 and "smooth-edges: FAIL play: ruin" in out.out
+    assert len(refusals(out.out)) == 1 and says in refusals(out.out)[0]
+
+
+@pytest.mark.parametrize("gone,code,says", [("made-up.cue", 2, "made-up.cue does not exist"),
+                                            ("extract/us/disc/ROCK_NEO.EXE", 1, "ROCK_NEO.EXE is not extracted")])
+def test_the_command_without_the_disc(command, capsys, tmp_path, gone, code, says):
+    """No disc image or no program file from it: refused by name, never a pass."""
+    play = command[3]
+    assert play() == 0
+    (tmp_path / gone).unlink()
+    capsys.readouterr()
+    assert play() == code
+    out = capsys.readouterr()
+    assert says in out.out + out.err and "smooth-edges: PASS" not in out.out
 
 
 def test_a_replay_on_a_card_says_so(monkeypatch, tmp_path):
