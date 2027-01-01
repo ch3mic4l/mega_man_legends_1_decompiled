@@ -1445,6 +1445,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | rel20-prep | m7-relprep20a r1: docs/release-audit-2.0.md; local test: lane tip (orchestrator) | released |
 | symreg20 | m7-symreg20a r1: m7-symreg20a r1: docs/claims.md (own row), tests/test_tool_symbols.py; local test: lane tip (orchestrator) | released |
 | fin20-pairs | m7-fin20pairs r1: fin20pairs candidate option matrix runs and text evidence only (no production edits) | released |
+| rel20-final | m7-relfin20a r1: docs/release-audit-2.0.md, config/pc_version.yaml, docs/claims.md (own row) | released |
 
 ## Coordination point: `game_80037534.c`
 
