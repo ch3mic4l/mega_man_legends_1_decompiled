@@ -32,6 +32,7 @@ void pc_aim_player_input(void *rec);            /* hook 1: the pad's input was c
 void pc_aim_stance_pitch(void *rec, int lock_on); /* hook 1b: before the aim stance hands its pitch to the camera */
 int pc_aim_shot_pitch(int *pitch);              /* hook 2: 1 and the shot's pitch, or 0 for the game's own */
 int pc_aim_manual(void *rec, int *manual);      /* hook 3: 1 and the answer, or 0 for the game's own */
+int pc_aim_lock_held(void *rec);                /* 1 while the player holds the lock-on in the stance's button: what hook 3 answers, without its effects */
 void pc_aim_player_placed(void *rec);           /* the player was put at a spawn point: the 2.0 pitch starts at 0 */
 
 /* The 2.0 aim pitch, in the game's units (4096 a turn), -0x200 (up) .. 0x200 (down), the game's own manual limits and
@@ -43,7 +44,7 @@ s32 pc_aim_pitch(void);
  *   - the mouse is what looks (pc_input_look_mouse: the last pass with any look had mouse motion): always, as before the stick had one;
  *   - else, with a gamepad open (pc_input_stick_there), WHILE HE AIMS: in the last pass, or in one of the 30 passes before it (one second: it
  *     does not blink between two moves), the game read the pad for him and the right stick was out of its dead zone (pc_input_look_stick), or
- *     he stood in the aim stance (his action 0x0E), or a weapon's action ran (+0x174 & 0xC0: he fires). Every pass of the game loop counts
+ *     he stood in the aim stance (his action 0x0E), or the lock-on followed a target (also running, lock_run.h), or a weapon's action ran (+0x174 & 0xC0: he fires). Every pass of the game loop counts
  *     for the 30, those of a menu, a text or a scene too. Walking, jumping and turning with the buttons do not show it.
  * The option switched (pc_aim_set) forgets that he aimed. Without a gamepad nothing has changed: the mouse's rule alone. yaw and pitch are the rotation a shot is launched with: his
  * heading at the time of the call, so after every turn the game itself gave him in the pass (lock-on, quick turn), and the pitch hook 2

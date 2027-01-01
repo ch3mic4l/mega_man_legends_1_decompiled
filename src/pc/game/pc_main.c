@@ -165,6 +165,7 @@
 #include "../features/timer_display.h"
 #include "r4.h"
 #include "../features/run_shoot.h"
+#include "../features/lock_run.h"
 #include "../features/start_menu_save.h"
 
 #include "cd_drive.h"
@@ -1002,6 +1003,7 @@ static void change_scheme(int before, int now) {
 static void change_run_shoot(int before, int now) {
     (void)before;
     pc_run_shoot_set(now);
+    pc_lock_run_set(now);
 }
 
 /* the input observer, once per top of the frame loop, before the frontend's: the scripted presses and the state trace */
