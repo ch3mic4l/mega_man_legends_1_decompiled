@@ -58,7 +58,7 @@ def test_the_same_steps_are_accepted():
 @pytest.mark.parametrize("side", ["lock", "free"])
 @pytest.mark.parametrize("change, says", [
     (put(50, "P", x=1), "pass 50: with the lock"), (put(50, "C", fx=1), "pass 50: with the lock"), (put(50, "P", act=1), "pass 50: with the lock"),
-    (put(50, "C", frame=99), "pass 50: with the lock"), (lambda rows: rows.pop(), "are not the same ones"), (lambda rows: rows.pop(50), "missing passes")])
+    (put(50, "C", frame=99), "pass 50: with the lock"), (put(50, "P", held=UP), "pass 50: the presses differ"), (lambda rows: rows.pop(), "are not the same ones"), (lambda rows: rows.pop(50), "missing passes")])
 def test_another_step_is_refused(side, change, says):
     with pytest.raises(ValueError, match=says):
         run.same_steps("t", log(change=change if side == "lock" else None), log(lock=0, change=change if side == "free" else None))

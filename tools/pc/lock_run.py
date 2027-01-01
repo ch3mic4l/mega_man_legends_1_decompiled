@@ -89,6 +89,8 @@ def same_steps(name, locked, free):
     for x, y in zip(a, b):
         if y["held"] & lock_aim.R2:
             raise ValueError(f"{name}: the lock button is held at pass {y['n']} of the run without it")
+        if x["held"] & ~lock_aim.R2 != y["held"]:
+            raise ValueError(f"{name}: pass {x['n']}: the presses differ: {x['held']:#x} with the lock, {y['held']:#x} without it")
         act = 0 if x["act"] == STANCE else x["act"]
         one, two = ((act_, p["x"], p["y"], p["z"], p["cam"]["fx"], p["cam"]["fz"], *((p["cam"]["anim"], p["cam"]["frame"]) if act in GROUND + PASSING else ())) for act_, p in ((act, x), (y["act"], y)))
         if one != two:
@@ -265,7 +267,7 @@ DIRECTIONS = ("Up", "Up", "Down", "Left", "Right", "Left", "Right", "Up+Left", "
 
 def walk(seed, lock, staging=True):
     """Random steps: every direction, the stick half way, jumps, quick turns, shots, and the button down and up in between. One word takes one pass in both runs."""
-    rng, s = random.Random(seed), ""
+    rng, s = random.Random(seed), "*now "
     for _ in range(60):
         if staging:
             s += rng.choice(("*foe:none ", *["*foe:%d,%d,%d " % (rng.randrange(-900, 1200), rng.randrange(-900, 900), rng.randrange(-300, 300))] * 5))

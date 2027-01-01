@@ -1,5 +1,6 @@
 /* Appended to tests/pc_lock_live.c and tests/pc_hits_live.c by tools/pc/lock_run.py: what moves him and where the view is. Two more rows of a pass, before its P row:
- *     L n yaw       his step begins: the pass, and the heading his movement handlers are about to read
+ *     L n yaw       his step begins: the pass, and the heading his movement handlers are about to read, as it stands in the record: the game's steps round
+ *                   -0x80 and 0xF80 differently
  *     C ...         the camera's step is over (CAMERA in lock_run.py), with the parts of his record the other rows do not have
  * LIVE_TURN names a file with the L rows of another run ("n yaw" a line): in each of those passes his step begins with that heading in this run too. */
 #include "camerawork.h"
@@ -18,7 +19,7 @@ void __wrap_pc_hook_lock_run_begin(u8 *rec) {
         while (left && at < n) left = fscanf(turns, "%u %d", &at, &yaw) == 2;
         if (left && at == n) ((PL_WORK *)rec)->rot.y = (s16)yaw;
     }
-    fprintf(log_file(), "L %u %d\n", n, ((PL_WORK *)rec)->rot.y & 0xFFF);
+    fprintf(log_file(), "L %u %d\n", n, ((PL_WORK *)rec)->rot.y);
 }
 
 void __real_Camera_scene_step(void);
