@@ -26,7 +26,7 @@ def play(count=300, lock=R2, change=None, target=7):
         for bit, (dx, dz) in STEP.items():
             if held & bit:
                 x, z = x + dx, z + dz
-        p = dict.fromkeys(lock_aim.FIELDS, 0) | dict(n=n, main=3, kind=1, on=1, held=held, act=(run.STANCE if lock else 0) if stand else 2, x=x, z=z, yaw=n % 4096, cyaw=n % 4096,
+        p = dict.fromkeys(lock_aim.FIELDS, 0) | dict(n=n, main=3, kind=1, on=1, held=held, act=(run.STANCE if lock else 0) if stand else 1 if n // 40 % len(ROUND) == 2 else 2, x=x, z=z, yaw=n % 4096, cyaw=n % 4096,
                                                      target=target if lock else 0, tx=x - round(600 * math.sin(n / UNIT)), tz=z - round(600 * math.cos(n / UNIT)))
         c = dict.fromkeys(run.CAMERA, 0) | dict(state=3, distance=900, ticks=-1, hx=x, hz=z, heading=(n + 2048) % 4096, x=x, z=z, fx=x * 65536, fz=z * 65536, anim=9 if stand else 4, frame=n % 24, yaw=n % 4096)
         rows.append({"L": [n, n % 4096], "C": c, "P": p})
@@ -56,7 +56,7 @@ def put(n, part, **values):
 
 def test_the_same_steps_are_accepted():
     said = run.same_steps("t", log(), log(lock=0))
-    assert said.startswith("t PASS: 300 passes the same, 293 of them moving with the lock button held in 7 directions (") and "), 300 with a target" in said
+    assert said.startswith("t PASS: 300 passes the same, 293 of them moving with the lock button held in 7 directions (") and "), 39 walking, 300 with a target" in said
     one, two = re.search(r"\((\S+) units a pass, (\S+) without it\)", said).groups()
     # by hand: four of the seven directions step 32, three step 32 on both axes; the very first pass has no step to measure
     assert one == two and 32 < float(one) < 32 * math.sqrt(2)
@@ -80,6 +80,11 @@ def test_two_runs_with_the_button_or_with_few_steps_prove_nothing():
         run.same_steps("t", log(), log())
     with pytest.raises(ValueError, match="too few"):
         run.same_steps("t", log(count=100), log(count=100, lock=0))
+    def running(rows):
+        for row in rows:
+            row["P"]["act"] = row["P"]["act"] and max(2, row["P"]["act"])
+    with pytest.raises(ValueError, match="0 walking: too few"):
+        run.same_steps("t", log(change=running), log(lock=0, change=running))
     with pytest.raises(ValueError, match="0 passes moving with the lock held"):
         run.same_steps("t", log(lock=0), log(lock=0))
 

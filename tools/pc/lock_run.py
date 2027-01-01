@@ -98,7 +98,7 @@ def same_steps(name, locked, free):
     if [x["n"] for x in a] != [x["n"] for x in b]:
         raise ValueError(f"{name}: {len(a)} passes with the lock and {len(b)} without are not the same ones")
     followed = sum(kind == "A" and v[0] == 1 for kind, v in locked)
-    moved = ways = 0
+    moved = ways = walked = 0
     far = [0, 0]
     for i, (x, y) in enumerate(zip(a, b)):
         if y["held"] & lock_aim.R2:
@@ -111,13 +111,14 @@ def same_steps(name, locked, free):
             raise ValueError(f"{name}: pass {x['n']}: with the lock {one}, without it {two} (action, place, unrounded place, picture){around(a, i)}\n  without:{around(b, i)}")
         if x["held"] & lock_aim.R2 and x["act"] in GROUND:
             moved += 1
+            walked += x["act"] != 2
             for k, p in enumerate((a, b)):
                 if i and p[i]["n"] == p[i - 1]["n"] + 1:
                     far[k] += math.dist(place_of(p[i]), place_of(p[i - 1]))
             ways |= 1 << (x["held"] >> 4 & 15)
-    if moved < 200 or bin(ways).count("1") < 6:
-        raise ValueError(f"{name}: {moved} passes moving with the lock held, {bin(ways).count('1')} directions: too few to say anything")
-    return f"{name} PASS: {len(a)} passes the same, {moved} of them moving with the lock button held in {bin(ways).count('1')} directions ({far[0] / moved:.2f} units a pass, {far[1] / moved:.2f} without it), {followed} with a target; actions with the button held {sorted({x['act'] for x in a if x['held'] & lock_aim.R2})}"
+    if moved < 200 or bin(ways).count("1") < 6 or walked < 20:
+        raise ValueError(f"{name}: {moved} passes moving with the lock held, {bin(ways).count('1')} directions, {walked} walking: too few to say anything")
+    return f"{name} PASS: {len(a)} passes the same, {moved} of them moving with the lock button held in {bin(ways).count('1')} directions ({far[0] / moved:.2f} units a pass, {far[1] / moved:.2f} without it), {walked} walking, {followed} with a target; actions with the button held {sorted({x['act'] for x in a if x['held'] & lock_aim.R2})}"
 
 
 def not_stuck(name, log, free=60):
@@ -334,17 +335,18 @@ DIRECTIONS = ("Up", "Up", "Down", "Left", "Right", "Left", "Right", "Up+Left", "
 
 
 def walk(seed, lock, staging=True):
-    """Random steps: every direction, the stick half way, jumps, quick turns, shots, and the button down and up in between. One word takes one pass in both runs."""
+    """Random steps: every direction, the walk key (X here), the stick half way, jumps, quick turns, shots, and the button down and up in between. One word takes one pass in both runs."""
     rng, s = random.Random(seed), "*now "
     for _ in range(60):
         if staging:
             s += rng.choice(("*foe:none ", *["*foe:%d,%d,%d " % (rng.randrange(-900, 1200), rng.randrange(-900, 900), rng.randrange(-300, 300))] * 5))
         held = rng.random() < .75       # drawn in both runs
         for _ in range(rng.randrange(1, 4)):        # the last of them decides how he is left
-            ways, jump, fire, stick = rng.choice(DIRECTIONS).split("+") if rng.random() < .85 else [], rng.random() < .1, rng.random() < .4, rng.random() < .15
+            ways, jump, fire, stick, slow = rng.choice(DIRECTIONS).split("+") if rng.random() < .85 else [], rng.random() < .1, rng.random() < .4, rng.random() < .15, rng.random() < .25
             # the stance knows no jump, as at any time, so he jumps only while he moves; and press() of the probe takes four keys
             jump &= not stick and bool(ways) and ways != ["Left", "Right"]
-            keys = [*ways, *(["2"] if held and lock else ()), *(["Z"] if jump else ()), *(["A"] if fire and len(ways) + jump < 3 else ())]
+            slow &= not jump
+            keys = [*ways, *(["2"] if held and lock else ()), *(["Z"] if jump else ()), *(["X"] if slow else ()), *(["A"] if fire and len(ways) + jump + slow < 3 else ())]
             s += f"*left:{rng.randrange(-32767, 32768) if stick else 0},{rng.randrange(-32767, 32768) if stick else 0} "
             s += ("+" + "+".join(keys) if keys else "-") + f" .{rng.randrange(1, 40)} "
         # the button let go in the stance: the game takes a pass to leave it, with or without this feature, so no direction comes in that same pass
@@ -360,7 +362,7 @@ def fight(seed):
         if rng.random() < .25:
             s += f"+{rng.choice(('Up', 'Up', 'Up+Left', 'Up+Right', 'Left', 'Right'))} .{rng.randrange(6, 40)} "
         for _ in range(rng.randrange(1, 5)):
-            s += f"+{rng.choice(DIRECTIONS)}+2{rng.choice(('', '+A', '+A', '+A', '+Z'))} .{rng.randrange(3, 30)} "
+            s += f"+{rng.choice(DIRECTIONS)}+2{rng.choice(('', '+A', '+A', '+A', '+Z', '+X'))} .{rng.randrange(3, 30)} "
         s += rng.choice(("", "+2 .12 ", "+2+A .20 ", "- .8 "))
     return s + "- .30 *life:0 +Up .14 +Left .14 +Down .14 +Right .14"
 
