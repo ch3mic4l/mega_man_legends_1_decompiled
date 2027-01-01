@@ -23,6 +23,7 @@ extern u32 Hud_drawn_gauges[];
 extern u8 D_800C1B93[];
 extern s8 Game_manual_aim_forced[];
 void Actor_action_aim_target(u8 *rec);
+void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
 s32 Actor_manual_aim_requested(u8 *actor);
 void Camera_set_aim_pitch(s32 pitch, s32 unused);
 void Camera_reset_aim_view(void);
@@ -93,8 +94,11 @@ void pc_hook_lock_run_begin(u8 *rec) {
         p->f09 = STAND;     /* straight to the chooser, with heading, pitch and view as they are */
         REC16(rec, PHASE) = 0;
         view = 1;
-    } else if (p->f09 == STAND && !go) {
+    } else if (!go && (p->f09 == STAND || (view && ground(p->f09) && plants_him(rec)))) {
         if (view) {
+            /* Some special weapons may be fired on the run (Weapon_attack_rows); with the lock-on he stands for them all, as ever. His legs stop
+             * before the weapon asks for its own picture. */
+            if (p->f09 != STAND) Actor_anim_request(rec, 0, 0, 0);
             /* the stance past its first step, which would level the aim */
             p->f09 = STANCE;
             REC16(rec, PHASE) = 1;

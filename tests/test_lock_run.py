@@ -153,11 +153,15 @@ def test_a_special_weapon_stops_him():
                 if still:
                     r["C"].update(fx=rows[41]["C"]["fx"], fz=rows[41]["C"]["fz"])
         return change
-    assert run.planted("t", situation(fires(True))) == "16 passes of the weapon stood"
+    stands, lunges = situation(fires(True)), situation(fires(False))
+    assert run.planted("t", stands, stands) == "16 passes of the weapon stood, 0 units the most it pushes him"
+    assert "32 units the most" in run.planted("t", lunges, lunges)      # the weapon itself moves him so far
     with pytest.raises(ValueError, match="he moves 32 units in pass 5 of the weapon's action"):
-        run.planted("t", situation(fires(False)))
-    with pytest.raises(ValueError, match="0 passes of the weapon"):
-        run.planted("t", situation(lambda rows: None))
+        run.planted("t", lunges, stands)
+    with pytest.raises(ValueError, match="0 passes of the weapon with"):
+        run.planted("t", situation(lambda rows: None), stands)
+    with pytest.raises(ValueError, match="nothing to compare with"):
+        run.planted("t", stands, situation(lambda rows: None))
 
 
 def test_left_with_right_is_no_direction():
@@ -174,7 +178,16 @@ def flip(rows, n=50, by=40):
 
 def test_a_steady_view():
     assert "turned the other way 0 times" in run.steady("t", log())
-    assert "turned the other way 1 times" in run.steady("t", log(change=lambda rows: flip(rows, 40, 30)))      # the keys are others since pass 39
+    assert "turned the other way 2 times" in run.steady("t", log(change=lambda rows: flip(rows, 40, 30)))      # the keys are others since pass 39: there and back
+
+    def bend(rows):     # the same turn back as a refused one below, but in that pass his step is another one: a wall
+        for r in rows[51:]:
+            for part, keys in (("P", ("x", "tx")), ("C", ("hx", "x"))):
+                for k in keys:
+                    r[part][k] += 20
+            r["C"]["fx"] += 20 * 65536
+        flip(rows)
+    assert "turned the other way 2 times" in run.steady("t", log(change=bend))
     for how, says in [(dict(change=put(50, "C", distance=901)), "the view's distance goes from 900 to 901"), (dict(count=100), "too few"), (dict(lock=0), "0 passes in the lock"),
                       (dict(change=flip), "two passes on end"),
                       (dict(change=put(50, "P", tx=10 ** 5)), "beside his heading and he turns"), (dict(change=put(50, "C", hx=10 ** 5)), "the view is at"), (dict(change=put(50, "C", heading=1)), "the view is at"),

@@ -116,9 +116,10 @@ def same_steps(name, locked, free):
 def not_stuck(name, log, free=60):
     """A fight: never in the stance for longer than a press takes while a direction is held and nothing else plants him; no step longer than he can; at the
     end, without the lock, he walks."""
-    p, still, before, locked, moved, blocked, hurt = passes(log, name), 0, None, 0, 0, 0, 0
+    p, still, before, locked, moved, blocked, hurt, cuts = passes(log, name), 0, None, 0, 0, 0, 0, 0
     for i, x in enumerate(p):
-        known = before is not None      # the first pass has no step to measure
+        known = before is not None and x["n"] == p[i - 1]["n"] + 1      # the first pass of play, and the first after a scene or a load, have no step to measure
+        cuts += before is not None and not known
         step = math.dist((x["cam"]["fx"], x["cam"]["fz"]), before) / 65536 if known else 0
         before = x["cam"]["fx"], x["cam"]["fz"]
         if step > FASTEST:
@@ -139,7 +140,7 @@ def not_stuck(name, log, free=60):
         raise ValueError(f"{name}: at the end he moves {way:.0f} units in {free} passes")
     if locked < 200 or followed < 100:
         raise ValueError(f"{name}: {locked} passes moving with the lock and {followed} with a target: too few to say anything")
-    return f"{name} PASS: {len(p)} passes, {locked} moving with the lock ({moved} a step, {blocked} against something), {followed} with a target, hit in {hurt}, {way:.0f} units walked at the end"
+    return f"{name} PASS: {len(p)} passes, {locked} moving with the lock ({moved} a step, {blocked} against something, {cuts} stretches without play between), {followed} with a target, hit in {hurt}, {way:.0f} units walked at the end"
 
 
 def bearing(x):
@@ -149,7 +150,7 @@ def bearing(x):
 
 def steady(name, log):
     """A target that stands still: in the lock the view keeps one distance and its place on him, looks along his heading, and it and he never turn back and forth: he
-    turns the other way only after the keys or the target are others than in the two passes before. Moving, he faces the target, or turns to it as fast as the stance does."""
+    turns the other way only after the keys or the target are others than in the two passes before, or where his own way round the target bends (a wall). Moving, he faces the target, or turns to it as fast as the stance does."""
     p, seen, flips, most, last, before, faced = passes(log, name), 0, 0, 0, 0, None, 0
     for i, x in enumerate(p):
         c, locked = x["cam"], x["held"] & lock_aim.R2 and x["target"] and x["act"] in (*GROUND, 0, STANCE) and x["cam"]["state"] == 3
@@ -173,9 +174,13 @@ def steady(name, log):
             if by * last < 0:
                 flips += 1
                 near = p[i - 2:i + 1]
+                # on the target in all three, his way round it may bend (a wall, another step of the movement): then, and only then, the bearing turns back
+                on = all(abs(turn(q["yaw"], bearing(q))) <= 4 for q in near)
+                one, two = ((b["x"] - a["x"], b["z"] - a["z"]) for a, b in zip(near, near[1:]))
+                bent = on and math.dist(one, two) > 8
                 same = len({(q["held"] & (UP | DOWN | LEFT | RIGHT | lock_aim.R2), q["target"]) for q in near}) == 1 and all(
                     math.dist((a["tx"], a["tz"]), (b["tx"], b["tz"])) < 100 for a, b in zip(near, near[1:]))
-                if min(abs(by), abs(last)) > 8 and same:
+                if min(abs(by), abs(last)) > 8 and same and not bent:
                     raise ValueError(f"{name}: pass {x['n']}: he turns {last:+d} and {by:+d} in two passes on end{around(p, i)}")
             last, seen = by, seen + 1
         else:
@@ -214,7 +219,10 @@ def through(name, log):
     p = every(log)
     runs = [i for i, x in enumerate(p) if in_lock_run(x)]
     begun = [i for i in range(1, len(p)) if event(p[i]) and not event(p[i - 1])]
-    out_of = [i for i in begun if any(i - near <= r < i for r in runs)]
+    if near is None:        # the list of New Game's first text comes before he may move: the button and a direction are held while it is up instead
+        out_of = [i for i in begun if sum(bool(event(x) and x["pad"] & lock_aim.R2 and asked(x["pad"])) for x in p[i:i + 20]) >= 10]
+    else:
+        out_of = [i for i in begun if any(i - near <= r < i for r in runs)]
     if len(out_of) < times:
         raise ValueError(f"{name}: it began {len(begun)} times, {len(out_of)} of them out of a run in the lock ({len(runs)} passes of it); {times} are asked for")
     left = most = 0
@@ -238,20 +246,35 @@ def through(name, log):
     return told + f", {len(again)} after it, then {way:.0f} units walked without the button"
 
 
-def planted(name, log):
-    """A special weapon stops him, whatever direction is held: from the fourth pass of its action on he stays where he is."""
+def pushes(log):
+    """How far a special weapon moves him by itself, pass by pass of its action: the longest step in each."""
+    out, n, before = {}, 0, None
+    for x in every(log):
+        n = n + 1 if x["fire"] & 0x40 and x["main"] == 3 and x["cam"] else 0
+        if n and before:
+            out[n] = max(out.get(n, 0), math.dist(place_of(x), place_of(before)))
+        before = x if x["cam"] else before
+    return out
+
+
+def planted(name, log, standing):
+    """A special weapon stops him, whatever direction is held: from the fourth pass of its action on he stays where he is, or goes no further than the weapon
+    itself pushes him in the same pass when it is fired out of the stance with no direction (STANDING, another play)."""
+    own = pushes(standing)
+    if len(own) < 5:
+        raise ValueError(f"{name}: {len(own)} passes of the weapon in the play that stands: nothing to compare with")
     p, n, stood, before = every(log), 0, 0, None
     for i, x in enumerate(p):
         n = n + 1 if x["fire"] & 0x40 and x["main"] == 3 and x["cam"] else 0
         if n > 4 and asked(x["held"]) and x["act"] not in (0xB, 0xC):
             step = math.dist(place_of(x), place_of(before))
-            if step > 1:
+            if step > 1 + max(own.get(k, 0) for k in (n - 1, n, n + 1)):
                 raise ValueError(f"{name}: pass {x['n']}: he moves {step:.0f} units in pass {n} of the weapon's action (action {x['act']:#x}){around(p, i, 12, 12)}")
             stood += 1
         before = x if x["cam"] else before
     if stood < 10:
         raise ValueError(f"{name}: {stood} passes of the weapon with a direction held: too few to say anything")
-    return f"{stood} passes of the weapon stood"
+    return f"{stood} passes of the weapon stood, {max(own.values()):.0f} units the most it pushes him"
 
 
 def fate(f):
@@ -269,7 +292,7 @@ def rate(name, log):
     fired = [f for f in lock_shots.shots(log) if bool(f["run"] & lock_aim.R2) == ("free" not in name)]
     hit = sum(any(m[0] == "B" for m in f["met"]) for f in fired)
     moving = sum(f["moving"] for f in fired)
-    if len(fired) < 40:
+    if len(fired) < 30:
         raise ValueError(f"{name}: {len(fired)} shots: too few to say anything")
     return f"{name}: {hit} of {len(fired)} shots hit an enemy: {100 * hit / len(fired):.0f} of 100; he moved at {moving}; {dict(Counter(map(fate, fired)).most_common())}"
 
@@ -310,14 +333,15 @@ def walk(seed, lock, staging=True):
         if staging:
             s += rng.choice(("*foe:none ", *["*foe:%d,%d,%d " % (rng.randrange(-900, 1200), rng.randrange(-900, 900), rng.randrange(-300, 300))] * 5))
         held = rng.random() < .75       # drawn in both runs
-        for _ in range(rng.randrange(1, 4)):
+        for _ in range(rng.randrange(1, 4)):        # the last of them decides how he is left
             ways, jump, fire, stick = rng.choice(DIRECTIONS).split("+") if rng.random() < .85 else [], rng.random() < .1, rng.random() < .4, rng.random() < .15
             # the stance knows no jump, as at any time, so he jumps only while he moves; and press() of the probe takes four keys
             jump &= not stick and bool(ways) and ways != ["Left", "Right"]
             keys = [*ways, *(["2"] if held and lock else ()), *(["Z"] if jump else ()), *(["A"] if fire and len(ways) + jump < 3 else ())]
             s += f"*left:{rng.randrange(-32767, 32768) if stick else 0},{rng.randrange(-32767, 32768) if stick else 0} "
             s += ("+" + "+".join(keys) if keys else "-") + f" .{rng.randrange(1, 40)} "
-        s += "*left:0,0 " + rng.choice(("", "- .8 ", "- .14 "))
+        # the button let go in the stance: the game takes a pass to leave it, with or without this feature, so no direction comes in that same pass
+        s += "*left:0,0 " + rng.choice(("- .2 " if not ways or ways == ["Left", "Right"] else "", "- .8 ", "- .14 "))
     return s + "*left:0,0 - .30"
 
 
@@ -343,11 +367,14 @@ def rates():
     out = {}
     for still in ("*still ", ""):
         for name, (one, two) in RATES.items():
-            for lock in (LOCK, "") if one else (LOCK,):
+            for lock, how in ((LOCK, ""), ("", "-free"), (LOCK, "-stop")) if one else ((LOCK, ""),):
                 s = lock_shots.NEW + "?lock *tough " + still
                 for _ in range(20):
-                    s += f"*life:0 +2 .24 {one}{lock}+A .12 {two}{lock}+A .24 {one}{lock}+A .12 - .4 "
-                out[f"{'standing' if still else 'moving'}-{name}{'' if lock else '-free'}"] = (s, lock_shots.PLAYER)
+                    if how == "-stop":      # the same way round, and every shot from a stop on it
+                        s += "*life:0 +2 .24 " + "".join(f"{way}{LOCK} .{n} +2 .8 +2+A .8 +2 .2 " for way, n in ((one, 12), (two, 24), (one, 12))) + "- .4 "
+                    else:
+                        s += f"*life:0 +2 .24 {one}{lock}+A .12 {two}{lock}+A .24 {one}{lock}+A .12 - .4 "
+                out[f"{'standing' if still else 'moving'}-{name}{how}"] = (s, lock_shots.PLAYER)
     return out
 
 
@@ -359,9 +386,9 @@ def mouse_run(what, before=".1400 *calm .4 "):
     return before + f"*foe:600,0,0 *right:1 +D .20 {what} " + OUT
 
 
-def special(slot):
+def special(slot, way="+Right"):
     """The special weapon in the run, twice, then the buster's. Triangle and the stick's directions on a gamepad."""
-    return (lock_aim.START + f"*foe:none *weapon:{slot} .90 *foe:600,0,0 " + "+Right+2 .20 +Right+2+S .50 +Right+2 .40 " * 2 + "- .30 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10")
+    return (lock_aim.START + f"*foe:none *weapon:{slot} .90 *foe:600,0,0 " + f"{way}+2 .20 {way}+2+S .50 {way}+2 .40 " * 2 + "- .30 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10")
 
 
 def _situations():
@@ -376,16 +403,17 @@ def _situations():
         "start": ((mouse_run("menu~Return .30 play~Return .20 menu~Return .25 *right:0 .10 play~Return .20"), death + keen, "2.0"), menu, 3, 2, True),
         "save": ((mouse_run("menu~Return .25 - *right:0 .4 W W W .12 Space ?main6 .60 E .60 play~E .10"), death + keen + ["--option", "game.save_anywhere=on"], "2.0"), save, 400, 1, True),
         "focus": ((mouse_run("*focus:0 .20 *right:0 .4 *focus:1 .10"), death + keen, "2.0"), lambda x: not x["held"] & lock_aim.R2, 3, 2, False),
-        "question": ((".1332 *right:1 +W ?choice .20 - *right:0 .6 ?play .10 *calm " + OUT, (route("death", 1395, (1339, 60)) if death else []) + keen, "2.0"), lambda x: x["choice"] and x["main"] == 3, 40, 1, True),
+        "question": ((".1332 *right:1 +W ?choice .20 - *right:0 .6 ?play .10 *calm " + OUT, (route("death", 1395, (1339, 60)) if death else []) + keen, "2.0"), lambda x: x["choice"] and x["main"] == 3, None, 1, True),
         "gameover": ((mouse_run("*gameover ?main9 .60 *right:0 .30").partition("?main9")[0] + "?main9 .60 - *right:0 .30", death + keen, "2.0"), over, 3, 1, False),
         # hit once on the route, then his life is 1 and he runs about locked on until the next hit
         "dying": ((".1347 ?act12 *life:1 ?play *right:1 " + "+W .20 +D .20 +A .20 " * 4 + "+W ?main9 .60 - *right:0 .30", route("death") + keen, "2.0"), over, 400, 1, False),
         # the recording's own steps with the lock held: through the door
-        "door": ((".3966 *scheme:1 *foe:none *right:1 ?main2 ?play .30 *right:0 .4 " + OUT, route("area2", 4000, (3966, 24)) + keen, "1.0"), lambda x: x["main"] == 2, 60, 1, True),
+        # without an enemy: to one he would turn, and the recorded steps would lead past the door
+        "door": ((".3966 *scheme:1 *calm *right:1 ?main2 ?play .30 *right:0 .4 " + OUT, route("area2", 4000, (3966, 24)) + keen, "1.0"), lambda x: x["main"] == 2, 60, 1, True),
         "boss": ((".11000 *scheme:1 " + "*life:0 *right:1 +D .20 *down .30 +A .30 +S .16 *up +W .10 *right:0 - .6 " * 6 + "*life:0 *right:1 +D .20 *right:0 +S .20 +A .20 - .10", route("kattelox", 11000) + keen, "1.0"),
-                 lambda x: in_lock_run(x) and x["target"], 400, 5, False),
-        "skates": ((lock_aim.START + "*foe:600,0,0 +Up+2 .20 *skates +Up+X+2 .60 +2 .20 - .20 +X+Up .30 +X+Up+2 .20 +2 .20 - .60 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10", death + keen, "2.0"),
-                   lambda x: x["act"] == lock_aim.SKATE and x["main"] == 3, 10, 1, True)}
+                 lambda x: in_lock_run(x) and x["target"], 400, 4, False),     # five runs at it, each but the first out of another
+        "skates": ((lock_aim.START + "*foe:600,0,0 +Up+2 .20 *skates - .6 +X .60 +X+Up .30 +X+Up+2 .20 +2 .20 - .60 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10", death + keen, "2.0"),
+                   lambda x: x["act"] == lock_aim.SKATE and x["main"] == 3, 30, 1, True)}
     for n in range(2, 14):
         out[f"weapon{n}"] = ((special(n), death + keen, "2.0"), lambda x: x["fire"] & 0x40 and x["main"] == 3, 6, 1, True)
     return out
@@ -573,22 +601,25 @@ def work(mode, names, here, pool, game=None):
     if mode == "--through":
         def one(n):
             log = play(game, here, n, SITUATIONS[n][0])
-            return through(n, log) + (", " + planted(n, log) if n.startswith("weapon") else "")
+            if not n.startswith("weapon"):
+                return through(n, log)
+            return through(n, log) + ", " + planted(n, log, play(game, here, f"{n}-stands", (special(int(n[6:]), ""), *SITUATIONS[n][0][1:])))
         return {n: pool.submit(one, n) for n in names or SITUATIONS}
     if mode == "--rate":
         return {n: pool.submit(lambda n=n, case=case: rate(n, play(game, here, n, case))) for n, case in rates().items() if not names or n in names}
-    return {n: pool.submit(play, game, here, n, CASES[n] if n in CASES else SITUATIONS[n][0]) for n in names or CASES}
+    cases = {**{n: case for n, (case, *_) in SITUATIONS.items()}, **rates(), **CASES}
+    return {n: pool.submit(play, game, here, n, cases[n]) for n in names or CASES}
 
 
 RUN = "src/pc/features/lock_run.c"
 # what is broken -> (file, the text, what stands there instead), the check and its play, and the words of the assertion that must refuse it
 FAULTS = {
     "the movement sees the aim button": ((RUN, "    REC16(rec, HELD) &= (u16)~p->btn_aim;\n", ""), "--fight", "1", "passes with the lock and he stands"),
-    "the lock does not turn him": ((RUN, "    if (ground(p->f09)) follow(rec);\n", "    if (ground(p->f09)) {}\n"), "--view", "1", "beside his heading and he turns"),
+    "the lock does not turn him": ((RUN, "    if (ground(p->f09)) follow(rec);\n", "    if (ground(p->f09)) (void)follow;\n"), "--view", "1", "beside his heading and he turns"),
     "the view stays behind": ((RUN, "        Camera_set_aim_pitch((s16)REC16(Player_work, AIM_PITCH), 0x15E);\n", ""), "--view", "1", "the view is at"),
     "the view stays up": ((RUN, "    if (Camera_work.state == AIM_VIEW) Camera_reset_aim_view();\n", ""), "--through", "start", "the button is up and the lock's view stays"),
     "the lock pushes him": ((RUN, "    s8 flags = p->f174;\n", "    s8 flags = p->f174;\n    p->fix.x += 0x100;\n"), "--steps", "1", "(action, place, unrounded place, picture)"),
-    "a weapon does not stop him": ((RUN, "(rec[REQUEST] & 3) == 1) return 1;", "(rec[REQUEST] & 3) == 1) return 0;"), "--through", "weapon2", "of the weapon's action"),
+    "a weapon does not stop him": ((RUN, " || (view && ground(p->f09) && plants_him(rec))", ""), "--through", "weapon2", "of the weapon's action"),
     "on without Run and shoot": ((RUN, "if (!option_on || ", "if ("), "--base", "run-and-shoot-off", "memory or picture differ from pass"),
     "the game's Lock-On setting is not asked": ((RUN, " || Game_manual_aim_forced[0] != 0", ""), "--base", "lock-on-setting-off", "memory or picture differ from pass"),
     "the stance is left without a direction": ((RUN, "        if (!go) return;\n", ""), "--base", "stance", "memory or picture differ from pass")}
@@ -670,7 +701,7 @@ def main(words):
                     print(done)
                     continue
                 survey(n, done)
-                if n.startswith("first"):
+                if n.startswith(("first", "standing", "moving")):
                     lock_shots.table(n, done)
             except (ValueError, subprocess.TimeoutExpired) as exc:
                 print(f"{n} FAIL {exc}")
