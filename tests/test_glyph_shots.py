@@ -1,0 +1,115 @@
+"""tools/pc/glyph_shots.py refuses what it did not see: the tool from its command line, with a stand-in for the game that answers its options (the
+game itself runs on the card and needs the disc) and one thing wrong at a time."""
+from pathlib import Path
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/pc")]
+import glyph_shots  # noqa: E402
+import scale_play  # noqa: E402
+
+GAME = r"""#!%s
+import json, os, sys
+a, fault = sys.argv[1:], os.environ.get("FAULT", "")
+def values(name, n):
+    return [a[i + 1:i + 1 + n] for i, x in enumerate(a) if x == name]
+options = [v[0] for v in values("--option", 1)]
+off = "--glyphs" in a
+layout = next((o.split("=")[1] for o in options if o.startswith("controls.button_pictures=")), "off")
+effect = [o for o in options if o.startswith("graphics.")]
+if fault != "no device": print("GLYPH_DEVICE %%s from pass 1" %% os.environ["GLYPH_DEVICE"][2:].split(",")[0])
+if "--window" in a and fault != "original renderer": print("pc_game: renderer=vulkan (a card)")
+if fault == "fallback" and "--window" in a: print("pc_game: scale 8 does not fit this graphics device; using scale 2")
+if not off and fault != "no pictures": print("GLYPH_PICTURES 8 layout %%d" %% {"ybax": 2, "xaby": 3, "shapes": 4}[layout])
+dumps = values("--dump-at", 2)
+for i, (m, path) in enumerate(dumps):
+    if fault == "lost moment" and i == 3: continue
+    late = fault == "another vblank" and layout == "xaby" and i == 5
+    print("pc_game: dumped moment %%s (320x240) to %%s: pass=%%d cd=1 since=1 vblank=%%d stage=0" %% (m, path, 1200 + i, 2400 + 10 * i + late))
+for path, in values("--ramhash", 1):
+    rows = [{"n": i, "kind": "cd", "frame": i, "window": 0, "stage": 0, "pages": [i, 7]} for i in range(9)]
+    if fault == "another byte" and layout == "shapes": rows[6]["pages"][1] = 8
+    if fault == "short chain" and layout == "ybax": rows.pop()
+    if fault == "empty chain": rows = []
+    json.dump({"checkpoints": rows}, open(path, "w"))
+W, H = 1280, 960
+if fault == "small window": W = 640
+for n, path in values("--dump-frame", 2):
+    if fault == "lost picture" and n == "2450": continue
+    rows = [bytearray(bytes((20, 30, 80)) * W) for _ in range(H)]
+    if not off and not (fault == "no button" and effect):
+        shift = 2 if fault == "smeared" and effect else 0
+        for y in range(100, 148):
+            for x in range(48): rows[y][3 * (200 + x + shift):3 * (201 + x + shift)] = bytes((230, 230, 230) if x // 8 %% 2 else (200, 20, 20))
+    data = b"P6\n%%d %%d\n255\n" %% (W, H) + b"".join(rows)
+    open(path, "wb").write(data[:-5] if fault == "half a picture" else data)
+print("pc_game: frames %%s reached" %% values("--frames", 1)[0][0])
+sys.exit(7 if fault == "exit status" else 0)
+""" % sys.executable
+
+
+@pytest.fixture
+def tool(tmp_path, monkeypatch):
+    program = ROOT / "build/pc/test_glyph_shots" / tmp_path.name
+    program.parent.mkdir(parents=True, exist_ok=True)
+    program.write_text(GAME)
+    program.chmod(0o755)
+    monkeypatch.setattr(glyph_shots, "PROGRAM", program)
+    monkeypatch.setattr(glyph_shots.probe_link, "link", lambda *a, **k: None)
+    monkeypatch.setattr(glyph_shots.game_run, "disc_args", lambda *a, **k: [])
+
+    def run(fault, *args):
+        monkeypatch.setenv("FAULT", fault)
+        return glyph_shots.main([*args, "--jobs", "1"])
+    yield run
+    program.unlink()
+
+
+WAYS = {"out": ("--only", "talk", "--looks", "ybax", "--scales", "4"), "memory": ("--memory", "--only", "talk"), "effects": ("--effects", "smooth")}
+
+
+def start(tool, tmp_path, way, fault):
+    return tool(fault, *WAYS[way], *(("--out", str(tmp_path / "out")) if way == "out" else ()))
+
+
+def test_whole_runs_pass(tool, tmp_path, capsys):
+    start(tool, tmp_path, "out", "")
+    assert len(list((tmp_path / "out").glob("talk-*-ybax-4x.png"))) == 24 and "1 runs, 24 pictures" in capsys.readouterr().out
+    start(tool, tmp_path, "memory", "")
+    assert "PASS talk: glyph_shots: compared 27 checkpoints in 3 pairs, 24 moments" in capsys.readouterr().out
+    start(tool, tmp_path, "effects", "")
+    assert "PASS effects smooth" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("way, fault, said", [
+    ("out", "exit status", "exit status 7"), ("memory", "exit status", "exit status 7"), ("effects", "exit status", "exit status 7"),
+    ("out", "no device", "talk-survey"), ("memory", "no device", "memory"),
+    ("out", "lost moment", "1 moments did not come"), ("effects", "lost moment", "1 moments did not come"),
+    ("memory", "lost moment", "ended at 23, not at 24"),
+    ("out", "small window", "the window is 640x960"), ("effects", "small window", "the window is 640x960"),
+    ("out", "fallback", "does not fit this graphics device"), ("effects", "fallback", "does not fit this graphics device"),
+    ("out", "original renderer", "no renderer=vulkan"), ("effects", "original renderer", "no renderer=vulkan"),
+    ("memory", "another byte", "shapes differs from off: first checkpoint 6"),
+    ("memory", "another vblank", "xaby differs from off: first checkpoint None, moments differ"),
+    ("memory", "short chain", "has 9 checkpoints, the ybax side 8"), ("memory", "empty chain", "missing or empty"),
+    ("memory", "no pictures", "has to be in the log of the ybax side"),
+    ("effects", "no button", "from the plain picture"), ("effects", "smeared", "from the plain picture")])
+def test_one_thing_wrong_is_refused(tool, tmp_path, way, fault, said):
+    with pytest.raises(SystemExit) as e:
+        start(tool, tmp_path, way, fault)
+    assert said in str(e.value)
+
+
+@pytest.mark.parametrize("fault, error", [("lost picture", FileNotFoundError), ("half a picture", scale_play.Problem)])
+def test_a_picture_missing_or_cut_short_ends_the_tool(tool, tmp_path, fault, error):
+    with pytest.raises(error):
+        start(tool, tmp_path, "out", fault)
+
+
+@pytest.mark.parametrize("args", [[], ["--memory", "--out", "/nowhere"], ["--out", str(ROOT / "build/pictures")]])
+def test_calls_it_does_not_know(tool, args):
+    with pytest.raises(SystemExit) as e:
+        tool("", *args)
+    assert e.value.code == 2

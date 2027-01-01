@@ -97,6 +97,13 @@ def survey(name, work, timeout):
     return came
 
 
+def drawn(label, text):
+    """Refuses a window that the High resolution renderer did not draw as it was asked to"""
+    less = [m[0] for line in FALLBACK if (m := re.search(line, text))]
+    if less or not re.search(r"\brenderer=vulkan\b", text):
+        raise SystemExit(f"glyph_shots: {label}: the run went on with less than it was asked for: {less[0] if less else 'no renderer=vulkan'}")
+
+
 def shots(name, look, scale, came, out, work, timeout, also):
     device, layout = LOOKS[look]
     label = f"{name}-{look}-{scale}x"
@@ -105,7 +112,7 @@ def shots(name, look, scale, came, out, work, timeout, also):
              *layout_args(layout), *(x for pair in also for x in ("--option", pair))]
     for v, path in files.items():
         extra += ["--dump-frame", str(v), str(path)]
-    play(name, extra, device, work, label, timeout)
+    drawn(label, play(name, extra, device, work, label, timeout))
     for moment, v in came.items():
         w, h, rgb = read_ppm(files[v])
         if (w, h) != (320 * WINDOW, 240 * WINDOW):
@@ -121,10 +128,7 @@ def window_run(label, layout, scale, more, vblanks, work, timeout):
     extra = ["--window", "--dump-shown", "--unpaced", *scale_args(WINDOW, [] if scale == WINDOW else [(1, scale)]), *layout_args(layout), *more]
     for v, path in files.items():
         extra += ["--dump-frame", str(v), str(path)]
-    text = play("talk", extra, "pad", work, label, timeout)
-    for line in FALLBACK:
-        if re.search(line, text):
-            raise SystemExit(f"glyph_shots: {label}: the run went on with less than it was asked for: {re.search(line, text)[0]}")
+    drawn(label, play("talk", extra, "pad", work, label, timeout))
     got = {}
     for v, path in files.items():
         w, h, rgb = read_ppm(path)
