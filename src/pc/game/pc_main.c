@@ -158,6 +158,8 @@
 #include "card_host.h"
 #include "kernel.h"
 #include "pc_card.h"
+#include "cdqueue.h"
+#include "cardwork.h"
 #include "plwork.h"
 #include "taskrec.h"
 #include "clock.h"
@@ -1074,6 +1076,15 @@ static void on_input_pass(const PcPassEvent *ev) {
         if (drive.xa_to_sink != last_xa) {
             if (!last_xa) print_state("first XA sector", ev);
             last_xa = drive.xa_to_sink;
+        }
+        if (getenv("MML_CARD_TIMING")) {
+            extern s16 Fade_timer[];
+            const ScreenWork *card = (const ScreenWork *)Card_screen_work;
+            printf("card-time %u %u %llu %u.%u %d %u.%u %d.%d.%d %d %d %d %d %u %d\n",
+                   ev->pass, pc_clock_vblanks(), (unsigned long long)pc_video_ticks_ms(),
+                   Game_work[0], Game_work[1], (int)Game_stage, Title_task_rec.b.state, Title_task_rec.b.sub,
+                   card->state, card->sub, card->step, card->timer, !!Fade_timer[0], !!Cd_is_busy(),
+                   playing, pc_card_model()->slot[0].generation, pc_fast_loading_skip());
         }
         if (skipping != pc_fast_loading_skip()) {
             skipping = !skipping;
