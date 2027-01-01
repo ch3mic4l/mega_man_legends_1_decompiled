@@ -3,6 +3,7 @@
 
     tools/pc/gpu_run.py -- .venv/bin/python tools/pc/glyph_shots.py --out DIR [--only ROUTE ...] [--looks NAME ...] [--scales 1 4] [--also KEY=VALUE ...] [--jobs 3]
     .venv/bin/python tools/pc/glyph_shots.py --memory [--only ROUTE ...] [--jobs 3]
+    tools/pc/gpu_run.py -- .venv/bin/python tools/pc/glyph_shots.py --effects NAME ... [--jobs 3]
 
 Only in a `tools/mjs/run.py --gpu` job, after `make` and `make pc-vk-sdk`: builds pc_game with the Vulkan renderer and a copy of it that is told
 which device the player holds (glyph_shots_probe.c). Each route is played once without a window, which names the vblank of each moment, then once
@@ -14,6 +15,11 @@ option of the game for every run (graphics.upscaler=fsr1); "switch" changes the 
 and the vblank of every moment, must be the same: the pictures are the renderer's and no input of the game. Names of keys move the packets of a line,
 so a keyboard is not compared here.
 
+--effects plays the tutorial's boxes with one setting of the picture more (EFFECTS: 60 FPS, Smooth edges, the upscalers; fsr2.3 and fsr3.1 need
+a build with MML_FSR=1) and holds the button pictures in the window against the run without it, over the same vblanks. Where the pictures are is
+told by a third run that has none. An effect's picture may be up to NEAR_BY vblanks late; it must be one of the plain run's pictures, by LIMIT of
+255 on average over the button's pixels. Each picture moved by one game pixel is held against the same rule and must be refused.
+
 A moment that did not come, a picture missing or of another size, a difference or a run that failed: exit 1."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -24,11 +30,13 @@ import re
 import sys
 import tempfile
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/pc")]
 import game_run  # noqa: E402
 from pc import probe_link  # noqa: E402
-from compare_guard import Guard, Refused, Side, Started  # noqa: E402
+from compare_guard import FALLBACK, Guard, Refused, Side, Started  # noqa: E402
 from scale_play import read_ppm, scale_args, write_png  # noqa: E402
 
 PROGRAM = ROOT / "build/pc/glyph_shots"
@@ -42,6 +50,16 @@ ROUTES = {
 }
 LOOKS = {"ybax": ("pad", "ybax"), "xaby": ("pad", "xaby"), "shapes": ("pad", "shapes"), "keyboard": ("key", "auto"), "mouse": ("mouse", "auto"),
          "switch": ("pad,1212:key,1224:mouse,1236:pad", "ybax"), "off": ("pad", "off")}
+# What the effect adds, the scale it is drawn at in the window of 4x, and LIMIT, set before the first run.
+EFFECTS = {
+    "60fps": (["--option", "graphics.frame_rate=60"], 4, 1.0),
+    "smooth": (["--option", "graphics.smooth_edges=on"], 4, 8.0),
+    "fsr1": (["--option", "graphics.upscaler=fsr1"], 3, 16.0),
+    "fsr2.3": (["--option", "graphics.upscaler=fsr2.3", "--option", "graphics.upscaler_quality=native"], 4, 3.0),
+    "fsr3.1": (["--option", "graphics.upscaler=fsr3.1", "--option", "graphics.upscaler_quality=native"], 4, 3.0),
+}
+NEAR_BY = 4         # vblanks: two of the game's pictures
+BUTTON = 12 * 12 * WINDOW * WINDOW // 3      # pixels that differ from the run without pictures, at least, where one whole button stands
 MOMENT = re.compile(r"^pc_game: dumped moment (\S+) .*: pass=(\d+) cd=\d+ since=\d+ vblank=(\d+) ", re.M)
 
 
@@ -97,6 +115,64 @@ def shots(name, look, scale, came, out, work, timeout, also):
     return label
 
 
+def window_run(label, layout, scale, more, vblanks, work, timeout):
+    """{vblank: the window's pixels} of the tutorial's boxes"""
+    files = {v: work / f"{label}-{v}.ppm" for v in vblanks}
+    extra = ["--window", "--dump-shown", "--unpaced", *scale_args(WINDOW, [] if scale == WINDOW else [(1, scale)]), *layout_args(layout), *more]
+    for v, path in files.items():
+        extra += ["--dump-frame", str(v), str(path)]
+    text = play("talk", extra, "pad", work, label, timeout)
+    for line in FALLBACK:
+        if re.search(line, text):
+            raise SystemExit(f"glyph_shots: {label}: the run went on with less than it was asked for: {re.search(line, text)[0]}")
+    got = {}
+    for v, path in files.items():
+        w, h, rgb = read_ppm(path)
+        if (w, h) != (320 * WINDOW, 240 * WINDOW):
+            raise SystemExit(f"glyph_shots: {label} {v}: the window is {w}x{h}")
+        got[v] = np.frombuffer(rgb, np.uint8).reshape(h, w, 3).astype(np.int16)
+        path.unlink()
+    return got
+
+
+def nearest(picture, v, off, plain):
+    """How far `picture` is from the nearest of the plain run's around vblank v, over that one's button pixels; None: no button there"""
+    best = None
+    for u in range(v - NEAR_BY, v + 1):
+        mask = np.abs(plain[u] - off[u]).max(axis=2) > 24
+        if mask.sum() >= BUTTON:
+            far = float(np.abs(picture[mask] - plain[u][mask]).mean())
+            best = far if best is None else min(best, far)
+    return best
+
+
+def effects(names, work, timeout, jobs):
+    came = survey("talk", work, timeout)
+    asked = [v for v in list(came.values())[::4]]
+    around = sorted({u for v in asked for u in range(v - NEAR_BY, v + 1)})
+    with ThreadPoolExecutor(jobs) as pool:
+        off = pool.submit(window_run, "effect-off", "off", WINDOW, [], around, work, timeout)
+        plain = pool.submit(window_run, "effect-plain", "ybax", WINDOW, [], around, work, timeout)
+        runs = {n: pool.submit(window_run, f"effect-{n}", "ybax", EFFECTS[n][1], EFFECTS[n][0], [w for v in asked for w in (v - 1, v)], work, timeout) for n in names}
+        off, plain, runs = off.result(), plain.result(), {n: r.result() for n, r in runs.items()}
+    bad = []
+    for n, run in runs.items():
+        limit, rows = EFFECTS[n][2], []
+        for v, picture in run.items():
+            far = nearest(picture, v, off, plain)
+            if far is not None:
+                rows.append((v, far, nearest(np.roll(picture, WINDOW, axis=1), v, off, plain)))
+        print(f"glyph_shots: {n}: {len(rows)} windows with a button, at most {max((r[1] for r in rows), default=0):.2f} from the plain picture "
+              f"(limit {limit}); moved by one game pixel at least {min((r[2] for r in rows), default=0):.2f}", flush=True)
+        if len(rows) < 4:
+            bad.append(f"{n}: only {len(rows)} windows with a button")
+        bad += [f"{n}: vblank {v}: {far:.2f} from the plain picture" for v, far, _ in rows if far > limit]
+        bad += [f"{n}: vblank {v}: a picture moved by one game pixel passes ({moved:.2f})" for v, _, moved in rows if moved <= limit]
+    if bad:
+        raise SystemExit("glyph_shots: FAIL effects\n" + "\n".join(bad))
+    print(f"glyph_shots: PASS effects {' '.join(names)}")
+
+
 def memory(name, work, timeout):
     """One route with the pictures off and with each gamepad layout; returns what it compared."""
     guard, sides, looks = Guard("glyph_shots", "checkpoints"), {}, ("off", "ybax", "xaby", "shapes")
@@ -126,6 +202,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--memory", action="store_true")
+    ap.add_argument("--effects", nargs="+", choices=EFFECTS)
     ap.add_argument("--also", action="append", default=[], metavar="KEY=VALUE")
     ap.add_argument("--only", nargs="+", choices=ROUTES, default=list(ROUTES))
     ap.add_argument("--looks", nargs="+", choices=LOOKS, default=["ybax", "xaby", "shapes", "keyboard"])
@@ -133,8 +210,8 @@ def main(argv=None):
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--timeout", type=float, default=600)
     a = ap.parse_args(argv)
-    if a.memory == (a.out is not None):
-        ap.error("either --out DIR or --memory")
+    if (a.out is not None) + a.memory + bool(a.effects) != 1:
+        ap.error("one of --out DIR, --memory and --effects")
     if a.out:
         out = a.out.resolve()
         if out.is_relative_to(ROOT):
@@ -153,6 +230,9 @@ def main(argv=None):
                     print(f"glyph_shots: PASS {line}", flush=True)
             except Refused as e:
                 raise SystemExit(f"glyph_shots: refused: {e}") from e
+            return
+        if a.effects:
+            effects(a.effects, work, a.timeout, a.jobs)
             return
         came = dict(zip(a.only, pool.map(lambda n: survey(n, work, a.timeout), a.only)))
         runs = [(n, look, s) for n in a.only for look in a.looks for s in a.scales]
