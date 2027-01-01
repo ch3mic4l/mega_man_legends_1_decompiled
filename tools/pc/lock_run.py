@@ -15,6 +15,7 @@
     lock_run.py --pictures WORD...  the pictures in between at 60 FPS while he runs locked on in the first fight (frame_rate_play.py --pixels; WORDs are more of
                                     its arguments). Needs make pc-vk-game. The same presses are played with the probe first: he must move in the lock there
 """
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import math
 import os
@@ -77,6 +78,12 @@ def asked(held):
     return bool(held & (UP | DOWN)) or side in (LEFT, RIGHT)
 
 
+def around(p, i, before=6, after=3):
+    """The passes round a refused one, for the one who reads the refusal."""
+    return "".join(f"\n    {x['n']} act {x['act']:#x} held {x['held']:#06x} fire {x['fire']:#x} at {x['x']},{x['y']},{x['z']} yaw {x['yaw']} target {x['target']:#x} at {x['tx']},{x['ty']},{x['tz']} "
+                   f"stage {x['stage']:#x} view {x['cam']['state']} {x['cam']['distance']}" for x in p[max(0, i - before):i + after + 1])
+
+
 # --- the judges -------------------------------------------------------------------------------------------------------------------------------------------
 
 def same_steps(name, locked, free):
@@ -107,17 +114,17 @@ def not_stuck(name, log, free=60):
     """A fight: never in the stance for longer than a press takes while a direction is held and nothing else plants him; no step longer than he can; at the
     end, without the lock, he walks."""
     p, still, before, locked, moved, blocked, hurt = passes(log, name), 0, None, 0, 0, 0, 0
-    for x in p:
+    for i, x in enumerate(p):
         known = before is not None      # the first pass has no step to measure
         step = math.dist((x["cam"]["fx"], x["cam"]["fz"]), before) / 65536 if known else 0
         before = x["cam"]["fx"], x["cam"]["fz"]
         if step > FASTEST:
-            raise ValueError(f"{name}: pass {x['n']}: a step of {step:.0f} units in action {x['act']:#x}")
+            raise ValueError(f"{name}: pass {x['n']}: a step of {step:.0f} units in action {x['act']:#x}{around(p, i)}")
         hurt += x["act"] in (0xB, 0xC)
         want = x["held"] & lock_aim.R2 and asked(x["held"]) and not x["window"]
         still = still + 1 if want and x["act"] in (0, STANCE) else 0
         if still > ROOT_PASSES:
-            raise ValueError(f"{name}: pass {x['n']}: a direction held for {still} passes with the lock and he stands (action {x['act']:#x})")
+            raise ValueError(f"{name}: pass {x['n']}: a direction held for {still} passes with the lock and he stands (action {x['act']:#x}){around(p, i)}")
         if want and x["act"] in GROUND:
             locked += 1
             moved += known and step >= 8
@@ -133,9 +140,10 @@ def not_stuck(name, log, free=60):
 
 
 def steady(name, log):
-    """A target that stands still: in the lock the view keeps one distance and one place from him, looks along his heading, and it and he never turn back and forth."""
+    """A target that stands still: in the lock the view keeps one distance and one place from him, looks along his heading, and it and he never turn back and forth: he turns
+    the other way only after the keys or the target are others than in the two passes before."""
     p, seen, flips, most, last, before = passes(log, name), 0, 0, 0, 0, None
-    for x in p:
+    for i, x in enumerate(p):
         c, locked = x["cam"], x["held"] & lock_aim.R2 and x["target"] and x["act"] in (*GROUND, 0, STANCE) and x["cam"]["state"] == 3
         if locked and (x["cpitch"], x["cyaw"]) != (x["g108"], x["yaw"]):
             raise ValueError(f"{name}: pass {x['n']}: the crosshair is at {x['cpitch']}, {x['cyaw']} and the lock at {x['g108']}, {x['yaw']}")
@@ -147,15 +155,16 @@ def steady(name, log):
             most = max(most, abs(by))
             if by * last < 0:
                 flips += 1
-                if min(abs(by), abs(last)) > 8:
-                    raise ValueError(f"{name}: pass {x['n']}: he turns {last:+d} and {by:+d} in two passes on end")
+                same = len({(q["held"] & (UP | DOWN | LEFT | RIGHT | lock_aim.R2), q["target"], q["tx"], q["ty"], q["tz"]) for q in p[i - 2:i + 1]}) == 1
+                if min(abs(by), abs(last)) > 8 and same:
+                    raise ValueError(f"{name}: pass {x['n']}: he turns {last:+d} and {by:+d} in two passes on end{around(p, i)}")
             last, seen = by, seen + 1
         else:
             last = 0
         before = x if locked else None
     if seen < 200:
         raise ValueError(f"{name}: {seen} passes in the lock: too few to say anything")
-    return f"{name} PASS: {seen} passes in the lock, the most he turned in one {most}, turned back by 8 or less {flips} times"
+    return f"{name} PASS: {seen} passes in the lock, the most he turned in one {most}, turned the other way {flips} times"
 
 
 def every(log):
@@ -226,14 +235,24 @@ def planted(name, log):
     return f"{stood} passes of the weapon stood"
 
 
+def fate(f):
+    """What became of a shot; of one that left in the lock also how it was aimed (lock_shots.verdict)."""
+    if any(m[0] == "B" for m in f["met"]):
+        return "hit"
+    if f["lock"]:
+        what, how = lock_shots.verdict(f)
+        return f"{what.split()[0]} {how}"
+    return "range" if f["full"] else "other" if f["met"] else "map"
+
+
 def rate(name, log):
-    """Hits of 100 shots, by what he did when the shot left."""
+    """Hits of 100 shots, by what he did when the shot left, and what became of the others."""
     fired = [f for f in lock_shots.shots(log) if bool(f["run"] & lock_aim.R2) == ("free" not in name)]
     hit = sum(any(m[0] == "B" for m in f["met"]) for f in fired)
     moving = sum(f["moving"] for f in fired)
     if len(fired) < 40:
         raise ValueError(f"{name}: {len(fired)} shots: too few to say anything")
-    return f"{name}: {hit} of {len(fired)} shots hit an enemy: {100 * hit / len(fired):.0f} of 100; he moved at {moving}"
+    return f"{name}: {hit} of {len(fired)} shots hit an enemy: {100 * hit / len(fired):.0f} of 100; he moved at {moving}; {dict(Counter(map(fate, fired)).most_common())}"
 
 
 # --- the plays -------------------------------------------------------------------------------------------------------------------------------------------
@@ -446,10 +465,10 @@ def base(rev, seeds, here, pool):
     """REV's program and this one play the same scripts; both with the same probe."""
     try:
         subprocess.run(["git", "checkout", "-q", rev, "--", "src", "include"], cwd=ROOT, check=True)
-        subprocess.run(["git", "diff", "--quiet", rev, "--", "src", "include"], cwd=ROOT, check=True)
         new = subprocess.run(["git", "diff", "--name-only", "--diff-filter=A", rev, "HEAD", "--", "src", "include"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.split()
         for path in new:
             (ROOT / path).unlink()
+        subprocess.run(["git", "diff", "--quiet", rev, "--", "src", "include"], cwd=ROOT, check=True)      # REV's own files and no others
         configure()
         lock_shots.join.make("base")
         old = lock_shots.program(here / "base")

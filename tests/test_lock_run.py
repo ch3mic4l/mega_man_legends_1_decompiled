@@ -163,7 +163,8 @@ def test_left_with_right_is_no_direction():
 
 
 def test_a_steady_view():
-    assert "turned back by 8 or less 0 times" in run.steady("t", log())
+    assert "turned the other way 0 times" in run.steady("t", log())
+    assert "turned the other way 1 times" in run.steady("t", log(change=put(40, "P", yaw=70, cyaw=70)))      # the keys are others since pass 39
     for how, says in [(dict(change=put(50, "C", distance=901)), "the view's distance goes from 900 to 901"), (dict(count=100), "too few"), (dict(lock=0), "0 passes in the lock"),
                       (dict(change=put(50, "P", yaw=90, cyaw=90)), "two passes on end"),
                       (dict(change=put(50, "P", cpitch=1)), "the crosshair is at 1, 50 and the lock at 0, 50"), (dict(change=put(50, "P", cyaw=1)), "the crosshair is at 0, 1")]:
