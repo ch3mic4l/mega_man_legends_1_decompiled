@@ -222,7 +222,7 @@ def main(argv=None):
     probe_link.link("tools/pc/glyph_shots_probe.c", PROGRAM, WRAPS, [
         "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-Iinclude", "-Isrc/pc", "-Isrc/pc/runtime",
         "-Isrc/pc/sdl", "-Isrc/pc/gpu", "-Ibuild/pc/sdl3/install/include"])
-    with tempfile.TemporaryDirectory(prefix="glyph-shots-") as folder, ThreadPoolExecutor(a.jobs) as pool:
+    with tempfile.TemporaryDirectory(prefix="glyph-shots-", dir=ROOT / "build/pc") as folder, ThreadPoolExecutor(a.jobs) as pool:
         work = Path(folder)
         if a.memory:
             try:

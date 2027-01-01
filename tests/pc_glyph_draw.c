@@ -85,19 +85,23 @@ static void same(const char *name, Scene scene) {
     CHECK(painted == 0 && memcmp(with, without, 1024u * 512 * n * n * 4) == 0);
 }
 
-/* picture i stands with its corner at (px, py), dimmed by shade / 128, over `under`; counts what it compared */
-static u32 stands(u32 i, u32 px, u32 py, u32 shade, const u32 *under) {
+/* begin()'s ground, 0x503010, in the renderer's five bits a colour: written out, not read from a drawing */
+#define GROUND 0x523110u
+
+/* picture i stands with its corner at (px, py), dimmed by shade / 128, over the ground; counts what it compared. Where the picture is clear
+ * the ground must show, not the game's cell. */
+static u32 stands(u32 i, u32 px, u32 py, u32 shade) {
     u32 x, y, k, seen = 0;
 
     for (y = 0; y < 12 * n; y++) {
         for (x = 0; x < list[i].w * n; x++, seen++) {
-            u32 c = colour_of(i, x, y, list[i].w), a = c >> 24, got = at(with, px * n + x, py * n + y), old = at(under, px * n + x, py * n + y), want = 0;
+            u32 c = colour_of(i, x, y, list[i].w), a = c >> 24, got = at(with, px * n + x, py * n + y), want = 0;
 
             for (k = 0; k < 24; k += 8) {
                 u32 top = (c >> k & 255) * shade / 128;
 
                 if (top > 255) top = 255;
-                want |= (top * a + (old >> k & 255) * (255 - a)) / 255 << k;
+                want |= (top * a + (GROUND >> k & 255) * (255 - a)) / 255 << k;
             }
             if (!near(got, want, 2)) {
                 printf("glyph_draw: FAIL %s scale %u picture %u pixel (%u, %u): %06X, not %06X\n", step, n, i, x, y, got & 0xFFFFFF, want);
@@ -349,7 +353,7 @@ int main(int argc, char **argv) {
     }
     both("places", places);
     CHECK(painted == COUNT);
-    for (i = 0; i < COUNT; i++) seen += stands(i, all[i][0], all[i][1], i == 9 ? 64 : 128, without);
+    for (i = 0; i < COUNT; i++) seen += stands(i, all[i][0], all[i][1], i == 9 ? 64 : 128);
     elsewhere(all, COUNT);
     same("nearly", nearly);
     both("covered", covered);
