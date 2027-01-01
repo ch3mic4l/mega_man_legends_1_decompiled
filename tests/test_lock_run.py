@@ -111,6 +111,32 @@ def test_a_fight():
         run.not_stuck("t", log(change=stays))
 
 
+def test_after_a_quick_turn_he_stands_until_the_direction_is_pressed_anew():
+    def turned(way=LEFT, after=LEFT, act=0, turn=5):
+        def change(rows):
+            for n, r in enumerate(rows[50:70]):
+                r["P"].update(act=turn if n < 8 else act, held=R2 | (way if n < 8 else after))
+        return change
+    assert "12 standing after a quick turn" in run.not_stuck("t", log(change=turned()))
+    # another direction, two at once, the stance, and no quick turn before it: each is a fault as ever
+    for how in (dict(after=RIGHT), dict(way=LEFT | UP, after=LEFT | UP), dict(act=run.STANCE), dict(turn=2)):
+        with pytest.raises(ValueError, match="a direction held for 4 passes with the lock and he stands"):
+            run.not_stuck("t", log(change=turned(**how)))
+
+
+def test_left_and_right_together_step_on_the_spot():
+    def both(act, held=LEFT | RIGHT, **place):
+        def change(rows):
+            lock = rows[0]["P"]["held"] & R2
+            for n, r in enumerate(rows[39:40]):
+                r["P"].update(act=act, held=held | lock, **place)
+        return change
+    run.same_steps("t", log(change=both(run.STANCE)), log(lock=0, change=both(6)))
+    for one, two in [(both(run.STANCE), both(2)), (both(run.STANCE, LEFT), both(6, LEFT)), (both(run.STANCE), both(6, x=1)), (both(run.STANCE, LEFT | RIGHT | UP), both(6, LEFT | RIGHT | UP))]:
+        with pytest.raises(ValueError, match="pass 39: with the lock"):
+            run.same_steps("t", log(change=one), log(lock=0, change=two))
+
+
 def menu_out_of(rows, at=100, count=20, **how):
     """START is up for some passes; the game reads no pad for him there and the camera's step does not run."""
     for r in rows[at:at + count]:

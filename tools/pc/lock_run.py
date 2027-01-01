@@ -105,9 +105,11 @@ def same_steps(name, locked, free):
         if y["held"] & lock_aim.R2:
             raise ValueError(f"{name}: the lock button is held at pass {y['n']} of the run without it")
         if x["held"] & ~lock_aim.R2 != y["held"]:
-            raise ValueError(f"{name}: pass {x['n']}: the presses differ: {x['held']:#x} with the lock, {y['held']:#x} without it")
-        act = 0 if x["act"] == STANCE else x["act"]
-        one, two = ((act_, p["x"], p["y"], p["z"], p["cam"]["fx"], p["cam"]["fz"], *((p["cam"]["anim"], p["cam"]["frame"]) if act in GROUND + PASSING else ())) for act_, p in ((act, x), (y["act"], y)))
+            raise ValueError(f"{name}: pass {x['n']}: the presses differ: {x['held']:#x} with the lock, {y['held']:#x} without it{around(a, i)}\n  without:{around(b, i)}")
+        # left and right together with the walk key: the game begins a side step and ends it on the spot, over and over; with the lock he stands in the stance
+        neither = x["held"] & (UP | DOWN | LEFT | RIGHT) == LEFT | RIGHT and {x["act"], y["act"]} <= {0, 6, STANCE}
+        act, other = (0, 0) if neither else (0 if x["act"] == STANCE else x["act"], y["act"])
+        one, two = ((act_, p["x"], p["y"], p["z"], p["cam"]["fx"], p["cam"]["fz"], *((p["cam"]["anim"], p["cam"]["frame"]) if act in GROUND + PASSING else ())) for act_, p in ((act, x), (other, y)))
         if one != two:
             raise ValueError(f"{name}: pass {x['n']}: with the lock {one}, without it {two} (action, place, unrounded place, picture){around(a, i)}\n  without:{around(b, i)}")
         if x["held"] & lock_aim.R2 and x["act"] in GROUND:
@@ -124,8 +126,10 @@ def same_steps(name, locked, free):
 
 def not_stuck(name, log, free=60):
     """A fight: never in the stance for longer than a press takes while a direction is held and nothing else plants him; no step longer than he can; at the
-    end, without the lock, he walks."""
+    end, without the lock, he walks. After a quick turn the game itself lets him stand until the direction that turned him is pressed anew (Actor_action_snap_turn sets
+    +0x0B, Actor_action_choose_idle then asks for a fresh press), with or without the lock: those passes are counted apart."""
     p, still, before, locked, moved, blocked, hurt, cuts = passes(log, name), 0, None, 0, 0, 0, 0, 0
+    turned, waits = None, 0     # the one direction held since a quick turn
     for i, x in enumerate(p):
         known = before is not None and x["n"] == p[i - 1]["n"] + 1      # the first pass of play, and the first after a scene or a load, have no step to measure
         cuts += before is not None and not known
@@ -135,7 +139,13 @@ def not_stuck(name, log, free=60):
             raise ValueError(f"{name}: pass {x['n']}: a step of {step:.0f} units in action {x['act']:#x}{around(p, i)}")
         hurt += x["act"] in (0xB, 0xC)
         want = x["held"] & lock_aim.R2 and asked(x["held"]) and not x["window"]
-        still = still + 1 if want and x["act"] in (0, STANCE) else 0
+        way = x["held"] & (UP | DOWN | LEFT | RIGHT)
+        if x["act"] == 5:
+            turned = way if way in (DOWN, LEFT, RIGHT) else None
+        elif way != turned or x["act"] != 0:
+            turned = None
+        waits += turned is not None and x["act"] == 0
+        still = still + 1 if want and x["act"] in (0, STANCE) and turned is None else 0
         if still > ROOT_PASSES:
             raise ValueError(f"{name}: pass {x['n']}: a direction held for {still} passes with the lock and he stands (action {x['act']:#x}){around(p, i)}")
         if want and x["act"] in GROUND:
@@ -149,7 +159,7 @@ def not_stuck(name, log, free=60):
         raise ValueError(f"{name}: at the end he moves {way:.0f} units in {free} passes")
     if locked < 200 or followed < 100:
         raise ValueError(f"{name}: {locked} passes moving with the lock and {followed} with a target: too few to say anything")
-    return f"{name} PASS: {len(p)} passes, {locked} moving with the lock ({moved} a step, {blocked} against something, {cuts} stretches without play between), {followed} with a target, hit in {hurt}, {way:.0f} units walked at the end"
+    return f"{name} PASS: {len(p)} passes, {locked} moving with the lock ({moved} a step, {blocked} against something, {cuts} stretches without play between, {waits} standing after a quick turn), {followed} with a target, hit in {hurt}, {way:.0f} units walked at the end"
 
 
 def bearing(x):
