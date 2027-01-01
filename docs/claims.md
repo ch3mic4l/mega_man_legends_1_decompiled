@@ -1439,6 +1439,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-m | m7-neonsmall20mjoin r1: tools/pc/win/package20.py, tests/test_package20.py | released |
 | fin20-card | m7-fin20card r1: tools/pc/fsr_play.py tests/test_fsr_play.py docs/commands/pc.md | released |
 | test-winpath | m7-ordertest20a r1: gate tests that stand alone (mml-m7-ordertest20a-r1, 2026-12-31, BASE `a4d53bc8b1`): tests/test_vk_compile.py tests/test_mjs_gate.py tests/test_gatecode.py tests/test_gateasync.py tests/test_rangebase.py docs/claims.md (own row) | released |
+| opt-fast | m7-optfast20a r1: m7-optfast20a r1: tools/pc/optionpairs.py, tests/test_optionpairs.py, tests/optfast_compare.py, docs/commands/pc.md, docs/pc-port/options-together.md (start the runs of the judging step side by side; test tools only); m7-optfast20a r1: tests/data/optionpairs_judge_before.py | released |
 
 ## Coordination point: `game_80037534.c`
 
