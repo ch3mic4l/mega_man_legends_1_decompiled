@@ -14,6 +14,9 @@
                                     lock without a step, steps without the lock): the program of REV's src/ and include/ beside this one, memory on every pass
     lock_run.py --pictures WORD...  the pictures in between at 60 FPS while he runs locked on in the first fight (frame_rate_play.py --pixels; WORDs are more of
                                     its arguments). Needs make pc-vk-game. The same presses are played with the probe first: he must move in the lock there
+    lock_run.py --settings [NAME..] the plays of PLACES (the first enemy, several enemies, a town, mouse and keys) under each of SETTINGS: the player's own (High at 4x, smooth
+                                    edges, steady models, 60 FPS) without and with the crosshair, and Original at 30 FPS. The game's memory is the same on every pass, so what
+                                    the other checks say holds under each. Needs make pc-vk-game
     lock_run.py --fault             breaks the checkout's lock_run.c once for each of FAULTS: passes when the named assertion of the named check refuses each, and the same
                                     play passes that check without the fault
 """
@@ -498,6 +501,49 @@ def pictures(here, more):
                            "--option", "controls.scheme=2.0", "--option", "game.run_and_shoot=on", *more], cwd=ROOT).returncode
 
 
+HIGH = {"graphics.renderer": "high", "graphics.resolution": "4x", "graphics.smooth_edges": "on", "graphics.steady_models": "on", "graphics.frame_rate": "60"}
+SETTINGS = {"player": {**HIGH, "controls.crosshair": "off"}, "crosshair": {**HIGH, "controls.crosshair": "on"},
+            "original": {"graphics.renderer": "original", "graphics.frame_rate": "30", "controls.crosshair": "off"}}
+
+
+def places():
+    """name -> script, arguments. Each press is read in the pass it is made in (*now): how long a picture takes must not move it."""
+    return {"first": ("*now " + lock_shots.NEW + "?lock " + fight(2), []), "several": ("*now " + CARD + fight(1), place("14/6")),
+            "town": (CARD + walk(1, True, staging=False), place("10/0")), "mouse": ("*now " + mouse_run("*right:0 .4 *right:1 +S .20 +A .20 *down .20 *up .4 +W .10", ".1400 *calm .4 "), lock_aim.DEATH)}
+
+
+def same_play(name, sides):
+    """SIDES: setting -> (log, what the game printed). Memory on every pass, the place and heading of every pass of play; the renderer asked for has drawn to the end."""
+    if set(sides) != set(SETTINGS):
+        raise ValueError(f"{name}: played under {sorted(sides)}")
+    found, runs = {}, 0
+    for setting, (log, out) in sides.items():
+        high = SETTINGS[setting]["graphics.renderer"] == "high"
+        if high != ("pc_game: renderer=vulkan" in out) or re.search(r"Vulkan (cannot start|stopped)|cannot start; the game goes on", out):
+            raise ValueError(f"{name} {setting}: it was not drawn by the {'High' if high else 'Original'} renderer")
+        rows = [(n, ram) for n, ram, _ in memory(out)]
+        runs = sum(map(in_lock_run, every(log)))
+        if len(rows) < 1000 or runs < 50:
+            raise ValueError(f"{name} {setting}: {len(rows)} passes, {runs} of them running locked on: too few to say anything")
+        found[setting] = rows
+    one, *others = found
+    for other in others:
+        first = differs(found[one], found[other])
+        if first is not None:
+            raise ValueError(f"{name}: the game's memory under {one} and {other} differs from pass {first}")
+    return f"{name} PASS: {len(found[one])} passes with the same memory under {', '.join(found)}, {runs} of them running locked on"
+
+
+def settings(game, here, name):
+    script, args = places()[name]
+    sides = {}
+    for setting, options in SETTINGS.items():
+        words = [w for key, value in {"controls.scheme": "2.0", "game.run_and_shoot": "on", **options}.items() for w in ("--option", f"{key}={value}")]
+        log = play(game, here / setting, name, (script, [*args, *words]), LIVE_TWIN="1", SDL_VIDEO_DRIVER="offscreen")
+        sides[setting] = (log, (here / setting / f"{name}.out").read_text())
+    return same_play(name, sides)
+
+
 TWIN = re.compile(r"^twin (\d+) ([0-9a-f]{16}) ([0-9a-f]{16}) ", re.M)
 
 
@@ -605,6 +651,8 @@ def work(mode, names, here, pool, game=None):
                 return through(n, log)
             return through(n, log) + ", " + planted(n, log, play(game, here, f"{n}-stands", (special(int(n[6:]), ""), *SITUATIONS[n][0][1:])))
         return {n: pool.submit(one, n) for n in names or SITUATIONS}
+    if mode == "--settings":
+        return {n: pool.submit(settings, game, here, n) for n in names or places()}
     if mode == "--rate":
         return {n: pool.submit(lambda n=n, case=case: rate(n, play(game, here, n, case))) for n, case in rates().items() if not names or n in names}
     cases = {**{n: case for n, (case, *_) in SITUATIONS.items()}, **rates(), **CASES}
@@ -680,7 +728,7 @@ def faults(here, pool):
 
 def main(words):
     mode = words[0] if words else ""
-    if mode not in ("--survey", "--steps", "--fight", "--view", "--through", "--rate", "--base", "--pictures", "--fault") or mode in ("--steps", "--fight", "--base") and len(words) < 2:
+    if mode not in ("--survey", "--steps", "--fight", "--view", "--through", "--rate", "--base", "--pictures", "--settings", "--fault") or mode in ("--steps", "--fight", "--base") and len(words) < 2:
         raise SystemExit(__doc__)
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")

@@ -221,6 +221,27 @@ def test_the_memory_of_every_pass():
             run.memory("".join(line.format(n) for n in wrong))
 
 
+def test_the_same_play_under_each_setting():
+    line = "twin {} 0123456789abcdef {:016x} 00000000 0123456789abcdef 0123456789abcdef\n"
+    played = run.read(text([{**r, "H": True} for r in play(count=1200)]))
+
+    def sides(spoil=None, where="crosshair", log=played):
+        out = {}
+        for n, (name, options) in enumerate(run.SETTINGS.items()):      # the picture is another one under each
+            lines = [line.format(i, n) for i in range(1200)]
+            said = ["pc_game: renderer=vulkan (a card)\n"] if options["graphics.renderer"] == "high" else []
+            out[name] = (log, "".join(said + (spoil(lines) if spoil and name == where else lines)))
+        return out
+    assert run.same_play("t", sides()).startswith("t PASS: 1200 passes with the same memory under player, crosshair, original")
+    for how, says in [(dict(spoil=lambda t: [*t[:700], t[700].replace("0123", "0124", 1), *t[701:]]), "under player and crosshair differs from pass 700"), (dict(spoil=lambda t: t[:-1], where="original"), "player and original differs from pass 1199"),
+                      (dict(spoil=lambda t: t[:5] + t[6:]), "missing or there twice"), (dict(spoil=lambda t: []), "0 passes"), (dict(spoil=lambda t: [*t, "Vulkan stopped\n"]), "not drawn by the High"),
+                      (dict(spoil=lambda t: [*t, "pc_game: renderer=vulkan (a card)\n"], where="original"), "not drawn by the Original"), (dict(log=log(lock=0)), "0 of them running locked on")]:
+        with pytest.raises(ValueError, match=says):
+            run.same_play("t", sides(**how))
+    with pytest.raises(ValueError, match="played under"):
+        run.same_play("t", {k: v for k, v in sides().items() if k != "original"})
+
+
 def test_no_game_outside_a_job(monkeypatch):
     monkeypatch.delenv("GAME_WORK", raising=False)
     for words in ([], ["--steps"], ["--base"], ["staged"]):
