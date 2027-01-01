@@ -104,7 +104,8 @@ def not_stuck(name, log, free=60):
     end, without the lock, he walks."""
     p, still, before, locked, moved, blocked, hurt = passes(log, name), 0, None, 0, 0, 0, 0
     for x in p:
-        step = math.dist((x["cam"]["fx"], x["cam"]["fz"]), before) / 65536 if before else 0
+        known = before is not None      # the first pass has no step to measure
+        step = math.dist((x["cam"]["fx"], x["cam"]["fz"]), before) / 65536 if known else 0
         before = x["cam"]["fx"], x["cam"]["fz"]
         if step > FASTEST:
             raise ValueError(f"{name}: pass {x['n']}: a step of {step:.0f} units in action {x['act']:#x}")
@@ -115,8 +116,8 @@ def not_stuck(name, log, free=60):
             raise ValueError(f"{name}: pass {x['n']}: a direction held for {still} passes with the lock and he stands (action {x['act']:#x})")
         if want and x["act"] in GROUND:
             locked += 1
-            moved += step >= 8
-            blocked += step < 8
+            moved += known and step >= 8
+            blocked += known and step < 8
     end = p[-free:]
     way = sum(math.dist((a["cam"]["fx"], a["cam"]["fz"]), (b["cam"]["fx"], b["cam"]["fz"])) for a, b in zip(end, end[1:])) / 65536
     followed = sum(kind == "A" and v[0] == 1 for kind, v in log)
