@@ -96,7 +96,7 @@ def same_steps(name, locked, free):
         raise ValueError(f"{name}: {len(a)} passes with the lock and {len(b)} without are not the same ones")
     followed = sum(kind == "A" and v[0] == 1 for kind, v in locked)
     moved = ways = 0
-    for x, y in zip(a, b):
+    for i, (x, y) in enumerate(zip(a, b)):
         if y["held"] & lock_aim.R2:
             raise ValueError(f"{name}: the lock button is held at pass {y['n']} of the run without it")
         if x["held"] & ~lock_aim.R2 != y["held"]:
@@ -104,7 +104,7 @@ def same_steps(name, locked, free):
         act = 0 if x["act"] == STANCE else x["act"]
         one, two = ((act_, p["x"], p["y"], p["z"], p["cam"]["fx"], p["cam"]["fz"], *((p["cam"]["anim"], p["cam"]["frame"]) if act in GROUND + PASSING else ())) for act_, p in ((act, x), (y["act"], y)))
         if one != two:
-            raise ValueError(f"{name}: pass {x['n']}: with the lock {one}, without it {two} (action, place, unrounded place, picture)")
+            raise ValueError(f"{name}: pass {x['n']}: with the lock {one}, without it {two} (action, place, unrounded place, picture){around(a, i)}\n  without:{around(b, i)}")
         if x["held"] & lock_aim.R2 and x["act"] in GROUND:
             moved += 1
             ways |= 1 << (x["held"] >> 4 & 15)
@@ -311,9 +311,10 @@ def walk(seed, lock, staging=True):
             s += rng.choice(("*foe:none ", *["*foe:%d,%d,%d " % (rng.randrange(-900, 1200), rng.randrange(-900, 900), rng.randrange(-300, 300))] * 5))
         held = rng.random() < .75       # drawn in both runs
         for _ in range(rng.randrange(1, 4)):
-            keys = [*(rng.choice(DIRECTIONS).split("+") if rng.random() < .85 else ()), *(["2"] if held and lock else ()),
-                    *(["Z"] if rng.random() < .1 else ()), *(["A"] if rng.random() < .4 else ())]
-            stick = rng.random() < .15
+            ways, jump, fire, stick = rng.choice(DIRECTIONS).split("+") if rng.random() < .85 else [], rng.random() < .1, rng.random() < .4, rng.random() < .15
+            # the stance knows no jump, as at any time, so he jumps only while he moves; and press() of the probe takes four keys
+            jump &= not stick and bool(ways) and ways != ["Left", "Right"]
+            keys = [*ways, *(["2"] if held and lock else ()), *(["Z"] if jump else ()), *(["A"] if fire and len(ways) + jump < 3 else ())]
             s += f"*left:{rng.randrange(-32767, 32768) if stick else 0},{rng.randrange(-32767, 32768) if stick else 0} "
             s += ("+" + "+".join(keys) if keys else "-") + f" .{rng.randrange(1, 40)} "
         s += "*left:0,0 " + rng.choice(("", "- .8 ", "- .14 "))
