@@ -174,8 +174,10 @@ def steady(name, log, jumps=0):
     p, seen, flips, most, last, before, faced, shown, jumped = passes(log, name), 0, 0, 0, 0, None, 0, None, 0
     for i, x in enumerate(p):
         c, locked = x["cam"], x["held"] & lock_aim.R2 and x["target"] and x["act"] in (*GROUND, 0, STANCE) and x["cam"]["state"] == 3
-        if locked and (x["cpitch"], x["cyaw"]) != (x["g108"], x["yaw"]):
-            raise ValueError(f"{name}: pass {x['n']}: the crosshair is at {x['cpitch']}, {x['cyaw']} and the lock at {x['g108']}, {x['yaw']}")
+        # the pass in which a jump or a quick turn ends began in it, without the lock: a shot leaves level in it, and the crosshair says so
+        ended = i and p[i - 1]["n"] + 1 == x["n"] and p[i - 1]["act"] in PASSING
+        if locked and (x["cpitch"], x["cyaw"]) != (0 if ended else x["g108"], x["yaw"]):
+            raise ValueError(f"{name}: pass {x['n']}: the crosshair is at {x['cpitch']}, {x['cyaw']} and the lock at {x['g108']}, {x['yaw']}{around(p, i)}")
         up = x["held"] & lock_aim.R2 and x["target"] and x["act"] in (*GROUND, *PASSING, 0, STANCE) and c["state"] == 3
         if up and shown:
             b = shown["cam"]
@@ -366,6 +368,8 @@ def walk(seed, lock, staging=True):
             keys = [*ways, *(["2"] if held and lock else ()), *(["Z"] if jump else ()), *(["X"] if slow else ()), *(["A"] if fire and len(ways) + jump + slow < 3 else ())]
             s += f"*left:{rng.randrange(-32767, 32768) if stick else 0},{rng.randrange(-32767, 32768) if stick else 0} "
             s += ("+" + "+".join(keys) if keys else "-") + f" .{rng.randrange(1, 40)} "
+            if ways == ["Left", "Right"] and slow:      # without the lock he side steps on the spot, and the game takes a pass to end that step
+                s += "*left:0,0 - .2 "
         # the button let go in the stance: the game takes a pass to leave it, with or without this feature, so no direction comes in that same pass
         s += "*left:0,0 " + rng.choice(("- .2 " if not ways or ways == ["Left", "Right"] else "", "- .8 ", "- .14 "))
     return s + "*left:0,0 - .30"
@@ -433,8 +437,9 @@ def _situations():
         "gameover": ((mouse_run("*gameover ?main9 .60 *right:0 .30").partition("?main9")[0] + "?main9 .60 - *right:0 .30", death + keen, "2.0"), over, 3, 1, False),
         # hit once on the route, then his life is 1 and he runs about locked on until the next hit
         "dying": ((".1347 ?act12 *life:1 ?play *right:1 " + "+W .20 +D .20 +A .20 " * 4 + "+W ?main9 .60 - *right:0 .30", route("death") + keen, "2.0"), over, 400, 1, False),
-        # the recording has led him to the door; he runs at it locked on, and its button comes at pass 3991, in the run. Without an enemy: to one he would turn
-        "door": ((".3966 *scheme:1 *calm .8 *right:1 +W ?main2 - ?play .30 *right:0 .4 " + OUT, route("area2", 4000, (3966, 24)) + keen, "1.0"), lambda x: x["main"] == 2, 60, 1, True),
+        # the recording has led him to the door; he runs at it locked on, and its button comes at pass 3991, in the run. Without an enemy: to one he would turn.
+        # The game walks him through the door and reads no pad for 80 passes, then it loads
+        "door": ((".3966 *scheme:1 *calm .8 *right:1 +W ?main2 - ?play .30 *right:0 .4 " + OUT, route("area2", 4000, (3966, 24)) + keen, "1.0"), lambda x: x["main"] == 2, 90, 1, True),
         "boss": ((".11000 *scheme:1 " + "*life:0 *right:1 +D .20 *down .30 +A .30 +S .16 *up +W .10 *right:0 - .6 " * 6 + "*life:0 *right:1 +D .20 *right:0 +S .20 +A .20 - .10", route("kattelox", 11000) + keen, "1.0"),
                  lambda x: in_lock_run(x) and x["target"], 400, 4, False),     # five runs at it, each but the first out of another
         "skates": ((lock_aim.START + "*foe:600,0,0 +Up+2 .20 *skates - .6 +X .60 +X+Up .30 +X+Up+2 .20 +2 .20 - .60 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10", death + keen, "2.0"),

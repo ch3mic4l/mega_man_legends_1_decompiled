@@ -227,6 +227,25 @@ def test_the_view_stays_on_him_in_a_jump():
         run.steady("t", log(change=jump), 11)
 
 
+def test_the_crosshair_is_level_in_the_pass_a_jump_ends_in():
+    def aimed(rows, **landing):
+        jump(rows)
+        for r in rows:
+            r["P"].update(g108=-131, cpitch=-131)
+        rows[70]["P"].update({"cpitch": 0, **landing})
+    run.steady("t", log(change=aimed))
+    for n, change in [(71, lambda rows: (aimed(rows), rows[71]["P"].update(cpitch=0))), (70, lambda rows: aimed(rows, cyaw=3)), (70, lambda rows: aimed(rows, cpitch=-5)),
+                      (70, lambda rows: (aimed(rows), rows[69]["P"].update(act=2, cyaw=rows[69]["P"]["yaw"])))]:
+        with pytest.raises(ValueError, match=f"pass {n}: the crosshair is at"):
+            run.steady("t", log(change=change))
+
+
+def test_a_side_step_on_the_spot_is_let_end():
+    words = " ".join(run.walk(seed, False) for seed in range(1, 30)).split()
+    at = [i for i, w in enumerate(words) if w.startswith("+Left+Right+X")]
+    assert len(at) > 20 and all(words[i + 2:i + 5] == ["*left:0,0", "-", ".2"] for i in at)
+
+
 def test_a_steady_view():
     assert "turned the other way 0 times" in run.steady("t", log())
     assert "turned the other way 2 times" in run.steady("t", log(change=lambda rows: flip(rows, 40, 30)))      # the keys are others since pass 39: there and back
