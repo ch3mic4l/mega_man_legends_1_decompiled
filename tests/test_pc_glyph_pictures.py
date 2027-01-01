@@ -127,7 +127,8 @@ def faults(got, scale):
         rim, ground = px[h // 2, np.flatnonzero(whole[h // 2])[0]], px[int(1.6 * scale), w // 2]
         y, x = np.mgrid[:h, :w] + 0.5
         inside = whole & (np.hypot(x - w / 2, y - h / 2) < 4.6 * scale if name in GROUND or name in SHAPE else
-                          (np.minimum(x, w - x) > 1.15 * scale) & (np.minimum(y, h - y) > 1.3 * scale))
+                          (np.minimum(x, w - x) > 1.15 * scale) & (np.minimum(y, h - y) > 1.3 * scale)
+                          & (np.minimum(x, w - x) + np.minimum(y, h - y) > 3.6 * scale))      # the rim's round corners are no ink
         marks = px[inside]
         if name in SHAPE:
             ink = marks[colour(marks).argmax()]
