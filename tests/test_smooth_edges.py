@@ -683,6 +683,9 @@ def command(monkeypatch, tmp_path):
     monkeypatch.setattr(se.sp, "judge_definition", lambda *_: ([], []))
     monkeypatch.setattr(se.sp, "MOMENT_RE", se.re.compile(r"^moment (\S+) (\d+) (\d+)$", se.re.M))
 
+    def trace(first, last, other=None):
+        return "".join(f"pc_game: pass {p} ram={p + (other is not None and p >= other):016x} scale=1\n" for p in range(first, last + 1))
+
     def write(path, picture):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"P6\n%d %d\n255\n" % (picture.shape[1], picture.shape[0]) + picture.tobytes())
@@ -692,18 +695,25 @@ def command(monkeypatch, tmp_path):
             self.name, self.ok, self.msg, self.log, self.shown_files = mode, True, "", "log", {}
             self.text = f"moment pass:{frames - 5} 1 1100\n"
             flips = [int(x.split(":")[0]) for x in args if se.re.fullmatch(r"\d+:[01]", x)]
+            done = 0
             for i, v in enumerate(shown):
                 kind = mode if mode != "switched" else "on" if sum(f <= v for f in flips) % 2 else "off"
                 self.shown_files[v] = out / label / mode / f"window-{v}.ppm"
                 write(self.shown_files[v], pictures[kind][200 if i == 5 else 100])
-                self.text += f"pc_game: pass {v // 2 + (fault.get('pass') == mode)} ram=0 s\npc_game: dumped the window of vblank {v} (x) to y\n"
+                last = v // 2 + (fault.get("pass") == mode)
+                self.text += trace(done + 1, last) + f"pc_game: dumped the window of vblank {v} (x) to y\n"
+                done = last
 
         def line(self):
             return f"run {self.name}"
     pictures = shown
 
     def capture(program, timeout, log, args):
-        scene = Path(args[args.index("--dump-gpu-at") + 2])
+        scene, at = Path(args[args.index("--dump-gpu-at") + 2]), int(args[args.index("--dump-gpu-at") + 1].removeprefix("pass:"))
+        # as the program: no trace unasked; without a sound output another game from the first music's end on
+        other = at - 9 if fault.get("capture") == "other game" or not {"--no-audio", "--audio-wav"} & set(args) else None
+        text = trace(1, at - (5 if fault.get("capture") == "short" else 1), other) if "--trace-passes" in args else ""
+        log.write_text(text.replace(" scale=1", "", 1) if fault.get("capture") == "cut line" else text)
         if fault.get("capture") != "missing":
             scene.write_bytes(b"scene")
         return fault.get("capture") != "failed", "said so"
@@ -735,6 +745,8 @@ def test_the_command_judges_the_label(command, capsys):
 
 
 @pytest.mark.parametrize("fault,says", [({"capture": "missing"}, "no capture of the picture"), ({"capture": "failed"}, "no capture of the picture"),
+                                        ({"capture": "other game"}, "not of the game the windows show: first differing pass"),
+                                        ({"capture": "short"}, "trace does not reach pass"), ({"capture": "cut line"}, "trace does not reach pass"),
                                         ({"replay": (1, 2)}, "the replay failed"), ({"lost": (2, 1)}, "FAIL"), ({"pass": "two"}, "the runs show the passes")])
 def test_the_command_without_a_picture_to_compare_with(command, capsys, fault, says):
     """Any step that gives no picture without the label is a failure of the group, also after a good run left its files."""

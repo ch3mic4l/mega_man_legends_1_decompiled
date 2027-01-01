@@ -672,9 +672,21 @@ def pass_shown(text, vblank):
     return int(passes[-1])
 
 
+def same_game(vblank, at, captured, logs):
+    """The run that captured pass `at` was the game the windows show: the same RAM on every pass up to there, in every run's trace."""
+    rows, _, wrong = sp.pass_rows(captured)
+    if wrong or not rows or rows[-1][0] < at - 1:      # the program may end at the top of `at` before that pass's own line
+        raise Problem(f"vblank {vblank}: the capture's trace does not reach pass {at}: {'; '.join(wrong) or (rows[-1][0] if rows else 'no pass')}")
+    for text in logs:
+        why = sp.first_differing_pass(sp.pass_rows(text)[0][:len(rows)], rows)
+        if why:
+            raise Problem(f"vblank {vblank}: the capture is not of the game the windows show: {why}")
+
+
 def without_label(a, program, dest, vblank, logs, presses, card_opts):
     """The picture of `vblank` as the renderer draws it, without what we lay over it: the drawing commands of its pass, captured from a run
-    with the same input and replayed by tests/pc_smoothedges.c as each of the runs drew them."""
+    with the same input and replayed by tests/pc_smoothedges.c as each of the runs drew them. Without a sound output no music ever ends and the
+    attract scenes run at other times: --no-audio (the silent output) keeps it the same game, and its RAM on every pass has to say so."""
     at = {pass_shown(text, vblank) for text in logs}
     if len(at) != 1:
         raise Problem(f"vblank {vblank}: the runs show the passes {sorted(at)}")
@@ -684,11 +696,13 @@ def without_label(a, program, dest, vblank, logs, presses, card_opts):
     for old in (scene, *pictures.values()):
         old.unlink(missing_ok=True)
     script.write_text(sp.pressscript.format_script(presses, min_hold=1))
-    ok, msg = sp.game_run.run(program, a.timeout, dest / f"vblank{vblank}.log",
-                              [*sp.game_run.disc_args(a.cue, []), *card_opts, "--press-file", str(script),
-                               "--dump-gpu-at", f"pass:{at.pop()}", str(scene), "--gpu-lead", "3", "--exit-after-dumps"])
+    at, log = at.pop(), dest / f"vblank{vblank}.log"
+    ok, msg = sp.game_run.run(program, a.timeout, log,
+                              [*sp.game_run.disc_args(a.cue, []), *card_opts, "--press-file", str(script), "--no-audio", "--trace-passes",
+                               "--dump-gpu-at", f"pass:{at}", str(scene), "--gpu-lead", "3", "--exit-after-dumps"])
     if not ok or not scene.is_file():
         raise Problem(f"vblank {vblank}: no capture of the picture under the label ({msg})")
+    same_game(vblank, at, log.read_text(errors="replace"), logs)
     tip = OUT / "label-replay"
     if not tip.is_file():
         compile_harness(tip)
