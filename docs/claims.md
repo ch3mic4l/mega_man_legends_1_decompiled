@@ -1446,6 +1446,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | symreg20 | m7-symreg20a r1: m7-symreg20a r1: docs/claims.md (own row), tests/test_tool_symbols.py; local test: lane tip (orchestrator) | released |
 | fin20-pairs | m7-fin20pairs r1: fin20pairs candidate option matrix runs and text evidence only (no production edits) | released |
 | rel20-final | m7-relfin20a r1: docs/release-audit-2.0.md, config/pc_version.yaml, docs/claims.md (own row) | released |
+| fastcard20a | m7-fastcard20a r1: src/pc/features/fast_loading.c src/pc/features/fast_loading.h src/pc/features/options/option_table.c src/pc/game/pc_main.c src/pc/game/frontend.c tools/pc/fast_card.py tests/test_fast_card.py docs/design-2.0/README.md | live |
 
 ## Coordination point: `game_80037534.c`
 
