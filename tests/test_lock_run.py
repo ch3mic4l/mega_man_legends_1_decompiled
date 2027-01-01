@@ -23,7 +23,7 @@ def play(count=300, lock=R2, change=None, target=7):
         for bit, (dx, dz) in STEP.items():
             if held & bit:
                 x, z = x + dx, z + dz
-        p = dict.fromkeys(lock_aim.FIELDS, 0) | dict(n=n, main=3, kind=1, on=1, held=held, act=(run.STANCE if lock else 0) if stand else 2, x=x, z=z, yaw=n % 4096,
+        p = dict.fromkeys(lock_aim.FIELDS, 0) | dict(n=n, main=3, kind=1, on=1, held=held, act=(run.STANCE if lock else 0) if stand else 2, x=x, z=z, yaw=n % 4096, cyaw=n % 4096,
                                                      target=target if lock else 0)
         c = dict.fromkeys(run.CAMERA, 0) | dict(state=3, distance=900, x=x, z=z, fx=x * 65536, fz=z * 65536, anim=9 if stand else 4, frame=n % 24, yaw=n % 4096)
         rows.append({"L": [n, n % 4096], "C": c, "P": p})
@@ -37,7 +37,9 @@ def text(rows):
     for r in rows:
         if r["P"]["held"] & R2 and r["P"]["target"]:
             out.append("A 1 0")
-        out += ["L %d %d" % tuple(r["L"]), "C " + " ".join(str(r["C"][k]) for k in run.CAMERA), "P " + " ".join(str(r["P"][k]) for k in lock_aim.FIELDS)]
+        out += ["H 0"] * r.get("H", 0) + ["L %d %d" % tuple(r["L"])]
+        out += ["C " + " ".join(str(r["C"][k]) for k in run.CAMERA)] if r["C"] else []
+        out += ["P " + " ".join(str(r["P"][k]) for k in lock_aim.FIELDS)]
     return "\n".join(out) + "\n"
 
 
@@ -97,6 +99,65 @@ def test_a_fight():
         run.not_stuck("t", log(change=stays))
 
 
+def menu_out_of(rows, at=100, count=20, **how):
+    """START is up for some passes; the game reads no pad for him there and the camera's step does not run."""
+    for r in rows[at:at + count]:
+        r["P"].update(main=4, **how)
+        r["C"] = None
+
+
+def situation(change, spoil=None, walk=40):
+    """A locked play with CHANGE in it; the button is up in the last WALK passes."""
+    def both(rows):
+        for r in rows[-walk:] if walk else []:
+            r["P"].update(held=r["P"]["held"] & ~R2, act=2)
+            r["C"]["state"] = 0
+        change(rows)
+        if spoil:
+            spoil(rows)
+    return run.read(text([{**r, "H": r["P"]["main"] == 3} for r in play(change=both)]))
+
+
+def test_a_situation_out_of_a_locked_run():
+    assert run.through("start", situation(lambda rows: (menu_out_of(rows), menu_out_of(rows, 150)))).startswith("start PASS: 2 of 2 times out of a run in the lock")
+    twice = lambda rows: (menu_out_of(rows), menu_out_of(rows, 150))  # noqa: E731
+
+    def stood(rows):
+        for r in rows[90:100]:
+            r["P"]["act"] = run.STANCE
+
+    def view_stays(rows):
+        for r in rows[-20:]:
+            r["C"]["state"] = 3
+
+    def no_more(rows):
+        for r in rows[170:]:
+            r["P"]["act"] = run.STANCE if r["P"]["held"] & R2 else 2
+
+    def stays(rows):
+        for r in rows[-40:]:
+            r["C"].update(fx=0, fz=0)
+    for change, spoil, says in [(menu_out_of, None, "it began 1 times, 1 of them"), (lambda rows: None, None, "it began 0 times"), (twice, stood, "it began 2 times, 1 of them"),
+                                (twice, view_stays, "the button is up and the lock's view stays"), (twice, no_more, "after it he runs locked on in 0 passes only"), (twice, stays, "at the end he walks 0 units")]:
+        with pytest.raises(ValueError, match=says):
+            run.through("start", situation(change, spoil))
+
+
+def test_a_special_weapon_stops_him():
+    def fires(still):
+        def change(rows):
+            for r in rows[41:61]:
+                r["P"]["fire"] = 0x40
+                if still:
+                    r["C"].update(fx=rows[41]["C"]["fx"], fz=rows[41]["C"]["fz"])
+        return change
+    assert run.planted("t", situation(fires(True))) == "16 passes of the weapon stood"
+    with pytest.raises(ValueError, match="he moves 32 units in pass 5 of the weapon's action"):
+        run.planted("t", situation(fires(False)))
+    with pytest.raises(ValueError, match="0 passes of the weapon"):
+        run.planted("t", situation(lambda rows: None))
+
+
 def test_left_with_right_is_no_direction():
     assert not run.asked(LEFT | RIGHT) and run.asked(LEFT | RIGHT | UP) and run.asked(LEFT) and not run.asked(R2)
 
@@ -104,7 +165,8 @@ def test_left_with_right_is_no_direction():
 def test_a_steady_view():
     assert "turned back by 8 or less 0 times" in run.steady("t", log())
     for how, says in [(dict(change=put(50, "C", distance=901)), "the view's distance goes from 900 to 901"), (dict(count=100), "too few"), (dict(lock=0), "0 passes in the lock"),
-                      (dict(change=put(50, "P", yaw=90)), "two passes on end")]:
+                      (dict(change=put(50, "P", yaw=90, cyaw=90)), "two passes on end"),
+                      (dict(change=put(50, "P", cpitch=1)), "the crosshair is at 1, 50 and the lock at 0, 50"), (dict(change=put(50, "P", cyaw=1)), "the crosshair is at 0, 1")]:
         with pytest.raises(ValueError, match=says):
             run.steady("t", log(**how))
 

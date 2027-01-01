@@ -7,6 +7,8 @@
     lock_run.py --fight SEED...     random fights with the lock and movement, against the real enemies of two ruins: he is never left standing while a direction
                                     is held, never moves further in a pass than he can, and can walk on at the end
     lock_run.py --view              a target all round: the view stays at one distance, behind his heading, and never turns back and forth
+    lock_run.py --through [NAME...] he runs locked on INTO each situation of SITUATIONS (a text, a scene, START, the save screen, a special weapon, a door, a boss, ...):
+                                    it must come out of such a run, and after it he runs locked on again, lets go and walks, with no view of the stance left up
     lock_run.py --rate              how many of his shots hit, standing and moving enemies: standing and running with the lock, running without it
     lock_run.py --base REV          fixed seeds of play where nothing may have changed (Run and shoot off, scheme 1.0, the game's own Lock-On setting off, the
                                     lock without a step, steps without the lock): the program of REV's src/ and include/ beside this one, memory on every pass
@@ -96,7 +98,7 @@ def same_steps(name, locked, free):
             ways |= 1 << (x["held"] >> 4 & 15)
     if moved < 200 or bin(ways).count("1") < 6:
         raise ValueError(f"{name}: {moved} passes moving with the lock held, {bin(ways).count('1')} directions: too few to say anything")
-    return f"{name} PASS: {len(a)} passes the same, {moved} of them moving with the lock button held in {bin(ways).count('1')} directions, {followed} with a target"
+    return f"{name} PASS: {len(a)} passes the same, {moved} of them moving with the lock button held in {bin(ways).count('1')} directions, {followed} with a target; actions with the button held {sorted({x['act'] for x in a if x['held'] & lock_aim.R2})}"
 
 
 def not_stuck(name, log, free=60):
@@ -133,6 +135,8 @@ def steady(name, log):
     p, seen, flips, most, last, before = passes(log, name), 0, 0, 0, 0, None
     for x in p:
         c, locked = x["cam"], x["held"] & lock_aim.R2 and x["target"] and x["act"] in (*GROUND, 0, STANCE) and x["cam"]["state"] == 3
+        if locked and (x["cpitch"], x["cyaw"]) != (x["g108"], x["yaw"]):
+            raise ValueError(f"{name}: pass {x['n']}: the crosshair is at {x['cpitch']}, {x['cyaw']} and the lock at {x['g108']}, {x['yaw']}")
         if locked and before:
             b = before["cam"]
             if c["distance"] != b["distance"] and c["ticks"] == b["ticks"] == 0:
@@ -150,6 +154,74 @@ def steady(name, log):
     if seen < 200:
         raise ValueError(f"{name}: {seen} passes in the lock: too few to say anything")
     return f"{name} PASS: {seen} passes in the lock, the most he turned in one {most}, turned back by 8 or less {flips} times"
+
+
+def every(log):
+    """All passes, menus too: the P row, whether the game read the pad for him, and the view where the camera's step ran."""
+    out, cam, got = [], None, False
+    for kind, v in log:
+        if kind == "H":
+            got = True
+        elif kind == "C":
+            cam = dict(zip(CAMERA, v))
+        elif kind == "P":
+            out.append({**v, "read": got, "cam": cam})
+            cam, got = None, False
+    return out
+
+
+def in_lock_run(x):
+    return bool(x["main"] == 3 and x["kind"] == 1 and x["read"] and x["cam"] and x["cam"]["state"] == 3 and x["held"] & lock_aim.R2 and asked(x["held"]) and x["act"] in GROUND)
+
+
+def place_of(x):
+    return x["cam"]["fx"] / 65536, x["cam"]["fz"] / 65536
+
+
+def through(name, log):
+    """The situation begins out of a locked run (SITUATIONS: what shows it, how many passes before it the run may end), and is over without a trace of it."""
+    _, event, near, times, goes_on = SITUATIONS[name]
+    p = every(log)
+    runs = [i for i, x in enumerate(p) if in_lock_run(x)]
+    begun = [i for i in range(1, len(p)) if event(p[i]) and not event(p[i - 1])]
+    out_of = [i for i in begun if any(i - near <= r < i for r in runs)]
+    if len(out_of) < times:
+        raise ValueError(f"{name}: it began {len(begun)} times, {len(out_of)} of them out of a run in the lock ({len(runs)} passes of it); {times} are asked for")
+    left = most = 0
+    for x in p:
+        idle = x["main"] == 3 and x["kind"] == 1 and x["read"] and not x["window"] and x["cam"] and x["cam"]["state"] == 3 and x["act"] != STANCE and not x["held"] & lock_aim.R2
+        left = left + 1 if idle else 0
+        most = max(most, left)
+        if left > ROOT_PASSES:
+            raise ValueError(f"{name}: pass {x['n']}: the button is up and the lock's view stays (action {x['act']:#x})")
+    told = f"{name} PASS: {len(out_of)} of {len(begun)} times out of a run in the lock, {len(runs)} passes of it"
+    if not goes_on:
+        return told
+    last = max(i for i in range(len(p)) if event(p[i]))
+    again = [r for r in runs if r > last]
+    if len(again) < 10:
+        raise ValueError(f"{name}: after it he runs locked on in {len(again)} passes only")
+    after = [x for x in p[again[-1] + 1:] if x["main"] == 3 and x["read"] and x["cam"] and not x["held"] & lock_aim.R2]
+    way = sum(math.dist(place_of(a), place_of(b)) for a, b in zip(after, after[1:]))
+    if way < 300:
+        raise ValueError(f"{name}: at the end he walks {way:.0f} units without the button")
+    return told + f", {len(again)} after it, then {way:.0f} units walked without the button"
+
+
+def planted(name, log):
+    """A special weapon stops him, whatever direction is held: from the fourth pass of its action on he stays where he is."""
+    p, n, stood, before = every(log), 0, 0, None
+    for x in p:
+        n = n + 1 if x["fire"] & 0x40 and x["main"] == 3 and x["cam"] else 0
+        if n > 4 and asked(x["held"]) and x["act"] not in (0xB, 0xC):
+            step = math.dist(place_of(x), place_of(before))
+            if step > 1:
+                raise ValueError(f"{name}: pass {x['n']}: he moves {step:.0f} units in pass {n} of the weapon's action (action {x['act']:#x})")
+            stood += 1
+        before = x if x["cam"] else before
+    if stood < 10:
+        raise ValueError(f"{name}: {stood} passes of the weapon with a direction held: too few to say anything")
+    return f"{stood} passes of the weapon stood"
 
 
 def rate(name, log):
@@ -236,6 +308,49 @@ def rates():
                     s += f"*life:0 +2 .24 {one}{lock}+A .12 {two}{lock}+A .24 {one}{lock}+A .12 - .4 "
                 out[f"{'standing' if still else 'moving'}-{name}{'' if lock else '-free'}"] = (s, lock_shots.PLAYER)
     return out
+
+
+OUT = "*foe:600,0,0 *right:1 +D .30 +W .20 *right:0 - .6 +A .16 +S .16 - .10"      # after the situation: a run in the lock, then steps without it
+
+
+def mouse_run(what, before=".1400 *calm .4 "):
+    """Mouse and keys: he circles a target to the right, WHAT happens with both still held, and it is over."""
+    return before + f"*foe:600,0,0 *right:1 +D .20 {what} " + OUT
+
+
+def special(slot):
+    """The special weapon in the run, twice, then the buster's. Triangle and the stick's directions on a gamepad."""
+    return (lock_aim.START + f"*foe:none *weapon:{slot} .90 *foe:600,0,0 " + "+Right+2 .20 +Right+2+S .50 +Right+2 .40 " * 2 + "- .30 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10")
+
+
+def _situations():
+    """name -> (script, arguments, scheme), what shows the situation, so many passes before it the run may have ended, how often, whether play goes on."""
+    route, keen, death = lock_aim.join.route, lock_aim.KEEN, lock_aim.DEATH
+    text, taken, menu, save = (lambda x: x["window"] and x["main"] == 3), (lambda x: x["main"] == 3 and not x["read"] and not x["window"]), (lambda x: x["main"] == 4), (lambda x: x["main"] == 6)
+    over = (lambda x: x["main"] == 9)
+    out = {
+        "text": ((mouse_run("*talk:0,2 ?text .20 - play~Space .10 *right:0 .6 *foe:600,0,0 *right:1 +D .20 *talk:2,3 ?text .20 - play~Space .10"), death + keen, "2.0"), text, 3, 2, True),
+        "scene": ((mouse_run("*hands:64 .30 *hands:0 .30 *hands:64 .20 *right:0 .10 *hands:0 .10"), death + keen, "2.0"), taken, 3, 2, True),
+        "doorwalk": ((mouse_run("*hands:32 .30 *hands:0 .30 *hands:32 .20 *right:0 .10 *hands:0 .10"), death + keen, "2.0"), taken, 3, 2, True),
+        "start": ((mouse_run("menu~Return .30 play~Return .20 menu~Return .25 *right:0 .10 play~Return .20"), death + keen, "2.0"), menu, 3, 2, True),
+        "save": ((mouse_run("menu~Return .25 - *right:0 .4 W W W .12 Space ?main6 .60 E .60 play~E .10"), death + keen + ["--option", "game.save_anywhere=on"], "2.0"), save, 400, 1, True),
+        "focus": ((mouse_run("*focus:0 .20 *right:0 .4 *focus:1 .10"), death + keen, "2.0"), lambda x: not x["held"] & lock_aim.R2, 3, 1, True),
+        "question": ((".1332 *right:1 +W ?choice .20 - *right:0 .6 ?play .10 *calm " + OUT, (route("death", 1395, (1339, 60)) if death else []) + keen, "2.0"), lambda x: x["choice"] and x["main"] == 3, 40, 1, True),
+        "gameover": ((mouse_run("*gameover ?main9 .60 *right:0 .30").partition("?main9")[0] + "?main9 .60 - *right:0 .30", death + keen, "2.0"), over, 3, 1, False),
+        # hit once on the route, then his life is 1 and he runs about locked on until the next hit
+        "dying": ((".1347 ?act12 *life:1 ?play *right:1 " + "+W .20 +D .20 +A .20 " * 4 + "+W ?main9 .60 - *right:0 .30", route("death") + keen, "2.0"), over, 400, 1, False),
+        # the recording's own steps with the lock held: through the door
+        "door": ((".3966 *scheme:1 *right:1 ?main2 ?play .30 *right:0 .4 " + OUT, route("area2", 4000, (3966, 24)) + keen, "1.0"), lambda x: x["main"] == 2, 60, 1, True),
+        "boss": ((".11000 *scheme:1 " + "*life:0 *right:1 +D .20 *down .30 +A .30 +S .16 *up +W .10 *right:0 - .6 " * 6 + "*life:0 *right:1 +D .20 *right:0 +S .20 +A .20 - .10", route("kattelox", 11000) + keen, "1.0"),
+                 lambda x: x["target"] and x["main"] == 3, 400, 1, False),
+        "skates": ((lock_aim.START + "*foe:600,0,0 +Up+2 .20 *skates +Up+X+2 .60 +2 .20 - .20 +X+Up .30 +X+Up+2 .20 +2 .20 - .60 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10", death + keen, "2.0"),
+                   lambda x: x["act"] == lock_aim.SKATE and x["main"] == 3, 10, 1, True)}
+    for n in range(2, 14):
+        out[f"weapon{n}"] = ((special(n), death + keen, "2.0"), lambda x: x["fire"] & 0x40 and x["main"] == 3, 6, 1, True)
+    return out
+
+
+SITUATIONS = _situations()
 
 
 def unchanged(seed):
@@ -408,6 +523,11 @@ def work(mode, names, here, pool):
     if mode == "--view":
         plays = {f"view{n}": (round_it(int(n)), lock_aim.DEATH + lock_aim.KEEN, "2.0") for n in names or (1, 2, 3)}
         return {n: pool.submit(lambda n=n, case=case: steady(n, play(game, here, n, case))) for n, case in plays.items()}
+    if mode == "--through":
+        def one(n):
+            log = play(game, here, n, SITUATIONS[n][0])
+            return through(n, log) + (", " + planted(n, log) if n.startswith("weapon") else "")
+        return {n: pool.submit(one, n) for n in names or SITUATIONS}
     if mode == "--rate":
         return {n: pool.submit(lambda n=n, case=case: rate(n, play(game, here, n, case))) for n, case in rates().items() if not names or n in names}
     return {n: pool.submit(play, game, here, n, CASES[n]) for n in names or CASES}
@@ -415,7 +535,7 @@ def work(mode, names, here, pool):
 
 def main(words):
     mode = words[0] if words else ""
-    if mode not in ("--survey", "--steps", "--fight", "--view", "--rate", "--base", "--pictures") or mode in ("--steps", "--fight", "--base") and len(words) < 2:
+    if mode not in ("--survey", "--steps", "--fight", "--view", "--through", "--rate", "--base", "--pictures") or mode in ("--steps", "--fight", "--base") and len(words) < 2:
         raise SystemExit(__doc__)
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
