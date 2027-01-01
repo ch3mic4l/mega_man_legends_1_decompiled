@@ -1443,6 +1443,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | smooth-label | m7-smoothlabel20a r1: docs/claims.md tools/pc/smooth_edges.py tests/test_smooth_edges.py docs/design-2.0/smooth-edges.md docs/commands/pc.md | released |
 | smooth-labelfix | m7-smoothlabel20afix1 r1: tests/test_smooth_edges.py docs/claims.md | released |
 | rel20-prep | m7-relprep20a r1: docs/release-audit-2.0.md; local test: lane tip (orchestrator) | released |
+| symreg20 | m7-symreg20a r1: m7-symreg20a r1: docs/claims.md (own row), tests/test_tool_symbols.py; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
