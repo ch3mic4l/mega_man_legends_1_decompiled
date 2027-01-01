@@ -38,7 +38,7 @@ WINDOW = 4
 # The press file, its moments, and how many passes the run has: the tutorial's first boxes and the question after them, and the title's Options screen.
 ROUTES = {
     "talk": ("config/pc_play_area2.press", [f"pass:{n}" for n in range(1206, 1345, 6)], 1360),
-    "options": ("config/pc_options_start.press", [f"cd:9+{n}" for n in range(440, 941, 20)], 3000),
+    "options": ("config/pc_options_start.press", [f"cd:9+{n}" for n in range(620, 941, 40)], 6000),
 }
 LOOKS = {"ybax": ("pad", "ybax"), "xaby": ("pad", "xaby"), "shapes": ("pad", "shapes"), "keyboard": ("key", "auto"), "mouse": ("mouse", "auto"),
          "switch": ("pad,1212:key,1224:mouse,1236:pad", "ybax"), "off": ("pad", "off")}
