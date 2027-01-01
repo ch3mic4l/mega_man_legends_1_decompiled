@@ -83,8 +83,8 @@ def asked(held):
 
 def around(p, i, before=6, after=3):
     """The passes round a refused one, for the one who reads the refusal."""
-    return "".join(f"\n    {x['n']} act {x['act']:#x} held {x['held']:#06x} fire {x['fire']:#x} at {x['x']},{x['y']},{x['z']} yaw {x['yaw']} target {x['target']:#x} at {x['tx']},{x['ty']},{x['tz']} "
-                   f"stage {x['stage']:#x} view {x['cam']['state']} {x['cam']['distance']}" for x in p[max(0, i - before):i + after + 1])
+    return "".join(f"\n    {x['n']} main {x['main']} act {x['act']:#x} held {x['held']:#06x} fire {x['fire']:#x} at {x['x']},{x['y']},{x['z']} yaw {x['yaw']} target {x['target']:#x} at {x['tx']},{x['ty']},{x['tz']} "
+                   f"stage {x['stage']:#x} view {(x['cam']['state'], x['cam']['distance'], x['cam']['fx'] >> 16, x['cam']['fz'] >> 16) if x['cam'] else None}" for x in p[max(0, i - before):i + after + 1])
 
 
 # --- the judges -------------------------------------------------------------------------------------------------------------------------------------------
@@ -241,12 +241,12 @@ def through(name, log):
 def planted(name, log):
     """A special weapon stops him, whatever direction is held: from the fourth pass of its action on he stays where he is."""
     p, n, stood, before = every(log), 0, 0, None
-    for x in p:
+    for i, x in enumerate(p):
         n = n + 1 if x["fire"] & 0x40 and x["main"] == 3 and x["cam"] else 0
         if n > 4 and asked(x["held"]) and x["act"] not in (0xB, 0xC):
             step = math.dist(place_of(x), place_of(before))
             if step > 1:
-                raise ValueError(f"{name}: pass {x['n']}: he moves {step:.0f} units in pass {n} of the weapon's action (action {x['act']:#x})")
+                raise ValueError(f"{name}: pass {x['n']}: he moves {step:.0f} units in pass {n} of the weapon's action (action {x['act']:#x}){around(p, i, 12, 12)}")
             stood += 1
         before = x if x["cam"] else before
     if stood < 10:
@@ -374,15 +374,15 @@ def _situations():
         "doorwalk": ((mouse_run("*hands:32 .30 *hands:0 .30 *hands:32 .20 *right:0 .10 *hands:0 .10"), death + keen, "2.0"), taken, 3, 2, True),
         "start": ((mouse_run("menu~Return .30 play~Return .20 menu~Return .25 *right:0 .10 play~Return .20"), death + keen, "2.0"), menu, 3, 2, True),
         "save": ((mouse_run("menu~Return .25 - *right:0 .4 W W W .12 Space ?main6 .60 E .60 play~E .10"), death + keen + ["--option", "game.save_anywhere=on"], "2.0"), save, 400, 1, True),
-        "focus": ((mouse_run("*focus:0 .20 *right:0 .4 *focus:1 .10"), death + keen, "2.0"), lambda x: not x["held"] & lock_aim.R2, 3, 1, True),
+        "focus": ((mouse_run("*focus:0 .20 *right:0 .4 *focus:1 .10"), death + keen, "2.0"), lambda x: not x["held"] & lock_aim.R2, 3, 2, False),
         "question": ((".1332 *right:1 +W ?choice .20 - *right:0 .6 ?play .10 *calm " + OUT, (route("death", 1395, (1339, 60)) if death else []) + keen, "2.0"), lambda x: x["choice"] and x["main"] == 3, 40, 1, True),
         "gameover": ((mouse_run("*gameover ?main9 .60 *right:0 .30").partition("?main9")[0] + "?main9 .60 - *right:0 .30", death + keen, "2.0"), over, 3, 1, False),
         # hit once on the route, then his life is 1 and he runs about locked on until the next hit
         "dying": ((".1347 ?act12 *life:1 ?play *right:1 " + "+W .20 +D .20 +A .20 " * 4 + "+W ?main9 .60 - *right:0 .30", route("death") + keen, "2.0"), over, 400, 1, False),
         # the recording's own steps with the lock held: through the door
-        "door": ((".3966 *scheme:1 *right:1 ?main2 ?play .30 *right:0 .4 " + OUT, route("area2", 4000, (3966, 24)) + keen, "1.0"), lambda x: x["main"] == 2, 60, 1, True),
+        "door": ((".3966 *scheme:1 *foe:none *right:1 ?main2 ?play .30 *right:0 .4 " + OUT, route("area2", 4000, (3966, 24)) + keen, "1.0"), lambda x: x["main"] == 2, 60, 1, True),
         "boss": ((".11000 *scheme:1 " + "*life:0 *right:1 +D .20 *down .30 +A .30 +S .16 *up +W .10 *right:0 - .6 " * 6 + "*life:0 *right:1 +D .20 *right:0 +S .20 +A .20 - .10", route("kattelox", 11000) + keen, "1.0"),
-                 lambda x: x["target"] and x["main"] == 3, 400, 1, False),
+                 lambda x: in_lock_run(x) and x["target"], 400, 5, False),
         "skates": ((lock_aim.START + "*foe:600,0,0 +Up+2 .20 *skates +Up+X+2 .60 +2 .20 - .20 +X+Up .30 +X+Up+2 .20 +2 .20 - .60 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10", death + keen, "2.0"),
                    lambda x: x["act"] == lock_aim.SKATE and x["main"] == 3, 10, 1, True)}
     for n in range(2, 14):
@@ -446,8 +446,8 @@ def press_lines():
     """The death route up to the first fight, then the lock with each direction in turn, shots and short stops."""
     lines = Path(lock_aim.DEATH[1]).read_text().splitlines()
     at = 1420
-    for keys, count in [("R2", 30), *[(f"R2+{way}", n) for way, n in (("LEFT", 24), ("RIGHT+SQUARE", 40), ("LEFT+SQUARE", 30), ("DOWN", 16), ("UP+SQUARE", 20))], ("R2", 8),
-                        *[(f"R2+{way}", n) for way, n in (("DOWN+LEFT", 24), ("UP+RIGHT+SQUARE", 24), ("RIGHT", 20), ("LEFT+SQUARE", 40))], ("R2+SQUARE", 20)]:
+    for keys, count in [("L2+R2", 30), *[(f"L2+R2+{way}", n) for way, n in (("LEFT", 24), ("RIGHT+SQUARE", 40), ("LEFT+SQUARE", 30), ("DOWN", 16), ("UP+SQUARE", 20))], ("L2+R2", 8),
+                        *[(f"L2+R2+{way}", n) for way, n in (("DOWN+LEFT", 24), ("UP+RIGHT+SQUARE", 24), ("RIGHT", 20), ("LEFT+SQUARE", 40))], ("L2+R2+SQUARE", 20)]:
         lines.append(f"pass:{at} {keys},{count}")
         at += count
     return "\n".join(lines) + "\n"
@@ -464,7 +464,7 @@ def pictures(here, more):
     locked = sum(bool(x["held"] & lock_aim.R2 and x["target"] and x["act"] in GROUND) for x in there)
     print(f"pictures: in passes {first} to {last} he moves with the lock in {locked} of {len(there)}", flush=True)
     if locked < 150:
-        raise ValueError("pictures: too few to say anything")
+        raise ValueError(f"pictures: too few to say anything: {Counter((hex(x['held']), x['act'], bool(x['target'])) for x in there).most_common(12)}")
     return subprocess.run([sys.executable, str(ROOT / "tools/pc/frame_rate_play.py"), "--moments", str(moments), "--press-file", str(press), "--pixels", f"{first}:{last}", "--expect", "blend",
                            "--option", "controls.scheme=2.0", "--option", "game.run_and_shoot=on", *more], cwd=ROOT).returncode
 
@@ -576,7 +576,7 @@ def work(mode, names, here, pool, game=None):
         return {n: pool.submit(one, n) for n in names or SITUATIONS}
     if mode == "--rate":
         return {n: pool.submit(lambda n=n, case=case: rate(n, play(game, here, n, case))) for n, case in rates().items() if not names or n in names}
-    return {n: pool.submit(play, game, here, n, CASES[n]) for n in names or CASES}
+    return {n: pool.submit(play, game, here, n, CASES[n] if n in CASES else SITUATIONS[n][0]) for n in names or CASES}
 
 
 RUN = "src/pc/features/lock_run.c"
