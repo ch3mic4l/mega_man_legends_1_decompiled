@@ -11,6 +11,34 @@ This branch (`master`) holds only this documentation. The code and its whole his
 **No game data is in this repository or its releases.** You need your own copy of the game as a disc image
 (CHD or BIN/CUE), made from a disc you own, to build or play anything. See [LEGAL.md](LEGAL.md).
 
+## Decompilation progress
+
+| Functions done | Code done, by size | Final (FUNCTIONAL, tested) | Not started |
+|---|---|---|---|
+| **99.8%** (10,003 of 10,025) | **98.7%** | **22** functions | **0** |
+
+- **Done:** the function rebuilds byte-identical to the original. This includes 11 functions that were hand-written in
+  assembly in the original and stay assembly in the PS1 build.
+- **Final (FUNCTIONAL, tested):** C that works and is tested, but is not byte-identical; no exact form is left to try.
+  The PS1 build uses the original assembly for these, so the rebuilt game is still byte-identical.
+
+| Part of the game | Functions | Done | Code done, by size | Final |
+|---|---|---|---|---|
+| Main program | 1,147 | 1,134 (98.9%) | 93.5% | 13 |
+| Stage overlays | 8,710 | 8,702 (99.9%) | 99.7% | 8 |
+| Shell overlays | 92 | 92 (100.0%) | 100.0% | 0 |
+| Support overlay | 42 | 41 (97.6%) | 81.4% | 1 |
+| Logo | 34 | 34 (100.0%) | 100.0% | 0 |
+| **Whole game** | 10,025 | 10,003 (99.8%) | 98.7% | 22 |
+
+### Every function in the game
+
+One square per function, grouped by part of the game: green is done, blue is final.
+
+![Map with one square for each of the game's 10,025 functions: 10,003 done, 22 final](docs/images/function-map.svg)
+
+Measured on `mml1-2.0` on 2026-12-22.
+
 ## Branches
 
 | Branch | What it holds | How it changes |
