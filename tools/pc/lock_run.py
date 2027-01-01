@@ -413,13 +413,12 @@ def _situations():
         "start": ((mouse_run("menu~Return .30 play~Return .20 menu~Return .25 *right:0 .10 play~Return .20"), death + keen, "2.0"), menu, 3, 2, True),
         "save": ((mouse_run("menu~Return .25 - *right:0 .4 W W W .12 Space ?main6 .60 E .60 play~E .10"), death + keen + ["--option", "game.save_anywhere=on"], "2.0"), save, 400, 1, True),
         "focus": ((mouse_run("*focus:0 .20 *right:0 .4 *focus:1 .10"), death + keen, "2.0"), lambda x: not x["held"] & lock_aim.R2, 3, 2, False),
-        "question": ((".1332 *right:1 +W ?choice .20 - *right:0 .6 ?play .10 *calm " + OUT, (route("death", 1395, (1339, 60)) if death else []) + keen, "2.0"), lambda x: x["choice"] and x["main"] == 3, None, 1, True),
+        "question": ((".1300 *right:1 ?choice +D .20 - *right:0 .6 ?play .10 *calm " + OUT, (route("death", 1395, (1339, 60)) if death else []) + keen, "2.0"), lambda x: x["choice"] and x["main"] == 3, None, 1, True),
         "gameover": ((mouse_run("*gameover ?main9 .60 *right:0 .30").partition("?main9")[0] + "?main9 .60 - *right:0 .30", death + keen, "2.0"), over, 3, 1, False),
         # hit once on the route, then his life is 1 and he runs about locked on until the next hit
         "dying": ((".1347 ?act12 *life:1 ?play *right:1 " + "+W .20 +D .20 +A .20 " * 4 + "+W ?main9 .60 - *right:0 .30", route("death") + keen, "2.0"), over, 400, 1, False),
-        # the recording's own steps with the lock held: through the door
-        # without an enemy: to one he would turn, and the recorded steps would lead past the door
-        "door": ((".3966 *scheme:1 *calm *right:1 ?main2 ?play .30 *right:0 .4 " + OUT, route("area2", 4000, (3966, 24)) + keen, "1.0"), lambda x: x["main"] == 2, 60, 1, True),
+        # the recording has led him to the door; he runs at it locked on, and its button comes at pass 3991, in the run. Without an enemy: to one he would turn
+        "door": ((".3966 *scheme:1 *calm .8 *right:1 +W ?main2 - ?play .30 *right:0 .4 " + OUT, route("area2", 4000, (3966, 24)) + keen, "1.0"), lambda x: x["main"] == 2, 60, 1, True),
         "boss": ((".11000 *scheme:1 " + "*life:0 *right:1 +D .20 *down .30 +A .30 +S .16 *up +W .10 *right:0 - .6 " * 6 + "*life:0 *right:1 +D .20 *right:0 +S .20 +A .20 - .10", route("kattelox", 11000) + keen, "1.0"),
                  lambda x: in_lock_run(x) and x["target"], 400, 4, False),     # five runs at it, each but the first out of another
         "skates": ((lock_aim.START + "*foe:600,0,0 +Up+2 .20 *skates - .6 +X .60 +X+Up .30 +X+Up+2 .20 +2 .20 - .60 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10", death + keen, "2.0"),
