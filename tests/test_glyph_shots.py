@@ -22,7 +22,7 @@ effect = [o for o in options if o.startswith("graphics.")]
 if fault != "no device": print("GLYPH_DEVICE %%s from pass 1" %% os.environ["GLYPH_DEVICE"][2:].split(",")[0])
 if "--window" in a and fault != "original renderer": print("pc_game: renderer=vulkan (a card)")
 if fault == "fallback" and "--window" in a: print("pc_game: scale 8 does not fit this graphics device; using scale 2")
-if not off and fault != "no pictures": print("GLYPH_PICTURES 8 layout %%d" %% {"ybax": 2, "xaby": 3, "shapes": 4}[layout])
+if layout != "off" and fault != "no pictures": print("GLYPH_PICTURES 8 layout %%d" %% {"ybax": 2, "xaby": 3, "shapes": 4}[layout])
 dumps = values("--dump-at", 2)
 for i, (m, path) in enumerate(dumps):
     if fault == "lost moment" and i == 3: continue

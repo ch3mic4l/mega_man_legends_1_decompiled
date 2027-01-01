@@ -18,7 +18,7 @@ pytestmark = pytest.mark.skipif(not WITH_VULKAN, reason="run by make pc-vk-glyph
 
 def build(out, sources=()):
     sdk = vk_sdk.sdk_dir(vk_sdk.lock_entries(ROOT / "tools/tools.lock"), env=os.environ, root=ROOT)
-    return subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-DMML_VK", "-funsigned-char",
+    return subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", *(["-Wno-unused-parameter"] if sources else []), "-DVERSION_PC", "-DNON_MATCHING", "-DMML_VK", "-funsigned-char",
                            "-fno-strict-aliasing", "-fwrapv", "-no-pie", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", "-isystem",
                            f"{sdk}/include", "-Iinclude", "-Isrc/pc", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/vk", "-Ibuild/pc/vk",
                            "tests/pc_glyph_draw.c", *map(str, sources), str(LIB), "-lm", "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
@@ -62,7 +62,7 @@ MUTANTS = {
     "a see-through cell counts": ("|| (command & 2u) != 0 ||", "||", "nearly"),
     "any page, depth and mirror": ("(g.draw_mode & 0x319Fu) != 0x1Fu", "0", "nearly"),
     "a texture window ignored": ("|| g.tex_window != 0", "", "nearly"),
-    "the picture below not brought up to date": (" || (t->flags & FLAG_PICTURE) == FLAG_PICTURE, folded", ", folded", "places"),
+    "the picture below not brought up to date": (" || (t->flags & FLAG_PICTURE) == FLAG_PICTURE, folded", ", folded", "random"),
     "the old pictures after a new list": ("return sharp.painted[i] || sharp_paint(i);", "{ static u8 once[32]; if (!once[i]) once[i] = (u8)sharp_paint(i); return 1; }", "changed"),
 }
 
