@@ -10,6 +10,8 @@
     lock_run.py --rate              how many of his shots hit, standing and moving enemies: standing and running with the lock, running without it
     lock_run.py --base REV          fixed seeds of play where nothing may have changed (Run and shoot off, scheme 1.0, the game's own Lock-On setting off, the
                                     lock without a step, steps without the lock): the program of REV's src/ and include/ beside this one, memory on every pass
+    lock_run.py --pictures WORD...  the pictures in between at 60 FPS while he runs locked on in the first fight (frame_rate_play.py --pixels; WORDs are more of
+                                    its arguments). Needs make pc-vk-game. The same presses are played with the probe first: he must move in the lock there
 """
 from concurrent.futures import ThreadPoolExecutor
 import math
@@ -281,6 +283,36 @@ def place(name):
     return lock_shots.areas({name})[f"{name}-pad".replace("/", "+")][1]
 
 
+PICTURES = (1470, 1720)     # the passes whose pictures in between are compared
+
+
+def press_lines():
+    """The death route up to the first fight, then the lock with each direction in turn, shots and short stops."""
+    lines = Path(lock_aim.DEATH[1]).read_text().splitlines()
+    at = 1420
+    for keys, count in [("R2", 30), *[(f"R2+{way}", n) for way, n in (("LEFT", 24), ("RIGHT+SQUARE", 40), ("LEFT+SQUARE", 30), ("DOWN", 16), ("UP+SQUARE", 20))], ("R2", 8),
+                        *[(f"R2+{way}", n) for way, n in (("DOWN+LEFT", 24), ("UP+RIGHT+SQUARE", 24), ("RIGHT", 20), ("LEFT+SQUARE", 40))], ("R2+SQUARE", 20)]:
+        lines.append(f"pass:{at} {keys},{count}")
+        at += count
+    return "\n".join(lines) + "\n"
+
+
+def pictures(here, more):
+    press, moments = here / "lock_run.press", here / "moments.yaml"
+    here.mkdir(parents=True, exist_ok=True)
+    press.write_text(press_lines())
+    moments.write_text('moments:\n  - {name: locked-run, spec: "pass:1760", what: "the first fight, running locked on"}\n')
+    log = play(program(here), here, "pictures", (".1750", ["--press-file", str(press), *lock_aim.KEEN], "2.0"))
+    first, last = PICTURES
+    there = [x for x in passes(log, "pictures") if first <= x["n"] <= last]
+    locked = sum(bool(x["held"] & lock_aim.R2 and x["target"] and x["act"] in GROUND) for x in there)
+    print(f"pictures: in passes {first} to {last} he moves with the lock in {locked} of {len(there)}", flush=True)
+    if locked < 150:
+        raise ValueError("pictures: too few to say anything")
+    return subprocess.run([sys.executable, str(ROOT / "tools/pc/frame_rate_play.py"), "--moments", str(moments), "--press-file", str(press), "--pixels", f"{first}:{last}", "--expect", "blend",
+                           "--option", "controls.scheme=2.0", "--option", "game.run_and_shoot=on", *more], cwd=ROOT).returncode
+
+
 TWIN = re.compile(r"^twin (\d+) ([0-9a-f]{16}) ([0-9a-f]{16}) ", re.M)
 
 
@@ -382,12 +414,14 @@ def work(mode, names, here, pool):
 
 def main(words):
     mode = words[0] if words else ""
-    if mode not in ("--survey", "--steps", "--fight", "--view", "--rate", "--base") or mode in ("--steps", "--fight", "--base") and len(words) < 2:
+    if mode not in ("--survey", "--steps", "--fight", "--view", "--rate", "--base", "--pictures") or mode in ("--steps", "--fight", "--base") and len(words) < 2:
         raise SystemExit(__doc__)
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     here, bad = ROOT / f"build/pc/lock-run{mode}", 0
     lock_aim.SIZES.update(SIZES)
+    if mode == "--pictures":
+        return pictures(here, words[1:])
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         if mode == "--base":
             return base(words[1], [int(n) for n in words[2:] or (1, 2)], here, pool)
