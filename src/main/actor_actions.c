@@ -528,10 +528,10 @@ void Actor_action_step(u8 *rec) {
         PS1_FN(RecFn, Actor_action_first_handlers[((StgRec *)rec)->f09])(rec);
         PS1_FN(RecFn, Actor_action_second_handlers[((StgRec *)rec)->f09])(rec);
         PC_HOOK(run_end, rec);
-        PC_HOOK(lock_run_end, rec);
     }
     /* PS1-layout: the record's raw byte offsets */
     result = Contact_move_actor(rec);
+    PC_HOOK(lock_run_end, rec);
     if (*(s8 *)(rec + 0x74) == 1 && (result & 0x2000) && (u8)(((StgRec *)rec)->f09 - 7) < 2 && ((StgRec *)rec)->state < 4) {
         Actor_anim_request(rec, 0x15, 0, 1);
         ((StgRec *)rec)->state = 4;

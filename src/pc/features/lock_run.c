@@ -147,7 +147,7 @@ void pc_hook_lock_run_end(u8 *rec) {
     leading = 0;
     REC16(rec, HELD) |= aim_held;
     REC16(rec, PRESSED) |= aim_pressed;
-    /* after the step he took: a shot of this pass leaves with the heading it has here */
+    /* after the step he took and the wall that stopped it: a shot of this pass leaves with the heading it has here */
     if (ground(p->f09)) follow(rec);
     else if (!passing(p->f09)) {
         put_down(rec);
