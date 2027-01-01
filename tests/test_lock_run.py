@@ -1,4 +1,5 @@
 """The judges of tools/pc/lock_run.py on logs made up here: what each must accept, and each fault it must refuse. Needs neither the game nor the disc."""
+import math
 from pathlib import Path
 import sys
 
@@ -10,6 +11,7 @@ import lock_aim  # noqa: E402
 import lock_run as run  # noqa: E402
 
 R2, UP, DOWN, LEFT, RIGHT = lock_aim.R2, run.UP, run.DOWN, run.LEFT, run.RIGHT
+UNIT = 4096 / math.tau
 ROUND = (UP, LEFT, DOWN, RIGHT, UP | LEFT, UP | RIGHT, DOWN | LEFT)
 STEP = {UP: (0, -32), DOWN: (0, 32), LEFT: (-32, 0), RIGHT: (32, 0)}
 
@@ -24,8 +26,8 @@ def play(count=300, lock=R2, change=None, target=7):
             if held & bit:
                 x, z = x + dx, z + dz
         p = dict.fromkeys(lock_aim.FIELDS, 0) | dict(n=n, main=3, kind=1, on=1, held=held, act=(run.STANCE if lock else 0) if stand else 2, x=x, z=z, yaw=n % 4096, cyaw=n % 4096,
-                                                     target=target if lock else 0)
-        c = dict.fromkeys(run.CAMERA, 0) | dict(state=3, distance=900, x=x, z=z, fx=x * 65536, fz=z * 65536, anim=9 if stand else 4, frame=n % 24, yaw=n % 4096)
+                                                     target=target if lock else 0, tx=x - round(600 * math.sin(n / UNIT)), tz=z - round(600 * math.cos(n / UNIT)))
+        c = dict.fromkeys(run.CAMERA, 0) | dict(state=3, distance=900, ticks=-1, hx=x, hz=z, heading=(n + 2048) % 4096, x=x, z=z, fx=x * 65536, fz=z * 65536, anim=9 if stand else 4, frame=n % 24, yaw=n % 4096)
         rows.append({"L": [n, n % 4096], "C": c, "P": p})
     if change:
         change(rows)
@@ -162,11 +164,20 @@ def test_left_with_right_is_no_direction():
     assert not run.asked(LEFT | RIGHT) and run.asked(LEFT | RIGHT | UP) and run.asked(LEFT) and not run.asked(R2)
 
 
+def flip(rows, n=50, by=40):
+    """He and the view look BY further for one pass, and the target is there."""
+    r = rows[n]
+    yaw = r["P"]["yaw"] + by
+    r["P"].update(yaw=yaw, cyaw=yaw, tx=r["P"]["x"] - round(600 * math.sin(yaw / UNIT)), tz=r["P"]["z"] - round(600 * math.cos(yaw / UNIT)))
+    r["C"]["heading"] = (yaw + 2048) % 4096
+
+
 def test_a_steady_view():
     assert "turned the other way 0 times" in run.steady("t", log())
-    assert "turned the other way 1 times" in run.steady("t", log(change=put(40, "P", yaw=70, cyaw=70)))      # the keys are others since pass 39
+    assert "turned the other way 1 times" in run.steady("t", log(change=lambda rows: flip(rows, 40, 30)))      # the keys are others since pass 39
     for how, says in [(dict(change=put(50, "C", distance=901)), "the view's distance goes from 900 to 901"), (dict(count=100), "too few"), (dict(lock=0), "0 passes in the lock"),
-                      (dict(change=put(50, "P", yaw=90, cyaw=90)), "two passes on end"),
+                      (dict(change=flip), "two passes on end"),
+                      (dict(change=put(50, "P", tx=10 ** 5)), "beside his heading and he turns"), (dict(change=put(50, "C", hx=10 ** 5)), "the view is at"), (dict(change=put(50, "C", heading=1)), "the view is at"),
                       (dict(change=put(50, "P", cpitch=1)), "the crosshair is at 1, 50 and the lock at 0, 50"), (dict(change=put(50, "P", cyaw=1)), "the crosshair is at 0, 1")]:
         with pytest.raises(ValueError, match=says):
             run.steady("t", log(**how))
@@ -204,3 +215,17 @@ def test_no_game_outside_a_job(monkeypatch):
             run.main(words)
     with pytest.raises(SystemExit, match="disposable MJS"):
         run.main(["--view"])
+
+
+def test_the_first_pass_that_differs():
+    rows = [(n, 1, 1) for n in range(5, 9)]
+    assert run.differs(rows, list(rows)) is None
+    assert run.differs(rows, [*rows[:2], (7, 1, 2), rows[3]]) == 7
+    assert run.differs(rows, rows[:3]) == 8 and run.differs(rows[:3], rows) == 8
+
+
+def test_each_fault_has_its_one_place_and_a_check_that_plays():
+    modes = {"--fight": None, "--view": None, "--steps": None, "--through": run.SITUATIONS, "--base": run.unchanged(1)}
+    for what, ((file, old, new), mode, name, says) in run.FAULTS.items():
+        assert (ROOT / file).read_text().count(old) == 1 and old != new and says, what
+        assert mode in modes and (modes[mode] is None or name in modes[mode]), what

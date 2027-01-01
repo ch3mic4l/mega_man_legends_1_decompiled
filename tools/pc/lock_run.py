@@ -6,7 +6,7 @@
                                     the walk goes by his heading: what is compared is the movement. In the first ruin, and in the town of stage 10 (no weapon)
     lock_run.py --fight SEED...     random fights with the lock and movement, against the real enemies of two ruins: he is never left standing while a direction
                                     is held, never moves further in a pass than he can, and can walk on at the end
-    lock_run.py --view              a target all round: the view stays at one distance, behind his heading, and never turns back and forth
+    lock_run.py --view              a target all round: the view stays at one distance, behind his heading, and never turns back and forth; he faces it, or turns as fast as the stance
     lock_run.py --through [NAME...] he runs locked on INTO each situation of SITUATIONS (a text, a scene, START, the save screen, a special weapon, a door, a boss, ...):
                                     it must come out of such a run, and after it he runs locked on again, lets go and walks, with no view of the stance left up
     lock_run.py --rate              how many of his shots hit, standing and moving enemies: standing and running with the lock, running without it
@@ -14,6 +14,8 @@
                                     lock without a step, steps without the lock): the program of REV's src/ and include/ beside this one, memory on every pass
     lock_run.py --pictures WORD...  the pictures in between at 60 FPS while he runs locked on in the first fight (frame_rate_play.py --pixels; WORDs are more of
                                     its arguments). Needs make pc-vk-game. The same presses are played with the probe first: he must move in the lock there
+    lock_run.py --fault             breaks the checkout's lock_run.c once for each of FAULTS: passes when the named assertion of the named check refuses each, and the same
+                                    play passes that check without the fault
 """
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -41,6 +43,7 @@ UP, RIGHT, DOWN, LEFT = 0x10, 0x20, 0x40, 0x80
 FASTEST = 64            # units of a pass: his run is 32, a jump's start on the run more
 ROOT_PASSES = 3         # the stance is left in the pass the direction comes; a pad press may take two passes to reach the game
 TURN = 0x800
+LOCK_TURN = 0x80        # the stance's turn towards a target in one pass (Actor_turn_heading)
 
 
 def read(text):
@@ -139,32 +142,48 @@ def not_stuck(name, log, free=60):
     return f"{name} PASS: {len(p)} passes, {locked} moving with the lock ({moved} a step, {blocked} against something), {followed} with a target, hit in {hurt}, {way:.0f} units walked at the end"
 
 
+def bearing(x):
+    """The heading at which he faces the target."""
+    return round(math.atan2(x["x"] - x["tx"], x["z"] - x["tz"]) * 2 * TURN / math.tau) % (2 * TURN)
+
+
 def steady(name, log):
-    """A target that stands still: in the lock the view keeps one distance and one place from him, looks along his heading, and it and he never turn back and forth: he turns
-    the other way only after the keys or the target are others than in the two passes before."""
-    p, seen, flips, most, last, before = passes(log, name), 0, 0, 0, 0, None
+    """A target that stands still: in the lock the view keeps one distance and its place on him, looks along his heading, and it and he never turn back and forth: he
+    turns the other way only after the keys or the target are others than in the two passes before. Moving, he faces the target, or turns to it as fast as the stance does."""
+    p, seen, flips, most, last, before, faced = passes(log, name), 0, 0, 0, 0, None, 0
     for i, x in enumerate(p):
         c, locked = x["cam"], x["held"] & lock_aim.R2 and x["target"] and x["act"] in (*GROUND, 0, STANCE) and x["cam"]["state"] == 3
         if locked and (x["cpitch"], x["cyaw"]) != (x["g108"], x["yaw"]):
             raise ValueError(f"{name}: pass {x['n']}: the crosshair is at {x['cpitch']}, {x['cyaw']} and the lock at {x['g108']}, {x['yaw']}")
         if locked and before:
             b = before["cam"]
-            if c["distance"] != b["distance"] and c["ticks"] == b["ticks"] == 0:
-                raise ValueError(f"{name}: pass {x['n']}: the view's distance goes from {b['distance']} to {c['distance']}")
+            if c["ticks"] < 0 and b["ticks"] < 0:       # the view has come up
+                if c["distance"] != b["distance"]:
+                    raise ValueError(f"{name}: pass {x['n']}: the view's distance goes from {b['distance']} to {c['distance']}")
+                at, on = (c["hx"], c["hz"], c["heading"]), (x["x"], x["z"], (x["yaw"] + TURN) % (2 * TURN))
+                if at != on:
+                    raise ValueError(f"{name}: pass {x['n']}: the view is at {at} and he at {on}{around(p, i)}")
             by = turn(before["yaw"], x["yaw"])
             most = max(most, abs(by))
+            if x["act"] in GROUND and before["act"] in GROUND:
+                beside = turn(x["yaw"], bearing(x))
+                if abs(beside) > 4 and by != math.copysign(LOCK_TURN, beside):
+                    raise ValueError(f"{name}: pass {x['n']}: the target is {beside:+d} beside his heading and he turns {by:+d}{around(p, i)}")
+                faced += abs(beside) <= 4
             if by * last < 0:
                 flips += 1
-                same = len({(q["held"] & (UP | DOWN | LEFT | RIGHT | lock_aim.R2), q["target"], q["tx"], q["ty"], q["tz"]) for q in p[i - 2:i + 1]}) == 1
+                near = p[i - 2:i + 1]
+                same = len({(q["held"] & (UP | DOWN | LEFT | RIGHT | lock_aim.R2), q["target"]) for q in near}) == 1 and all(
+                    math.dist((a["tx"], a["tz"]), (b["tx"], b["tz"])) < 100 for a, b in zip(near, near[1:]))
                 if min(abs(by), abs(last)) > 8 and same:
                     raise ValueError(f"{name}: pass {x['n']}: he turns {last:+d} and {by:+d} in two passes on end{around(p, i)}")
             last, seen = by, seen + 1
         else:
             last = 0
         before = x if locked else None
-    if seen < 200:
-        raise ValueError(f"{name}: {seen} passes in the lock: too few to say anything")
-    return f"{name} PASS: {seen} passes in the lock, the most he turned in one {most}, turned the other way {flips} times"
+    if seen < 200 or faced < 100:
+        raise ValueError(f"{name}: {seen} passes in the lock, {faced} of them moving and facing the target: too few to say anything")
+    return f"{name} PASS: {seen} passes in the lock, {faced} moving and facing the target, the most he turned in one {most}, turned the other way {flips} times"
 
 
 def every(log):
@@ -461,6 +480,14 @@ def memory(text):
     return rows
 
 
+def differs(one, two):
+    """The first pass in which two runs of one script are not the same."""
+    first = next((a[0] for a, b in zip(one, two) if a != b), None)
+    if first is None and len(one) != len(two):
+        return max(one, two, key=len)[min(len(one), len(two))][0]       # the pass one of them lacks
+    return first
+
+
 def base(rev, seeds, here, pool):
     """REV's program and this one play the same scripts; both with the same probe."""
     try:
@@ -492,7 +519,7 @@ def base(rev, seeds, here, pool):
             log = run.result()
             rows = memory(out.read_text())
             pair.append(compare_guard.Side(f"{name} {side}", rows, program=game, how=(side,), log=out.read_text(), output=out, began=began, end=(rows[-1][0] if rows else None, passes_end(log))))
-        first = next((a[0] for a, b in zip(*(s.data for s in pair)) if a != b), None)
+        first = differs(*(s.data for s in pair))
         if first is not None:
             print(f"{name} FAIL: memory or picture differ from pass {first}")
             bad = 1
@@ -527,11 +554,9 @@ def survey(name, log):
         last, n = key, n + 1
 
 
-def work(mode, names, here, pool):
+def work(mode, names, here, pool, game=None):
     """name -> a run that returns the line to print; a judge that refuses raises ValueError."""
-    if mode == "--base":
-        return {}
-    game = program(here)
+    game = game or program(here)
     if mode == "--steps":
         ruin, town = (lock_aim.DEATH + lock_aim.KEEN, "2.0"), (place("10/0"),)
         plays = {f"ruin{n}": ((lambda lock, n=int(n): lock_aim.START + walk(n, lock)), ruin) for n in names}
@@ -554,9 +579,76 @@ def work(mode, names, here, pool):
     return {n: pool.submit(play, game, here, n, CASES[n]) for n in names or CASES}
 
 
+RUN = "src/pc/features/lock_run.c"
+# what is broken -> (file, the text, what stands there instead), the check and its play, and the words of the assertion that must refuse it
+FAULTS = {
+    "the movement sees the aim button": ((RUN, "    REC16(rec, HELD) &= (u16)~p->btn_aim;\n", ""), "--fight", "1", "passes with the lock and he stands"),
+    "the lock does not turn him": ((RUN, "    if (ground(p->f09)) follow(rec);\n", "    if (ground(p->f09)) {}\n"), "--view", "1", "beside his heading and he turns"),
+    "the view stays behind": ((RUN, "        Camera_set_aim_pitch((s16)REC16(Player_work, AIM_PITCH), 0x15E);\n", ""), "--view", "1", "the view is at"),
+    "the view stays up": ((RUN, "    if (Camera_work.state == AIM_VIEW) Camera_reset_aim_view();\n", ""), "--through", "start", "the button is up and the lock's view stays"),
+    "the lock pushes him": ((RUN, "    s8 flags = p->f174;\n", "    s8 flags = p->f174;\n    p->fix.x += 0x100;\n"), "--steps", "1", "(action, place, unrounded place, picture)"),
+    "a weapon does not stop him": ((RUN, "(rec[REQUEST] & 3) == 1) return 1;", "(rec[REQUEST] & 3) == 1) return 0;"), "--through", "weapon2", "of the weapon's action"),
+    "on without Run and shoot": ((RUN, "if (!option_on || ", "if ("), "--base", "run-and-shoot-off", "memory or picture differ from pass"),
+    "the game's Lock-On setting is not asked": ((RUN, " || Game_manual_aim_forced[0] != 0", ""), "--base", "lock-on-setting-off", "memory or picture differ from pass"),
+    "the stance is left without a direction": ((RUN, "        if (!go) return;\n", ""), "--base", "stance", "memory or picture differ from pass")}
+
+
+def same_memory(old, new, here, name):
+    """One script of --base in two programs."""
+    rows = []
+    for side, game in (("clean", old), ("broken", new)):
+        play(game, here / side, name, unchanged(1)[name], LIVE_TWIN="1")
+        rows.append(memory((here / side / f"{name}.out").read_text()))
+    if min(map(len, rows)) < 1000:
+        raise ValueError(f"{name}: {[len(r) for r in rows]} passes: too few to say anything")
+    first = differs(*rows)
+    if first is not None:
+        raise ValueError(f"{name}: memory or picture differ from pass {first}")
+    return f"{name} PASS: {len(rows[0])} passes the same"
+
+
+def faults(here, pool):
+    """Each check first on the program as it is, where it must pass, then on one with a fault, which its named assertion must refuse."""
+    clean, runs, bad = program(here / "none"), {}, 0
+
+    def check(game, folder, mode, name):
+        if mode == "--base":
+            return pool.submit(same_memory, clean, game, folder, name)
+        return next(iter(work(mode, [name], folder, pool, game).values()))      # with --steps the first is the ruin's
+    good = {(mode, name): check(clean, here / "none" / f"{mode}-{name}", mode, name) for _, mode, name, _ in FAULTS.values()}
+    for k, (what, ((file, old, new), mode, name, _)) in enumerate(FAULTS.items()):
+        source = (ROOT / file).read_text()
+        if source.count(old) != 1:
+            raise SystemExit(f"fault {what}: {source.count(old)} sites in {file}")
+        try:
+            (ROOT / file).write_text(source.replace(old, new))
+            lock_shots.join.make(what)
+            game = program(here / f"fault{k}")
+        finally:
+            (ROOT / file).write_text(source)
+        runs[what] = check(game, here / f"fault{k}", mode, name)
+    for (mode, name), run in good.items():
+        try:
+            print(f"no fault: {mode} {run.result()}", flush=True)
+        except (ValueError, subprocess.SubprocessError) as exc:
+            bad = 1
+            print(f"no fault: {mode} {name} FAIL: {exc}", flush=True)
+    for what, run in runs.items():
+        _, mode, name, says = FAULTS[what]
+        try:
+            said = f"green: {run.result()}"
+        except (ValueError, subprocess.SubprocessError) as exc:
+            said = str(exc).partition("\n")[0]
+        caught = says in said and not said.startswith("green")
+        bad |= not caught
+        print(f"fault {what}: {mode} {name}: {'caught' if caught else 'NOT CAUGHT'}: {said}", flush=True)
+    print(f"lock_run --fault: {len(FAULTS)} faults, {'FAIL' if bad else 'PASS'}")
+    return int(bad)
+
+
 def main(words):
     mode = words[0] if words else ""
-    if mode not in ("--survey", "--steps", "--fight", "--view", "--through", "--rate", "--base", "--pictures") or mode in ("--steps", "--fight", "--base") and len(words) < 2:
+    if mode not in ("--survey", "--steps", "--fight", "--view", "--through", "--rate", "--base", "--pictures", "--fault") or mode in ("--steps", "--fight", "--base") and len(words) < 2:
         raise SystemExit(__doc__)
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
@@ -565,6 +657,8 @@ def main(words):
     if mode == "--pictures":
         return pictures(here, words[1:])
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
+        if mode == "--fault":
+            return faults(here, pool)
         if mode == "--base":
             return base(words[1], [int(n) for n in words[2:] or (1, 2)], here, pool)
         runs = work(mode, words[1:], here, pool)
