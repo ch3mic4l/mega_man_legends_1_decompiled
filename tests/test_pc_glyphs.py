@@ -14,7 +14,7 @@ from tools.pc.key_names import fixture, sheets
 
 def png(cells):
     """Sixteen columns at 8x and a native-size strip of pad and key caps."""
-    palette = (b"\x17\x20\x35", b"\x52\x61\x7a", b"\x98\xa9\xbc", b"\xff\xf8\xe3")
+    palette = (b"\x17\x20\x35", b"\xff\xf8\xe3", b"\x98\xa9\xbc", b"\x08\x0c\x18")     # as the page's colour sets: 1 bright, 3 dark
     data = bytearray()
     width = 16 * 16 * 8
     height = (len(cells) + 15) // 16 * 16
@@ -49,7 +49,7 @@ def test_glyphs(tmp_path):
     libs = subprocess.check_output(["pkg-config", "--static", "--libs", "sdl3"], env=env, text=True)
     exe = tmp_path / "glyphs"
     subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC",
-                    "-DNON_MATCHING", "-ffunction-sections", "-Wl,--gc-sections", "-Wl,--wrap=pc_pad_sdl_device",
+                    "-DNON_MATCHING", "-ffunction-sections", "-Wl,--gc-sections", "-Wl,--wrap=pc_pad_sdl_device", "-Wl,--wrap=vkback_pictures",
                     "-Iinclude", "-Isrc/pc",
                     "-Isrc/pc/runtime", "-Isrc/pc/sdl", "-Isrc/pc/gpu", f"-I{install}/include",
                     "tests/pc_glyphs.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/gpu_select.c", "src/pc/gpu/gpu_classic.c",
@@ -90,25 +90,30 @@ def test_glyphs(tmp_path):
         indexes = layout + [22, 23, 32, 33, 34, 35]
         assert len({bytes(cells[i]) for i in indexes}) == len(indexes)
     assert len({bytes(cell) for cell in cells[24:148]}) == 124
-    for cell in cells[4:8] + cells[12:]:
-        assert not any(cell[y * 12 + x] for y in range(3, 9) for x in (1, 10))
-    arrow = {(x, y) for y in range(2, 5) for x in range(7 - y, 4 + y)} | {(5, y) for y in range(5, 10)}
+    # The cap and the disc are bright, the letter dark and clear of their edge; the two letters of a pair do not touch.
+    for index, cell in enumerate(cells):
+        face = index < 4 or 8 <= index < 12
+        for y in range(2, 10):
+            assert all(cell[y * 12 + x] != 3 for x in ((0, 1, 2, 9, 10, 11) if face else (0, 11))), index
+        assert face or not any(cell[:12] + cell[132:]), index
+        assert cell.count(1) > cell.count(2) and cell.count(3) >= 2, index
+    for index in (*range(4, 8), 13, 15, *range(16, 20), 22, 23):
+        assert all(cells[index][y * 12 + x] == 1 for y in range(2, 10) for x in (5, 6)), index
+    arrow = {(x, y) for y in range(2, 6) for x in range(7 - y, 5 + y)} | {(x, y) for y in range(6, 10) for x in (5, 6)}
     for cell in cells[32:36]:
-        assert {(x, y) for y in range(1, 11) for x in range(1, 11) if cell[y * 12 + x] == 3} == arrow
+        assert {(x, y) for y in range(12) for x in range(12) if cell[y * 12 + x] == 3} == arrow
         arrow = {(11 - y, x) for x, y in arrow}
 
-    # Independent silhouettes for B, A, LB, ZL, St and Sp. The shape
+    # Independent silhouettes for B, A, LB, ZL and W. The shape
     # layout's eight moved originals are checked against live VRAM in C.
-    for index, rows in {
-        0: ("1110", "1001", "1110", "1001", "1001", "1110"),
-        8: ("0110", "1001", "1001", "1111", "1001", "1001"),
-        4: ("10001110", "10001001", "10001110", "10001001", "10001001", "11101110"),
-        13: ("11101000", "00101000", "00101000", "01001000", "10001000", "11101111"),
-        16: ("01100000", "10000100", "01001110", "00100100", "00100100", "11000110"),
-        36: ("01100000", "10001110", "01001001", "00101001", "00101110", "11001000"),
+    for index, (x, rows) in {
+        0: (3, ("111110", "111111", "110011", "111110", "111111", "110011", "111111", "111110")),
+        8: (3, ("011110", "111111", "110011", "110011", "111111", "111111", "110011", "110011")),
+        4: (1, ("1000001110", "1000001001", "1000001001", "1000001110", "1000001001", "1000001001", "1000001001", "1111001110")),
+        13: (1, ("1111001000", "0001001000", "0001001000", "0010001000", "0100001000", "1000001000", "1000001000", "1111001111")),
+        30: (4, ("11011", "11011", "11011", "11011", "11111", "11111", "11111", "11011")),
     }.items():
-        x = 4 if index in (0, 8) else 2
-        for y, row in enumerate(rows, 3):
-            assert [cells[index][y * 12 + x + j] == 3 for j in range(len(row))] == [c == "1" for c in row]
+        for y, row in enumerate(rows, 2):
+            assert [cells[index][y * 12 + x + k] == 3 for k in range(len(row))] == [c == "1" for c in row], (index, y)
     if output:
         Path(output).write_bytes(png(cells))

@@ -129,6 +129,7 @@ TEST_FILES = (
     "tests/test_pc_flickcap.py",
     "tests/test_pc_framelist.py",
     "tests/test_pc_motion.py",
+    "tests/test_pc_glyph_draw.py",
     "tests/test_pc_gpuselect.py",
     "tests/test_pc_overlay.py",
     "tests/test_pc_precise.py",

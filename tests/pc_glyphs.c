@@ -1,5 +1,6 @@
 /* Real GP0 packets, real SDL mappings. Only the original art sampler writes stdout. */
 #include "features/glyphs.h"
+#include "features/glyph_art.h"
 #include "features/options/option_table.h"
 #include "features/input/input_sdl.h"
 #include "pad_sdl.h"
@@ -24,6 +25,18 @@ PcDevice __wrap_pc_pad_sdl_device(SDL_GamepadType *type) {
     return use_pad ? PC_DEVICE_PAD : device;
 }
 
+/* What the High resolution renderer is told to draw in the cells' place. */
+static GpuVkPicture told[GPU_VK_PICTURES];
+static u32 told_n;
+static GpuVkPaint told_paint;
+void __wrap_vkback_pictures(const GpuVkPicture *list, u32 count, GpuVkPaint paint);
+void __wrap_vkback_pictures(const GpuVkPicture *list, u32 count, GpuVkPaint paint) {
+    assert(count <= GPU_VK_PICTURES);
+    memcpy(told, list, count * sizeof(*list));
+    told_n = count;
+    told_paint = paint;
+}
+
 static u16 base[512 * 1024];
 static u32 kai[16][512], other[16][512];
 
@@ -37,6 +50,28 @@ static void upload(int tile, const u32 *data) {
 static void load(u32 data[][512]) {
     int i;
     for (i = 0; i < 16; i++) upload(i, data[i]);
+}
+
+/* `strips` names beside the eight cells, which are always there and in order, or nothing at all (-1) */
+static void sharp(int strips) {
+    int i;
+    assert((int)told_n == (strips < 0 ? 0 : 8 + strips));
+    for (i = 0; i < (int)told_n && i < 8; i++) assert(told[i].u == 12 * i && told[i].v == 48 && told[i].w == 12);
+    for (; i < (int)told_n; i++) assert(told[i].v >= 84 && told[i].v <= 168 && told[i].v % 12 == 0 && told[i].w > 2 && told[i].u + told[i].w <= 240);
+}
+
+/* the sharp picture told for cell i is the art of this label at any scale, and not that of another */
+static void sharp_is(int i, const char *name, GlyphStyle style) {
+    static u32 got[12 * 12 * 16], want[12 * 12 * 16];
+    Glyph g = {.style = style, .original = i};
+    strcpy(g.label, name);
+    told_paint((u32)i, 4, got);
+    pc_glyph_sharp(&g, NULL, 12, 4, want);
+    assert(!memcmp(got, want, sizeof(got)));
+    strcpy(g.label, "Q");
+    g.style = GLYPH_CAP;
+    pc_glyph_sharp(&g, NULL, 12, 4, want);
+    assert(memcmp(got, want, sizeof(got)));
 }
 
 static void picture(int i, const char *name, GlyphStyle style) {
@@ -190,10 +225,15 @@ int main(void) {
     assert(gpu_soft_vram_hash() == hash);
     assert(!pc_glyph_option("YBAX"));
     assert(!memcmp(ram, base, sizeof(base))); /* no input */
+    sharp(0);
+    sharp_is(2, "", GLYPH_ORIGINAL);
     use_pad = 1;
     pc_glyph_refresh();
     picture(0, "B", GLYPH_FACE);
+    sharp(0);
+    sharp_is(0, "B", GLYPH_FACE);
     assert(!pc_glyph_option("off"));
+    sharp(-1);
     pc_glyph_refresh();
     assert(!memcmp(ram, base, sizeof(base)));
     assert(!pc_option_set(PC_OPT_BUTTON_PICTURES, 1));
@@ -219,8 +259,11 @@ int main(void) {
     }
     assert(!pc_glyph_option("YBAX"));
     for (i = 0; i < 15; i++) upload(i, kai[i]);
+    sharp(-1);
     assert(!memcmp(ram, base, sizeof(base)));
     upload(15, kai[15]);
+    sharp(0);
+    sharp_is(4, "LB", GLYPH_CAP);
     for (i = 0; i < 512 * 1024; i++) {
         if (ram[i] == base[i]) continue;
         assert(i / 1024 >= 304 && i / 1024 < 316 && i % 1024 >= 960 && i % 1024 < 984);
@@ -254,7 +297,9 @@ int main(void) {
     assert(gpu_soft_vram_hash() == font_hash);
     load(kai);
     picture(2, "B", GLYPH_FACE);
+    sharp(0);
     gpu_soft_gp0(patch, 4);
+    sharp(-1);
     pc_glyph_refresh();
     assert(ram[304 * 1024 + 960] == 1234);
     assert(!memcmp(ram + 304 * 1024 + 961, base + 304 * 1024 + 961, 23 * 2));
@@ -264,6 +309,7 @@ int main(void) {
     load(kai);
     picture(2, "B", GLYPH_FACE);
     gpu_soft_gp0(fill, 3);
+    sharp(-1);
     pc_glyph_refresh();
     for (y = 304; y < 316; y++)
         assert(!memcmp(ram + y * 1024 + 960, base + y * 1024 + 960, 48));
@@ -280,6 +326,8 @@ int main(void) {
     pc_pad_sdl_handle_event(&event);
     pc_glyph_refresh();
     for (i = 0; i < 8; i++) picture(i, keys[i], GLYPH_CAP);
+    sharp(24);
+    sharp_is(2, "Z", GLYPH_CAP);
     cross_name("Z", 47);
     defaults(&event);
     assert(!pc_pad_sdl_bind(0, PC_PAD_CROSS, "Space"));
@@ -299,6 +347,7 @@ int main(void) {
         use_pad = 1;
         pc_glyph_refresh();
         cross_name(NULL, 0);
+        sharp(0);
         if (i) picture(2, i == 2 ? "A" : "B", GLYPH_FACE);
         else assert(!memcmp(ram + 304 * 1024 + 966, base + 304 * 1024 + 960, 6));
         use_pad = 0;
@@ -308,6 +357,7 @@ int main(void) {
     ok_input();
     all_bindings();
     assert(!pc_glyph_option("off"));
+    sharp(-1);
     assert(!memcmp(ram, base, sizeof(base)));
     fprintf(stderr, "glyphs: off=%08x restored=%08x changed=%02x\n", hash, gpu_soft_vram_hash(), changed);
     sheet();
