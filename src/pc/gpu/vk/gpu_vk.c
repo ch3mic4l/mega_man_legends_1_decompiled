@@ -58,6 +58,7 @@
 #define FLAG_FILTER 64u
 #define FLAG_PATTERN 128u
 #define FLAG_DEPTH_SHIFT 4u
+#define FLAG_PICTURE (3u << FLAG_DEPTH_SHIFT)   /* a sprite with the depth no texture has: a sharp picture at scale, its 4-bit cell in the native pass */
 
 /* the second flag byte (shaders/prim.frag) */
 #define MODE_SEMI 1u
@@ -122,6 +123,10 @@ static struct {
     VkImage rt, tex, stage;
     VkDeviceMemory rt_mem, tex_mem, stage_mem;
     VkImageView rt_view, tex_view;
+    VkImage art;                /* the sharp pictures (gpu_vk_pictures), at scale > 1 only */
+    VkDeviceMemory art_mem;
+    VkImageView art_view;
+    VkImageLayout art_layout;
     VkBuffer vbuf, sbuf;
     VkDeviceMemory vbuf_mem, sbuf_mem;
     Vertex *vmap;
@@ -872,7 +877,7 @@ static int64_t side_of(const Vtx *a, const Vtx *b, const Vtx *p) {
  * again between the two, so the second triangle blends over the first as gpu_soft's does. */
 static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
     Rect box, a = draw_area();
-    int reads = (t->mode & MODE_READS) != 0, folded = 0;
+    int reads = (t->mode & MODE_READS) != 0 || (t->flags & FLAG_PICTURE) == FLAG_PICTURE, folded = 0;
     u32 i;
 
     if (g.failed || rect_empty(a) || gpu_soft_unseen_at(g.area_x2)) {
@@ -1094,6 +1099,87 @@ static void exec_polygon(const u32 *w) {
 
 /* 60h..7Fh, as gpu_soft.c's exec_rect reads it: two triangles over the pixel block, the texture coordinates running
  * with the screen position (or against it with the flip bits) */
+/* ---- the sharp pictures (gpu_vk_pictures) ---- */
+
+#define ART_W 240u      /* the font page's columns left of the debug letters; its rows 48..59 and 84..179, one below the other */
+#define ART_H 108u
+
+static struct {
+    GpuVkPicture list[GPU_VK_PICTURES];
+    u32 count;
+    GpuVkPaint paint;
+    u8 painted[GPU_VK_PICTURES];    /* its pixels are in g.art, at g.scale */
+} sharp;
+
+void gpu_vk_pictures(const GpuVkPicture *list, u32 count, GpuVkPaint paint) {
+    u32 i;
+
+    memset(&sharp, 0, sizeof(sharp));
+    if (count > GPU_VK_PICTURES || paint == NULL) return;
+    for (i = 0; i < count; i++) {
+        const GpuVkPicture *p = &list[i];
+
+        if (p->w == 0 || p->u + p->w > (int)ART_W || !(p->v == 48 || (p->v >= 84 && p->v <= 168 && p->v % 12 == 0))) return;
+        sharp.list[i] = *p;
+    }
+    sharp.count = count;
+    sharp.paint = paint;
+}
+
+/* Brings picture `i` into g.art; 0: no room in a replay, or a failure. Its copy stands in the command stream before the sprite that asks. */
+static int sharp_paint(u32 i) {
+    const GpuVkPicture *p = &sharp.list[i];
+    u32 w = p->w * g.scale, h = 12u * g.scale, bytes = w * h * 4u;
+    VkImageMemoryBarrier b = {0};
+    VkBufferImageCopy c = {0};
+
+    if (g.stage_used + bytes > STAGE_BYTES) {
+        if (between.active) {
+            between.overflow = 1;
+            return 0;
+        }
+        submit_wait();
+    }
+    if (!transfer_begin()) return 0;
+    sharp.paint(i, g.scale, (u32 *)(void *)(g.smap + g.stage_used));
+    b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    b.oldLayout = g.art_layout;
+    b.newLayout = DEST;
+    b.srcAccessMask = g.art_layout ? VK_ACCESS_SHADER_READ_BIT : 0;
+    b.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    b.image = g.art;
+    b.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    b.subresourceRange.levelCount = b.subresourceRange.layerCount = 1;
+    vkCmdPipelineBarrier(g.cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL, 1, &b);
+    c.bufferOffset = g.stage_used;
+    set_layers(&c.imageSubresource);
+    c.imageOffset.x = (s32)(p->u * g.scale);
+    c.imageOffset.y = (s32)((p->v < 84 ? p->v - 48u : p->v - 72u) * g.scale);     /* prim.frag has the same rule */
+    c.imageExtent = (VkExtent3D){w, h, 1};
+    vkCmdCopyBufferToImage(g.cmd, g.sbuf, g.art, DEST, 1, &c);
+    b.oldLayout = DEST;
+    b.newLayout = g.art_layout = SAMPLE;
+    b.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    b.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    vkCmdPipelineBarrier(g.cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, NULL, 0, NULL, 1, &b);
+    g.stage_used += bytes;
+    sharp.painted[i] = 1;
+    return 1;
+}
+
+/* 1: the textured rectangle is one of the pictures, whole and as a letter is drawn: unflipped, opaque, 4-bit, in one of the page's own colour sets */
+static int sharp_sprite(u32 command, u32 uv, s32 rw, s32 rh) {
+    u32 i, u = uv & 255u, v = (uv >> 8) & 255u, clut = uv >> 16;
+
+    if (g.scale == 1 || sharp.count == 0 || rh != 12 || (command & 2u) != 0 || (g.draw_mode & 0x319Fu) != 0x1Fu || g.tex_window != 0
+        || (clut & 63u) < 60u || (clut >> 6 & 511u) < 508u) return 0;
+    for (i = 0; i < sharp.count; i++) {
+        if (sharp.list[i].u == u && sharp.list[i].v == v && sharp.list[i].w == rw) return sharp.painted[i] || sharp_paint(i);
+    }
+    return 0;
+}
+
 static void exec_rect(const u32 *w) {
     u32 c = w[0] >> 24;
     u32 size = (c >> 3) & 3u;
@@ -1132,6 +1218,7 @@ static void exec_rect(const u32 *w) {
     t.mode = mode_bits((int)((c >> 1) & 1u));
     t.flags |= FLAG_SPRITE;
     if (tex) t.sprite = v;
+    if (tex && sharp_sprite(c, uv, rw, rh)) t.flags |= FLAG_PICTURE;
     g.stats.rectangles++;
     du = tex && ((g.draw_mode >> 12) & 1u) != 0 ? -rw : rw;
     dv = tex && ((g.draw_mode >> 13) & 1u) != 0 ? -rh : rh;
@@ -2081,7 +2168,7 @@ static int make_pipeline(void) {
 
     memset(&bind, 0, sizeof(bind));
     bind.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    bind.descriptorCount = 2;
+    bind.descriptorCount = 3;
     bind.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
     memset(&dl, 0, sizeof(dl));
     dl.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
@@ -2257,7 +2344,7 @@ static int make_pipeline(void) {
         }
     }
     psize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-    psize.descriptorCount = 2;
+    psize.descriptorCount = 3;
     memset(&dp, 0, sizeof(dp));
     dp.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     dp.maxSets = 1;
@@ -2287,6 +2374,9 @@ static int make_pipeline(void) {
     vkUpdateDescriptorSets(g.dev.device, 1, &wr, 0, NULL);
     wr.dstArrayElement = 1;
     ii.imageView = g.scale > 1 ? g.words_view : g.tex_view;
+    vkUpdateDescriptorSets(g.dev.device, 1, &wr, 0, NULL);
+    wr.dstArrayElement = 2;     /* at scale 1 no sprite is a picture: any image will do */
+    ii.imageView = g.scale > 1 ? g.art_view : g.tex_view;
     vkUpdateDescriptorSets(g.dev.device, 1, &wr, 0, NULL);
     return 1;
 }
@@ -2726,6 +2816,9 @@ static void objects_drop(void) {
         vkDestroyImageView(d, g.tex_view, NULL);
         vkDestroyImageView(d, g.words_view, NULL);
         vkDestroyImageView(d, g.stage_view, NULL);
+        vkDestroyImageView(d, g.art_view, NULL);
+        vkDestroyImage(d, g.art, NULL);
+        vkFreeMemory(d, g.art_mem, NULL);
         vkDestroyImage(d, g.words, NULL);
         vkFreeMemory(d, g.words_mem, NULL);
         vkDestroyImage(d, g.rt, NULL);
@@ -2751,6 +2844,11 @@ static void objects_drop(void) {
     g.vbuf_mem = g.sbuf_mem = VK_NULL_HANDLE;
     g.rt_view = g.tex_view = g.words_view = g.stage_view = VK_NULL_HANDLE;
     g.words = g.rt = g.tex = g.stage = VK_NULL_HANDLE;
+    g.art = VK_NULL_HANDLE;
+    g.art_view = VK_NULL_HANDLE;
+    g.art_mem = VK_NULL_HANDLE;
+    g.art_layout = VK_IMAGE_LAYOUT_UNDEFINED;
+    memset(sharp.painted, 0, sizeof(sharp.painted));
     g.words_mem = g.rt_mem = g.tex_mem = g.stage_mem = VK_NULL_HANDLE;
     g.vmap = NULL;
     g.smap = NULL;
@@ -2870,7 +2968,9 @@ static int objects_make(u32 scale) {
         && make_image(VRAM_W * scale, VRAM_H * scale, VK_IMAGE_USAGE_SAMPLED_BIT | transfer, &g.tex, &g.tex_mem)
         && make_image(VRAM_W, VRAM_H, transfer | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, &g.stage, &g.stage_mem)
         && (scale == 1 || (make_image(VRAM_W, VRAM_H, transfer | VK_IMAGE_USAGE_SAMPLED_BIT, &g.words, &g.words_mem)
-                          && make_view(g.stage, &g.stage_view) && make_view(g.words, &g.words_view)))
+                          && make_view(g.stage, &g.stage_view) && make_view(g.words, &g.words_view)
+                          && make_image(ART_W * scale, ART_H * scale, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, &g.art, &g.art_mem)
+                          && make_view(g.art, &g.art_view)))
         && make_view(g.rt, &g.rt_view) && make_view(g.tex, &g.tex_view)
         && make_buffer((VkDeviceSize)MAX_VERTICES * sizeof(Vertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, &g.vbuf, &g.vbuf_mem, &vmap)
         && make_buffer(STAGE_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, &g.sbuf, &g.sbuf_mem, &smap)

@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "input/bind.h"
+#include "../gpu/gpu_select.h"
 
 typedef enum { GLYPH_OFF, GLYPH_AUTO, GLYPH_YBAX, GLYPH_XABY, GLYPH_SHAPES } GlyphLayout;
 typedef enum { GLYPH_CAP, GLYPH_FACE, GLYPH_MOUSE_NUMBER, GLYPH_ORIGINAL } GlyphStyle;
@@ -21,7 +22,11 @@ void pc_glyph_script_pad(void);
 int pc_glyph_option(const char *name);
 GlyphLayout pc_glyph_layout(void);
 void pc_glyph_refresh(void);
-void pc_glyph_on_names(void (*update)(const Glyph *));
+/* Hears each change of the eight (NULL: they leave the page) and says where it put their names: the long ones of the eight, the compact, the
+ * tight, each w 0 if there is none. */
+#define PC_GLYPH_STRIPS 24
+typedef void (*PcGlyphNames)(const Glyph *keys, GpuVkPicture strips[PC_GLYPH_STRIPS]);
+void pc_glyph_on_names(PcGlyphNames update);
 void pc_glyph_art(const Glyph *glyph, u16 words[12][3]);
 /* The layout the pictures of a gamepad follow now: GLYPH_YBAX, GLYPH_XABY or GLYPH_SHAPES. "Auto" is the connected gamepad's type; no pictures
  * (GLYPH_OFF) and no gamepad are the game's shapes. */

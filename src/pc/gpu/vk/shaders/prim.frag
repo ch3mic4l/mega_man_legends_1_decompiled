@@ -13,7 +13,7 @@ layout(push_constant) uniform Push {
     int ink;
 } pc;
 
-layout(set = 0, binding = 0) uniform sampler2D u_vram[2];  /* the copy of VRAM that textures, CLUTs and old pixels are read from */
+layout(set = 0, binding = 0) uniform sampler2D u_vram[3];  /* 0, 1: the copy of VRAM that textures, CLUTs and old pixels are read from; 2: the sharp pictures (gpu_vk_pictures) */
 
 layout(location = 0) in vec3 v_col;
 layout(location = 1) in vec2 v_uv;
@@ -41,7 +41,9 @@ layout(location = 0) out vec4 o_color;
 const uint FLAG_TEXTURED = 1u;
 const uint FLAG_RAW = 2u;
 const uint FLAG_SET_MASK = 4u;
-/* bits 4-5: the texture's colour depth (0 = 4-bit CLUT, 1 = 8-bit CLUT, 2 = 15-bit) */
+/* bits 4-5: the texture's colour depth (0 = 4-bit CLUT, 1 = 8-bit CLUT, 2 = 15-bit); 3 on a sprite: a 4-bit cell of the font page with a
+ * sharp picture, which the pass at scale draws in its place */
+const uint PICTURE = 0x39u;
 
 const uint MODE_SEMI = 1u;          /* a semi-transparent command; bits 1-2: the mode (0 B/2+F/2, 1 B+F, 2 B-F, 3 B+F/4) */
 const uint MODE_MASK_CHECK = 8u;    /* "check mask before draw": a pixel whose bit 15 is set stays */
@@ -151,7 +153,7 @@ uint lookup(ivec2 uv) {
     ivec2 bits = (ivec2(window, window >> 5) & 31) << 3;
     ivec2 offset = ivec2(window >> 10, window >> 15) << 3;
     uv = (uv & ~bits) | (offset & bits);
-    if (depth == 0u) {
+    if (depth == 0u || depth == 3u) {
         uint hw = vram16(page + ivec2(uv.x >> 2, uv.y));
 
         t = vram16(clut + ivec2(int((hw >> uint((uv.x & 3) * 4)) & 15u), 0));
@@ -197,7 +199,19 @@ void main() {
     bool lone = false;
     ivec3 c5, b5, front = ivec3(0);
 
-    if (semi || (v_mode & MODE_MASK_CHECK) != 0u) {
+    bool picture = !nativePass && (v_flags & PICTURE) == PICTURE;
+    vec4 art = vec4(0.0);
+
+    if (picture) {
+        /* whole steps of 1 / scale: a sprite's corners lie on whole PS1 pixels. Rows 48.. and 84.. of the page stand one below the other. */
+        ivec2 q = ivec2(floor(v_uv * pc.scale + 0.5));
+
+        q.y -= (q.y < 84 * int(pc.scale) ? 48 : 72) * int(pc.scale);
+        art = texelFetch(u_vram[2], q, 0);
+        if (art.a == 0.0) discard;
+        art.rgb = min(art.rgb * v_col / 128.0, vec3(1.0));      /* as the game dims a letter */
+    }
+    if (picture || semi || (v_mode & MODE_MASK_CHECK) != 0u) {
         old = word16(nativePass ? texelFetch(u_vram[1], pix, 0) : texelFetch(u_vram[0], pix, 0));
         if ((v_mode & MODE_MASK_CHECK) != 0u && (old & 0x8000u) != 0u) {
             discard;
@@ -302,6 +316,10 @@ void main() {
             c5 = blend(b5, c5, abr);
         }
     }
+    if (picture) {
+        c5 = ivec3(art.rgb * 31.0 + 0.5);
+        mask = art.a >= 0.5 ? mask : old >> 15;
+    }
 #ifdef DEPTH_PICTURE
     if (semi) discard;
     o_depth = inverse_z;
@@ -315,7 +333,12 @@ void main() {
     ivec3 change = abs(c5 - b5);
     o_cover = semi ? vec4(0.0, 0.0, float(max(change.r, max(change.g, change.b))) / 31.0, 1.0) : vec4(0.0);
 #else
-    if (pc.ink == 0) {
+    if (picture) {
+        /* A soft edge: part picture, part what is there already. In the ink layer (below) a pixel covers as much as it holds. */
+        if (pc.ink == 2) discard;
+        o_color = pc.ink == 0 ? vec4(mix(texelFetch(u_vram[0], ivec2(gl_FragCoord.xy), 0).rgb, art.rgb, art.a), float(mask))
+                              : vec4((128.0 * art.a + 4.0 * 31.0 * art.rgb * art.a) / 255.0, art.a);
+    } else if (pc.ink == 0) {
         o_color = vec4(vec3(c5) / 31.0, float(mask));
     } else {
         if ((pc.ink == 2) != (semi && abr == 2u)) discard;

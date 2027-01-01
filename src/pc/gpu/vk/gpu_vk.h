@@ -58,6 +58,9 @@ int gpu_vk_set_scale(u32 scale, char *err, size_t err_size);
  * is (N, 1). */
 int gpu_vk_set_picture(u32 shown, u32 shrink, char *err, size_t err_size);
 
+/* vkback_pictures (vk_backend.h) */
+void gpu_vk_pictures(const GpuVkPicture *list, u32 count, GpuVkPaint paint);
+
 /* how many times smaller than drawn the picture is to be shown: 1 as drawn */
 u32 gpu_vk_shrink(void);
 

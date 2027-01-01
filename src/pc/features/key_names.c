@@ -3,7 +3,6 @@
  * ordinary letters for crowded lines. The debug font starts at x = 240. */
 #include "key_names.h"
 #include "overlay/overlay.h"
-#include "gpu_select.h"
 #include "hooks.h"
 #include "mojislot.h"
 #include "psyq/libgpu.h"
@@ -52,7 +51,7 @@ static int label(const PcOverlayFont *font, int row, int start, int room, const 
     return width + 2;
 }
 
-static void update(const Glyph *keys) {
+static void update(const Glyph *keys, GpuVkPicture places[PC_GLYPH_STRIPS]) {
     static PcOverlayFont font;
     if (!keys || !keys[0].name[0]) keys = NULL;
     if (!keys && !active) return;
@@ -64,6 +63,8 @@ static void update(const Glyph *keys) {
             step[2][i] = label(&font, i, TIGHT, WIDTH - TIGHT, keys[i].tight);
             step[1][i] = label(&font, i, SHORT, TIGHT - SHORT, keys[i].compact);
             step[0][i] = label(&font, i, 0, SHORT, keys[i].name);
+            for (int form = 0; form < 3; form++)
+                places[form * 8 + i] = (GpuVkPicture){(u8)(form == 2 ? TIGHT : form ? SHORT : 0), (u8)(TOP + 12 * i), (u8)step[form][i]};
         }
         for (int i = 0; i < CODES; i++) {
             int advance = Moji_glyph_advances[i];

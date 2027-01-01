@@ -128,6 +128,10 @@ void vkback_gp1(u32 word) {
     gpu_vk_gp1(word);
 }
 
+void vkback_pictures(const GpuVkPicture *list, u32 count, GpuVkPaint paint) {
+    gpu_vk_pictures(list, count, paint);
+}
+
 int vkback_read(u32 x, u32 y, u32 w, u32 h, u16 *out) {
     return injected != NULL ? 0 : gpu_vk_read_vram(x, y, w, h, out);
 }
@@ -197,6 +201,12 @@ void vkback_exact_counts(u32 out[3]) {
 
 void vkback_gp1(u32 word) {
     (void)word;
+}
+
+void vkback_pictures(const GpuVkPicture *list, u32 count, GpuVkPaint paint) {
+    (void)list;
+    (void)count;
+    (void)paint;
 }
 
 int vkback_read(u32 x, u32 y, u32 w, u32 h, u16 *out) {
