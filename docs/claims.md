@@ -1442,6 +1442,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | opt-fast | m7-optfast20a r1: m7-optfast20a r1: tools/pc/optionpairs.py, tests/test_optionpairs.py, tests/optfast_compare.py, docs/commands/pc.md, docs/pc-port/options-together.md (start the runs of the judging step side by side; test tools only); m7-optfast20a r1: tests/data/optionpairs_judge_before.py | released |
 | smooth-label | m7-smoothlabel20a r1: docs/claims.md tools/pc/smooth_edges.py tests/test_smooth_edges.py docs/design-2.0/smooth-edges.md docs/commands/pc.md | released |
 | smooth-labelfix | m7-smoothlabel20afix1 r1: tests/test_smooth_edges.py docs/claims.md | released |
+| rel20-prep | m7-relprep20a r1: docs/release-audit-2.0.md; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
