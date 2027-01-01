@@ -34,8 +34,9 @@ This branch (`master`) holds only this documentation. The code and its whole his
 ### Every function in the game
 
 One square per function, grouped by part of the game: green is done, blue is final.
+**[Open the map with names](https://raw.githubusercontent.com/ch3mic4l/mega_man_legends_1_decompiled/master/docs/images/function-map-hover.svg)** (or click the picture), then hover over a square to see the function's name, state and size.
 
-![Map with one square for each of the game's 10,025 functions: 10,003 done, 22 final](docs/images/function-map.svg)
+[![Map with one square for each of the game's 10,025 functions: 10,003 done, 22 final](docs/images/function-map.svg)](https://raw.githubusercontent.com/ch3mic4l/mega_man_legends_1_decompiled/master/docs/images/function-map-hover.svg)
 
 Measured on `mml1-2.0` on 2026-12-22.
 
