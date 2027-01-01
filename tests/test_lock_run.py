@@ -252,6 +252,25 @@ def test_the_same_play_under_each_setting():
         run.same_play("t", {k: v for k, v in sides().items() if k != "original"})
 
 
+def test_a_setting_that_was_not_drawn_on_the_card_is_refused(monkeypatch, tmp_path):
+    asked = []
+
+    def played(game, here, name, case, **more):
+        here.mkdir(parents=True, exist_ok=True)
+        (here / f"{name}.out").write_text(f"said by {here.name}")
+        return []
+
+    def judged(text, args, what):
+        asked.append((text, args))
+        return "not on the card: a CPU driver" if "crosshair" in text else None
+    monkeypatch.setattr(run, "places", lambda: {"first": ("", [])})
+    monkeypatch.setattr(run, "play", played)
+    monkeypatch.setattr(run.gpu_run, "check_run", judged)
+    with pytest.raises(ValueError, match="first crosshair: not on the card"):
+        run.settings(None, tmp_path, "first")
+    assert [text for text, _ in asked] == ["said by player", "said by crosshair"] and all(run.gpu_run.asks_vulkan(args) for _, args in asked)
+
+
 def test_no_game_outside_a_job(monkeypatch):
     monkeypatch.delenv("GAME_WORK", raising=False)
     for words in ([], ["--steps"], ["--base"], ["staged"]):

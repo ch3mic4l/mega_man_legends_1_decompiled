@@ -16,7 +16,7 @@
                                     its arguments). Needs make pc-vk-game. The same presses are played with the probe first: he must move in the lock there
     lock_run.py --settings [NAME..] the plays of PLACES (the first enemy, several enemies, a town, mouse and keys) under each of SETTINGS: the player's own (High at 4x, smooth
                                     edges, steady models, 60 FPS) without and with the crosshair, and Original at 30 FPS. The game's memory is the same on every pass, so what
-                                    the other checks say holds under each. Needs make pc-vk-game
+                                    the other checks say holds under each. Needs make pc-vk-game and a graphics card (gpu_run.py)
     lock_run.py --fault             breaks the checkout's lock_run.c once for each of FAULTS: passes when the named assertion of the named check refuses each, and the same
                                     play passes that check without the fault
 """
@@ -33,6 +33,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools/pc")]
 import compare_guard  # noqa: E402
+import gpu_run  # noqa: E402
 import lock_aim  # noqa: E402
 import lock_shots  # noqa: E402
 
@@ -282,7 +283,7 @@ def planted(name, log, standing):
         before = x if x["cam"] else before
     if stood < 10:
         raise ValueError(f"{name}: {stood} passes of the weapon with a direction held: too few to say anything")
-    return f"{stood} passes of the weapon stood, {max(own.values()):.0f} units the most it pushes him"
+    return f"{stood} passes of the weapon stood, {max(v for k, v in own.items() if k > 3):.0f} units the most it pushes him"
 
 
 def fate(f):
@@ -484,8 +485,9 @@ def press_lines():
     """The death route up to the first fight, then the lock with each direction in turn, shots and short stops."""
     lines = Path(lock_aim.DEATH[1]).read_text().splitlines()
     at = 1420
-    for keys, count in [("L2+R2", 30), *[(f"L2+R2+{way}", n) for way, n in (("LEFT", 24), ("RIGHT+SQUARE", 40), ("LEFT+SQUARE", 30), ("DOWN", 16), ("UP+SQUARE", 20))], ("L2+R2", 8),
-                        *[(f"L2+R2+{way}", n) for way, n in (("DOWN+LEFT", 24), ("UP+RIGHT+SQUARE", 24), ("RIGHT", 20), ("LEFT+SQUARE", 40))], ("L2+R2+SQUARE", 20)]:
+    # no way for long: the enemy of this place is soon out of the lock's reach
+    ways = ("LEFT", "RIGHT+SQUARE", "LEFT+SQUARE", "RIGHT", "DOWN", "UP+SQUARE", "DOWN+LEFT", "UP+RIGHT+SQUARE", "LEFT+SQUARE", "RIGHT", "LEFT", "RIGHT+SQUARE")
+    for keys, count in [("L2+R2", 30), *[(f"L2+R2+{way}", 18) for way in ways[:8]], ("L2+R2", 8), *[(f"L2+R2+{way}", 18) for way in ways[8:] * 2], ("L2+R2+SQUARE", 20)]:
         lines.append(f"pass:{at} {keys},{count}")
         at += count
     return "\n".join(lines) + "\n"
@@ -546,7 +548,11 @@ def settings(game, here, name):
     for setting, options in SETTINGS.items():
         words = [w for key, value in {"controls.scheme": "2.0", "game.run_and_shoot": "on", **options}.items() for w in ("--option", f"{key}={value}")]
         log = play(game, here / setting, name, (script, [*args, *words]), LIVE_TWIN="1", SDL_VIDEO_DRIVER="offscreen")
-        sides[setting] = (log, (here / setting / f"{name}.out").read_text())
+        out = (here / setting / f"{name}.out").read_text()
+        wrong = gpu_run.check_run(out, words, f"{name} {setting}")
+        if wrong:
+            raise ValueError(f"{name} {setting}: {wrong}")
+        sides[setting] = (log, out)
     return same_play(name, sides)
 
 
