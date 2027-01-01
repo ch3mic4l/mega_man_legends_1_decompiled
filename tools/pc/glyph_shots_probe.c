@@ -1,8 +1,9 @@
 /* Linked into a copy of pc_game by tools/pc/glyph_shots.py: the device a player would hold, so that a run without hardware shows the button
  * pictures of a gamepad or the names of a keyboard and mouse. GLYPH_DEVICE is a list PASS:DEVICE,... (pad, key or mouse), in rising order of
- * the passes: from each pass on that one is the device used last. Any other text ends the run. */
+ * the passes: from each pass on that one is the device used last. The log names each list of pictures the renderer is given. Any other text ends the run. */
 #include "common.h"
 #include "pad_sdl.h"
+#include "features/glyphs.h"
 
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -12,6 +13,14 @@
 void __real_pc_glyph_refresh(void);
 void __wrap_pc_glyph_refresh(void);
 PcDevice __wrap_pc_pad_sdl_device(SDL_GamepadType *type);
+
+/* Which pictures the renderer is told of, for the log: a run without them prints none. */
+void __real_vkback_pictures(const GpuVkPicture *list, u32 count, GpuVkPaint paint);
+void __wrap_vkback_pictures(const GpuVkPicture *list, u32 count, GpuVkPaint paint);
+void __wrap_vkback_pictures(const GpuVkPicture *list, u32 count, GpuVkPaint paint) {
+    if (count != 0) printf("GLYPH_PICTURES %u layout %d\n", count, (int)pc_glyph_layout());
+    __real_vkback_pictures(list, count, paint);
+}
 
 static PcDevice now = PC_DEVICE_NONE;
 static const char *rest;
