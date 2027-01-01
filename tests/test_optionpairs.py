@@ -6,9 +6,11 @@ import itertools
 import json
 import os
 from pathlib import Path
+import random
 import re
 import subprocess
 import sys
+import time
 import wave
 
 import pytest
@@ -544,6 +546,9 @@ class Runs:
 
     def __init__(self, **runs):
         self.runs = runs
+
+    def start(self, row, name, again=False, less=None):
+        """Nothing to play: the runs are made up."""
 
     def get(self, row, name, again=False, less=None):
         key = "_".join(sorted(k[2:] for k in row)) or "none"
@@ -1928,6 +1933,298 @@ def test_the_shortest_set(monkeypatch):
     assert op.shortest(None, {}, {}, {f"g.{i}": "on" for i in range(7)}, ["r"], [], free) == (None, [])       # more than SHRINK sets
 
 
+# --- m7-optfast20a: the runs of the judging step side by side, and the same verdicts -----------------------------------------------------------------
+
+BEFORE = Path(__file__).parent / "data/optionpairs_judge_before.py"
+
+
+def judge_before():
+    """`ahead` and `judge` as they were, with the tool's own helpers."""
+    space = dict(vars(op))
+    exec(compile(BEFORE.read_text(), str(BEFORE), "exec"), space)
+    return space["ahead"], space["judge"]
+
+
+class World:
+    """Made-up runs of any row on any route: `shows` says on which routes an option is seen, `beside` which other one hides it there, `bad` which runs did
+    not pass. Keeps what was started and what was waited for, in order."""
+
+    def __init__(self, checks, routes, shows, beside=(), bad=(), places=()):
+        self.checks, self.shows, self.beside, self.bad, self.places = checks, shows, dict(beside), set(bad), dict(places)
+        self.routes = {n: {"marks": ["cd:1+1"], "unequal": []} for n in routes}
+        self.off, self.started, self.asked, self.log = {}, set(), [], []
+
+    def at(self, row, name, less):
+        return tuple(sorted(row.items())), name, less
+
+    def start(self, row, name, again=False, less=None):
+        self.started.add(self.at(row, name, less))
+        self.log.append(("start", self.at(row, name, less)))
+
+    def get(self, row, name, again=False, less=None):
+        at = self.at(row, name, less)
+        self.asked.append(at)
+        self.log.append(("get", at))
+        if at in self.bad:
+            return made(found=["exit status 3"])
+        seen = [k for k in sorted(row) if name in self.shows[k] and self.beside.get(k) not in row]
+        kind = {n: [k for k in seen if self.checks[k]["kind"] == n] for n in op.KINDS}
+        # what a pass holds only moves with the options that may move it, so that the promises of the kinds hold
+        run = made(pictures="-".join(["p", *seen]), vblank=9 + len(kind["changes time"]), **({"hp": "-".join(kind["changes play"])} if kind["changes play"] else {"hp": "0"}))
+        grown = self.places.get(name, True)
+        size = (666, 500) if grown else (320, 240)
+        run["end"].update(places={grown: (run["end"]["hash"], 9), (not grown): ("0", 0)}, shown=[
+            {"after": 1, "picture": 1, "direct": 0, "larger": 1, "in_w": 320, "in_h": 240, "out_w": size[0], "out_h": size[1], "game": 0}])
+        return run
+
+
+def a_world(seed):
+    """(its World, the row, the routes): options of every kind, some of which have to show nothing, and now and then a run that did not pass."""
+    dice = random.Random(seed)
+    routes = [f"r{i}" for i in range(dice.randint(1, 5))]
+    some = lambda most: {n for n in routes if dice.random() < most}  # noqa: E731
+    checks, shows, beside, row = {}, {}, {}, {}
+    for k in "abcdef"[:dice.randint(1, 6)]:
+        key, entry = f"g.{k}", {"kind": dice.choice(["draws only"] * 4 + ["changes time"])}
+        shows[key], row[key] = some(dice.choice([0.0, 0.3, 0.9, 1.0])), "on"
+        what = dice.choice(["", "", "same", "hidden", "grows", "seen"]) if entry["kind"] == "draws only" else ""
+        if what == "same":
+            entry["same"], shows[key] = {"on": "w"}, set() if dice.random() < 0.8 else shows[key]
+        elif what == "grows":
+            entry["grows"] = {"on": "w"}
+        elif what == "seen":
+            entry["seen"] = {n: {"from": "cd:1+1", "why": "w"} for n in some(0.4)}
+        elif what == "hidden" and checks and checks[other := dice.choice(sorted(checks))]["kind"] == "draws only":
+            entry["hidden"] = {"on": {f"{other}=on": "w"}}
+            beside.update({key: other} if dice.random() < 0.8 else {})
+        checks[key] = entry
+    if dice.random() < 0.4:
+        used = some(0.6)
+        checks["g.p"] = {"kind": "changes play", "used": {n: {"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 hp": "w"}} for n in used}}
+        shows["g.p"], row["g.p"] = used if dice.random() < 0.8 else set(), "on"
+    places = {n: dice.random() < 0.8 for n in routes}
+    world = World(checks, routes, shows, beside, places=places)
+    if dice.random() < 0.35:
+        less = [dict(row), *({o: v for o, v in row.items() if o != k} for k in row)]
+        world.bad = {world.at(dice.choice(less[1:] * 4 + less), dice.choice(routes), None) for _ in range(dice.randint(1, 2))}
+    return world, row, routes
+
+
+def test_every_verdict_is_the_one_of_before(monkeypatch):
+    """3,000 made-up rows through the judging as it was, one game at a time, and as it is: the same findings in the same words and order. The one exception,
+    which is asserted: where the route looked at first is not the test's first one, a run that did not pass is not made at all when the option is seen
+    elsewhere. And every run that is waited for was started before, those of `ahead` and of the rounds together."""
+    monkeypatch.setattr(op, "LIKELY", {"g.a": ("r2",), "g.b": ("r4", "r1")})
+    ahead, judge = judge_before()
+    clean = found = not_made = early = 0
+    for seed in range(3000):
+        (old, row, names), (new, _, _) = a_world(seed), a_world(seed)
+        ahead(old, old.checks, row, names, [], free)
+        was = judge(old, old.checks, WAITS, row, names, [], free)
+        op.ahead(new, new.checks, row, names, [], free)
+        now = op.judge(new, new.checks, WAITS, row, names, [], free)
+        whole = {new.at(row, n, None) for n in names}       # main starts the rows themselves
+        assert set(new.asked) <= new.started | whole, seed
+        early += bool((new.started & new.bad) - set(old.asked))
+        if now != was:
+            gone = [f for f in was if f not in now]
+            assert all("did not pass: exit status 3" in text for _, text in gone) and [f for f in was if f not in gone] == [f for f in now if f in was], (seed, was, now)
+            lost = (set(old.asked) & old.bad) - new.started - whole
+            assert lost and {name for name, _ in gone} <= {at[1] for at in lost}, (seed, was, now)
+            not_made += 1
+        clean, found = clean + (not was), found + bool(was)
+    print(f"{clean} rows clean, {found} with findings, {not_made} where a run was not made, {early} where a run that did not pass was started early")
+    assert min(clean, found) > 600 and not_made and early
+
+
+def test_what_the_comparison_with_before_would_see(monkeypatch):
+    """The comparison above is not blind: a judging step that stops looking after the first route, or takes a run that did not pass, differs."""
+    _, judge = judge_before()
+    worlds = [(a_world(seed), a_world(seed)) for seed in range(400)]
+
+    def differ():
+        return sum(judge(old, old.checks, WAITS, row, names, [], free) != op.judge(new, new.checks, WAITS, row, names, [], free) for (old, row, names), (new, _, _) in worlds)
+    assert differ() == 0
+    real = op.settled
+    with monkeypatch.context() as patch:
+        patch.setattr(op, "settled", lambda runner, checks, row, asked: {k: (same, []) for k, (same, bad) in real(runner, checks, row, asked).items()})
+        assert differ()
+    with monkeypatch.context() as patch:
+        def first_only(*a):
+            out = op_looks(*a)
+            for look in out.values():
+                look.routes = look.plain = look.plain[:1]
+            return out
+        op_looks = op.looks
+        patch.setattr(op, "looks", first_only)
+        assert differ()
+
+
+def gets_of(world, row, key):
+    less = {k: v for k, v in row.items() if k != key}
+    return [name for what, (items, name, _) in world.log if what == "get" and dict(items) == less]
+
+
+DRAWS = {"kind": "draws only"}
+
+
+@pytest.mark.parametrize("entry,more,row", [
+    ({"same": {"on": "w"}}, {}, {"g.a": "on"}), ({"hidden": {"on": {"g.b=on": "w"}}}, {"g.b": DRAWS}, {"g.a": "on", "g.b": "on"}),
+    ({"grows": {"on": "w"}}, {}, {"g.a": "on"})])
+def test_an_option_that_has_to_show_nothing_has_all_its_routes_started_ahead(entry, more, row):
+    world = World({"g.a": {**DRAWS, **entry}, **more}, ["r", "s", "t"], {"g.a": set(), "g.b": {"r", "s", "t"}})
+    op.ahead(world, world.checks, row, ["r", "s", "t"], [], free)
+    less = {k: v for k, v in row.items() if k != "g.a"}
+    assert {world.at(less, n, None) for n in "rst"} <= world.started and not world.asked
+
+
+@pytest.mark.parametrize("resolution,quality,display,key,every", [
+    ("2x", "ultra", "window", "graphics.upscaler_quality", True), ("2x", "ultra", "window", "graphics.resolution", True),
+    ("4x", "quality", "window", "graphics.resolution", False), ("4x", "quality", "window", "graphics.upscaler_quality", False),
+    ("display", "quality", "window", "graphics.resolution", True), ("display", "quality", "fullscreen", "graphics.resolution", False)])
+def test_idle_quality_and_resolution_have_all_their_routes_started_ahead(resolution, quality, display, key, every):
+    """Resolution = display stands for 3 times in the test's window, which Quality brings down to 2, and for 4 times on its screen (the runs say it in the
+    end; here it is what they are expected to say)."""
+    row = {"graphics.renderer": "high", "graphics.upscaler": "fsr2.3", "graphics.upscaler_quality": quality, "graphics.resolution": resolution,
+           **({"graphics.display": display} if display != "window" else {})}
+    world = World({k: DRAWS for k in row}, ["r", "s", "t"], {k: {"r"} for k in row})
+    world.off = {"graphics.upscaler_quality": "native", "graphics.resolution": "original"}
+    op.ahead(world, world.checks, row, ["r", "s", "t"], [], free)
+    less = {k: v for k, v in row.items() if k != key}
+    assert ({n for n in "rst" if world.at(less, n, None) in world.started} == set("rst")) == every
+
+
+def test_the_options_still_undecided_are_looked_at_in_rounds():
+    """Three options seen only on the third route: the next route of each is started before the first of them is waited for, and none beyond that."""
+    row = {f"g.{k}": "on" for k in "abc"}
+    world = World({k: DRAWS for k in row}, ["r", "s", "t", "u"], {k: {"t"} for k in row})
+    op.ahead(world, world.checks, row, ["r", "s", "t", "u"], [], free)
+    world.log.clear()
+    assert op.judge(world, world.checks, WAITS, row, ["r", "s", "t", "u"], [], free) == []
+    log = [(what, name) for what, (items, name, _) in world.log if len(items) == 2]
+    assert log == [(what, name) for name in "rst" for what in ("start", "get") for _ in range(3)]
+    assert not any(name == "u" and len(items) == 2 for items, name, _ in world.started)
+
+
+def test_an_option_seen_on_a_late_route_only(monkeypatch, capsys):
+    """The judging as it was finds it there, route after route; the one of now looks there first when the checks file or LIKELY says so, and else in the
+    same order. All say that the option is seen; a route that is wrongly called likely costs one run and changes nothing."""
+    names = ["r", "s", "t"]
+    for entry, likely, looked in (({}, (), ["r", "s", "t"]), ({}, ("t",), ["t"]), ({}, ("s",), ["s", "r", "t"]),
+                                  ({"seen": {"t": {"from": "cd:1+0", "why": "w"}}}, (), ["t"])):
+        monkeypatch.setattr(op, "LIKELY", {"g.a": likely})
+        world = World({"g.a": {**DRAWS, **entry}, "g.b": DRAWS}, names, {"g.a": {"t"}, "g.b": set(names)})
+        row = {"g.a": "on", "g.b": "on"}
+        found = op.judge(world, world.checks, WAITS, row, names, [], free)
+        assert found == ([("t", found[0][1])] if entry else []), found       # made-up runs of one pass cannot name a moment; the order is what is asked here
+        assert list(dict.fromkeys(gets_of(world, row, "g.a")))[:len(looked)] == looked
+        assert "so far: g.a=on is seen on t | " in capsys.readouterr().out
+
+
+def test_a_bad_run_on_the_likely_route_is_said_as_before(monkeypatch):
+    """The likely route's run did not pass: the routes are gone through from the first, and what is found is what the order of the test finds."""
+    monkeypatch.setattr(op, "LIKELY", {"g.a": ("t",)})
+    row, names = {"g.a": "on", "g.b": "on"}, ["r", "s", "t"]
+    for shows, bad, says in (((), "t", ["t"]), ((), "st", ["s"]), (("s",), "t", [])):
+        world = World({"g.a": DRAWS, "g.b": DRAWS}, names, {"g.a": set(shows), "g.b": set(names)})
+        world.bad = {world.at({"g.b": "on"}, n, None) for n in bad}
+        assert [name for name, _ in op.judge(world, world.checks, WAITS, row, names, [], free)] == says
+        assert world.at({"g.b": "on"}, "t", None) in world.started      # and the run that did not pass was started: side_runs fails the command by its name
+
+
+class Timed(op.Runner):
+    """The tool's own runner and pool; only the game is made up. Counts how many are played at once."""
+
+    def __init__(self, tmp_path, world, jobs, takes=0.02):
+        super().__init__(None, None, None, world.routes, tmp_path, jobs)
+        self.world, self.takes, self.now, self.most = world, takes, 0, 0
+
+    def home_run(self, row, first, number, less=None, again=False):
+        with self.count:
+            self.now += 1
+            self.most = max(self.most, self.now)
+        time.sleep(self.takes)
+        with self.count:
+            self.now -= 1
+        return {first: self.world.get(row, first, less=less)}
+
+
+@pytest.mark.parametrize("jobs", [1, 3, 6])
+def test_never_more_games_at_once_than_jobs(tmp_path, jobs):
+    """Six options, three of which have to show nothing, over eight routes, the others seen on the last: with each number of jobs all of them are used, and no more."""
+    names = [f"r{i}" for i in range(8)]
+    row = {f"g.{k}": "on" for k in "abcdef"}
+    checks = {k: {**DRAWS, **({"same": {"on": "w"}} if k in ("g.a", "g.b", "g.c") else {})} for k in row}
+    world = World(checks, names, {k: set() if "same" in checks[k] else {"r7"} for k in row})
+    runner = Timed(tmp_path, world, jobs)
+    for name in names:
+        runner.start(row, name)
+    op.ahead(runner, checks, row, names, [], free)
+    assert op.judge(runner, checks, WAITS, row, names, [], free) == []
+    assert runner.most == jobs
+
+
+def test_a_run_started_early_that_did_not_pass_is_no_pass(tmp_path):
+    """Resolution = display is expected to show nothing beside Quality in the test's window, so all its routes are started; the runs then say that the picture
+    had another place, it is seen on the first route, and nobody asks for the others. The judging as it was never played them. One did not pass: the row
+    is clean as before, and the command fails by that run's name."""
+    row = {"graphics.upscaler": "fsr2.3", "graphics.upscaler_quality": "quality", "graphics.resolution": "display"}
+    names, off = ["r", "s", "t"], {"graphics.upscaler_quality": "native", "graphics.resolution": "original"}
+    world = World({k: DRAWS for k in row}, names, {k: set(names) for k in row})
+    less = {k: v for k, v in row.items() if k != "graphics.resolution"}
+    world.bad = {world.at(less, "t", None)}
+    (tmp_path / "old").mkdir()
+    (tmp_path / "new").mkdir()
+    said = []
+    for folder, (ahead, judge) in (("old", judge_before()), ("new", (op.ahead, op.judge))):
+        runner = Timed(tmp_path / folder, world, 2, takes=0)
+        runner.off = off
+        for name in names:
+            runner.start(row, name)
+        ahead(runner, world.checks, row, names, [], free)
+        said.append((judge(runner, world.checks, WAITS, row, names, [], free), [f"{what} | {name}: {f}" for what, name, f in op.side_runs(runner, [row], names)]))
+    assert said == [([], []), ([], ["graphics.upscaler=fsr2.3 graphics.upscaler_quality=quality | t: exit status 3"])]
+
+
+def test_an_option_that_is_decided_is_named_at_once_and_it_is_no_verdict(tmp_path, monkeypatch, capsys):
+    """Through the command: each option of a row has its line before the row's own, and no line of it can be read as a verdict."""
+    code, said = command(tmp_path, monkeypatch, capsys, "", [], kinds=THREE)
+    lines = said.out.splitlines()
+    last = next(i for i, line in enumerate(lines) if line.startswith("optionpairs: ok   g.a=on g.b=on g.c=on |"))
+    told = [line for line in lines[:last] if line.startswith("optionpairs: so far: ") and line.endswith(" | g.a=on g.b=on g.c=on")]
+    assert code == 0 and [re.sub(r"^optionpairs: so far: (\S+) is seen on r \| (\d) of 3 options of the row looked at, no verdict yet \| .*", r"\1 \2", t) for t in told] == ["g.a=on 1", "g.b=on 2", "g.c=on 3"], told
+    assert not any(word in t for t in told for word in ("PASS", "FAIL", "ok  "))
+
+
+def test_a_run_that_is_cut_off_is_no_pass(tmp_path):
+    """The command as make starts it, ended by `timeout` while the games are played: its status is not 0, there is no verdict and no results.json."""
+    script = tmp_path / "cut.py"
+    script.write_text(f"""import sys, time, pathlib, pytest
+sys.path[:0] = [{str(Path(__file__).parent)!r}, {str(ROOT / 'tools/pc')!r}]
+import test_optionpairs as t
+class Said:
+    readouterr = staticmethod(lambda: None)
+real = t.op.settled
+def slow(*a):
+    done = real(*a)
+    print('reached', flush=True)
+    time.sleep(60)
+    return done
+t.op.settled = slow
+with pytest.MonkeyPatch.context() as patch:
+    sys.exit(t.command(pathlib.Path({str(tmp_path / 'run')!r}), patch, Said, '', [], kinds=t.THREE)[0])
+""")
+    p = subprocess.Popen([sys.executable, str(script)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=ROOT)
+    said = []
+    for line in p.stdout:
+        said.append(line)
+        if line == "reached\n":
+            p.terminate()
+    assert p.wait(30) != 0 and "reached\n" in said, said
+    assert any(line.startswith("optionpairs: so far: ") for line in said) and not any(re.match(r"optionpairs: (ok|PASS|FAIL)", line) for line in said), said
+    assert not list((tmp_path / "run").rglob("results.json"))
+
+
 REAL = "OPTIONPAIRS_REAL"
 NOWHERE = ("  controls.crosshair_size:\n    kind: draws only\n    why: how long the arms of that sight are (src/pc/features/aim/crosshair.h, pc_overlay_cross)\n"
            "    seen:\n")
@@ -2556,7 +2853,7 @@ def test_the_quality_shows_only_where_it_draws_smaller():
         assert op.idle_quality({k: v for k, v in row.items() if k != "graphics.upscaler_quality"}, off) is None
 
         class Kept:
-            routes = ROUTES
+            routes, start = ROUTES, Runs.start
 
             def __init__(self, shows):
                 self.shows, self.off = shows, off
@@ -2599,7 +2896,7 @@ def test_the_resolution_shows_nothing_only_where_fsr_2_or_3_draw_no_larger(resol
     assert op.idle_resolution({k: v for k, v in row.items() if k != "graphics.resolution"}, off, []) is None
 
     class Kept:
-        routes = ROUTES
+        routes, start = ROUTES, Runs.start
 
         def __init__(self, shows):
             self.shows, self.off = shows, off

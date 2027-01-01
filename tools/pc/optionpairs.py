@@ -87,6 +87,9 @@ OPTION_HEADER = ROOT / "src/pc/features/options/option_table.h"
 BUILT_WORD = re.compile(r"[01]|PC_[A-Z0-9_]+")    # what a row's `.built` may hold: 1, 0 or a switch of option_table.c, and several of them joined by ||
 NEW_ENTRY = ("add `{key}: {{kind: draws only | changes time | changes play, why: ...}}` to src/pc/features/options/option_checks.yaml in the option's own "
              "commit (docs/commands/pc.md, \"A new option's entry\")")
+# The route on which an option was seen in the runs so far, where its entry has no `seen` (the logs of m7-fin20pairs, 2026-12-30 and 31: every other option that
+# has to be seen was seen on the first route). It only says where to look first: what is not seen there is looked for on every other route.
+LIKELY = {"graphics.fix_flicker": ("ruin",)}
 SHRINK = 64         # at most so many smaller sets are tried for one failing row
 WRAPS = ("pc_jev_top", "pc_hook_key_name", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent", "pc_video_vk_show", "pc_render_scale_start",
          "pc_render_scale_shown", "pc_video_present")
@@ -1292,15 +1295,16 @@ def smaller(row, singles):
 
 
 def ahead(runner, checks, row, names, singles, ask):
-    """Start the runs that judging this row will ask for, so that they run side by side; what is not started here `judge` starts itself."""
+    """Start the runs that judging this row will ask for, so that they run side by side: what the row is compared with on every route, and for the
+    question whether each option still does something (`looks`) every route of one that has to show nothing and the first route of any other. What is
+    not started here `judge` starts itself."""
     of = {kind: {k for k in row if checks[k]["kind"] == kind} for kind in KINDS}
     try:
         plain = without(row, of["draws only"], ask)
         rests = [plain, *([without(row, of["draws only"] | of["changes time"], ask)] if of["changes time"] else []), *(drop(plain, k, ask) for k in of["changes play"])]
-        firsts = [drop(row, k, ask) for k in row if k not in of["changes play"]]        # one route is mostly enough to see a difference
-        seen = {k: drop(row, k, ask) for k in row if "seen" in checks[k]}
+        asked = looks(runner, checks, row, names, plain, ask, [likely_place(row)])
         for name in names:
-            for rest in rests + smaller(row, singles) + (firsts if name == names[0] else []) + [r for k, r in seen.items() if name in checks[k]["seen"]]:
+            for rest in rests + smaller(row, singles) + [o.less for k, o in asked.items() if name in (o.routes if o.every else o.routes[:1]) or name in checks[k].get("seen", {})]:
                 runner.start(rest, name)
             for use in (checks[k]["used"][name] for k in used_on(checks, row, name)):
                 if "twin" in use:
@@ -1319,6 +1323,38 @@ def needs_room(checks, value):
     """Does OPTION=VALUE draw only where the picture grows in the window (`grows` in its entry)?"""
     option, _, v = (value or "=").partition("=")
     return v in checks.get(option, {}).get("grows", {})
+
+
+def likely_place(row):
+    """An S line as the row's pictures probably have it: the place of the picture in the test's window (960x500) or on its screen (1024x768). Only for what
+    to start early (`ahead`); `judge` takes the lines of the runs."""
+    wide, high = (1024, 768) if row.get("graphics.display") == "fullscreen" else (960, 500)
+    times = min(wide / PICTURE[0], high / PICTURE[1])
+    times = int(times) if row.get("graphics.scaling") == "integer" else times
+    return {"direct": 1, "out_w": int(PICTURE[0] * times), "out_h": int(PICTURE[1] * times)}
+
+
+class Look:
+    """What is asked of one option beside the others: is a run of `less` (the row without it) another one than the row's? `routes`: where, in the order
+    they are looked at; `plain`: the same in the order of the test; `every`: it has to show nothing, or is judged apart for each kind of picture
+    (`room`, then `placed` goes on after the first difference), so no route can be left out."""
+
+    def __init__(self, less, plain, first, every, room):
+        self.less, self.plain, self.every = less, plain, every
+        self.more = ", every route is still judged for the place of its pictures" if room else ""
+        self.routes = plain if every else sorted(plain, key=lambda n: n not in first)
+
+
+def looks(runner, checks, row, names, plain, ask, shown):
+    """{option: its Look}; `shown`: S lines of the row's runs, which say whether Resolution has anything to show (idle_resolution)."""
+    out = {}
+    for key in sorted(row):
+        plays, by = checks[key]["kind"] == "changes play", hidden_by(checks, row, key)
+        room = needs_room(checks, f"{key}={row[key]}") or needs_room(checks, by)
+        idle = (key == "graphics.upscaler_quality" and idle_quality(row, runner.off)) or (key == "graphics.resolution" and idle_resolution(row, runner.off, shown))
+        out[key] = Look(drop(plain if plays else row, key, ask), [n for n in names if not plays or key in used_on(checks, row, n)],
+                        {*checks[key].get("seen", {}), *LIKELY.get(key, ())}, bool(room or idle or by or row[key] in checks[key].get("same", {})), room and not idle)
+    return out
 
 
 def not_seen(run, ref, moment):
@@ -1340,6 +1376,42 @@ def none_between(runner, row, names):
     if row.get(SIXTY[0]) != SIXTY[1] or any(runner.get(row, name).get("between") for name in names):
         return []
     return [("all", f"GAP: no picture in between two passes came to the window on any route, so nothing shows that {'='.join(SIXTY)} drew one")]
+
+
+def settled(runner, checks, row, asked):
+    """{option: (same, [(route, finding)])} for each Look of `asked`: whether the row runs as without the option on every route looked at; None and why when
+    a run it is held to did not pass. No run is waited for alone while another one is known to be needed: every route of the options that have to
+    show nothing is started first, then in rounds the next route of each other option that is still undecided, before the first of them is waited for
+    (never more at once than --jobs: the runner's pool). An option is decided by the first route that shows it. Where the routes are not in the order
+    of the test and a run did not pass, that order is gone through from its start: what is found is what it says. One line for each decided option: a
+    job that is stopped shows how far it came."""
+    done, quiet = {}, [k for k in asked if asked[k].every]
+    for key in quiet:
+        for name in asked[key].routes:
+            runner.start(asked[key].less, name)
+    for keys in [k for k in asked if k not in quiet], quiet:
+        todo = {k: (asked[k].routes, 0, True) for k in keys}        # the routes, how many of them were looked at, the same on all of those
+        while todo:
+            for key, (routes, n, _) in todo.items():
+                for name in routes[n:n + 1]:
+                    runner.start(asked[key].less, name)
+            for key, (routes, n, same) in list(todo.items()):
+                name, bad = routes[n] if n < len(routes) else None, []
+                if name:
+                    draws, plays = (checks[key]["kind"] == k for k in ("draws only", "changes play"))
+                    run, (ref, bad) = runner.get(row, name), compared(runner, asked[key].less, name)
+                    if bad and routes != asked[key].plain:
+                        todo[key] = (asked[key].plain, 0, True)
+                        continue
+                    same = not bad and same and (plays or run["end"]["hash"] == ref["end"]["hash"]) and (draws or not every_pass(run, ref))
+                    if same and n + 1 < len(routes):
+                        todo[key] = (routes, n + 1, same)
+                        continue
+                del todo[key]
+                done[key] = (None if bad else same, [(name, f) for f in bad])
+                what = f"cannot be judged on {name}" if bad else "is seen on no route" if same else f"is seen on {name}{asked[key].more}"
+                print(f"optionpairs: so far: {key}={row[key]} {what} | {len(done)} of {len(asked)} options of the row looked at, no verdict yet | {show(row)}", flush=True)
+    return done
 
 
 def judge(runner, checks, waits, row, names, singles, ask):
@@ -1376,18 +1448,13 @@ def judge(runner, checks, waits, row, names, singles, ask):
                     found.append(f"{run['dropped']} sound frames dropped, {max(drops)} at most with fewer options")
         out += [(name, f) for f in found]
     out += none_between(runner, row, names) if not out else []
-    for key in sorted(row) if not out else []:      # does each option still do something beside the others?
-        draws, plays = (checks[key]["kind"] == k for k in ("draws only", "changes play"))
-        less, same = drop(plain if plays else row, key, ask), True
-        for name in [n for n in names if not plays or key in used_on(checks, row, n)]:
-            run, (ref, bad) = runner.get(row, name), compared(runner, less, name)
-            if bad:
-                out += [(name, f) for f in bad]
-                same = None
-                break
-            same = same and (plays or run["end"]["hash"] == ref["end"]["hash"]) and (draws or not every_pass(run, ref))
-            if not same:
-                break
+    if out:
+        return out
+    # does each option still do something beside the others?
+    asked = looks(runner, checks, row, names, plain, ask, [s for n in names for s in runner.get(row, n)["end"].get("shown") or []])
+    for key, (same, bad) in sorted(settled(runner, checks, row, asked).items()):
+        draws, less = checks[key]["kind"] == "draws only", asked[key].less
+        out += bad
         if same is None:
             continue
         by = hidden_by(checks, row, key)
