@@ -167,22 +167,27 @@ def bearing(x):
     return round(math.atan2(x["x"] - x["tx"], x["z"] - x["tz"]) * 2 * TURN / math.tau) % (2 * TURN)
 
 
-def steady(name, log):
+def steady(name, log, jumps=0):
     """A target that stands still: in the lock the view keeps one distance and its place on him, looks along his heading, and it and he never turn back and forth: he
-    turns the other way only after the keys or the target are others than in the two passes before, or where his own way round the target bends (a wall). Moving, he faces the target, or turns to it as fast as the stance does."""
-    p, seen, flips, most, last, before, faced = passes(log, name), 0, 0, 0, 0, None, 0
+    turns the other way only after the keys or the target are others than in the two passes before, or where his own way round the target bends (a wall). Moving, he faces the target, or turns to it as fast as the stance does.
+    In a jump, which has a heading of its own, the view stays on him too."""
+    p, seen, flips, most, last, before, faced, shown, jumped = passes(log, name), 0, 0, 0, 0, None, 0, None, 0
     for i, x in enumerate(p):
         c, locked = x["cam"], x["held"] & lock_aim.R2 and x["target"] and x["act"] in (*GROUND, 0, STANCE) and x["cam"]["state"] == 3
         if locked and (x["cpitch"], x["cyaw"]) != (x["g108"], x["yaw"]):
             raise ValueError(f"{name}: pass {x['n']}: the crosshair is at {x['cpitch']}, {x['cyaw']} and the lock at {x['g108']}, {x['yaw']}")
-        if locked and before:
-            b = before["cam"]
+        up = x["held"] & lock_aim.R2 and x["target"] and x["act"] in (*GROUND, *PASSING, 0, STANCE) and c["state"] == 3
+        if up and shown:
+            b = shown["cam"]
             if c["ticks"] < 0 and b["ticks"] < 0:       # the view has come up
                 if c["distance"] != b["distance"]:
                     raise ValueError(f"{name}: pass {x['n']}: the view's distance goes from {b['distance']} to {c['distance']}")
                 at, on = (c["hx"], c["hz"], c["heading"]), (x["x"], x["z"], (x["yaw"] + TURN) % (2 * TURN))
                 if at != on:
                     raise ValueError(f"{name}: pass {x['n']}: the view is at {at} and he at {on}{around(p, i)}")
+                jumped += x["act"] in (7, 8)
+        shown = x if up else None
+        if locked and before:
             by = turn(before["yaw"], x["yaw"])
             most = max(most, abs(by))
             if x["act"] in GROUND and before["act"] in GROUND:
@@ -205,9 +210,9 @@ def steady(name, log):
         else:
             last = 0
         before = x if locked else None
-    if seen < 200 or faced < 100:
-        raise ValueError(f"{name}: {seen} passes in the lock, {faced} of them moving and facing the target: too few to say anything")
-    return f"{name} PASS: {seen} passes in the lock, {faced} moving and facing the target, the most he turned in one {most}, turned the other way {flips} times"
+    if seen < 200 or faced < 100 or jumped < jumps:
+        raise ValueError(f"{name}: {seen} passes in the lock, {faced} of them moving and facing the target, {jumped} in a jump: too few to say anything")
+    return f"{name} PASS: {seen} passes in the lock, {faced} moving and facing the target, the most he turned in one {most}, turned the other way {flips} times, {jumped} in a jump"
 
 
 def every(log):
@@ -333,7 +338,8 @@ def round_it(seed):
         s += "*foe:%d,%d,%d +2 .24 " % (rng.randrange(300, 1200), rng.randrange(-300, 300), rng.randrange(-200, 200))
         for _ in range(3):
             s += f"{rng.choice(('+Left', '+Right', '+Down+Left', '+Down+Right', '+Down'))}+2{rng.choice(('', '+A'))} .{rng.randrange(8, 30)} " + rng.choice(("", "+2 .8 "))
-        s += "+2 .6 - .8 "
+        way = rng.choice(("+Left", "+Right"))
+        s += f"{way}+2 .6 {way}+2+Z .4 {way}+2 .24 +2 .6 - .8 "
     return s
 
 
@@ -451,7 +457,7 @@ def unchanged(seed):
     real = "*pad .1400 *life:0 "
     return {"run-and-shoot-off": (real + walk(seed, True), lock_aim.DEATH, "2.0"), "scheme-1.0": (real + walk(seed, True), lock_aim.DEATH + lock_aim.KEEN, "1.0"),
             "scheme-1.0-off": (real + walk(seed, True), lock_aim.DEATH, "1.0"),
-            "lock-on-setting-off": (real + "*lockon:0 " + walk(seed, True), lock_aim.DEATH + lock_aim.KEEN, "2.0"),
+            "lock-on-setting-off": (real + "*calm *lockon:0 " + walk(seed, True), lock_aim.DEATH + lock_aim.KEEN, "2.0"),
             "stance": (stance + "- .30", lock_aim.DEATH + lock_aim.KEEN, "2.0"), "no-lock": (real + walk(seed, False), lock_aim.DEATH + lock_aim.KEEN, "2.0")}
 
 
@@ -665,7 +671,7 @@ def work(mode, names, here, pool, game=None):
         return {n: pool.submit(lambda n=n, case=case: not_stuck(n, play(game, here, n, case))) for n, case in plays.items()}
     if mode == "--view":
         plays = {f"view{n}": (round_it(int(n)), lock_aim.DEATH + lock_aim.KEEN, "2.0") for n in names or (1, 2, 3)}
-        return {n: pool.submit(lambda n=n, case=case: steady(n, play(game, here, n, case))) for n, case in plays.items()}
+        return {n: pool.submit(lambda n=n, case=case: steady(n, play(game, here, n, case), 20)) for n, case in plays.items()}
     if mode == "--through":
         def one(n):
             log = play(game, here, n, SITUATIONS[n][0])
@@ -685,7 +691,7 @@ RUN = "src/pc/features/lock_run.c"
 # what is broken -> (file, the text, what stands there instead), the check and its play, and the words of the assertion that must refuse it
 FAULTS = {
     "the movement sees the aim button": ((RUN, "    REC16(rec, HELD) &= (u16)~p->btn_aim;\n", ""), "--fight", "1", "passes with the lock and he stands"),
-    "the lock does not turn him": ((RUN, "    if (ground(p->f09)) follow(rec);\n", "    if (ground(p->f09)) (void)follow;\n"), "--view", "1", "beside his heading and he turns"),
+    "the lock does not turn him": ((RUN, "    Actor_action_aim_target(rec);\n", "    { s16 was = p->rot.y; Actor_action_aim_target(rec); p->rot.y = was; }\n"), "--view", "1", "beside his heading and he turns"),
     "the view stays behind": ((RUN, "        Camera_set_aim_pitch((s16)REC16(Player_work, AIM_PITCH), 0x15E);\n", ""), "--view", "1", "the view is at"),
     "the view stays up": ((RUN, "    if (Camera_work.state == AIM_VIEW) Camera_reset_aim_view();\n", ""), "--through", "start", "the button is up and the lock's view stays"),
     "the lock pushes him": ((RUN, "    s8 flags = p->f174;\n", "    s8 flags = p->f174;\n    p->fix.x += 0x100;\n"), "--steps", "1", "(action, place, unrounded place, picture)"),

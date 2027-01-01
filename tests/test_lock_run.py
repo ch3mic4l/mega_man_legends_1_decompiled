@@ -212,6 +212,21 @@ def flip(rows, n=50, by=40):
     r["C"]["heading"] = (yaw + 2048) % 4096
 
 
+def jump(rows, far=0):
+    """Passes 60 to 69 are a jump: its own heading, no lock in it; the view goes with him, or stays FAR behind in pass 65."""
+    for r in rows[60:70]:
+        r["P"].update(act=7, cyaw=1)
+    rows[65]["C"]["hx"] += far
+
+
+def test_the_view_stays_on_him_in_a_jump():
+    assert run.steady("t", log(change=jump)).endswith(", 10 in a jump") and run.steady("t", log()).endswith(", 0 in a jump")
+    with pytest.raises(ValueError, match="pass 65: the view is at"):
+        run.steady("t", log(change=lambda rows: jump(rows, 9)))
+    with pytest.raises(ValueError, match="10 in a jump: too few"):
+        run.steady("t", log(change=jump), 11)
+
+
 def test_a_steady_view():
     assert "turned the other way 0 times" in run.steady("t", log())
     assert "turned the other way 2 times" in run.steady("t", log(change=lambda rows: flip(rows, 40, 30)))      # the keys are others since pass 39: there and back
