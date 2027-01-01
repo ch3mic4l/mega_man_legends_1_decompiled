@@ -36,6 +36,32 @@ flushes the last line at the end of the window.
 This keeps script coordinates, colour changes, command timing and packet counts intact.
 The US fixture decodes the 25 messages with buttons and tests their 35 rows against the font.
 
+## Sharp pictures (1 January 2027)
+
+The user with an Xbox-style gamepad at 4x: "the xbox buttons in the text boxes are still hard to read". The cells were a light ring with a dark
+letter of 4 x 6 pixels inside it on a dark box: page texel 3, which the letters used, is the shadow colour of every colour set, 1 the bright one.
+
+**High resolution renderer, drawn larger than the game's size.** Where the game draws one of our cells, the renderer draws our own picture of the
+same place and size from `src/pc/features/glyph_art.c`, made at the scale in use. `glyphs.c` tells the renderer which cells of the font page have
+one (`vkback_pictures`), each time the page's pictures change and when they leave it. `gpu_vk.c` (`sharp_sprite`) takes a textured rectangle for a
+picture only if it is the whole cell, opaque, unflipped, 4-bit, from that page and in one of its sixteen colour sets. It is drawn in the cell's
+place in the command order, so what the game draws later covers it, and its brightness is multiplied by the sprite's colour as a letter's is.
+The pass at the game's own size still draws the cell. VRAM, what the game reads back and the packets are therefore as before.
+
+| Picture | Look |
+| --- | --- |
+| A, B, X, Y | A filled disc, A green, B red, X blue, Y yellow, with a bold letter and a dark rim. The colour follows the letter in both layouts. |
+| Circle, Triangle, Cross, Square | The shape in red, green, blue or pink on a dark disc with a light rim. |
+| Shoulders, stick buttons, arrows, menu buttons | A light cap with dark letters and a dark rim. |
+| Names of keys and mouse buttons | The name on a light cap as wide as the strip the line was laid out with. |
+
+**Original renderer, and High at 1x.** The cells themselves are a bright disc or cap without a ring, and the letter is cut out of it in the
+shadow colour: 6 x 8 pixels, two wide in the stroke, for the four round buttons; 4 x 8 for each letter of a pair. The console's four shapes
+and the names of keys stay the game's own pixels there.
+
+`--glyphs off` draws exactly the game's cells. Tests: `tests/pc_glyph_draw.c` (the card, each scale), `tests/test_pc_glyph_pictures.py`
+(the art), `tests/pc_glyphs.c` (the cells and what the renderer is told). Pictures of the game's own boxes: `tools/pc/glyph_shots.py`.
+
 ## Summary
 
 1. **Eight glyph codes are button pictures:** `0x54` Circle, `0x55` Triangle, `0x56` Cross, `0x57` Square, `0x58` L1,
@@ -49,7 +75,8 @@ The US fixture decodes the 25 messages with buttons and tests their 35 rows agai
 4. **Initially recommended:** swap the eight cells in the font page from the PC layer (controls option G1, here option A): no line of
    game C changes, the text layout stays the game's, and the △○×□ pictures need no art of ours. Keyboard keys showed
    as short key caps; **superseded on 2026-12-24** by option B (written key names, "Decision of 24 December 2026" above).
-5. **Art** uses original plain shapes and letters without vendor logos or colour schemes.
+5. **Art** uses original plain shapes and letters without vendor logos. Since 1 January 2027 the sharp pictures have the buttons' usual colours, as the
+   user asked ("Sharp pictures" above).
 
 ## How it works today
 
