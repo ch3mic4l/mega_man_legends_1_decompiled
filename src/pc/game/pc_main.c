@@ -1270,8 +1270,8 @@ int main(int argc, char **argv) {
      * the buffer fills or the program ends (the renderer's line was not in the log 20 s after the window opened; m7-winfull20a, B).
      * Elsewhere stderr never has a buffer. */
     setvbuf(stderr, NULL, _IONBF, 0);
-    if (getenv("MML_CARD_TIMING")) setvbuf(stdout, NULL, _IOLBF, 0);
 #endif
+    if (getenv("MML_CARD_TIMING")) setvbuf(stdout, NULL, _IONBF, 0);
 #ifdef __MINGW32__
     if (startup_count != 1) {
         fprintf(stderr, "pc_game: expected one startup constructor call, got %u\n", startup_count);

@@ -4,6 +4,8 @@ For elapsed times use gpu_run.py -- .venv/bin/python tools/pc/fast_card.py --win
 """
 import functools
 import operator
+import random
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -12,7 +14,6 @@ import tempfile
 
 import gpu_run
 from compare_guard import Guard, Side, Started
-import random
 from fast_loading import CONTINUE, PROGRAM
 from savesum_check import seal
 
@@ -89,14 +90,16 @@ def route(folder, source, count, fast, window):
         elif "save rescue:" in line or "stage visit" in line or " down at pass=" in line or "frames " in line:
             print(line)
     print(out[-1200:], flush=True)
-    if window:
-        return
+    if f"pc_game: frames {frames} reached" not in out:
+        raise ValueError("early exit")
     data = saved.read_bytes()
     if original.read_bytes() != fill(source, count, count == 15) or data == original.read_bytes():
         raise ValueError("wrong card written")
     if ("flag 10 set" in out) != (count == 15):
         raise ValueError("unexpected rescue outcome")
-    rows = timeline(out, fast, frames)
+    rows = timeline(out, fast, frames + 1)  # hooks.c observes the next top before stopping
+    if window:
+        return
     images = [Path(f"{log}.{p}.ram").read_bytes() for p in points]
     if any(len(image) != 2097152 for image in images):
         raise ValueError("short memory dump")
@@ -109,11 +112,12 @@ def timeline(out, fast, frames):
     for line in out.splitlines():
         fields = line.split()
         if line.startswith("card-time"):
-            if len(fields) != 14 or int(fields[1]) != len(rows)+1:
+            if not re.fullmatch(r"card-time \d+ \d+ \d+ \d+\.\d+ -?\d+ \d+\.\d+ \d+\.\d+\.\d+ "
+                                r"-?\d+ [01] [01] [01] \d+ [01]", line) or int(fields[1]) != len(rows)+1:
                 raise ValueError("bad pass " + line)
             rows.append(fields[1:3] + fields[4:13])
         elif line.startswith("card-wait"):
-            if len(fields) != 3 or fields[2] != str(int(fast == "on")):
+            if not re.fullmatch(r"card-wait \d+ [01]", line) or fields[2] != str(int(fast == "on")):
                 raise ValueError("wrong pacing " + line)
             waits.append(int(fields[1]))
     if len(rows) != frames or len(waits) != 18 or waits != sorted(set(waits)):

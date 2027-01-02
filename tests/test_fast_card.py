@@ -50,7 +50,7 @@ def test_error(folder, kind, expected):
         out = fc.game([*args, "--no-audio", "--trace-state", "--frames", "4700",
                        "--option", "game.fast_loading="+setting, *fc.CONTINUE[:12]])
         rows = [line.split() for line in out.splitlines() if line.startswith("card-time ")]
-        assert [int(r[1]) for r in rows] == list(range(1, 4701))
+        assert [int(r[1]) for r in rows] == list(range(1, 4702))
         print(kind, setting, rows[-1], flush=True)
         assert all(r[7] == expected and r[-1] == "0" for r in rows[-30:])
         twins.append([r[1:3] + r[4:-1] for r in rows])
@@ -73,7 +73,7 @@ def test_support_car(folder):
                        "--frames", "12500", "--card1", path, "--option", "game.fast_loading="+setting,
                        "--jev-log", log, "--jev-step", "1", "--jev-ramdump", "12499"])
         rows = [line.split() for line in out.splitlines() if line.startswith("card-time ")]
-        assert [int(r[1]) for r in rows] == list(range(1, 12501))
+        assert [int(r[1]) for r in rows] == list(range(1, 12502))
         print("support", setting, rows[-1], flush=True)
         assert rows[-1][-2] == "1"
         data = (folder / (setting + "-2.0.mcd")).read_bytes()
@@ -89,9 +89,44 @@ def test_bad_trace(setting):
     row = "card-time 1 20120 15441 3.2 4 5.4 0.0.0 0 0 0 1 2 0"
     waits = [f"card-wait {p} {int(setting == 'on')}" for p in range(18)]
     fc.timeline("\n".join([row, *waits]), setting, 1)
-    for bad in ([], [row, row], [row+" x"], [row.replace(" 1 ", " 2 ", 1)], [row.replace("3.2", "6.0")]):
+    for bad in ([], [row, row], [row+" x"], [row.replace("20120", "junk")], [row.replace(" 1 ", " 2 ", 1)], [row.replace("3.2", "6.0")]):
         with pytest.raises(ValueError):
             fc.timeline("\n".join(bad + waits), setting, 1)
     for bad in ([], waits[:-1], waits[::-1], waits + waits[:1], ["card-wait 0 3", *waits[1:]]):
         with pytest.raises(ValueError):
             fc.timeline("\n".join([row, *bad]), setting, 1)
+
+
+def test_failure(tmp_path, monkeypatch):
+    monkeypatch.setattr(fc, "PROGRAM", "/bin/false")
+    with pytest.raises(subprocess.CalledProcessError):
+        fc.game([])
+    monkeypatch.setattr(fc, "PROGRAM", tmp_path / "missing")
+    with pytest.raises(FileNotFoundError):
+        fc.game([])
+
+
+def test_corruption(tmp_path):
+    def run(setting):
+        path = tmp_path / setting
+        start = fc.Started(path)
+        path.write_bytes(b"ab")
+        return (fc.Side(setting, path.read_bytes(), Path(__file__), (setting,),
+                        "card-wait 10 " + str(int(setting == "on")), path, start, expect=2),
+                [["1", "2"]], [b"memory"])
+
+    left = run("off")
+    right = run("on")
+    fc.compare(fc.Guard("test", "bytes"), "control", left, right)
+    for which in (0, 1):
+        for fault, msg in enumerate(("persisted card", "pass 1", "game RAM")):
+            twins = [run("off"), run("on")]
+            side, rows, dumps = twins[which]
+            if fault == 0:
+                side.data = b"ac"
+            elif fault == 1:
+                rows[0][1] = "3"
+            else:
+                dumps[0] = b"memorz"
+            with pytest.raises(ValueError, match=msg):
+                fc.compare(fc.Guard("test", "bytes"), "fault", *twins)
