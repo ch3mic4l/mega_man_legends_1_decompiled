@@ -164,6 +164,7 @@
 #include "taskrec.h"
 #include "clock.h"
 #include "../features/play_timer.h"
+#include <SDL3/SDL_events.h>
 #include "../features/timer_display.h"
 #include "r4.h"
 #include "../features/run_shoot.h"
@@ -318,10 +319,21 @@ static u32 frame_limit;                  /* --frames, 0 = none */
 static PcAudioOut *audio;                /* the sound output (--audio-wav, the device of --window), NULL = none */
 extern void (*pc_card_delay)(int active);
 
+static int close_at_wait;
+
 static void card_delay(int active) {
     int skip = pc_fast_card_delay(active);
     pc_audio_card_delay(audio, skip && !getenv("MML_SHOW_LOADING"));
-    if (active && getenv("MML_CARD_TIMING")) printf("card-wait %u %d\n", pc_clock_vblanks(), skip);
+    if (active && getenv("MML_CARD_TIMING")) {
+        printf("card-wait %u %d\n", pc_clock_vblanks(), skip);
+        if (close_at_wait) {
+            SDL_Event event = {0};
+            event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+            if (!SDL_PushEvent(&event)) ps1_fatal("cannot queue card test close");
+            printf("card-close queued\n");
+            close_at_wait = 0;
+        }
+    }
 }
 
 static void report_spu_snaps(void) {
@@ -1088,6 +1100,16 @@ static void on_input_pass(const PcPassEvent *ev) {
         if (getenv("MML_CARD_TIMING")) {
             extern s16 Fade_timer[];
             const ScreenWork *card = (const ScreenWork *)Card_screen_work;
+            if (getenv("MML_CARD_WINDOW") && frame_limit) {
+                PcAudioStats a = pc_audio_stats(audio);
+                close_at_wait = getenv("MML_CARD_CLOSE") && card->state == 1 && card->sub == 5 &&
+                                card->step == 3 && card->timer == 1;
+                printf("card-audio %u %d %llu %llu %llu %llu %llu %llu %llu %llu\n", ev->pass, a.device,
+                       (unsigned long long)a.frames_in, (unsigned long long)a.frames_device,
+                       (unsigned long long)a.play_frames, (unsigned long long)a.silent_frames,
+                       (unsigned long long)a.underruns, (unsigned long long)a.dropped,
+                       (unsigned long long)a.skipped, (unsigned long long)a.muted);
+            }
             printf("card-time %u %u %llu %u.%u %d %u.%u %d.%d.%d %d %d %d %d %u %d\n",
                    ev->pass, pc_clock_vblanks(), (unsigned long long)pc_video_ticks_ms(),
                    Game_work[0], Game_work[1], (int)Game_stage, Title_task_rec.b.state, Title_task_rec.b.sub,
@@ -2443,7 +2465,9 @@ int main(int argc, char **argv) {
     pc_kernel_init();
     pc_clock_reset();
     if (player || show_timer || pc_timer_visible() || pc_card_model()->slot[0].player_card || pc_card_model()->slot[1].player_card) {
-        pc_timer_init(fe_opts.window ? pc_video_ticks_ms : virtual_ms);
+        /* Scripted card twins keep real window pacing but share the headless play clock. */
+        int card_test = frame_limit && have_jev && getenv("MML_CARD_TIMING") && getenv("MML_CARD_WINDOW");
+        pc_timer_init(fe_opts.window && !card_test ? pc_video_ticks_ms : virtual_ms);
     }
     if (show_timer) atexit(report_timer);
     if (audio != NULL) {
