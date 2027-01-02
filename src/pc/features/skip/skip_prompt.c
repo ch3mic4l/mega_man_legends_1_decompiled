@@ -2,6 +2,7 @@
  * input glyph_input.c's. All sizes are the game's pixels (a picture is 240 high), so its text is as large as the game's own. */
 #include "skip_prompt.h"
 
+#include "../glyph_art.h"
 #include "../glyphs.h"
 #include "../options/bindings.h"
 #include "../options/options_screen.h"
@@ -38,7 +39,10 @@ static struct {
         u32 seen;
     } box[WINDOWS];
     PcOverlayPicture button;
-    u8 pixels[LINE * LINE * 4];
+    u32 version;
+    u8 pixels[LINE * LINE * 4];                     /* the option "Button pictures" off: the font page's cell */
+    u32 sharp[PC_GLYPH_SIDE * PC_GLYPH_SIDE];       /* else our own picture of `glyph` */
+    Glyph glyph;
 } s;
 
 /* A box has its full size here from the first pass on, before it has unfolded on screen. */
@@ -86,13 +90,21 @@ static const PcOverlayPicture *button_picture(const PcOverlayFont *font, const G
     u8 pixels[sizeof(s.pixels)];
     u16 words[LINE][LINE / 4];
 
+    if (pc_glyph_layout() != GLYPH_OFF) {
+        if (s.button.w != PC_GLYPH_SIDE || memcmp(glyph, &s.glyph, sizeof(s.glyph)) != 0) {
+            memcpy(&s.glyph, glyph, sizeof(s.glyph));
+            pc_glyph_sharp(glyph, NULL, LINE, PC_GLYPH_FINE, s.sharp);
+            s.button = (PcOverlayPicture){(const u8 *)s.sharp, PC_GLYPH_SIDE, PC_GLYPH_SIDE, ++s.version};
+        }
+        return &s.button;
+    }
     pc_glyph_pixels(glyph, words);
     for (int y = 0; y < LINE; y++) {
         for (int x = 0; x < LINE; x++) memcpy(pixels + (y * LINE + x) * 4, font->palette[words[y][x / 4] >> x % 4 * 4 & 3], 4);
     }
-    if (s.button.rgba == NULL || memcmp(pixels, s.pixels, sizeof(pixels)) != 0) {
+    if (s.button.w != LINE || memcmp(pixels, s.pixels, sizeof(pixels)) != 0) {
         memcpy(s.pixels, pixels, sizeof(pixels));
-        s.button = (PcOverlayPicture){s.pixels, LINE, LINE, s.button.version + 1};
+        s.button = (PcOverlayPicture){s.pixels, LINE, LINE, ++s.version};
     }
     return &s.button;
 }

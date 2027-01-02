@@ -5,6 +5,7 @@
 #include "options_menu.h"
 #include "../key_names.h"
 
+#include "../glyph_art.h"
 #include "../glyphs.h"
 
 #include "gpu_classic.h"
@@ -177,18 +178,53 @@ static const u8 *own_pixels(u8 *out, int code) {
     return out;
 }
 
+/* Picture i of the eight, sharp; `across` of its kind side by side in `art`, this one at place `at`. */
+static void sharp_icon(u32 *art, int across, int at, const Glyph *glyph) {
+    static u32 one[PC_GLYPH_SIDE * PC_GLYPH_SIDE];
+
+    pc_glyph_sharp(glyph, NULL, PC_OVERLAY_CELL, PC_GLYPH_FINE, one);
+    for (int y = 0; y < PC_GLYPH_SIDE; y++) {
+        memcpy(art + (y * across + at) * PC_GLYPH_SIDE, one + y * PC_GLYPH_SIDE, PC_GLYPH_SIDE * sizeof(*one));
+    }
+}
+
+/* The overlay is drawn in the window's own pixels, so the button pictures need not be the font page's cells. With the option off they are. */
+static void sharp_icons(PcOptionsIcons *made, const u8 order[4], u32 version) {
+    static u32 l2[PC_GLYPH_SIDE * PC_GLYPH_SIDE], r2[PC_GLYPH_SIDE * PC_GLYPH_SIDE], own[4][PC_GLYPH_SIDE * PC_GLYPH_SIDE];
+    static u32 shapes[4 * PC_GLYPH_SIDE * PC_GLYPH_SIDE];
+
+    if (pc_glyph_shown(0) == NULL) return;
+    sharp_icon(l2, 1, 0, pc_glyph_shown(CODE_L2 - CODE_CIRCLE));
+    sharp_icon(r2, 1, 0, pc_glyph_shown(CODE_R2 - CODE_CIRCLE));
+    made->l2 = (PcOverlayPicture){(const u8 *)l2, PC_GLYPH_SIDE, PC_GLYPH_SIDE, version};
+    made->r2 = (PcOverlayPicture){(const u8 *)r2, PC_GLYPH_SIDE, PC_GLYPH_SIDE, version};
+    for (int i = 0; i < 4; i++) {
+        int button = order[i] - CODE_CIRCLE;
+
+        sharp_icon(shapes, 4, i, pc_glyph_shown(button));
+        sharp_icon(own[i], 1, 0, &(Glyph){.style = GLYPH_ORIGINAL, .original = button});
+        made->own[i] = (PcOverlayPicture){(const u8 *)own[i], PC_GLYPH_SIDE, PC_GLYPH_SIDE, version};
+    }
+    made->shapes = (PcOverlayPicture){(const u8 *)shapes, 4 * PC_GLYPH_SIDE, PC_GLYPH_SIDE, version};
+}
+
 static const PcOptionsIcons *icons(void) {
     static PcOptionsIcons made;
     static u8 cursor[12 * 12 * 4], l2[12 * 12 * 4], r2[12 * 12 * 4], shapes[48 * 12 * 4], own[4][12 * 12 * 4];
     static const u8 order[4] = {CODE_TRIANGLE, CODE_CIRCLE, CODE_CROSS, CODE_SQUARE};
+    static u32 version, font, pictures;
 
-    if (made.cursor.version != s.font.version) {
+    if (version == 0 || font != s.font.version || pictures != pc_glyph_changes()) {
+        version++;
+        font = s.font.version;
+        pictures = pc_glyph_changes();
         for (int i = 0; i < 4; i++) cell_pixels(shapes + i * 12 * 4, 48, order[i]);
-        made = (PcOptionsIcons){.cursor = {cell_pixels(cursor, 12, CODE_CURSOR), 12, 12, s.font.version},
-                                .l2 = {cell_pixels(l2, 12, CODE_L2), 12, 12, s.font.version},
-                                .r2 = {cell_pixels(r2, 12, CODE_R2), 12, 12, s.font.version},
-                                .shapes = {shapes, 48, 12, s.font.version}};
-        for (int i = 0; i < 4; i++) made.own[i] = (PcOverlayPicture){own_pixels(own[i], order[i]), 12, 12, s.font.version};
+        made = (PcOptionsIcons){.cursor = {cell_pixels(cursor, 12, CODE_CURSOR), 12, 12, version},
+                                .l2 = {cell_pixels(l2, 12, CODE_L2), 12, 12, version},
+                                .r2 = {cell_pixels(r2, 12, CODE_R2), 12, 12, version},
+                                .shapes = {shapes, 48, 12, version}};
+        for (int i = 0; i < 4; i++) made.own[i] = (PcOverlayPicture){own_pixels(own[i], order[i]), 12, 12, version};
+        sharp_icons(&made, order, version);
     }
     made.keys = pc_glyph_page_keys(pc_key_names());
     return &made;

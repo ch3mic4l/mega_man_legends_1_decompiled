@@ -1075,7 +1075,8 @@ def test_a_font_shape_read_past_the_switch_fails(tmp_path):
     for old, new in (("else (void)gpu_select_read_rect((u32)(X + glyph->original * 3), ROW, 3, 12, &words[0][0]);",
                       "else for (int y = 0; y < 12; y++) memcpy(words[y], gpu_soft_vram() + (ROW + y) * 1024 + X + glyph->original * 3, 6);"),
                      ('#include "../gpu/gpu_select.h"', '#include "gpu_select.h"\n#include "gpu_soft.h"'),
-                     ('#include "glyphs.h"', '#include "features/glyphs.h"'), ('#include "options/', '#include "features/options/')):
+                     ('#include "glyphs.h"', '#include "features/glyphs.h"'),
+                     ('#include "glyph_art.h"', '#include "features/glyph_art.h"'), ('#include "options/', '#include "features/options/')):
         assert text.count(old) == 1, old
         text = text.replace(old, new)
     (tmp_path / "glyphs.c").write_text(text)

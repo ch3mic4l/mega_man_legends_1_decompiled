@@ -1,5 +1,6 @@
 /* The Skip prompt's layer (src/pc/features/skip/skip_prompt.c) on the real overlay lists: what it draws in each state, with each input, and
  * where. The skip, the clock, the Options screen, the input and the text boxes are made up here. No game data. */
+#include "features/glyph_art.h"
 #include "features/glyphs.h"
 #include "features/options/bindings.h"
 #include "features/options/options_screen.h"
@@ -25,6 +26,8 @@ static u32 vblank = 1000;
 static PcBindColumn column;
 static const char *name;
 static u16 shade;
+static GlyphLayout layout;
+static char face[3] = "A";
 
 PcSkipState pc_skip_state(void) { return state; }
 u32 pc_clock_vblanks(void) { return vblank; }
@@ -33,9 +36,12 @@ const PcOverlay *pc_options_screen_overlay(void) { return options_drawn ? &optio
 PcBindColumn pc_glyph_ok(int *input, Glyph *picture) {
     asked++;
     memset(picture, 0, sizeof(*picture));
+    picture->style = GLYPH_FACE;
+    memcpy(picture->label, face, sizeof(face));
     *input = 7;
     return column;
 }
+GlyphLayout pc_glyph_layout(void) { return layout; }
 void pc_glyph_pixels(const Glyph *glyph, u16 words[12][3]) {
     (void)glyph;
     for (int i = 0; i < 36; i++) words[i / 3][i % 3] = shade;
@@ -82,7 +88,16 @@ static int look(void) {
         } else if (item->look.kind == PC_OVERLAY_PICTURE) {
             got.pictures++;
             got.version = item->look.picture.version;
-            REQUIRE(memcmp(item->look.picture.rgba, o->item[0].look.font->palette[shade & 3], 4) == 0);
+            REQUIRE(fabsf(item->look.w * 240.0f - 12.0f) < 0.01f && fabsf(item->look.h * 240.0f - 12.0f) < 0.01f);
+            if (layout == GLYPH_OFF) {
+                REQUIRE(item->look.picture.w == 12 && item->look.picture.h == 12);
+                REQUIRE(memcmp(item->look.picture.rgba, o->item[0].look.font->palette[shade & 3], 4) == 0);
+            } else { /* the ground of the disc, left of the letter: green for A, red for B (docs/design-2.0/glyphs.md) */
+                const u8 *p = item->look.picture.rgba + (48 * 96 + 12) * 4;
+
+                REQUIRE(item->look.picture.w == 96 && item->look.picture.h == 96);
+                REQUIRE(p[3] == 255 && p[2] < 80 && (face[0] == 'A' ? p[1] > p[0] + 60 : p[0] > p[1] + 60));
+            }
         } else if (got.texts++ == 0 && got.boxes) {
             got.input = item->look.text;
         } else {
@@ -136,6 +151,14 @@ int main(void) {
     REQUIRE(look() && got.rings == 1);
     shade = 0x2222;                     /* another button picture */
     REQUIRE(look() && got.version == 2);
+    layout = GLYPH_YBAX;                /* a picture of our own, made once */
+    REQUIRE(look() && got.pictures == 1 && got.version == 3);
+    REQUIRE(look() && got.version == 3);
+    face[0] = 'B';
+    REQUIRE(look() && got.version == 4);
+    layout = GLYPH_OFF;                 /* and the game's cell again, though it is as it was */
+    REQUIRE(look() && got.version == 5);
+    REQUIRE(look() && got.version == 5);
 
     /* a key and a mouse button, and another name from one picture to the next */
     column = PC_BIND_KEYBOARD;

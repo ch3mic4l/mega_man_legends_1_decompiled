@@ -72,10 +72,10 @@ def test_the_census_by_both_rules(tmp_path):
 
 
 def test_the_census_of_this_tree_is_the_counted_one():
-    """The numbers the report gives (27 programs, 17 test files), taken here from the lists written out below, not from the tool."""
+    """The numbers the report gives (28 programs, 18 test files), taken here from the lists written out below, not from the tool."""
     named, marked, missing = vc.census(ROOT)
     want = {"pc_flickcap.c", "pc_gpuselect.c", "pc_overlay.c", "pc_overlay_layers.c", "pc_overlay_window.c", "pc_timer_display.c",
-            "pc_scaleplay.c", "pc_smoothedges.c", "pc_vkpresent.c", "vk_fake_loader.c", "vk_prim.c", "vk_scale.c", "vk_speed.c",
+            "pc_glyph_draw.c", "pc_scaleplay.c", "pc_smoothedges.c", "pc_vkpresent.c", "vk_fake_loader.c", "vk_prim.c", "vk_scale.c", "vk_speed.c",
             "pc_backdrop.c", "pc_between.c", "pc_framelist.c", "pc_precise.c", "pc_renderall.c", "pc_steady.c", "vk_depth.c", "vk_velocity.c", "pc_motion.c",
             "pc_gfx_rows.c", "pc_options_live.c", "vk_reactive.c", "vk_jitter.c", "pc_upscale_play.c"}
     assert {Path(n).name for n in set(named) | set(marked)} == want
@@ -84,10 +84,11 @@ def test_the_census_of_this_tree_is_the_counted_one():
                                         "tests/test_pc_scaleplay.py", "tests/test_pc_smoothedges.py", "tests/test_pc_vkpresent.py",
                                         "tests/test_pc_backdrop.py", "tests/test_pc_between.py", "tests/test_pc_motion.py", "tests/test_pc_framelist.py", "tests/test_pc_precise.py",
                                         "tests/test_pc_steady.py", "tests/test_renderall.py", "tests/test_gfx_rows_live.py",
-                                        "tests/test_options_live.py", "tests/test_title_mouse.py", "tests/test_vk_live_programs.py"}
+                                        "tests/test_options_live.py", "tests/test_title_mouse.py", "tests/test_vk_live_programs.py",
+                                        "tests/test_pc_glyph_draw.py"}
     for name in marked:                                             # rule `marked` finds nothing rule `named` does not: no orphan today
         assert name in named, name
-    assert len(set(named) | set(marked)) == 27 and len(vc.test_files(ROOT)) == 17
+    assert len(set(named) | set(marked)) == 28 and len(vc.test_files(ROOT)) == 18
     assert "tests/test_vk_compile.py" not in vc.test_files(ROOT)
     paths = vc.census_paths(ROOT)
     assert {"config/pc_play_road_stage10_shop.press", "config/pc_scale_play_moments.yaml"} <= paths
@@ -174,7 +175,7 @@ def test_the_written_out_test_files_are_this_trees(monkeypatch):
     f = findings()
     vc.judge_test_files(vc.test_files(ROOT), f)
     assert f.items == []
-    assert len(vc.TEST_FILES) == 17
+    assert len(vc.TEST_FILES) == 18
     # the step itself is red, before any kit or build, when one of them is not found
     monkeypatch.setattr(vc, "test_files", lambda root=ROOT: [t for t in vc.TEST_FILES if "flickcap" not in t])
     monkeypatch.setattr(vc, "kit", lambda *a, **k: pytest.fail("the kit is not asked for after a census finding"))

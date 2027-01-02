@@ -229,6 +229,12 @@ static void draw_own(PcOverlayFont *f, int c) {
 
 /* --- reading the game's --- */
 
+const char *pc_overlay_strokes(char c) {
+    unsigned i = (unsigned char)c - ' ';
+
+    return i < sizeof(glyphs) / sizeof(glyphs[0]) ? glyphs[i] : "";
+}
+
 int pc_overlay_text_code(char c) {
     unsigned i = (unsigned char)c - ' ';
 

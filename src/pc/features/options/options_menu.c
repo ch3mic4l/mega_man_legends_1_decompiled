@@ -184,10 +184,16 @@ static void text(PcOverlay *o, float x, float y, PcOverlayColor color, const cha
     if (*s != 0) pc_overlay_text(o, at(x, y, width(o, s), LINE), PC_OVERLAY_GAME_TEXT, color, s);
 }
 
+/* One line high, however many pixels it has. */
+static float picture_width(const PcOverlayPicture *p) {
+    return (float)p->w * LINE / (float)p->h;
+}
+
 static void picture(PcOverlay *o, float x, float y, PcOverlayColor color, const PcOverlayPicture *p) {
     if (p->rgba != NULL) {
-        pc_overlay_picture(o, at(x, y, (float)p->w, (float)p->h), (float)p->w * PC_OVERLAY_GAME_PIXEL, (float)p->h * PC_OVERLAY_GAME_PIXEL,
-                           p, color);
+        float w = picture_width(p);
+
+        pc_overlay_picture(o, at(x, y, w, LINE), w * PC_OVERLAY_GAME_PIXEL, LINE * PC_OVERLAY_GAME_PIXEL, p, color);
     }
 }
 
@@ -292,7 +298,7 @@ static const char *draw_value(PcOverlay *o, const PcOptionsWindow *w, float y, P
     case PC_OPTION_CHOICE:
         if ((unsigned char)row->values[value].text[0] >= 0x80) { /* the four shapes, which are pictures in the game's font */
             if (icons->keys) text(o, right - width(o, "Shapes"), y, color, "Shapes");
-            else picture(o, right - (float)icons->shapes.w, y, color, &icons->shapes);
+            else picture(o, right - picture_width(&icons->shapes), y, color, &icons->shapes);
         } else {
             int cut = shorten(o, line, sizeof(line), row->values[value].text, (float)w->w - LINE - width(o, row->label) - GAP);
 

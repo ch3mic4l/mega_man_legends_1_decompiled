@@ -79,6 +79,18 @@ void vkback_layers(int enabled);
 void vkback_projected(int any);
 void vkback_gp1(u32 word);
 
+/* Sharp pictures in the place of 4-bit cells of the font page (960, 256), for a picture drawn larger than the game's (scale > 1). A
+ * textured rectangle that is one of them, whole (u, v, w x 12), opaque, not flipped and in one of the page's own colour sets, is drawn
+ * there from `paint`, dimmed by its colour and blended at its edges; VRAM and the picture at scale 1 get the game's cell as ever. `paint`
+ * fills w x 12 cells of scale x scale pixels (bytes R, G, B, A); it is asked once per picture, scale and list, when the cell is first
+ * drawn. The list is copied and holds until the next call; count 0: none. v is 48 or one of 84, 96 .. 168; u + w <= 240. */
+#define GPU_VK_PICTURES 32u
+typedef struct {
+    u8 u, v, w;
+} GpuVkPicture;
+typedef void (*GpuVkPaint)(u32 index, u32 scale, u32 *rgba);
+void vkback_pictures(const GpuVkPicture *list, u32 count, GpuVkPaint paint);
+
 /* gpu_vk_read_vram / gpu_vk_write_vram: no wrap, 1 or 0 */
 int vkback_read(u32 x, u32 y, u32 w, u32 h, u16 *out);
 int vkback_write(u32 x, u32 y, u32 w, u32 h, const u16 *in);

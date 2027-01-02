@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 LAUNCH = ["bash", "tools/pc/card_play.sh"]
-TARGETS = ["present-test", "scaleplay-test", "smoothedges-test", "select-test", "steady-test", "scaleplay-layer"]
+TARGETS = ["present-test", "scaleplay-test", "smoothedges-test", "glyph-test", "select-test", "steady-test", "scaleplay-layer"]
 PLAYS = ["depth_play", "velocity_play", "vk_scale"]
 TARGETS += ["gfxrows-test", "smoothedges", "scaleplay", "skip", "shadow", "test"]
 

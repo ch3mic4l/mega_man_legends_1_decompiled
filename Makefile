@@ -341,6 +341,8 @@ pc:
 # pc-vk-steady-test (m7-steady20a): "Steady models" on synthetic input (tests/pc_steady.c: recorded polygons at their exact corners in the
 # picture at scale, checked pixel by pixel; the native picture and everything 2D unchanged; card as above). The game's runs:
 # tools/pc/steady_check.py (needs the disc).
+# pc-vk-glyph-test (m7-sharpglyph20a): the sharp button pictures in the place of the font page's cells, at each scale, on synthetic input
+# (tests/pc_glyph_draw.c; card as above). The game's own text boxes: tools/pc/glyph_shots.py (needs the disc).
 # pc-vk-scaleplay-test (m7-scaleplay20a): the renderer's scale in play on synthetic input (tests/pc_scaleplay.c: the window's pixels at
 # each scale, a change of scale, a failed allocation planted at each allocation; card as above). pc-vk-scaleplay: the game's
 # replays at each scale (tools/pc/scale_play.py; pc-vk-scaleplay-layer: the first one's changes of scale under the validation layer; needs the disc; SCALE_PLAY_ARGS: its arguments).
@@ -357,13 +359,19 @@ pc-win-compile:
 	$(PYTHON) tools/pc/win/win_compile.py -j$(PC_JOBS) $(WIN_COMPILE_ARGS)
 # pc-vk-gfxrows-test (m7-gfxrows20a): the rows Renderer and Resolution in the running game (tests/test_gfx_rows_live.py; needs the disc; card as
 # above; GFXROWS_ARGS: more arguments for pytest).
-.PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
+.PHONY: pc-vk-glyph-test pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
 pc-vk-steady-test:
 	@bash tools/pc/card_play.sh --preflight
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a build/pc/libgame.a build/pc/syms.ld build/pc/chdr/libchdr-static.a
 	bash tools/pc/card_play.sh env MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs $(PYTEST_ARGS) tests/test_pc_steady.py tests/test_pc_between.py tests/test_pc_backdrop.py tests/test_pc_motion.py
+pc-vk-glyph-test:
+	@bash tools/pc/card_play.sh --preflight
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a
+	bash tools/pc/card_play.sh env MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_glyph_draw.py
 pc-vk-scaleplay-test:
 	@bash tools/pc/card_play.sh --preflight
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout

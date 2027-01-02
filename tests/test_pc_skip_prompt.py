@@ -32,7 +32,7 @@ def layer(tmp_path, text):
     source, out = tmp_path / "skip_prompt.c", tmp_path / "layer"
     source.write_text(text.replace('#include "../', '#include "features/').replace('#include "skip', '#include "features/skip/skip'))
     p = subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-Iinclude", "-Isrc/pc",
-                        "-Isrc/pc/runtime", "tests/pc_skip_prompt.c", str(source), "src/pc/features/overlay/overlay.c",
+                        "-Isrc/pc/runtime", "-Isrc/pc/gpu", "tests/pc_skip_prompt.c", str(source), "src/pc/features/glyph_art.c", "src/pc/features/overlay/overlay.c",
                         "src/pc/features/overlay/overlay_layers.c", "src/pc/features/overlay/overlay_font.c", "-lm", "-o", str(out)],
                        cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert p.returncode == 0, p.stderr
@@ -52,7 +52,12 @@ def test_layer(tmp_path):
     ("0.0f, state->progress, filled", "0.0f, state->progress * 0.99f, filled"),     # a ring that is not the progress
     ("state->show == PC_SKIP_SKIPPING ? \"Skipping\" : ", ""),                      # still asks to hold while it skips
     ("if (state->show == PC_SKIP_SHOWN) {", "{"),
-    ("s.button.version + 1", "s.button.version"),                                   # the old button picture is kept
+    ("LINE, LINE, ++s.version}", "LINE, LINE, s.version}"),                         # the old button picture is kept
+    ("PC_GLYPH_SIDE, ++s.version}", "PC_GLYPH_SIDE, s.version}"),
+    ("s.button.w != PC_GLYPH_SIDE || memcmp(glyph, &s.glyph, sizeof(s.glyph)) != 0", "s.button.w != PC_GLYPH_SIDE"),  # another button, the same picture
+    ("s.button.w != LINE || ", ""),                                                  # the sharp picture stays when the option goes off
+    ("if (pc_glyph_layout() != GLYPH_OFF) {", "if (1) {"),                          # off does not give the game's cell
+    ("if (pc_glyph_layout() != GLYPH_OFF) {", "if (0) {"),                          # the coarse cell, as before
     ("(!state.unseen && !is_free(s.top, now))", "0"),                               # does not get out of a box's way
     ("(!state.unseen && !is_free", "(state.show == PC_SKIP_SHOWN && !is_free"),     # not while the scene's own skip shows the picture
     ("(!state.unseen && !is_free", "(!is_free"),                                    # jumps about for boxes nobody sees

@@ -77,6 +77,9 @@ typedef struct {
 } PcOverlayFont;
 NATIVE_ONLY(PcOverlayFont);
 
+/* The strokes our own letter for printable ASCII `c` is drawn with (overlay_font.c, "A glyph of ours"), "" for any other. */
+const char *pc_overlay_strokes(char c);
+
 /* The text code of a character in the game's font, -1 if the font has none. */
 int pc_overlay_text_code(char c);
 

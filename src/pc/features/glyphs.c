@@ -3,6 +3,7 @@
  * The font page is watched, read and written through the renderer switch
  * (gpu_select.h, "the listeners"): the pixels are the drawing renderer's. */
 #include "glyphs.h"
+#include "glyph_art.h"
 #include "options/option_table.h"
 #include "../gpu/gpu_select.h"
 
@@ -15,11 +16,47 @@ static Glyph shown[8];
 static int page; /* the recognised font is in VRAM and its cells are saved */
 static unsigned tiles;
 static GlyphLayout option;
-static void (*names)(const Glyph *);
+static PcGlyphNames names;
 
-void pc_glyph_on_names(void (*update)(const Glyph *)) {
+/* What the High resolution renderer draws in the cells' place (vk_backend.h, GpuVkPicture): the eight, then the strips of the names. */
+static GpuVkPicture strips[PC_GLYPH_STRIPS];
+static u8 picture_of[GPU_VK_PICTURES];
+static u32 changes;
+
+static void paint(u32 index, u32 scale, u32 *rgba) {
+    int i = picture_of[index], strip = i - 8;
+    const Glyph *g = &shown[i % 8];
+
+    pc_glyph_sharp(g, strip < 0 ? NULL : strip < 8 ? g->name : strip < 16 ? g->compact : g->tight, strip < 0 ? 12 : strips[strip].w, scale, rgba);
+}
+
+/* Call after every change of the page's pictures, and with `page` 0 when they leave it. */
+static void sharpen(void) {
+    GpuVkPicture list[GPU_VK_PICTURES];
+    u32 n = 0;
+    int i;
+
+    changes++;
+    for (i = 0; page && i < 8 + PC_GLYPH_STRIPS; i++) {
+        GpuVkPicture p = i < 8 ? (GpuVkPicture){(u8)(12 * i), 48, 12} : strips[i - 8];
+
+        if (p.w == 0) continue;
+        picture_of[n] = (u8)i;
+        list[n++] = p;
+    }
+    vkback_pictures(list, n, paint);
+}
+
+static void tell(const Glyph *now) {
+    memset(strips, 0, sizeof(strips));
+    if (names) names(now, strips);
+}
+
+void pc_glyph_on_names(PcGlyphNames update) {
     names = update;
-    if (page) names(shown);
+    if (!page) return;
+    tell(shown);
+    sharpen();
 }
 
 /* Four columns by six rows, high nibble first. Narrow lowercase forms
@@ -43,57 +80,68 @@ static const u32 letters[128] = {
     ['\\']=0x884211, ['`']=0x840000
 };
 
-/* A three-column initial leaves an empty column on either side of a pair
- * and one between letters. Each nibble holds one row. */
-static const u32 initials[128] = {
-    ['B']=0x656556, ['C']=0x344443, ['D']=0x655556, ['E']=0x746447,
-    ['F']=0x746444, ['H']=0x557555, ['I']=0x722227, ['K']=0x556655,
-    ['L']=0x444447, ['M']=0x577555, ['P']=0x655644, ['R']=0x655665,
-    ['S']=0x342116, ['T']=0x722222, ['V']=0x555552, ['W']=0x555775,
-    ['Z']=0x711247, ['1']=0x262227, ['2']=0x611247, ['3']=0x612116
+/* The four letters of the round buttons, bold: six columns by eight rows, the leftmost column the high bit of six. */
+static const struct { char letter; u8 row[8]; } bold[] = {
+    {'A', {0x1e, 0x3f, 0x33, 0x33, 0x3f, 0x3f, 0x33, 0x33}},
+    {'B', {0x3e, 0x3f, 0x33, 0x3e, 0x3f, 0x33, 0x3f, 0x3e}},
+    {'X', {0x33, 0x33, 0x1e, 0x0c, 0x0c, 0x1e, 0x33, 0x33}},
+    {'Y', {0x33, 0x33, 0x33, 0x1e, 0x0c, 0x0c, 0x0c, 0x0c}}
 };
 
-static const char frame[2][12][13] = {
+/* A button is a bright shape with dark letters cut out of it, the page's texel 1 and 3: no ring to run together with the letter, and as far
+ * from the letters of the text, bright with a dark shadow, as the page's four values allow. Texel 2 softens the corners. */
+static const char solid[2][12][13] = {
     {
-        "033333333330", "320000000021", "300000000001", "300000000001",
-        "300000000001", "300000000001", "300000000001", "300000000001",
-        "300000000001", "320000000021", "022222222220", "001111111100"
+        "000000000000", "021111111120", "111111111111", "111111111111",
+        "111111111111", "111111111111", "111111111111", "111111111111",
+        "111111111111", "111111111111", "021111111120", "000000000000"
     }, {
-        "000033330000", "002320023200", "032000000210", "030000000010",
-        "320000000021", "300000000001", "300000000001", "320000000021",
-        "020000000010", "012000000210", "001220022100", "000011110000"
+        "000211112000", "021111111120", "021111111120", "211111111112",
+        "111111111111", "111111111111", "111111111111", "111111111111",
+        "211111111112", "021111111120", "021111111120", "000211112000"
     }
 };
 
-/* Rotate the same five-pixel head and one-pixel stem about the cell centre. */
+/* Rotate the same five-pixel head and two-pixel stem about the cell centre. */
 static int arrow(int x, int y, int turns) {
     while (turns-- > 0) {
         int old = x;
         x = y;
         y = 11 - old;
     }
-    return (y >= 2 && y <= 4 && x >= 7 - y && x <= 3 + y) ||
-           (x == 5 && y >= 5 && y <= 9);
+    return (y >= 2 && y <= 5 && x >= 7 - y && x <= 4 + y) || ((x == 5 || x == 6) && y >= 6 && y <= 9);
+}
+
+static int letter(const Glyph *glyph, int x, int y) {
+    static const u8 from[8] = {0, 1, 1, 2, 3, 4, 4, 5};     /* the six rows of `letters` in eight */
+    int i, pair = glyph->label[1] != 0;
+
+    if (y < 2 || y > 9) return 0;
+    for (i = 0; glyph->style == GLYPH_FACE && i < 4; i++) {
+        if (bold[i].letter == glyph->label[0]) return x >= 3 && x <= 8 && (bold[i].row[y - 2] >> (8 - x) & 1) != 0;
+    }
+    for (i = 0; i < 2 && glyph->label[i]; i++) {
+        unsigned c = (unsigned char)glyph->label[i];
+        u32 ink = c < 128 && letters[c] ? letters[c] : letters['?'];
+        int col = x - (pair ? 1 + i * 6 : 4);
+
+        ink >>= (5 - from[y - 2]) * 4;
+        if (col >= 0 && col < 4 && (ink & (8u >> col))) return 1;
+        if (!pair && col > 0 && col < 5 && (ink & (8u >> (col - 1)))) return 1;     /* alone it has room for a stroke twice as wide */
+    }
+    return 0;
 }
 
 void pc_glyph_art(const Glyph *glyph, u16 words[12][3]) {
-    const char (*edge)[13] = frame[glyph->style == GLYPH_FACE];
     const char *directions = "^>v<";
     const char *direction = glyph->label[0] && !glyph->label[1] ? strchr(directions, glyph->label[0]) : NULL;
-    int x, y, i;
+    int x, y;
     for (y = 0; y < 12; y++) {
         for (x = 0; x < 12; x++) {
-            int shade = edge[y][x] - '0';
-            if (glyph->style == GLYPH_MOUSE_NUMBER && y == 2 && x >= 4 && x <= 7) shade = 2;
-            if (direction && arrow(x, y, (int)(direction - directions))) shade = 3;
-            for (i = 0; !direction && i < 2 && glyph->label[i]; i++) {
-                int col = x - (glyph->label[1] ? 2 + i * 4 : 4);
-                unsigned c = (unsigned char)glyph->label[i];
-                u32 ink = c < 128 && letters[c] ? letters[c] : letters['?'];
-                if (!i && glyph->label[1] && c < 128 && initials[c]) ink = initials[c] << 1;
-                if (col >= 0 && col < 4 && y >= 3 && y < 9 &&
-                    (ink & (1u << ((8 - y) * 4 + 3 - col)))) shade = 3;
-            }
+            int shade = solid[glyph->style == GLYPH_FACE][y][x] - '0';
+            if (direction ? arrow(x, y, (int)(direction - directions)) : letter(glyph, x, y)) shade = 3;
+            /* A mouse button from ten on has no letter that tells it from a key's picture: a line under it does. */
+            if (glyph->style == GLYPH_MOUSE_NUMBER && y == 10 && x >= 3 && x <= 8) shade = 3;
             if (x % 4 == 0) words[y][x / 4] = 0;
             words[y][x / 4] |= (u16)((u32)shade << (4 * (x % 4)));
         }
@@ -114,16 +162,25 @@ static void move_cell(int i, Cell cell, int save) {
 static void forget(void) {
     int i;
     if (page) {
-        if (names) names(NULL);
+        tell(NULL);
         for (i = 0; i < 8; i++) move_cell(i, originals[i], 0);
         page = 0;
         memset(originals, 0, sizeof(originals));
+        sharpen();
     }
     tiles = 0;
 }
 
 GlyphLayout pc_glyph_layout(void) {
     return option;
+}
+
+const Glyph *pc_glyph_shown(int i) {
+    return page && i >= 0 && i < 8 ? &shown[i] : NULL;
+}
+
+u32 pc_glyph_changes(void) {
+    return changes;
 }
 
 int pc_glyph_original(int i, u16 words[12][3]) {
@@ -152,7 +209,8 @@ void pc_glyph_refresh(void) {
         }
     }
     memcpy(shown, current, sizeof(shown));
-    if (names) names(shown);
+    tell(shown);
+    sharpen();
 }
 
 static int recognised(void) {
