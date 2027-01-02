@@ -1,7 +1,11 @@
 """tools/pc/glyph_shots.py refuses what it did not see: the tool from its command line, with a stand-in for the game that answers its options (the
 game itself runs on the card and needs the disc) and one thing wrong at a time."""
+from concurrent.futures import ThreadPoolExecutor
+import os
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 
 import pytest
 
@@ -52,19 +56,21 @@ sys.exit(7 if fault == "exit status" else 0)
 
 @pytest.fixture
 def tool(tmp_path, monkeypatch):
-    program = ROOT / "build/pc/test_glyph_shots" / tmp_path.name
-    program.parent.mkdir(parents=True, exist_ok=True)
-    program.write_text(GAME)
-    program.chmod(0o755)
-    monkeypatch.setattr(glyph_shots, "PROGRAM", program)
+    (ROOT / "build/pc").mkdir(parents=True, exist_ok=True)
     monkeypatch.setattr(glyph_shots.probe_link, "link", lambda *a, **k: None)
     monkeypatch.setattr(glyph_shots.game_run, "disc_args", lambda *a, **k: [])
 
     def run(fault, *args):
         monkeypatch.setenv("FAULT", fault)
         return glyph_shots.main([*args, "--jobs", "1"])
-    yield run
-    program.unlink()
+    # a folder no other test or pytest worker has: tmp_path's name comes again in every worker, and the tool's own files have fixed names
+    with tempfile.TemporaryDirectory(prefix="test_glyph_shots-", dir=ROOT / "build/pc") as folder:
+        program = Path(folder) / "game"
+        program.write_text(GAME)
+        program.chmod(0o755)
+        monkeypatch.setattr(glyph_shots, "PROGRAM", program)
+        monkeypatch.setattr(glyph_shots, "FILES", Path(folder))
+        yield run
 
 
 WAYS = {"out": ("--only", "talk", "--looks", "ybax", "--scales", "4"), "memory": ("--memory", "--only", "talk"), "effects": ("--effects", "smooth")}
@@ -113,3 +119,18 @@ def test_calls_it_does_not_know(tool, args):
     with pytest.raises(SystemExit) as e:
         tool("", *args)
     assert e.value.code == 2
+
+
+def test_workers_side_by_side_do_not_meet(tmp_path):
+    """Four pytest processes at once, as `-n` starts them, each with the same tmp_path names: two of whole runs beside two of refused ones"""
+    if os.environ.get("GLYPH_SHOTS_INNER"):
+        pytest.skip("this is one of the four")
+    tests = ["test_whole_runs_pass", "test_one_thing_wrong_is_refused", "test_whole_runs_pass", "test_one_thing_wrong_is_refused"]
+
+    def worker(i):
+        return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--basetemp", str(tmp_path / f"w{i}"),
+                               f"tests/test_glyph_shots.py::{tests[i]}"], cwd=ROOT, capture_output=True, text=True,
+                              env={**os.environ, "GLYPH_SHOTS_INNER": "1"})
+    with ThreadPoolExecutor(4) as pool:
+        for p in pool.map(worker, range(4)):
+            assert p.returncode == 0 and " passed" in p.stdout, p.stdout[-3000:]

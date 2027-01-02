@@ -1,6 +1,6 @@
 /* The pictures of the Options screen (src/pc/features/options/options_screen.c, icons) without a game: the file itself is included and only that
  * function kept (tests/test_pc_glyph_pictures.py). The colours are docs/design-2.0/glyphs.md's, "Sharp pictures", written down here. */
-#include "options_screen.c"
+#include "features/options/options_screen.c"
 
 #include <stdio.h>
 #include <stdlib.h>

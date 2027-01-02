@@ -39,7 +39,8 @@ from pc import probe_link  # noqa: E402
 from compare_guard import FALLBACK, Guard, Refused, Side, Started  # noqa: E402
 from scale_play import read_ppm, scale_args, write_png  # noqa: E402
 
-PROGRAM = ROOT / "build/pc/glyph_shots"
+FILES = ROOT / "build/pc"        # logs, memory chains and the moments' pictures: two runs side by side need a folder each (tests/test_glyph_shots.py)
+PROGRAM = FILES / "glyph_shots"
 WRAPS = ("pc_glyph_refresh", "pc_pad_sdl_device", "vkback_pictures")
 NUMBERS = {"off": 0, "ybax": 2, "xaby": 3, "shapes": 4}      # GlyphLayout, as the probe logs it
 WINDOW = 4
@@ -69,7 +70,7 @@ def layout_args(layout):
 
 def play(name, extra, device, work, label, timeout):
     press, _, frames = ROUTES[name]
-    log = ROOT / "build/pc" / f"glyph_shots-{label}.log"
+    log = FILES / f"glyph_shots-{label}.log"
     args = ["--press-file", str(ROOT / press), "--frames", str(frames), *game_run.disc_args(None, []),
             *game_run.card_args([], f"glyph-{label}"), *extra]
     command = ["env", f"GLYPH_DEVICE=1:{device}", str(PROGRAM)]
@@ -88,7 +89,7 @@ def survey(name, work, timeout):
     moments = ROUTES[name][1]
     extra = []
     for i, m in enumerate(moments):
-        extra += ["--dump-at", m, str(ROOT / f"build/pc/glyph_survey-{name}-{i}.png")]
+        extra += ["--dump-at", m, str(FILES / f"glyph_survey-{name}-{i}.png")]
     text = play(name, extra, "pad", work, f"{name}-survey", timeout)
     came = {m: int(v) for m, _, v in MOMENT.findall(text)}
     lost = [m for m in moments if m not in came]
@@ -183,10 +184,10 @@ def memory(name, work, timeout):
     moments = ROUTES[name][1]
     for look in looks:
         device, layout = LOOKS[look]
-        chain = ROOT / f"build/pc/glyph_shots-{name}-{look}.ramhash.json"
+        chain = FILES / f"glyph_shots-{name}-{look}.ramhash.json"
         began, extra = Started(chain), [*layout_args(layout), "--ramhash", str(chain), "--checkpoints", "1000"]
         for i, m in enumerate(moments):
-            extra += ["--dump-at", m, str(ROOT / f"build/pc/glyph_memory-{name}-{look}-{i}.png")]
+            extra += ["--dump-at", m, str(FILES / f"glyph_memory-{name}-{look}-{i}.png")]
         text = play(name, extra, device, work, f"{name}-{look}-memory", timeout)
         rows = [(c["n"], c["kind"], c["frame"], c["window"], c["stage"], tuple(c["pages"])) for c in json.loads(chain.read_text())["checkpoints"]]
         times = MOMENT.findall(text)
@@ -226,7 +227,7 @@ def main(argv=None):
     probe_link.link("tools/pc/glyph_shots_probe.c", PROGRAM, WRAPS, [
         "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-Iinclude", "-Isrc/pc", "-Isrc/pc/runtime",
         "-Isrc/pc/sdl", "-Isrc/pc/gpu", "-Ibuild/pc/sdl3/install/include"])
-    with tempfile.TemporaryDirectory(prefix="glyph-shots-", dir=ROOT / "build/pc") as folder, ThreadPoolExecutor(a.jobs) as pool:
+    with tempfile.TemporaryDirectory(prefix="glyph-shots-", dir=FILES) as folder, ThreadPoolExecutor(a.jobs) as pool:
         work = Path(folder)
         if a.memory:
             try:

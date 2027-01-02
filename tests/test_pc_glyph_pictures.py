@@ -211,7 +211,9 @@ SCREEN = ROOT / "src/pc/features/options/options_screen.c"
 
 
 def option_icons(folder, text):
-    (folder / "options_screen.c").write_text(text)
+    copy = folder / "features/options/options_screen.c"         # found before the tree's own
+    copy.parent.mkdir(parents=True)
+    copy.write_text(text)
     p = subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-unused", "-DVERSION_PC", "-funsigned-char",
                         "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", "-iquote", str(folder), "-iquote", "src/pc/features/options",
                         "-Iinclude", "-Isrc/pc", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "tests/pc_option_icons.c", "src/pc/features/glyph_art.c",
