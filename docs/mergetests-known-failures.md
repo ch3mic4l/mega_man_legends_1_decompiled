@@ -26,3 +26,4 @@ is a new failure and fails the gate. A test that keeps showing up here is a test
 
 | date | MJS job | BASE | test (pytest node id) |
 | --- | --- | --- | --- |
+| 2027-01-02 | 270102-002400-633b13 | 53041384c1f5 | `tests/test_crosshair_join.py::test_every_fault_has_its_one_site_in_the_real_source` |
