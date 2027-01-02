@@ -3805,9 +3805,10 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             coder = next(p for p in d["coders"] if p["pane"] == c["pane"])
             disposition = starvation_disposition(coder, d.get("dispositions", []), now,
                                                   th.get("starved_disposition_hours", DEFAULTS["starved_disposition_hours"]))
+            bound = fmt_bound_waiting(c.get("bound_waiting") or [], now)
             alert(AlertKey.CODER_STARVED_MINUTES, c["pane"], f"{c['model']} coder free {how} and no ready {c['model']} task is queued for it "
                   f"(limit {th['coder_starved_minutes']}m): queue from .team/orch/backlog.md"
-                  f"{c.get('reason', '')}; {mjs_text}; {disposition}", group=not c.get("reason"))
+                  f"{c.get('reason', '')}{bound}; {mjs_text}; {disposition}", group=not c.get("reason"))
     # ---- 4d. early warning (m7-flowalert1): every enabled coder of a model on a task, too little queued behind them -----------------
     last_tasks = None if "tasks" in unread or d.get("coders") is None or blockers_unread else type_last_tasks(d["coders"], tasks, by_id, d.get("runnable"))
     for model, x in (last_tasks or {}).items():
@@ -3989,8 +3990,59 @@ def parked_tasks(coder, tasks):
             and (t.get("pane") == coder["pane"] or (coder.get("lane") and t.get("lane") == coder["lane"]))]
 
 
+def busy_coder_lanes(coders, tasks):
+    """Set of lane names currently running a code task (by task `lane`, `run_lane`, or running coder `pane`)."""
+    pane_to_lane = {p["pane"]: p["lane"] for p in coders if p.get("pane") and p.get("lane")}
+    busy = set()
+    for x in tasks:
+        if x.get("role") != "code" or x.get("state") != "running":
+            continue
+        for lane in (x.get("lane"), x.get("run_lane"), pane_to_lane.get(x.get("pane"))):
+            if isinstance(lane, str) and lane:
+                busy.add(lane)
+    return busy
+
+
+def bound_waiting_for(c, tasks, by_id, now, busy_lanes, runnable=None):
+    """[{"id", "lane", "state", "since"}] of runnable code tasks matching coder `c` that are bound to another
+    lane currently in `busy_lanes`, sorted by (since, seq, id)."""
+    found = []
+    for t in tasks:
+        if t.get("role") != "code" or t.get("state") not in ("queued", "ready"):
+            continue
+        target_lane = t.get("lane")
+        if not isinstance(target_lane, str) or not target_lane or target_lane == c.get("lane") or target_lane not in busy_lanes:
+            continue
+        if not task_matches(c, t):
+            continue
+        deps = [by_id.get(x) for x in (t.get("deps") or [])]
+        if any(dep is None or dep.get("state") != "done" for dep in deps):
+            continue
+        if runnable is not None and t["id"] not in runnable:
+            continue
+        marks = [dep["finished"] for dep in deps if _finite(dep.get("finished"))]
+        if _finite(t.get("ready_at")):
+            marks.append(t["ready_at"])
+        elif _finite(t.get("created")):
+            marks.append(t["created"])
+        if runnable is not None and _finite(runnable.get(t["id"])):
+            marks.append(runnable[t["id"]])
+        ready = max(marks) if marks else now
+        found.append((ready, t.get("seq") or 0, t["id"], target_lane, t["state"]))
+    found.sort()
+    return [{"id": tid, "lane": lane, "state": state, "since": since} for since, _, tid, lane, state in found]
+
+
+def fmt_bound_waiting(bound_waiting, now):
+    """Format ready/queued tasks bound to busy lanes for `coder_starved_minutes` and section 4."""
+    if not bound_waiting:
+        return ""
+    parts = [f"{b['id']} ({b['state']}, lane {b['lane']}, ready since {when(b['since'], now)})" for b in bound_waiting]
+    return "; ready task(s) bound to busy lane: " + ", ".join(parts)
+
+
 def starved_coder_panes(coders, tasks, by_id, now, runnable=None, parked_at=None, agents=None, jobs=()):
-    """[{"pane", "model", "idle", "since"}] for each coder pane Servbot would dispatch to now (no task running on it and `dispatchable()` with
+    """[{"pane", "model", "idle", "since", "bound_waiting"}] for each coder pane Servbot would dispatch to now (no task running on it and `dispatchable()` with
     Herdr's `agents`, `agent_states()`) while no ready task of its model is there for it (`ready_for` is empty): the empty queue that
     `coder_idle_minutes` leaves out (m7-flowalert1). A parked task frees its pane (Servbot clears the task's pane when it parks), so a pane
     whose task is parked on an open job is reserved for its resume and does not count. Closed jobs use their latest finish as the
@@ -3998,6 +4050,7 @@ def starved_coder_panes(coders, tasks, by_id, now, runnable=None, parked_at=None
     unavailable (`agents` None): dispatchability cannot be told, so the check is skipped (m7-flowalert1fix)."""
     if agents is None:
         return None
+    busy_lanes = busy_coder_lanes(coders, tasks)
     res = []
     for c in coders:
         if any(t.get("state") == "running" and t.get("pane") == c["pane"] for t in tasks):
@@ -4024,6 +4077,7 @@ def starved_coder_panes(coders, tasks, by_id, now, runnable=None, parked_at=None
                       if t.get("pane") == c["pane"] and t.get("finished") is not None]
         task_marks += [((parked_at or {}).get(t["id"]) or t.get("started") or 0, t["id"]) for t in parked]
         row["task"] = max(task_marks)[1] if task_marks else None
+        row["bound_waiting"] = bound_waiting_for(c, tasks, by_id, now, busy_lanes, runnable)
         if c.get("label_config"):
             row["label_config"] = c["label_config"]
         if closed:
@@ -4229,8 +4283,10 @@ def render_md(f, alerts, now, trend=None, held=None):
     if f.get("starved_herdr_unread"):
         L.append("- starved coders: Herdr unavailable (Servbot's dispatchability cannot be told), check skipped")
     for c in f.get("starved_coders") or []:
+        bound = fmt_bound_waiting(c.get("bound_waiting") or [], now)
         L.append(f"- starved coder {c['pane']} ({c['model']}): no ready task of its model, free "
-                 + ("(no Servbot task on record)" if c["idle"] is None else f"for {fmt_age(c['idle'])}"))
+                 + ("(no Servbot task on record)" if c["idle"] is None else f"for {fmt_age(c['idle'])}")
+                 + bound)
     if f.get("starved_coders") or f.get("mjs_load") is not None:
         load = f.get("mjs_load") or {}
         prefix = "GAP " if load.get("slots_error") or load.get("waits_error") else ""
@@ -4326,7 +4382,11 @@ def alert_cause(key, subject, text, figures):
         if "task" not in coder:
             # Pre-alertquiet1 figures did not record task/reason. Unknown is not a new cause.
             return (coder.get("model"), coder.get("since"))
-        return (coder.get("model"), coder.get("since"), coder.get("task"), coder.get("reason"))
+        if "bound_waiting" not in coder:
+            # Pre-flowbound20a figures did not record bound_waiting. Keep old dispositions muting.
+            return (coder.get("model"), coder.get("since"), coder.get("task"), coder.get("reason"))
+        bound_key = tuple(sorted((b.get("id"), b.get("lane")) for b in (coder.get("bound_waiting") or [])))
+        return (coder.get("model"), coder.get("since"), coder.get("task"), coder.get("reason"), bound_key)
     if key == "orch_context_tokens":
         # Growing usage within one session is the same cause; a different pane/session is not.
         text = re.sub(r"context [\d,]+ tokens", "context <usage> tokens", text)
@@ -4356,8 +4416,9 @@ def alert_cause(key, subject, text, figures):
 
 
 def same_alert_cause(key, original, current):
-    if key == "coder_starved_minutes" and (len(original) == 2 or len(current) == 2):
-        return original[:2] == current[:2]
+    if key == "coder_starved_minutes" and isinstance(original, tuple) and isinstance(current, tuple):
+        n = min(len(original), len(current))
+        return original[:n] == current[:n]
     return original == current
 
 
