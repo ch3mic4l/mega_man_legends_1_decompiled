@@ -400,8 +400,21 @@ def test_the_pictures_press_file_is_one_frame_rate_play_takes(monkeypatch, tmp_p
     assert run.pictures(tmp_path / "build/pc/x", []) == 0
     words = called[0]
     assert redux_frame.repo_file(words[words.index("--press-file") + 1], "here", "--press-file")
+    monkeypatch.setattr(run.subprocess, "run", lambda words, **how: run.subprocess.CompletedProcess(words, 1))
+    assert run.pictures(tmp_path / "build/pc/x", []) == 1       # what the comparison of the pictures says is what this says
     with pytest.raises(redux_frame.SetupError, match="not a path relative"):
         redux_frame.repo_file(str(tmp_path / "build/pc/x/lock_run.press"), "here", "--press-file")
+
+
+@pytest.mark.parametrize("case", [("", [], "2.0"), ("", [])])
+def test_a_game_that_ends_with_an_error_is_refused(tmp_path, case):
+    """The same log twice: after exit 3 it is not even read, after exit 0 its reader has its say."""
+    game = tmp_path / "game"
+    for status, says in ((3, "exit 3"), (0, "ends inside a line")):
+        game.write_text(f"#!/bin/sh\n: > \"$LIVE_LOG\"\nexit {status}\n")
+        game.chmod(0o755)
+        with pytest.raises(ValueError, match=says):
+            run.play(game, tmp_path, "t", case)
 
 
 def test_no_game_outside_a_job(monkeypatch):
