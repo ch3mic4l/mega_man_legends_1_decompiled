@@ -70,6 +70,9 @@ def tool(tmp_path, monkeypatch):
         program.chmod(0o755)
         monkeypatch.setattr(glyph_shots, "PROGRAM", program)
         monkeypatch.setattr(glyph_shots, "FILES", Path(folder))
+        if os.environ.get("GLYPH_SHOTS_INNER"):
+            with open(os.environ["GLYPH_SHOTS_INNER"], "a") as used:
+                used.write(f"{glyph_shots.PROGRAM.parent}\t{glyph_shots.FILES}\n")
         yield run
 
 
@@ -122,7 +125,8 @@ def test_calls_it_does_not_know(tool, args):
 
 
 def test_workers_side_by_side_do_not_meet(tmp_path):
-    """Four pytest processes at once, as `-n` starts them, each with the same tmp_path names: two of whole runs beside two of refused ones"""
+    """Four pytest processes at once, as `-n` starts them, each with the same tmp_path names: two of whole runs beside two of refused ones.
+    Whether two that share a file meet is luck, so each test also writes down its folders, and no folder may come twice."""
     if os.environ.get("GLYPH_SHOTS_INNER"):
         pytest.skip("this is one of the four")
     tests = ["test_whole_runs_pass", "test_one_thing_wrong_is_refused", "test_whole_runs_pass", "test_one_thing_wrong_is_refused"]
@@ -130,7 +134,11 @@ def test_workers_side_by_side_do_not_meet(tmp_path):
     def worker(i):
         return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--basetemp", str(tmp_path / f"w{i}"),
                                f"tests/test_glyph_shots.py::{tests[i]}"], cwd=ROOT, capture_output=True, text=True,
-                              env={**os.environ, "GLYPH_SHOTS_INNER": "1"})
+                              env={**os.environ, "GLYPH_SHOTS_INNER": str(tmp_path / f"used{i}")})
     with ThreadPoolExecutor(4) as pool:
         for p in pool.map(worker, range(4)):
             assert p.returncode == 0 and " passed" in p.stdout, p.stdout[-3000:]
+    used = [line.split("\t") for i in range(4) for line in (tmp_path / f"used{i}").read_text().splitlines()]
+    assert len(used) == 2 * (1 + 21), "each test of the four wrote its folders down"
+    for kind, folders in zip(("program", "files"), zip(*used)):
+        assert len(set(folders)) == len(folders), f"two tests share the folder of their {kind}"
