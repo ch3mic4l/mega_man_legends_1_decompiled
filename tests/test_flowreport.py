@@ -6715,7 +6715,11 @@ def test_flowbound20a_starved_names_ready_and_queued_tasks_bound_to_busy_lane(tm
 
     write_servbot_db(tasks)
     if fr.servbot_core() is None:
-        monkeypatch.setattr(fr, "servbot_core", lambda: _FakeCore())
+        real_runnable = fr.servbot_runnable
+        monkeypatch.setattr(
+            fr, "servbot_runnable",
+            lambda *args, **kw: real_runnable(*args, **{**kw, "core": kw.get("core") or _FakeCore()}),
+        )
 
     agents = [
         {"pane_id": "w1:p1", "terminal_id": "t1", "agent": "claude", "name": "mml-coder",
@@ -6739,8 +6743,9 @@ def test_flowbound20a_starved_names_ready_and_queued_tasks_bound_to_busy_lane(tm
 
     monkeypatch.setattr(fr, "_run", fake)
     rc = fr.main(["--repo", str(repo), "--orch-dir", str(orch), "--queue", "mml", "--now", str(NOW)])
-    out = capsys.readouterr().out
-    assert rc == 1
+    cap = capsys.readouterr()
+    out = cap.out
+    assert rc == 1, cap.err
     assert "ALERT coder_starved_minutes mml-coder2:" in out
     assert "ready task(s) bound to busy lane:" in out
     for tid, st, ts in (
@@ -6892,5 +6897,4 @@ def test_flowbound20a_live_followup_dropped_or_missing_tip(tmp_path, tip_state, 
     waiting = set()
     runnable = fr.servbot_runnable(db_path, "mml", tmp_path / "events.log", core=_FakeCore(), now=NOW, waiting=waiting)
     assert ("codefix1-r1" in (set(runnable) | waiting)) == live
-
 
