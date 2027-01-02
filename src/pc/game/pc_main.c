@@ -164,7 +164,6 @@
 #include "taskrec.h"
 #include "clock.h"
 #include "../features/play_timer.h"
-#include <SDL3/SDL_events.h>
 #include "../features/timer_display.h"
 #include "r4.h"
 #include "../features/run_shoot.h"
@@ -327,9 +326,7 @@ static void card_delay(int active) {
     if (active && getenv("MML_CARD_TIMING")) {
         printf("card-wait %u %d\n", pc_clock_vblanks(), skip);
         if (close_at_wait) {
-            SDL_Event event = {0};
-            event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
-            if (!SDL_PushEvent(&event)) ps1_fatal("cannot queue card test close");
+            if (!pc_video_test_close()) ps1_fatal("cannot queue card test close");
             printf("card-close queued\n");
             close_at_wait = 0;
         }
