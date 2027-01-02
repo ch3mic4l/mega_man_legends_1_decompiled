@@ -98,6 +98,9 @@ def route(folder, source, count, fast, window):
     if ("flag 10 set" in out) != (count == 15):
         raise ValueError("unexpected rescue outcome")
     rows = timeline(out, fast, frames + 1)  # hooks.c observes the next top before stopping
+    if fast == "on" and "fast wait begin" not in out:
+        raise ValueError("missing CD speedup")
+    check_messages(rows)
     if window:
         return
     images = [Path(f"{log}.{p}.ram").read_bytes() for p in points]
@@ -115,6 +118,9 @@ def timeline(out, fast, frames):
             if not re.fullmatch(r"card-time \d+ \d+ \d+ \d+\.\d+ -?\d+ \d+\.\d+ \d+\.\d+\.\d+ "
                                 r"-?\d+ [01] [01] [01] \d+ [01]", line) or int(fields[1]) != len(rows)+1:
                 raise ValueError("bad pass " + line)
+            if fields[-1] == "1":
+                if fast != "on" or fields[4].split(".")[0] not in ("1", "2") or fields[9:12] != ["0", "1", "0"]:
+                    raise ValueError("skip outside silent CD load " + line)
             rows.append(fields[1:3] + fields[4:13])
         elif line.startswith("card-wait"):
             if not re.fullmatch(r"card-wait \d+ [01]", line) or fields[2] != str(int(fast == "on")):
@@ -125,6 +131,17 @@ def timeline(out, fast, frames):
     if rows[-1][-1] != "2" or rows[-1][2:4] != ["3.2", "4"]:
         raise ValueError("did not finish both saves and return to play")
     return rows
+
+
+def check_messages(rows):
+    # ScreenWork steps in memcard_save.c. A held result needs the next press.
+    for start in (7002, 8802):
+        for p in range(start, start + 15):
+            if rows[p-1][5:7] != ["1.5.3", str(start + 15 - p)]:
+                raise ValueError(f"write warning missing at pass {p}")
+        for p in range(start + 15, start + 150):
+            if rows[p-1][5] != "1.5.4":
+                raise ValueError(f"save result lost at pass {p}")
 
 
 def compare(guard, label, left, right):
@@ -152,5 +169,8 @@ if __name__ == "__main__":
             twins = [route(work, source, n, fast, window) for fast in ("off", "on")]
             if not window:
                 compare(guard, str(n), *twins)
+                logs = [work / f"{work.name}-{n}-{s}.jev" for s in ("off", "on")]
+                subprocess.run([sys.executable, "tools/statecmp.py", "checkpoints", *logs, "--allow", "",
+                                "--pass", "5200", "--pass", "7800", "--pass", "9600"], check=True)
         if not window:
             print(guard.done(["1", "15"]))

@@ -130,3 +130,43 @@ def test_corruption(tmp_path):
                 dumps[0] = b"memorz"
             with pytest.raises(ValueError, match=msg):
                 fc.compare(fc.Guard("test", "bytes"), "fault", *twins)
+
+
+@real
+def test_stop_at_write(folder):
+    """End at the top of the write pass, or the next top before acknowledgement."""
+    source = fc.seed(folder.name + ".mcd")
+    after = {}
+    for setting, end in (("on", 7015), ("off", 7016), ("on", 7016)):
+        path = folder / f"{setting}{end}.mcd"
+        path.write_bytes(source)
+        out = fc.game(["--no-audio", "--trace-state", "--save-anywhere", "--card1", path,
+                       "--frames", str(end), "--option", "game.fast_loading="+setting, *fc.CONTINUE,
+                       *fc.press(6100, 60, ["START"] + ["DOWN"]*5 + ["CROSS"]),
+                       *fc.press(6700, 150, ["CROSS"]*3)])
+        rows = [line.split() for line in out.splitlines() if line.startswith("card-time ")]
+        assert [int(r[1]) for r in rows] == list(range(1, end + 2))
+        assert all(r[7] == "1.5.3" and int(r[8]) == 7017 - int(r[1]) and r[-1] == "0"
+                   for r in rows[7001:7016])
+        assert path.read_bytes() == source
+        print("stop", setting, rows[-1], flush=True)
+        if end == 7015:
+            assert rows[-1][-2] == "0"
+        else:
+            assert rows[-1][7] == "1.5.4" and rows[-1][-2:] == ["1", "0"]
+            after[setting] = path.with_name(path.stem + "-2.0.mcd").read_bytes()
+    assert len(after["on"]) == 131072 and after["on"] == after["off"] and after["on"] != source
+
+
+def test_messages():
+    rows = [[None]*7 for _ in range(9000)]
+    for start in (7002, 8802):
+        for i in range(150):
+            rows[start+i-1][5:] = ["1.5.3", str(15-i)] if i < 15 else ["1.5.4", "0"]
+    fc.check_messages(rows)
+    for ix, message in ((7001, "warning"), (8816, "result")):
+        row = rows[ix]
+        rows[ix] = [None]*7
+        with pytest.raises(ValueError, match=message):
+            fc.check_messages(rows)
+        rows[ix] = row

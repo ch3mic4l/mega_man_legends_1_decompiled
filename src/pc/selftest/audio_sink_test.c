@@ -64,8 +64,8 @@ static void voice_setup(void) {
 
 /* A keyed voice through the clock and the sink, drained each vblank, against pc_spu_render run directly: bit-exact, not
  * silent, N x 735 x 4 bytes. */
-static void test_voice(void) {
-    static s16 got[VOICE_VBLANKS * VB_FRAMES * 2u], want[VOICE_VBLANKS * VB_FRAMES * 2u];
+static void test_voice(int card) {
+    static s16 got[VOICE_VBLANKS * (VB_FRAMES + 1u) * 2u], want[VOICE_VBLANKS * VB_FRAMES * 2u];
     PcAudioOut *out = pc_audio_test_open_ring();
     u32 i, n = 0, bad = 0, nonzero = 0;
 
@@ -79,6 +79,17 @@ static void test_voice(void) {
     for (i = 0; i < VOICE_VBLANKS; i++) {
         u32 k;
 
+        if (card && i == VOICE_VBLANKS / 2) {
+            /* A five-slot scan must not drop, repeat or fade any sample. */
+            for (int slot = 0; slot < 5; slot++) {
+                pc_audio_card_delay(out, 1);
+                pc_audio_set_unpaced(out, 1);
+                pc_clock_advance(72u * PC_CLOCK_VBLANK_TICKS);
+                pc_audio_card_delay(out, 0);
+                pc_audio_set_unpaced(out, 0);
+            }
+            CHECK(pc_audio_stats(out).frames_in == (uint64_t)i * VB_FRAMES);
+        }
         pc_clock_advance(PC_CLOCK_VBLANK_TICKS);
         k = pc_audio_test_drain(out, got + 2u * n, VB_FRAMES + 1u);
         if (k != VB_FRAMES) {
@@ -935,7 +946,8 @@ static void test_drc_stall(void) {
 
 void selftest_audio_sink(SelftestCheckFn check) {
     chk = check;
-    test_voice();
+    test_voice(0);
+    test_voice(1);
     test_silence();
     test_cd();
     test_xa();
