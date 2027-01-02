@@ -1447,7 +1447,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | fin20-pairs | m7-fin20pairs r1: fin20pairs candidate option matrix runs and text evidence only (no production edits) | released |
 | rel20-final | m7-relfin20a r1: docs/release-audit-2.0.md, config/pc_version.yaml, docs/claims.md (own row) | released |
 | fastcard20a | m7-fastcard20a r1: src/pc/psyq/libetc.c src/pc/sdl/audio.c src/pc/sdl/audio.h src/pc/features/fast_loading.c src/pc/features/fast_loading.h src/pc/features/options/option_table.c src/pc/game/pc_main.c src/pc/game/frontend.c tools/pc/fast_card.py tests/test_fast_card.py docs/design-2.0/README.md; src/pc/selftest/audio_sink_test.c tools/pc/fast_loading.py | released |
-| fastcard20afix1 | m7-fastcard20afix1 r1: tests/test_fast_card.py tools/pc/fast_card.py src/pc/sdl/audio.c src/pc/game/pc_main.c src/pc/game/frontend.c src/pc/features/play_timer.c; src/pc/sdl/video.c src/pc/sdl/video.h | live |
+| fastcard20afix1 | m7-fastcard20afix1 r1: tests/test_fast_card.py tools/pc/fast_card.py src/pc/sdl/audio.c src/pc/game/pc_main.c src/pc/game/frontend.c src/pc/features/play_timer.c; src/pc/sdl/video.c src/pc/sdl/video.h | released |
 
 ## Coordination point: `game_80037534.c`
 
