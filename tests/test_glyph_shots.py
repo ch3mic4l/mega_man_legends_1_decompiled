@@ -39,6 +39,14 @@ for path, in values("--ramhash", 1):
     if fault == "another byte" and layout == "shapes": rows[6]["pages"][1] = 8
     if fault == "short chain" and layout == "ybax": rows.pop()
     if fault == "empty chain": rows = []
+    if fault == "missing one" and layout == "ybax": rows.pop(3)
+    if fault == "missing both": rows.pop(3)
+    if fault == "doubled one" and layout == "xaby": rows.insert(3, dict(rows[3]))
+    if fault == "doubled both": rows.insert(3, dict(rows[3]))
+    if fault == "reordered one" and layout == "shapes": rows[3], rows[4] = rows[4], rows[3]
+    if fault == "reordered both": rows[3], rows[4] = rows[4], rows[3]
+    if fault == "missing off" and layout == "off": rows.pop(3)
+    if fault == "bool index": rows[1]["n"] = True
     json.dump({"checkpoints": rows}, open(path, "w"))
 W, H = 1280, 960
 if fault == "small window": W = 640
@@ -119,6 +127,22 @@ def test_whole_runs_pass(tool, tmp_path, capsys):
 def test_one_thing_wrong_is_refused(tool, tmp_path, way, fault, said):
     with pytest.raises(SystemExit) as e:
         start(tool, tmp_path, way, fault)
+    assert said in str(e.value)
+
+
+@pytest.mark.parametrize("fault, said", [
+    ("missing one", "the ybax side: checkpoint 3 has n=4, expected 3"),
+    ("missing both", "the off side: checkpoint 3 has n=4, expected 3"),
+    ("missing off", "the off side: checkpoint 3 has n=4, expected 3"),
+    ("doubled one", "the xaby side: checkpoint 4 has n=3, expected 4"),
+    ("doubled both", "the off side: checkpoint 4 has n=3, expected 4"),
+    ("reordered one", "the shapes side: checkpoint 3 has n=4, expected 3"),
+    ("reordered both", "the off side: checkpoint 3 has n=4, expected 3"),
+    ("bool index", "the off side: checkpoint 1 has n=True, expected 1"),
+])
+def test_checkpoint_index_is_checked(tool, tmp_path, fault, said):
+    with pytest.raises(SystemExit) as e:
+        start(tool, tmp_path, "memory", fault)
     assert said in str(e.value)
 
 
