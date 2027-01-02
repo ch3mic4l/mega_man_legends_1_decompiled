@@ -6625,10 +6625,12 @@ def test_map_waiter(case, alarm, tmp_path, monkeypatch, capsys):
 
 # ---- m7-flowbound20a: ready/queued tasks bound to a busy lane while another same-model coder is free ----------------------------
 
-def test_flowbound20a_starved_names_ready_and_queued_tasks_bound_to_busy_lane(sbq, tmp_path, monkeypatch, capsys):
-    """01-01 21:44 case through fr.main() with real servbot.db and flow.db: two ready tasks (parked jobs finished) and
-    a queued --lane task bound to busy lane1 must be named with their busy lane and ready-since time on free mml-coder2."""
-    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+def test_flowbound20a_starved_names_ready_and_queued_tasks_bound_to_busy_lane(tmp_path, monkeypatch, capsys):
+    """01-01 21:44 case through fr.main() with a built servbot.db and flow.db (never skipped in MJS): two ready tasks
+    (parked jobs finished) and a queued --lane task bound to busy lane1 must be named with their busy lane and
+    ready-since time on free mml-coder2, while a free lane's tasks are not named."""
+    db_path = tmp_path / "servbot.db"
+    monkeypatch.setenv("SERVBOT_DB", str(db_path))
     repo, orch = tmp_path / "repo", tmp_path / "orch"
     (repo / "config").mkdir(parents=True)
     (repo / "config" / "servbot.yaml").write_text(
@@ -6640,31 +6642,80 @@ def test_flowbound20a_starved_names_ready_and_queued_tasks_bound_to_busy_lane(sb
     )
     orch.mkdir()
 
-    # lane1 is busy running a third task (unbound task dispatched to lane1: lane=None, pane=mml-coder).
-    sbq.add("mml-m7-busy-r1", state="running", role="code", model="opus", lane=None,
-            created=NOW - 2 * H, started=NOW - H)
-    sbq.set("mml-m7-busy-r1", pane="mml-coder", run_lane="lane1")
-    # Two ready tasks (parked tasks whose jobs finished) bound to lane1, plus a queued --lane lane1 task.
-    sbq.add("mml-m7-parked1-r1", state="ready", role="code", model="opus", lane="lane1",
-            created=NOW - 2 * H, ready_at=NOW - 35 * M)
-    sbq.add("mml-m7-parked2-r1", state="ready", role="code", model="opus", lane="lane1",
-            created=NOW - 2 * H, ready_at=NOW - 25 * M)
-    sbq.add("mml-m7-queued1-r1", state="queued", role="code", model="opus", lane="lane1",
-            created=NOW - 15 * M)
-    # Controls that must NOT be named on opus mml-coder2:
-    # - a blocked task bound to lane1 (unfinished dependency)
-    sbq.add("mml-m7-blocked1-r1", state="queued", role="code", model="opus", lane="lane1",
-            created=NOW - 40 * M, deps=["mml-m7-busy-r1"])
-    # - an astra task bound to busy lane3 (different model)
-    sbq.add("mml-m7-busy3-r1", state="running", role="code", model="astra", lane="lane3",
-            created=NOW - H, started=NOW - 30 * M)
-    sbq.set("mml-m7-busy3-r1", pane="mml-coder3", run_lane="lane3")
-    sbq.add("mml-m7-other-model-r1", state="ready", role="code", model="astra", lane="lane3",
-            created=NOW - H, ready_at=NOW - 20 * M)
-    # mml-coder2 finished its last task 30m ago and is free/dispatchable.
-    sbq.add("mml-m7-prev2-r1", state="done", role="code", model="opus", lane="lane2",
-            created=NOW - 2 * H, started=NOW - 90 * M, finished=NOW - 30 * M)
-    sbq.set("mml-m7-prev2-r1", pane="mml-coder2")
+    tasks = [
+        # lane1 is busy running a third task (unbound task dispatched to lane1: lane=None, run_lane=lane1, pane=mml-coder).
+        {"seq": 1, "id": "mml-m7-busy-r1", "role": "code", "state": "running", "model": "opus", "lane": None,
+         "run_lane": "lane1", "pane": "mml-coder", "deps": [], "claims": [], "created": NOW - 2 * H,
+         "started": NOW - H, "finished": None, "ready_at": None},
+        # Two ready tasks (parked tasks whose jobs finished) bound to lane1, plus a queued --lane lane1 task.
+        {"seq": 2, "id": "mml-m7-parked1-r1", "role": "code", "state": "ready", "model": "opus", "lane": "lane1",
+         "run_lane": "lane1", "pane": None, "deps": [], "claims": [], "created": NOW - 2 * H,
+         "started": NOW - 90 * M, "finished": None, "ready_at": NOW - 35 * M},
+        {"seq": 3, "id": "mml-m7-parked2-r1", "role": "code", "state": "ready", "model": "opus", "lane": "lane1",
+         "run_lane": "lane1", "pane": None, "deps": [], "claims": [], "created": NOW - 2 * H,
+         "started": NOW - 80 * M, "finished": None, "ready_at": NOW - 25 * M},
+        {"seq": 4, "id": "mml-m7-queued1-r1", "role": "code", "state": "queued", "model": "opus", "lane": "lane1",
+         "run_lane": None, "pane": None, "deps": [], "claims": [], "created": NOW - 15 * M,
+         "started": None, "finished": None, "ready_at": None},
+        # Controls that must NOT be named on opus mml-coder2:
+        # - a blocked task bound to lane1 (unfinished dependency)
+        {"seq": 5, "id": "mml-m7-blocked1-r1", "role": "code", "state": "queued", "model": "opus", "lane": "lane1",
+         "run_lane": None, "pane": None, "deps": ["mml-m7-busy-r1"], "claims": [], "created": NOW - 40 * M,
+         "started": None, "finished": None, "ready_at": None},
+        # - an astra task bound to busy lane3 (different model)
+        {"seq": 6, "id": "mml-m7-busy3-r1", "role": "code", "state": "running", "model": "astra", "lane": "lane3",
+         "run_lane": "lane3", "pane": "mml-coder3", "deps": [], "claims": [], "created": NOW - H,
+         "started": NOW - 30 * M, "finished": None, "ready_at": None},
+        {"seq": 7, "id": "mml-m7-other-model-r1", "role": "code", "state": "ready", "model": "astra", "lane": "lane3",
+         "run_lane": "lane3", "pane": None, "deps": [], "claims": [], "created": NOW - H,
+         "started": NOW - 45 * M, "finished": None, "ready_at": NOW - 20 * M},
+        # mml-coder2 finished its last task 30m ago and is free/dispatchable.
+        {"seq": 8, "id": "mml-m7-prev2-r1", "role": "code", "state": "done", "model": "opus", "lane": "lane2",
+         "run_lane": "lane2", "pane": "mml-coder2", "deps": [], "claims": [], "created": NOW - 2 * H,
+         "started": NOW - 90 * M, "finished": NOW - 30 * M, "ready_at": None},
+    ]
+
+    def write_servbot_db(rows):
+        if db_path.exists():
+            db_path.unlink()
+        con = sqlite3.connect(db_path)
+        con.executescript(
+            "CREATE TABLE tasks (id TEXT PRIMARY KEY, queue TEXT, role TEXT, state TEXT, deps TEXT, merged_deps TEXT, "
+            "claims TEXT, ready_at REAL, created REAL, started REAL, finished REAL);"
+            "CREATE TABLE prereview (task TEXT PRIMARY KEY, state TEXT, updated REAL);"
+        )
+        for t in rows:
+            con.execute(
+                "INSERT INTO tasks VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (t["id"], "mml", t["role"], t["state"], json.dumps(t["deps"]), "[]", json.dumps(t["claims"]),
+                 t["ready_at"], t["created"], t["started"], t["finished"]),
+            )
+        con.commit()
+        con.close()
+
+    class _FakeCore:
+        HOLDING = ("running", "parked", "ready")
+
+        @staticmethod
+        def holders(_db, _q):
+            return []
+
+        @staticmethod
+        def blockers(db, t, _h):
+            why = []
+            for dep in json.loads(t["deps"] or "[]"):
+                row = db.execute("SELECT state FROM tasks WHERE id=?", (dep,)).fetchone()
+                if row is None or row["state"] != "done":
+                    why.append(f"dependency {dep} is {row['state'] if row else 'missing'}")
+            return why
+
+        @staticmethod
+        def claim_overlap(_a, _b):
+            return False
+
+    write_servbot_db(tasks)
+    if fr.servbot_core() is None:
+        monkeypatch.setattr(fr, "servbot_core", lambda: _FakeCore())
 
     agents = [
         {"pane_id": "w1:p1", "terminal_id": "t1", "agent": "claude", "name": "mml-coder",
@@ -6682,7 +6733,7 @@ def test_flowbound20a_starved_names_ready_and_queued_tasks_bound_to_busy_lane(sb
             return 0, json.dumps({"result": {"agents": agents}}), ""
         if cmd[0] == "servbot":
             if cmd[1] == "ls":
-                return 0, json.dumps(sbq.tasks()), ""
+                return 0, json.dumps(tasks), ""
             return 0, "[]", ""
         return 0, REAL_MJS_HOSTS if cmd[:2] == ["mjs", "hosts"] else "[]", ""
 
@@ -6704,7 +6755,8 @@ def test_flowbound20a_starved_names_ready_and_queued_tasks_bound_to_busy_lane(sb
     assert "mml-m7-other-model-r1" not in out
 
     # Planted fault: lane1 becomes FREE (its running task finishes). Its tasks must NOT be named as bound to a busy lane.
-    sbq.set("mml-m7-busy-r1", state="done", finished=NOW - M)
+    tasks[0] = dict(tasks[0], state="done", finished=NOW - M)
+    write_servbot_db(tasks)
     rc2 = fr.main(["--dry-run", "--repo", str(repo), "--orch-dir", str(orch), "--queue", "mml", "--now", str(NOW + M)])
     out2 = capsys.readouterr().out
     assert rc2 != 2
@@ -6798,4 +6850,47 @@ def test_flowbound20a_bound_waiting_closed_states_and_identity(state, expected):
                          agent_states={"mml-coder": agent_rec(coders[0], status="working", ready=False),
                                        "mml-coder2": agent_rec(coders[1], cwd="/w/any")}))
         assert f2["starved_coders"][0]["bound_waiting"] == []
+
+
+@pytest.mark.parametrize("tip_state,live", [(None, False), ("dropped", False), ("superseded", False), ("open", True)])
+def test_flowbound20a_live_followup_dropped_or_missing_tip(tmp_path, tip_state, live):
+    """Point 3 (never skipped in MJS): _live_followup uses blockers() and open tips so a fix waiting on a done task
+    whose tip was dropped, superseded, or never landed does not clear review_changes_unhandled."""
+    db_path = tmp_path / "servbot.db"
+    con = sqlite3.connect(db_path)
+    con.row_factory = sqlite3.Row
+    con.executescript(
+        "CREATE TABLE tasks (id TEXT PRIMARY KEY, queue TEXT, role TEXT, state TEXT, deps TEXT, merged_deps TEXT, "
+        "claims TEXT, ready_at REAL, created REAL, started REAL, finished REAL);"
+        "CREATE TABLE prereview (task TEXT PRIMARY KEY, state TEXT, updated REAL);"
+        "CREATE TABLE tips (id TEXT PRIMARY KEY, queue TEXT, state TEXT, tasks TEXT, fixes TEXT, contained TEXT);"
+    )
+    con.execute("INSERT INTO tasks VALUES ('dep','mml','code','done','[]','[]','[]',NULL,?,?,?)", (NOW - 2 * H, NOW - 2 * H, NOW - H))
+    con.execute("INSERT INTO tasks VALUES ('codefix1-r1','mml','code','queued','[\"dep\"]','[]','[]',NULL,?,NULL,NULL)", (NOW - M,))
+    if tip_state is not None:
+        con.execute("INSERT INTO tips VALUES ('t1','mml',?,'[\"dep\"]','[]','[]')", (tip_state,))
+    con.commit()
+    con.close()
+
+    class _FakeCore:
+        HOLDING = ("running", "parked", "ready")
+
+        @staticmethod
+        def holders(_db, _q):
+            return []
+
+        @staticmethod
+        def blockers(_db, t, _h):
+            if t["id"] == "codefix1-r1":
+                return ["code dependency dep is done but its commits (lane lane1) are not on the base"]
+            return []
+
+        @staticmethod
+        def claim_overlap(_a, _b):
+            return False
+
+    waiting = set()
+    runnable = fr.servbot_runnable(db_path, "mml", tmp_path / "events.log", core=_FakeCore(), now=NOW, waiting=waiting)
+    assert ("codefix1-r1" in (set(runnable) | waiting)) == live
+
 
