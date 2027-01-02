@@ -11,6 +11,8 @@ import sys
 import tempfile
 
 import gpu_run
+from compare_guard import Guard, Side, Started
+import random
 from fast_loading import CONTINUE, PROGRAM
 from savesum_check import seal
 
@@ -19,7 +21,7 @@ CARDS = Path("build/pc/cards")
 
 def game(args):
     run = subprocess.run([PROGRAM, "--no-card2", *args], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                         env=dict(os.environ, MML_CARD_TIMING="1", SDL_AUDIO_DRIVER="dummy"))
+                         env=gpu_run.child_env(dict(os.environ, MML_CARD_TIMING="1", SDL_AUDIO_DRIVER="dummy"), args))
     if run.returncode:
         print(run.stdout[-2000:])
         run.check_returncode()
@@ -62,11 +64,19 @@ def route(folder, source, count, fast, window):
     original = CARDS / (label + ".mcd")
     original.write_bytes(fill(source, count, count == 15))
     frames = 9750
+    log = folder / (label + ".jev")
+    saved = CARDS / (label + "-2.0.mcd")
+    began = Started(saved)
+    points = (5200, 7800, 9600)
     args = ["--card1", original, "--trace-state", "--save-anywhere", "--option", "game.fast_loading=" + fast,
             "--frames", str(frames), "--jev-log", folder / (label + ".jev"), "--jev-step", "1",
             *CONTINUE, *press(6100, 60, ["START"] + ["DOWN"]*5 + ["CROSS"]),
             *press(6700, 150, ["CROSS"]*4 + ["DOWN", "DOWN", "CROSS"]),
             "--state-at", "pass:8300", "6", "0", *press(8500, 150, ["CROSS"]*4 + ["DOWN", "DOWN", "CROSS"])]
+    if not window:
+        rng = random.Random(20270101 + count)
+        args += ["--jev-ramdump", ",".join(map(str, points)),
+                 *press(5300, 40, rng.choices(["LEFT", "RIGHT", "UP", "DOWN"], k=10))]
     out = game(args + (["--renderer", "vulkan", "--window", "--jev-record"] if window else ["--no-audio"]))
     last = None
     for line in out.splitlines():
@@ -79,13 +89,64 @@ def route(folder, source, count, fast, window):
         elif "save rescue:" in line or "stage visit" in line or " down at pass=" in line or "frames " in line:
             print(line)
     print(out[-1200:], flush=True)
+    if window:
+        return
+    data = saved.read_bytes()
+    if original.read_bytes() != fill(source, count, count == 15) or data == original.read_bytes():
+        raise ValueError("wrong card written")
+    if ("flag 10 set" in out) != (count == 15):
+        raise ValueError("unexpected rescue outcome")
+    rows = timeline(out, fast, frames)
+    images = [Path(f"{log}.{p}.ram").read_bytes() for p in points]
+    if any(len(image) != 2097152 for image in images):
+        raise ValueError("short memory dump")
+    return Side(fast, data, PROGRAM, (fast,), out, saved, began, expect=131072), rows, images
+
+
+def timeline(out, fast, frames):
+    rows = []
+    waits = []
+    for line in out.splitlines():
+        fields = line.split()
+        if line.startswith("card-time"):
+            if len(fields) != 14 or int(fields[1]) != len(rows)+1:
+                raise ValueError("bad pass " + line)
+            rows.append(fields[1:3] + fields[4:13])
+        elif line.startswith("card-wait"):
+            if len(fields) != 3 or fields[2] != str(int(fast == "on")):
+                raise ValueError("wrong pacing " + line)
+            waits.append(int(fields[1]))
+    if len(rows) != frames or len(waits) != 18 or waits != sorted(set(waits)):
+        raise ValueError(f"incomplete run {len(rows)} passes {len(waits)} waits")
+    if rows[-1][-1] != "2" or rows[-1][2:4] != ["3.2", "4"]:
+        raise ValueError("did not finish both saves and return to play")
+    return rows
+
+
+def compare(guard, label, left, right):
+    a, rows, images = left
+    b, other, dumps = right
+    guard.pair(label, a, b, same_program="toggle fast loading", same_output="identical card required",
+               acted=r"(?m)^card-wait \d+ 1$")
+    for p, (before, after) in enumerate(zip(rows, other, strict=True), 1):
+        if before != after:
+            raise ValueError(f"pass {p} differs {before} {after}")
+    if images != dumps:
+        raise ValueError("game RAM differs")
+    if a.data != b.data:
+        raise ValueError("persisted card differs")
 
 
 if __name__ == "__main__":
     CARDS.mkdir(exist_ok=True)
+    window = "--window" in sys.argv
+    guard = Guard("fast_card", "card bytes")
     with tempfile.TemporaryDirectory(dir="build/pc") as tmp:
         work = Path(tmp)
         source = seed(work.name + ".mcd")
         for n in (1, 15):
-            route(work, source, n, "off", "--window" in sys.argv)
-
+            twins = [route(work, source, n, fast, window) for fast in ("off", "on")]
+            if not window:
+                compare(guard, str(n), *twins)
+        if not window:
+            print(guard.done(["1", "15"]))

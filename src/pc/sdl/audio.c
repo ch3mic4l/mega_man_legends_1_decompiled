@@ -445,7 +445,7 @@ void pc_audio_card_delay(PcAudioOut *out, int active) {
 }
 
 void pc_audio_set_unpaced(PcAudioOut *out, int on) {
-    if (!out || !out->ring_on || out->unpaced == !!on) return;
+    if (!out || !out->ring_on || out->card_delay || out->unpaced == !!on) return;
     out->unpaced = !!on;
     if (on) {
         uint64_t head = atomic_load_explicit(&out->ring.head, memory_order_relaxed);
