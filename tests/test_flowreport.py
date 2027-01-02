@@ -6773,7 +6773,8 @@ def test_flowbound20a_starved_names_ready_and_queued_tasks_bound_to_busy_lane(tm
         assert "mml-m7-parked1-r1" not in line, line
         assert "mml-m7-parked2-r1" not in line, line
         assert "mml-m7-queued1-r1" not in line, line
-    assert "free coder mml-coder (opus): 3 ready task(s), first mml-m7-parked1-r1" in out2
+        assert "mml-m7-blocked1-r1" not in line, line
+    assert "free coder mml-coder (opus): 4 ready task(s), first mml-m7-parked1-r1" in out2
 
 
 @pytest.mark.parametrize("legacy_strip", [("bound_waiting",), ("task", "reason", "bound_waiting")])
