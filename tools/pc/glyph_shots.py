@@ -152,12 +152,12 @@ def nearest(picture, v, off, plain):
 
 def effects(names, work, timeout, jobs):
     came = survey("talk", work, timeout)
-    asked = [v for v in list(came.values())[::4]]
+    asked = [w for v in list(came.values())[::4] for w in (v - 1, v)]
     around = sorted({u for v in asked for u in range(v - NEAR_BY, v + 1)})
     with ThreadPoolExecutor(jobs) as pool:
         off = pool.submit(window_run, "effect-off", "off", WINDOW, [], around, work, timeout)
         plain = pool.submit(window_run, "effect-plain", "ybax", WINDOW, [], around, work, timeout)
-        runs = {n: pool.submit(window_run, f"effect-{n}", "ybax", EFFECTS[n][1], EFFECTS[n][0], [w for v in asked for w in (v - 1, v)], work, timeout) for n in names}
+        runs = {n: pool.submit(window_run, f"effect-{n}", "ybax", EFFECTS[n][1], EFFECTS[n][0], asked, work, timeout) for n in names}
         off, plain, runs = off.result(), plain.result(), {n: r.result() for n, r in runs.items()}
     bad = []
     for n, run in runs.items():
