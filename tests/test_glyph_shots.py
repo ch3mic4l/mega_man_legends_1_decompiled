@@ -1,6 +1,7 @@
 """tools/pc/glyph_shots.py refuses what it did not see: the tool from its command line, with a stand-in for the game that answers its options (the
 game itself runs on the card and needs the disc) and one thing wrong at a time."""
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -72,7 +73,7 @@ def tool(tmp_path, monkeypatch):
         monkeypatch.setattr(glyph_shots, "FILES", Path(folder))
         if os.environ.get("GLYPH_SHOTS_INNER"):
             with open(os.environ["GLYPH_SHOTS_INNER"], "a") as used:
-                used.write(f"{glyph_shots.PROGRAM.parent}\t{glyph_shots.FILES}\n")
+                used.write(json.dumps([str(glyph_shots.PROGRAM.parent), str(glyph_shots.FILES)]) + "\n")
         yield run
 
 
@@ -138,7 +139,7 @@ def test_workers_side_by_side_do_not_meet(tmp_path):
     with ThreadPoolExecutor(4) as pool:
         for p in pool.map(worker, range(4)):
             assert p.returncode == 0 and " passed" in p.stdout, p.stdout[-3000:]
-    used = [line.split("\t") for i in range(4) for line in (tmp_path / f"used{i}").read_text().splitlines()]
+    used = [json.loads(line) for i in range(4) for line in (tmp_path / f"used{i}").read_text().splitlines()]
     assert len(used) == 2 * (1 + 21), "each test of the four wrote its folders down"
     for kind, folders in zip(("program", "files"), zip(*used)):
         assert len(set(folders)) == len(folders), f"two tests share the folder of their {kind}"
