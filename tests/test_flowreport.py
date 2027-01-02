@@ -6759,15 +6759,21 @@ def test_flowbound20a_starved_names_ready_and_queued_tasks_bound_to_busy_lane(tm
     assert "mml-m7-blocked1-r1" not in out
     assert "mml-m7-other-model-r1" not in out
 
-    # Planted fault: lane1 becomes FREE (its running task finishes). Its tasks must NOT be named as bound to a busy lane.
+    # Planted fault: lane1 becomes FREE (its running task finishes). Its tasks must NOT be named as bound to a busy lane
+    # on mml-coder2; instead mml-coder itself is now a free coder with those ready tasks.
     tasks[0] = dict(tasks[0], state="done", finished=NOW - M)
     write_servbot_db(tasks)
     rc2 = fr.main(["--dry-run", "--repo", str(repo), "--orch-dir", str(orch), "--queue", "mml", "--now", str(NOW + M)])
     out2 = capsys.readouterr().out
     assert rc2 != 2
     assert "ready task(s) bound to busy lane:" not in out2
-    assert "mml-m7-parked1-r1" not in out2
-    assert "mml-m7-queued1-r1" not in out2
+    starved_lines = [line for line in out2.splitlines() if "mml-coder2" in line]
+    assert starved_lines
+    for line in starved_lines:
+        assert "mml-m7-parked1-r1" not in line, line
+        assert "mml-m7-parked2-r1" not in line, line
+        assert "mml-m7-queued1-r1" not in line, line
+    assert "free coder mml-coder (opus): 3 ready task(s), first mml-m7-parked1-r1" in out2
 
 
 @pytest.mark.parametrize("legacy_strip", [("bound_waiting",), ("task", "reason", "bound_waiting")])
