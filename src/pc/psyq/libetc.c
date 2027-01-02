@@ -50,6 +50,8 @@ static s32 waited(void) {
  * mode n >= 2: waits until n vertical blanks have passed since the last wait [A], returns at once if they already have (see waited).
  * Anything below 0 is a loud failure: the game's own code never passes it (the memory-card code inside the library reads VSync(-1) as a
  * vertical-blank count for its time-outs; that code is not run on the PC, and its HLE, if there is one, decides). */
+void (*pc_card_delay)(int active);
+
 s32 VSync(s32 mode) {
     if (mode < 0) {
         ps1_fatal("VSync(%d): only 0, 1 and n >= 2 are implemented (the game passes 0, 1 and 0x48)", (int)mode);
@@ -62,7 +64,10 @@ s32 VSync(s32 mode) {
         }
         return (s32)pc_clock_lines();
     }
+    /* Card_ready_check is the only caller of the long wait. */
+    if (mode == 72 && pc_card_delay) pc_card_delay(1);
     wait_vblanks(mode == 0 ? pc_clock_vblanks() + 1u : e.base + (u32)mode);
+    if (mode == 72 && pc_card_delay) pc_card_delay(0);
     return waited();
 }
 

@@ -316,6 +316,13 @@ static PcRamhash *ramhash;
 static PcFrontend *frontend;
 static u32 frame_limit;                  /* --frames, 0 = none */
 static PcAudioOut *audio;                /* the sound output (--audio-wav, the device of --window), NULL = none */
+extern void (*pc_card_delay)(int active);
+
+static void card_delay(int active) {
+    int skip = pc_fast_card_delay(active);
+    pc_audio_card_delay(audio, skip && !getenv("MML_SHOW_LOADING"));
+    if (active && getenv("MML_CARD_TIMING")) printf("card-wait %u %d\n", pc_clock_vblanks(), skip);
+}
 
 static void report_spu_snaps(void) {
     fprintf(stderr, "pc_game: --spu-snaps: %d written%s\n", pc_spu_snap_written(), pc_spu_snap_failed() ? ", stopped by a write error" : "");
@@ -905,6 +912,7 @@ static void on_feature_pass(const PcPassEvent *ev) {
     pc_steps_pass(ev->pass, pc_clock_vblanks());         /* developers (--steps-log): off, nothing */
     pc_frame_rate_pass(ev->pass, pc_clock_vblanks());    /* 2.0 "Frame rate"; off: nothing */
     pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
+    pc_fast_loading_restore(Game_work[0x82] & 1);
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
     pc_precise_pass(Game_stage);        /* 2.0, developers (--precise, --precise-trace): the stage its counts go to; off: nothing */
@@ -2430,6 +2438,7 @@ int main(int argc, char **argv) {
         }
     }
     pc_frontend_audio(frontend, audio);
+    pc_card_delay = card_delay;
     pc_kernel_init();
     pc_clock_reset();
     if (player || show_timer || pc_timer_visible() || pc_card_model()->slot[0].player_card || pc_card_model()->slot[1].player_card) {

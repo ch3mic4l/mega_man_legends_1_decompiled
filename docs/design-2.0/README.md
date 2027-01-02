@@ -54,7 +54,7 @@ They belong to the 2.0 plan, change no PS1 bytes and land on `mml1-2.0`
 | FSR | FSR 1 built; FSR 2.3 and FSR 3.1 built from AMD's source for Linux and MinGW and proven on lavapipe and the RTX 5080 ([upscalers-plan.md](upscalers-plan.md)). FSR 4 is out (Radeon only) |
 | DLSS | dropped by the user on 2026-12-06: it needs NVIDIA's written approval ([renderer.md](renderer.md), U3). Frame generation, ray reconstruction and Neural Rendering are out too |
 | Run and shoot | built (`src/pc/features/run_shoot.c`); buster only, works in both schemes; **on by default for players** (user, 2026-12-24) |
-| Fast loading | built (`src/pc/features/fast_loading.c`); **on by default for players** (user, 2026-12-24) |
+| Fast loading | Shortens memory card waits and stage loads. Keeps slot choices, write warnings and results visible (`src/pc/features/fast_loading.c`); **on by default for players** (user, 2026-12-24) |
 | Save anywhere | built (`src/pc/features/start_menu_save.c`); **on by default for players** (user, 2026-12-24); ordinary `Save` entry in the START menu (user, 2026-12-21); loads at the area entrance; disabled in boss fights and cutscenes; 2.0 keeps its own save files and can import a 1.0 save without altering it |
 | Play timer | built (`src/pc/features/play_timer.c`, `timer_display.c`); **on by default for players**; kept in the 2.0 save; shown **on the ending's clear-time screen only**, in no menu and never during play (user, 2026-12-29: the game's menus show its own time); no row of the Options screen, the key `game.play_timer` hides the ending's line |
 | Skip cutscene | built (`src/pc/features/skip/`); **on by default for players** (user, 2026-12-24); Start shows "Skip Cutscene" and OK, hold 3 seconds with a circular bar; keeps all story effects |

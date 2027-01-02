@@ -13,6 +13,16 @@ extern s16 Fade_timer[];
 
 static int loading, fast, saved_cpu, saved_seek;
 static u32 last_xa;
+static int card_delay, restoring_save, changed_timing;
+
+int pc_fast_card_delay(int active) {
+    card_delay = active && pc_option(PC_OPT_FAST_LOADING);
+    return card_delay;
+}
+
+void pc_fast_loading_restore(int restoring) {
+    restoring_save = restoring;
+}
 
 void pc_fast_loading_pass(int state, int stage) {
     PcCdStats stats;
@@ -20,22 +30,25 @@ void pc_fast_loading_pass(int state, int stage) {
     int entering = (state == 1 || state == 2) && stage != 1;
 
     if (!entering) {
-        if (fast) {
+        if (changed_timing) {
             pc_cd_set_seek_bit(saved_seek);
             if (saved_cpu) pc_cpu_time_enable(1);
         }
-        fast = loading = 0;
+        changed_timing = fast = loading = 0;
         return;
     }
     if (!loading) {
         loading = 1;
         fast = pc_option(PC_OPT_FAST_LOADING);
         if (fast) {
+            /* Keep the virtual drive and CPU schedule identical for Continue. */
+            pc_cd_get_stats(&stats);
+            last_xa = stats.xa_to_sink;
+            if (restoring_save) return;
+            changed_timing = 1;
             saved_cpu = pc_cpu_time_enabled();
             saved_seek = pc_cd_set_seek_bit(1);
             if (saved_cpu) pc_cpu_time_enable(0);
-            pc_cd_get_stats(&stats);
-            last_xa = stats.xa_to_sink;
         }
     }
 }
@@ -44,6 +57,7 @@ void pc_fast_loading_pass(int state, int stage) {
  * callbacks, CD transfers, virtual clock, input and frame dumps running. */
 int pc_fast_loading_skip(void) {
     PcCdStats stats;
+    if (card_delay) return 1;
     if (!fast) return 0;
     /* A sector may arrive between the pass observer and this vblank. */
     pc_cd_get_stats(&stats);
