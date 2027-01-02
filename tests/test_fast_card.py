@@ -1,0 +1,97 @@
+"""MML_CARD_REAL=1 after make pc, inside a disposable game-data job."""
+import fcntl
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
+import fast_card as fc
+
+real = pytest.mark.skipif(os.getenv("MML_CARD_REAL") != "1", reason="requires disposable pc_game job")
+
+
+@pytest.fixture
+def folder():
+    fc.CARDS.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir="build/pc") as tmp:
+        yield Path(tmp)
+
+
+@real
+def test_lock(folder):
+    base = folder / "lock.mcd"
+    with (folder / "lock-2.0.mcd.lock").open("wb") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        for setting in ("off", "on"):
+            child = subprocess.run([fc.PROGRAM, "--frames", "1", "--no-card2", "--card1", base,
+                                    "--option", "game.fast_loading=" + setting], capture_output=True)
+            assert child.returncode == 2 and b"in use" in child.stderr, child.stderr[-400:]
+            assert not base.exists() and not (folder / "lock-2.0.mcd").exists()
+
+
+@real
+@pytest.mark.parametrize("kind,expected", [("none", "2.2.1"), ("full", "2.3.1"), ("unformatted", "2.4.5")])
+def test_error(folder, kind, expected):
+    card = folder / "error.mcd"
+    image = bytearray(131072)
+    if kind == "full":
+        image = fc.fill(fc.seed(folder.name + ".mcd"), 15, False)
+        for i in range(128, 2048, 128):
+            image[i+127] ^= image[i+10] ^ ord("Z")
+            image[i+10] = ord("Z")
+    card.write_bytes(image)
+    args = ["--no-card1"] if kind == "none" else ["--card1", card, "--card1-scratch"]
+    twins = []
+    for setting in ("off", "on"):
+        out = fc.game([*args, "--no-audio", "--trace-state", "--frames", "4700",
+                       "--option", "game.fast_loading="+setting, *fc.CONTINUE[:12]])
+        rows = [line.split() for line in out.splitlines() if line.startswith("card-time ")]
+        assert [int(r[1]) for r in rows] == list(range(1, 4701))
+        print(kind, setting, rows[-1], flush=True)
+        assert all(r[7] == expected and r[-1] == "0" for r in rows[-30:])
+        twins.append([r[1:3] + r[4:-1] for r in rows])
+    assert twins[0] == twins[1] and card.read_bytes() == image
+
+
+@real
+def test_support_car(folder):
+    name = folder.name + ".mcd"
+    fc.game(["--no-audio", "--press-file", "config/pc_play_citygate.press", "--frames", "26570",
+             "--save-at", "pass:26560", "0", "--save-card", name, "--save-entry", "1",
+             "--save-pos", "-3306,-1,1664,1024", "--save-car", "3,1"])
+    source = (fc.CARDS / name).read_bytes()
+    twins = []
+    for setting in ("off", "on"):
+        log = folder / (setting + ".jev")
+        path = folder / (setting + ".mcd")
+        path.write_bytes(source)
+        out = fc.game(["--no-audio", "--trace-state", "--press-file", "config/pc_play_savepoint.press",
+                       "--frames", "12500", "--card1", path, "--option", "game.fast_loading="+setting,
+                       "--jev-log", log, "--jev-step", "1", "--jev-ramdump", "12499"])
+        rows = [line.split() for line in out.splitlines() if line.startswith("card-time ")]
+        assert [int(r[1]) for r in rows] == list(range(1, 12501))
+        print("support", setting, rows[-1], flush=True)
+        assert rows[-1][-2] == "1"
+        data = (folder / (setting + "-2.0.mcd")).read_bytes()
+        ram = Path(f"{log}.12499.ram").read_bytes()
+        assert len(ram) == 2097152 and len(data) == 131072 and data[256] == 0x51 and source[256] != 0x51
+        twins.append((data, ram))
+    assert twins[0][0] == twins[1][0]
+    assert twins[0][1] == twins[1][1]
+
+
+@pytest.mark.parametrize("setting", ["on", "off"])
+def test_bad_trace(setting):
+    row = "card-time 1 20120 15441 3.2 4 5.4 0.0.0 0 0 0 1 2 0"
+    waits = [f"card-wait {p} {int(setting == 'on')}" for p in range(18)]
+    fc.timeline("\n".join([row, *waits]), setting, 1)
+    for bad in ([], [row, row], [row+" x"], [row.replace(" 1 ", " 2 ", 1)], [row.replace("3.2", "6.0")]):
+        with pytest.raises(ValueError):
+            fc.timeline("\n".join(bad + waits), setting, 1)
+    for bad in ([], waits[:-1], waits[::-1], waits + waits[:1], ["card-wait 0 3", *waits[1:]]):
+        with pytest.raises(ValueError):
+            fc.timeline("\n".join([row, *bad]), setting, 1)
