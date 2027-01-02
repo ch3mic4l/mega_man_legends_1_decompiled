@@ -1,6 +1,7 @@
 """MML_CARD_REAL=1 after make pc, inside a disposable game-data job."""
 import fcntl
 import os
+import random
 from pathlib import Path
 import subprocess
 import sys
@@ -68,7 +69,8 @@ def test_support_car(folder, count):
     video = (["--renderer", "vulkan", "--window", "--jev-record"]
              if os.getenv("MML_CARD_WINDOW") == "1" else ["--no-audio"])
     twins = []
-    for setting in ("off", "on"):
+    traces = {}
+    for setting in (("off", "on") if count == 1 else ("on", "off")):
         log = folder / (setting + ".jev")
         path = folder / (setting + ".mcd")
         path.write_bytes(source)
@@ -89,8 +91,109 @@ def test_support_car(folder, count):
         assert source[256] == (0xa0 if count == 1 else 0x51)
         assert path.read_bytes() == source and data[16384:24576] != source[16384:24576]
         twins.append((data, ram))
-    assert twins[0][0] == twins[1][0]
-    assert twins[0][1] == twins[1][1]
+        if "--window" in video:
+            traces[setting] = out
+    # Run both comparisons even if one fails. No bytes are masked.
+    def compare(left, right):
+        return left[0] == right[0], left[1] == right[1]
+
+    card_equal, ram_equal = compare(*twins)
+    print("controlled", count, "card", card_equal, "RAM", ram_equal, flush=True)
+    assert card_equal and ram_equal
+    rng = random.Random(7016)
+    for side in (0, 1):
+        for i in [0x4000 + j for j in (0x1eff, 0x1f0b, 0x1f0c, 0x1f13, 0x1f14, 0x1f24, 0x1f28)] + [
+                rng.randrange(len(data)) for _ in range(32)]:
+            broken = bytearray(twins[side][0])
+            broken[i] ^= 1
+            assert compare((broken, ram), twins[1-side]) == (False, True)
+        assert compare((data, ram[:-1]), twins[1-side]) == (True, False)
+    for setting, out in traces.items():
+        check_audio(out, setting)
+
+
+def audio_rows(out, setting, *, verbose=False):
+    rows, waits = [], []
+    for line in out.splitlines():
+        if line.startswith("card-audio"):
+            tag, *fields = line.split()
+            assert tag == "card-audio" and len(fields) == 10 and all(x.isdecimal() for x in fields)
+            row = list(map(int, fields))
+            assert row[:2] == [len(rows)+1, 1]
+            rows.append(row)
+        elif line.startswith("card-wait"):
+            tag, vb, bit = line.split()
+            assert tag == "card-wait" and vb.isdecimal() and bit == str(int(setting == "on"))
+            assert not waits or int(vb) > waits[-1][1]
+            waits.append((len(rows), int(vb)))
+    assert len(rows) == 12501 and len(waits) == 12
+    # The support-car scan and write must both have occurred.
+    assert sum(10000 <= p < 10015 for p, _ in waits) == 5
+    assert sum(10999 <= p < 11014 for p, _ in waits) == 1
+    for p, vb in waits:
+        assert 3 <= p <= len(rows)-3
+        before, after = rows[p-3], rows[p+2]
+        if verbose:
+            print("device", setting, p, vb, before, after, flush=True)
+        assert all(x < y for x, y in zip(before[2:5], after[2:5]))
+        assert before[5:] == after[5:], "audio discontinuity"
+    return rows, waits
+
+
+def check_audio(out, setting):
+    rows, waits = audio_rows(out, setting, verbose=True)
+    line = next(x for x in out.splitlines() if x.startswith("card-audio 10000 "))
+    for bad in ("", line+"\n"+line, line+" junk", line.replace("10000 ", "10001 ", 1)):
+        with pytest.raises((ValueError, AssertionError)):
+            audio_rows(out.replace(line, bad), setting)
+    with pytest.raises(AssertionError):
+        audio_rows("", setting)
+    wait = next(x for x in out.splitlines() if x.startswith("card-wait "))
+    for bad in ("", wait+"\n"+wait, wait+" junk", wait[:-1]+str(int(setting == "off"))):
+        with pytest.raises((ValueError, AssertionError)):
+            audio_rows(out.replace(wait, bad), setting)
+    p = waits[-1][0]
+    for col in range(2, 10):
+        changed = rows[p+2].copy()
+        changed[col] = rows[p-3][col] if col < 5 else changed[col]+1
+        def record(row):
+            return "card-audio " + " ".join(map(str, row))
+        with pytest.raises(AssertionError):
+            audio_rows(out.replace(record(rows[p+2]), record(changed)), setting)
+
+
+@real
+@pytest.mark.skipif(os.getenv("MML_CARD_WINDOW") != "1", reason="needs an SDL window")
+def test_window_close(folder, monkeypatch):
+    source = fc.seed(folder.name + ".mcd")
+    images = []
+    for closing in (False, True):
+        name = "closing" if closing else "control"
+        path = folder / (name + ".mcd")
+        target = folder / (name + "-2.0.mcd")
+        path.write_bytes(source)
+        target.write_bytes(source)
+        video = ["--no-audio"]
+        if closing:
+            monkeypatch.setenv("MML_CARD_CLOSE", "1")
+            video = ["--window", "--renderer", "vulkan", "--jev-record", "--jev-log", folder / "close.jev"]
+        out = fc.game([*video, "--trace-state", "--save-anywhere", "--card1", path,
+                       "--frames", "7050", "--option", "game.fast_loading=on", *fc.CONTINUE,
+                       *fc.press(6100, 60, ["START"] + ["DOWN"]*5 + ["CROSS"]),
+                       *fc.press(6700, 150, ["CROSS"]*3)])
+        rows = [line.split() for line in out.splitlines() if line.startswith("card-time ")]
+        print(name, rows[-1], flush=True)
+        assert rows[7015][7:9] == ["1.5.3", "1"] and path.read_bytes() == source
+        if closing:
+            assert len(rows) == 7016 and "card-close queued" in out and "pc_game: window closed" in out
+        else:
+            assert rows[-1][7] == "1.5.4" and rows[-1][-2] == "1"
+        images.append(target.read_bytes())
+    assert len(source) == len(images[0]) == 131072 and source != images[0]
+    print("close whole old", images[1] == source, "whole new", images[1] == images[0], flush=True)
+    assert images[1] in (source, images[0])
+    for image in (source, images[0]):
+        assert image[:-1] not in (source, images[0])
 
 
 @pytest.mark.parametrize("setting", ["on", "off"])
