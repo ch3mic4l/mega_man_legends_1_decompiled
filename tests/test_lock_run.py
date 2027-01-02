@@ -225,6 +225,23 @@ def test_he_does_not_run_in_the_picture_of_standing():
             judge("t", log(change=put(50, "C", anim=0)))
     with pytest.raises(ValueError, match="pass 130: he runs in the picture of standing"):
         run.through("start", situation(lambda rows: (menu_out_of(rows), menu_out_of(rows, 150), rows[130]["C"].update(anim=0))))
+    # what the game does without the lock in the same pass is its own, and no other pass is
+    slid = situation(lambda rows: (menu_out_of(rows), menu_out_of(rows, 150), rows[130]["C"].update(anim=0)))
+    run.through("start", slid, {130})
+    with pytest.raises(ValueError, match="pass 130: he runs in the picture of standing"):
+        run.through("start", slid, {129, 131})
+
+
+def test_a_play_two_faults_share_runs_once(monkeypatch, tmp_path):
+    """Two at once wrote one log: "the log ends inside a line" (MJS 270101-171835-4f925a)."""
+    played = []
+    fault = ((run.RUN, "", ""), "--through", "weapon2", "refused")
+    monkeypatch.setattr(run, "FAULTS", {"one": fault, "two": fault})
+    monkeypatch.setattr(run, "program", lambda folder: folder.name)
+    monkeypatch.setattr(run, "work", lambda mode, names, here, pool, game: played.append((mode, *names, here)) or {names[0]: pool.submit(str)})
+    with run.ThreadPoolExecutor(1) as pool, pytest.raises(SystemExit, match="sites in"):       # the empty text has more than one site: it stops after the good plays
+        run.faults(tmp_path, pool)
+    assert played == [("--through", "weapon2", tmp_path / "none" / "--through-weapon2")]
 
 
 def test_left_with_right_is_no_direction():
@@ -340,9 +357,10 @@ def test_the_same_play_under_each_setting():
 
 
 def test_a_setting_that_was_not_drawn_on_the_card_is_refused(monkeypatch, tmp_path):
-    asked = []
+    asked, screens, saved = [], [], []
 
     def played(game, here, name, case, **more):
+        screens.append((more["SDL_VIDEO_DRIVER"], more.get("DISPLAY")))
         here.mkdir(parents=True, exist_ok=True)
         (here / f"{name}.out").write_text(f"said by {here.name}")
         return []
@@ -350,12 +368,22 @@ def test_a_setting_that_was_not_drawn_on_the_card_is_refused(monkeypatch, tmp_pa
     def judged(text, args, what):
         asked.append((text, args))
         return "not on the card: a CPU driver" if "crosshair" in text else None
-    monkeypatch.setattr(run, "places", lambda: {"first": ("", [])})
+    monkeypatch.setattr(run, "places", lambda: saved.append(1) or {"first": ("", []), "second": ("", [])})
     monkeypatch.setattr(run, "play", played)
     monkeypatch.setattr(run.gpu_run, "check_run", judged)
     with pytest.raises(ValueError, match="first crosshair: not on the card"):
-        run.settings(None, tmp_path, "first")
+        run.settings(None, tmp_path, "first", ("", []))
     assert [text for text, _ in asked] == ["said by player", "said by crosshair"] and all(run.gpu_run.asks_vulkan(args) for _, args in asked)
+    assert set(screens) == {("offscreen", None)}
+    # in a card run the window is on the hidden screen: on "offscreen" the card's driver never ends (MJS 270101-154514-66f269, 1500 s)
+    monkeypatch.setenv(run.gpu_run.CARD, "a card")
+    monkeypatch.setenv(run.gpu_run.SCREEN, ":7")
+    screens.clear()
+    with run.ThreadPoolExecutor(2) as pool:
+        for plays in run.work("--settings", [], tmp_path, pool, "the game").values():
+            with pytest.raises(ValueError, match="not on the card"):
+                plays.result()
+    assert set(screens) == {("x11", ":7")} and saved == [1]     # the cards are saved once, not by every play at the same time
 
 
 def test_no_game_outside_a_job(monkeypatch):

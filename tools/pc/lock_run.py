@@ -240,18 +240,23 @@ def place_of(x):
     return x["cam"]["fx"] / 65536, x["cam"]["fz"] / 65536
 
 
-def slides(name, p):
-    """In the run his legs run: its first phase asks for one of its own pictures (4 to 10), and then it is 1. Picture 0 is the one he stands in."""
+def sliding(x):
+    return bool(x["main"] == 3 and x["kind"] == 1 and x["cam"] and x["act"] == 2 and x["cam"]["anim"] == 0)
+
+
+def slides(name, p, own=()):
+    """In the run his legs run: its first phase asks for one of its own pictures (4 to 10), and then it is 1. Picture 0 is the one he stands in.
+    OWN: the passes in which he does so in the same play without the lock button: after a text that ended a run the same way the game itself runs him in that picture."""
     for i, x in enumerate(p):
-        if x["main"] == 3 and x["kind"] == 1 and x["cam"] and x["act"] == 2 and x["cam"]["anim"] == 0:
+        if sliding(x) and x["n"] not in own:
             raise ValueError(f"{name}: pass {x['n']}: he runs in the picture of standing{around(p, i)}")
 
 
-def through(name, log):
-    """The situation begins out of a locked run (SITUATIONS: what shows it, how many passes before it the run may end), and is over without a trace of it."""
+def through(name, log, own=()):
+    """The situation begins out of a locked run (SITUATIONS: what shows it, how many passes before it the run may end), and is over without a trace of it. OWN: slides()."""
     _, event, near, times, goes_on = SITUATIONS[name]
     p = every(log)
-    slides(name, p)
+    slides(name, p, own)
     runs = [i for i, x in enumerate(p) if in_lock_run(x)]
     begun = [i for i in range(1, len(p)) if event(p[i]) and not event(p[i - 1])]
     if near is None:        # the list of New Game's first text comes before he may move: the button and a direction are held while it is up instead
@@ -516,16 +521,15 @@ def place(name):
     return lock_shots.areas({name})[f"{name}-pad".replace("/", "+")][1]
 
 
-PICTURES = (1470, 1720)     # the passes whose pictures in between are compared
+PICTURES = (1540, 1735)     # the passes whose pictures in between are compared
 
 
 def press_lines():
-    """The death route up to the first fight, then the lock with each direction in turn, shots and short stops."""
+    """The death route up to the first fight, then the lock with left and right in turn, and shots now and then: with more of them the enemy is soon dead, and with
+    longer ways, or others, it is out of the lock's reach (MJS 270101-173608-65bed8: he runs locked on from pass 1538 to 1737)."""
     lines = Path(lock_aim.DEATH[1]).read_text().splitlines()
-    at = 1420
-    # no way for long: the enemy of this place is soon out of the lock's reach
-    ways = ("LEFT", "RIGHT+SQUARE", "LEFT+SQUARE", "RIGHT", "DOWN", "UP+SQUARE", "DOWN+LEFT", "UP+RIGHT+SQUARE", "LEFT+SQUARE", "RIGHT", "LEFT", "RIGHT+SQUARE")
-    for keys, count in [("L2+R2", 30), *[(f"L2+R2+{way}", 18) for way in ways[:8]], ("L2+R2", 8), *[(f"L2+R2+{way}", 18) for way in ways[8:] * 2], ("L2+R2+SQUARE", 20)]:
+    at = 1480
+    for keys, count in [("L2+R2", 10), *[(f"L2+R2+{('LEFT', 'RIGHT')[i % 2]}{'+SQUARE' if i >= 13 and i % 4 == 0 else ''}", 12) for i in range(36)]]:
         lines.append(f"pass:{at} {keys},{count}")
         at += count
     return "\n".join(lines) + "\n"
@@ -580,12 +584,12 @@ def same_play(name, sides):
     return f"{name} PASS: {len(found[one])} passes with the same memory under {', '.join(found)}, {runs} of them running locked on"
 
 
-def settings(game, here, name):
-    script, args = places()[name]
+def settings(game, here, name, case):
+    script, args = case
     sides = {}
     for setting, options in SETTINGS.items():
         words = [w for key, value in {"controls.scheme": "2.0", "game.run_and_shoot": "on", **options}.items() for w in ("--option", f"{key}={value}")]
-        log = play(game, here / setting, name, (script, [*args, *words]), LIVE_TWIN="1", SDL_VIDEO_DRIVER="offscreen")
+        log = play(game, here / setting, name, (script, [*args, *words]), LIVE_TWIN="1", **gpu_run.program_screen())     # "offscreen" on a card never ends
         out = (here / setting / f"{name}.out").read_text()
         wrong = gpu_run.check_run(out, words, f"{name} {setting}")
         if wrong:
@@ -700,12 +704,20 @@ def work(mode, names, here, pool, game=None):
             log = play(game, here, n, SITUATIONS[n][0])
             if n == "kick":
                 return through(n, log) + ", " + planted(n, log, play(game, here, "kick-stands", (kick(""), *SITUATIONS[n][0][1:])), 0x80)
+            if n == "text":
+                script, *how = SITUATIONS[n][0]
+                free = every(play(game, here, "text-free", (script.replace("*right:1", "*right:0"), *how)))
+                if any(x["held"] & lock_aim.R2 for x in free if x["main"] == 3):
+                    raise ValueError("text-free: the lock button is held in the play without it")
+                own = {x["n"] for x in free if sliding(x)}
+                return through(n, log, own) + f", {len(own)} passes of a run in the picture of standing without the lock too"
             if not n.startswith("weapon"):
                 return through(n, log)
             return through(n, log) + ", " + planted(n, log, play(game, here, f"{n}-stands", (special(int(n[6:]), ""), *SITUATIONS[n][0][1:])))
         return {n: pool.submit(one, n) for n in names or SITUATIONS}
     if mode == "--settings":
-        return {n: pool.submit(settings, game, here, n) for n in names or places()}
+        found = places()        # once: each call saves the cards it names anew
+        return {n: pool.submit(settings, game, here, n, found[n]) for n in names or found}
     if mode == "--rate":
         return {n: pool.submit(lambda n=n, case=case: rate(n, play(game, here, n, case))) for n, case in rates().items() if not names or n in names}
     cases = {**{n: case for n, (case, *_) in SITUATIONS.items()}, **rates(), **CASES}
@@ -750,7 +762,8 @@ def faults(here, pool):
         if mode == "--base":
             return pool.submit(same_memory, clean, game, folder, name)
         return next(iter(work(mode, [name], folder, pool, game).values()))      # with --steps the first is the ruin's
-    good = {(mode, name): check(clean, here / "none" / f"{mode}-{name}", mode, name) for _, mode, name, _ in FAULTS.values()}
+    # two faults may share a play: it runs once, for two runs at once would write one log
+    good = {(mode, name): check(clean, here / "none" / f"{mode}-{name}", mode, name) for mode, name in dict.fromkeys((mode, name) for _, mode, name, _ in FAULTS.values())}
     for k, (what, ((file, old, new), mode, name, _)) in enumerate(FAULTS.items()):
         source = (ROOT / file).read_text()
         if source.count(old) != 1:
