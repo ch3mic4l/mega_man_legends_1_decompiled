@@ -130,6 +130,7 @@ def not_stuck(name, log, free=60):
     +0x0B, Actor_action_choose_idle then asks for a fresh press), with or without the lock: those passes are counted apart."""
     p, still, before, locked, moved, blocked, hurt, cuts = passes(log, name), 0, None, 0, 0, 0, 0, 0
     turned, waits = None, 0     # the one direction held since a quick turn
+    slides(name, p)
     for i, x in enumerate(p):
         known = before is not None and x["n"] == p[i - 1]["n"] + 1      # the first pass of play, and the first after a scene or a load, have no step to measure
         cuts += before is not None and not known
@@ -239,10 +240,18 @@ def place_of(x):
     return x["cam"]["fx"] / 65536, x["cam"]["fz"] / 65536
 
 
+def slides(name, p):
+    """In the run his legs run: its first phase asks for one of its own pictures (4 to 10), and then it is 1. Picture 0 is the one he stands in."""
+    for i, x in enumerate(p):
+        if x["main"] == 3 and x["kind"] == 1 and x["cam"] and x["act"] == 2 and x["cam"]["anim"] == 0:
+            raise ValueError(f"{name}: pass {x['n']}: he runs in the picture of standing{around(p, i)}")
+
+
 def through(name, log):
     """The situation begins out of a locked run (SITUATIONS: what shows it, how many passes before it the run may end), and is over without a trace of it."""
     _, event, near, times, goes_on = SITUATIONS[name]
     p = every(log)
+    slides(name, p)
     runs = [i for i, x in enumerate(p) if in_lock_run(x)]
     begun = [i for i in range(1, len(p)) if event(p[i]) and not event(p[i - 1])]
     if near is None:        # the list of New Game's first text comes before he may move: the button and a direction are held while it is up instead
@@ -417,8 +426,9 @@ def mouse_run(what, before=".1400 *calm .4 "):
 
 
 def kick(way="+Right"):
-    """He has no buster, as in a town: its button is the kick, twice out of the run."""
-    return (lock_aim.START + "*unarmed *foe:600,0,0 .30 " + f"{way}+2 .20 {way}+2+A .30 {way}+2 .40 " * 2 + "- .30 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10")
+    """He has no buster, as in a town: its button is the kick, twice out of the run and once out of its first steps, where the run itself lets no weapon begin."""
+    return (lock_aim.START + "*unarmed *foe:600,0,0 .30 " + f"{way}+2 .20 {way}+2+A .30 {way}+2 .40 " * 2 + f"- .30 *foe:600,0,0 {way}+2 .3 {way}+2+A .30 {way}+2 .30 "
+            + "- .30 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10")
 
 
 def special(slot, way="+Right"):
@@ -449,7 +459,7 @@ def _situations():
                  lambda x: in_lock_run(x) and x["target"], 400, 4, False),     # five runs at it, each but the first out of another
         "skates": ((lock_aim.START + "*foe:600,0,0 +Up+2 .20 *skates - .6 +X .60 +X+Up .30 +X+Up+2 .20 +2 .20 - .60 *foe:600,0,0 +Left+2 .30 - .6 +Up .16 +Down .16 - .10", death + keen, "2.0"),
                    lambda x: x["act"] == lock_aim.SKATE and x["main"] == 3, 30, 1, True)}
-    out["kick"] = ((kick(), death + keen, "2.0"), lambda x: x["fire"] & 0x80 and x["main"] == 3, 6, 2, True)
+    out["kick"] = ((kick(), death + keen, "2.0"), lambda x: x["fire"] & 0x80 and x["main"] == 3, 6, 3, True)
     for n in range(2, 14):
         out[f"weapon{n}"] = ((special(n), death + keen, "2.0"), lambda x: x["fire"] & 0x40 and x["main"] == 3, 6, 1, True)
     return out
@@ -711,6 +721,8 @@ FAULTS = {
     "the view stays up": ((RUN, "    if (Camera_work.state == AIM_VIEW) Camera_reset_aim_view();\n", ""), "--through", "start", "the button is up and the lock's view stays"),
     "the lock pushes him": ((RUN, "    s8 flags = p->f174;\n", "    s8 flags = p->f174;\n    p->fix.x += 0x100;\n"), "--steps", "1", "(action, place, unrounded place, picture)"),
     "a weapon does not stop him": ((RUN, " || (view && ground(p->f09) && plants_him(rec))", ""), "--through", "weapon2", "of the weapon's action"),
+    "a weapon leaves the old way in the record": ((RUN, "REC16(rec, MOVE_WAY) = REC16(rec, MOVE_ANGLE) = ", ""), "--through", "weapon2", "he runs in the picture of standing"),
+    "no weapon after the first steps": ((RUN, "                Actor_action_set_flag0(rec);\n", ""), "--through", "kick", "3 are asked for"),
     "on without Run and shoot": ((RUN, "if (!option_on || ", "if ("), "--base", "run-and-shoot-off", "memory or picture differ from pass"),
     "the game's Lock-On setting is not asked": ((RUN, " || Game_manual_aim_forced[0] != 0", ""), "--base", "lock-on-setting-off", "memory or picture differ from pass"),
     "the stance is left without a direction": ((RUN, "        if (!go) return;\n", ""), "--base", "stance", "memory or picture differ from pass")}

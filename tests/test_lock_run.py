@@ -217,6 +217,16 @@ def test_the_kick_stops_him():
     assert "*unarmed" in run.kick() and "+A" in run.kick() and "+Right" not in run.kick("")
 
 
+def test_he_does_not_run_in_the_picture_of_standing():
+    for judge in (run.not_stuck, lambda name, rows: run.slides(name, run.every(rows))):
+        judge("t", log())
+        judge("t", log(change=lambda rows: (rows[50]["P"].update(act=run.STANCE), rows[50]["C"].update(anim=0))))       # he stands
+        with pytest.raises(ValueError, match="pass 50: he runs in the picture of standing"):
+            judge("t", log(change=put(50, "C", anim=0)))
+    with pytest.raises(ValueError, match="pass 130: he runs in the picture of standing"):
+        run.through("start", situation(lambda rows: (menu_out_of(rows), menu_out_of(rows, 150), rows[130]["C"].update(anim=0))))
+
+
 def test_left_with_right_is_no_direction():
     assert not run.asked(LEFT | RIGHT) and run.asked(LEFT | RIGHT | UP) and run.asked(LEFT) and not run.asked(R2)
 

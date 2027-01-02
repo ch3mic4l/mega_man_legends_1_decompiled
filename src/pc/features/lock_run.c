@@ -10,6 +10,8 @@
 enum {
     PHASE = 0x0A,          /* a byte; the halfword clears the parameter after it too */
     VELOCITY = 0x44,       /* three halfwords */
+    MOVE_WAY = 0x112,      /* two bytes: the way he runs, 0 to 3, and the one before it */
+    MOVE_ANGLE = 0x116,
     TURN_SPEED = 0xB4,
     AIM_PITCH = 0x108, AIM_BEARING = 0x10A, LOCK_PITCH_SPEED = 0x10E,
     HELD = 0x11C, PRESSED = 0x11E,
@@ -24,6 +26,7 @@ extern u8 D_800C1B93[];
 extern s8 Game_manual_aim_forced[];
 void Actor_action_aim_target(u8 *rec);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
+void Actor_action_set_flag0(u8 *rec);
 s32 Actor_manual_aim_requested(u8 *actor);
 void Camera_set_aim_pitch(s32 pitch, s32 unused);
 void Camera_reset_aim_view(void);
@@ -96,9 +99,14 @@ void pc_hook_lock_run_begin(u8 *rec) {
         view = 1;
     } else if (!go && (p->f09 == STAND || (view && ground(p->f09) && plants_him(rec)))) {
         if (view) {
-            /* Some special weapons may be fired on the run (Weapon_attack_rows); with the lock-on he stands for them all, as ever. His legs stop
-             * before the weapon asks for its own picture. */
-            if (p->f09 != STAND) Actor_anim_request(rec, 0, 0, 0);
+            /* Some special weapons may be fired on the run (Weapon_attack_rows); with the lock-on he stands for them all, as ever. The run is
+             * ended as its own last phase ends it (Actor_action_turn_in_place), before the weapon asks for its picture: with the old way left in the
+             * record the next run that way has no first picture, never passes its second phase and lets no weapon be used. */
+            if (p->f09 != STAND) {
+                REC16(rec, MOVE_WAY) = REC16(rec, MOVE_ANGLE) = REC16(rec, TURN_SPEED) = 0;
+                Actor_action_set_flag0(rec);
+                Actor_anim_request(rec, 0, 0, 0);
+            }
             /* the stance past its first step, which would level the aim */
             p->f09 = STANCE;
             REC16(rec, PHASE) = 1;
