@@ -42,9 +42,9 @@ static void begin(void) {
     u32 i;
 
     gpu_vk_reset();
-    for (i = 0; i < 64 * 256; i++) page[i] = (u16)(i * 40503u >> 4 | 0x1111u);     /* no texel 0: each cell is a full square */
+    for (i = 0; i < 64 * 256; i++) page[i] = (u16)((i * 40503u >> 4) & (i * 30011u >> 5));     /* about a third of the texels is 0, as round a letter */
     CHECK(gpu_vk_write_vram(960, 256, 64, 256, page));
-    for (i = 0; i < 16; i++) clut[i] = (u16)(i * 1987u + 1u) & 0x7FFF;
+    for (i = 1; i < 16; i++) clut[i] = (u16)(i * 1987u + 1u) & 0x7FFF;      /* entry 0 stays 0: see-through, as in the page's own sets */
     for (i = 0; i < 16; i++) CHECK(gpu_vk_write_vram(960 + i % 4 * 16, 508 + i / 4, 16, 1, clut));
     GP0(0xE3000000u, 0xE4000000u | 319 | 239 << 10, 0xE5000000u, 0xE2000000u, 0xE6000000u, PAGE);
     GP0(0x02503010u, XY(0, 0), XY(320, 240));

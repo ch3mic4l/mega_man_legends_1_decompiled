@@ -272,8 +272,8 @@ void main() {
                                 ivec3(lo.y, lo.y >> 8, 0) & 255, ivec3(lo.z, lo.z >> 8, 0) & 255, ivec2(gl_FragCoord.xy)).xy;
         ivec2 uv = corner & 255;
         uint t = lookup(uv);
-        if (t == 0u) {
-            discard;    /* texel 0000h is fully transparent */
+        if (t == 0u && !picture) {
+            discard;    /* texel 0000h is fully transparent; a sharp picture has its own edge, wider than the cell's letter */
         }
         ivec3 t5 = channels(t);
         if (filtered) {

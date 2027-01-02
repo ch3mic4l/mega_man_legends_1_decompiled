@@ -16,11 +16,11 @@ WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
 pytestmark = pytest.mark.skipif(not WITH_VULKAN, reason="run by make pc-vk-glyph-test")
 
 
-def build(out, sources=()):
+def build(out, sources=(), first=()):
     sdk = vk_sdk.sdk_dir(vk_sdk.lock_entries(ROOT / "tools/tools.lock"), env=os.environ, root=ROOT)
     return subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", *(["-Wno-unused-parameter"] if sources else []), "-DVERSION_PC", "-DNON_MATCHING", "-DMML_VK", "-funsigned-char",
                            "-fno-strict-aliasing", "-fwrapv", "-no-pie", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", "-isystem",
-                           f"{sdk}/include", "-Iinclude", "-Isrc/pc", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/vk", "-Ibuild/pc/vk",
+                           f"{sdk}/include", "-Iinclude", "-Isrc/pc", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/vk", *(f"-I{d}" for d in first), "-Ibuild/pc/vk",
                            "tests/pc_glyph_draw.c", *map(str, sources), str(LIB), "-lm", "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
 
 
@@ -77,3 +77,19 @@ def test_planted_fault(tmp_path, name):
     assert p.returncode == 0, p.stderr
     p = run(tmp_path / "mutant", 2)
     assert p.returncode == 1 and f"glyph_draw: FAIL {where}" in p.stdout, p.stdout + p.stderr
+
+
+def test_planted_fault_of_the_shader(tmp_path):
+    """The picture shows only where the cell has a letter: what the game's key names looked like at 4x until 1 January 2027."""
+    old = "if (t == 0u && !picture)"
+    text = (ROOT / "src/pc/gpu/vk/shaders/prim.frag").read_text()
+    assert text.count(old) == 1
+    (tmp_path / "prim.frag").write_text(text.replace(old, "if (t == 0u)"))
+    sdk = vk_sdk.sdk_dir(vk_sdk.lock_entries(ROOT / "tools/tools.lock"), env=os.environ, root=ROOT)
+    p = subprocess.run([str(vk_sdk.compiler(sdk)), "-V", "--quiet", "--vn", "prim_frag_spv", "-o", str(tmp_path / "prim_frag.spv.h"),
+                        str(tmp_path / "prim.frag")], capture_output=True, text=True)
+    assert p.returncode == 0, p.stdout + p.stderr
+    p = build(tmp_path / "mutant", [ROOT / "src/pc/gpu/vk/gpu_vk.c"], [tmp_path])
+    assert p.returncode == 0, p.stderr
+    p = run(tmp_path / "mutant", 2)
+    assert p.returncode == 1 and "glyph_draw: FAIL places" in p.stdout, p.stdout + p.stderr
