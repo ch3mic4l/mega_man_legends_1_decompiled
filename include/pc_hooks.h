@@ -226,6 +226,13 @@ PcBuster pc_run_begin(unsigned char *actor);
 void pc_run_end(unsigned char *actor, PcBuster shot);
 #define pc_hook_run_begin(a) PcBuster shot = pc_run_begin(a)
 #define pc_hook_run_end(a) pc_run_end(a, shot)
+/* Running while locked on (src/pc/features/lock_run.h), around both action handlers in Actor_action_step: lock_run_begin before run_begin, which
+ * must see the pad without the aim button, lock_run_end after run_end, which puts its own copy of the pad back, and after the walls
+ * have moved him: the lock turns him from the place where he is. lock_run_camera: Camera_scene_step,
+ * before it reads the view. All three return at once with the option off and no view of theirs up. */
+void pc_hook_lock_run_begin(unsigned char *rec);
+void pc_hook_lock_run_end(unsigned char *rec);
+void pc_hook_lock_run_camera(void);
 int pc_run_can_interact(unsigned char *actor);
 #define pc_hook_run_interact(a) do { if (pc_run_can_interact(a)) return 1; } while (0)
 

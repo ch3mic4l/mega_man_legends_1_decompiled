@@ -352,7 +352,9 @@ binding. Escape and F11 are reserved. Escape cancels a binding wait.
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on. On a controller hold R2.
 The crosshair marks where a shot goes. With the mouse it is there whenever you can shoot. With a controller it shows while you aim (the right stick, the aim stance on R2, or a shot) and for a second after, and not while you only walk. To play without it, set Crosshair to Off under Options, Controls: nothing else changes.
-While you hold lock-on, Mega Man stands still, turns to the nearest target and your shots go at it. When you let go, he keeps facing that way.
+While you hold lock-on, Mega Man turns to the nearest target and your shots go at it. When you let go, he keeps facing that way.
+With Run and shoot on (the default) he can also run while he is locked on: left and right circle the target, back steps away from it, and he runs as fast
+as without lock-on. He stands still when you let the movement keys go, and for a special weapon or a kick. With Run and shoot off he stands still while you hold lock-on.
 With the mouse, your shots then return to the height you set with the mouse.
 On a controller, pressing R2 or L2 levels your aim. If the target disappears while you still hold lock-on, shots go straight ahead
 until you move the right stick up or down or lock on again.

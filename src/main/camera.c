@@ -684,6 +684,7 @@ void Camera_scene_step(void) {
     PS1_RESIDUE(step);
     Camera_run_queued_command();
     PC_HOOK(interp_sample, Player_work_pos[0], D_800B51C6[0], D_800B51C8[0]);
+    PC_HOOK(lock_run_camera);
     if (Camera_work.f04 != 1) {
         Camera_build_eye();
         Camera_follow_frames = 0;

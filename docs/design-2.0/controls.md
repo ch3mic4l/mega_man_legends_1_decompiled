@@ -152,9 +152,15 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
      ground movement as the identical input without fire. Both action handlers see the original movement
      inputs during movement with buster requests and shots hidden, so each chooser retains its own direction priority.
      A stationary shot keeps its original stance. The interact button also works during a buster shot, standing or moving (run at a door).
-     Holding aim plants the feet for the aiming stance. A fresh jump press keeps the original takeoff
+     Holding aim without the lock-on plants the feet for the aiming stance; with the lock-on he runs on (5). A fresh jump press keeps the original takeoff
      rules, but a jump button still held after landing is no new press. Airborne shots keep the original
      air and landing physics. Specials and the row 0 kick retain their own attack movement and recoil.
+  5. Running while locked on (user, 2027-01-01; `src/pc/features/lock_run.h`), with Run and shoot on, scheme 2.0 and the game's Lock-On setting on.
+     While the lock-on and a movement key are held, the game's own movement actions run and read the pad without the aim button; beside them the aim stance's
+     own step (`Actor_action_aim_target`) runs once a pass for heading, pitch and camera alone. So the target, its reach and the turn of 0x80 a pass are
+     the stance's, and speed, collision, steps, doors and animation are the movement's. Giving the stance movement instead would have needed
+     a second copy of all of those. Without a movement key he goes into the stance past its first step, which would level the aim. Jump, quick turn and skates keep
+     their own heading; a hit ends the view as it does in the stance; a special weapon and the kick stop him.
 - **Who owns the pitch (review carry, m7-design2ctl1 #1).** The first draft wrote the mouse pitch to +0x108 in hook 1.
   That does not hold: the aim step runs after hook 1 in the same pass and owns that field. Read in C,
   `src/main/game_8003BE40.c`:

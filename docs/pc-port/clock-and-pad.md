@@ -131,7 +131,7 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
 | `manual_aim` | `Actor_manual_aim_requested`, after its test of the saved option Game_work +0x56 | manual unless the lock-on button, the game's +0x13E action (L2), is held, or a gamepad holds the stance's own, +0x140 (R2); the first step of a lock sets +0x108 and its speed +0x10E to 0 |
 | `player_placed` | entry of `Player_place_at_spawn` | the 2.0 pitch = 0 |
 
-- **Lock-on** is the game's own and runs only while the lock-on button is held, in the aim stance, with a target; on a gamepad the stance's button, R2, locks on alone, as in the original (`Nearobj_pick_nearest`: the nearest object the game allows within 2000 units,
+- **Lock-on** is the game's own and runs only while the lock-on button is held, in the aim stance or, with Run and shoot on, beside his run (`src/pc/features/lock_run.h`), with a target; on a gamepad the stance's button, R2, locks on alone, as in the original (`Nearobj_pick_nearest`: the nearest object the game allows within 2000 units,
   also behind him). It turns his heading and moves +0x108 to the target's elevation, at most +-0x1C0; shots and crosshair take that pitch from the step that followed the target up to the next
   pass that reads the pad. The player's own 2.0 pitch is moved by the look alone, also during the lock, and is the shots' again as soon as the button is let go, the target is gone or he leaves the
   stance; the heading stays where the lock turned him. Until m7-lockaim20a the lock wrote into the 2.0 pitch: one lock on something near and low left every later shot, standing or running, going

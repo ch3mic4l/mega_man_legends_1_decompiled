@@ -38,10 +38,10 @@ static s32 shot_pitch(void) {
 }
 
 /* The stick's part of the crosshair's rule (aim.h): in the pass that just ended the game read the pad for him and he aimed. The right stick was
- * out of its dead zone, he stood in the aim stance, or a weapon's action ran. Walking, turning with the game's own buttons and jumping are none of them. */
+ * out of its dead zone, he stood in the aim stance, the lock-on followed a target, or a weapon's action ran. Walking, turning with the game's own buttons and jumping are none of them. */
 static int aimed(void) {
     return used && player != NULL &&
-           (pc_input_look_stick() || player->f09 == ACT_AIM_STANCE || (player->f174 & WEAPON_ACTION) != 0);
+           (pc_input_look_stick() || locked || player->f09 == ACT_AIM_STANCE || (player->f174 & WEAPON_ACTION) != 0);
 }
 
 /* The one place that says whether the scheme is on. */
@@ -148,11 +148,22 @@ int pc_aim_shot_pitch(int *pitch) {
     return 1;
 }
 
+/* The lock-on is held: the button that asks for it, or a gamepad's aim button alone. */
+static int lock_asked(void *rec) {
+    PL_WORK *pl = rec;
+
+    return (REC16(rec, REC_INPUT) & pl->btn_snap_turn) != 0 || (pad_lock & pl->btn_aim) != 0;
+}
+
+int pc_aim_lock_held(void *rec) {
+    return aim_on() && (REC16(rec, REC_INPUT) & ((PL_WORK *)rec)->btn_aim) != 0 && lock_asked(rec);
+}
+
 int pc_aim_manual(void *rec, int *manual) {
     PL_WORK *pl = rec;
 
     if (!aim_on()) return 0;
-    *manual = (REC16(rec, REC_INPUT) & pl->btn_snap_turn) == 0 && (pad_lock & pl->btn_aim) == 0;
+    *manual = !lock_asked(rec);
     if (*manual) return 1;
     /* the game asks only with a target there: its lock follows in this step. The look does not turn him in it: a fast one is quicker than the
      * lock's own turn (0x80 a pass) and would keep every shot beside the target */
