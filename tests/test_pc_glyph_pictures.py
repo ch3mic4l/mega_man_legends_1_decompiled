@@ -203,3 +203,38 @@ def test_planted_fault(tmp_path, name):
     (tmp_path / "glyph_art.c").write_text(art.replace(old, new))
     found = faults(pictures(compile_pictures(tmp_path / "pictures", tmp_path / "glyph_art.c"), 4), 4)
     assert any(said in f for f in found), found
+
+
+# --- the Options screen's own pictures (its heading, the Button pictures row, the Key bindings page) ---
+
+SCREEN = ROOT / "src/pc/features/options/options_screen.c"
+
+
+def option_icons(folder, text):
+    (folder / "options_screen.c").write_text(text)
+    p = subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-unused", "-DVERSION_PC", "-funsigned-char",
+                        "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections", "-iquote", str(folder), "-iquote", "src/pc/features/options",
+                        "-Iinclude", "-Isrc/pc", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "tests/pc_option_icons.c", "src/pc/features/glyph_art.c",
+                        "src/pc/features/overlay/overlay_font.c", "-lm", "-o", str(folder / "icons")], cwd=ROOT, capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    return subprocess.run([folder / "icons"], capture_output=True, text=True)
+
+
+def test_the_options_screen_has_the_sharp_pictures(tmp_path):
+    p = option_icons(tmp_path, SCREEN.read_text())
+    assert (p.returncode, p.stdout) == (0, "pc-option-icons: PASS\n"), p.stderr
+
+
+@pytest.mark.parametrize("line, fault, seen", [
+    ("        sharp_icons(&made, order, version);\n", "", "shapes.w == 384"),                                   # the coarse cells, as before
+    ("    if (pc_glyph_shown(0) == NULL) return;\n", "", None),                                           # off: no picture to draw, the program falls
+    (" || pictures != pc_glyph_changes()", "", "shapes.w == 384"),                                              # the option went on and nobody looked
+    ("pc_glyph_shown(CODE_L2 - CODE_CIRCLE)", "pc_glyph_shown(CODE_R2 - CODE_CIRCLE)", "memcmp(p->rgba, want"),
+    ("sharp_icon(shapes, 4, i, pc_glyph_shown(button))", "sharp_icon(shapes, 4, i, pc_glyph_shown(i))", "ground(&i->shapes, 0) == 'Y'"),
+    (".original = button}", ".original = i}", "pixels_of(&i->own[k]"),
+], ids=["cells", "off", "no look", "L2", "order", "own"])
+def test_planted_fault_of_the_options_screen(tmp_path, line, fault, seen):
+    text = SCREEN.read_text()
+    assert text.count(line) == 1
+    p = option_icons(tmp_path, text.replace(line, fault))
+    assert p.returncode != 0 and (seen is None or f"{seen}" in p.stderr), (p.returncode, p.stderr)

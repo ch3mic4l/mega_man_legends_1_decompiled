@@ -31,6 +31,10 @@ void pc_glyph_art(const Glyph *glyph, u16 words[12][3]);
 /* The layout the pictures of a gamepad follow now: GLYPH_YBAX, GLYPH_XABY or GLYPH_SHAPES. "Auto" is the connected gamepad's type; no pictures
  * (GLYPH_OFF) and no gamepad are the game's shapes. */
 GlyphLayout pc_glyph_pad_layout(void);
+/* Picture i of the eight as it stands on the page now, for a picture of its own elsewhere (pc_glyph_sharp); NULL: the game's own cells are there.
+ * pc_glyph_changes is another number after each change of any of them. */
+const Glyph *pc_glyph_shown(int i);
+u32 pc_glyph_changes(void);
 /* The game's own picture i of the eight (the font's order: Circle, Triangle, Cross, Square, L1, L2, R1, R2), whatever is shown in its place now.
  * 0 while none is kept: the font page then holds the game's own. */
 int pc_glyph_original(int i, u16 words[12][3]);

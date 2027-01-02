@@ -10,4 +10,8 @@
  * `text` NULL: the picture of `glyph` (w = 12), a console shape for GLYPH_ORIGINAL; else a key's name in a light cap as wide as its strip. */
 void pc_glyph_sharp(const Glyph *glyph, const char *text, u32 w, u32 scale, u32 *rgba);
 
+/* The size for a picture of the overlay, which makes it smaller to the window's own pixels: PC_GLYPH_SIDE square. */
+#define PC_GLYPH_FINE 8
+#define PC_GLYPH_SIDE (12 * PC_GLYPH_FINE)
+
 #endif

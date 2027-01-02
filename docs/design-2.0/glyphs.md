@@ -55,6 +55,10 @@ The pass at the game's own size still draws the cell. VRAM, what the game reads 
 | Shoulders, stick buttons, arrows, menu buttons | A light cap with dark letters and a dark rim. |
 | Names of keys and mouse buttons | The name on a light cap as wide as the strip the line was laid out with. |
 
+**The window's own layer.** The heading of the Options screen (LT, RT), its Button pictures row, the shapes on the Key bindings page and the
+button of the Skip prompt are drawn by `src/pc/features/overlay/` in the window's pixels, with both renderers. They take the same pictures, made at
+eight pixels to one of the game's and averaged down. `--glyphs off` leaves them the font page's cells.
+
 **Original renderer, and High at 1x.** The cells themselves are a bright disc or cap without a ring, and the letter is cut out of it in the
 shadow colour: 6 x 8 pixels, two wide in the stroke, for the four round buttons; 4 x 8 for each letter of a pair. The console's four shapes
 and the names of keys stay the game's own pixels there.

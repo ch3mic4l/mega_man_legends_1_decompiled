@@ -21,6 +21,7 @@ static PcGlyphNames names;
 /* What the High resolution renderer draws in the cells' place (vk_backend.h, GpuVkPicture): the eight, then the strips of the names. */
 static GpuVkPicture strips[PC_GLYPH_STRIPS];
 static u8 picture_of[GPU_VK_PICTURES];
+static u32 changes;
 
 static void paint(u32 index, u32 scale, u32 *rgba) {
     int i = picture_of[index], strip = i - 8;
@@ -35,6 +36,7 @@ static void sharpen(void) {
     u32 n = 0;
     int i;
 
+    changes++;
     for (i = 0; page && i < 8 + PC_GLYPH_STRIPS; i++) {
         GpuVkPicture p = i < 8 ? (GpuVkPicture){(u8)(12 * i), 48, 12} : strips[i - 8];
 
@@ -171,6 +173,14 @@ static void forget(void) {
 
 GlyphLayout pc_glyph_layout(void) {
     return option;
+}
+
+const Glyph *pc_glyph_shown(int i) {
+    return page && i >= 0 && i < 8 ? &shown[i] : NULL;
+}
+
+u32 pc_glyph_changes(void) {
+    return changes;
 }
 
 int pc_glyph_original(int i, u16 words[12][3]) {
