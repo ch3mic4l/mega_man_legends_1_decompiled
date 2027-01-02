@@ -465,11 +465,13 @@ def unchanged(seed):
     for _ in range(40):
         stance += "*foe:%d,%d,%d " % (rng.randrange(-900, 1500), rng.randrange(-900, 900), rng.randrange(-400, 400))
         stance += f"- .24 +2 .{rng.randrange(4, 40)} +2+{rng.choice(('A', 'A', 'S', 'Z', 'X', 'A+Z'))} .{rng.randrange(2, 30)} +2 .{rng.randrange(2, 20)} - .24 +{rng.choice(DIRECTIONS)} .{rng.randrange(4, 20)} "
-    real = "*pad .1400 *life:0 "
-    return {"run-and-shoot-off": (real + walk(seed, True), lock_aim.DEATH, "2.0"), "scheme-1.0": (real + walk(seed, True), lock_aim.DEATH + lock_aim.KEEN, "1.0"),
-            "scheme-1.0-off": (real + walk(seed, True), lock_aim.DEATH, "1.0"),
-            "lock-on-setting-off": (real + "*calm *lockon:0 " + walk(seed, True), lock_aim.DEATH + lock_aim.KEEN, "2.0"),
-            "stance": (stance + "- .30", lock_aim.DEATH + lock_aim.KEEN, "2.0"), "no-lock": (real + walk(seed, False), lock_aim.DEATH + lock_aim.KEEN, "2.0")}
+    # the area's own enemies and the game's own choice of them, or a target staged by hand and no enemy: among them it may find no free record
+    real, calm = "*pad .1400 *life:0 " + walk(seed, True, staging=False), "*pad .1400 *calm *life:0 " + walk(seed, True)
+    return {"run-and-shoot-off": (calm, lock_aim.DEATH, "2.0"), "run-and-shoot-off-real": (real, lock_aim.DEATH, "2.0"),
+            "scheme-1.0": (real, lock_aim.DEATH + lock_aim.KEEN, "1.0"), "scheme-1.0-off": (calm, lock_aim.DEATH, "1.0"),
+            "lock-on-setting-off": (calm.replace("*life:0 ", "*life:0 *lockon:0 ", 1), lock_aim.DEATH + lock_aim.KEEN, "2.0"),
+            "stance": (stance + "- .30", lock_aim.DEATH + lock_aim.KEEN, "2.0"),
+            "no-lock": ("*pad .1400 *calm *life:0 " + walk(seed, False), lock_aim.DEATH + lock_aim.KEEN, "2.0")}
 
 
 CASES = {"staged": (staged(LOCK), lock_aim.DEATH + lock_aim.KEEN, "2.0"), "staged_free": (staged(""), lock_aim.DEATH + lock_aim.KEEN, "2.0"),

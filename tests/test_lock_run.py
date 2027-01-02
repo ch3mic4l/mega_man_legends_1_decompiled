@@ -252,7 +252,7 @@ def test_the_crosshair_is_level_in_the_pass_a_jump_ends_in():
         rows[70]["P"].update({"cpitch": 0, **landing})
     run.steady("t", log(change=aimed))
     for n, change in [(71, lambda rows: (aimed(rows), rows[71]["P"].update(cpitch=0))), (70, lambda rows: aimed(rows, cyaw=3)), (70, lambda rows: aimed(rows, cpitch=-5)),
-                      (70, lambda rows: (aimed(rows), rows[69]["P"].update(act=2, cyaw=rows[69]["P"]["yaw"])))]:
+                      (70, lambda rows: rows[70]["P"].update(g108=-131))]:       # no jump before it
         with pytest.raises(ValueError, match=f"pass {n}: the crosshair is at"):
             run.steady("t", log(change=change))
 
