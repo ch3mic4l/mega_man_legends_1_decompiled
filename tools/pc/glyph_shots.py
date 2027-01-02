@@ -190,6 +190,9 @@ def memory(name, work, timeout):
             extra += ["--dump-at", m, str(FILES / f"glyph_memory-{name}-{look}-{i}.png")]
         text = play(name, extra, device, work, f"{name}-{look}-memory", timeout)
         rows = [(c["n"], c["kind"], c["frame"], c["window"], c["stage"], tuple(c["pages"])) for c in json.loads(chain.read_text())["checkpoints"]]
+        for i, row in enumerate(rows):
+            if type(row[0]) is not int or row[0] != i:
+                raise Refused(f"{name}: the {look} side: checkpoint {i} has n={row[0]!r}, expected {i}")
         times = MOMENT.findall(text)
         sides[look] = (Side(look, rows, program=PROGRAM, how=tuple(layout_args(layout)), log=text, output=chain, began=began,
                             end=(len(times), len(moments))), times)
