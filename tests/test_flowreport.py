@@ -6897,4 +6897,3 @@ def test_flowbound20a_live_followup_dropped_or_missing_tip(tmp_path, tip_state, 
     waiting = set()
     runnable = fr.servbot_runnable(db_path, "mml", tmp_path / "events.log", core=_FakeCore(), now=NOW, waiting=waiting)
     assert ("codefix1-r1" in (set(runnable) | waiting)) == live
-
