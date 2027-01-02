@@ -540,14 +540,15 @@ def pictures(here, more):
     here.mkdir(parents=True, exist_ok=True)
     press.write_text(press_lines())
     moments.write_text('moments:\n  - {name: locked-run, spec: "pass:1760", what: "the first fight, running locked on"}\n')
-    log = play(program(here), here, "pictures", (".1750", ["--press-file", str(press), *lock_aim.KEEN], "2.0"))
+    script = str(press.relative_to(ROOT))       # frame_rate_play.py takes no other
+    log = play(program(here), here, "pictures", (".1750", ["--press-file", script, *lock_aim.KEEN], "2.0"))
     first, last = PICTURES
     there = [x for x in passes(log, "pictures") if first <= x["n"] <= last]
     locked = sum(bool(x["held"] & lock_aim.R2 and x["target"] and x["act"] in GROUND) for x in there)
     print(f"pictures: in passes {first} to {last} he moves with the lock in {locked} of {len(there)}", flush=True)
     if locked < 150:
         raise ValueError(f"pictures: too few to say anything: {Counter((hex(x['held']), x['act'], bool(x['target'])) for x in there).most_common(12)}")
-    return subprocess.run([sys.executable, str(ROOT / "tools/pc/frame_rate_play.py"), "--moments", str(moments), "--press-file", str(press), "--pixels", f"{first}:{last}", "--expect", "blend",
+    return subprocess.run([sys.executable, str(ROOT / "tools/pc/frame_rate_play.py"), "--moments", str(moments), "--press-file", script, "--pixels", f"{first}:{last}", "--expect", "blend",
                            "--option", "controls.scheme=2.0", "--option", "game.run_and_shoot=on", *more], cwd=ROOT).returncode
 
 
@@ -586,12 +587,12 @@ def same_play(name, sides):
 
 def settings(game, here, name, case):
     script, args = case
-    sides = {}
+    sides = {}      # several windows on one hidden screen: only one of them has the focus, so none may wait for it
     for setting, options in SETTINGS.items():
-        words = [w for key, value in {"controls.scheme": "2.0", "game.run_and_shoot": "on", **options}.items() for w in ("--option", f"{key}={value}")]
+        words = [w for key, value in {"controls.scheme": "2.0", "game.run_and_shoot": "on", "game.pause_background": "off", **options}.items() for w in ("--option", f"{key}={value}")]
         log = play(game, here / setting, name, (script, [*args, *words]), LIVE_TWIN="1", **gpu_run.program_screen())     # "offscreen" on a card never ends
         out = (here / setting / f"{name}.out").read_text()
-        wrong = gpu_run.check_run(out, words, f"{name} {setting}")
+        wrong = gpu_run.check_run(out, ["--window", *words], f"{name} {setting}")        # the play has a window, as the player's has
         if wrong:
             raise ValueError(f"{name} {setting}: {wrong}")
         sides[setting] = (log, out)

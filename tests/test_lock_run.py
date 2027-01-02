@@ -374,6 +374,7 @@ def test_a_setting_that_was_not_drawn_on_the_card_is_refused(monkeypatch, tmp_pa
     with pytest.raises(ValueError, match="first crosshair: not on the card"):
         run.settings(None, tmp_path, "first", ("", []))
     assert [text for text, _ in asked] == ["said by player", "said by crosshair"] and all(run.gpu_run.asks_vulkan(args) for _, args in asked)
+    assert all(args[0] == "--window" and "game.pause_background=off" in args for _, args in asked)
     assert set(screens) == {("offscreen", None)}
     # in a card run the window is on the hidden screen: on "offscreen" the card's driver never ends (MJS 270101-154514-66f269, 1500 s)
     monkeypatch.setenv(run.gpu_run.CARD, "a card")
@@ -384,6 +385,23 @@ def test_a_setting_that_was_not_drawn_on_the_card_is_refused(monkeypatch, tmp_pa
             with pytest.raises(ValueError, match="not on the card"):
                 plays.result()
     assert set(screens) == {("x11", ":7")} and saved == [1]     # the cards are saved once, not by every play at the same time
+
+
+def test_the_pictures_press_file_is_one_frame_rate_play_takes(monkeypatch, tmp_path):
+    """An absolute path was refused there (MJS 270101-174255-db93f4)."""
+    import redux_frame
+    row, called = {"n": 0, "held": run.lock_aim.R2, "target": 1, "act": next(iter(run.GROUND))}, []
+    monkeypatch.setattr(run, "ROOT", tmp_path)
+    monkeypatch.setattr(redux_frame, "ROOT", tmp_path)
+    monkeypatch.setattr(run, "program", lambda here: "the game")
+    monkeypatch.setattr(run, "play", lambda *how: [])
+    monkeypatch.setattr(run, "passes", lambda log, name: [{**row, "n": n} for n in range(1500, 1750)])
+    monkeypatch.setattr(run.subprocess, "run", lambda words, **how: called.append(words) or run.subprocess.CompletedProcess(words, 0))
+    assert run.pictures(tmp_path / "build/pc/x", []) == 0
+    words = called[0]
+    assert redux_frame.repo_file(words[words.index("--press-file") + 1], "here", "--press-file")
+    with pytest.raises(redux_frame.SetupError, match="not a path relative"):
+        redux_frame.repo_file(str(tmp_path / "build/pc/x/lock_run.press"), "here", "--press-file")
 
 
 def test_no_game_outside_a_job(monkeypatch):
