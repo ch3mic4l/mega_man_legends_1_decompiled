@@ -58,27 +58,36 @@ def test_error(folder, kind, expected):
 
 
 @real
-def test_support_car(folder):
+@pytest.mark.parametrize("count", [1, 15])
+def test_support_car(folder, count):
     name = folder.name + ".mcd"
     fc.game(["--no-audio", "--press-file", "config/pc_play_citygate.press", "--frames", "26570",
              "--save-at", "pass:26560", "0", "--save-card", name, "--save-entry", "1",
              "--save-pos", "-3306,-1,1664,1024", "--save-car", "3,1"])
-    source = (fc.CARDS / name).read_bytes()
+    source = fc.fill((fc.CARDS / name).read_bytes(), count, False)
+    video = (["--renderer", "vulkan", "--window", "--jev-record"]
+             if os.getenv("MML_CARD_WINDOW") == "1" else ["--no-audio"])
     twins = []
     for setting in ("off", "on"):
         log = folder / (setting + ".jev")
         path = folder / (setting + ".mcd")
         path.write_bytes(source)
-        out = fc.game(["--no-audio", "--trace-state", "--press-file", "config/pc_play_savepoint.press",
+        out = fc.game([*video, "--trace-state", "--press-file", "config/pc_play_savepoint.press",
                        "--frames", "12500", "--card1", path, "--option", "game.fast_loading="+setting,
                        "--jev-log", log, "--jev-step", "1", "--jev-ramdump", "12499"])
         rows = [line.split() for line in out.splitlines() if line.startswith("card-time ")]
         assert [int(r[1]) for r in rows] == list(range(1, 12502))
-        print("support", setting, rows[-1], flush=True)
-        assert rows[-1][-2] == "1"
+        print("support", count, setting, rows[-1], flush=True)
+        for before, after in zip(rows, rows[1:]):
+            if before[7] != after[7] or before[-2:] != after[-2:]:
+                print(" ".join(after))
+        # card_model.c increments generation on create AND on write.
+        assert rows[-1][7] == "1.5.4" and rows[-1][-2:] == [str(2 if count == 1 else 1), "0"]
         data = (folder / (setting + "-2.0.mcd")).read_bytes()
         ram = Path(f"{log}.12499.ram").read_bytes()
-        assert len(ram) == 2097152 and len(data) == 131072 and data[256] == 0x51 and source[256] != 0x51
+        assert len(ram) == 2097152 and len(data) == 131072 and data[256] == 0x51
+        assert source[256] == (0xa0 if count == 1 else 0x51)
+        assert path.read_bytes() == source and data[16384:24576] != source[16384:24576]
         twins.append((data, ram))
     assert twins[0][0] == twins[1][0]
     assert twins[0][1] == twins[1][1]
