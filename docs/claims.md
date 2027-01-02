@@ -1450,6 +1450,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | scenenames20a | m7-scenenames20a r1: docs/design-2.0/scene-names.md, docs/design-2.0/README.md | released |
 | fastcard20a | m7-fastcard20a r1: src/pc/psyq/libetc.c src/pc/sdl/audio.c src/pc/sdl/audio.h src/pc/features/fast_loading.c src/pc/features/fast_loading.h src/pc/features/options/option_table.c src/pc/game/pc_main.c src/pc/game/frontend.c tools/pc/fast_card.py tests/test_fast_card.py docs/design-2.0/README.md; src/pc/selftest/audio_sink_test.c tools/pc/fast_loading.py | released |
 | fastcard20afix1 | m7-fastcard20afix1 r1: tests/test_fast_card.py tools/pc/fast_card.py src/pc/sdl/audio.c src/pc/game/pc_main.c src/pc/game/frontend.c src/pc/features/play_timer.c; src/pc/sdl/video.c src/pc/sdl/video.h | released |
+| reltext20a | m7-reltext20a r1: m7-reltext20a r1 (mml-m7-reltext20a-r1): docs/claims.md (own row), docs/design-2.0/scene-names.md (lines 135, 139, 140 finding); four draft release texts in ~/.cache/mml-tmp/reltext20a/out/ | released |
 
 ## Coordination point: `game_80037534.c`
 
