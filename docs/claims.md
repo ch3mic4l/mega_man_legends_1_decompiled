@@ -1447,7 +1447,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | fin20-pairs | m7-fin20pairs r1: fin20pairs candidate option matrix runs and text evidence only (no production edits) | released |
 | rel20-final | m7-relfin20a r1: docs/release-audit-2.0.md, config/pc_version.yaml, docs/claims.md (own row) | released |
 | runlock20a | m7-runlock20a r1: m7-runlock20a r1 (mml-m7-runlock20a-r1, 2027-01-01, BASE `c2fe21bfa4`): `docs/claims.md` (own row), `src/pc/features/lock_run.c`, `src/pc/features/lock_run.h`, `src/pc/features/run_shoot.c`, `src/pc/features/aim/aim.c`, `src/pc/features/aim/aim.h`, `src/pc/game/pc_main.c` (one install line), `include/pc_hooks.h`, `src/main/actor_actions.c` and `src/main/camera.c` (PC_HOOK lines only), `tests/pc_lock_live.c`, `tests/test_lock_run.py`, `tests/test_lock_aim.py`, `tests/test_original_callers.py`, `tools/pc/lock_run.py`, `tools/pc/lock_aim.py`, `src/pc/features/options/option_checks.yaml`, `docs/playing.md`, `docs/design-2.0/controls.md`, `docs/pc-port/clock-and-pad.md`, `docs/commands/pc.md`; local test: lane tip (orchestrator); `tests/pc_lock_run_live.c`, `tools/pc/lock_shots.py` | released |
-| flowbound20a | m7-flowbound20a r1: tools/flowreport.py, tests/test_flowreport.py, docs/commands/orch.md | live |
+| flowbound20a | m7-flowbound20a r1: tools/flowreport.py, tests/test_flowreport.py, docs/commands/orch.md | released |
 
 ## Coordination point: `game_80037534.c`
 
