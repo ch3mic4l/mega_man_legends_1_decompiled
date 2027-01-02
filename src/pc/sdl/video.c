@@ -37,6 +37,13 @@ uint64_t pc_video_ticks_ms(void) {
     return SDL_GetTicks() - background_ms;
 }
 
+/* Exercise the real event pump from a scripted window run. */
+int pc_video_test_close(void) {
+    SDL_Event event = {0};
+    event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+    return SDL_PushEvent(&event);
+}
+
 struct PcVideo {
     SDL_Window *window;
     SDL_Renderer *renderer;

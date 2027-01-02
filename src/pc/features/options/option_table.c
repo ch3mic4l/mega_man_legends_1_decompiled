@@ -158,7 +158,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_RUN_AND_SHOOT] = {.key = "game.run_and_shoot", .page = PC_OPTION_GAME, .label = "Run and shoot", .help = "Fire the buster while you walk. Works when you leave Options.",
         TOGGLE, PLAYER_ON, .applies = PC_OPTION_ON_CLOSE, .built = 1},
     [PC_OPT_FAST_LOADING] = {.key = "game.fast_loading", .page = PC_OPTION_GAME, .label = "Fast loading",
-        .help = "Shorter loading times. Works from the next load.",
+        .help = "Speeds up memory card and stage loads. Works from the next load.",
         TOGGLE, PLAYER_ON, .applies = PC_OPTION_NEXT_LOAD, .built = 1},
     [PC_OPT_SAVE_ANYWHERE] = {.key = "game.save_anywhere", .page = PC_OPTION_GAME, .label = "Save anywhere", .help = "Adds Save to the START menu. Works when you leave Options.",
         TOGGLE, PLAYER_ON, .applies = PC_OPTION_ON_CLOSE, .built = 1},

@@ -148,7 +148,7 @@ def timed(folder, fast, trial, card, short):
         elapsed(label, name, states, start, stop)
     if not short:
         states, _, _ = run(folder, label + "-continue", fast, CONTINUE, 5150, True, card)
-        elapsed(label, "Continue", states, 4938, 5079 + fast)
+        elapsed(label, "Continue", states, 4938, 5079)
 
 
 def elapsed(label, name, states, start, stop):

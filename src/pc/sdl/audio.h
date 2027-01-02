@@ -97,6 +97,7 @@ void pc_audio_put(PcAudioOut *out, const s16 *lr, u32 nframes);
  * but not the ring; when it goes off the ring fills to the prefill and fades in. Mixing is unchanged. NULL is allowed. */
 void pc_audio_set_muted(PcAudioOut *out, int on);
 /* Game thread, for the interval until the next presentation. Only the live device is affected. */
+void pc_audio_card_delay(PcAudioOut *out, int active);
 void pc_audio_set_unpaced(PcAudioOut *out, int on);
 
 /* Installs out as the sound clock's sink: render = the frames due, mixed by pc_spu_render, into pc_audio_put; cd_input =

@@ -104,6 +104,7 @@ struct PcAudioOut {
     int muted;
     uint64_t skipped;
     int unpaced;
+    int card_delay;
     u32 hold_fill, saved, played_tail, fade_in;
     s16 fade[2 * DRC_RAMP];
     uint64_t cd_in;             /* CD input frames offered to the SPU's CD FIFO (cd_dropped of them refused) */
@@ -437,8 +438,14 @@ PcAudioOut *pc_audio_open_null(void) {
 }
 
 /* During fast loading hold the queue at its entry level (at most prefill) and fade the old tail over 256 frames. */
+/* Keep the next sample and sequencer event adjacent to the last audible
+ * one across the synchronous card wait. Leave developer WAVs clocked. */
+void pc_audio_card_delay(PcAudioOut *out, int active) {
+    if (out && out->ring_on && !out->wav) out->card_delay = active;
+}
+
 void pc_audio_set_unpaced(PcAudioOut *out, int on) {
-    if (!out || !out->ring_on || out->unpaced == !!on) return;
+    if (!out || !out->ring_on || out->card_delay || out->unpaced == !!on) return;
     out->unpaced = !!on;
     if (on) {
         uint64_t head = atomic_load_explicit(&out->ring.head, memory_order_relaxed);
@@ -544,6 +551,7 @@ static void sink_render(void *ctx, u32 nframes) {
     s16 buf[AUDIO_CHUNK_FRAMES * 2u];
     PcAudioOut *out = ctx;
 
+    if (out->card_delay) return;
     while (nframes > 0) {
         u32 n = nframes > AUDIO_CHUNK_FRAMES ? AUDIO_CHUNK_FRAMES : nframes;
 
@@ -570,7 +578,7 @@ static void sink_cd_input(void *ctx, const s16 *lr, u32 nframes) {
 /* seq_tick: one pass of the libsnd HLE's sequencer. The clock calls it after the render of the vblank interval it ends
  * (sound_clock.h), so a tick's events change the frames from the next one on. */
 static void sink_seq_tick(void *ctx) {
-    (void)ctx;
+    if (((PcAudioOut *)ctx)->card_delay) return;
     pc_snd_seq_tick();
 }
 
