@@ -6621,3 +6621,181 @@ def test_map_waiter(case, alarm, tmp_path, monkeypatch, capsys):
     assert ("ALERT lane_parked_minutes mml-m7-fin20card-r1:" in out) == alarm, out
     assert rc == int(alarm)
     assert sorted(calls) == ([] if case == "active-exit" else sorted(maps))
+
+
+# ---- m7-flowbound20a: ready/queued tasks bound to a busy lane while another same-model coder is free ----------------------------
+
+def test_flowbound20a_starved_names_ready_and_queued_tasks_bound_to_busy_lane(sbq, tmp_path, monkeypatch, capsys):
+    """01-01 21:44 case through fr.main() with real servbot.db and flow.db: two ready tasks (parked jobs finished) and
+    a queued --lane task bound to busy lane1 must be named with their busy lane and ready-since time on free mml-coder2."""
+    monkeypatch.setenv("SERVBOT_DB", str(tmp_path / "servbot.db"))
+    repo, orch = tmp_path / "repo", tmp_path / "orch"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text(
+        "models:\n  opus: {agent: claude}\n  astra: {agent: codex}\n"
+        "panes:\n"
+        "  mml-coder: {model: opus, lane: lane1, worktree: /w/MML1-lane1, sections: [Coder rules]}\n"
+        "  mml-coder2: {model: opus, lane: lane2, worktree: /w/MML1-lane2, sections: [Coder rules]}\n"
+        "  mml-coder3: {model: astra, lane: lane3, worktree: /w/MML1-lane3, sections: [Coder rules]}\n"
+    )
+    orch.mkdir()
+
+    # lane1 is busy running a third task (unbound task dispatched to lane1: lane=None, pane=mml-coder).
+    sbq.add("mml-m7-busy-r1", state="running", role="code", model="opus", lane=None,
+            created=NOW - 2 * H, started=NOW - H)
+    sbq.set("mml-m7-busy-r1", pane="mml-coder", run_lane="lane1")
+    # Two ready tasks (parked tasks whose jobs finished) bound to lane1, plus a queued --lane lane1 task.
+    sbq.add("mml-m7-parked1-r1", state="ready", role="code", model="opus", lane="lane1",
+            created=NOW - 2 * H, ready_at=NOW - 35 * M)
+    sbq.add("mml-m7-parked2-r1", state="ready", role="code", model="opus", lane="lane1",
+            created=NOW - 2 * H, ready_at=NOW - 25 * M)
+    sbq.add("mml-m7-queued1-r1", state="queued", role="code", model="opus", lane="lane1",
+            created=NOW - 15 * M)
+    # Controls that must NOT be named on opus mml-coder2:
+    # - a blocked task bound to lane1 (unfinished dependency)
+    sbq.add("mml-m7-blocked1-r1", state="queued", role="code", model="opus", lane="lane1",
+            created=NOW - 40 * M, deps=["mml-m7-busy-r1"])
+    # - an astra task bound to busy lane3 (different model)
+    sbq.add("mml-m7-busy3-r1", state="running", role="code", model="astra", lane="lane3",
+            created=NOW - H, started=NOW - 30 * M)
+    sbq.set("mml-m7-busy3-r1", pane="mml-coder3", run_lane="lane3")
+    sbq.add("mml-m7-other-model-r1", state="ready", role="code", model="astra", lane="lane3",
+            created=NOW - H, ready_at=NOW - 20 * M)
+    # mml-coder2 finished its last task 30m ago and is free/dispatchable.
+    sbq.add("mml-m7-prev2-r1", state="done", role="code", model="opus", lane="lane2",
+            created=NOW - 2 * H, started=NOW - 90 * M, finished=NOW - 30 * M)
+    sbq.set("mml-m7-prev2-r1", pane="mml-coder2")
+
+    agents = [
+        {"pane_id": "w1:p1", "terminal_id": "t1", "agent": "claude", "name": "mml-coder",
+         "terminal_title_stripped": "mml-coder", "cwd": "/w/MML1-lane1", "agent_status": "working", "interactive_ready": False},
+        {"pane_id": "w1:p2", "terminal_id": "t2", "agent": "claude", "name": "mml-coder2",
+         "terminal_title_stripped": "mml-coder2", "cwd": "/w/MML1-lane2", "agent_status": "idle", "interactive_ready": True},
+        {"pane_id": "w1:p3", "terminal_id": "t3", "agent": "codex", "name": "mml-coder3",
+         "terminal_title_stripped": "mml-coder3", "cwd": "/w/MML1-lane3", "agent_status": "working", "interactive_ready": False},
+    ]
+
+    def fake(cmd, cwd=None, **kw):
+        if cmd[0] == "git":
+            return 0, "", ""
+        if cmd[:2] == ["herdr", "agent"]:
+            return 0, json.dumps({"result": {"agents": agents}}), ""
+        if cmd[0] == "servbot":
+            if cmd[1] == "ls":
+                return 0, json.dumps(sbq.tasks()), ""
+            return 0, "[]", ""
+        return 0, REAL_MJS_HOSTS if cmd[:2] == ["mjs", "hosts"] else "[]", ""
+
+    monkeypatch.setattr(fr, "_run", fake)
+    rc = fr.main(["--repo", str(repo), "--orch-dir", str(orch), "--queue", "mml", "--now", str(NOW)])
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "ALERT coder_starved_minutes mml-coder2:" in out
+    assert "ready task(s) bound to busy lane:" in out
+    for tid, st, ts in (
+        ("mml-m7-parked1-r1", "ready", NOW - 35 * M),
+        ("mml-m7-parked2-r1", "ready", NOW - 25 * M),
+        ("mml-m7-queued1-r1", "queued", NOW - 15 * M),
+    ):
+        expected_part = f"{tid} ({st}, lane lane1, ready since {fr.when(ts, NOW)})"
+        assert expected_part in out, out
+        assert expected_part in (orch / "flow-report.md").read_text()
+    assert "mml-m7-blocked1-r1" not in out
+    assert "mml-m7-other-model-r1" not in out
+
+    # Planted fault: lane1 becomes FREE (its running task finishes). Its tasks must NOT be named as bound to a busy lane.
+    sbq.set("mml-m7-busy-r1", state="done", finished=NOW - M)
+    rc2 = fr.main(["--dry-run", "--repo", str(repo), "--orch-dir", str(orch), "--queue", "mml", "--now", str(NOW + M)])
+    out2 = capsys.readouterr().out
+    assert rc2 != 2
+    assert "ready task(s) bound to busy lane:" not in out2
+    assert "mml-m7-parked1-r1" not in out2
+    assert "mml-m7-queued1-r1" not in out2
+
+
+@pytest.mark.parametrize("legacy_strip", [("bound_waiting",), ("task", "reason", "bound_waiting")])
+def test_flowbound20a_old_disposition_keeps_muting(env, legacy_strip):
+    """A disposition written before flowbound20a (stored figures without bound_waiting, or pre-alertquiet1) must keep
+    muting coder_starved_minutes even when bound-waiting tasks are present, while a new cause still wakes."""
+    coders = [
+        {"pane": "mml-coder", "model": "opus", "lane": "lane1", "kind": "claude", "worktrees": ["/w/MML1-lane1"]},
+        {"pane": "mml-coder2", "model": "opus", "lane": "lane2", "kind": "claude", "worktrees": ["/w/MML1-lane2"]},
+    ]
+    busy = dict(task("busy1", lane="lane1", state="running", started=NOW - H), model="opus", pane="mml-coder")
+    bound1 = dict(task("bound1", lane="lane1", state="ready"), model="opus", created=NOW - 2 * H, ready_at=NOW - 30 * M)
+    prev2 = done_on("mml-coder2", NOW - H, id="prev2")
+    env["state"]["data"] = data(coders=coders, tasks=[busy, bound1, prev2],
+                                agent_states={"mml-coder": agent_rec(coders[0], status="working", ready=False),
+                                              "mml-coder2": agent_rec(coders[1])})
+    assert fr.main(at(env, NOW)) == 1
+    # Simulate an older flow.db run recorded before this change.
+    with sqlite3.connect(env["orch"] / "flow.db") as con:
+        row = con.execute("SELECT id, figures FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+        figures = json.loads(row[1])
+        for c in figures["starved_coders"]:
+            for k in legacy_strip:
+                c.pop(k, None)
+        con.execute("UPDATE runs SET figures=? WHERE id=?", (json.dumps(figures), row[0]))
+    add_acceptance(env, NOW + M, "coder2 starved ACCEPTED")
+    # Still muted at NOW + 121m despite bound1 waiting on busy lane1.
+    assert fr.main(at(env, NOW + 121 * M)) == 0
+    # Planted fault: mml-coder2 runs and finishes a new task -> new cause must wake.
+    env["state"]["data"]["tasks"][2] = done_on("mml-coder2", NOW + 100 * M, id="prev2-new")
+    assert fr.main(at(env, NOW + 122 * M)) == 1
+
+
+def test_flowbound20a_new_disposition_mutes_same_bound_set_and_wakes_on_new_bound_task(env):
+    """A disposition written after flowbound20a stays muted while the same bound tasks wait (age ticks only),
+    and wakes if a new ready task becomes bound to a busy lane."""
+    coders = [
+        {"pane": "mml-coder", "model": "opus", "lane": "lane1", "kind": "claude", "worktrees": ["/w/MML1-lane1"]},
+        {"pane": "mml-coder2", "model": "opus", "lane": "lane2", "kind": "claude", "worktrees": ["/w/MML1-lane2"]},
+    ]
+    busy = dict(task("busy1", lane="lane1", state="running", started=NOW - H), model="opus", pane="mml-coder")
+    bound1 = dict(task("bound1", lane="lane1", state="ready"), model="opus", created=NOW - 2 * H, ready_at=NOW - 30 * M)
+    prev2 = done_on("mml-coder2", NOW - H, id="prev2")
+    env["state"]["data"] = data(coders=coders, tasks=[busy, bound1, prev2],
+                                agent_states={"mml-coder": agent_rec(coders[0], status="working", ready=False),
+                                              "mml-coder2": agent_rec(coders[1])})
+    assert fr.main(at(env, NOW)) == 1
+    add_acceptance(env, NOW + M, "coder2 starved ACCEPTED")
+    # Same bound set, only elapsed time changed -> stays muted.
+    assert fr.main(at(env, NOW + 121 * M)) == 0
+    # A second ready task appears on busy lane1 -> cause changed -> wakes.
+    bound2 = dict(task("bound2", lane="lane1", state="ready"), model="opus", created=NOW - H, ready_at=NOW + 100 * M)
+    env["state"]["data"]["tasks"].append(bound2)
+    assert fr.main(at(env, NOW + 122 * M)) == 1
+
+
+@pytest.mark.parametrize("state,expected", [
+    ("ready", True), ("queued", True),
+    ("running", False), ("parked", False), ("done", False), ("failed", False), ("cancelled", False),
+    ("unknown", False), (None, False), ("", False),
+])
+def test_flowbound20a_bound_waiting_closed_states_and_identity(state, expected):
+    """Contract (a)/(f): only queued/ready code tasks matching the free coder's model on a busy other lane are named."""
+    coders = [
+        {"pane": "mml-coder", "model": "opus", "lane": "lane1", "kind": "claude", "worktrees": ["/w/MML1-lane1"]},
+        {"pane": "mml-coder2", "model": "opus", "lane": None, "kind": "claude", "worktrees": None},
+    ]
+    busy = dict(task("busy1", lane=None, state="running", started=NOW - H), model="opus", pane="mml-coder")
+    cand = dict(task("cand1", lane="lane1", state=state), model="opus", created=NOW - 30 * M, ready_at=NOW - 20 * M)
+    prev2 = done_on("mml-coder2", NOW - H, id="prev2")
+    d = data(coders=coders, tasks=[busy, cand, prev2],
+             agent_states={"mml-coder": agent_rec(coders[0], status="working", ready=False),
+                           "mml-coder2": agent_rec(coders[1], cwd="/w/any")})
+    f, alerts = run(d)
+    starved = [c for c in f["starved_coders"] if c["pane"] == "mml-coder2"]
+    assert len(starved) == 1
+    ids = [b["id"] for b in starved[0]["bound_waiting"]]
+    assert ids == (["cand1"] if expected else [])
+    alert_text = next(t for k, s, t in alerts if k == "coder_starved_minutes" and s == "mml-coder2")
+    assert ("cand1" in alert_text) == expected
+    # Non-code role never counts even in ready state.
+    if expected:
+        cand_rev = dict(cand, role="review")
+        f2, _ = run(data(coders=coders, tasks=[busy, cand_rev, prev2],
+                         agent_states={"mml-coder": agent_rec(coders[0], status="working", ready=False),
+                                       "mml-coder2": agent_rec(coders[1], cwd="/w/any")}))
+        assert f2["starved_coders"][0]["bound_waiting"] == []
+
