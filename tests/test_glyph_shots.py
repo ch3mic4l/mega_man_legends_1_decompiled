@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from unittest import mock
 
 import pytest
 
@@ -55,6 +56,15 @@ sys.exit(7 if fault == "exit status" else 0)
 """ % sys.executable
 
 
+@pytest.fixture(autouse=True)
+def environment_as_before():
+    """The tool sets MML_VK=1 for its own process; left behind, it turns the renderer on for every later test of this pytest worker."""
+    before = dict(os.environ)
+    yield
+    names = {n for n in {*before, *os.environ} - {"PYTEST_CURRENT_TEST"} if before.get(n) != os.environ.get(n)}
+    assert not names, f"the test left the environment changed: {sorted(names)}"
+
+
 @pytest.fixture
 def tool(tmp_path, monkeypatch):
     (ROOT / "build/pc").mkdir(parents=True, exist_ok=True)
@@ -65,7 +75,7 @@ def tool(tmp_path, monkeypatch):
         monkeypatch.setenv("FAULT", fault)
         return glyph_shots.main([*args, "--jobs", "1"])
     # a folder no other test or pytest worker has: tmp_path's name comes again in every worker, and the tool's own files have fixed names
-    with tempfile.TemporaryDirectory(prefix="test_glyph_shots-", dir=ROOT / "build/pc") as folder:
+    with mock.patch.dict(os.environ), tempfile.TemporaryDirectory(prefix="test_glyph_shots-", dir=ROOT / "build/pc") as folder:
         program = Path(folder) / "game"
         program.write_text(GAME)
         program.chmod(0o755)
